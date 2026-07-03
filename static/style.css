@@ -1822,7 +1822,8 @@
 
         /* Align Filter/Sort labels so their dropdowns start at the same column. */
         .lib-ctl-label {
-            min-width: 3.6em;
+            width: 4.5em;
+            flex-shrink: 0;
         }
 
         /* Narrow screens: header slims down (three nav items + brand must fit
