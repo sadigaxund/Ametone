@@ -1134,9 +1134,20 @@ def embed_flac_metadata(
         print(f"Error embedding FLAC metadata: {e}")
 
 
+_PARTIAL_SUFFIXES = (".part", ".ytdl", ".tmp", ".temp")
+
+
+def is_partial_download(path: str) -> bool:
+    """yt-dlp in-progress files (<id>.webm.part, .part-FragN, .ytdl) are never a finished source."""
+    name = os.path.basename(path)
+    return name.endswith(_PARTIAL_SUFFIXES) or ".part-" in name
+
+
 def find_cache_file(cache_dir: str, video_id: str) -> Optional[str]:
-    """Return the cached bestaudio path for a video_id, or None."""
-    for f in glob.glob(os.path.join(cache_dir, f"{video_id}.*")):
+    """Return the finished cached bestaudio path for a video_id, or None."""
+    for f in sorted(glob.glob(os.path.join(cache_dir, f"{video_id}.*"))):
+        if is_partial_download(f):
+            continue
         if os.path.exists(f) and os.path.getsize(f) > 1024:
             return f
     return None
@@ -1333,7 +1344,8 @@ def download_to_cache(url: str, cache_dir: str, progress_cb: Optional[callable] 
         # Check if already cached (any extension)
         # We check INSIDE the lock to ensure we don't start downloading if someone else just finished
         if video_id:
-            existing = glob.glob(os.path.join(cache_dir, f"{video_id}.*"))
+            existing = [f for f in glob.glob(os.path.join(cache_dir, f"{video_id}.*"))
+                        if not is_partial_download(f)]
             if existing:
                 cache_file = existing[0]
                 # Validate existing cache file - ensure it's not an empty or tiny stub (corrupted download)

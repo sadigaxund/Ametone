@@ -79,7 +79,7 @@ from youtube_downloader import (
     validate_youtube_url, download_youtube_audio, get_video_info,
     archive_original, retag_mp3_in_place, reprocess_from_original,
     find_original, get_audio_duration, read_cover, normalize_cover,
-    fetch_channel_avatar,
+    fetch_channel_avatar, find_cache_file,
 )
 
 # Import the database module
@@ -1495,8 +1495,8 @@ async def cache_status(url: str = Query(..., description="The YouTube URL to che
     import glob
     try:
         video_id = validate_youtube_url(url)
-        existing = glob.glob(os.path.join(CACHE_DIR, f"{video_id}.*"))
-        cached = any(os.path.getsize(f) > 1024 for f in existing if os.path.exists(f))
+        # A yt-dlp .part file is not a cache hit (it made the UI stop polling at ~2%).
+        cached = find_cache_file(CACHE_DIR, video_id) is not None
         prog = cache_progress.get(video_id, {})
         progress = 100.0 if cached else float(prog.get("progress", 0.0))
         return {
