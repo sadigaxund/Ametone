@@ -4,8 +4,7 @@ import { RangeSlider, type RangeOverlay } from "@/components/local";
 import { useSource } from "@/stores/downloadSource";
 import { usePreview } from "@/stores/previewStore";
 import { formatTime } from "../format";
-import { applyRange, seekTo, togglePreview } from "./controller";
-import { RenderStatus } from "./RenderStatus";
+import { applyRange, commitRangeKnob, seekTo, togglePreview } from "./controller";
 import { TimeInput } from "./TimeInput";
 
 export function PreviewPanel() {
@@ -26,10 +25,11 @@ export function PreviewPanel() {
   if (silence.leading > 0) overlays.push({ from: 0, to: silence.leading, tone: "muted" });
   if (silence.trailing > 0) overlays.push({ from: duration - silence.trailing, to: duration, tone: "muted" });
 
-  // While a streamed mix renders, the part past the render front cannot be played yet.
-  if (rendering && renderedSeconds > 0 && renderedSeconds < duration) {
-    overlays.push({ from: renderedSeconds, to: duration, tone: "warning" });
-  }
+  // R8: solid = played, tinted = rendered, grey = not rendered. While a streamed mix renders only its written
+  // part is playable; a loaded mix that is not streaming is complete. The percent hides once it is done.
+  const partial = rendering && renderedSeconds > 0 && renderedSeconds < duration;
+  const rendered = partial ? renderedSeconds : pointer ? duration : null;
+  const percent = partial ? Math.floor((renderedSeconds / duration) * 100) : null;
 
   const label = playing ? "Pause preview" : "Play preview";
   const button = (
@@ -37,7 +37,6 @@ export function PreviewPanel() {
       type="button"
       size="lg"
       className="w-12 px-0"
-      loading={loading}
       disabled={!canPreview}
       aria-label={label}
       onClick={() => {
@@ -58,14 +57,14 @@ export function PreviewPanel() {
           <p className="font-mono text-sm tabular-nums" aria-label="Playback position">
             {formatTime(currentTime)} <span className="text-muted">/ {formatTime(duration)}</span>
           </p>
-          <RenderStatus />
         </div>
         <div className="order-3 flex min-w-0 items-end gap-3 sm:order-2">
           <TimeInput label="Start" value={start} onCommit={(s) => applyRange(Math.min(Math.max(0, Math.min(duration, s)), end - 1), end)} />
           <TimeInput label="End" value={end} onCommit={(s) => applyRange(start, Math.max(Math.max(0, Math.min(duration, s)), start + 1))} />
         </div>
-        <div className="order-2 min-w-0 sm:order-3 sm:col-span-2">
+        <div className="order-2 flex min-w-0 items-center gap-2 sm:order-3 sm:col-span-2">
           <RangeSlider
+            className="min-w-0 flex-1"
             min={0}
             max={duration}
             step={1}
@@ -76,7 +75,17 @@ export function PreviewPanel() {
             onSeek={seekTo}
             formatValue={formatTime}
             thumbLabels={["Start time", "End time"]}
+            played={pointer ? currentTime : null}
+            rendered={rendered}
+            onValueCommit={(_, thumb) => commitRangeKnob(thumb)}
           />
+          <span
+            data-testid="render-percent"
+            aria-hidden={percent == null}
+            className={`w-9 shrink-0 text-right text-xs tabular-nums text-muted ${percent == null ? "invisible" : ""}`}
+          >
+            {percent ?? 0}%
+          </span>
         </div>
       </CardContent>
     </Card>

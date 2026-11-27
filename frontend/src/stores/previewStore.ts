@@ -14,15 +14,13 @@ export interface PreviewState {
   silence: SilenceOffsets;
   /** Play button shows "pause" (the `.playing` class). */
   playing: boolean;
-  /** A render is in flight (button spinner). */
+  /** A mix is loading (the play button ignores clicks; it never shows a spinner). */
   loading: boolean;
   /** Playhead visible. */
   pointer: boolean;
   currentTime: number;
   /** A mix is rendering on the server (play-while-rendering, R6). */
   rendering: boolean;
-  /** Short label for the render phase ("Rendering preview 35%"), empty when idle. */
-  renderLabel: string;
   /** Output seconds the server has written so far; 0 = unknown / fully rendered. */
   renderedSeconds: number;
   /** A seek beyond the rendered part is waiting for the render to finish. */
@@ -39,7 +37,6 @@ const initial: PreviewState = {
   pointer: false,
   currentTime: 0,
   rendering: false,
-  renderLabel: "",
   renderedSeconds: 0,
   pendingSeek: null,
 };

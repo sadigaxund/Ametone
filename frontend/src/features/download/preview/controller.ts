@@ -4,7 +4,7 @@ import { getSilenceInfo } from "@/api";
 import { toastError } from "@/app/toast";
 import { useEffects } from "@/stores/downloadEffects";
 import { useSource } from "@/stores/downloadSource";
-import { useMixer } from "@/stores/mixerStore";
+import { snapshotKey, useMixer } from "@/stores/mixerStore";
 import { usePreview } from "@/stores/previewStore";
 import { PreviewEngine } from "./engine";
 import { effectParams, previewUrlFrom, sourceParam } from "./fx";
@@ -58,6 +58,16 @@ export function applyRange(start: number, end: number) {
   });
   p.patch({ start: s, end: e });
   engine?.clampIntoRange(s, e);
+}
+
+/** How far before the end knob the playhead lands when it is released (R12): enough to hear the loop point. */
+const END_KNOB_LEAD = 3;
+
+/** R12: a knob was released (or its keyboard changes settled). Start knob -> playhead snaps to start; end knob ->
+ *  playhead jumps to max(start, end - 3 s). Playing keeps playing; paused only moves the playhead. */
+export function commitRangeKnob(thumb: 0 | 1) {
+  const { start, end } = usePreview.getState();
+  seekTo(thumb === 0 ? start : Math.max(start, end - END_KNOB_LEAD));
 }
 
 /** `initRangeSlider`: full-length range for a new source. */
@@ -133,7 +143,10 @@ export function onEffectChange() {
       void playMix(eng, previewUrlFrom(p), eng.currentTime);
     }, 250);
   } else {
-    useMixer.getState().setActive(null);
+    // Idle: select the matching mix when one exists (quality included), else drop the highlight.
+    const key = snapshotKey(effectParams());
+    const hit = useMixer.getState().snapshots.find((x) => snapshotKey(x.params) === key);
+    useMixer.getState().setActive(hit?.id ?? null);
   }
 }
 
@@ -146,6 +159,7 @@ export function loadSnapshot(id: number) {
   // Set the controls directly: this bypasses onEffectChange (the old _applyingSnapshot guard).
   useEffects.getState().patch({
     original: !!p.original,
+    fastPreview: p.quality === "fast",
     eqOn: !!p.eq_preset,
     ...(p.eq_preset ? { eqPreset: p.eq_preset } : {}),
     enhanceMode: p.enhance_mode || "",

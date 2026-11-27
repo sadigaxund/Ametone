@@ -1,6 +1,6 @@
 // Local stand-in until my-you-eye ships RangeSlider.
 // Upstream: sadigaxund/my-you-eye#57
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "my-you-eye";
 
 export type RangeOverlayTone = "muted" | "warning" | "danger" | "primary";
@@ -24,6 +24,14 @@ export interface RangeSliderProps {
   overlays?: RangeOverlay[];
   /** Position marker (e.g. playhead). `null` hides it. */
   marker?: number | null;
+  /**
+   * Render-progress mode (passing either prop enables it): the track is grey, `rendered` (seconds, `null` = none)
+   * is tinted and `played` (seconds, `null` = none) is solid; the span outside the thumbs is dimmed.
+   */
+  played?: number | null;
+  rendered?: number | null;
+  /** A thumb was released (pointer up), or its keyboard changes settled for 300 ms. */
+  onValueCommit?: (value: [number, number], thumb: 0 | 1) => void;
   /** Called with the value under the pointer when the track (not a thumb) is clicked. */
   onSeek?: (value: number) => void;
   /** Text for `aria-valuetext`. */
@@ -41,8 +49,13 @@ const OVERLAY: Record<RangeOverlayTone, string> = {
   primary: "bg-[color-mix(in_oklab,var(--color-primary)_40%,transparent)]",
 };
 
+const COMMIT_KEY_MS = 300;
+const BAR = "pointer-events-none absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full";
+const TINT = "bg-[color-mix(in_oklab,var(--color-primary)_35%,transparent)]";
+const DIM = "bg-[color-mix(in_oklab,var(--color-bg)_55%,transparent)]";
+
 export function RangeSlider({
-  min, max, step = 1, value, onValueChange, minGap = 0, disabled, overlays, marker, onSeek,
+  min, max, step = 1, value, onValueChange, minGap = 0, disabled, overlays, marker, onSeek, played, rendered, onValueCommit,
   formatValue = String, thumbLabels = ["Start", "End"], className, id, ...aria
 }: RangeSliderProps) {
   const track = useRef<HTMLDivElement>(null);
@@ -51,6 +64,14 @@ export function RangeSlider({
   const span = Math.max(max - min, Number.EPSILON);
   const pct = (v: number) => `${((Math.min(Math.max(v, min), max) - min) / span) * 100}%`;
   const [a, b] = value;
+  const latest = useRef({ value, onValueCommit });
+  useEffect(() => {
+    latest.current = { value, onValueCommit };
+  });
+  const keyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(keyTimer.current), []);
+  const commit = (i: 0 | 1) => latest.current.onValueCommit?.(latest.current.value, i);
+  const progress = played !== undefined || rendered !== undefined;
 
   const snap = (v: number) => {
     const s = Math.round((v - min) / step) * step + min;
@@ -82,6 +103,8 @@ export function RangeSlider({
     e.preventDefault();
     setLastThumb(i);
     setThumb(i, targets[e.key] ?? cur);
+    clearTimeout(keyTimer.current);
+    keyTimer.current = setTimeout(() => commit(i), COMMIT_KEY_MS);
   };
 
   const onThumbDown = (i: 0 | 1) => (e: PointerEvent<HTMLDivElement>) => {
@@ -94,7 +117,10 @@ export function RangeSlider({
   const onThumbMove = (i: 0 | 1) => (e: PointerEvent<HTMLDivElement>) => {
     if (dragging === i) setThumb(i, valueAt(e.clientX));
   };
-  const endDrag = () => setDragging(null);
+  const endDrag = (i: 0 | 1) => () => {
+    if (dragging === i) commit(i);
+    setDragging(null);
+  };
 
   const onTrackDown = (e: PointerEvent<HTMLDivElement>) => {
     if (disabled || e.button !== 0 || e.target !== e.currentTarget) return;
@@ -122,8 +148,8 @@ export function RangeSlider({
         onKeyDown={onThumbKey(i)}
         onPointerDown={onThumbDown(i)}
         onPointerMove={onThumbMove(i)}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
+        onPointerUp={endDrag(i)}
+        onPointerCancel={endDrag(i)}
         style={{ left: pct(v) } as CSSProperties}
         className={cn(
           "absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 touch-none rounded-full border-2 border-primary bg-fg",
@@ -144,10 +170,18 @@ export function RangeSlider({
       {/* Inner box is inset by half a thumb so thumbs at the ends stay inside the control. */}
       <div ref={track} onPointerDown={onTrackDown} className="relative h-full touch-none">
         <div className="pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-secondary" />
-        <div
-          className="pointer-events-none absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-primary"
-          style={{ left: pct(a), width: `calc(${pct(b)} - ${pct(a)})` }}
-        />
+        {progress ? (
+          <>
+            {rendered != null && rendered > min && (
+              <div data-rendered className={cn(BAR, "left-0", TINT)} style={{ width: pct(rendered) }} />
+            )}
+            {played != null && played > min && <div data-played className={cn(BAR, "left-0 bg-primary")} style={{ width: pct(played) }} />}
+            <div className={cn(BAR, "left-0", DIM)} style={{ width: pct(a) }} />
+            <div className={cn(BAR, "right-0", DIM)} style={{ width: `calc(100% - ${pct(b)})` }} />
+          </>
+        ) : (
+          <div className={cn(BAR, "bg-primary")} style={{ left: pct(a), width: `calc(${pct(b)} - ${pct(a)})` }} />
+        )}
         {overlays?.map((o, i) => (
           <div
             key={i}

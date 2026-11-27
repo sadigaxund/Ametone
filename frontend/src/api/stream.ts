@@ -22,7 +22,7 @@ export const streamUrl = (src: StreamSource, fx: EffectParams) =>
   withQuery("/stream", { ...src, ...fx });
 
 export interface RenderStatus {
-  status: "idle" | "preparing" | "rendering" | "done" | "error" | "cancelled";
+  status: "idle" | "preparing" | "queued" | "rendering" | "done" | "error" | "cancelled";
   percent: number;
   /** Output seconds already written (the streamable part of the mix). */
   rendered_seconds: number;
@@ -30,15 +30,21 @@ export interface RenderStatus {
   streamable: boolean;
   /** Source download percent while `preparing`. */
   cache_percent?: number;
+  /** Place in the render queue while `queued` (0 = next). */
+  queue_position?: number;
   message?: string;
 }
 
 const statusPath = (previewUrl: string, route: string) => previewUrl.replace("/stream?", `/stream/${route}?`);
-/** Render progress of one mix (`previewUrl` is the `/stream?...` URL; polling keeps the render alive). */
-export const previewStatus = (previewUrl: string, signal?: AbortSignal) =>
-  apiGet<RenderStatus>(statusPath(previewUrl, "status"), { signal });
-/** Start (or join) the render of a mix without streaming it. */
-export const previewPrepare = (previewUrl: string) => apiPost<RenderStatus>(statusPath(previewUrl, "prepare"));
+const audiblePath = (path: string, audible?: boolean) => (audible ? `${path}&audible=true` : path);
+/** Render progress of one mix (`previewUrl` is the `/stream?...` URL). `audible` tells the scheduler this is the mix being listened to. */
+export const previewStatus = (previewUrl: string, opts: { audible?: boolean; signal?: AbortSignal } = {}) =>
+  apiGet<RenderStatus>(audiblePath(statusPath(previewUrl, "status"), opts.audible), { signal: opts.signal });
+/** Start (or join) the render of a mix without streaming it; `audible` jumps the render queue. */
+export const previewPrepare = (previewUrl: string, audible?: boolean) =>
+  apiPost<RenderStatus>(audiblePath(statusPath(previewUrl, "prepare"), audible));
+/** Cancel the render of a mix (queued or running): used when the mix is removed. */
+export const previewCancel = (previewUrl: string) => apiPost<{ cancelled: number }>(statusPath(previewUrl, "cancel"));
 
 export interface SaveParams extends StreamSource, EffectParams {
   session_id?: string;

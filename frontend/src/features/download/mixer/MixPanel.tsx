@@ -1,9 +1,13 @@
 import { Badge, Button, Tooltip } from "my-you-eye";
-import { Layers, Play, X } from "lucide-react";
+import { Layers, X, Zap } from "lucide-react";
 import { ToggleButton } from "@/components/local";
 import { useMixer } from "@/stores/mixerStore";
+import { useMixStatus } from "@/stores/mixStatus";
 import { loadSnapshot } from "../preview/controller";
 import { snapParts } from "../preview/snapshots";
+import { MixIndicator } from "./MixIndicator";
+import { clearMixes, removeMix } from "./mixOps";
+import { useMixStatusPolling } from "./useMixStatus";
 import { useScrollFade } from "./useScrollFade";
 
 /**
@@ -16,8 +20,8 @@ import { useScrollFade } from "./useScrollFade";
 export function MixPanel() {
   const snapshots = useMixer((s) => s.snapshots);
   const activeId = useMixer((s) => s.activeId);
-  const remove = useMixer((s) => s.remove);
-  const clear = useMixer((s) => s.clear);
+  const render = useMixStatus((s) => s.byId);
+  useMixStatusPolling();
   const { ref, fade } = useScrollFade<HTMLUListElement>();
 
   return (
@@ -27,7 +31,7 @@ export function MixPanel() {
           <Layers aria-hidden className="size-3.5" />
           Mixes
         </h3>
-        <Button type="button" variant="ghost" size="sm" disabled={snapshots.length === 0} onClick={clear}>
+        <Button type="button" variant="ghost" size="sm" disabled={snapshots.length === 0} onClick={clearMixes}>
           Clear
         </Button>
       </div>
@@ -52,17 +56,24 @@ export function MixPanel() {
                     onClick={() => loadSnapshot(s.id)}
                     className="min-w-0 flex-1 justify-start"
                   >
-                    <Play aria-hidden className="size-3 shrink-0" />
-                    <span className="flex min-w-0 flex-1 gap-1 overflow-hidden">
+                    <span className="flex min-w-0 gap-1 overflow-hidden">
                       {snapParts(s.params).map((t) => (
                         <Badge key={t} variant="neutral" tone="soft" className="shrink-0 whitespace-nowrap">
                           {t}
                         </Badge>
                       ))}
                     </span>
+                    {s.params.quality === "fast" && (
+                      <Tooltip content="Fast preview (128k MP3)">
+                        <span role="img" aria-label="Fast preview (128k MP3)" data-fast className="inline-flex shrink-0 text-warning">
+                          <Zap aria-hidden className="size-3.5" />
+                        </span>
+                      </Tooltip>
+                    )}
                   </ToggleButton>
                 </Tooltip>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove mix: ${s.label}`} onClick={() => remove(s.id)}>
+                <MixIndicator state={render[s.id]} audible={s.id === activeId} />
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove mix: ${s.label}`} onClick={() => removeMix(s.id)}>
                   <X aria-hidden />
                 </Button>
               </li>
