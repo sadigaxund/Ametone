@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Button, FormField } from "my-you-eye";
+import { Button, Separator } from "my-you-eye";
 import { Copy, Plus, X } from "lucide-react";
 import { AutocompleteInput, TagInput } from "@/components/local";
 import { fieldSuggest, tagKeySuggest } from "./suggest";
@@ -17,7 +17,7 @@ function Row({ row, onUpdate, onRemove }: RowProps) {
   const suggest = useMemo(() => fieldSuggest(key), [key]);
   return (
     <li className="flex min-w-0 items-start gap-2">
-      <div className="w-2/5 min-w-0 shrink-0 sm:w-[28%]">
+      <div className="w-[33%] min-w-0 shrink-0">
         <AutocompleteInput
           size="sm" aria-label="Tag key" placeholder="Key" value={row.key}
           onValueChange={(v) => onUpdate(row.id, { key: v })} suggest={tagKeySuggest}
@@ -29,7 +29,7 @@ function Row({ row, onUpdate, onRemove }: RowProps) {
           onChange={(values) => onUpdate(row.id, { values })} suggest={suggest}
         />
       </div>
-      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove tag ${key || "row"}`} onClick={() => onRemove(row.id)}>
+      <Button type="button" variant="ghost" size="sm" aria-label={`Remove tag ${key || "row"}`} onClick={() => onRemove(row.id)}>
         <X aria-hidden />
       </Button>
     </li>
@@ -43,12 +43,14 @@ interface Props extends Pick<RowProps, "onUpdate" | "onRemove"> {
   onCopyFrom?: () => void;
 }
 
-/** Key + multi-value rows of custom tags (Add / Copy from… / remove). */
+/** Divider, "Custom tags" heading with Copy from… / + Add on the same line, then key (33%) | values | remove rows. */
 export function CustomTagRows({ rows, onAdd, onUpdate, onRemove, onCopyFrom }: Props) {
   return (
-    <FormField label="Custom tags">
-      <div className="flex min-w-0 flex-col gap-2">
-        <div className="flex flex-wrap justify-end gap-2">
+    <section aria-label="Custom tags" className="flex min-w-0 flex-col gap-3">
+      <Separator />
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <h3 className="m-0 text-sm font-semibold">Custom tags</h3>
+        <div className="flex items-center gap-2">
           {onCopyFrom && (
             <Button type="button" variant="secondary" size="sm" onClick={onCopyFrom}>
               <Copy aria-hidden /> Copy from…
@@ -58,12 +60,14 @@ export function CustomTagRows({ rows, onAdd, onUpdate, onRemove, onCopyFrom }: P
             <Plus aria-hidden /> Add
           </Button>
         </div>
-        {rows.length > 0 && (
-          <ul className="flex min-w-0 flex-col gap-2">
-            {rows.map((r) => <Row key={r.id} row={r} onUpdate={onUpdate} onRemove={onRemove} />)}
-          </ul>
-        )}
       </div>
-    </FormField>
+      {rows.length > 0 ? (
+        <ul className="m-0 flex min-w-0 list-none flex-col gap-2 p-0">
+          {rows.map((r) => <Row key={r.id} row={r} onUpdate={onUpdate} onRemove={onRemove} />)}
+        </ul>
+      ) : (
+        <p className="m-0 text-xs text-muted">No custom tags. Add one for mood, composer, label…</p>
+      )}
+    </section>
   );
 }

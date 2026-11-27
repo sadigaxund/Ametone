@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Button } from "my-you-eye";
 import { Save } from "lucide-react";
 import type { LibraryItemDetail } from "@/api";
+import { AdvancedPopover } from "@/features/metadata/AdvancedPopover";
 import { CopyMetaDialog } from "@/features/metadata/CopyMetaDialog";
-import { CoverUploader } from "@/features/metadata/CoverUploader";
 import { CustomTagRows } from "@/features/metadata/CustomTagRows";
 import { MetadataFields } from "@/features/metadata/MetadataFields";
 import { newTagRow, rowsFromFields } from "@/features/metadata/tags";
@@ -37,14 +37,14 @@ export function MetaTab({ draft, onChange, ownCover, saving, onSave, trackId }: 
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-[13.75rem_minmax(0,1fr)]">
-        <CoverUploader
-          src={draft.coverSrc}
-          onPick={(coverSrc, coverBase64) => onChange({ coverSrc, coverBase64 })}
-          onReset={() => onChange({ coverSrc: ownCover, coverBase64: null })}
-        />
-        <MetadataFields value={draft} onChange={onChange} />
-      </div>
+      <MetadataFields
+        value={draft} onChange={onChange}
+        cover={{
+          src: draft.coverSrc,
+          onPick: (coverSrc, coverBase64) => onChange({ coverSrc, coverBase64 }),
+          onReset: () => onChange({ coverSrc: ownCover, coverBase64: null }),
+        }}
+      />
       <CustomTagRows
         rows={draft.tags}
         onAdd={() => onChange({ tags: [...draft.tags, newTagRow()] })}
@@ -53,7 +53,8 @@ export function MetaTab({ draft, onChange, ownCover, saving, onSave, trackId }: 
         onCopyFrom={() => setCopyOpen(true)}
       />
       <CopyMetaDialog open={copyOpen} onOpenChange={setCopyOpen} onPick={copy} excludeId={trackId} />
-      <div className="flex justify-end">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <AdvancedPopover side="top" />
         <Button variant="primary" loading={saving} onClick={onSave}>
           <Save aria-hidden /> Save metadata
         </Button>
