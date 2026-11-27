@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Heart, LayoutGrid, ListMusic, Music, Plus, TriangleAlert } from "lucide-react";
-import { Button, EmptyState } from "my-you-eye";
+import { Button } from "my-you-eye";
 import type { LibraryItem, PlaylistSummary } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { useRoute } from "@/app/router";
@@ -78,7 +78,10 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         className="gap-1"
         empty={
           playlistsLoaded ? (
-            <EmptyState icon={<ListMusic aria-hidden />} title="No playlists yet" />
+            <p className="flex min-w-0 items-center gap-2 px-3 py-2 text-xs text-muted">
+              <ListMusic aria-hidden className="size-4 shrink-0" />
+              <span className="min-w-0">No playlists yet. Create one to group tracks.</span>
+            </p>
           ) : null
         }
         renderItem={(p, { handleProps }) => (
