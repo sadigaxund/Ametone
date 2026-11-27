@@ -5,7 +5,7 @@ import type { MixRender } from "@/stores/mixStatus";
 const R = 6;
 const C = 2 * Math.PI * R;
 
-/** A ring that fills with `pct` (0-100); `pct` 0 is the hollow "queued" ring. */
+/** A ring that fills with `pct` (0-100); `pct` 0 is the hollow "queued" ring. Upstream: sadigaxund/my-you-eye#90 */
 function Ring({ pct, className }: { pct: number; className: string }) {
   return (
     <svg viewBox="0 0 16 16" className="size-4" aria-hidden>

@@ -39,11 +39,12 @@ export function ExportFields() {
           autoComplete="off"
           title={`${name}.${ext}`}
           value={name}
-          className="pr-24"
+          className="pr-24" // trailing reserves only pr-11: sadigaxund/my-you-eye#88
           onChange={(e) => m.patch({ fnameCustomOn: true, fnameCustom: e.target.value })}
           trailing={
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
+                {/* sm, not a compact text size: sadigaxund/my-you-eye#89 */}
                 <Button type="button" variant="ghost" size="sm" aria-label={`Export format: ${ext}`} data-testid="format-trigger">
                   <span>.{ext}</span>
                   <ChevronDown aria-hidden className="shrink-0" />
