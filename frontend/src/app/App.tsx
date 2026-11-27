@@ -9,6 +9,7 @@ import { useConfig, useServerSaveMode } from "./configStore";
 import { Topbar } from "./Topbar";
 import { PlaceholderView } from "@/views/PlaceholderView";
 import { KitView } from "@/views/KitView";
+import { DownloadView } from "@/features/download";
 
 function Shell() {
   const { view, go } = useRoute();
@@ -30,7 +31,7 @@ function Shell() {
     <div className="min-h-full bg-bg text-fg">
       <Topbar view={view} />
       <main className="mx-auto max-w-6xl px-3 pb-8 pt-[calc(var(--topbar-h)+var(--safe-top)+1.5rem)] sm:px-6">
-        {view === "download" && <PlaceholderView name="Download" />}
+        {view === "download" && <DownloadView />}
         {view === "library" && <PlaceholderView name="Library" />}
         {view === "settings" && <PlaceholderView name="Settings" />}
         {view === "kit" && <KitView />}
