@@ -44,11 +44,11 @@ export function CoverUploader({ src, onPick, onReset }: Props) {
           e.target.value = "";
         }}
       />
-      <div className="grid grid-cols-2 gap-2">
-        <Button type="button" variant="secondary" size="sm" onClick={() => input.current?.click()}>
+      <div className="flex min-w-0 flex-col gap-2">
+        <Button type="button" variant="secondary" size="md" onClick={() => input.current?.click()}>
           <Upload aria-hidden /> Upload
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onReset}>
+        <Button type="button" variant="secondary" size="md" onClick={onReset}>
           <RotateCcw aria-hidden /> Reset
         </Button>
       </div>
