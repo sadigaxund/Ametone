@@ -110,7 +110,6 @@
 
 - **YouTube URL or local file** — paste a URL/search term, or drop a local audio file. Uploaded files have their embedded tags and cover art pre-read into the editor.
 - **Selectable export format** — Auto / MP3 320 / FLAC / WAV. *Auto* keeps the source's quality: lossless in → FLAC out; lossy in → MP3 320 out.
-- **Batch generate** — open **⊞ Generate** to define sets of EQ / compression / enhance / loudness values and drop every combination into the A/B list at once.
 
 ### Deployment
 
@@ -233,6 +232,14 @@ docker build -t sakhund/youtify:latest .
 > **Tip:** serve Youtify over HTTPS (e.g. `tailscale serve`, or a reverse proxy with a certificate) to unlock the full mobile experience — lock-screen media controls, offline device caching, and homescreen install.
 
 ---
+
+## Development
+
+Backend: `pip install .`, then `python main.py --save-dir ~/Music/Youtify`. It serves on `:8000`.
+
+Frontend: `cd frontend && npm ci && npm run dev`, then open `http://localhost:5173`. Vite proxies API calls to the backend on `:8000`.
+
+Production build: run `npm run build` in `frontend/`. The backend serves `frontend/dist` on `:8000`.
 
 ## Contributing
 
