@@ -1,0 +1,75 @@
+/** Thin typed fetch client. Errors carry the backend `detail` when present. */
+
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+type Query = Record<string, string | number | boolean | null | undefined>;
+
+export function withQuery(path: string, query?: Query): string {
+  if (!query) return path;
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) {
+    if (v !== undefined && v !== null) params.set(k, String(v));
+  }
+  const qs = params.toString();
+  return qs ? `${path}${path.includes("?") ? "&" : "?"}${qs}` : path;
+}
+
+async function errorMessage(res: Response): Promise<string> {
+  const text = await res.text().catch(() => "");
+  try {
+    const body: unknown = JSON.parse(text);
+    if (body && typeof body === "object" && "detail" in body) {
+      const d = (body as { detail: unknown }).detail;
+      if (typeof d === "string") return d;
+      return JSON.stringify(d);
+    }
+  } catch {
+    /* not JSON */
+  }
+  return text || `${res.status} ${res.statusText}`;
+}
+
+export interface RequestOptions {
+  query?: Query;
+  signal?: AbortSignal;
+}
+
+async function request<T>(
+  method: string,
+  path: string,
+  body: unknown,
+  opts: RequestOptions = {},
+): Promise<T> {
+  const init: RequestInit = { method, signal: opts.signal };
+  if (body instanceof FormData) {
+    init.body = body;
+  } else if (body !== undefined) {
+    init.headers = { "Content-Type": "application/json" };
+    init.body = JSON.stringify(body);
+  }
+  const res = await fetch(withQuery(path, opts.query), init);
+  if (!res.ok) throw new ApiError(res.status, await errorMessage(res));
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+export const apiGet = <T>(path: string, opts?: RequestOptions) =>
+  request<T>("GET", path, undefined, opts);
+export const apiPost = <T>(path: string, body?: unknown, opts?: RequestOptions) =>
+  request<T>("POST", path, body, opts);
+export const apiPatch = <T>(path: string, body?: unknown, opts?: RequestOptions) =>
+  request<T>("PATCH", path, body, opts);
+export const apiPut = <T>(path: string, body?: unknown, opts?: RequestOptions) =>
+  request<T>("PUT", path, body, opts);
+export const apiDelete = <T>(path: string, opts?: RequestOptions) =>
+  request<T>("DELETE", path, undefined, opts);
+
+/** Same encoding as the legacy UI (`encodeURIComponent`). */
+export const enc = encodeURIComponent;

@@ -1,0 +1,6 @@
+/* Layout-only helpers for the app shell (no component restyling). */
+.hide-scrollbar { scrollbar-width: none; }
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+.pb-safe { padding-bottom: var(--safe-bottom); }
+.pt-safe { padding-top: var(--safe-top); }
+.font-display { font-family: var(--font-display); }

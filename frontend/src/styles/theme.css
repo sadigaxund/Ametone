@@ -1,0 +1,65 @@
+@import "my-you-eye/styles.css";
+
+/* Youtify dark theme: overrides the library `.dark` palette. App is dark-only. */
+.dark {
+  --color-bg: oklch(0.177 0.009 264);
+  --color-fg: oklch(0.97 0 0);
+  --color-muted: oklch(0.711 0.035 257);
+  --color-primary: oklch(0.635 0.254 17);
+  --color-primary-fg: oklch(1 0 0);
+  --color-secondary: oklch(0.25 0.012 270);
+  --color-secondary-fg: oklch(0.97 0 0);
+  --color-danger: oklch(0.673 0.215 25);
+  --color-danger-fg: oklch(0 0 0);
+  --color-success: oklch(0.81 0.214 152);
+  --color-success-fg: oklch(0 0 0);
+  --color-warning: oklch(0.7 0.18 80);
+  --color-warning-fg: oklch(0.145 0 0);
+  --color-surface: oklch(0.21 0.012 270);
+  --color-surface-opaque: oklch(0.21 0.012 270);
+  --color-canvas-surface: oklch(0.21 0.012 270);
+  --color-surface-hover: oklch(0.24 0.012 270);
+  --color-surface-active: oklch(0.26 0.012 270);
+  --color-surface-elevated: oklch(0.227 0.014 273);
+  --color-border: oklch(0.3 0.01 270);
+  --color-border-subtle: color-mix(in oklab, var(--color-border) 55%, transparent);
+  --color-ring: oklch(0.635 0.254 17);
+  --color-sidebar: oklch(0.21 0.012 270);
+  --color-sidebar-fg: oklch(0.97 0 0);
+  --color-sidebar-border: oklch(0.3 0.01 270);
+  --color-sidebar-item-hover: oklch(0.24 0.012 270);
+  --color-sidebar-item-active: oklch(0.26 0.012 270);
+  --color-sidebar-badge: oklch(0.635 0.254 17);
+  --color-sidebar-badge-fg: oklch(1 0 0);
+  --color-grid-dot: oklch(0.35 0.01 270);
+  --color-scrollbar: oklch(0.3 0.01 270);
+  --color-scrollbar-hover: oklch(0.65 0.01 270);
+  --color-code-bg: oklch(0.15 0.01 270);
+  --color-code-fg: oklch(0.92 0.005 270);
+  --color-code-muted: oklch(0.55 0.01 270);
+  --shadow-subtle: 0 1px 2px 0 oklch(0 0 0 / 0.3);
+  --shadow-card: 0 1px 2px 0 oklch(0 0 0 / 0.4), 0 2px 6px -2px oklch(0 0 0 / 0.3);
+  --shadow-elevated: 0 4px 10px -2px oklch(0 0 0 / 0.5), 0 12px 28px -6px oklch(0 0 0 / 0.35);
+
+  /* Local tokens (upstream gaps, see plan.md gap ledger) */
+  --color-accent: oklch(0.766 0.1 262); /* #8ab4f8 */
+  --color-primary-soft: color-mix(in oklab, var(--color-primary) 16%, transparent);
+  --font-display: "Outfit", var(--font-sans);
+  --ambient-blur: 30px;
+  --ambient-dim: 0.45;
+  --ambient-saturate: 1.25;
+  --ambient-overlay: 0.25;
+  --topbar-h: 3.625rem;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html, body, #root { height: 100%; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}

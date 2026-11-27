@@ -1,0 +1,64 @@
+import { apiGet, apiPost } from "./client";
+
+export interface YtSearchResult {
+  video_id: string;
+  url: string;
+  title: string;
+  author: string;
+  duration: number;
+  thumbnail: string;
+}
+
+export interface SourceInfo {
+  video_id: string;
+  title: string;
+  author: string;
+  thumbnail: string;
+  duration: number;
+  upload_date?: string;
+  view_count?: number;
+  channel_id?: string;
+  can_preview: boolean;
+  limit_reason?: string;
+}
+
+export interface UploadInfo {
+  video_id: string;
+  is_upload: boolean;
+  title: string;
+  author: string;
+  album: string;
+  year: string;
+  genre: string;
+  composer: string;
+  duration: number;
+  thumbnail: string | null;
+  lossless: boolean;
+  src_ext: string;
+}
+
+export interface CacheStatus {
+  cached: boolean;
+  progress: number;
+  status: "idle" | "caching" | "done" | "error";
+  message?: string;
+}
+
+export interface SilenceInfo {
+  leading_silence: number;
+  trailing_silence: number;
+  error?: string;
+}
+
+export const ytSearch = (q: string) =>
+  apiGet<{ results: YtSearchResult[] }>("/yt-search", { query: { q } });
+export const searchSource = (url: string) => apiGet<SourceInfo>("/search", { query: { url } });
+export const getCacheStatus = (url: string) =>
+  apiGet<CacheStatus>("/cache-status", { query: { url } });
+export const uploadSource = (file: File) => {
+  const fd = new FormData();
+  fd.append("file", file);
+  return apiPost<UploadInfo>("/upload", fd);
+};
+export const getSilenceInfo = (q: { url?: string; source_id?: string; silence_thresh: number }) =>
+  apiGet<SilenceInfo>("/silence-info", { query: q });

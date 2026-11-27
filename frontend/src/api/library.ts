@@ -1,0 +1,117 @@
+import { apiDelete, apiGet, apiPatch, apiPost, enc, withQuery } from "./client";
+
+export interface CustomTag {
+  key: string;
+  value: string;
+}
+
+export interface LibraryItem {
+  id: number;
+  track_id: string;
+  youtube_id: string;
+  title: string;
+  album: string;
+  albums: string[];
+  artists: string[];
+  genres: string[];
+  year: string | number | null;
+  duration: number;
+  rel_path: string;
+  filename: string;
+  play_count: number;
+  last_played: string | null;
+  favorite: boolean;
+  unresolved: boolean;
+  created_at: string;
+  updated_at: string;
+  custom_fields: Record<string, string | string[]>;
+}
+
+export interface TrackEffects {
+  eq_preset?: string | null;
+  mbc_preset?: string | null;
+  enhance_mode?: string | null;
+  enhance_intensity?: number | null;
+  normalize_i?: number | null;
+  normalize?: boolean;
+  trim_silence?: boolean;
+  original?: boolean;
+  [key: string]: unknown;
+}
+
+export interface LibraryItemDetail extends LibraryItem {
+  effects: TrackEffects;
+}
+
+export interface LibraryPatch {
+  title?: string;
+  artists?: string[];
+  genres?: string[];
+  albums?: string[];
+  album?: string;
+  year?: string | number | null;
+  custom_tags?: CustomTag[];
+  delimiter?: string;
+  thumbnail_base64?: string;
+}
+
+export interface ReprocessBody {
+  eq_preset: string | null;
+  mbc_preset: string | null;
+  enhance_mode: string | null;
+  enhance_intensity: number;
+  normalize_i: number;
+  normalize: boolean;
+  trim_silence: boolean;
+  original: boolean;
+  start_time?: number;
+  end_time?: number;
+  silence_thresh?: number;
+}
+
+export type BatchEditBody =
+  | { op: "replace_value"; field: string; match: string; replace: string }
+  | { op: "rename_key"; key: string; new_key: string }
+  | { op: "delete_key"; key: string };
+
+export interface ImportResult {
+  imported: { filename: string; track_id: string; id: number }[];
+  errors: { filename: string; error: string }[];
+}
+
+export type SuggestField = "artist" | "genre" | "album" | "year" | "composer" | "__keys__" | (string & {});
+
+export const listLibrary = () => apiGet<{ items: LibraryItem[] }>("/library");
+export const getTrack = (id: number) => apiGet<LibraryItemDetail>(`/library/${id}`);
+export const patchTrack = (id: number, body: LibraryPatch) =>
+  apiPatch<LibraryItemDetail>(`/library/${id}`, body);
+export const deleteTrack = (id: number, purgeOriginal?: boolean) =>
+  apiDelete<{ deleted: boolean }>(`/library/${id}`, { query: { purge_original: purgeOriginal } });
+export const rebuildLibrary = () => apiPost<{ indexed: number }>("/library/rebuild");
+export const discoverLibrary = (recursive: boolean) =>
+  apiPost<{ discovered: number }>("/library/discover", undefined, { query: { recursive } });
+export const importFiles = (files: File[]) => {
+  const fd = new FormData();
+  for (const f of files) fd.append("files", f);
+  return apiPost<ImportResult>("/library/import", fd);
+};
+export const batchEdit = (body: BatchEditBody) =>
+  apiPost<{ affected: number; ids: number[] }>("/library/batch-edit", body);
+export const markPlayed = (id: number) =>
+  apiPost<{ play_count: number; last_played: string }>(`/library/${id}/played`);
+export const setFavorite = (id: number, favorite: boolean) =>
+  apiPatch<{ favorite: boolean }>(`/library/${id}/favorite`, { favorite });
+export const reprocessTrack = (id: number, body: ReprocessBody) =>
+  apiPost<LibraryItemDetail>(`/library/${id}/reprocess`, body);
+
+export const coverUrl = (id: number, updatedAt: string) =>
+  withQuery(`/library/${id}/cover`, { v: updatedAt });
+export const audioUrl = (id: number, updatedAt: string) =>
+  withQuery(`/library/${id}/audio`, { v: updatedAt });
+
+export const getSuggestions = (
+  q: { field?: SuggestField; kind?: "artist" | "genre"; q: string; limit?: number },
+  signal?: AbortSignal,
+) => apiGet<{ suggestions: string[] }>("/suggestions", { query: q, signal });
+
+export { enc };
