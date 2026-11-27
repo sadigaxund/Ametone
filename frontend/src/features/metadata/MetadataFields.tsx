@@ -55,7 +55,7 @@ export function MetadataFields({ value: v, onChange, history = false }: Props) {
         />
       </FormField>
       <FormField label="Year">
-        <AutocompleteInput size="sm" placeholder="Year..." value={v.year} onValueChange={(year) => onChange({ year })} suggest={yearSuggest} />
+        <AutocompleteInput size="sm" inputMode="numeric" placeholder="Year..." value={v.year} onValueChange={(year) => onChange({ year })} suggest={yearSuggest} />
       </FormField>
       <FormField label="Album">
         <TagInput size="sm" placeholder="Album name…" value={v.albums} suggest={albumSuggest} onChange={(albums) => onChange({ albums })} />
