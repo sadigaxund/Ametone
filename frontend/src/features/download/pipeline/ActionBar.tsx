@@ -5,18 +5,18 @@ import { AdvancedPopover } from "@/features/metadata/AdvancedPopover";
 import { usePipeline } from "@/stores/pipelineStore";
 import { resetToSearch } from "../source/actions";
 import { ExportFields } from "./ExportFields";
+import { SaveStatus } from "./SaveStatus";
 import { startSave } from "./saveFlow";
 
 /**
  * The Download view's bottom action bar (plan R5), sticky above the mini player / dock:
- * [format | file name | status | Advanced | New | Download], all one control height, progress line on the top edge
- * (cache half success, process half primary). Phone: two rows (format + name, then the rest).
+ * [file name | .ext dropdown | status | Advanced | New | Download], all one control height, progress line on the top edge
+ * (cache half success, process half primary). Phone: two rows (joined name control, then the rest).
  */
 export function ActionBar() {
-  const { visible, cache, process, pct, label, saving, success } = usePipeline();
+  const { cache, process, pct, saving } = usePipeline();
   const cachePct = Math.min(100, pct * 2);
   const processPct = Math.max(0, (pct - 50) * 2);
-  const status = success ? "Saved successfully!" : visible ? label : "Ready";
   return (
     <Card
       role="region"
@@ -35,13 +35,7 @@ export function ActionBar() {
           <ExportFields />
         </div>
         <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 md:flex-none md:basis-auto md:flex-nowrap md:gap-3">
-          {visible || success ? (
-            <p role="status" aria-label="Download progress" className="m-0 min-w-0 basis-full truncate text-xs text-muted md:w-40 md:basis-auto" title={status}>
-              {status}
-            </p>
-          ) : (
-            <p className="m-0 hidden min-w-0 truncate text-xs text-muted md:block md:w-40">{status}</p>
-          )}
+          <SaveStatus />
           <AdvancedPopover side="top" />
           <Button type="button" variant="secondary" size="sm" className="flex-1 md:w-32 md:flex-none" onClick={resetToSearch}>
             <RefreshCw aria-hidden /> New

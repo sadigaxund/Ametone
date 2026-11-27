@@ -1,41 +1,37 @@
-import { RotateCcw } from "lucide-react";
-import { Button, Input, SegmentedControl, Tooltip } from "my-you-eye";
-import { useMediaQuery } from "@/util/useMediaQuery";
-import { OptionSelect } from "../effects/OptionSelect";
+import { ChevronDown, RotateCcw } from "lucide-react";
+import {
+  Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, Tooltip,
+} from "my-you-eye";
+import { MenuCheck } from "@/components/local";
 import { useMeta, type MetaState } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
 import { autoFilenameBase, resolvedExt } from "../metadata/filename";
 
-const FORMATS = [
+type Format = MetaState["format"];
+
+/** Menu rows: format name + what it gives you (R11). Auto resolves to the source's extension. */
+const quality = (f: Format, auto: string): string =>
+  ({ auto: `.${auto} for this source`, mp3: "320 kbps", flac: "lossless", wav: "uncompressed" })[f];
+const FORMATS: { value: Format; label: string }[] = [
   { value: "auto", label: "Auto" },
   { value: "mp3", label: "MP3" },
   { value: "flac", label: "FLAC" },
   { value: "wav", label: "WAV" },
 ];
 
-/** Bar controls 1+2: export format and the file name (extension shown as a suffix; auto name until edited). */
+/**
+ * Bar control: ONE joined control, [file name | ".ext v" dropdown]. The extension trigger sits in the Input's trailing slot
+ * so a long name truncates before it, never under it. GAP: my-you-eye has no input-group/addon pattern and `Input`'s
+ * trailing slot reserves a fixed `pr-11`, so the right padding is widened with a layout class to fit ".flac v". Button `xs` is an icon-only tier (size-5), so `sm` is used.
+ */
 export function ExportFields() {
   const m = useMeta();
   const lossless = useSource((s) => s.lossless);
-  // Under ~520 px the four segments would leave the name field ~60 px: a Select keeps both usable.
-  const narrow = useMediaQuery("(max-width: 520px)");
   const ext = resolvedExt(m.format, lossless);
+  const auto = resolvedExt("auto", lossless);
   const name = m.fnameCustomOn ? m.fnameCustom : autoFilenameBase(m);
   return (
     <>
-      {narrow ? (
-        <span className="w-24 shrink-0">
-          <OptionSelect label="Export format" value={m.format} options={FORMATS} onChange={(v) => m.patch({ format: v as MetaState["format"] })} />
-        </span>
-      ) : (
-        <SegmentedControl
-          size="md"
-          aria-label="Export format"
-          options={FORMATS}
-          value={m.format}
-          onValueChange={(v) => m.patch({ format: v as MetaState["format"] })}
-        />
-      )}
       <div className="min-w-0 flex-1">
         <Input
           size="sm"
@@ -43,8 +39,27 @@ export function ExportFields() {
           autoComplete="off"
           title={`${name}.${ext}`}
           value={name}
+          className="pr-24"
           onChange={(e) => m.patch({ fnameCustomOn: true, fnameCustom: e.target.value })}
-          trailing={<span className="font-mono text-muted">.{ext}</span>}
+          trailing={
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" size="sm" aria-label={`Export format: ${ext}`} data-testid="format-trigger">
+                  <span>.{ext}</span>
+                  <ChevronDown aria-hidden className="shrink-0" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" side="top">
+                {FORMATS.map((f) => (
+                  <DropdownMenuItem key={f.value} onSelect={() => m.patch({ format: f.value })}>
+                    <MenuCheck checked={m.format === f.value} />
+                    <span className="min-w-0 flex-1 truncate">{f.label}</span>
+                    <span className="ml-3 shrink-0 text-xs text-muted">{quality(f.value, auto)}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          }
         />
       </div>
       {m.fnameCustomOn && (

@@ -39,15 +39,15 @@ export async function startSave() {
   stopPlayback();
   const sessionId = randomSession();
   const pl = usePipeline.getState();
-  pl.patch({ saving: true, success: false });
+  pl.patch({ saving: true, success: false, failed: false });
 
   pl.show();
   if (src.isCached) {
     pl.patch({ cache: "done", connectorDone: true, process: "active" });
-    pl.progress(50, "Processing audio…");
+    pl.progress(50, "Processing…");
   } else {
     pl.patch({ cache: "active" });
-    pl.progress(2, "Caching audio…");
+    pl.progress(2, "Downloading…");
   }
 
   const params = buildSaveParams(sessionId);
@@ -87,14 +87,14 @@ export async function startSave() {
         const p = usePipeline.getState();
         if (data.status === "caching") {
           p.patch({ cache: "active" });
-          p.progress((data.progress || 0) * 0.5, `Caching audio… ${Math.round(data.progress || 0)}%`);
+          p.progress((data.progress || 0) * 0.5, `Downloading ${Math.round(data.progress || 0)}%`);
         } else if (data.status === "processing") {
           if (!useSource.getState().isCached) {
             useSource.getState().patch({ isCached: true });
             p.patch({ cache: "done", connectorDone: true });
           }
           p.patch({ process: "active" });
-          p.progress(50 + (data.progress || 0) * 0.5, `Processing audio… ${Math.round(data.progress || 0)}%`);
+          p.progress(50 + (data.progress || 0) * 0.5, `Processing ${Math.round(data.progress || 0)}%`);
         } else if (data.status === "finished" && !triggered) {
           triggered = true;
           stopSavePoll();
@@ -111,7 +111,7 @@ export async function startSave() {
         } else if (data.status === "error") {
           stopSavePoll();
           toastError(data.message ?? "Save failed");
-          p.patch({ saving: false });
+          p.patch({ saving: false, failed: true });
           p.hide();
         }
       })
@@ -125,7 +125,7 @@ export async function startSave() {
   } catch (err) {
     if (mine !== run) return;
     toastError(err instanceof Error ? err.message : String(err));
-    usePipeline.getState().patch({ saving: false });
+    usePipeline.getState().patch({ saving: false, failed: true });
     stopSavePoll();
     usePipeline.getState().hide();
   }

@@ -21,7 +21,7 @@ export function startCachePoll(url: string) {
   useSource.getState().patch({ isCached: false });
   pl.show();
   pl.patch({ cache: "active" });
-  pl.progress(2, "Caching audio…");
+  pl.progress(2, "Downloading…");
 
   timer = setInterval(() => {
     getCacheStatus(url)
@@ -36,13 +36,13 @@ export function startCachePoll(url: string) {
           return;
         }
         if (!data.cached) {
-          p.progress((data.progress || 0) * 0.5, "Caching audio…");
+          p.progress((data.progress || 0) * 0.5, `Downloading ${Math.round(data.progress || 0)}%`);
           return;
         }
         useSource.getState().patch({ isCached: true });
         stopCachePoll();
         p.patch({ cache: "done", connectorDone: true });
-        p.progress(50, "Cached — ready");
+        p.progress(50, ""); // ready: the bar shows nothing (the progress line already says it)
       })
       .catch(() => {
         /* silently retry */
