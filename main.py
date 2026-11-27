@@ -370,7 +370,7 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         log.warning("Preview .part cleanup failed: %s", e)
     yield
-    cancel_all()   # terminate in-flight preview renders so no ffmpeg outlives the server
+    cancel_all(wait=5.0)   # terminate in-flight preview renders (ffmpeg reaped, .part removed) before exit
 
 
 app = FastAPI(

@@ -153,8 +153,22 @@ def cancel_matching(pred: Callable[[PreviewJob], bool]) -> int:
     return len(victims)
 
 
-def cancel_all() -> int:
-    return cancel_matching(lambda j: True)
+def cancel_all(wait: float = 0.0) -> int:
+    """Cancel every unfinished render. With `wait` (shutdown), block until the jobs have reaped
+    their ffmpeg and removed their `.part` (daemon threads would otherwise die mid-cleanup)."""
+    with _lock:
+        victims = [j for j in _jobs.values() if not j.finished]
+    n = cancel_matching(lambda j: True)
+    deadline = time.monotonic() + wait
+    for j in victims:
+        while not j.finished and time.monotonic() < deadline:
+            time.sleep(0.05)
+        if j.finished or wait:
+            try:
+                os.remove(j.part)
+            except OSError:
+                pass
+    return n
 
 
 def purge_stale_parts(cache_dir: str):
