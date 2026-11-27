@@ -9,6 +9,7 @@ import datetime
 import traceback
 import logging
 import base64
+import urllib.parse
 from typing import Optional, Dict
 
 # Match uvicorn's log line style AND colors so app + server logs are uniform
@@ -2040,6 +2041,11 @@ def cache_refresh():
     return refresh_hot_cache()
 
 
+def _js_encode_uri_component(value: str) -> str:
+    """Same output as JS encodeURIComponent, so SW prefetch keys equal the URLs the client plays."""
+    return urllib.parse.quote(value, safe="!*'()")
+
+
 @app.get("/cache-plan")
 def cache_plan():
     """
@@ -2050,7 +2056,7 @@ def cache_plan():
     _require_library()
     return {"tracks": [
         {"id": p["id"],
-         "url": f"/library/{p['id']}/audio?v={p['updated_at'] or ''}",
+         "url": f"/library/{p['id']}/audio?v={_js_encode_uri_component(p['updated_at'] or '')}",
          "size": p["size"]}
         for p in compute_cache_plan()]}
 
