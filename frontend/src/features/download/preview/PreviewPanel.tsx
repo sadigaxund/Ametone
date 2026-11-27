@@ -26,7 +26,7 @@ export function PreviewPanel() {
   if (silence.trailing > 0) overlays.push({ from: duration - silence.trailing, to: duration, tone: "muted" });
 
   // R8: solid = played, tinted = rendered, grey = not rendered. While a streamed mix renders only its written
-  // part is playable; a loaded mix that is not streaming is complete. The percent hides once it is done.
+  // part is playable; a loaded mix that is not streaming is complete. The percent sits after the time and hides once done.
   const partial = rendering && renderedSeconds > 0 && renderedSeconds < duration;
   const rendered = partial ? renderedSeconds : pointer ? duration : null;
   const percent = partial ? Math.floor((renderedSeconds / duration) * 100) : null;
@@ -56,13 +56,19 @@ export function PreviewPanel() {
           </Tooltip>
           <p className="font-mono text-sm tabular-nums" aria-label="Playback position">
             {formatTime(currentTime)} <span className="text-muted">/ {formatTime(duration)}</span>
+            {percent != null && (
+              <span data-testid="render-percent" className="text-muted">
+                {" · "}
+                {percent}%
+              </span>
+            )}
           </p>
         </div>
         <div className="order-3 flex min-w-0 items-end gap-3 sm:order-2">
           <TimeInput label="Start" value={start} onCommit={(s) => applyRange(Math.min(Math.max(0, Math.min(duration, s)), end - 1), end)} />
           <TimeInput label="End" value={end} onCommit={(s) => applyRange(start, Math.max(Math.max(0, Math.min(duration, s)), start + 1))} />
         </div>
-        <div className="order-2 flex min-w-0 items-center gap-2 sm:order-3 sm:col-span-2">
+        <div className="order-2 flex min-w-0 items-center sm:order-3 sm:col-span-2">
           <RangeSlider
             className="min-w-0 flex-1"
             min={0}
@@ -79,13 +85,6 @@ export function PreviewPanel() {
             rendered={rendered}
             onValueCommit={(_, thumb) => commitRangeKnob(thumb)}
           />
-          <span
-            data-testid="render-percent"
-            aria-hidden={percent == null}
-            className={`w-9 shrink-0 text-right text-xs tabular-nums text-muted ${percent == null ? "invisible" : ""}`}
-          >
-            {percent ?? 0}%
-          </span>
         </div>
       </CardContent>
     </Card>
