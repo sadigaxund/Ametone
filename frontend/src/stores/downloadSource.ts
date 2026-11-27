@@ -4,7 +4,7 @@ import type { YtSearchResult } from "@/api";
 export interface SourceState {
   /** A source is hydrated: preview, options and action bar are shown. */
   loaded: boolean;
-  /** URL / search-terms field. Also what `beforeunload` clears the preview cache for. */
+  /** URL / search-terms field: input text only, never read by downstream requests (they use `url` / `sourceId`). */
   urlText: string;
   videoId: string;
   /** Set for uploads; null for YouTube. */

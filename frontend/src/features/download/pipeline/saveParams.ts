@@ -34,7 +34,7 @@ export function buildSaveParams(sessionId: string): SaveParams {
     delimiter: delim,
   };
   if (src.sourceId) p.source_id = src.sourceId;
-  else p.url = src.urlText.trim();
+  else p.url = src.url;
   if (m.title.trim()) p.meta_title = m.title.trim();
   if (m.artists.join(delim).trim()) p.meta_artist = m.artists.join(delim).trim();
   if (m.albums.join(delim).trim()) p.meta_album = m.albums.join(delim).trim();

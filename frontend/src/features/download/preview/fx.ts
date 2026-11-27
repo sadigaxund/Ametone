@@ -26,7 +26,7 @@ export function effectParams(): FxParams {
 /** `source_id` for uploads, otherwise the YouTube `url`. */
 export function sourceParam(): { source_id: string } | { url: string } {
   const s = useSource.getState();
-  return s.sourceId ? { source_id: s.sourceId } : { url: s.urlText.trim() };
+  return s.sourceId ? { source_id: s.sourceId } : { url: s.url };
 }
 
 /** `/stream?...` for one effect set; param order matches the old UI so URLs compare equal. */

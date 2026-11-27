@@ -85,7 +85,7 @@ export async function updateSilenceVisualization() {
   const src = useSource.getState();
   const pv = usePreview.getState();
   const none = { leading: 0, trailing: 0 };
-  if (!fx.trimSilence || (!src.urlText && !src.sourceId)) {
+  if (!fx.trimSilence || !src.loaded || (!src.url && !src.sourceId)) {
     pv.patch({ silence: none });
     applyRange(pv.start, pv.end);
     return;

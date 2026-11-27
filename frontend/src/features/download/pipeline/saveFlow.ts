@@ -32,7 +32,7 @@ const randomSession = () => Math.random().toString(36).substring(7);
 /** The Download button: peek, confirm overwrite, poll `/progress/{id}`, POST `/save`. */
 export async function startSave() {
   const src = useSource.getState();
-  if (!src.sourceId && !src.urlText.trim()) {
+  if (!src.sourceId && !src.url) {
     toastError("Please enter a YouTube URL or upload a file");
     return;
   }

@@ -16,7 +16,7 @@ const busy = (b: boolean) => useSource.getState().patch({ busy: b });
 
 /** Resolve a YouTube URL; `/search` also starts the background pre-cache server-side. */
 export async function runSearch(url: string) {
-  useSource.getState().patch({ urlText: url, results: [] }); // downstream /stream + /save read this
+  useSource.getState().patch({ urlText: url, results: [] }); // the field only; downstream reads `url` (set by onSourceReady)
   busy(true);
   try {
     const data = await searchSource(url);

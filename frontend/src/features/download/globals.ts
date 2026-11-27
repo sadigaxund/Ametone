@@ -10,7 +10,7 @@ export function registerDownloadGlobals() {
   if (registered) return;
   registered = true;
   window.addEventListener("beforeunload", () => {
-    const u = useSource.getState().urlText.trim();
+    const u = useSource.getState().url;
     if (u) navigator.sendBeacon(`/preview-cache/clear?url=${encodeURIComponent(u)}`);
   });
 }
