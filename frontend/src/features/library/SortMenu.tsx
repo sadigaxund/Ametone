@@ -1,7 +1,8 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Check } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
 } from "my-you-eye";
+import { MenuCheck } from "@/components/local";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { PLAYLIST_ORDER } from "./filter";
 
@@ -42,7 +43,7 @@ export function SortMenu({ field, options }: Props) {
                 else if (!active) ui.patch({ sortField: o.value });
               }}
             >
-              {active ? <Check aria-hidden /> : <span aria-hidden className="size-4" />}
+              <MenuCheck checked={active} />
               <span className="min-w-0 flex-1 truncate">{o.label}</span>
               {active && !locked && <Dir aria-hidden className="text-muted" />}
             </DropdownMenuItem>

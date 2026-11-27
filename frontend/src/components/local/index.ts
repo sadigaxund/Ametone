@@ -15,3 +15,4 @@ export { BottomSheet, type BottomSheetProps } from "./BottomSheet";
 export { ToggleButton, type ToggleButtonProps } from "./ToggleButton";
 export { AudioDrop } from "./AudioDrop";
 export { ProgressLine, type ProgressSegment } from "./ProgressLine";
+export { MenuCheck } from "./MenuCheck";

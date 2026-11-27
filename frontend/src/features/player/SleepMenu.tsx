@@ -1,6 +1,6 @@
-import { Check, Moon } from "lucide-react";
+import { Moon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip } from "my-you-eye";
-import { ToggleButton } from "@/components/local";
+import { MenuCheck, ToggleButton } from "@/components/local";
 import { usePlayer, type SleepMode } from "@/stores/playerStore";
 import { setSleep } from "./playback";
 
@@ -32,9 +32,7 @@ export function SleepMenu() {
       <DropdownMenuContent align="end">
         {OPTIONS.map(({ label: text, mode }) => (
           <DropdownMenuItem key={text} onSelect={() => setSleep(mode)}>
-            <span className="inline-flex size-4 items-center justify-center">
-              {sleep === mode && <Check aria-hidden className="size-4" />}
-            </span>
+            <MenuCheck checked={sleep === mode} />
             {text}
           </DropdownMenuItem>
         ))}

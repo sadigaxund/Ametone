@@ -1,9 +1,10 @@
-import { Check, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, SegmentedControl, Tooltip,
 } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { toastError } from "@/app/toast";
+import { MenuCheck } from "@/components/local";
 import { useBrowsePins } from "@/stores/browsePins";
 import { BROWSE_FIELDS, customKeys } from "./facets";
 
@@ -50,7 +51,7 @@ export function BrowseTabs({ items, field, onField }: Props) {
           <DropdownMenuContent align="start">
             {keys.map((k) => (
               <DropdownMenuItem key={k} onSelect={() => (pins.includes(k) ? unpin(k) : toggle(k))}>
-                {pins.includes(k) ? <Check aria-hidden /> : <span aria-hidden className="size-4" />} {k}
+                <MenuCheck checked={pins.includes(k)} /> {k}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
