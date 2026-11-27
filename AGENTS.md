@@ -45,6 +45,7 @@ Routing is a small local hash router (`#/download`, `#/library`, `#/settings`).
 
 - `GET /` serves `frontend/dist/index.html`
 - `GET /stream` — live preview with effects (FLAC cached; `quality=fast` → 128k MP3)
+- `GET /stream/status` + `POST /stream/prepare` — render progress / start of a preview mix. An uncached mix renders in a `preview_render.py` job (one ffmpeg per cache key, into `<file>.part`); `/stream` tails the growing file (non-seekable chunked 200) and the client (`preview/render.ts`) reloads the final Range-seekable file when status says done. Jobs nobody polls for ~20 s are cancelled.
 - `POST /save` — download + process + save
 - `POST /upload` — local file ingest (stages one file for the download form)
 - `POST /library/import` — drop-zone batch ingest straight into the library as unresolved tracks
