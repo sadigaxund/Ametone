@@ -11,13 +11,15 @@ export interface SuggestPopoverProps {
   listId: string;
   onPick: (item: string) => void;
   onHover: (index: number) => void;
+  /** Esc / outside press while open. The popover handles Esc itself, so inputs must not rely on their own keydown. */
+  onDismiss?: () => void;
   /** The field element the popover anchors to (must forward a ref). */
   children: ReactNode;
 }
 
 export const optionId = (listId: string, i: number) => `${listId}-opt-${i}`;
 
-export function SuggestPopover({ open, items, activeIndex, listId, onPick, onHover, children }: SuggestPopoverProps) {
+export function SuggestPopover({ open, items, activeIndex, listId, onPick, onHover, onDismiss, children }: SuggestPopoverProps) {
   const anchorWrap = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -25,7 +27,7 @@ export function SuggestPopover({ open, items, activeIndex, listId, onPick, onHov
   }, [activeIndex, listId]);
 
   return (
-    <Popover open={open}>
+    <Popover open={open} onOpenChange={(o) => !o && onDismiss?.()}>
       <PopoverAnchor asChild>
         <div ref={anchorWrap} className="min-w-0">
           {children}

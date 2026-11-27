@@ -150,6 +150,7 @@ export function TagInput({
       listId={listId}
       onPick={pick}
       onHover={sg.setActive}
+      onDismiss={sg.close}
     >
       <div
         onClick={(e) => e.target === e.currentTarget && inputRef.current?.focus()}

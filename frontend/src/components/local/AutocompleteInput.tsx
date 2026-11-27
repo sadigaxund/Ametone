@@ -47,6 +47,7 @@ export const AutocompleteInput = forwardRef<HTMLInputElement, AutocompleteInputP
       listId={listId}
       onPick={pick}
       onHover={sg.setActive}
+      onDismiss={sg.close}
     >
       <Input
         {...rest}
