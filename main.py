@@ -468,6 +468,9 @@ except ValueError:
     HOT_CACHE_BYTES = 2 * 1024 ** 3
 HOT_LOCK = threading.Lock()
 
+# Longest source the live preview will render (full-length FLAC per effect set).
+PREVIEW_MAX_SECONDS = 3600
+
 db = AudioMetadataDB(DB_PATH)
 
 # If no save directory configured, we'll stream downloads directly to browser
@@ -938,10 +941,10 @@ def search_video(
         # 2. Get Info (Speedy metadata extraction)
         info = get_video_info(url)
 
-        # 3. Limit check (30 minutes = 1800 seconds)
-        if info.get('duration', 0) > 1800:
+        # 3. Limit check (60 minutes = 3600 seconds)
+        if info.get('duration', 0) > PREVIEW_MAX_SECONDS:
             info['can_preview'] = False
-            info['limit_reason'] = "Video longer than 30 minutes. Preview disabled for performance."
+            info['limit_reason'] = "Video longer than 60 minutes. Preview disabled for performance."
         else:
             info['can_preview'] = True
         # Pre-cache in the background regardless of preview limit, so a later
@@ -1443,8 +1446,8 @@ def stream_audio(
         except Exception as e:
             raise HTTPException(status_code=400, detail=f"Could not cache audio. {str(e)}")
 
-        if (get_audio_duration(cache_file) or 0) > 1800:
-            raise HTTPException(status_code=403, detail="Preview restricted to videos under 30 minutes.")
+        if (get_audio_duration(cache_file) or 0) > PREVIEW_MAX_SECONDS:
+            raise HTTPException(status_code=403, detail="Preview restricted to videos under 60 minutes.")
 
         # Render to a temp file (preserve .flac extension so FFmpeg detects the
         # output format), then atomically rename so a concurrent reader never
