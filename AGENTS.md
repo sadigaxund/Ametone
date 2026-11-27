@@ -51,7 +51,7 @@ Routing is a small local hash router (`#/download`, `#/library`, `#/settings`).
 
 - `GET /` serves `frontend/dist/index.html`
 - `GET /stream` — live preview with effects (FLAC cached; `quality=fast` → 128k MP3)
-- `GET /stream/status` + `POST /stream/prepare` — render progress / start of a preview mix. An uncached mix renders in a `preview_render.py` job (one ffmpeg per cache key, into `<file>.part`); `/stream` tails the growing file (non-seekable chunked 200) and the client (`preview/render.ts`) reloads the final Range-seekable file when status says done. Jobs nobody polls for ~20 s are cancelled.
+- `GET /stream/status` + `POST /stream/prepare` — render progress / start of a preview mix. An uncached mix renders in a `preview_render.py` job (one ffmpeg per cache key, into `<file>.part`); `/stream` tails the growing file (non-seekable chunked 200) and the client (`preview/render.ts`) reloads the final Range-seekable file when status says done. Renders run to completion; `render_slots.py` caps concurrent renders at 2 (the rest are `queued`, FIFO, and the mix flagged `audible=true` jumps the queue). `POST /stream/cancel` (mix removed) and a new source cancel renders; shutdown cancels all and removes `.part` files. Quality (`hq`/`fast`) is part of the cache key and of a mix's identity.
 - `POST /save` — download + process + save
 - `POST /upload` — local file ingest (stages one file for the download form)
 - `POST /library/import` — drop-zone batch ingest straight into the library as unresolved tracks
