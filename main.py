@@ -359,12 +359,23 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Static file directory
-STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+# Static file directory (legacy UI; kept as the fallback during the React port)
+_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+STATIC_DIR = os.path.join(_BASE_DIR, "static")
 os.makedirs(STATIC_DIR, exist_ok=True)
+
+# The built React UI wins when present, else the legacy static/ UI is served.
+DIST_DIR = os.path.join(_BASE_DIR, "frontend", "dist")
+UI_DIR = DIST_DIR if os.path.isfile(os.path.join(DIST_DIR, "index.html")) else STATIC_DIR
 
 # Serve static files (CSS, JS, assets)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+if UI_DIR == DIST_DIR and os.path.isdir(os.path.join(DIST_DIR, "assets")):
+    app.mount("/assets", StaticFiles(directory=os.path.join(DIST_DIR, "assets")), name="assets")
+
+# Root-level files shipped in frontend/public (manifest, icons) when serving the built UI.
+_ROOT_UI_FILES = ("manifest.json", "icon-192.png", "icon-512.png",
+                  "icon-rounded-192.png", "icon-rounded-512.png")
 
 
 # Without explicit cache headers browsers heuristically cache the JS/CSS for
@@ -373,7 +384,9 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 @app.middleware("http")
 async def static_revalidate(request, call_next):
     response = await call_next(request)
-    if request.url.path == "/" or request.url.path.startswith("/static"):
+    path = request.url.path
+    if (path == "/" or path.startswith(("/static", "/assets"))
+            or path.lstrip("/") in _ROOT_UI_FILES):
         response.headers.setdefault("Cache-Control", "no-cache")
     return response
 
@@ -866,7 +879,7 @@ def precache_with_progress(url: str):
 @app.api_route("/", methods=["GET", "HEAD"])
 async def serve_ui():
     """Serves the main UI"""
-    index_path = os.path.join(STATIC_DIR, "index.html")
+    index_path = os.path.join(UI_DIR, "index.html")
     if os.path.exists(index_path):
         return FileResponse(index_path)
     return {
@@ -2041,10 +2054,23 @@ def cache_plan():
         for p in compute_cache_plan()]}
 
 
+def _make_root_file_route(name: str):
+    def serve():
+        return FileResponse(os.path.join(UI_DIR, name))
+    return serve
+
+
+if UI_DIR == DIST_DIR:
+    for _name in _ROOT_UI_FILES:
+        if os.path.isfile(os.path.join(DIST_DIR, _name)):
+            app.add_api_route("/" + _name, _make_root_file_route(_name),
+                              methods=["GET", "HEAD"], include_in_schema=False)
+
+
 @app.get("/sw.js")
 def service_worker():
     """Service worker must be served from the root path to get '/' scope."""
-    return FileResponse(os.path.join(STATIC_DIR, "sw.js"),
+    return FileResponse(os.path.join(UI_DIR, "sw.js"),
                         media_type="application/javascript",
                         headers={"Cache-Control": "no-cache"})
 
