@@ -5,10 +5,12 @@ import { useRoute } from "@/app/router";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { useIsMobile } from "@/util/useMediaQuery";
 import { useLibrary, usePlaylists } from "./data";
+import { BatchScreen } from "./BatchScreen";
 import { LibraryToolbar } from "./LibraryToolbar";
 import { paths, parseScreen, type ListSource } from "./route";
 import { BrowseBand, BrowseScreen } from "./browse/BrowseScreen";
 import { ScreenPlaceholder } from "./ScreenPlaceholder";
+import { UnresolvedScreen } from "./UnresolvedScreen";
 import { SourcesSidebar } from "./SourcesSidebar";
 import { TrackList, TrackListSkeleton } from "./TrackList";
 import { useVisible } from "./useVisible";
@@ -89,10 +91,10 @@ export function LibraryView() {
   let body;
   switch (screen.kind) {
     case "list": body = <SourceList key={key} source={screen.source} data={data} playlists={playlists} />; break;
-    case "unresolved": body = <ScreenPlaceholder title="Unresolved tracks" />; break;
+    case "unresolved": body = <UnresolvedScreen />; break;
     case "browse": body = <BrowseScreen key={key} field={screen.field} value={screen.value} />; break;
     case "edit": body = <ScreenPlaceholder title="Edit track" />; break;
-    case "batch": body = <ScreenPlaceholder title="Batch edit metadata" />; break;
+    case "batch": body = <BatchScreen />; break;
   }
 
   return (
