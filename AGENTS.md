@@ -2,37 +2,48 @@
 
 ## Architecture
 
-FastAPI app serving a single-page frontend from `static/`. Two modes: **Browser Download** (streams to browser) and **Server Save** (writes to disk with SQLite index).
+FastAPI app serving the React single-page frontend built into `frontend/dist`. Two modes: **Browser Download** (streams to browser) and **Server Save** (writes to disk with SQLite index).
 
-## Static files (frontend)
+## Frontend (`frontend/`)
 
-All JS is **global-scope, no modules** — loaded via `<script>` tags in order
-(app → pipeline → thumbnail → metadata → mixer → preview → search → library).
-Functions freely cross-reference across files without import/export.
+Stack: Vite, React 19, TypeScript (strict), Tailwind v4, `my-you-eye` components, react-query for server state, zustand for client state.
+Routing is a small local hash router (`#/download`, `#/library`, `#/settings`).
 
-| File | Responsibility |
+| Folder (`frontend/src/`) | Role |
 |---|---|
-| `index.html` | HTML skeleton only |
-| `style.css` | All styles (single file) |
-| `app.js` | State vars, `els` DOM references, utils (`setLoading`, `showError`, `showToast`) |
-| `pipeline.js` | Download progress steps, process flow |
-| `thumbnail.js` | Cover uploader (`wireCover`) |
-| `metadata.js` | Tags, multi-value chip inputs (artist/genre/album/custom), autocomplete + preset tag keys, copy-metadata picker, Output & technical panel (format flow, tag separator, custom filename) |
-| `search.js` | YouTube search, file upload, `onSourceReady` |
-| `mixer.js` | A/B compare snapshots |
-| `preview.js` | Range slider, audio player, OS media session, `onEffectChange` |
-| `library.js` | Library view, playlists, filter/sort, Browse-by facet grid + hero + editable facet covers, play queue, sleep timer, stats/favorites, now-playing ambient blur background (IIFE-wrapped) |
+| `api/` | Typed fetch client, one module per backend area |
+| `app/` | Shell, router, query client, toasts, confirm dialog, service-worker registration |
+| `stores/` | zustand stores (player, download form, A/B snapshots) |
+| `features/download`, `metadata`, `player`, `library`, `settings` | View code, one folder per feature |
+| `components/local/` | Generic stand-ins for components my-you-eye lacks |
+| `styles/` | `theme.css` token overrides and `app.css` layout helpers |
 
-**Key patterns:**
-- `np.style.setProperty('--np-bg', ...)` in `renderNowPlaying()` sets the blurred cover background
-- `els.xxx` = cached `document.getElementById('xxx')`
-- `setLoading(btn, bool)` / `showError(msg)` / `showToast(path)` — global utils
-- `lucide.createIcons()` called after any HTML icon change
-- `debounce(fn, ms)` for autocomplete
+**Library rules (agents must follow):**
+- Read `node_modules/my-you-eye/components.json` and `references/rules/*.md` before writing component code.
+- Use only the props and variants listed in `components.json`.
+- `className` on a library component is for layout only (width, margin, grid placement).
+- Style through tokens only; no hardcoded colors, radii, or durations.
+- Never copy library source into this repo.
+- Keep source files at 250 lines or fewer; split inside the same folder.
+- Never use `dangerouslySetInnerHTML` with user metadata.
+- A stand-in in `components/local/` is generic, prop-driven, and has no Youtify words in its API.
+- Each stand-in starts with `Local stand-in until my-you-eye ships <Name>.` and `Upstream: sadigaxund/my-you-eye#<n>`.
+- A CSS workaround for a library gap names its upstream issue in a one-line comment.
+
+**Dev workflow:**
+- Run the backend with `python main.py --save-dir <dir>`, then `npm run dev` in `frontend/`.
+- Vite serves on `:5173` and proxies every backend route to `:8000`.
+- `npm run validate` (typecheck, lint, build) must pass before a commit.
+
+**Serving:**
+- `npm run build` writes `frontend/dist/`, and FastAPI serves it as the only UI.
+- `GET /` answers 503 with a build hint when `frontend/dist/index.html` is missing.
+- `/assets/*` is mounted from `dist/assets`, and root files (manifest, icons) come from `frontend/public`.
+- The service worker lives at `frontend/public/sw.js` and is served at `/sw.js` for root scope.
 
 ## Backend (`main.py`)
 
-- `GET /` serves `static/index.html`
+- `GET /` serves `frontend/dist/index.html`
 - `GET /stream` — live preview with effects (FLAC cached; `quality=fast` → 128k MP3)
 - `POST /save` — download + process + save
 - `POST /upload` — local file ingest (stages one file for the download form)
@@ -50,7 +61,10 @@ Functions freely cross-reference across files without import/export.
 
 ## Docker / CI
 
-- `Dockerfile` — `python:3.13-slim`, installs via `pip install .` (pyproject.toml)
+- `Dockerfile` — multi-stage: a `node:22-slim` stage runs `npm ci && npm run build`, then `python:3.13-slim` copies `frontend/dist` and installs via `pip install .` (pyproject.toml)
+- Deno is copied into the image because yt-dlp needs a JavaScript runtime for YouTube.
+- `YTDLP_AUTO_UPDATE` (default `1`) updates yt-dlp on container start; `0` skips it.
+- A wiped cache directory or DB heals itself: the next library request rebuilds the DB from sidecars.
 - `.github/workflows/docker-image.yml` — builds on `v*.*.*` tag push
 - Entrypoint (`entrypoint.sh`) handles UID/GID mapping for volume permissions
 
