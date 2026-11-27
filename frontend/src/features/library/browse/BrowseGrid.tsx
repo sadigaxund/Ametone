@@ -27,11 +27,10 @@ export function BrowseGrid({ items, field, onField, onOpen, cap, headAction }: P
   return (
     <section aria-label="Browse by" className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="m-0 font-display text-base font-bold">Browse by</h2>
         <div className="min-w-0 flex-[1_1_16rem]">
           <BrowseTabs items={items} field={field} onField={onField} />
         </div>
-        {headAction?.(all.length)}
+        {headAction && <div className="ml-auto shrink-0">{headAction(all.length)}</div>}
       </div>
       <MediaGrid
         empty={

@@ -26,7 +26,7 @@ export function BrowseTabs({ items, field, onField }: Props) {
   };
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-1">
       <div className="min-w-0 max-w-full overflow-x-auto">
         <SegmentedControl size="sm" aria-label="Group by" options={options} value={field} onValueChange={onField} />
       </div>
@@ -34,7 +34,7 @@ export function BrowseTabs({ items, field, onField }: Props) {
         <Tooltip content="Pin a metadata key as a group">
           <DropdownMenuTrigger asChild>
             <Button
-              variant="secondary" size="sm" aria-label="Pin a metadata key as a group"
+              variant="ghost" size="sm" aria-label="Pin a metadata key as a group"
               onClick={(e) => {
                 if (keys.length === 0) {
                   e.preventDefault();

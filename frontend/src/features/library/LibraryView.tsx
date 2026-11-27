@@ -56,7 +56,7 @@ function SourceList({ source, data, playlists }: ListProps) {
   const loading = data.status === "pending" || v.playlistStatus === "pending";
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <h2 className="m-0 hidden truncate font-display text-lg font-bold min-[901px]:block" title={label}>{label}</h2>
+      {/* No source heading: the sidebar highlight (desktop) / picker button (phone) names the view. */}
       {source.type === "all" && <BrowseBand items={data.items} />}
       <LibraryToolbar items={data.items} v={v} manualPlaylist={v.playlist?.kind === "manual"} />
       {loading ? <TrackListSkeleton /> : <TrackList v={v} libraryCount={data.items.length} contextLabel={label} manualPlaylists={manual} />}
