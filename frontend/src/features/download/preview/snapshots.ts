@@ -16,7 +16,7 @@ export function snapParts(p: FxParams): string[] {
   return bits.length ? bits : ["Dry"];
 }
 
-export const snapLabel = (p: FxParams) => snapParts(p).join(" · ");
+export const snapLabel = (p: FxParams) => [...snapParts(p), ...(p.quality === "fast" ? ["Fast"] : [])].join(" · ");
 
 /** Remember this combo (sets it active). */
 export function recordSnapshot(p: FxParams) {

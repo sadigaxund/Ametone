@@ -19,6 +19,7 @@ export function effectParams(): FxParams {
     normalize: e.normalize,
     normalize_i: e.normalizeI,
     original: e.original || !anyFx,
+    quality: e.fastPreview ? "fast" : "hq",
   };
 }
 
@@ -40,7 +41,7 @@ export function previewUrlFrom(p: FxParams): string {
     normalize_i: p.normalize_i,
     original: p.original,
     turbo: e.turbo,
-    quality: e.fastPreview ? "fast" : "hq",
+    quality: p.quality === "fast" ? "fast" : "hq",
     ...sourceParam(),
   });
 }

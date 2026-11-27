@@ -9,6 +9,8 @@ export interface FxParams {
   normalize: boolean;
   normalize_i: string;
   original: boolean;
+  /** Preview quality is part of a mix's identity (R10). */
+  quality: "hq" | "fast";
 }
 
 export interface Snapshot {
@@ -48,7 +50,7 @@ export const useMixer = create<MixerState>((set) => ({
   clear: () => set({ snapshots: [], activeId: null }),
 }));
 
-/** Dedupe key: `eq|mbc|enhance|intensity|normalize|normalize_i|original` (mixer.js paramsKey). */
+/** Dedupe key: `eq|mbc|enhance|intensity|normalize|normalize_i|original|quality` (mixer.js paramsKey + quality). */
 export function snapshotKey(p: FxParams): string {
-  return [p.eq_preset || "", p.mbc_preset || "", p.enhance_mode || "", p.enhance_intensity, !!p.normalize, p.normalize_i, !!p.original].join("|");
+  return [p.eq_preset || "", p.mbc_preset || "", p.enhance_mode || "", p.enhance_intensity, !!p.normalize, p.normalize_i, !!p.original, p.quality === "fast" ? "fast" : "hq"].join("|");
 }
