@@ -30,6 +30,12 @@ Routing is a small local hash router (`#/download`, `#/library`, `#/settings`).
 - Each stand-in starts with `Local stand-in until my-you-eye ships <Name>.` and `Upstream: sadigaxund/my-you-eye#<n>`.
 - A CSS workaround for a library gap names its upstream issue in a one-line comment.
 
+**Layout rules (locked):**
+- Download view: the Audio effects card and the Metadata card share one row and are always equal height.
+- The metadata card grows with its content (custom tags never scroll) and sets the row height; the effects card stretches to it.
+- The Mixes list fills the effects card's remaining space and scrolls inside itself, with a bottom fade, only when it overflows. It always shows at least 3 rows (if metadata is short, effects plus 3 rows sets the height). Stacked on phones, it caps at 5 rows.
+- Implemented in `features/download/DownloadView.tsx` (grid `items-stretch`) and `features/download/mixer/MixPanel.tsx` (absolute scroller on md+). Guard: start the backend, `npm run build`, then `node frontend/tests/layout-equal-height.mjs [baseUrl]` (default `http://localhost:8765`; needs ffmpeg and Playwright, `PLAYWRIGHT=<path to index.mjs>` overrides the import).
+
 **Dev workflow:**
 - Run the backend with `python main.py --save-dir <dir>`, then `npm run dev` in `frontend/`.
 - Vite serves on `:5173` and proxies every backend route to `:8000`.

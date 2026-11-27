@@ -18,7 +18,9 @@ export function DownloadView() {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <PreviewPanel />
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-2">
+      {/* LAYOUT RULE (locked): the two cards are always equal height — see AGENTS.md "Layout rules" and
+          frontend/tests/layout-equal-height.mjs. Do not use items-start here. */}
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 md:grid-cols-2">
         <EffectsPanel />
         <MetadataPanel />
       </div>

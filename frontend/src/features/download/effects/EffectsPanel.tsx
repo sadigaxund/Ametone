@@ -40,7 +40,7 @@ function onRow(key: EffectRowKey, v: string) {
 export function EffectsPanel() {
   const fx = useEffects();
   return (
-    <Card className="min-w-0">
+    <Card data-card="effects" className="flex min-w-0 flex-col">
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <CardTitle className="flex items-center gap-2">
           <Sparkles aria-hidden className="size-4" />
@@ -58,7 +58,7 @@ export function EffectsPanel() {
           <LabeledSwitch label="Original" checked={fx.original} onChange={setOriginal} />
         </div>
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-4">
+      <CardContent className="flex min-w-0 flex-1 flex-col gap-4">
         <EffectRows
           disabled={fx.original}
           trimOptions={SILENCE_THRESHOLDS}
