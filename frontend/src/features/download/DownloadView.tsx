@@ -1,7 +1,6 @@
 import { useSource } from "@/stores/downloadSource";
 import { MetadataPanel } from "./metadata/MetadataPanel";
 import { EffectsPanel } from "./effects/EffectsPanel";
-import { OutputPanel } from "./output/OutputPanel";
 import { ActionBar } from "./pipeline/ActionBar";
 import { PreviewPanel } from "./preview/PreviewPanel";
 import { usePreviewEngine } from "./preview/usePreviewEngine";
@@ -24,7 +23,6 @@ export function DownloadView() {
         <EffectsPanel />
         <MetadataPanel />
       </div>
-      <OutputPanel />
       <ActionBar />
     </div>
   );
