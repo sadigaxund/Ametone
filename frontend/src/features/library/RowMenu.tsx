@@ -1,0 +1,62 @@
+import { Download, EllipsisVertical, ListEnd, ListPlus, ListStart, Pencil, Trash2, Heart, ListMinus } from "lucide-react";
+import {
+  Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownSubmenu, DropdownSubmenuContent, DropdownSubmenuTrigger, Tooltip,
+} from "my-you-eye";
+import { trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
+import { useRoute } from "@/app/router";
+import { enqueue, playNext } from "@/features/player";
+import { paths } from "./route";
+import { addItemToPlaylist, deleteItem, downloadItem, removeItemFromPlaylist, toggleFav } from "./trackActions";
+
+interface Props {
+  item: LibraryItem;
+  /** Manual playlists offered under "Add to playlist". */
+  manualPlaylists: PlaylistSummary[];
+  /** Set inside a manual playlist: the menu offers "Remove from playlist" instead of "Delete". */
+  inPlaylistId: string | null;
+}
+
+/** Per-track kebab menu (legacy `openRowMenu`; no Play, the row click already plays). */
+export function RowMenu({ item, manualPlaylists, inPlaylistId }: Props) {
+  const { go } = useRoute();
+  const name = trackTitle(item);
+  return (
+    <DropdownMenu>
+      <Tooltip content="More">
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${name}`}>
+            <EllipsisVertical aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+      </Tooltip>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => playNext(item)}><ListStart aria-hidden /> Play next</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => enqueue(item)}><ListEnd aria-hidden /> Add to queue</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => void toggleFav(item)}>
+          <Heart aria-hidden className={item.favorite ? "fill-current" : undefined} />
+          {item.favorite ? "Unfavorite" : "Favorite"}
+        </DropdownMenuItem>
+        <DropdownSubmenu>
+          <DropdownSubmenuTrigger><ListPlus aria-hidden /> Add to playlist</DropdownSubmenuTrigger>
+          <DropdownSubmenuContent>
+            {manualPlaylists.length === 0 && <DropdownMenuItem disabled>No playlists yet</DropdownMenuItem>}
+            {manualPlaylists.map((p) => (
+              <DropdownMenuItem key={p.id} onSelect={() => void addItemToPlaylist(p.id, item)}>{p.name}</DropdownMenuItem>
+            ))}
+          </DropdownSubmenuContent>
+        </DropdownSubmenu>
+        <DropdownMenuItem onSelect={() => go(paths.edit(item.id))}><Pencil aria-hidden /> Edit</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => downloadItem(item)}><Download aria-hidden /> Download</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {inPlaylistId ? (
+          <DropdownMenuItem destructive onSelect={() => void removeItemFromPlaylist(inPlaylistId, item)}>
+            <ListMinus aria-hidden /> Remove from playlist
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem destructive onSelect={() => void deleteItem(item)}><Trash2 aria-hidden /> Delete</DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

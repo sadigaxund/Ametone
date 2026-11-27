@@ -1,0 +1,123 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Button, EmptyState, Skeleton } from "my-you-eye";
+import { ListMusic, Music, SearchX } from "lucide-react";
+import { reorderPlaylistTracks, type LibraryItem, type PlaylistDetail, type PlaylistSummary } from "@/api";
+import { toastError } from "@/app/toast";
+import { useRoute } from "@/app/router";
+import { SortableHandle, SortableList } from "@/components/local";
+import { useLibraryUi } from "@/stores/libraryUi";
+import { playlistKey, playlistsKey } from "./data";
+import { trackKey } from "./filter";
+import { TrackRow } from "./TrackRow";
+import type { Visible } from "./useVisible";
+
+export function TrackListSkeleton() {
+  return (
+    <div className="flex flex-col gap-1" aria-busy="true" aria-label="Loading tracks">
+      {Array.from({ length: 8 }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 p-1.5">
+          <Skeleton shape="rect" className="size-12 shrink-0" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Skeleton shape="text" width="45%" />
+            <Skeleton shape="text" width="30%" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface Props {
+  v: Visible;
+  /** Resolved tracks in the whole library (zero-state check). */
+  libraryCount: number;
+  contextLabel: string;
+  manualPlaylists: PlaylistSummary[];
+}
+
+function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
+  const { go } = useRoute();
+  const patch = useLibraryUi((s) => s.patch);
+  if (libraryCount === 0) {
+    return (
+      <EmptyState
+        icon={<Music aria-hidden />}
+        title="Your library is empty"
+        description="Download a track and it will show up here."
+        action={<Button variant="primary" onClick={() => go("download")}>Go to Download</Button>}
+      />
+    );
+  }
+  if (v.narrowed) {
+    return (
+      <EmptyState
+        icon={<SearchX aria-hidden />}
+        title="No tracks match."
+        description="Try a different search or remove a filter."
+        action={
+          <Button variant="secondary" onClick={() => { patch({ search: "", filters: [], favOnly: false }); if (v.favOnly) go("library"); }}>
+            Clear search and filters
+          </Button>
+        }
+      />
+    );
+  }
+  if (v.playlist) {
+    return v.playlist.kind === "manual" ? (
+      <EmptyState icon={<ListMusic aria-hidden />} title="This playlist is empty" description={'Open a track\'s menu and choose "Add to playlist".'} />
+    ) : (
+      <EmptyState icon={<ListMusic aria-hidden />} title="No tracks match this playlist's filters." description="Edit the playlist to change its filters." />
+    );
+  }
+  return <EmptyState icon={<Music aria-hidden />} title="No tracks match." />;
+}
+
+/**
+ * The rendered list. Plain (non-virtualised) like the legacy list: rows have lazy covers, and the page
+ * (or `#app-main` on mobile) is the scroll container, which a fixed-height VirtualList would replace.
+ */
+export function TrackList({ v, libraryCount, contextLabel, manualPlaylists }: Props) {
+  const qc = useQueryClient();
+  if (v.visible.length === 0) return <Zero v={v} libraryCount={libraryCount} />;
+  const pid = v.playlist?.kind === "manual" ? v.playlist.id : null;
+  const row = (it: LibraryItem, i: number, leading?: React.ReactNode) => (
+    <TrackRow
+      key={it.id} item={it} list={v.visible} index={i} contextLabel={contextLabel}
+      manualPlaylists={manualPlaylists} inPlaylistId={pid} leading={leading}
+    />
+  );
+
+  if (!v.manualOrder || v.narrowed || !v.playlist) {
+    return <div role="list" className="flex min-w-0 flex-col gap-0.5">{v.visible.map((it, i) => row(it, i))}</div>;
+  }
+
+  const playlist = v.playlist;
+  const reorder = async (from: number, to: number) => {
+    const ids = v.visible.map(trackKey);
+    const [moved] = ids.splice(from, 1);
+    if (moved === undefined) return;
+    ids.splice(to, 0, moved);
+    // Ids of tracks missing from the library keep their relative place after the visible ones.
+    const hidden = playlist.track_ids.filter((id) => !ids.includes(id));
+    const next = [...ids, ...hidden];
+    qc.setQueryData<PlaylistDetail>(playlistKey(playlist.id), { ...playlist, track_ids: next });
+    try {
+      await reorderPlaylistTracks(playlist.id, next);
+    } catch {
+      toastError("Reorder failed");
+    }
+    await qc.invalidateQueries({ queryKey: playlistsKey });
+  };
+
+  return (
+    <SortableList
+      label={`Tracks in ${playlist.name}`}
+      items={v.visible}
+      getKey={(it) => String(it.id)}
+      getLabel={(it) => it.title || it.filename}
+      onReorder={(f, t) => void reorder(f, t)}
+      className="gap-0.5"
+      renderItem={(it, { index, handleProps }) => row(it, index, <SortableHandle handleProps={handleProps} />)}
+    />
+  );
+}
