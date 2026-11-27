@@ -26,6 +26,22 @@ except Exception:
 log = logging.getLogger("youtify")
 
 
+class _QuietPolling(logging.Filter):
+    """Drop uvicorn access lines for the UI's polling endpoints; failed (>= 400) requests are still logged."""
+    _PATHS = ("/progress/", "/cache-status", "/stream/status")
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        # uvicorn access args: (client, method, full_path, http_version, status_code)
+        if isinstance(args, tuple) and len(args) >= 5:
+            path, status = str(args[2]), args[4]
+            if path.startswith(self._PATHS) and isinstance(status, int) and status < 400:
+                return False
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_QuietPolling())
+
 YOUTIFY_BANNER = r"""
 ██╗   ██╗ ██████╗ ██╗   ██╗████████╗██╗███████╗██╗   ██╗
 ╚██╗ ██╔╝██╔═══██╗██║   ██║╚══██╔══╝██║██╔════╝╚██╗ ██╔╝
@@ -1093,12 +1109,25 @@ def save_audio(
 
         # Unified progress: the downloader reports (phase, percent) for both the
         # cache download and the single FFmpeg processing pass.
+        proc_log = {"step": 0, "span": None}
+
         def on_progress(phase: str, percent: float):
             download_progress[session_id] = {
                 "status": "caching" if phase == "cache" else "processing",
                 "phase": phase,
                 "progress": round(percent, 1),
             }
+            # One INFO line per 10% of the processing phase.
+            step = int(percent // 10) * 10
+            if phase == "process" and 0 < step < 100 and step > proc_log["step"]:
+                proc_log["step"] = step
+                if proc_log["span"] is None:
+                    src = source_path or find_cache_file(CACHE_DIR, video_id)
+                    d = get_audio_duration(src) if src else None
+                    m, sec = divmod(int(d or 0), 60)
+                    h, m = divmod(m, 60)
+                    proc_log["span"] = (f" ({h}:{m:02d}:{sec:02d} source)" if h else f" ({m}:{sec:02d} source)") if d else ""
+                log.info("save %s: processing %d%%%s", session_id, step, proc_log["span"])
 
         # 3. Parse extra metadata (custom tags + cover) once.
         custom_tags = []
