@@ -37,6 +37,8 @@ export const paths = {
   unresolved: "library/unresolved",
   browse: "library/browse",
   batch: "library/batch",
+  browseField: (field: string) => `library/browse/${seg(field)}`,
+  facet: (field: string, value: string) => `library/browse/${seg(field)}/${seg(value)}`,
   playlist: (id: string) => `library/playlist/${seg(id)}`,
   edit: (id: number) => `library/edit/${id}`,
 };

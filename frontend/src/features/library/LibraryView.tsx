@@ -7,6 +7,7 @@ import { useIsMobile } from "@/util/useMediaQuery";
 import { useLibrary, usePlaylists } from "./data";
 import { LibraryToolbar } from "./LibraryToolbar";
 import { paths, parseScreen, type ListSource } from "./route";
+import { BrowseBand, BrowseScreen } from "./browse/BrowseScreen";
 import { ScreenPlaceholder } from "./ScreenPlaceholder";
 import { SourcesSidebar } from "./SourcesSidebar";
 import { TrackList, TrackListSkeleton } from "./TrackList";
@@ -54,6 +55,7 @@ function SourceList({ source, data, playlists }: ListProps) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <h2 className="m-0 hidden truncate font-display text-lg font-bold min-[901px]:block" title={label}>{label}</h2>
+      {source.type === "all" && <BrowseBand items={data.items} />}
       <LibraryToolbar items={data.items} v={v} manualPlaylist={v.playlist?.kind === "manual"} />
       {loading ? <TrackListSkeleton /> : <TrackList v={v} libraryCount={data.items.length} contextLabel={label} manualPlaylists={manual} />}
     </div>
@@ -88,7 +90,7 @@ export function LibraryView() {
   switch (screen.kind) {
     case "list": body = <SourceList key={key} source={screen.source} data={data} playlists={playlists} />; break;
     case "unresolved": body = <ScreenPlaceholder title="Unresolved tracks" />; break;
-    case "browse": body = <ScreenPlaceholder title="Browse by" />; break;
+    case "browse": body = <BrowseScreen key={key} field={screen.field} value={screen.value} />; break;
     case "edit": body = <ScreenPlaceholder title="Edit track" />; break;
     case "batch": body = <ScreenPlaceholder title="Batch edit metadata" />; break;
   }

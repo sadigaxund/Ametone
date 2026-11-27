@@ -13,6 +13,12 @@ interface LibraryUiState {
   /** -1 descending (legacy default), 1 ascending. */
   sortDir: 1 | -1;
   favOnly: boolean;
+  /** Active Browse-by tab (album, artist, genre, year or a pinned custom key). */
+  browseField: string;
+  /** Where an opened facet came from: the capped band on All tracks, or the full grid. */
+  browseFrom: "all" | "grid";
+  /** Cache-buster of facet covers; bumped after an edit (legacy `facetCoverVer`). */
+  facetVer: number;
   patch: (p: Partial<Omit<LibraryUiState, "patch">>) => void;
 }
 
@@ -22,5 +28,8 @@ export const useLibraryUi = create<LibraryUiState>((set) => ({
   sortField: null,
   sortDir: -1,
   favOnly: false,
+  browseField: "album",
+  browseFrom: "grid",
+  facetVer: 0,
   patch: (p) => set(p),
 }));
