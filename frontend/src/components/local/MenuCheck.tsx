@@ -1,4 +1,5 @@
-// Local stand-in until my-you-eye ships a checked/radio menu item with a reserved indicator column.
+// Local stand-in until my-you-eye ships DropdownMenuCheckboxItem / DropdownMenuRadioItem.
+// Upstream: sadigaxund/my-you-eye#79
 import { Check } from "lucide-react";
 
 /** Fixed-width (size-4, never shrinks) leading column of a checked menu item, so labels align whether or not it is checked (R13). */

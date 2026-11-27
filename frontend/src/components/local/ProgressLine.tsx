@@ -1,4 +1,5 @@
-// Local stand-in until my-you-eye's Progress ships a thin size and multi-segment fills. Upstream: TODO (not filed yet).
+// Local stand-in until my-you-eye's Progress ships a thin size and multi-segment fills.
+// Upstream: sadigaxund/my-you-eye#83
 import { cn } from "my-you-eye";
 
 export interface ProgressSegment {
