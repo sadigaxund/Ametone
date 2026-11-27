@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPatch, apiPost, enc, withQuery } from "./client";
+import { apiDelete, apiGet, apiPatch, apiPost, enc } from "./client";
 
 export interface CustomTag {
   key: string;
@@ -104,10 +104,14 @@ export const setFavorite = (id: number, favorite: boolean) =>
 export const reprocessTrack = (id: number, body: ReprocessBody) =>
   apiPost<LibraryItemDetail>(`/library/${id}/reprocess`, body);
 
-export const coverUrl = (id: number, updatedAt: string) =>
-  withQuery(`/library/${id}/cover`, { v: updatedAt });
-export const audioUrl = (id: number, updatedAt: string) =>
-  withQuery(`/library/${id}/audio`, { v: updatedAt });
+// `?v=` is `encodeURIComponent(updated_at)` exactly like the legacy UI (and the backend's
+// /cache-plan), so service-worker cache keys line up. URLSearchParams would write spaces as "+".
+export const coverUrl = (id: number, updatedAt: string) => `/library/${id}/cover?v=${enc(updatedAt || "")}`;
+export const audioUrl = (id: number, updatedAt: string) => `/library/${id}/audio?v=${enc(updatedAt || "")}`;
+
+/** Display title with the legacy fallbacks (title, then filename, then YouTube id). */
+export const trackTitle = (t: Pick<LibraryItem, "title" | "filename" | "youtube_id">) =>
+  t.title || t.filename || t.youtube_id;
 
 export const getSuggestions = (
   q: { field?: SuggestField; kind?: "artist" | "genre"; q: string; limit?: number },
