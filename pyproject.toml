@@ -21,4 +21,4 @@ dependencies = [
 ]
 
 [tool.setuptools]
-py-modules = ["main", "database", "youtube_downloader"]
+py-modules = ["main", "database", "youtube_downloader", "preview_render"]
