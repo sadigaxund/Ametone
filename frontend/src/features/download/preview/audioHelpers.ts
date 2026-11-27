@@ -1,4 +1,4 @@
-// Small element helpers used by the preview engine (ported from static/preview.js).
+// Small element helpers used by the preview engine.
 
 const SEEK_RETRY_MS = 80;
 const SEEK_MAX_TRIES = 50;

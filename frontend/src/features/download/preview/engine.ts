@@ -1,5 +1,5 @@
 // Dual-<audio> preview engine. Plain TypeScript (no React); a line-for-line port of
-// the ping-pong logic in static/preview.js so the timing stays identical:
+// the original ping-pong logic so the timing stays identical:
 //  - ACTIVE keeps playing while IDLE buffers + seeks the new mix, then the roles swap;
 //  - switch tokens abort stale handoffs;
 //  - seeks are re-issued every 80 ms (max 50 tries) until the playhead lands;

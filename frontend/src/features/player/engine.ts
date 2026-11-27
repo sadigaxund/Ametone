@@ -1,4 +1,4 @@
-// The single global library <audio> element (libAudio in static/library.js). Plain TS, no React:
+// The single global library <audio> element. Plain TS, no React:
 // it keeps playing across view switches because nothing here is tied to a component.
 import { audioUrl, type LibraryItem } from "@/api";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
