@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships MediaCard/MediaGrid.
-// Upstream: TODO
+// Upstream: sadigaxund/my-you-eye#59
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { Card, cn } from "my-you-eye";
 import { CoverImage } from "./CoverImage";

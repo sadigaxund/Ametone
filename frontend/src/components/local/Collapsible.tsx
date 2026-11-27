@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships Collapsible.
-// Upstream: TODO
+// Upstream: sadigaxund/my-you-eye#61
 import { useId, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { Button, cn } from "my-you-eye";

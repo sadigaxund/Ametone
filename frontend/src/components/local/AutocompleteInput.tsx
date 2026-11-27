@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships AutocompleteInput.
-// Upstream: TODO
+// Upstream: sadigaxund/my-you-eye#56
 import { forwardRef, useCallback, useId, type KeyboardEvent } from "react";
 import { Input, type InputProps } from "my-you-eye";
 import { SuggestPopover, optionId } from "./SuggestPopover";

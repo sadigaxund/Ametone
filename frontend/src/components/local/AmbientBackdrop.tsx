@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships AmbientBackdrop.
-// Upstream: TODO
+// Upstream: sadigaxund/my-you-eye#62
 import { useState } from "react";
 import { cn } from "my-you-eye";
 

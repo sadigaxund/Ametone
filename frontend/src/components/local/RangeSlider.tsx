@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships RangeSlider.
-// Upstream: TODO
+// Upstream: sadigaxund/my-you-eye#57
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "my-you-eye";
 

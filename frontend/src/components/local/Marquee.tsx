@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships Marquee.
-// Upstream: TODO
+// Upstream: sadigaxund/my-you-eye#63
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { cn } from "my-you-eye";
 

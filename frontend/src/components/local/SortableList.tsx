@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships SortableList.
-// Upstream: TODO
+// Upstream: sadigaxund/my-you-eye#60
 import {
   useLayoutEffect, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode,
 } from "react";

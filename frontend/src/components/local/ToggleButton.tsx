@@ -1,4 +1,4 @@
-// Local stand-in until my-you-eye ships Button `pressed` (toggle) state. Upstream: TODO
+// Local stand-in until my-you-eye ships Button `pressed` (toggle) state. Upstream: sadigaxund/my-you-eye#65
 import { forwardRef, type MouseEvent } from "react";
 import { Button, cn, type ButtonProps } from "my-you-eye";
 

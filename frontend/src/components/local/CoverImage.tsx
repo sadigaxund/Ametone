@@ -1,4 +1,4 @@
-// Local stand-in until my-you-eye ships MediaRow/MediaCard (shared cover thumb). Upstream: TODO
+// Local stand-in until my-you-eye ships MediaRow/MediaCard (shared cover thumb). Upstream: sadigaxund/my-you-eye#58, sadigaxund/my-you-eye#59
 import { useState, type ReactNode } from "react";
 import { Music } from "lucide-react";
 import { Image, cn } from "my-you-eye";

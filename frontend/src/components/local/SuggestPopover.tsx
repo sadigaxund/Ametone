@@ -1,4 +1,4 @@
-// Local stand-in until my-you-eye ships TagInput/AutocompleteInput. Upstream: TODO
+// Local stand-in until my-you-eye ships TagInput/AutocompleteInput. Upstream: sadigaxund/my-you-eye#55, sadigaxund/my-you-eye#56
 // Listbox dropdown (library Popover, anchored to the field) shared by both inputs.
 import { useEffect, useRef, type ReactNode } from "react";
 import { PopoverAnchor } from "@radix-ui/react-popover";

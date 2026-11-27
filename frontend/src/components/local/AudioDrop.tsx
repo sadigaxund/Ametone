@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye's FileDrop ships a custom label, a busy state and extension-based accept.
-// Upstream: TODO
+// Upstream: sadigaxund/my-you-eye#72, sadigaxund/my-you-eye#73
 import { FileDrop, Spinner } from "my-you-eye";
 
 interface Props {

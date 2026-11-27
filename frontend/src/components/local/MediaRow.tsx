@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships MediaRow.
-// Upstream: TODO
+// Upstream: sadigaxund/my-you-eye#58
 import type { ReactNode } from "react";
 import { AudioLines } from "lucide-react";
 import { cn } from "my-you-eye";

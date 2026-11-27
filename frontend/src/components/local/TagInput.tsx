@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships TagInput.
-// Upstream: TODO
+// Upstream: sadigaxund/my-you-eye#55
 import { useCallback, useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { X } from "lucide-react";
 import { Badge, Button, cn, inputVariants, type BadgeProps } from "my-you-eye";

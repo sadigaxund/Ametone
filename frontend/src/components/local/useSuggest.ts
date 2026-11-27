@@ -1,4 +1,4 @@
-// Local stand-in until my-you-eye ships TagInput/AutocompleteInput. Upstream: TODO
+// Local stand-in until my-you-eye ships TagInput/AutocompleteInput. Upstream: sadigaxund/my-you-eye#55, sadigaxund/my-you-eye#56
 // Shared async-suggestion state: debounced fetch, listbox highlight, open/dismiss.
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 

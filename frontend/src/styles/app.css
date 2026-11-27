@@ -5,7 +5,7 @@
 .pt-safe { padding-top: var(--safe-top); }
 .font-display { font-family: var(--font-display); }
 
-/* Icon sizing per control size. my-you-eye's Button/menu items do not size child SVGs (upstream gap),
+/* Icon sizing per control size (sadigaxund/my-you-eye#69, #78). Library buttons and menu items do not size child SVGs,
    so lucide's 24px default shows through. Sits in the components layer: any explicit size-* utility wins. */
 @layer components {
   :is(button, [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]) svg.lucide {
@@ -14,7 +14,7 @@
     flex-shrink: 0;
   }
   button.size-5 svg.lucide { width: var(--icon-xs); height: var(--icon-xs); }
-  /* Button `loading` prepends a spinner and keeps the children: the spinner replaces the icon, same footprint. */
+  /* Upstream: sadigaxund/my-you-eye#70. Button `loading` prepends a spinner and keeps the children: the spinner replaces the icon, same footprint. */
   button:has(> [role="status"]) > svg.lucide { display: none; }
   button > [role="status"] { width: var(--icon-md); height: var(--icon-md); flex-shrink: 0; }
   button.h-12 > [role="status"] { width: var(--icon-lg); height: var(--icon-lg); }
@@ -31,7 +31,8 @@
   --icon-md: 1rem;
   --icon-lg: 1.25rem;
 }
-/* A fixed bottom bar (mobile mini-bar / desktop dock) reserves room and lifts the toasts above it. */
+/* A fixed bottom bar (mobile mini-bar / desktop dock) reserves room and lifts the toasts above it.
+   Upstream: sadigaxund/my-you-eye#75. */
 html[data-player-bar] { --player-bar-h: calc(4rem + var(--safe-bottom)); }
 html[data-player-bar] ol[tabindex="-1"].fixed { bottom: calc(var(--player-bar-h) + 1rem); }
 /* The desktop now-playing panel is fixed on the right; keep the view's content clear of it. */

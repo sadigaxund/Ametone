@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships Drawer side="bottom" (BottomSheet).
-// Upstream: TODO
+// Upstream: sadigaxund/my-you-eye#64
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
