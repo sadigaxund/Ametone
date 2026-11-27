@@ -9,6 +9,7 @@ import datetime
 import traceback
 import logging
 import base64
+import asyncio
 import urllib.parse
 from typing import Optional, Dict
 
@@ -23,6 +24,7 @@ except Exception:
     for _h in logging.getLogger().handlers:
         _h.setFormatter(logging.Formatter("%(levelname)s:     %(message)s"))
 log = logging.getLogger("youtify")
+
 
 YOUTIFY_BANNER = r"""
 ██╗   ██╗ ██████╗ ██╗   ██╗████████╗██╗███████╗██╗   ██╗
@@ -64,7 +66,7 @@ def print_startup_banner(*, mode, save_dir, originals_dir, cache_root, host_url,
     if warning:
         log.warning(warning)
 
-from fastapi import FastAPI, HTTPException, Query, BackgroundTasks, Body, Response, UploadFile, File
+from fastapi import FastAPI, HTTPException, Query, BackgroundTasks, Body, Response, UploadFile, File, Request, Depends
 from fastapi.responses import StreamingResponse, FileResponse
 from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
@@ -84,6 +86,10 @@ from youtube_downloader import (
 
 # Import the database module
 from database import AudioMetadataDB
+from youtube_downloader import RenderCancelled
+from preview_render import (
+    start_job, get_job, tail, cancel_matching, cancel_all, purge_stale_parts,
+)
 from contextlib import asynccontextmanager
 
 
@@ -342,7 +348,12 @@ async def lifespan(app: FastAPI):
                 log.warning("Hot cache initial sync failed: %s", e)
             _hot_cache_loop()
         threading.Thread(target=_hot_start, daemon=True).start()
+    try:
+        purge_stale_parts(CACHE_DIR)
+    except Exception as e:
+        log.warning("Preview .part cleanup failed: %s", e)
     yield
+    cancel_all()   # terminate in-flight preview renders so no ffmpeg outlives the server
 
 
 app = FastAPI(
@@ -583,6 +594,7 @@ def clear_other_video_cache(keep_video_id: str):
     try:
         ensure_cache_dirs()
         ckpt_dir = os.path.join(CACHE_DIR, "ckpt")
+        cancel_matching(lambda j: j.video_id != keep_video_id)
         targets = (glob.glob(os.path.join(CACHE_DIR, "prev_*"))
                    + glob.glob(os.path.join(ckpt_dir, "*.wav")))
         for f in targets:
@@ -1391,8 +1403,7 @@ async def download_file(
         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}"}
     )
 
-@app.get("/stream")
-def stream_audio(
+def preview_query(
     url: Optional[str] = Query(None, description="The YouTube URL to stream (or use source_id)"),
     source_id: Optional[str] = Query(None, description="Id of an already-cached source (upload)"),
     eq_preset: Optional[str] = Query(None),
@@ -1404,86 +1415,124 @@ def stream_audio(
     original: bool = Query(False),
     turbo: bool = Query(False),
     quality: str = Query("hq", description="Preview quality: hq (lossless FLAC) | fast (128k MP3)"),
-):
-    """
-    Preview the FULL track with the chosen effects applied — but WITHOUT range
-    clipping or silence trimming. Those are mechanical cuts applied only on
-    export; keeping the preview full-length lets the browser seek freely and the
-    playhead map 1:1 to the timeline.
-
-    Renders once to a per-effect cached MP3 and serves it via FileResponse, which
-    supports HTTP range requests (seekable) and makes A/B switching instant.
-    """
-    from youtube_downloader import download_to_cache, render_preview_checkpointed
+) -> dict:
+    """Shared params of /stream, /stream/status and /stream/prepare -> cache key + target path."""
     ensure_cache_dirs()
-    import hashlib
-    try:
-        video_id, source_path = resolve_source(url, source_id)
+    video_id, source_path = resolve_source(url, source_id)
+    # Hash the effect set so identical settings reuse the same rendered file.
+    # Fast previews get their own cache file (different codec/extension).
+    quality = quality if quality in ("hq", "fast") else "hq"
+    hkey = f"{eq_preset}|{mbc_preset}|{enhance_mode}|{enhance_intensity}|{normalize}|{normalize_i}|{original}"
+    h = hashlib.md5(hkey.encode()).hexdigest()[:10]
+    name = f"prev_{video_id}_{h}_fast.mp3" if quality == "fast" else f"prev_{video_id}_{h}.flac"
+    return {
+        "url": url, "video_id": video_id, "source_path": source_path, "quality": quality,
+        "turbo": turbo, "key": name, "out": os.path.join(CACHE_DIR, name),
+        "media_type": "audio/mpeg" if quality == "fast" else "audio/flac",
+        "fx": dict(eq_preset=eq_preset, mbc_preset=mbc_preset, enhance_mode=enhance_mode,
+                   enhance_intensity=enhance_intensity, normalize=normalize,
+                   normalize_i=normalize_i, original=original),
+    }
 
-        # Hash the effect set so identical settings reuse the same rendered file.
-        # Fast previews get their own cache file (different codec/extension).
-        quality = quality if quality in ("hq", "fast") else "hq"
-        key = f"{eq_preset}|{mbc_preset}|{enhance_mode}|{enhance_intensity}|{normalize}|{normalize_i}|{original}"
-        h = hashlib.md5(key.encode()).hexdigest()[:10]
-        out = os.path.join(CACHE_DIR,
-                           f"prev_{video_id}_{h}_fast.mp3" if quality == "fast"
-                           else f"prev_{video_id}_{h}.flac")
-        media_type = "audio/mpeg" if quality == "fast" else "audio/flac"
 
-        # Fast path: already rendered — serve it straight away.
-        if os.path.exists(out) and os.path.getsize(out) > 1024:
-            return FileResponse(out, media_type=media_type)
+def _preview_rendered(out: str) -> bool:
+    return os.path.exists(out) and os.path.getsize(out) > 1024
 
-        # First render: ensure the source is cached, then gate on duration.
+
+def _start_preview_job(q: dict):
+    """Join or start the render job for this effect set (one ffmpeg per cache key)."""
+    from youtube_downloader import download_to_cache, render_preview_checkpointed
+
+    def work(job):
+        # 1. Ensure the source is cached, then gate on duration.
         try:
-            cache_file = source_path or download_to_cache(url, CACHE_DIR)
+            cache_file = q["source_path"] or download_to_cache(q["url"], CACHE_DIR)
         except Exception as e:
             raise HTTPException(status_code=400, detail=f"Could not cache audio. {str(e)}")
-
-        if (get_audio_duration(cache_file) or 0) > PREVIEW_MAX_SECONDS:
+        dur = get_audio_duration(cache_file) or 0
+        if dur > PREVIEW_MAX_SECONDS:
             raise HTTPException(status_code=403, detail="Preview restricted to videos under 60 minutes.")
-
-        # Render to a temp file (preserve .flac extension so FFmpeg detects the
-        # output format), then atomically rename so a concurrent reader never
-        # sees a partial file (prevents Content-Length mismatch errors).
-        #
-        # The tmp name is unique per request: the dual-element preview can fire
-        # several /stream calls for the SAME combo at once, and a shared tmp made
-        # them clobber each other (one renamed it away, the rest hit
-        # FileNotFoundError on os.replace). Each renders to its own tmp; whoever
-        # finishes first publishes `out`, the rest just reuse it.
-        base, ext = os.path.splitext(out)
-        tmp = f"{base}.rendering.{os.getpid()}.{uuid.uuid4().hex[:8]}{ext}"
+        job.duration = dur
+        # 2. Render into job.part (never served as final; /stream tails it).
         try:
             render_preview_checkpointed(
-                cache_file, tmp, video_id, os.path.join(CACHE_DIR, "ckpt"),
-                eq_preset=eq_preset, mbc_preset=mbc_preset,
-                enhance_mode=enhance_mode, enhance_intensity=enhance_intensity,
-                normalize=normalize, normalize_i=normalize_i, original=original,
-                use_checkpoints=turbo, quality=quality,
+                cache_file, job.part, q["video_id"], os.path.join(CACHE_DIR, "ckpt"),
+                use_checkpoints=q["turbo"], quality=q["quality"],
+                duration=dur, on_progress=job.on_progress, ctl=job.ctl, **q["fx"],
             )
-            # If a concurrent request already published `out`, drop ours; else
-            # atomically publish. os.replace is atomic, so a late writer simply
-            # overwrites with identical bytes — never a missing-file error.
-            if os.path.exists(out) and os.path.getsize(out) > 1024:
-                try: os.remove(tmp)
-                except OSError: pass
-            else:
-                os.replace(tmp, out)
-        finally:
-            if os.path.exists(tmp):
-                try: os.remove(tmp)
-                except OSError: pass
+        except RenderCancelled:
+            raise
+        except Exception as e:
+            traceback.print_exc()
+            msg = friendly_download_error(e)
+            if "Invalid data found" in msg:
+                msg = "Invalid audio data in cache. Please refresh the page and try searching again."
+            raise HTTPException(status_code=500, detail=msg)
 
+    return start_job(q["key"], q["video_id"], q["quality"], q["out"], work)
+
+
+def _preview_snapshot(q: dict) -> dict:
+    job = get_job(q["key"])
+    if job is not None and not (job.state == "done" and not _preview_rendered(q["out"])):
+        job.touch()
+        cp = cache_progress.get(q["video_id"], {}).get("progress")
+        return job.snapshot(cp)
+    if _preview_rendered(q["out"]):
+        return {"status": "done", "percent": 100.0, "rendered_seconds": 0, "duration": 0, "streamable": False}
+    return {"status": "idle", "percent": 0.0, "rendered_seconds": 0, "duration": 0, "streamable": False}
+
+
+@app.get("/stream/status")
+def stream_status(q: dict = Depends(preview_query)):
+    """Render progress of one preview mix: idle | preparing | rendering | done | error | cancelled."""
+    return _preview_snapshot(q)
+
+
+@app.post("/stream/prepare")
+def stream_prepare(q: dict = Depends(preview_query)):
+    """Start (or join) the render without streaming it; returns the same snapshot as /stream/status."""
+    if not _preview_rendered(q["out"]):
+        _start_preview_job(q)
+    return _preview_snapshot(q)
+
+
+@app.get("/stream")
+async def stream_audio(request: Request, q: dict = Depends(preview_query)):
+    """
+    Preview the FULL track with the chosen effects applied (no range clipping or
+    silence trimming; those are export-only cuts).
+
+    Rendered mix -> FileResponse (Range-seekable, instant A/B switching).
+    Not rendered yet -> a render job (shared per cache key) writes `<file>.part`
+    and this response tails it, so sound starts within seconds even for a long
+    source. That response is a plain chunked 200 (not seekable); the client
+    reloads the same URL once /stream/status says done.
+    """
+    out, media_type = q["out"], q["media_type"]
+    if _preview_rendered(out):
         return FileResponse(out, media_type=media_type)
+    try:
+        job = _start_preview_job(q)
+        while True:   # wait for the first rendered bytes (or an outcome)
+            job.touch()
+            if job.state == "done" or (job.finished and _preview_rendered(out)):
+                return FileResponse(out, media_type=media_type)
+            if job.finished:
+                raise HTTPException(status_code=job.http_status if job.state == "error" else 503,
+                                    detail=job.error or "Preview render failed.")
+            if job.streamable and os.path.exists(job.part) and os.path.getsize(job.part) > 0:
+                break
+            if await request.is_disconnected():
+                return Response(status_code=499)
+            await asyncio.sleep(0.1)
+        return StreamingResponse(tail(job), media_type=media_type,
+                                 headers={"Cache-Control": "no-store", "Accept-Ranges": "none"})
     except HTTPException:
         raise
     except Exception as e:
         traceback.print_exc()
-        error_msg = friendly_download_error(e)
-        if "Invalid data found" in error_msg:
-            error_msg = "Invalid audio data in cache. Please refresh the page and try searching again."
-        raise HTTPException(status_code=500, detail=error_msg)
+        raise HTTPException(status_code=500, detail=friendly_download_error(e))
 
 
 @app.get("/cache-status")
@@ -2093,10 +2142,12 @@ def clear_preview_cache(url: Optional[str] = Query(None)):
                 vid = validate_youtube_url(url)
             except Exception:
                 return {"removed": 0}
+            cancel_matching(lambda j: j.video_id == vid)
             patterns = [os.path.join(CACHE_DIR, f"prev_{vid}_*"),
                         os.path.join(CACHE_DIR, "ckpt", f"base_{vid}.wav"),
                         os.path.join(CACHE_DIR, "ckpt", f"ck_{vid}_*.wav")]
         else:
+            cancel_all()
             patterns = [os.path.join(CACHE_DIR, "prev_*"),
                         os.path.join(CACHE_DIR, "ckpt", "*.wav")]
         for pattern in patterns:

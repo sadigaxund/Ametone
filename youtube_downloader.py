@@ -335,11 +335,62 @@ def process_audio(
 _PREVIEW_WAV_FMT = ['-ar', '44100', '-ac', '2', '-c:a', 'pcm_s16le']
 
 
-def _run_ffmpeg(cmd: list):
-    import subprocess
-    p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    if p.returncode != 0:
-        raise RuntimeError(f"FFmpeg failed: {(p.stderr or '')[-500:]}")
+class RenderCancelled(Exception):
+    """A preview render was cancelled (abandoned, or its video was dropped)."""
+
+
+class RenderControl:
+    """Lets another thread cancel the ffmpeg process a render is currently running."""
+
+    def __init__(self):
+        self.cancelled = threading.Event()
+        self.proc = None
+
+    def cancel(self):
+        self.cancelled.set()
+        p = self.proc
+        if p is not None and p.poll() is None:
+            try:
+                p.terminate()
+            except OSError:
+                pass
+
+
+def _run_ffmpeg(cmd: list, duration: Optional[float] = None, on_seconds=None, ctl=None):
+    """
+    Run ffmpeg to completion. When `on_seconds` is given, `-progress pipe:1` is
+    parsed and the output timestamp (seconds) is reported as it advances. `ctl`
+    makes the run cancellable; the process is always reaped (no zombies).
+    """
+    import subprocess, tempfile
+    if ctl is not None and ctl.cancelled.is_set():
+        raise RenderCancelled()
+    full = cmd[:-1] + ['-hide_banner', '-loglevel', 'error', '-progress', 'pipe:1', '-nostats'] + cmd[-1:]
+    with tempfile.TemporaryFile() as err:
+        proc = subprocess.Popen(full, stdout=subprocess.PIPE, stderr=err, text=True)
+        if ctl is not None:
+            ctl.proc = proc
+            if ctl.cancelled.is_set():  # cancelled between the check and the spawn
+                proc.terminate()
+        try:
+            for line in proc.stdout:
+                if on_seconds and line.startswith('out_time_us='):
+                    raw = line.split('=', 1)[1].strip()
+                    if raw.isdigit():
+                        on_seconds(int(raw) / 1_000_000.0)
+            proc.wait()
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            if ctl is not None:
+                ctl.proc = None
+        if ctl is not None and ctl.cancelled.is_set():
+            raise RenderCancelled()
+        if proc.returncode != 0:
+            err.seek(0)
+            msg = err.read().decode(errors='replace')
+            raise RuntimeError(f"FFmpeg failed: {msg[-500:]}")
 
 
 def _ok(path: str) -> bool:
@@ -367,26 +418,34 @@ def render_preview_checkpointed(
     source: str, out_path: str, video_id: str, ckpt_dir: str, *,
     eq_preset=None, mbc_preset=None, enhance_mode=None, enhance_intensity=1.5,
     normalize=True, normalize_i=-16.0, original=False, use_checkpoints=True,
-    quality: str = "hq",
+    quality: str = "hq", duration: Optional[float] = None, on_progress=None, ctl=None,
 ) -> str:
     """
-    Render a full-length preview. quality='hq' encodes LOSSLESS (FLAC —
-    `out_path` should end .flac): faster to produce than a 320k MP3 *and* higher
-    quality (no lossy stage). quality='fast' trades fidelity for speed: a 128k
-    MP3 (`out_path` should end .mp3) that encodes quicker and is far smaller.
-    Export/download is separate (process_audio -> 320k MP3) and is unaffected.
+    Render a full-length preview. quality='hq' encodes LOSSLESS (FLAC): faster
+    to produce than a 320k MP3 *and* higher quality (no lossy stage).
+    quality='fast' trades fidelity for speed: a 128k MP3 that encodes quicker and
+    is far smaller. Export/download is separate (process_audio -> 320k MP3).
+    The container is forced with -f, so `out_path` may be a `.part` name.
 
     use_checkpoints (Turbo): when True, cache lossless WAV intermediates per
     pipeline prefix so a new combo sharing a prefix resumes mid-pipeline instead of
     recomputing every stage. When False, a plain single-pass render (no WAVs).
     Checkpoints stay lossless WAV either way, so they're shared across qualities.
+
+    on_progress(percent, seconds, is_final): overall percent across the steps
+    that actually have to run, plus the output timestamp of the current step
+    (`is_final` = the step writing `out_path`, i.e. the one that can be streamed).
+    ctl: RenderControl for cancelling. Intermediates are written to `*.part` and
+    renamed on success, so a cancelled render never leaves a valid-looking WAV.
     """
     import hashlib
 
-    encode_tail = (['-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k']
-                   if quality == "fast" else ['-ar', '44100', '-c:a', 'flac'])
+    encode_tail = (['-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', '-write_xing', '0', '-f', 'mp3']
+                   if quality == "fast" else ['-ar', '44100', '-c:a', 'flac', '-f', 'flac'])
+    wav_tail = [*_PREVIEW_WAV_FMT, '-f', 'wav']
 
-    # Turbo OFF: one ffmpeg pass, source -> full filter chain -> encode. No WAVs.
+    # Plan: [(cmd, dest, is_final)]; dest is the finished path (final dest is written as-is).
+    steps = []
     if not use_checkpoints:
         filters = build_filter_chain(
             eq_preset=eq_preset, mbc_preset=mbc_preset,
@@ -397,54 +456,59 @@ def render_preview_checkpointed(
         cmd = ['ffmpeg', '-y', '-i', source]
         if filters:
             cmd.extend(['-af', ",".join(filters)])
-        cmd.extend(['-map', 'a', *encode_tail, out_path])
-        _run_ffmpeg(cmd)
-        return out_path
+        steps.append((cmd + ['-map', 'a', *encode_tail, out_path], out_path, True))
+    else:
+        os.makedirs(ckpt_dir, exist_ok=True)
+        # Tier 0: decoded source WAV. Built once per video, reused by every combo.
+        base = os.path.join(ckpt_dir, f"base_{video_id}.wav")
+        if not _ok(base):
+            steps.append((['ffmpeg', '-y', '-i', source, '-map', 'a', *wav_tail, base + '.part'], base, False))
+        if original:
+            # Original = no tonal/dynamic FX -> straight encode from the base.
+            steps.append((['ffmpeg', '-y', '-i', base, '-map', 'a', *encode_tail, out_path], out_path, True))
+        else:
+            # Ordered stages (EQ -> compression -> enhance), one WAV checkpoint per cumulative prefix.
+            stages = []
+            if eq_preset and eq_preset in EQ_PRESETS:
+                stages.append(("eq", EQ_PRESETS[eq_preset], eq_preset))
+            if mbc_preset and mbc_preset in MBC_PRESETS:
+                stages.append(("comp", MBC_PRESETS[mbc_preset], mbc_preset))
+            enh = build_enhance_filter(enhance_mode, enhance_intensity)
+            if enh:
+                stages.append(("enh", enh, f"{enhance_mode}:{enhance_intensity}"))
+            prev_path = base
+            prefix_key = ""
+            for name, filt, idpart in stages:
+                prefix_key += f"|{name}={idpart}"
+                h = hashlib.md5(prefix_key.encode()).hexdigest()[:12]
+                cp = os.path.join(ckpt_dir, f"ck_{video_id}_{h}.wav")
+                if not _ok(cp):
+                    steps.append((['ffmpeg', '-y', '-i', prev_path, '-af', filt,
+                                   '-map', 'a', *wav_tail, cp + '.part'], cp, False))
+                prev_path = cp
+            # Tail: loudness (single-pass, streams fine) + the final encode.
+            cmd = ['ffmpeg', '-y', '-i', prev_path]
+            if normalize:
+                cmd.extend(['-af', f"loudnorm=I={normalize_i}:LRA=11:TP=-1.5"])
+            steps.append((cmd + ['-map', 'a', *encode_tail, out_path], out_path, True))
 
-    os.makedirs(ckpt_dir, exist_ok=True)
+    # Checkpoint steps are cheap next to the final encode; weight them so the
+    # overall percent moves smoothly instead of jumping when the final step starts.
+    weights = [1.0 if f else 0.12 for _, _, f in steps]
+    total_w = sum(weights)
+    for i, (cmd, dest, is_final) in enumerate(steps):
+        done_w = sum(weights[:i])
 
-    # Tier 0: decoded source WAV. Built once per video, reused by every combo.
-    base = os.path.join(ckpt_dir, f"base_{video_id}.wav")
-    if not _ok(base):
-        _run_ffmpeg(['ffmpeg', '-y', '-i', source, '-map', 'a', *_PREVIEW_WAV_FMT, base])
-
-    # Original = no tonal/dynamic FX -> straight encode from the source.
-    if original:
-        _run_ffmpeg(['ffmpeg', '-y', '-i', base, '-map', 'a', *encode_tail, out_path])
+        def report(sec, i=i, is_final=is_final, done_w=done_w):
+            if on_progress:
+                frac = min(1.0, sec / duration) if duration else 0.0
+                on_progress(min(99.0, (done_w + frac * weights[i]) / total_w * 100.0), sec, is_final)
+        report(0.0)
+        _run_ffmpeg(cmd, duration, report, ctl)
+        if not is_final:
+            os.replace(dest + '.part', dest)
+    if use_checkpoints:
         prune_checkpoints(ckpt_dir)
-        return out_path
-
-    # Ordered tonal/dynamic stages (preview order: EQ -> compression -> enhance).
-    stages = []
-    if eq_preset and eq_preset in EQ_PRESETS:
-        stages.append(("eq", EQ_PRESETS[eq_preset], eq_preset))
-    if mbc_preset and mbc_preset in MBC_PRESETS:
-        stages.append(("comp", MBC_PRESETS[mbc_preset], mbc_preset))
-    enh = build_enhance_filter(enhance_mode, enhance_intensity)
-    if enh:
-        stages.append(("enh", enh, f"{enhance_mode}:{enhance_intensity}"))
-
-    # Walk the chain, materializing a WAV checkpoint after EACH stage keyed by the
-    # cumulative prefix. Existing checkpoints are skipped, so a combo sharing a
-    # prefix with an earlier render resumes from the deepest one already on disk.
-    prev_path = base
-    prefix_key = ""
-    for name, filt, idpart in stages:
-        prefix_key += f"|{name}={idpart}"
-        h = hashlib.md5(prefix_key.encode()).hexdigest()[:12]
-        cp = os.path.join(ckpt_dir, f"ck_{video_id}_{h}.wav")
-        if not _ok(cp):
-            _run_ffmpeg(['ffmpeg', '-y', '-i', prev_path, '-af', filt,
-                         '-map', 'a', *_PREVIEW_WAV_FMT, cp])
-        prev_path = cp
-
-    # Tail: loudness (last filter) + the final encode.
-    cmd = ['ffmpeg', '-y', '-i', prev_path]
-    if normalize:
-        cmd.extend(['-af', f"loudnorm=I={normalize_i}:LRA=11:TP=-1.5"])
-    cmd.extend(['-map', 'a', *encode_tail, out_path])
-    _run_ffmpeg(cmd)
-    prune_checkpoints(ckpt_dir)
     return out_path
 
 
