@@ -5,12 +5,27 @@
 .pt-safe { padding-top: var(--safe-top); }
 .font-display { font-family: var(--font-display); }
 
+/* Icon sizing per control size. my-you-eye's Button/menu items do not size child SVGs (upstream gap),
+   so lucide's 24px default shows through. Sits in the components layer: any explicit size-* utility wins. */
+@layer components {
+  :is(button, [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]) svg.lucide {
+    width: var(--icon-md);
+    height: var(--icon-md);
+    flex-shrink: 0;
+  }
+  button.size-5 svg.lucide { width: var(--icon-xs); height: var(--icon-xs); }
+  button.h-12 svg.lucide { width: var(--icon-lg); height: var(--icon-lg); }
+}
+
 /* Shell layout tokens shared with the player chrome. */
 :root {
   --shell-max-w: 72rem;
   --np-panel-w: 20rem;
   --np-panel-right: max(1.5rem, calc((100% - var(--shell-max-w)) / 2 + 1.5rem));
   --player-bar-h: 0px;
+  --icon-xs: 0.75rem;
+  --icon-md: 1rem;
+  --icon-lg: 1.25rem;
 }
 /* A fixed bottom bar (mobile mini-bar / desktop dock) reserves room and lifts the toasts above it. */
 html[data-player-bar] { --player-bar-h: calc(4rem + var(--safe-bottom)); }
