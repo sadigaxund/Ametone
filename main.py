@@ -65,6 +65,7 @@ def print_startup_banner(*, mode, save_dir, originals_dir, cache_root, host_url,
 
 from fastapi import FastAPI, HTTPException, Query, BackgroundTasks, Body, Response, UploadFile, File
 from fastapi.responses import StreamingResponse, FileResponse
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -171,6 +172,7 @@ def refresh_hot_cache() -> dict:
     """Sync the SSD hot tier to the current plan: copy new/stale, evict dropped."""
     if BROWSER_DOWNLOAD_MODE:
         return {"tracks": 0, "used": 0, "budget": HOT_CACHE_BYTES}
+    ensure_cache_dirs()
     plan = compute_cache_plan()
     want = {}
     for p in plan:
@@ -188,10 +190,13 @@ def refresh_hot_cache() -> dict:
             dst = os.path.join(HOT_DIR, fname)
             try:
                 s = os.stat(src)
+                # copyfile (not copy2) so the hot copy gets a fresh mtime and
+                # age-based cleaners sharing the volume don't see it as stale.
+                # Stale = missing, size differs, or source modified after the copy.
                 if (not os.path.exists(dst) or os.path.getsize(dst) != s.st_size
-                        or os.path.getmtime(dst) < s.st_mtime):
+                        or s.st_mtime > os.path.getmtime(dst)):
                     tmp = dst + ".tmp"
-                    shutil.copy2(src, tmp)
+                    shutil.copyfile(src, tmp)
                     os.replace(tmp, dst)
                 used += s.st_size
                 count += 1
@@ -203,12 +208,22 @@ def refresh_hot_cache() -> dict:
 def _hot_cache_loop():
     """Background refresh so the hot set follows listening habits."""
     import time
+    last_err = None
     while True:
         time.sleep(1800)
         try:
+            heal_db_if_needed()
             refresh_hot_cache()
+            if last_err is not None:
+                log.info("hot cache refresh recovered")
+                last_err = None
         except Exception as e:
-            log.warning("hot cache refresh failed: %s", e)
+            msg = str(e)
+            if msg != last_err:
+                log.warning("hot cache refresh failed: %s", msg)
+                last_err = msg
+            else:
+                log.debug("hot cache refresh failed again: %s", msg)
 
 
 def adopt_file(abs_path: str, rel_path: str) -> str:
@@ -313,6 +328,8 @@ async def lifespan(app: FastAPI):
             n = db.rebuild_from_sidecars(META_DIR, DOWNLOAD_DIR)
             p = db.rebuild_playlists_from_sidecars(PLAYLISTS_DIR)
             log.info("Library index: %d track(s), %d playlist(s) loaded from sidecars.", n, p)
+            global _db_ident
+            _db_ident = _db_stat_ident()
         except Exception as e:
             log.warning("Startup library rebuild failed: %s", e)
         # SSD hot tier: initial sync + periodic refresh, off the request path.
@@ -360,6 +377,25 @@ async def static_revalidate(request, call_next):
         response.headers.setdefault("Cache-Control", "no-cache")
     return response
 
+_HEAL_PREFIXES = ("/library", "/playlists", "/facets", "/suggestions", "/cache")
+
+
+@app.middleware("http")
+async def heal_db_middleware(request, call_next):
+    if not BROWSER_DOWNLOAD_MODE and request.url.path.startswith(_HEAL_PREFIXES):
+        try:
+            await run_in_threadpool(heal_db_if_needed)
+        except Exception as e:
+            log.warning("DB heal failed: %s", e)
+    try:
+        return await call_next(request)
+    except sqlite3.OperationalError as e:
+        if BROWSER_DOWNLOAD_MODE or "no such table" not in str(e):
+            raise
+        await run_in_threadpool(heal_db_if_needed, True)
+        return await call_next(request)
+
+
 # Store progress in-memory (simple session-based)
 # In a production app, use Redis or similar
 #   download_progress: keyed by session_id, tracks the /save job (cache + process phases)
@@ -401,6 +437,15 @@ os.makedirs(CACHE_DIR, exist_ok=True)
 # so playback rarely touches the HDD save dir. Budget via HOT_CACHE_GB env.
 HOT_DIR = os.path.join(CACHE_ROOT, "hot")
 os.makedirs(HOT_DIR, exist_ok=True)
+
+
+def ensure_cache_dirs():
+    """Recreate cache dirs if something external (a shared-volume cleaner) removed them."""
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    os.makedirs(HOT_DIR, exist_ok=True)
+    os.makedirs(os.path.join(CACHE_DIR, "ckpt"), exist_ok=True)
+
+
 try:
     HOT_CACHE_BYTES = int(float(os.getenv("HOT_CACHE_GB", "2")) * (1024 ** 3))
 except ValueError:
@@ -456,11 +501,50 @@ if BROWSER_DOWNLOAD_MODE:
     log.info("No save directory set. Use --save-dir or SAVE_DIRECTORY to keep files + build a library.")
 
 
+def friendly_download_error(e) -> str:
+    msg = str(e)
+    if "403" in msg and "Forbidden" in msg:
+        return ("YouTube refused the download (HTTP 403). "
+                "yt-dlp may be outdated.")
+    return msg
+
+
+_DB_LOCK = threading.Lock()
+_db_ident = None
+
+
+def _db_stat_ident():
+    try:
+        st = os.stat(DB_PATH)
+        return (st.st_dev, st.st_ino)
+    except OSError:
+        return None
+
+
+def heal_db_if_needed(force: bool = False):
+    """Rebuild the disposable DB index from sidecars if the file vanished or was replaced."""
+    global _db_ident
+    if BROWSER_DOWNLOAD_MODE:
+        return
+    if not force and _db_ident is not None and _db_stat_ident() == _db_ident:
+        return
+    with _DB_LOCK:
+        if not force and _db_ident is not None and _db_stat_ident() == _db_ident:
+            return  # another thread already healed
+        ensure_cache_dirs()
+        db.init_db()
+        n = db.rebuild_from_sidecars(META_DIR, DOWNLOAD_DIR)
+        db.rebuild_playlists_from_sidecars(PLAYLISTS_DIR)
+        _db_ident = _db_stat_ident()
+        log.warning("cache DB vanished; rebuilt %d tracks from sidecars", n)
+
+
 def cleanup_cache():
     """
     Removes cached files older than 2 hours to prevent disk bloat.
     Runs periodically as a background task.
     """
+    ensure_cache_dirs()
     cutoff = (datetime.datetime.now() - datetime.timedelta(hours=2)).timestamp()
     for f in os.listdir(CACHE_DIR):
         fpath = os.path.join(CACHE_DIR, f)
@@ -484,6 +568,7 @@ def clear_other_video_cache(keep_video_id: str):
     """
     import glob
     try:
+        ensure_cache_dirs()
         ckpt_dir = os.path.join(CACHE_DIR, "ckpt")
         targets = (glob.glob(os.path.join(CACHE_DIR, "prev_*"))
                    + glob.glob(os.path.join(ckpt_dir, "*.wav")))
@@ -756,6 +841,7 @@ def precache_with_progress(url: str):
     can show a live caching bar instead of a binary 'cached / not cached'.
     """
     from youtube_downloader import download_to_cache
+    ensure_cache_dirs()
     try:
         video_id = validate_youtube_url(url)
     except Exception:
@@ -772,9 +858,10 @@ def precache_with_progress(url: str):
         download_to_cache(url, CACHE_DIR, progress_cb=cb)
         cache_progress[video_id] = {"status": "done", "progress": 100.0}
     except Exception as e:
-        cache_progress[video_id] = {"status": "error", "progress": 0.0, "message": str(e)}
+        cache_progress[video_id] = {"status": "error", "progress": 0.0,
+                                    "message": friendly_download_error(e)}
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 async def serve_ui():
     """Serves the main UI"""
     index_path = os.path.join(STATIC_DIR, "index.html")
@@ -889,6 +976,7 @@ async def upload_source(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail=f"Unsupported file type '.{ext}'. Upload an audio file.")
 
     source_id = "up" + secrets.token_hex(6)   # deliberately not an 11-char YT id
+    ensure_cache_dirs()
     dest = os.path.join(CACHE_DIR, f"{source_id}.{ext}")
     try:
         with open(dest, "wb") as out:
@@ -1041,6 +1129,7 @@ def save_audio(
         if thumbnail_base64: user_metadata['thumbnail_base64'] = thumbnail_base64
 
         # 7. Download (or use cached upload) and Process
+        ensure_cache_dirs()
         output_path = download_youtube_audio(
             url=url,
             source_path=source_path,
@@ -1193,9 +1282,10 @@ def save_audio(
 
 
     except Exception as e:
+        msg = friendly_download_error(e)
         if session_id in download_progress:
-            download_progress[session_id] = {"status": "error", "message": str(e)}
-        raise HTTPException(status_code=500, detail=str(e))
+            download_progress[session_id] = {"status": "error", "message": msg}
+        raise HTTPException(status_code=500, detail=msg)
 
     except ValueError as e:
         if session_id in download_progress:
@@ -1312,6 +1402,7 @@ def stream_audio(
     supports HTTP range requests (seekable) and makes A/B switching instant.
     """
     from youtube_downloader import download_to_cache, render_preview_checkpointed
+    ensure_cache_dirs()
     import hashlib
     try:
         video_id, source_path = resolve_source(url, source_id)
@@ -1376,7 +1467,7 @@ def stream_audio(
         raise
     except Exception as e:
         traceback.print_exc()
-        error_msg = str(e)
+        error_msg = friendly_download_error(e)
         if "Invalid data found" in error_msg:
             error_msg = "Invalid audio data in cache. Please refresh the page and try searching again."
         raise HTTPException(status_code=500, detail=error_msg)
@@ -1396,6 +1487,7 @@ async def cache_status(url: str = Query(..., description="The YouTube URL to che
             "cached": cached,
             "progress": progress,
             "status": prog.get("status", "done" if cached else "idle"),
+            **({"message": prog["message"]} if prog.get("message") else {}),
         }
     except Exception:
         return {"cached": False, "progress": 0.0, "status": "idle"}
@@ -1418,6 +1510,7 @@ def silence_info(
         ckey = f"{video_id}|{silence_thresh}"
         if ckey in silence_cache:
             return silence_cache[ckey]
+        ensure_cache_dirs()
         cache_file = source_path or download_to_cache(url, CACHE_DIR)
         start, end = get_silence_offsets(cache_file, silence_thresh=silence_thresh)
         result = {"leading_silence": start, "trailing_silence": end}
@@ -1427,7 +1520,7 @@ def silence_info(
         # Log the error but return defaults so playback can continue
         log.warning("silence-info failed for %s: %s", url, e)
         traceback.print_exc()
-        return {"leading_silence": 0, "trailing_silence": 0}
+        return {"leading_silence": 0, "trailing_silence": 0, "error": friendly_download_error(e)}
 
 
 # ---------------------------------------------------------------------------
