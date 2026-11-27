@@ -19,3 +19,13 @@ html[data-player-bar] ol[tabindex="-1"].fixed { bottom: calc(var(--player-bar-h)
 @media (min-width: 901px) {
   html[data-player-panel] #app-main { padding-right: calc(var(--np-panel-w) + 3rem); }
 }
+
+/* Mobile library: the document does not scroll, `#app-main` does. Keeps the browser URL bar from
+   collapsing/expanding on scroll, which made the fixed mini-bar jitter (legacy `body.lib-locked`). */
+html[data-lib-locked] body { height: 100dvh; overflow: hidden; }
+html[data-lib-locked] #app-main {
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}

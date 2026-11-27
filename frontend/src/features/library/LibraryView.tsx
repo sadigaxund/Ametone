@@ -1,0 +1,108 @@
+import { useEffect } from "react";
+import { Button, EmptyState } from "my-you-eye";
+import { CircleAlert, ListX } from "lucide-react";
+import { useRoute } from "@/app/router";
+import { useLibraryUi } from "@/stores/libraryUi";
+import { useIsMobile } from "@/util/useMediaQuery";
+import { useLibrary, usePlaylists } from "./data";
+import { LibraryToolbar } from "./LibraryToolbar";
+import { paths, parseScreen, type ListSource } from "./route";
+import { ScreenPlaceholder } from "./ScreenPlaceholder";
+import { SourcesSidebar } from "./SourcesSidebar";
+import { TrackList, TrackListSkeleton } from "./TrackList";
+import { useVisible } from "./useVisible";
+
+interface ListProps {
+  source: ListSource;
+  data: ReturnType<typeof useLibrary>;
+  playlists: ReturnType<typeof usePlaylists>["playlists"];
+}
+
+function SourceList({ source, data, playlists }: ListProps) {
+  const { go } = useRoute();
+  const patch = useLibraryUi((s) => s.patch);
+  const v = useVisible(source, data.items);
+  // Opening a playlist starts from its own order (a sort picked elsewhere would hide the drag handles).
+  const playlistId = source.type === "playlist" ? source.id : null;
+  useEffect(() => {
+    if (playlistId) patch({ sortField: null });
+  }, [playlistId, patch]);
+  const label = source.type === "all" ? "All tracks" : source.type === "favorites" ? "Favorites" : (v.playlist?.name ?? "Playlist");
+  const manual = playlists.filter((p) => p.kind !== "dynamic");
+
+  if (data.status === "error") {
+    return (
+      <EmptyState
+        icon={<CircleAlert aria-hidden />}
+        title="Could not load the library"
+        description={data.error instanceof Error ? data.error.message : "Failed to load library."}
+        action={<Button variant="secondary" onClick={() => void data.refetch()}>Retry</Button>}
+      />
+    );
+  }
+  if (source.type === "playlist" && v.playlistStatus === "error") {
+    return (
+      <EmptyState
+        icon={<ListX aria-hidden />}
+        title="Playlist not found"
+        description="It may have been deleted."
+        action={<Button variant="secondary" onClick={() => go(paths.all)}>Back to all tracks</Button>}
+      />
+    );
+  }
+  const loading = data.status === "pending" || v.playlistStatus === "pending";
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <h2 className="m-0 hidden truncate font-display text-lg font-bold min-[901px]:block" title={label}>{label}</h2>
+      <LibraryToolbar items={data.items} v={v} manualPlaylist={v.playlist?.kind === "manual"} />
+      {loading ? <TrackListSkeleton /> : <TrackList v={v} libraryCount={data.items.length} contextLabel={label} manualPlaylists={manual} />}
+    </div>
+  );
+}
+
+/**
+ * `#/library[/...]`: sources sidebar + toolbar + track list. Mobile (<= 900 px): the sidebar becomes a
+ * collapsible picker and the document stops scrolling (`#app-main` scrolls, legacy `body.lib-locked`).
+ */
+export function LibraryView() {
+  const { rest } = useRoute();
+  const mobile = useIsMobile();
+  const screen = parseScreen(rest);
+  const data = useLibrary();
+  const { playlists, status: plStatus } = usePlaylists();
+
+  useEffect(() => {
+    if (!mobile) return;
+    document.documentElement.setAttribute("data-lib-locked", "");
+    return () => document.documentElement.removeAttribute("data-lib-locked");
+  }, [mobile]);
+
+  // Each screen starts at the top (legacy `showView` reset the scroll).
+  const key = rest.join("/");
+  useEffect(() => {
+    document.getElementById("app-main")?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
+  }, [key]);
+
+  let body;
+  switch (screen.kind) {
+    case "list": body = <SourceList key={key} source={screen.source} data={data} playlists={playlists} />; break;
+    case "unresolved": body = <ScreenPlaceholder title="Unresolved tracks" />; break;
+    case "browse": body = <ScreenPlaceholder title="Browse by" />; break;
+    case "edit": body = <ScreenPlaceholder title="Edit track" />; break;
+    case "batch": body = <ScreenPlaceholder title="Batch edit metadata" />; break;
+  }
+
+  return (
+    <div className="flex min-w-0 flex-col gap-4 min-[901px]:flex-row min-[901px]:items-start min-[901px]:gap-5">
+      <SourcesSidebar
+        screen={screen}
+        items={data.items}
+        unresolvedCount={data.unresolved.length}
+        playlists={playlists}
+        playlistsLoaded={plStatus !== "pending"}
+      />
+      <div className="min-w-0 flex-1">{body}</div>
+    </div>
+  );
+}
