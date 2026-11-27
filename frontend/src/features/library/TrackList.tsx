@@ -33,6 +33,8 @@ interface Props {
   libraryCount: number;
   contextLabel: string;
   manualPlaylists: PlaylistSummary[];
+  /** Rows open the editor instead of playing (unresolved view). */
+  editOnSelect?: boolean;
 }
 
 function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
@@ -76,14 +78,14 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
  * The rendered list. Plain (non-virtualised) like the legacy list: rows have lazy covers, and the page
  * (or `#app-main` on mobile) is the scroll container, which a fixed-height VirtualList would replace.
  */
-export function TrackList({ v, libraryCount, contextLabel, manualPlaylists }: Props) {
+export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, editOnSelect }: Props) {
   const qc = useQueryClient();
   if (v.visible.length === 0) return <Zero v={v} libraryCount={libraryCount} />;
   const pid = v.playlist?.kind === "manual" ? v.playlist.id : null;
   const row = (it: LibraryItem, i: number, leading?: React.ReactNode) => (
     <TrackRow
       key={it.id} item={it} list={v.visible} index={i} contextLabel={contextLabel}
-      manualPlaylists={manualPlaylists} inPlaylistId={pid} leading={leading}
+      manualPlaylists={manualPlaylists} inPlaylistId={pid} leading={leading} editOnSelect={editOnSelect}
     />
   );
 

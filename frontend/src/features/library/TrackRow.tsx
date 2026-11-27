@@ -2,10 +2,12 @@ import { memo, type ReactNode } from "react";
 import { Heart } from "lucide-react";
 import { Tooltip } from "my-you-eye";
 import { coverUrl, trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
+import { navigate } from "@/app/router";
 import { MediaRow, ToggleButton } from "@/components/local";
 import { toggleTrack, usePlayer } from "@/features/player";
 import { fmtDuration, statsTooltip } from "./filter";
 import { RowMenu } from "./RowMenu";
+import { paths } from "./route";
 import { toggleFav } from "./trackActions";
 
 interface Props {
@@ -18,10 +20,12 @@ interface Props {
   inPlaylistId: string | null;
   /** Rendered before the row (drag handle). */
   leading?: ReactNode;
+  /** Unresolved view: a click opens the editor instead of playing. */
+  editOnSelect?: boolean;
 }
 
 /** One library track: cover, title, artists/genres, duration, favorite and menu. */
-export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel, manualPlaylists, inPlaylistId, leading }: Props) {
+export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel, manualPlaylists, inPlaylistId, leading, editOnSelect }: Props) {
   // Per-row selectors: a track change re-renders only the rows whose state flips.
   const current = usePlayer((s) => s.track?.id === item.id);
   const playing = usePlayer((s) => s.track?.id === item.id && s.playing);
@@ -39,7 +43,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
         active={current}
         playing={playing}
         hint={statsTooltip(item)}
-        onSelect={() => toggleTrack(list, index, contextLabel)}
+        onSelect={() => (editOnSelect ? navigate(paths.edit(item.id)) : toggleTrack(list, index, contextLabel))}
         actions={
           <>
             <Tooltip content={item.favorite ? "Unfavorite" : "Favorite"}>

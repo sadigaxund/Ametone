@@ -13,3 +13,4 @@ export { AmbientBackdrop, type AmbientBackdropProps } from "./AmbientBackdrop";
 export { Marquee, type MarqueeProps } from "./Marquee";
 export { BottomSheet, type BottomSheetProps } from "./BottomSheet";
 export { ToggleButton, type ToggleButtonProps } from "./ToggleButton";
+export { AudioDrop } from "./AudioDrop";
