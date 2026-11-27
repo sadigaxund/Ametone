@@ -8,11 +8,10 @@ The job renders into `<final>.part`; /stream tails that file while it grows
 renamed to its final name so later requests get a normal Range-seekable
 FileResponse.
 
-Abandon policy: a job lives on its own thread, independent of any HTTP request.
-Every status poll / prepare / stream read refreshes its "interest" lease; if
-nobody has looked at it for INTEREST_TTL seconds the render is cancelled (ffmpeg
-terminated and reaped, `.part` removed). A render someone still polls, or whose
-stream is still being read, always runs to completion.
+Lifecycle: a job lives on its own thread, independent of any HTTP request, and
+runs to completion. It only stops through an explicit cancel (mix removed, new
+source loaded, server shutdown): ffmpeg is terminated and reaped and `.part`
+removed. `render_slots` caps concurrent renders and queues the rest.
 """
 import os
 import glob
@@ -22,10 +21,10 @@ import threading
 from typing import Callable, Dict, Optional
 
 from youtube_downloader import RenderCancelled, RenderControl
+from render_slots import wake, queue_position
 
 log = logging.getLogger("youtify")
 
-INTEREST_TTL = 20.0     # seconds without any client looking before a render is cancelled
 ERROR_KEEP = 60.0       # how long a failed job stays queryable
 _jobs: Dict[str, "PreviewJob"] = {}
 _lock = threading.Lock()
@@ -45,7 +44,7 @@ class PreviewJob:
         self.quality = quality
         self.final = final
         self.part = final + ".part"
-        self.state = "preparing"          # preparing | rendering | done | error | cancelled
+        self.state = "preparing"          # preparing | queued | rendering | done | error | cancelled
         self.percent = 0.0
         self.seconds = 0.0                # output seconds written by the streamable (final) step
         self.duration = 0.0
@@ -53,12 +52,8 @@ class PreviewJob:
         self.error: Optional[str] = None
         self.http_status = 500
         self.ctl = RenderControl()
-        self.interest = time.monotonic()
         self.finished_at = 0.0
         self._last_logged = 0
-
-    def touch(self):
-        self.interest = time.monotonic()
 
     @property
     def finished(self) -> bool:
@@ -86,6 +81,8 @@ class PreviewJob:
         }
         if self.state == "preparing" and cache_percent is not None:
             out["cache_percent"] = cache_percent
+        if self.state == "queued":
+            out["queue_position"] = queue_position(self)
         if self.error:
             out["message"] = self.error
         return out
@@ -106,7 +103,6 @@ def start_job(key: str, video_id: str, quality: str, final: str,
     with _lock:
         job = _jobs.get(key)
         if job is not None and not (job.finished and job.state != "done"):
-            job.touch()
             return job
         job = PreviewJob(key, video_id, quality, final)
         _jobs[key] = job
@@ -116,16 +112,6 @@ def start_job(key: str, video_id: str, quality: str, final: str,
 
 
 def _run(job: PreviewJob, work: Callable[[PreviewJob], None]):
-    stop = threading.Event()
-
-    def watchdog():
-        while not stop.wait(1.0):
-            if time.monotonic() - job.interest > INTEREST_TTL:
-                log.info("preview %s %s: abandoned, cancelling render", job.video_id, job.quality)
-                job.ctl.cancel()
-                return
-
-    threading.Thread(target=watchdog, daemon=True, name=f"watch-{job.key}").start()
     try:
         work(job)
         if job.ctl.cancelled.is_set():
@@ -143,7 +129,6 @@ def _run(job: PreviewJob, work: Callable[[PreviewJob], None]):
         job.http_status = getattr(e, "status_code", 500)
         log.warning("preview %s %s: render failed: %s", job.video_id, job.quality, job.error)
     finally:
-        stop.set()
         job.finished_at = time.monotonic()
         if job.state != "done":
             try:
@@ -151,8 +136,8 @@ def _run(job: PreviewJob, work: Callable[[PreviewJob], None]):
             except OSError:
                 pass
         with _lock:
-            # Done jobs are derivable from the file; failed ones stay briefly so pollers see why.
-            if job.state == "done" and _jobs.get(job.key) is job:
+            # Done/cancelled jobs are derivable from the file (or just idle); failed ones stay briefly so pollers see why.
+            if job.state in ("done", "cancelled") and _jobs.get(job.key) is job:
                 del _jobs[job.key]
             for k, j in list(_jobs.items()):
                 if j.finished and j.state != "done" and time.monotonic() - j.finished_at > ERROR_KEEP:
@@ -164,6 +149,7 @@ def cancel_matching(pred: Callable[[PreviewJob], bool]) -> int:
         victims = [j for j in _jobs.values() if not j.finished and pred(j)]
     for j in victims:
         j.ctl.cancel()
+    wake()
     return len(victims)
 
 
@@ -187,7 +173,6 @@ def tail(job: PreviewJob, chunk: int = 256 * 1024):
     f = None
     try:
         while True:
-            job.touch()
             if f is None:
                 try:
                     f = open(job.part, "rb")

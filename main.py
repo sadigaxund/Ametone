@@ -103,6 +103,7 @@ from youtube_downloader import (
 # Import the database module
 from database import AudioMetadataDB
 from youtube_downloader import RenderCancelled
+from render_slots import render_slot, set_audible
 from preview_render import (
     start_job, get_job, tail, cancel_matching, cancel_all, purge_stale_parts,
 )
@@ -1044,6 +1045,7 @@ async def upload_source(file: UploadFile = File(...)):
         except Exception:
             thumbnail = None
 
+    cancel_matching(lambda j: j.video_id != source_id)   # a new source drops other sources' renders
     return {
         "video_id": source_id,
         "is_upload": True,
@@ -1444,6 +1446,7 @@ def preview_query(
     original: bool = Query(False),
     turbo: bool = Query(False),
     quality: str = Query("hq", description="Preview quality: hq (lossless FLAC) | fast (128k MP3)"),
+    audible: bool = Query(False, description="This mix is the one being listened to: it jumps the render queue"),
 ) -> dict:
     """Shared params of /stream, /stream/status and /stream/prepare -> cache key + target path."""
     ensure_cache_dirs()
@@ -1456,7 +1459,7 @@ def preview_query(
     name = f"prev_{video_id}_{h}_fast.mp3" if quality == "fast" else f"prev_{video_id}_{h}.flac"
     return {
         "url": url, "video_id": video_id, "source_path": source_path, "quality": quality,
-        "turbo": turbo, "key": name, "out": os.path.join(CACHE_DIR, name),
+        "turbo": turbo, "audible": audible, "key": name, "out": os.path.join(CACHE_DIR, name),
         "media_type": "audio/mpeg" if quality == "fast" else "audio/flac",
         "fx": dict(eq_preset=eq_preset, mbc_preset=mbc_preset, enhance_mode=enhance_mode,
                    enhance_intensity=enhance_intensity, normalize=normalize,
@@ -1483,12 +1486,14 @@ def _start_preview_job(q: dict):
             raise HTTPException(status_code=403, detail="Preview restricted to videos under 60 minutes.")
         job.duration = dur
         # 2. Render into job.part (never served as final; /stream tails it).
+        #    At most MAX_RENDERS run at once; the rest wait as `queued`.
         try:
-            render_preview_checkpointed(
-                cache_file, job.part, q["video_id"], os.path.join(CACHE_DIR, "ckpt"),
-                use_checkpoints=q["turbo"], quality=q["quality"],
-                duration=dur, on_progress=job.on_progress, ctl=job.ctl, **q["fx"],
-            )
+            with render_slot(job):
+                render_preview_checkpointed(
+                    cache_file, job.part, q["video_id"], os.path.join(CACHE_DIR, "ckpt"),
+                    use_checkpoints=q["turbo"], quality=q["quality"],
+                    duration=dur, on_progress=job.on_progress, ctl=job.ctl, **q["fx"],
+                )
         except RenderCancelled:
             raise
         except Exception as e:
@@ -1498,13 +1503,16 @@ def _start_preview_job(q: dict):
                 msg = "Invalid audio data in cache. Please refresh the page and try searching again."
             raise HTTPException(status_code=500, detail=msg)
 
+    if q["audible"]:
+        set_audible(q["key"])
     return start_job(q["key"], q["video_id"], q["quality"], q["out"], work)
 
 
 def _preview_snapshot(q: dict) -> dict:
+    if q["audible"]:
+        set_audible(q["key"])
     job = get_job(q["key"])
     if job is not None and not (job.state == "done" and not _preview_rendered(q["out"])):
-        job.touch()
         cp = cache_progress.get(q["video_id"], {}).get("progress")
         return job.snapshot(cp)
     if _preview_rendered(q["out"]):
@@ -1526,6 +1534,13 @@ def stream_prepare(q: dict = Depends(preview_query)):
     return _preview_snapshot(q)
 
 
+@app.post("/stream/cancel")
+def stream_cancel(q: dict = Depends(preview_query)):
+    """Cancel this mix's render (queued or running); no-op when it is not rendering. Leaves no `.part`."""
+    n = cancel_matching(lambda j: j.key == q["key"])
+    return {"cancelled": n}
+
+
 @app.get("/stream")
 async def stream_audio(request: Request, q: dict = Depends(preview_query)):
     """
@@ -1544,7 +1559,6 @@ async def stream_audio(request: Request, q: dict = Depends(preview_query)):
     try:
         job = _start_preview_job(q)
         while True:   # wait for the first rendered bytes (or an outcome)
-            job.touch()
             if job.state == "done" or (job.finished and _preview_rendered(out)):
                 return FileResponse(out, media_type=media_type)
             if job.finished:
