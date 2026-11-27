@@ -8,6 +8,7 @@ import { useRoute } from "./router";
 import { useConfig, useServerSaveMode } from "./configStore";
 import { Topbar } from "./Topbar";
 import { PlaceholderView } from "@/views/PlaceholderView";
+import { KitView } from "@/views/KitView";
 
 function Shell() {
   const { view, go } = useRoute();
@@ -32,7 +33,7 @@ function Shell() {
         {view === "download" && <PlaceholderView name="Download" />}
         {view === "library" && <PlaceholderView name="Library" />}
         {view === "settings" && <PlaceholderView name="Settings" />}
-        {view === "kit" && <PlaceholderView name="Component kit" />}
+        {view === "kit" && <KitView />}
       </main>
     </div>
   );

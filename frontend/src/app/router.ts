@@ -8,7 +8,7 @@ export interface Route {
   rest: string[];
 }
 
-const KNOWN: ViewId[] = ["download", "library", "settings", ...(import.meta.env.DEV ? (["kit"] as const) : [])];
+const KNOWN: ViewId[] = ["download", "library", "settings", ...(import.meta.env.DEV || import.meta.env.VITE_KIT ? (["kit"] as const) : [])];
 
 function parse(hash: string): Route {
   const [first = "", ...rest] = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
