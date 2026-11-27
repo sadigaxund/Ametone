@@ -7,11 +7,11 @@ import { ConfirmHost } from "./confirm";
 import { useRoute } from "./router";
 import { useConfig, useServerSaveMode } from "./configStore";
 import { Topbar } from "./Topbar";
-import { PlaceholderView } from "@/views/PlaceholderView";
 import { KitView } from "@/views/KitView";
 import { DownloadView } from "@/features/download";
 import { LibraryView } from "@/features/library";
 import { PlayerChrome } from "@/features/player";
+import { SettingsView } from "@/features/settings";
 
 function Shell() {
   const { view, go } = useRoute();
@@ -35,7 +35,7 @@ function Shell() {
       <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--safe-top)+1.5rem)] sm:px-6">
         {view === "download" && <DownloadView />}
         {view === "library" && <LibraryView />}
-        {view === "settings" && <PlaceholderView name="Settings" />}
+        {view === "settings" && <SettingsView />}
         {view === "kit" && <KitView />}
       </main>
       <PlayerChrome />
