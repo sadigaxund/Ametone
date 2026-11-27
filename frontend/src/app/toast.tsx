@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useToast } from "my-you-eye";
+import { friendlyError } from "@/util/friendlyError";
 
 type Push = ReturnType<typeof useToast>["toast"];
 let push: Push | null = null;
@@ -21,7 +22,7 @@ const clip = (s: string) => (s.length > MAX_LEN ? `${s.slice(0, MAX_LEN - 1)}…
 
 /** Error toast, 7000 ms. */
 export function toastError(message: string) {
-  push?.({ title: "Error", description: clip(message), variant: "danger", duration: 7000 });
+  push?.({ title: "Error", description: clip(friendlyError(message)), variant: "danger", duration: 7000 });
 }
 
 /** Info/success toast, 6000 ms. `detail` is a secondary line (e.g. a saved path). */

@@ -99,7 +99,7 @@ export function RangeSlider({
   const onTrackDown = (e: PointerEvent<HTMLDivElement>) => {
     if (disabled || e.button !== 0 || e.target !== e.currentTarget) return;
     const v = valueAt(e.clientX);
-    if (onSeek) onSeek(snap(v));
+    if (onSeek) onSeek(v);
     else setThumb(Math.abs(v - a) <= Math.abs(v - b) ? 0 : 1, v);
   };
 

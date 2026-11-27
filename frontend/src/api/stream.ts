@@ -9,7 +9,7 @@ export interface EffectParams {
   enhance_intensity?: number;
   original?: boolean;
   turbo?: boolean;
-  quality?: "fast" | "full";
+  quality?: "hq" | "fast";
 }
 
 export interface StreamSource {
