@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Progress, SettingsRow, SettingsSection, Skeleton, StatGrid } from "my-you-eye";
+import { Button, DataList, Progress, SettingsRow, SettingsSection, Skeleton } from "my-you-eye";
 import { getHotCacheStatus, refreshHotCache } from "@/api";
 import { toastError, toastInfo } from "@/app/toast";
 import { fmtBytes } from "./format";
@@ -52,9 +52,9 @@ export function HotTierSection() {
               variant={pct >= NEAR_FULL ? "warning" : "default"}
               label={`${fmtBytes(data.used)} of ${fmtBytes(data.budget)}`}
             />
-            <StatGrid
-              columns={3}
-              size="sm"
+            <DataList
+              density="compact"
+              labelWidth="sm"
               items={[
                 { label: "Used", value: fmtBytes(data.used) },
                 { label: "Budget", value: fmtBytes(data.budget) },
