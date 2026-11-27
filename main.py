@@ -2203,8 +2203,16 @@ def playlist_update(pid: str, payload: dict = Body(...)):
                 has_cover = True
         except Exception as e:
             log.warning("playlist cover save failed: %s", e)
+    track_ids = pl["track_ids"]
+    incoming = payload.get("track_ids")
+    if isinstance(incoming, list):
+        # Reorder: keep only ids already in the playlist, in the requested order
+        # (anything omitted stays, appended in its old order). Never adds tracks.
+        known = set(track_ids)
+        wanted = [t for t in dict.fromkeys(incoming) if t in known]
+        track_ids = wanted + [t for t in track_ids if t not in set(wanted)]
     return _save_playlist(pid, name=name, kind=kind, filters=filters, sort=sort,
-                          track_ids=pl["track_ids"], has_cover=has_cover)
+                          track_ids=track_ids, has_cover=has_cover)
 
 
 @app.delete("/playlists/{pid}")
