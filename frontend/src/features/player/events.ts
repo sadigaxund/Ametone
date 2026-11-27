@@ -1,0 +1,88 @@
+// Wires the audio element to the store, media session, resume state and play stats. Run once.
+import { markPlayed } from "@/api";
+import { toastError } from "@/app/toast";
+import { queryClient } from "@/app/queryClient";
+import { stopPlayback as stopPreview } from "@/features/download/preview/controller";
+import { usePlayer, usePlayerTime } from "@/stores/playerStore";
+import { usePreview } from "@/stores/previewStore";
+import { getMediaOwner } from "@/util/mediaOwner";
+import { disarmStat, getArmedStatId, getAudio } from "./engine";
+import { claimSession, markPaused, updateMetadata, updatePosition } from "./mediaSession";
+import { setSleep, step, updateTrack } from "./playback";
+import { clearResume, saveResume } from "./resume";
+
+const RESUME_SAVE_MS = 3000;
+const STAT_MAX_SECONDS = 30;
+
+let started = false;
+let lastResumeSave = 0;
+
+function countPlay(id: number) {
+  disarmStat();
+  markPlayed(id)
+    .then((stats) => {
+      updateTrack(id, (t) => ({ ...t, play_count: stats.play_count, last_played: stats.last_played }));
+      void queryClient.invalidateQueries({ queryKey: ["library"] });
+    })
+    .catch(() => {});
+}
+
+export function initPlayer() {
+  if (started) return;
+  started = true;
+  const el = getAudio();
+  const patch = usePlayer.getState().patch;
+
+  el.addEventListener("play", () => {
+    patch({ playing: true });
+    stopPreview(); // one player audible at a time
+    claimSession();
+  });
+  el.addEventListener("pause", () => {
+    patch({ playing: false });
+    markPaused();
+  });
+  el.addEventListener("waiting", () => patch({ loading: true }));
+  el.addEventListener("playing", () => patch({ loading: false }));
+  el.addEventListener("canplay", () => patch({ loading: false }));
+  el.addEventListener("loadedmetadata", () => {
+    usePlayerTime.setState({ duration: el.duration });
+    updatePosition();
+  });
+  el.addEventListener("error", () => {
+    if (!el.getAttribute("src")) return;
+    patch({ playing: false, loading: false });
+    toastError("Could not play this track");
+  });
+  el.addEventListener("ended", () => {
+    clearResume(); // finished tracks should not resurrect on reload
+    patch({ playing: false });
+    // Sleep at end of track: stop here (the queue is kept).
+    if (usePlayer.getState().sleep === "eot") setSleep("off");
+    else step(1);
+  });
+  el.addEventListener("timeupdate", () => {
+    if (!el.duration) return;
+    usePlayerTime.setState({ currentTime: el.currentTime, duration: el.duration });
+    updatePosition();
+    const id = usePlayer.getState().track?.id;
+    if (id == null) return;
+    if (Date.now() - lastResumeSave > RESUME_SAVE_MS) {
+      lastResumeSave = Date.now();
+      saveResume(id, el.currentTime);
+    }
+    // Count a play past 30 s (or half of a short track), not on the first instant.
+    if (getArmedStatId() === id && el.currentTime > Math.min(STAT_MAX_SECONDS, el.duration * 0.5)) countPlay(id);
+  });
+
+  // The OS metadata follows the track (title/artist/cover version) while the library owns the session.
+  usePlayer.subscribe((s, prev) => {
+    const a = s.track;
+    const b = prev.track;
+    if (a && (a.id !== b?.id || a.updated_at !== b.updated_at) && getMediaOwner() === "library") updateMetadata(a);
+  });
+  // The download preview starting pauses the library.
+  usePreview.subscribe((s, prev) => {
+    if (s.playing && !prev.playing) el.pause();
+  });
+}
