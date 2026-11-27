@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { NavList, NavListItem } from "my-you-eye";
+import logoUrl from "@/assets/logo.svg";
 import { useServerSaveMode } from "./configStore";
 import type { ViewId } from "./router";
 
@@ -18,7 +19,7 @@ export function Topbar({ view }: Props) {
     <header ref={bar} className="pt-safe fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
       <div className="mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
         <a href="#/download" className="flex shrink-0 items-center gap-2 text-fg no-underline">
-          <img src="/icon-rounded-192.png" alt="" className="size-6 rounded-md" />
+          <img src={logoUrl} alt="" className="size-6" />
           <span className="font-display text-lg font-extrabold">Youtify</span>
         </a>
         <NavList
