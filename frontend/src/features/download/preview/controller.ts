@@ -11,6 +11,7 @@ import { effectParams, previewUrlFrom, sourceParam } from "./fx";
 import { normalizeRange, MIN_WINDOW, sanitizeSecond } from "./range";
 import { recordSnapshot } from "./snapshots";
 import { attachMediaSession } from "./mediaSession";
+import { blockSeek, cancelRender, playMix, renderBusy, renderMode } from "./render";
 
 const rangeStart = () => usePreview.getState().start || 0;
 const rangeEnd = () => usePreview.getState().end || usePreview.getState().duration;
@@ -33,7 +34,14 @@ export function getEngine(): PreviewEngine {
     onTime: (currentTime) => usePreview.getState().patch({ currentTime }),
     onLoadingChange: (loading) => usePreview.getState().patch({ loading }),
     onError: (msg) => toastError(msg),
-    onStopped: () => usePreview.getState().patch({ playing: false, loading: false, pointer: false, currentTime: 0 }),
+    onStopped: () => {
+      cancelRender();
+      usePreview.getState().patch({ playing: false, loading: false, pointer: false, currentTime: 0 });
+    },
+    onSeekBlocked: (t) => {
+      blockSeek(t);
+      usePreview.getState().patch({ currentTime: engine?.currentTime ?? 0 }); // the audio did not move
+    },
   });
   activateSession = attachMediaSession(engine);
   return engine;
@@ -100,6 +108,7 @@ export function invalidateSilence() {
 export function togglePreview() {
   const eng = getEngine();
   if (!eng.paused) {
+    if (renderMode() === "wait") cancelRender(); // only waiting for a render: drop the pending switch
     eng.pause();
     return;
   }
@@ -107,7 +116,7 @@ export function togglePreview() {
   const url = previewUrlFrom(p);
   const resume = eng.currentSrc === url && eng.currentTime > 0;
   recordSnapshot(p); // A/B: remember this combo (sets it active)
-  eng.playPreview(url, resume ? eng.currentTime : rangeStart());
+  void playMix(eng, url, resume ? eng.currentTime : rangeStart());
 }
 
 let fxTimer: ReturnType<typeof setTimeout> | undefined;
@@ -115,13 +124,13 @@ let fxTimer: ReturnType<typeof setTimeout> | undefined;
 /** An effect changed: re-render live at the playhead when playing, else drop the active chip. */
 export function onEffectChange() {
   const eng = getEngine();
-  if (eng.hasIntent) {
+  if (eng.hasIntent || renderBusy()) {
     // One render for Low->Mid->High, not three; switchToken makes the last load win.
     clearTimeout(fxTimer);
     fxTimer = setTimeout(() => {
       const p = effectParams();
       recordSnapshot(p);
-      eng.playPreview(previewUrlFrom(p), eng.currentTime);
+      void playMix(eng, previewUrlFrom(p), eng.currentTime);
     }, 250);
   } else {
     useMixer.getState().setActive(null);
@@ -148,12 +157,13 @@ export function loadSnapshot(id: number) {
   clearTimeout(fxTimer); // kill a stale onEffectChange debounce
   const eng = getEngine();
   const pos = eng.currentSrc && eng.currentTime > 0 ? eng.currentTime : rangeStart();
-  eng.playPreview(previewUrlFrom(p), pos);
+  void playMix(eng, previewUrlFrom(p), pos);
 }
 
 /** Drop the loaded mix and any pending re-render (new source / New). */
 export function resetPreviewSession() {
   clearTimeout(fxTimer);
+  cancelRender();
   engine?.forgetSource();
 }
 

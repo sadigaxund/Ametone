@@ -45,3 +45,28 @@ export function seekThen(el: HTMLAudioElement, pos: number, done: () => void, ca
   el.addEventListener("seeked", onSeeked);
   try { el.currentTime = pos; } catch { /* ignore */ }
 }
+
+/** Options for `PreviewEngine.playPreview`. */
+export interface PlayOpts {
+  /** The mix is a growing render stream (not seekable yet). */
+  partial?: boolean;
+  /** Re-load the same URL (stream -> final file) instead of replaying in place. */
+  reload?: boolean;
+  /** Resume at exactly `seekTo` (no handoff offset). */
+  exact?: boolean;
+}
+
+/** End of the last buffered range (what a non-seekable stream can still seek into). */
+export function bufferedEnd(el: HTMLAudioElement): number {
+  const b = el.buffered;
+  return b.length ? b.end(b.length - 1) : 0;
+}
+
+/** Swap `el` onto `url` at `pos` without starting playback. */
+export function reloadInPlace(el: HTMLAudioElement, url: string, pos: number) {
+  whenReady(el, () => {
+    try { el.currentTime = pos; } catch { /* ignore */ }
+  });
+  el.src = url;
+  el.load();
+}

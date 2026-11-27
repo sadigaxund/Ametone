@@ -5,6 +5,7 @@ import { useSource } from "@/stores/downloadSource";
 import { usePreview } from "@/stores/previewStore";
 import { formatTime } from "../format";
 import { applyRange, seekTo, togglePreview } from "./controller";
+import { RenderStatus } from "./RenderStatus";
 import { TimeInput } from "./TimeInput";
 
 export function PreviewPanel() {
@@ -16,12 +17,19 @@ export function PreviewPanel() {
   const loading = usePreview((s) => s.loading);
   const pointer = usePreview((s) => s.pointer);
   const currentTime = usePreview((s) => s.currentTime);
+  const rendering = usePreview((s) => s.rendering);
+  const renderedSeconds = usePreview((s) => s.renderedSeconds);
   const canPreview = useSource((s) => s.canPreview);
   const limitReason = useSource((s) => s.limitReason);
 
   const overlays: RangeOverlay[] = [];
   if (silence.leading > 0) overlays.push({ from: 0, to: silence.leading, tone: "muted" });
   if (silence.trailing > 0) overlays.push({ from: duration - silence.trailing, to: duration, tone: "muted" });
+
+  // While a streamed mix renders, the part past the render front cannot be played yet.
+  if (rendering && renderedSeconds > 0 && renderedSeconds < duration) {
+    overlays.push({ from: renderedSeconds, to: duration, tone: "warning" });
+  }
 
   const label = playing ? "Pause preview" : "Play preview";
   const button = (
@@ -50,6 +58,7 @@ export function PreviewPanel() {
           <p className="font-mono text-sm tabular-nums" aria-label="Playback position">
             {formatTime(currentTime)} <span className="text-muted">/ {formatTime(duration)}</span>
           </p>
+          <RenderStatus />
         </div>
         <div className="order-3 flex min-w-0 items-end gap-3 sm:order-2">
           <TimeInput label="Start" value={start} onCommit={(s) => applyRange(Math.min(Math.max(0, Math.min(duration, s)), end - 1), end)} />

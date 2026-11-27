@@ -19,6 +19,14 @@ export interface PreviewState {
   /** Playhead visible. */
   pointer: boolean;
   currentTime: number;
+  /** A mix is rendering on the server (play-while-rendering, R6). */
+  rendering: boolean;
+  /** Short label for the render phase ("Rendering preview 35%"), empty when idle. */
+  renderLabel: string;
+  /** Output seconds the server has written so far; 0 = unknown / fully rendered. */
+  renderedSeconds: number;
+  /** A seek beyond the rendered part is waiting for the render to finish. */
+  pendingSeek: number | null;
 }
 
 const initial: PreviewState = {
@@ -30,6 +38,10 @@ const initial: PreviewState = {
   loading: false,
   pointer: false,
   currentTime: 0,
+  rendering: false,
+  renderLabel: "",
+  renderedSeconds: 0,
+  pendingSeek: null,
 };
 
 interface PreviewActions {

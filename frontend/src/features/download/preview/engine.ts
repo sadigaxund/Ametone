@@ -5,8 +5,11 @@
 //  - seeks are re-issued every 80 ms (max 50 tries) until the playhead lands;
 //  - resume position = max(live playhead, range start) + 0.65 s;
 //  - promote when the incoming clock advances > 0.04 s, with a 1500 ms fallback.
+// Play-while-rendering (R6): a mix still rendering is a growing NON-seekable stream
+// (`partial`): seeks past the buffered part go to `onSeekBlocked`, and `upgradeStream`
+// reloads onto the Range-seekable final file once the render is done.
 
-import { seekThen, whenReady } from "./audioHelpers";
+import { bufferedEnd, reloadInPlace, seekThen, whenReady, type PlayOpts } from "./audioHelpers";
 
 export interface EngineHooks {
   rangeStart(): number;
@@ -18,6 +21,7 @@ export interface EngineHooks {
   onTime(current: number): void;
   onLoadingChange(loading: boolean): void;
   onError(message: string): void;
+  onSeekBlocked(t: number): void;
   /** `stopPlayback` finished resetting the audio side. */
   onStopped(): void;
 }
@@ -32,10 +36,11 @@ export class PreviewEngine {
   active: HTMLAudioElement;
   /** Element buffering the next mix (`idleAudio`). */
   idle: HTMLAudioElement;
-  /** Both elements, stable across swaps (`physAudio`). */
   readonly elements: HTMLAudioElement[];
   currentSrc = "";
   isStreaming = false;
+  /** The active element plays a growing (non-seekable) render; reload it when the render is done. */
+  partial = false;
   private switchToken = 0;
 
   constructor(private readonly hooks: EngineHooks) {
@@ -67,6 +72,7 @@ export class PreviewEngine {
       const cur = el.currentTime;
       if (!h.duration()) return;
       if (cur >= h.rangeEnd() - LOOP_GUARD) {
+        if (this.partial && h.rangeStart() > bufferedEnd(el)) return;
         try { el.currentTime = h.rangeStart(); } catch { /* ignore */ }
         return;
       }
@@ -77,6 +83,7 @@ export class PreviewEngine {
     });
     el.addEventListener("ended", () => {
       if (el !== this.active) return;
+      if (this.partial) return; // the render stream ended (done or failed): the controller decides
       try {
         el.currentTime = h.rangeStart();
         void el.play();
@@ -112,12 +119,12 @@ export class PreviewEngine {
   }
 
   /** Play the preview at `seekTo` (defaults to range start). */
-  playPreview(url: string, seekTo?: number | null) {
+  playPreview(url: string, seekTo?: number | null, opts: PlayOpts = {}) {
     const h = this.hooks;
     const wantStart = seekTo != null ? seekTo : h.rangeStart();
 
     // Case 1: that mix is already on the active element; replay in place.
-    if (url === this.currentSrc && this.active.src) {
+    if (url === this.currentSrc && this.active.src && !opts.reload) {
       if (Math.abs(this.active.currentTime - wantStart) > SAME_URL_NUDGE) {
         try { this.active.currentTime = wantStart; } catch { /* ignore */ }
       }
@@ -129,13 +136,16 @@ export class PreviewEngine {
     const token = ++this.switchToken;
     const stale = () => token !== this.switchToken;
     this.currentSrc = url;
-    this.isStreaming = true;
-    h.onLoadingChange(true);
+    if (!opts.reload) {
+      this.isStreaming = true;
+      h.onLoadingChange(true);
+    }
 
     const active = this.active; // keeps playing right up to the swap
     const incoming = this.idle; // loads the new mix, then becomes active
 
     const resumePos = () => {
+      if (opts.exact) return wantStart; // a reload onto the final file keeps the exact playhead
       const live = active.src && active.currentTime > 0 ? active.currentTime : wantStart;
       let pos = Math.max(live, h.rangeStart(), 0) + RESUME_OFFSET;
       const dur = incoming.duration;
@@ -154,6 +164,7 @@ export class PreviewEngine {
       try { active.pause(); } catch { /* ignore */ }
       this.active = incoming;
       this.idle = active;
+      this.partial = !!opts.partial;
       this.isStreaming = false;
       h.onLoadingChange(false);
       h.onPlaying();
@@ -193,7 +204,27 @@ export class PreviewEngine {
   }
 
   seek(t: number) {
+    if (this.partial && t > bufferedEnd(this.active) - 0.5) {
+      this.hooks.onSeekBlocked(t);
+      return;
+    }
     try { this.active.currentTime = t; } catch { /* ignore */ }
+  }
+
+  /**
+   * The render finished: move the active element from the growing stream onto the final,
+   * Range-seekable file at `at` (default: where it is now). Playing -> gapless handoff via
+   * the normal switch; paused -> reload in place without starting playback.
+   */
+  upgradeStream(url: string, at?: number | null) {
+    const pos = at != null ? at : this.active.currentTime;
+    if (!this.active.paused) {
+      this.playPreview(url, pos, { reload: true, exact: at != null });
+      return;
+    }
+    this.switchToken++;
+    this.partial = false;
+    reloadInPlace(this.active, url, pos);
   }
 
   /** Keep the playhead inside a new range (updateRangeUI's last step). */

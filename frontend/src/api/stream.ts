@@ -21,6 +21,25 @@ export interface StreamSource {
 export const streamUrl = (src: StreamSource, fx: EffectParams) =>
   withQuery("/stream", { ...src, ...fx });
 
+export interface RenderStatus {
+  status: "idle" | "preparing" | "rendering" | "done" | "error" | "cancelled";
+  percent: number;
+  /** Output seconds already written (the streamable part of the mix). */
+  rendered_seconds: number;
+  duration: number;
+  streamable: boolean;
+  /** Source download percent while `preparing`. */
+  cache_percent?: number;
+  message?: string;
+}
+
+const statusPath = (previewUrl: string, route: string) => previewUrl.replace("/stream?", `/stream/${route}?`);
+/** Render progress of one mix (`previewUrl` is the `/stream?...` URL; polling keeps the render alive). */
+export const previewStatus = (previewUrl: string, signal?: AbortSignal) =>
+  apiGet<RenderStatus>(statusPath(previewUrl, "status"), { signal });
+/** Start (or join) the render of a mix without streaming it. */
+export const previewPrepare = (previewUrl: string) => apiPost<RenderStatus>(statusPath(previewUrl, "prepare"));
+
 export interface SaveParams extends StreamSource, EffectParams {
   session_id?: string;
   start_time?: number;
