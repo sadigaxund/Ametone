@@ -1941,6 +1941,7 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
         rel_path=detail["rel_path"], filename=detail.get("filename"),
         sidecar_path=f"{track_id}.json", effects=effects,
         artists=artists, genres=genres,
+        albums=meta.get("albums", detail.get("albums")),
         custom_fields={t["key"]: t.get("value") for t in custom_tags if t.get("key")},
     )
     return db.get_audio_detail(audio_id)
