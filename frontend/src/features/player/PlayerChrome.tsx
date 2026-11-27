@@ -1,0 +1,69 @@
+import { useEffect } from "react";
+import { useRoute } from "@/app/router";
+import { useServerSaveMode } from "@/app/configStore";
+import { usePlayer } from "@/stores/playerStore";
+import { useIsMobile } from "@/util/useMediaQuery";
+import { initPlayer } from "./events";
+import { restoreResume } from "./restore";
+import { MiniBar } from "./MiniBar";
+import { NowPlayingPanel } from "./NowPlayingPanel";
+import { PlayerSheet } from "./PlayerSheet";
+
+const set = (name: string, value: string | null) => {
+  const root = document.documentElement;
+  if (value === null) root.removeAttribute(name);
+  else root.setAttribute(name, value);
+};
+
+/**
+ * App-level player UI, mounted once in the shell (the audio itself lives in `engine.ts`, so it keeps
+ * playing across views). Mobile: mini-bar + sheet on every view. Desktop: the panel on the library
+ * view (as in the old layout, which always shows it, empty or not), a docked bar elsewhere.
+ */
+export function PlayerChrome() {
+  const { view } = useRoute();
+  const mobile = useIsMobile();
+  const serverSave = useServerSaveMode();
+  const hasTrack = usePlayer((s) => s.track !== null);
+  const expanded = usePlayer((s) => s.expanded);
+  const patch = usePlayer((s) => s.patch);
+
+  useEffect(() => {
+    initPlayer();
+  }, []);
+  useEffect(() => {
+    if (serverSave) void restoreResume();
+  }, [serverSave]);
+
+  const showPanel = !mobile && view === "library";
+  const showBar = hasTrack && !showPanel;
+  // Layout hooks for the shell: bottom inset under the bar, right inset beside the panel.
+  useEffect(() => {
+    set("data-player-bar", showBar ? "" : null);
+    set("data-player-panel", showPanel ? "" : null);
+    return () => {
+      set("data-player-bar", null);
+      set("data-player-panel", null);
+    };
+  }, [showBar, showPanel]);
+  useEffect(() => {
+    if (expanded && (!mobile || !hasTrack)) patch({ expanded: false });
+  }, [expanded, mobile, hasTrack, patch]);
+
+  if (showPanel) {
+    return (
+      <div className="fixed top-[calc(var(--topbar-h)+var(--safe-top)+1.5rem)] right-[var(--np-panel-right)] z-[var(--z-base)] max-h-[calc(100dvh-var(--topbar-h)-var(--safe-top)-3rem)] w-[var(--np-panel-w)] overflow-y-auto">
+        <NowPlayingPanel />
+      </div>
+    );
+  }
+  if (!showBar) return null;
+  return mobile ? (
+    <>
+      <MiniBar variant="sheet" onOpen={() => patch({ expanded: true })} />
+      <PlayerSheet />
+    </>
+  ) : (
+    <MiniBar variant="dock" />
+  );
+}

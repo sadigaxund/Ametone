@@ -10,6 +10,7 @@ import { Topbar } from "./Topbar";
 import { PlaceholderView } from "@/views/PlaceholderView";
 import { KitView } from "@/views/KitView";
 import { DownloadView } from "@/features/download";
+import { PlayerChrome } from "@/features/player";
 
 function Shell() {
   const { view, go } = useRoute();
@@ -30,12 +31,13 @@ function Shell() {
   return (
     <div className="min-h-full bg-bg text-fg">
       <Topbar view={view} />
-      <main className="mx-auto max-w-6xl px-3 pb-8 pt-[calc(var(--topbar-h)+var(--safe-top)+1.5rem)] sm:px-6">
+      <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--safe-top)+1.5rem)] sm:px-6">
         {view === "download" && <DownloadView />}
         {view === "library" && <PlaceholderView name="Library" />}
         {view === "settings" && <PlaceholderView name="Settings" />}
         {view === "kit" && <KitView />}
       </main>
+      <PlayerChrome />
     </div>
   );
 }

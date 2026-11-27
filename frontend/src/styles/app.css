@@ -4,3 +4,18 @@
 .pb-safe { padding-bottom: var(--safe-bottom); }
 .pt-safe { padding-top: var(--safe-top); }
 .font-display { font-family: var(--font-display); }
+
+/* Shell layout tokens shared with the player chrome. */
+:root {
+  --shell-max-w: 72rem;
+  --np-panel-w: 20rem;
+  --np-panel-right: max(1.5rem, calc((100% - var(--shell-max-w)) / 2 + 1.5rem));
+  --player-bar-h: 0px;
+}
+/* A fixed bottom bar (mobile mini-bar / desktop dock) reserves room and lifts the toasts above it. */
+html[data-player-bar] { --player-bar-h: calc(4rem + var(--safe-bottom)); }
+html[data-player-bar] ol[tabindex="-1"].fixed { bottom: calc(var(--player-bar-h) + 1rem); }
+/* The desktop now-playing panel is fixed on the right; keep the view's content clear of it. */
+@media (min-width: 901px) {
+  html[data-player-panel] #app-main { padding-right: calc(var(--np-panel-w) + 3rem); }
+}

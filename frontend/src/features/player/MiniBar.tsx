@@ -1,0 +1,62 @@
+import { Button } from "my-you-eye";
+import { AmbientBackdrop, CoverImage, Marquee } from "@/components/local";
+import { trackTitle } from "@/api";
+import { usePlayer, usePlayerTime } from "@/stores/playerStore";
+import { trackCover } from "./NowPlayingBody";
+import { PlayPauseButton, StepButtons } from "./Transport";
+
+/** Playback-position sweep behind the bar content. */
+function ProgressSweep() {
+  const pct = usePlayerTime((s) => (s.duration ? (s.currentTime / s.duration) * 100 : 0));
+  return (
+    <div
+      aria-hidden
+      data-testid="mini-progress"
+      className="absolute inset-y-0 left-0 bg-[var(--color-primary-soft)]"
+      style={{ width: `${pct.toFixed(2)}%` }}
+    />
+  );
+}
+
+/**
+ * Fixed bottom bar. `sheet` (mobile): purely informational, tap opens the full player.
+ * `dock` (desktop views without the panel): carries prev/play/next since there is room.
+ */
+export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen?: () => void }) {
+  const track = usePlayer((s) => s.track);
+  if (!track) return null;
+  return (
+    <div
+      role="region"
+      aria-label="Now playing"
+      data-player-bar
+      className="pb-safe fixed inset-x-0 bottom-0 z-[var(--z-dropdown)] overflow-hidden border-t border-border bg-surface-opaque"
+    >
+      <div className="relative isolate flex h-16 items-center gap-3 pr-3">
+        <AmbientBackdrop url={trackCover(track)} />
+        <ProgressSweep />
+        <CoverImage src={trackCover(track)} className="relative size-16" />
+        <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
+          <Marquee className="text-sm font-semibold">{trackTitle(track)}</Marquee>
+          <Marquee className="text-xs text-muted">{track.artists.join(", ") || " "}</Marquee>
+        </div>
+        {variant === "sheet" && (
+          <Button
+            type="button"
+            variant="ghost"
+            aria-label="Open player"
+            className="absolute inset-0 size-full"
+            onClick={onOpen}
+          />
+        )}
+        {variant === "dock" && (
+          <div className="relative flex shrink-0 items-center gap-2">
+            <StepButtons>
+              <PlayPauseButton size="icon-sm" />
+            </StepButtons>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
