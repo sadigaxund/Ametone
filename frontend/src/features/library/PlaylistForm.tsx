@@ -9,7 +9,7 @@ import {
 } from "@/api";
 import { toastError } from "@/app/toast";
 import { AutocompleteInput } from "@/components/local";
-import { fieldSuggest } from "@/features/download/metadata/suggest";
+import { fieldSuggest } from "@/features/metadata/suggest";
 import { resizeImageFile } from "@/util/image";
 import { fieldLabel, fieldOptions } from "./filter";
 

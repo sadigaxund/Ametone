@@ -5,7 +5,7 @@ import {
 } from "my-you-eye";
 import { useRoute } from "@/app/router";
 import { AutocompleteInput, ToggleButton, type SuggestFn } from "@/components/local";
-import { fieldSuggest } from "@/features/download/metadata/suggest";
+import { fieldSuggest } from "@/features/metadata/suggest";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { fieldLabel, fieldOptions, PLAYLIST_ORDER, SORT_OPTIONS } from "./filter";
 import { paths } from "./route";

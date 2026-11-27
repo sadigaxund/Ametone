@@ -1,3 +1,4 @@
+import { rowsToTags } from "@/features/metadata/tags";
 import type { SaveBody, SaveParams } from "@/api";
 import { useEffects } from "@/stores/downloadEffects";
 import { useMeta, type MetaState } from "@/stores/downloadMeta";
@@ -6,11 +7,7 @@ import { usePreview } from "@/stores/previewStore";
 
 /** Custom tags as `[{key, value}]`: rows with an empty key or no values are dropped. */
 export function getCustomTags(m: Pick<MetaState, "tags" | "delimiter"> = useMeta.getState()): { key: string; value: string }[] {
-  const { tags, delimiter } = m;
-  const delim = delimiter || "|";
-  return tags
-    .filter((t) => t.key.trim() && t.values.length)
-    .map((t) => ({ key: t.key.trim(), value: t.values.join(delim) }));
+  return rowsToTags(m.tags, m.delimiter);
 }
 
 /** Query params of `/save` and `/save/peek` (pipeline.js:96-125). */

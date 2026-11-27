@@ -1,10 +1,8 @@
 import { create } from "zustand";
+import { newTagRow, type TagRow } from "@/features/metadata/tags";
 
-export interface TagRow {
-  id: number;
-  key: string;
-  values: string[];
-}
+export { newTagRow, type TagRow };
+
 
 export interface MetaState {
   title: string;
@@ -24,8 +22,6 @@ export interface MetaState {
   fnameCustom: string;
 }
 
-let rowSeq = 0;
-export const newTagRow = (key = "", values: string[] = []): TagRow => ({ id: ++rowSeq, key, values });
 
 const initial: MetaState = {
   title: "",
