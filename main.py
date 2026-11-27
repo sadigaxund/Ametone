@@ -360,18 +360,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Static file directory (legacy UI; kept as the fallback during the React port)
+# The UI is the built React app in frontend/dist (npm run build in frontend/).
 _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-STATIC_DIR = os.path.join(_BASE_DIR, "static")
-os.makedirs(STATIC_DIR, exist_ok=True)
+UI_DIR = os.path.join(_BASE_DIR, "frontend", "dist")
+DIST_DIR = UI_DIR
 
-# The built React UI wins when present, else the legacy static/ UI is served.
-DIST_DIR = os.path.join(_BASE_DIR, "frontend", "dist")
-UI_DIR = DIST_DIR if os.path.isfile(os.path.join(DIST_DIR, "index.html")) else STATIC_DIR
-
-# Serve static files (CSS, JS, assets)
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-if UI_DIR == DIST_DIR and os.path.isdir(os.path.join(DIST_DIR, "assets")):
+if os.path.isdir(os.path.join(DIST_DIR, "assets")):
     app.mount("/assets", StaticFiles(directory=os.path.join(DIST_DIR, "assets")), name="assets")
 
 # Root-level files shipped in frontend/public (manifest, icons) when serving the built UI.
@@ -386,7 +380,7 @@ _ROOT_UI_FILES = ("manifest.json", "icon-192.png", "icon-512.png",
 async def static_revalidate(request, call_next):
     response = await call_next(request)
     path = request.url.path
-    if (path == "/" or path.startswith(("/static", "/assets"))
+    if (path == "/" or path.startswith("/assets")
             or path.lstrip("/") in _ROOT_UI_FILES):
         response.headers.setdefault("Cache-Control", "no-cache")
     return response
@@ -886,11 +880,11 @@ async def serve_ui():
     index_path = os.path.join(UI_DIR, "index.html")
     if os.path.exists(index_path):
         return FileResponse(index_path)
-    return {
-        "message": "YouTube Audio Downloader API is running",
-        "usage": "GET /stream?url=YOUR_YT_URL",
-        "ui_status": "index.html not found in static folder"
-    }
+    from fastapi.responses import JSONResponse
+    return JSONResponse({
+        "message": "Youtify API is running, but the web UI is not built.",
+        "ui_status": "frontend/dist/index.html not found. Run `npm ci && npm run build` in frontend/ and restart.",
+    }, status_code=503)
 
 @app.get("/config")
 async def get_config_endpoint():
@@ -2070,11 +2064,10 @@ def _make_root_file_route(name: str):
     return serve
 
 
-if UI_DIR == DIST_DIR:
-    for _name in _ROOT_UI_FILES:
-        if os.path.isfile(os.path.join(DIST_DIR, _name)):
-            app.add_api_route("/" + _name, _make_root_file_route(_name),
-                              methods=["GET", "HEAD"], include_in_schema=False)
+for _name in _ROOT_UI_FILES:
+    if os.path.isfile(os.path.join(DIST_DIR, _name)):
+        app.add_api_route("/" + _name, _make_root_file_route(_name),
+                          methods=["GET", "HEAD"], include_in_schema=False)
 
 
 @app.get("/sw.js")
