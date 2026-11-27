@@ -9,16 +9,17 @@ import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
 import { useRoute } from "@/app/router";
 import { toastError, toastInfo } from "@/app/toast";
+import { useLibraryUi } from "@/stores/libraryUi";
 import { AutocompleteInput } from "@/components/local";
 import { fieldSuggest } from "@/features/metadata/suggest";
 import { affectedCount, BATCH_OPS, batchFields, plural, VERBS, type BatchOp } from "./batch";
 import { libraryKey, useLibrary } from "./data";
 import { fieldLabel } from "./filter";
-import { paths } from "./route";
 
 /** `#/library/batch`: find-match-alter across the whole library (resolved tracks only). */
 export function BatchScreen() {
   const { go } = useRoute();
+  const returnPath = useLibraryUi((st) => st.returnPath);
   const { items, status } = useLibrary();
   const [op, setOp] = useState<BatchOp>("replace_value");
   const [pick, setPick] = useState("");
@@ -68,7 +69,7 @@ export function BatchScreen() {
     <Card className="min-w-0 max-w-xl">
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle className="flex min-w-0 items-center gap-2"><Pencil aria-hidden className="size-4 shrink-0" /> Batch edit metadata</CardTitle>
-        <Button variant="ghost" size="sm" onClick={() => go(paths.all)}><ArrowLeft aria-hidden /> Back</Button>
+        <Button variant="ghost" size="sm" onClick={() => go(returnPath)}><ArrowLeft aria-hidden /> Back</Button>
       </CardHeader>
       <CardContent className="flex min-w-0 flex-col gap-3">
         <FormField label="Operation">

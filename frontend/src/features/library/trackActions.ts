@@ -23,23 +23,25 @@ export async function toggleFav(item: LibraryItem) {
   await queryClient.invalidateQueries({ queryKey: libraryKey });
 }
 
-/** Confirm, then delete the track (MP3 + sidecar; the archived original is kept). */
-export async function deleteItem(item: LibraryItem) {
+/** Confirm, then delete the track (MP3 + sidecar; the archived original is kept). Resolves true once deleted. */
+export async function deleteItem(item: Pick<LibraryItem, "id" | "title" | "filename" | "youtube_id">): Promise<boolean> {
   const ok = await confirm({
     title: `Delete "${trackTitle(item)}"?`,
     description: "The MP3 and its sidecar are removed (the archived original is kept).",
     confirmLabel: "Delete",
     destructive: true,
   });
-  if (!ok) return;
+  if (!ok) return false;
   try {
     await deleteTrack(item.id);
     // Not playable any more: drop it from the player's list context too (the queue is scrubbed by syncLibrary).
     const { list, patch } = usePlayer.getState();
     patch({ list: list.filter((t) => t.id !== item.id) });
     await refresh();
+    return true;
   } catch (e) {
     toastError(e instanceof Error ? e.message : "Delete failed");
+    return false;
   }
 }
 

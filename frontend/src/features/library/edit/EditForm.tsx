@@ -1,0 +1,99 @@
+import { useState } from "react";
+import { ArrowLeft, Trash2 } from "lucide-react";
+import { Button, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip } from "my-you-eye";
+import { ApiError, coverUrl, patchTrack, reprocessTrack, trackTitle, type LibraryItem, type LibraryItemDetail } from "@/api";
+import { queryClient } from "@/app/queryClient";
+import { toastError, toastInfo } from "@/app/toast";
+import { updateTrack } from "@/features/player";
+import { useMeta } from "@/stores/downloadMeta";
+import { libraryKey } from "../data";
+import { deleteItem } from "../trackActions";
+import { fxFrom, metaFrom, toPatch, toReprocess, type FxDraft, type MetaDraft } from "./draft";
+import { FxTab } from "./FxTab";
+import { MetaTab } from "./MetaTab";
+
+interface Props {
+  detail: LibraryItemDetail;
+  /** Leave the editor (back, after save / rebuild / delete). */
+  onClose: () => void;
+}
+
+/** Everything the player holds for a track follows the saved detail at once (before the list refetch). */
+function syncPlayer(d: LibraryItemDetail) {
+  updateTrack(d.id, (t: LibraryItem) => ({ ...t, ...d }));
+}
+
+/** Editor body: header, Metadata / Effects tabs, Save, Rebuild and Delete. Mount fresh per track. */
+export function EditForm({ detail, onClose }: Props) {
+  const ownCover = coverUrl(detail.id, detail.updated_at);
+  const [meta, setMeta] = useState<MetaDraft>(() => metaFrom(detail, ownCover));
+  const [fx, setFx] = useState<FxDraft>(() => fxFrom(detail.effects));
+  const [saving, setSaving] = useState(false);
+  const [rebuilding, setRebuilding] = useState(false);
+  const [noOriginal, setNoOriginal] = useState(false);
+  const [tab, setTab] = useState("meta");
+
+  const done = async (d: LibraryItemDetail) => {
+    syncPlayer(d);
+    await queryClient.invalidateQueries({ queryKey: libraryKey });
+    onClose();
+  };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      // The delimiter is the global tag separator of the Download form.
+      await done(await patchTrack(detail.id, toPatch(meta, useMeta.getState().delimiter)));
+      toastInfo("Metadata saved");
+    } catch (e) {
+      toastError(`Save failed: ${e instanceof Error ? e.message : "failed"}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const rebuild = async () => {
+    setRebuilding(true);
+    setNoOriginal(false);
+    try {
+      await done(await reprocessTrack(detail.id, toReprocess(fx)));
+      toastInfo("File rebuilt");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) setNoOriginal(true);
+      toastError(`Reprocess failed: ${e instanceof Error ? e.message : "failed"}`);
+    } finally {
+      setRebuilding(false);
+    }
+  };
+
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-w-0 items-center gap-2">
+        <Tooltip content="Back">
+          <Button variant="ghost" size="icon-sm" aria-label="Back" onClick={onClose}><ArrowLeft aria-hidden /></Button>
+        </Tooltip>
+        <h2 className="m-0 min-w-0 flex-1 truncate font-display text-lg font-bold" title={trackTitle(detail)}>
+          {trackTitle(detail) || "Edit"}
+        </h2>
+        <Button variant="danger" size="sm" onClick={() => void deleteItem(detail).then((gone) => gone && onClose())}>
+          <Trash2 aria-hidden /> Delete
+        </Button>
+      </div>
+      <Tabs variant="pills" value={tab} onValueChange={setTab}>
+        <TabsList variant="pills" aria-label="Editor sections">
+          <TabsTrigger variant="pills" value="meta">Metadata</TabsTrigger>
+          <TabsTrigger variant="pills" value="fx">Effects</TabsTrigger>
+        </TabsList>
+        <TabsContent variant="pills" value="meta" className="mt-4">
+          <MetaTab
+            draft={meta} onChange={(p) => setMeta((m) => ({ ...m, ...p }))} ownCover={ownCover}
+            saving={saving} onSave={() => void save()} trackId={detail.id}
+          />
+        </TabsContent>
+        <TabsContent variant="pills" value="fx" className="mt-4">
+          <FxTab fx={fx} onChange={(p) => setFx((f) => ({ ...f, ...p }))} rebuilding={rebuilding} noOriginal={noOriginal} onRebuild={() => void rebuild()} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

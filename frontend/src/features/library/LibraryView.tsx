@@ -5,11 +5,11 @@ import { useRoute } from "@/app/router";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { useIsMobile } from "@/util/useMediaQuery";
 import { useLibrary, usePlaylists } from "./data";
+import { EditScreen } from "./edit/EditScreen";
 import { BatchScreen } from "./BatchScreen";
 import { LibraryToolbar } from "./LibraryToolbar";
 import { paths, parseScreen, type ListSource } from "./route";
 import { BrowseBand, BrowseScreen } from "./browse/BrowseScreen";
-import { ScreenPlaceholder } from "./ScreenPlaceholder";
 import { UnresolvedScreen } from "./UnresolvedScreen";
 import { SourcesSidebar } from "./SourcesSidebar";
 import { TrackList, TrackListSkeleton } from "./TrackList";
@@ -81,8 +81,14 @@ export function LibraryView() {
     return () => document.documentElement.removeAttribute("data-lib-locked");
   }, [mobile]);
 
-  // Each screen starts at the top (legacy `showView` reset the scroll).
+  // Remember the last list-like screen so the editor and batch edit return to it (legacy kept `currentSource`).
+  const patchUi = useLibraryUi((st) => st.patch);
   const key = rest.join("/");
+  useEffect(() => {
+    if (screen.kind !== "edit" && screen.kind !== "batch") patchUi({ returnPath: key ? `library/${key.split("/").map(encodeURIComponent).join("/")}` : "library" });
+  }, [screen.kind, key, patchUi]);
+
+  // Each screen starts at the top (legacy `showView` reset the scroll).
   useEffect(() => {
     document.getElementById("app-main")?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
@@ -93,7 +99,7 @@ export function LibraryView() {
     case "list": body = <SourceList key={key} source={screen.source} data={data} playlists={playlists} />; break;
     case "unresolved": body = <UnresolvedScreen />; break;
     case "browse": body = <BrowseScreen key={key} field={screen.field} value={screen.value} />; break;
-    case "edit": body = <ScreenPlaceholder title="Edit track" />; break;
+    case "edit": body = <EditScreen key={key} id={screen.id} />; break;
     case "batch": body = <BatchScreen />; break;
   }
 

@@ -14,17 +14,19 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onPick: (detail: LibraryItemDetail) => void;
+  /** A track to leave out of the list (the one being edited). */
+  excludeId?: number;
 }
 
 const matches = (it: LibraryItem, q: string) =>
   !q || [it.title, (it.artists || []).join(" "), it.album].filter(Boolean).join(" ").toLowerCase().includes(q);
 
 /** "Copy from…": search saved tracks, then copy their artists/genres/albums/year/custom fields. */
-export function CopyMetaDialog({ open, onOpenChange, onPick }: Props) {
+export function CopyMetaDialog({ open, onOpenChange, onPick, excludeId }: Props) {
   const [q, setQ] = useState("");
   const { data, isPending, isError } = useQuery({ queryKey: ["library", "copy-picker"], queryFn: listLibrary, enabled: open, staleTime: 0 });
 
-  const items = (data?.items ?? []).filter((it) => matches(it, q.trim().toLowerCase())).slice(0, MAX_ROWS);
+  const items = (data?.items ?? []).filter((it) => it.id !== excludeId).filter((it) => matches(it, q.trim().toLowerCase())).slice(0, MAX_ROWS);
 
   const pick = async (id: number) => {
     try {

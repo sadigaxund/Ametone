@@ -19,6 +19,8 @@ interface LibraryUiState {
   browseFrom: "all" | "grid";
   /** Cache-buster of facet covers; bumped after an edit (legacy `facetCoverVer`). */
   facetVer: number;
+  /** Library route the editor and batch edit return to (the last list, browse or unresolved screen). */
+  returnPath: string;
   patch: (p: Partial<Omit<LibraryUiState, "patch">>) => void;
 }
 
@@ -31,5 +33,6 @@ export const useLibraryUi = create<LibraryUiState>((set) => ({
   browseField: "album",
   browseFrom: "grid",
   facetVer: 0,
+  returnPath: "library",
   patch: (p) => set(p),
 }));
