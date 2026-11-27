@@ -39,7 +39,7 @@ export function FxTab({ fx, onChange, rebuilding, noOriginal, onRebuild }: Props
       />
       <LabeledSwitch
         label="Original" checked={fx.original} onChange={(original) => onChange({ original })}
-        hint="Rebuild without any effect: the archived original, re-tagged."
+        hint="Rebuild from the untouched original."
       />
       {noOriginal && (
         <Alert variant="warning" title="No archived original">

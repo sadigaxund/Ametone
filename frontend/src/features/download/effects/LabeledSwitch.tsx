@@ -5,7 +5,7 @@ interface Props {
   label: string;
   checked: boolean;
   onChange: (on: boolean) => void;
-  /** Longer explanation shown as a tooltip. */
+  /** One short fact shown as a tooltip (max ~60 chars). */
   hint?: string;
 }
 

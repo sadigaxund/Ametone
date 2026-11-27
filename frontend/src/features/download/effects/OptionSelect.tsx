@@ -21,12 +21,19 @@ export function OptionSelect({ value, onChange, options, label, disabled, classN
   return (
     <Select value={toItem(value)} onValueChange={(v) => onChange(fromItem(v))} disabled={disabled}>
       <SelectTrigger size="sm" aria-label={label} className={className}>
-        <SelectValue />
+        {options.some((o) => o.hint) ? <SelectValue>{options.find((o) => o.value === value)?.label}</SelectValue> : <SelectValue />}
       </SelectTrigger>
       <SelectContent>
         {options.map((o) => (
           <SelectItem key={o.value} value={toItem(o.value)}>
-            {o.label}
+            {o.hint ? (
+              <span className="flex min-w-0 flex-col">
+                <span>{o.label}</span>
+                <span className="text-xs text-muted">{o.hint}</span>
+              </span>
+            ) : (
+              o.label
+            )}
           </SelectItem>
         ))}
       </SelectContent>

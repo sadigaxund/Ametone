@@ -1,6 +1,8 @@
 export interface Option {
   value: string;
   label: string;
+  /** One muted line shown under the label in the dropdown list. */
+  hint?: string;
 }
 
 export const LOUDNESS: Option[] = [
@@ -15,10 +17,10 @@ export const EQ_PRESETS: Option[] = [
 
 export const ENHANCE_MODES: Option[] = [
   { value: "", label: "Off" },
-  { value: "Restore", label: "Restore" },
-  { value: "Vocal", label: "Vocal Clarity" },
-  { value: "Crisp", label: "Crisp / Air" },
-  { value: "Warmth", label: "Warmth / De-harsh" },
+  { value: "Restore", label: "Restore", hint: "Brings back lost highs" },
+  { value: "Vocal", label: "Vocal Clarity", hint: "Clearer voices" },
+  { value: "Crisp", label: "Crisp / Air", hint: "More top-end sparkle" },
+  { value: "Warmth", label: "Warmth / De-harsh", hint: "Smoother, less harsh" },
 ];
 
 export const ENHANCE_INTENSITY: Option[] = [
@@ -32,9 +34,5 @@ export const SILENCE_THRESHOLDS: Option[] = ["-20", "-21", "-22", "-23", "-24", 
   label: `${v} dB`,
 }));
 
-export const ENHANCE_HINT =
-  "Pick one enhancement character. Restore: recover highs lost to YouTube's compression. Vocal Clarity: presence lift + de-mud for clearer vocals. Crisp/Air: stronger top-end sparkle. Warmth/De-harsh: low-mid warmth + tame harshness. All mono-safe.";
-export const FAST_HINT =
-  "Render previews as small 128k MP3s instead of lossless FLAC — faster to produce, lower fidelity. Final export quality is unaffected.";
-export const TURBO_HINT =
-  "Cache lossless intermediates so re-rendering similar mixes is faster (uses disk). Not an audio effect.";
+export const FAST_HINT = "Faster 128k MP3 previews. Export is unaffected.";
+export const TURBO_HINT = "Cache lossless steps to re-render faster.";

@@ -1,7 +1,7 @@
-import { FormField, SegmentedControl, Tooltip } from "my-you-eye";
+import { FormField, SegmentedControl } from "my-you-eye";
 import { OptionSelect } from "./OptionSelect";
 import {
-  ENHANCE_HINT, ENHANCE_INTENSITY, ENHANCE_MODES, EQ_PRESETS, LOUDNESS, type Option,
+  ENHANCE_INTENSITY, ENHANCE_MODES, EQ_PRESETS, LOUDNESS, type Option,
 } from "./options";
 
 /** One string per row; "" means Off. Shared by the Download panel and the library Effects tab. */
@@ -44,11 +44,9 @@ export function EffectRows({ value: v, onChange, trimOptions, disabled }: Props)
       </FormField>
       <FormField label="Enhance" className={ROW}>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Tooltip content={ENHANCE_HINT}>
-            <span className="min-w-40 flex-1">
-              <OptionSelect label="Enhance mode" value={v.enhance} options={ENHANCE_MODES} onChange={(x) => onChange("enhance", x)} />
-            </span>
-          </Tooltip>
+          <span className="min-w-40 flex-1">
+            <OptionSelect label="Enhance mode" value={v.enhance} options={ENHANCE_MODES} onChange={(x) => onChange("enhance", x)} />
+          </span>
           <SegmentedControl
             size="sm"
             aria-label="Enhance intensity"
