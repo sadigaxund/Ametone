@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPatch, apiPost, enc, withQuery } from "./client";
+import { apiDelete, apiGet, apiPatch, apiPost, enc } from "./client";
 
 export interface PlaylistFilter {
   field: string;
@@ -33,6 +33,8 @@ export interface PlaylistBody {
   filters?: PlaylistFilter[];
   sort?: PlaylistSort;
   cover_base64?: string | null;
+  /** Reorder only: the playlist's track ids in the new order (never adds tracks). */
+  track_ids?: string[];
 }
 
 export const listPlaylists = () => apiGet<{ items: PlaylistSummary[] }>("/playlists");
@@ -48,5 +50,7 @@ export const addToPlaylist = (pid: string, trackId: string) =>
   apiPost<PlaylistDetail>(`/playlists/${enc(pid)}/tracks`, { track_id: trackId });
 export const removeFromPlaylist = (pid: string, trackId: string) =>
   apiDelete<PlaylistDetail>(`/playlists/${enc(pid)}/tracks/${enc(trackId)}`);
-export const playlistCoverUrl = (pid: string, updatedAt: string) =>
-  withQuery(`/playlists/${enc(pid)}/cover`, { v: updatedAt });
+// `?v=` is `encodeURIComponent(updated_at)` like the legacy UI (URLSearchParams would write spaces as "+").
+export const playlistCoverUrl = (pid: string, updatedAt: string) => `/playlists/${enc(pid)}/cover?v=${enc(updatedAt || "")}`;
+export const reorderPlaylistTracks = (pid: string, trackIds: string[]) =>
+  apiPatch<PlaylistSummary>(`/playlists/${enc(pid)}`, { track_ids: trackIds });

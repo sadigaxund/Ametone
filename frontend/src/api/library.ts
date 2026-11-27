@@ -81,10 +81,16 @@ export interface ImportResult {
 
 export type SuggestField = "artist" | "genre" | "album" | "year" | "composer" | "__keys__" | (string & {});
 
-export const listLibrary = () => apiGet<{ items: LibraryItem[] }>("/library");
-export const getTrack = (id: number) => apiGet<LibraryItemDetail>(`/library/${id}`);
-export const patchTrack = (id: number, body: LibraryPatch) =>
-  apiPatch<LibraryItemDetail>(`/library/${id}`, body);
+/** The backend stores `favorite` as 0/1; the UI works with booleans. */
+const normalise = <T extends { favorite: unknown }>(t: T): T & { favorite: boolean } => ({ ...t, favorite: Boolean(t.favorite) });
+
+export const listLibrary = async () => {
+  const res = await apiGet<{ items: LibraryItem[] }>("/library");
+  return { items: res.items.map(normalise) };
+};
+export const getTrack = async (id: number) => normalise(await apiGet<LibraryItemDetail>(`/library/${id}`));
+export const patchTrack = async (id: number, body: LibraryPatch) =>
+  normalise(await apiPatch<LibraryItemDetail>(`/library/${id}`, body));
 export const deleteTrack = (id: number, purgeOriginal?: boolean) =>
   apiDelete<{ deleted: boolean }>(`/library/${id}`, { query: { purge_original: purgeOriginal } });
 export const rebuildLibrary = () => apiPost<{ indexed: number }>("/library/rebuild");
