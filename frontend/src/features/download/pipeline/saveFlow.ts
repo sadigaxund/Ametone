@@ -1,0 +1,132 @@
+import { downloadFileUrl, getProgress, save, savePeek } from "@/api";
+import { confirm } from "@/app/confirm";
+import { useConfig } from "@/app/configStore";
+import { toastError, toastInfo } from "@/app/toast";
+import { useSource } from "@/stores/downloadSource";
+import { usePipeline } from "@/stores/pipelineStore";
+import { stopPlayback } from "../preview/controller";
+import { buildSaveBody, buildSaveParams } from "./saveParams";
+
+const POLL_MS = 500;
+let poll: ReturnType<typeof setInterval> | null = null;
+let run = 0;
+
+export function stopSavePoll() {
+  run++;
+  if (poll) clearInterval(poll);
+  poll = null;
+}
+
+/** Hidden `<a download>` click that hands a browser-mode file to the browser. */
+function triggerBrowserDownload(path: string, filename: string) {
+  const a = document.createElement("a");
+  a.href = downloadFileUrl(path, filename);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+const randomSession = () => Math.random().toString(36).substring(7);
+
+/** The Download button: peek, confirm overwrite, poll `/progress/{id}`, POST `/save`. */
+export async function startSave() {
+  const src = useSource.getState();
+  if (!src.sourceId && !src.urlText.trim()) {
+    toastError("Please enter a YouTube URL or upload a file");
+    return;
+  }
+  stopPlayback();
+  const sessionId = randomSession();
+  const pl = usePipeline.getState();
+  pl.patch({ saving: true, success: false });
+
+  pl.show();
+  if (src.isCached) {
+    pl.patch({ cache: "done", connectorDone: true, process: "active" });
+    pl.progress(50, "Processing audio…");
+  } else {
+    pl.patch({ cache: "active" });
+    pl.progress(2, "Caching audio…");
+  }
+
+  const params = buildSaveParams(sessionId);
+  const body = buildSaveBody();
+
+  // Server-save mode: same source + cut + name-deriving metadata UPDATES an existing track.
+  const cfg = useConfig.getState().config;
+  if (cfg && !cfg.browser_download_mode) {
+    try {
+      const peek = await savePeek(params, body);
+      if (peek.exists) {
+        const name = peek.title || peek.filename || "this track";
+        const ok = await confirm({
+          title: "Overwrite existing track?",
+          description: `"${name}" is already in the library. Saving will overwrite it (play stats and favorite are kept).`,
+          confirmLabel: "Overwrite",
+        });
+        if (!ok) {
+          pl.patch({ saving: false });
+          pl.hide();
+          return;
+        }
+      }
+    } catch {
+      /* peek is best-effort; never block the save */
+    }
+  }
+
+  stopSavePoll();
+  const mine = run;
+  let triggered = false;
+
+  poll = setInterval(() => {
+    getProgress(sessionId)
+      .then((data) => {
+        if (mine !== run) return;
+        const p = usePipeline.getState();
+        if (data.status === "caching") {
+          p.patch({ cache: "active" });
+          p.progress((data.progress || 0) * 0.5, `Caching audio… ${Math.round(data.progress || 0)}%`);
+        } else if (data.status === "processing") {
+          if (!useSource.getState().isCached) {
+            useSource.getState().patch({ isCached: true });
+            p.patch({ cache: "done", connectorDone: true });
+          }
+          p.patch({ process: "active" });
+          p.progress(50 + (data.progress || 0) * 0.5, `Processing audio… ${Math.round(data.progress || 0)}%`);
+        } else if (data.status === "finished" && !triggered) {
+          triggered = true;
+          stopSavePoll();
+          p.patch({ saving: false, cache: "done", process: "done", connectorDone: true });
+          p.progress(100, "Done");
+          if (data.browser_download && data.path) {
+            const name = data.filename ?? "";
+            triggerBrowserDownload(data.path, name);
+            toastInfo("File Saved", `Downloading: ${name}`);
+          } else {
+            p.patch({ success: true });
+            toastInfo("File Saved", data.path);
+          }
+        } else if (data.status === "error") {
+          stopSavePoll();
+          toastError(data.message ?? "Save failed");
+          p.patch({ saving: false });
+          p.hide();
+        }
+      })
+      .catch(() => {
+        /* poll errors are swallowed */
+      });
+  }, POLL_MS);
+
+  try {
+    await save(params, body);
+  } catch (err) {
+    if (mine !== run) return;
+    toastError(err instanceof Error ? err.message : String(err));
+    usePipeline.getState().patch({ saving: false });
+    stopSavePoll();
+    usePipeline.getState().hide();
+  }
+}
