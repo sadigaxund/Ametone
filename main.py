@@ -377,7 +377,7 @@ async def static_revalidate(request, call_next):
         response.headers.setdefault("Cache-Control", "no-cache")
     return response
 
-_HEAL_PREFIXES = ("/library", "/playlists", "/facets", "/suggestions", "/cache")
+_HEAL_PREFIXES = ("/library", "/playlists", "/facets", "/suggestions", "/cache", "/save")
 
 
 @app.middleware("http")
@@ -392,8 +392,10 @@ async def heal_db_middleware(request, call_next):
     except sqlite3.OperationalError as e:
         if BROWSER_DOWNLOAD_MODE or "no such table" not in str(e):
             raise
+        # Retrying call_next is unsafe once the body is consumed: heal, ask the client to retry.
         await run_in_threadpool(heal_db_if_needed, True)
-        return await call_next(request)
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"detail": "Library index was rebuilt. Please retry."}, status_code=503)
 
 
 # Store progress in-memory (simple session-based)
