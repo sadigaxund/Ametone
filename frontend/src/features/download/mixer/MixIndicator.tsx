@@ -9,7 +9,7 @@ const C = 2 * Math.PI * R;
 function Ring({ pct, className }: { pct: number; className: string }) {
   return (
     <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
-      <circle cx="8" cy="8" r={R} fill="none" strokeWidth="2.5" className="stroke-muted/40" />
+      <circle cx="8" cy="8" r={R} fill="none" strokeWidth="2.5" className="stroke-muted/70" />
       {pct > 0 && (
         <circle
           cx="8" cy="8" r={R} fill="none" strokeWidth="2.5" strokeLinecap="butt" className={className}
