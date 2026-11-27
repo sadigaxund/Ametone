@@ -24,7 +24,7 @@ export function SleepMenu() {
     <DropdownMenu>
       <Tooltip content={label}>
         <DropdownMenuTrigger asChild>
-          <ToggleButton size="icon-sm" pressed={sleep !== "off"} aria-label={label}>
+          <ToggleButton size="icon-sm" data-transport pressedVariant="ghost" pressed={sleep !== "off"} aria-label={label}>
             <Moon aria-hidden />
           </ToggleButton>
         </DropdownMenuTrigger>
