@@ -42,8 +42,8 @@ export function PreviewPanel() {
 
   return (
     <Card className="min-w-0">
-      <CardContent className="flex min-w-0 flex-col gap-3 pt-panel sm:flex-row sm:items-start">
-        <div className="flex shrink-0 items-center gap-3">
+      <CardContent className="grid min-w-0 grid-cols-1 gap-3 pt-panel sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        <div className="flex min-w-0 items-center gap-3">
           <Tooltip content={canPreview ? label : limitReason || "Preview unavailable"}>
             <span>{button}</span>
           </Tooltip>
@@ -51,11 +51,11 @@ export function PreviewPanel() {
             {formatTime(currentTime)} <span className="text-muted">/ {formatTime(duration)}</span>
           </p>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <div className="flex items-end justify-end gap-3">
-            <TimeInput label="Start" value={start} onCommit={(s) => applyRange(Math.min(Math.max(0, Math.min(duration, s)), end - 1), end)} />
-            <TimeInput label="End" value={end} onCommit={(s) => applyRange(start, Math.max(Math.max(0, Math.min(duration, s)), start + 1))} />
-          </div>
+        <div className="order-3 flex min-w-0 items-end gap-3 sm:order-2">
+          <TimeInput label="Start" value={start} onCommit={(s) => applyRange(Math.min(Math.max(0, Math.min(duration, s)), end - 1), end)} />
+          <TimeInput label="End" value={end} onCommit={(s) => applyRange(start, Math.max(Math.max(0, Math.min(duration, s)), start + 1))} />
+        </div>
+        <div className="order-2 min-w-0 sm:order-3 sm:col-span-2">
           <RangeSlider
             min={0}
             max={duration}
