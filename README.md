@@ -175,6 +175,7 @@ Server starts at `http://localhost:8000`.
 | `--cache-dir` | `CACHE_DIRECTORY` | `~/.cache/youtify` | Working cache (previews, downloads) + `metadata.db` |
 | `--turbo` | `TURBO_PREVIEW` | *off* | Enable Turbo Render by default |
 | — | `HOT_CACHE_GB` | `2` | SSD hot-tier budget for most-listened tracks (in the cache dir) |
+| — | `YTDLP_AUTO_UPDATE` | `1` | Docker only. Updates yt-dlp on container start; set `0` to skip |
 | — | `LOG_LEVEL` | `INFO` | Log verbosity |
 
 ---
@@ -205,7 +206,7 @@ docker run -d --name youtify -p 8000:8000 \
   sakhund/youtify:latest
 ```
 
-The container defaults `CACHE_DIRECTORY=/cache`. The `.youtify/` archive lives inside `/music`, so the media volume already protects it. Open the UI at `http://localhost:8000`.
+The container defaults `CACHE_DIRECTORY=/cache`. The `.youtify/` archive lives inside `/music`, so the media volume already protects it. Give `/cache` its own host folder. Never share it with another app's cache, because that app's cleanup can delete Youtify's index. Open the UI at `http://localhost:8000`.
 
 ---
 

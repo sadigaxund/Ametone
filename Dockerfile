@@ -36,6 +36,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+# Deno: external JavaScript runtime yt-dlp needs for YouTube (with yt-dlp-ejs,
+# pulled in by yt-dlp[default]).
+COPY --from=denoland/deno:bin /deno /usr/local/bin/deno
+
 # Copy entrypoint script and set permissions
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh

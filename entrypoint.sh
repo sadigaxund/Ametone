@@ -64,5 +64,13 @@ if [ -n "$SAVE_DIRECTORY" ]; then
     fi
 fi
 
+# Keep yt-dlp current: YouTube breaks old versions often. Set YTDLP_AUTO_UPDATE=0
+# to skip. A failed update (e.g. offline) never blocks startup.
+if [ "${YTDLP_AUTO_UPDATE:-1}" != "0" ]; then
+    echo "Updating yt-dlp..."
+    timeout 120 pip install --no-cache-dir -U "yt-dlp[default]" \
+        || echo "WARNING: yt-dlp update failed (continuing)"
+fi
+
 # Switch to the non-root user and execute the command
 exec gosu $PUID:$PGID "$@"
