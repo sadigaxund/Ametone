@@ -2,6 +2,7 @@
 // Upstream: sadigaxund/my-you-eye#57
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "my-you-eye";
+import { MarkerHandle, ScrubGuide, ScrubLabel, type ScrubNote } from "./RangeSliderScrub";
 
 export type RangeOverlayTone = "muted" | "warning" | "danger" | "primary";
 
@@ -37,6 +38,11 @@ export interface RangeSliderProps {
   /** Text for `aria-valuetext`. */
   formatValue?: (value: number) => string;
   thumbLabels?: [string, string];
+  /**
+   * Seek affordances (needs `onSeek`): a time label follows the mouse over the track, the `marker` becomes a
+   * draggable handle, and track clicks outside the thumbs are ignored (labelled "outside range").
+   */
+  scrub?: boolean;
   className?: string;
   id?: string;
   "aria-describedby"?: string;
@@ -56,13 +62,15 @@ const DIM = "bg-[color-mix(in_oklab,var(--color-bg)_55%,transparent)]";
 
 export function RangeSlider({
   min, max, step = 1, value, onValueChange, minGap = 0, disabled, overlays, marker, onSeek, played, rendered, onValueCommit,
-  formatValue = String, thumbLabels = ["Start", "End"], className, id, ...aria
+  formatValue = String, thumbLabels = ["Start", "End"], scrub, className, id, ...aria
 }: RangeSliderProps) {
   const track = useRef<HTMLDivElement>(null);
   const [lastThumb, setLastThumb] = useState<0 | 1>(0);
   const [dragging, setDragging] = useState<0 | 1 | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
   const span = Math.max(max - min, Number.EPSILON);
-  const pct = (v: number) => `${((Math.min(Math.max(v, min), max) - min) / span) * 100}%`;
+  const frac = (v: number) => (Math.min(Math.max(v, min), max) - min) / span;
+  const pct = (v: number) => `${frac(v) * 100}%`;
   const [a, b] = value;
   const latest = useRef({ value, onValueCommit });
   useEffect(() => {
@@ -125,8 +133,16 @@ export function RangeSlider({
   const onTrackDown = (e: PointerEvent<HTMLDivElement>) => {
     if (disabled || e.button !== 0 || e.target !== e.currentTarget) return;
     const v = valueAt(e.clientX);
+    if (onSeek && scrub && (v < a || v > b)) return; // outside the range: the playhead cannot go there
     if (onSeek) onSeek(v);
     else setThumb(Math.abs(v - a) <= Math.abs(v - b) ? 0 : 1, v);
+  };
+
+  const seeking = !!(scrub && onSeek);
+  const note = (v: number): ScrubNote => (v < a || v > b ? "outside" : progress && rendered != null && v > rendered ? "unrendered" : null);
+  const onTrackHover = (e: PointerEvent<HTMLDivElement>) => {
+    if (!seeking || e.pointerType === "touch") return;
+    setHover(e.target === e.currentTarget && dragging === null && e.buttons === 0 ? valueAt(e.clientX) : null);
   };
 
   const thumb = (i: 0 | 1) => {
@@ -168,7 +184,7 @@ export function RangeSlider({
       className={cn("relative h-8 w-full select-none px-2", disabled && "opacity-50", className)}
     >
       {/* Inner box is inset by half a thumb so thumbs at the ends stay inside the control. */}
-      <div ref={track} onPointerDown={onTrackDown} className="relative h-full touch-none">
+      <div ref={track} onPointerDown={onTrackDown} onPointerMove={onTrackHover} onPointerLeave={() => setHover(null)} className="relative h-full touch-none">
         <div className="pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-secondary" />
         {progress ? (
           <>
@@ -191,7 +207,19 @@ export function RangeSlider({
             style={{ left: pct(Math.min(o.from, o.to)), width: `calc(${pct(Math.max(o.from, o.to))} - ${pct(Math.min(o.from, o.to))})` }}
           />
         ))}
-        {marker != null && (
+        {seeking && marker != null && (
+          <MarkerHandle
+            value={marker} bounds={[a, b]} pct={pct} frac={frac} valueAt={valueAt} format={formatValue} note={note}
+            onCommit={(v) => onSeek?.(v)} disabled={disabled}
+          />
+        )}
+        {seeking && hover != null && (
+          <>
+            <ScrubGuide frac={frac(hover)} />
+            <ScrubLabel frac={frac(hover)} text={formatValue(hover)} note={note(hover)} />
+          </>
+        )}
+        {!seeking && marker != null && (
           <div
             aria-hidden
             data-marker
