@@ -1,7 +1,6 @@
 import { useMemo } from "react";
-import { Button, Separator } from "my-you-eye";
+import { Button, Separator, AutocompleteInput, TagInput } from "my-you-eye";
 import { Copy, Plus, X } from "lucide-react";
-import { AutocompleteInput, TagInput } from "@/components/local";
 import { fieldSuggest, tagKeySuggest } from "./suggest";
 import type { TagRow } from "./tags";
 

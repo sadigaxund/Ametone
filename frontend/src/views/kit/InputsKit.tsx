@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
-import { FormField } from "my-you-eye";
-import { AutocompleteInput, TagInput } from "@/components/local";
+import { FormField, AutocompleteInput, TagInput } from "my-you-eye";
 import { ARTISTS, GENRES, KEYS, LONG, fakeSuggest } from "./data";
 import { Case, KitSection } from "./KitSection";
 

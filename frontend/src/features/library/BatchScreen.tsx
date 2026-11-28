@@ -1,16 +1,12 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, Pencil } from "lucide-react";
-import {
-  Button, Card, CardContent, CardHeader, CardTitle, EmptyState, FormField, Input, Select, SelectContent, SelectItem,
-  SelectTrigger, SelectValue,
-} from "my-you-eye";
+import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, FormField, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, AutocompleteInput } from "my-you-eye";
 import { batchEdit, type BatchEditBody } from "@/api";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
 import { useRoute } from "@/app/router";
 import { toastError, toastInfo } from "@/app/toast";
 import { useLibraryUi } from "@/stores/libraryUi";
-import { AutocompleteInput } from "@/components/local";
 import { fieldSuggest } from "@/features/metadata/suggest";
 import { affectedCount, BATCH_OPS, batchFields, plural, VERBS, type BatchOp } from "./batch";
 import { libraryKey, useLibrary } from "./data";

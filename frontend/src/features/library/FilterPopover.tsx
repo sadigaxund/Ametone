@@ -1,10 +1,7 @@
 import { useMemo, useState } from "react";
 import { ListFilter, Pencil, Plus } from "lucide-react";
-import {
-  Badge, Button, FormField, Popover, PopoverContent, PopoverTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "my-you-eye";
-import { AutocompleteInput, type SuggestFn } from "@/components/local";
-import { fieldSuggest } from "@/features/metadata/suggest";
+import { Badge, Button, FormField, Popover, PopoverContent, PopoverTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, AutocompleteInput } from "my-you-eye";
+import { fieldSuggest, type SuggestFn } from "@/features/metadata/suggest";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { fieldLabel, fieldOptions } from "./filter";
 import type { LibraryItem } from "@/api";

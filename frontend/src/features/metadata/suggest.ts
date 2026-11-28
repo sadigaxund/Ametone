@@ -1,5 +1,6 @@
 import { getSuggestions, type SuggestField } from "@/api";
-import type { SuggestFn } from "@/components/local";
+/** Async suggestion source shared by TagInput and AutocompleteInput. */
+export type SuggestFn = (query: string) => Promise<string[]>;
 import { ARTISTS_KEY, GENRES_KEY, loadHistory } from "./history";
 import { GENRE_SEED } from "./genres";
 

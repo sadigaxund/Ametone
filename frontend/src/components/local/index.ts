@@ -1,6 +1,3 @@
-export { TagInput, type TagInputProps, type TagTone } from "./TagInput";
-export { AutocompleteInput, type AutocompleteInputProps } from "./AutocompleteInput";
-export type { SuggestFn } from "./useSuggest";
 export { RangeSlider, type RangeSliderProps, type RangeOverlay, type RangeOverlayTone } from "./RangeSlider";
 export { MediaRow, type MediaRowProps } from "./MediaRow";
 export { MediaCard, MediaGrid, type MediaCardProps, type MediaGridProps } from "./MediaCard";

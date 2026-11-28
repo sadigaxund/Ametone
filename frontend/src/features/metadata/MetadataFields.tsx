@@ -1,6 +1,5 @@
-import { FormField, Input } from "my-you-eye";
+import { FormField, Input, AutocompleteInput, TagInput } from "my-you-eye";
 import { CoverUploader, type CoverProps } from "./CoverUploader";
-import { AutocompleteInput, TagInput } from "@/components/local";
 import { toTitleCase } from "./genres";
 import { ARTISTS_KEY, GENRES_KEY, rememberAdded } from "./history";
 import { artistSuggest, fieldSuggest, genreSuggest } from "./suggest";

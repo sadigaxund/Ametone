@@ -1,14 +1,10 @@
 import { useMemo, useRef, useState } from "react";
 import { ImagePlus, Plus } from "lucide-react";
-import {
-  Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, FormField, Input,
-  SegmentedControl, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Toolbar, Tooltip,
-} from "my-you-eye";
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, FormField, Input, SegmentedControl, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Toolbar, Tooltip, AutocompleteInput } from "my-you-eye";
 import {
   createPlaylist, updatePlaylist, type LibraryItem, type PlaylistBody, type PlaylistFilter, type PlaylistSummary,
 } from "@/api";
 import { toastError } from "@/app/toast";
-import { AutocompleteInput } from "@/components/local";
 import { fieldSuggest } from "@/features/metadata/suggest";
 import { resizeImageFile } from "@/util/image";
 import { fieldLabel, fieldOptions } from "./filter";
