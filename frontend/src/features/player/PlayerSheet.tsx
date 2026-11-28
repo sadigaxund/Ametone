@@ -10,6 +10,7 @@ export function PlayerSheet() {
   const patch = usePlayer((s) => s.patch);
   return (
     <Drawer open={expanded && !!track} onOpenChange={(expanded) => patch({ expanded })}>
+      {/* own named close button: the built-in one has no accessible name, sadigaxund/my-you-eye#93 */}
       <DrawerContent side="bottom" size="full" showClose={false} aria-describedby={undefined}>
         <DrawerHeader className="flex-row items-center gap-2 border-b-0 pb-2">
           <DrawerTitle className="sr-only">Now playing</DrawerTitle>

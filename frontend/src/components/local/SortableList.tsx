@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye's SortableList lets a pointer drag reach the first and last slot.
-// Upstream: sadigaxund/my-you-eye#60 (shipped in 2026.11.1 with that bug; new issue pending)
+// Upstream: sadigaxund/my-you-eye#91 (#60 shipped with this bug)
 import {
   useLayoutEffect, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode,
 } from "react";
