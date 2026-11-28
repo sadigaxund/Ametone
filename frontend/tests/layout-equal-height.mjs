@@ -23,7 +23,7 @@ async function start(viewport) {
   const ctx = await browser.newContext({ viewport });
   const page = await ctx.newPage();
   await page.goto(`${BASE}/#/download`);
-  await page.locator('input[type=file][accept="audio/*"]').setInputFiles(TONE);
+  await page.locator('input[type=file][accept^="audio/*"]').setInputFiles(TONE);
   await page.getByRole("button", { name: "Play preview" }).click();
   await page.getByRole("button", { name: "Pause preview" }).waitFor({ timeout: 30000 });
   return { ctx, page };
