@@ -36,6 +36,20 @@ Routing is a small local hash router (`#/download`, `#/library`, `#/settings`).
 - The Mixes list fills the effects card's remaining space and scrolls inside itself, with a bottom fade, only when it overflows. It always shows at least 3 rows (if metadata is short, effects plus 3 rows sets the height). Stacked on phones, it caps at 5 rows.
 - Implemented in `features/download/DownloadView.tsx` (grid `items-stretch`) and `features/download/mixer/MixPanel.tsx` (absolute scroller on md+). Guard: start the backend, `npm run build`, then `node frontend/tests/layout-equal-height.mjs [baseUrl]` (default `http://localhost:8765`; needs ffmpeg and Playwright, `PLAYWRIGHT=<path to index.mjs>` overrides the import).
 
+**Preview playback rules (locked):**
+The preview must sound like one continuous playback: no gap, no time slip, no audible swap. Effects change as if applied live. These rules are how; do not trade any of them for a shortcut.
+- **One clock.** The preview plays decoded audio scheduled on a single Web Audio `AudioContext`. Never two `<audio>` elements handing over to each other, never steering one clock to match another. (The two-element engine in `features/download/preview/` predates this rule and is being replaced.)
+- **One position.** The playhead is one number in song (source) time, derived from `AudioContext.currentTime` and an anchor. Every mix maps song time to its own time (trim offset; tempo for speed effects). Nothing else holds a position.
+- **Segments.** The server serves every mix as fixed 2 s segments with an exact sample count (lossless, no MP3 encoder delay or padding). The same endpoint serves a render in progress and a finished one, so a render finishing is not an event for the player: the next segment simply exists.
+- **Switching effects.** The new mix starts at the identical sample as the old one. Each mix plays through its own `GainNode`; a switch is a linear crossfade (gains sum to 1) scheduled in `AudioContext` time with `linearRampToValueAtTime`. Never `setInterval` volume steps, never blend audio that is not sample-aligned (that causes echo and cancellation).
+- **Switching to an unrendered mix.** The old mix keeps playing. A render starts just ahead of the playhead with at least 5 s of pre-roll that is rendered and discarded, so stateful filters and `loudnorm` sound the same as in the full render. The blend happens at the first available segment. Never silence while waiting.
+- **Mid-song renders** keep feeding segments to the end of the range; no handover to the full render during continuous playback (the full render serves seeks).
+- **Repeated switches** fade every other mix from its current gain (`cancelAndHoldAtTime`); blends never stack.
+- **Seek** is the only intended jump: 5 ms fade out and in, no click.
+- **Speed effects** (pitch with tempo) are a mapping, not an exception: position advances at the mix's speed; a switch between speeds re-anchors at the switch sample.
+- **Proof before merge.** Run the click-track probe in Chromium and Firefox with audio routed to a null sink (never audible): no dropout, 0 ms slip when a render finishes, at most 2 ms at a switch.
+- Reference demo with the agreed behaviour (one clock, 2 s segments, Youtify's EQ presets): https://claude.ai/artifact/5RozZThHtsWpu5B9hHru1R
+
 **Dev workflow:**
 - Run the backend with `python main.py --save-dir <dir>`, then `npm run dev` in `frontend/`.
 - Vite serves on `:5173` and proxies every backend route to `:8000`.
