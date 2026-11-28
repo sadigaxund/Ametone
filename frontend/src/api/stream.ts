@@ -33,6 +33,8 @@ export interface RenderStatus {
   /** Place in the render queue while `queued` (0 = next). */
   queue_position?: number;
   message?: string;
+  /** Tail renders only: the source second the server started at (an older server omits it). */
+  from?: number;
 }
 
 const statusPath = (previewUrl: string, route: string) => previewUrl.replace("/stream?", `/stream/${route}?`);

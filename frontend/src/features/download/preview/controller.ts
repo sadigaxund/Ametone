@@ -11,7 +11,8 @@ import { effectParams, previewUrlFrom, sourceParam } from "./fx";
 import { normalizeRange, MIN_WINDOW, sanitizeSecond } from "./range";
 import { recordSnapshot } from "./snapshots";
 import { attachMediaSession } from "./mediaSession";
-import { blockSeek, cancelRender, playMix, renderBusy, renderMode } from "./render";
+import { blockSeek, cancelRender, playMix, renderBusy, renderMode, seekTail } from "./render";
+import { dropTail } from "./tail";
 
 const rangeStart = () => usePreview.getState().start || 0;
 const rangeEnd = () => usePreview.getState().end || usePreview.getState().duration;
@@ -38,6 +39,8 @@ export function getEngine(): PreviewEngine {
       cancelRender();
       usePreview.getState().patch({ playing: false, loading: false, pointer: false, currentTime: 0 });
     },
+    onTailSeek: (t) => (engine ? seekTail(engine, t) : false),
+    onTailRetired: dropTail,
     onSeekBlocked: (t) => {
       blockSeek(t);
       usePreview.getState().patch({ currentTime: engine?.currentTime ?? 0 }); // the audio did not move

@@ -1,30 +1,12 @@
-// Dual-<audio> preview engine. Plain TypeScript (no React); a line-for-line port of
-// the original ping-pong logic so the timing stays identical:
-//  - ACTIVE keeps playing while IDLE buffers + seeks the new mix, then the roles swap;
-//  - switch tokens abort stale handoffs;
-//  - seeks are re-issued every 80 ms (max 50 tries) until the playhead lands;
-//  - resume position = max(live playhead, range start) + 0.65 s;
-//  - promote when the incoming clock advances > 0.04 s, with a 1500 ms fallback.
-// Play-while-rendering (R6): a mix still rendering is a growing NON-seekable stream
-// (`partial`): seeks past the buffered part go to `onSeekBlocked`, and `upgradeStream`
-// reloads onto the Range-seekable final file once the render is done.
+// Dual-<audio> preview engine (plain TypeScript), a port of the original ping-pong logic: ACTIVE keeps playing while
+// IDLE buffers + seeks the new mix, then the roles swap (`adopt`); switch tokens abort stale handoffs; resume position
+// = max(live playhead, range start) + 0.65 s; promote when the incoming clock advances > 0.04 s (1500 ms fallback).
+// R6: a mix still rendering is a growing non-seekable stream (`partial`); `upgradeStream` reloads the final file.
+// R15: while on a tail, `origin` maps element time to source time; handover.ts aligns the clocks before a swap.
 
-import { bufferedEnd, reloadInPlace, seekThen, whenReady, type PlayOpts } from "./audioHelpers";
-
-export interface EngineHooks {
-  rangeStart(): number;
-  rangeEnd(): number;
-  duration(): number;
-  /** Active element emitted `playing`, or a handoff completed. */
-  onPlaying(): void;
-  onPause(): void;
-  onTime(current: number): void;
-  onLoadingChange(loading: boolean): void;
-  onError(message: string): void;
-  onSeekBlocked(t: number): void;
-  /** `stopPlayback` finished resetting the audio side. */
-  onStopped(): void;
-}
+import { bufferedEnd, codecDelay, reloadInPlace, seekThen, whenReady, type PlayOpts } from "./audioHelpers";
+import type { EngineHooks } from "./engineHooks";
+import { wireElement } from "./wireElement";
 
 const RESUME_OFFSET = 0.65;
 const LOOP_GUARD = 0.04;
@@ -32,15 +14,20 @@ const PROMOTE_FALLBACK_MS = 1500;
 const SAME_URL_NUDGE = 0.3;
 
 export class PreviewEngine {
-  /** Currently audible element (`previewAudio`). */
+  /** Audible element. */
   active: HTMLAudioElement;
-  /** Element buffering the next mix (`idleAudio`). */
+  /** Element buffering the next mix. */
   idle: HTMLAudioElement;
   readonly elements: HTMLAudioElement[];
   currentSrc = "";
   isStreaming = false;
   /** The active element plays a growing (non-seekable) render; reload it when the render is done. */
   partial = false;
+  /** Source time at the active element's position 0 (0 normally, the start of the tail while on a tail). */
+  origin = 0;
+  delay = 0; // codec delay of the active mix (`codecDelay`)
+  /** The active element's own `src` while it plays a tail ("" otherwise); retired when it stops being audible. */
+  tailSrc = "";
   private switchToken = 0;
 
   constructor(private readonly hooks: EngineHooks) {
@@ -49,55 +36,22 @@ export class PreviewEngine {
     this.idle.preload = "auto";
     this.idle.crossOrigin = this.active.crossOrigin;
     this.elements = [this.active, this.idle];
-    this.elements.forEach((el) => this.wire(el));
-  }
-
-  /** Events are ignored unless they come from the active element. */
-  private wire(el: HTMLAudioElement) {
-    const h = this.hooks;
-    el.addEventListener("error", () => {
-      if (el !== this.active) return;
-      if (!el.src || el.src === window.location.href) return;
-      h.onError(`Preview error: ${el.error ? el.error.message : "source failure"}`);
-      this.isStreaming = false;
-      this.stopPlayback();
-    });
-    el.addEventListener("playing", () => {
-      if (el !== this.active) return;
-      this.isStreaming = false;
-      h.onPlaying();
-    });
-    el.addEventListener("timeupdate", () => {
-      if (el !== this.active) return;
-      const cur = el.currentTime;
-      if (!h.duration()) return;
-      if (cur >= h.rangeEnd() - LOOP_GUARD) {
-        if (this.partial && h.rangeStart() > bufferedEnd(el)) return;
-        try { el.currentTime = h.rangeStart(); } catch { /* ignore */ }
-        return;
-      }
-      h.onTime(cur);
-    });
-    el.addEventListener("pause", () => {
-      if (el === this.active) h.onPause();
-    });
-    el.addEventListener("ended", () => {
-      if (el !== this.active) return;
-      if (this.partial) return; // the render stream ended (done or failed): the controller decides
-      try {
-        el.currentTime = h.rangeStart();
-        void el.play();
-      } catch {
-        this.stopPlayback();
-      }
-    });
+    this.elements.forEach((el) => wireElement(this, el, hooks));
   }
 
   get paused(): boolean {
     return this.active.paused;
   }
+  /** The playhead in source time: `origin + element.currentTime`. Every consumer reads this, never the element. */
   get currentTime(): number {
-    return this.active.currentTime;
+    return this.origin + this.active.currentTime;
+  }
+  /** Invalidate any in-flight handoff (also starts a new one's token). */
+  beginSwitch(): number {
+    return ++this.switchToken;
+  }
+  isStale(token: number): boolean {
+    return token !== this.switchToken;
   }
   /** Playback intent: playing OR a render still in flight (the element is paused by load()). */
   get hasIntent(): boolean {
@@ -125,8 +79,12 @@ export class PreviewEngine {
 
     // Case 1: that mix is already on the active element; replay in place.
     if (url === this.currentSrc && this.active.src && !opts.reload) {
-      if (Math.abs(this.active.currentTime - wantStart) > SAME_URL_NUDGE) {
-        try { this.active.currentTime = wantStart; } catch { /* ignore */ }
+      if (Math.abs(this.currentTime - wantStart) > SAME_URL_NUDGE) {
+        if (wantStart >= this.origin) {
+          try { this.active.currentTime = wantStart - this.origin; } catch { /* ignore */ }
+        } else {
+          this.seek(wantStart);
+        }
       }
       this.startEl(this.active);
       return;
@@ -145,8 +103,8 @@ export class PreviewEngine {
     const incoming = this.idle; // loads the new mix, then becomes active
 
     const resumePos = () => {
-      if (opts.exact) return wantStart; // a reload onto the final file keeps the exact playhead
-      const live = active.src && active.currentTime > 0 ? active.currentTime : wantStart;
+      if (opts.exact) return wantStart - (opts.origin ?? 0); // a reload onto the final file keeps the exact playhead
+      const live = active.src && active.currentTime > 0 ? this.currentTime : wantStart;
       let pos = Math.max(live, h.rangeStart(), 0) + RESUME_OFFSET;
       const dur = incoming.duration;
       if (dur && Number.isFinite(dur)) pos = Math.min(pos, dur);
@@ -161,13 +119,7 @@ export class PreviewEngine {
         try { incoming.pause(); } catch { /* ignore */ }
         return;
       }
-      try { active.pause(); } catch { /* ignore */ }
-      this.active = incoming;
-      this.idle = active;
-      this.partial = !!opts.partial;
-      this.isStreaming = false;
-      h.onLoadingChange(false);
-      h.onPlaying();
+      this.adopt(incoming, { origin: opts.origin ?? 0, partial: !!opts.partial, tailSrc: opts.src && opts.origin ? opts.src : "", delay: codecDelay(url) });
     };
 
     let started = false;
@@ -192,9 +144,34 @@ export class PreviewEngine {
       }, stale);
     };
 
+    if (opts.src) {
+      // A tail seek reuses an element that still holds a loaded mix: reset it, or whenReady would fire on the old one.
+      incoming.removeAttribute("src");
+      incoming.load();
+    }
     whenReady(incoming, startIncoming);
-    incoming.src = url;
+    incoming.src = opts.src ?? url;
     incoming.load();
+  }
+
+  /** The role swap: `incoming` becomes the audible element, the old one goes idle (shared by every handoff). */
+  adopt(incoming: HTMLAudioElement, o: { origin: number; partial: boolean; tailSrc: string; delay: number; mix?: string }) {
+    const old = this.active;
+    if (old !== incoming) {
+      try { old.pause(); } catch { /* ignore */ }
+    }
+    const retired = this.tailSrc;
+    this.active = incoming;
+    this.idle = old;
+    if (o.mix) this.currentSrc = o.mix;
+    this.origin = o.origin;
+    this.delay = o.delay;
+    this.partial = o.partial;
+    this.tailSrc = o.tailSrc;
+    this.isStreaming = false;
+    this.hooks.onLoadingChange(false);
+    this.hooks.onPlaying();
+    if (retired && retired !== o.tailSrc) this.hooks.onTailRetired(retired);
   }
 
   /** User paused: cancel any handoff and pause. */
@@ -204,6 +181,16 @@ export class PreviewEngine {
   }
 
   seek(t: number) {
+    if (this.origin > 0) {
+      // On a tail only [origin, buffered end] exists: anything else is a new tail (a short load, user-initiated).
+      const rel = t - this.origin;
+      if (rel >= 0 && rel <= bufferedEnd(this.active) - 0.5) {
+        try { this.active.currentTime = rel; } catch { /* ignore */ }
+      } else if (!this.hooks.onTailSeek(t)) {
+        this.hooks.onSeekBlocked(t);
+      }
+      return;
+    }
     if (this.partial && t > bufferedEnd(this.active) - 0.5) {
       this.hooks.onSeekBlocked(t);
       return;
@@ -217,34 +204,47 @@ export class PreviewEngine {
    * the normal switch; paused -> reload in place without starting playback.
    */
   upgradeStream(url: string, at?: number | null) {
-    const pos = at != null ? at : this.active.currentTime;
+    const pos = at != null ? at : this.currentTime;
     if (!this.active.paused) {
       this.playPreview(url, pos, { reload: true, exact: at != null });
       return;
     }
     this.switchToken++;
     this.partial = false;
+    this.origin = 0;
+    this.delay = codecDelay(url);
     reloadInPlace(this.active, url, pos);
+    this.dropTail();
+  }
+
+  /** Forget the tail the active element played (it now holds the final file). */
+  dropTail() {
+    const retired = this.tailSrc;
+    this.tailSrc = "";
+    if (retired) this.hooks.onTailRetired(retired);
   }
 
   /** Keep the playhead inside a new range (updateRangeUI's last step). */
   clampIntoRange(start: number, end: number) {
     if (this.active.paused) return;
-    const cur = this.active.currentTime;
+    const cur = this.currentTime;
     if (cur < start || cur > end) this.seek(start);
   }
 
   /** A fresh source: forget the loaded mix so the next Play loads again. */
   forgetSource() {
     this.currentSrc = "";
+    this.origin = 0;
   }
 
   stopPlayback() {
     this.isStreaming = false;
     this.switchToken++; // cancel any in-flight handoff
     this.elements.forEach((a) => {
-      try { a.pause(); a.volume = 1; } catch { /* ignore */ }
+      try { a.pause(); a.volume = 1; a.playbackRate = 1; } catch { /* ignore */ }
     });
+    this.origin = 0;
+    this.dropTail();
     this.hooks.onStopped();
   }
 }

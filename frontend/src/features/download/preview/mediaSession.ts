@@ -2,6 +2,7 @@
 // on the lock screen / desktop widget. No prev/next: the preview has no track list.
 import { getMediaOwner, setMediaOwner } from "@/util/mediaOwner";
 import { useMeta } from "@/stores/downloadMeta";
+import { usePreview } from "@/stores/previewStore";
 import type { PreviewEngine } from "./engine";
 
 const MAX_DATA_URL = 256 * 1024; // Firefox silently drops very large data: URLs
@@ -35,10 +36,11 @@ export function attachMediaSession(engine: PreviewEngine): () => void {
   const el = () => engine.active;
 
   const updatePosition = () => {
-    const d = el().duration;
+    // On a tail the element is only the rest of the track: report source time against the whole source.
+    const d = engine.origin > 0 ? usePreview.getState().duration : el().duration;
     if (!d || !Number.isFinite(d) || !ms.setPositionState) return;
     try {
-      ms.setPositionState({ duration: d, position: Math.min(el().currentTime, d), playbackRate: el().playbackRate || 1 });
+      ms.setPositionState({ duration: d, position: Math.min(engine.currentTime, d), playbackRate: 1 });
     } catch {
       /* ignore */
     }
@@ -54,12 +56,19 @@ export function attachMediaSession(engine: PreviewEngine): () => void {
     set("nexttrack", null);
     set("seekto", (d) => {
       if (d.seekTime != null) {
-        el().currentTime = d.seekTime;
+        if (engine.origin > 0) engine.seek(d.seekTime);
+        else el().currentTime = d.seekTime;
         updatePosition();
       }
     });
-    set("seekbackward", (d) => { el().currentTime = Math.max(0, el().currentTime - (d.seekOffset || 10)); });
-    set("seekforward", (d) => { el().currentTime = Math.min(el().duration || 1e9, el().currentTime + (d.seekOffset || 10)); });
+    set("seekbackward", (d) => {
+      if (engine.origin > 0) engine.seek(Math.max(0, engine.currentTime - (d.seekOffset || 10)));
+      else el().currentTime = Math.max(0, el().currentTime - (d.seekOffset || 10));
+    });
+    set("seekforward", (d) => {
+      if (engine.origin > 0) engine.seek(engine.currentTime + (d.seekOffset || 10));
+      else el().currentTime = Math.min(el().duration || 1e9, el().currentTime + (d.seekOffset || 10));
+    });
     updateMetadata();
   };
 

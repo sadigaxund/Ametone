@@ -54,6 +54,10 @@ export interface PlayOpts {
   reload?: boolean;
   /** Resume at exactly `seekTo` (no handoff offset). */
   exact?: boolean;
+  /** The element's own URL when it differs from the mix URL (a tail: `<mix>&from=<origin>`). */
+  src?: string;
+  /** Source time at the loaded element's position 0 (a tail's start); 0 for a whole file. */
+  origin?: number;
 }
 
 /** End of the last buffered range (what a non-seekable stream can still seek into). */
@@ -70,3 +74,10 @@ export function reloadInPlace(el: HTMLAudioElement, url: string, pos: number) {
   el.src = url;
   el.load();
 }
+
+/**
+ * Seconds an element's audio lags the source clock because of the codec: a fast-preview MP3 carries the
+ * LAME encoder delay (1105 samples at 44.1 kHz, no gapless header is written), FLAC carries none.
+ * The handover aligns CONTENT (`origin + currentTime - delay`), so hq <-> fast switches stay seamless.
+ */
+export const codecDelay = (mixUrl: string) => (/[?&]quality=fast(&|$)/.test(mixUrl) ? 1105 / 44100 : 0);
