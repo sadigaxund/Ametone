@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { EmptyState, MediaRow } from "my-you-eye";
-import { SortableHandle, SortableList } from "@/components/local";
+import { EmptyState, MediaRow, SortableHandle, SortableList } from "my-you-eye";
 import { ListMusic } from "lucide-react";
 import { LONG } from "./data";
 import { Case, KitSection } from "./KitSection";
@@ -34,6 +33,7 @@ export function SortKit() {
     >
       <Case label={`Order: ${items.map((i) => i.id).join(" ")}`}>
         <SortableList
+          className="gap-1"
           label="Playlists"
           items={items}
           getKey={(p) => p.id}
@@ -49,12 +49,14 @@ export function SortKit() {
       </Case>
       <Case label="Empty">
         <SortableList
+          className="gap-1"
           label="No playlists" items={[] as Pl[]} getKey={(p) => p.id} onReorder={() => {}} renderItem={() => null}
           empty={<EmptyState icon={<ListMusic aria-hidden />} title="No playlists yet" description="Create one to start sorting." />}
         />
       </Case>
       <Case label="Disabled">
         <SortableList
+          className="gap-1"
           label="Locked" items={INITIAL.slice(0, 2)} getKey={(p) => p.id} onReorder={() => {}} disabled
           renderItem={(p, { handleProps }) => (
             <div className="flex items-center gap-1"><SortableHandle handleProps={handleProps} /><span className="truncate text-sm">{p.name}</span></div>

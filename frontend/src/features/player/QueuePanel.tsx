@@ -1,6 +1,5 @@
 import { X } from "lucide-react";
-import { Button, Tooltip, MediaRow } from "my-you-eye";
-import { SortableHandle, SortableList } from "@/components/local";
+import { Button, Tooltip, MediaRow, SortableHandle, SortableList } from "my-you-eye";
 import { coverUrl, trackTitle } from "@/api";
 import { usePlayer } from "@/stores/playerStore";
 import { clearQueue, playFromQueue, removeFromQueue, reorderQueue } from "./playback";
@@ -19,6 +18,7 @@ export function QueuePanel() {
       </div>
       <div className="max-h-48 min-w-0 overflow-y-auto">
         <SortableList
+          className="gap-1"
           label="Up next queue"
           items={queue}
           getKey={(e) => String(e.qid)}

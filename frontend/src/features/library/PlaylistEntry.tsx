@@ -1,6 +1,5 @@
 import { EllipsisVertical, ListMusic, Pencil, Trash2 } from "lucide-react";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip, MediaRow } from "my-you-eye";
-import { SortableHandle, type SortableHandleProps } from "@/components/local";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip, MediaRow, SortableHandle, type SortableHandleProps } from "my-you-eye";
 import { playlistCoverUrl, type PlaylistSummary } from "@/api";
 
 interface Props {
