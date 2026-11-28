@@ -1,8 +1,7 @@
 import { useRef } from "react";
 import { ArrowLeft, Pencil, Play, Trash2, Upload, Music } from "lucide-react";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip, Image } from "my-you-eye";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip, Image, AmbientBackdrop } from "my-you-eye";
 import type { LibraryItem } from "@/api";
-import { AmbientBackdrop } from "@/components/local";
 import { playList } from "@/features/player";
 import { kindLabel } from "./facets";
 import { useFacetCoverEdit } from "./useFacetCoverEdit";
@@ -24,8 +23,8 @@ export function FacetHero({ field, value, cover, hasCustomCover, visible, onBack
   const input = useRef<HTMLInputElement>(null);
   const n = visible.length;
   return (
-    <header className="relative isolate flex min-w-0 flex-col items-center gap-4 overflow-hidden rounded-ui border border-border p-4 sm:flex-row sm:items-end sm:p-6">
-      <AmbientBackdrop url={cover} />
+    <header className="min-w-0 overflow-hidden rounded-ui border border-border">
+      <AmbientBackdrop src={cover} className="flex min-w-0 flex-col items-center gap-4 p-4 sm:flex-row sm:items-end sm:p-6">
       <div className="relative shrink-0">
         <Image
           src={cover}
@@ -68,6 +67,7 @@ export function FacetHero({ field, value, cover, hasCustomCover, visible, onBack
           <Button variant="secondary" onClick={onBack}><ArrowLeft aria-hidden /> Back</Button>
         </div>
       </div>
+      </AmbientBackdrop>
     </header>
   );
 }

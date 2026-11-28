@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Button, Input, FormField, Collapsible, Marquee } from "my-you-eye";
+import { Button, Input, FormField, Collapsible, Marquee, AmbientBackdrop } from "my-you-eye";
 import { Heart, Moon } from "lucide-react";
-import { AmbientBackdrop, BottomSheet, ToggleButton } from "@/components/local";
+import { BottomSheet, ToggleButton } from "@/components/local";
 import { LONG } from "./data";
 import { Case, KitSection } from "./KitSection";
 
@@ -29,8 +29,8 @@ export function MiscKit() {
         <Collapsible title="Disabled" disabled><p>Hidden</p></Collapsible>
       </KitSection>
       <KitSection title="AmbientBackdrop" note="Cross-fades when the image changes; renders nothing without a url.">
-        <div className="relative isolate flex min-h-40 min-w-0 flex-col justify-end gap-3 overflow-hidden rounded-ui-lg border border-border p-4">
-          <AmbientBackdrop url={none ? null : COVERS[cover]} />
+        <div className="min-w-0 overflow-hidden rounded-ui-lg border border-border">
+          <AmbientBackdrop src={none ? null : COVERS[cover]} className="flex min-h-40 min-w-0 flex-col justify-end gap-3 p-4">
           <div className="relative min-w-0">
             <p className="m-0 truncate text-lg font-semibold">Now playing</p>
             <p className="m-0 truncate text-sm text-muted">Text stays readable over the blur</p>
@@ -39,6 +39,7 @@ export function MiscKit() {
             <Button size="sm" variant="secondary" onClick={() => setCover((c) => (c + 1) % COVERS.length)}>Next cover</Button>
             <Button size="sm" variant="secondary" onClick={() => setNone((n) => !n)}>{none ? "Show image" : "Remove image"}</Button>
           </div>
+          </AmbientBackdrop>
         </div>
       </KitSection>
       <KitSection title="Marquee" note="Scrolls only when clipped; pauses on hover or focus; ellipsis under reduced motion.">

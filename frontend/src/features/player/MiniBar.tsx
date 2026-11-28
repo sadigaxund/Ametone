@@ -1,6 +1,5 @@
-import { Button, Image, Marquee } from "my-you-eye";
+import { Button, Image, Marquee, AmbientBackdrop } from "my-you-eye";
 import { Music } from "lucide-react";
-import { AmbientBackdrop } from "@/components/local";
 import { trackTitle } from "@/api";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { trackCover } from "./NowPlayingBody";
@@ -33,8 +32,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
       data-player-bar
       className="pb-safe fixed inset-x-0 bottom-0 z-[var(--z-dropdown)] overflow-hidden border-t border-border bg-surface-opaque"
     >
-      <div className="relative isolate flex h-16 items-center gap-3 pr-3">
-        <AmbientBackdrop url={trackCover(track)} />
+      <AmbientBackdrop src={trackCover(track)} className="flex h-16 items-center gap-3 pr-3">
         <ProgressSweep />
         <Image src={trackCover(track)} alt="" aspect="square" radius="sm" fallback={<Music aria-hidden className="size-1/3" />} className="relative size-16 shrink-0" />
         <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
@@ -57,7 +55,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
             </StepButtons>
           </div>
         )}
-      </div>
+      </AmbientBackdrop>
     </div>
   );
 }

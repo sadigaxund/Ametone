@@ -1,4 +1,5 @@
-import { AmbientBackdrop, BottomSheet } from "@/components/local";
+import { BottomSheet } from "@/components/local";
+import { AmbientBackdrop } from "my-you-eye";
 import { usePlayer } from "@/stores/playerStore";
 import { NowPlayingBody, trackCover } from "./NowPlayingBody";
 
@@ -17,11 +18,10 @@ export function PlayerSheet() {
       closeLabel="Close player"
     >
       {track && (
-        <div className="relative isolate flex min-h-full flex-col justify-center overflow-hidden rounded-ui-lg p-4">
-          <AmbientBackdrop url={trackCover(track)} />
-          <div className="relative">
+        <div className="flex min-h-full flex-col overflow-hidden rounded-ui-lg">
+          <AmbientBackdrop src={trackCover(track)} className="flex flex-1 flex-col justify-center p-4">
             <NowPlayingBody track={track} large />
-          </div>
+          </AmbientBackdrop>
         </div>
       )}
     </BottomSheet>

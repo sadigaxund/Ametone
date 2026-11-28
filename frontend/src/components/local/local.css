@@ -1,7 +1,4 @@
 /* Keyframes and state hooks for the local stand-ins (durations come from library tokens). */
-@keyframes local-ambient-in { from { opacity: 0; } to { opacity: 1; } }
-.local-ambient-in { animation: local-ambient-in var(--duration-slow) var(--ease-out) both; }
-
 @keyframes local-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes local-sheet-out { from { transform: translateY(var(--sheet-dy, 0px)); } to { transform: translateY(100%); } }
 @keyframes local-fade-in { from { opacity: 0; } to { opacity: 1; } }
