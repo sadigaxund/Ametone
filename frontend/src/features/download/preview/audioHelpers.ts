@@ -81,3 +81,16 @@ export function reloadInPlace(el: HTMLAudioElement, url: string, pos: number) {
  * The handover aligns CONTENT (`origin + currentTime - delay`), so hq <-> fast switches stay seamless.
  */
 export const codecDelay = (mixUrl: string) => (/[?&]quality=fast(&|$)/.test(mixUrl) ? 1105 / 44100 : 0);
+
+/**
+ * URL an element loads for a FINISHED mix file. It differs from the live-stream URL of the same mix because
+ * Firefox reuses the earlier non-seekable chunked response for an identical URL, so seeks on the final file never
+ * land and playback restarts at 0. The server ignores the extra param; it is stable, so the browser cache still works.
+ */
+export const finalSrc = (url: string) => `${url}${url.includes("?") ? "&" : "?"}file=1`;
+
+/**
+ * Gecko (Firefox, Zen). Its media clock moves in ~40 ms steps and applies playbackRate late, so the tail's
+ * clock steering cannot lock: measured 30-136 ms slips and a 12 ms dropout. Gecko keeps the wait-for-full switch.
+ */
+export const GECKO = typeof navigator !== "undefined" && /gecko\/\d/i.test(navigator.userAgent) && !/like gecko/i.test(navigator.userAgent);

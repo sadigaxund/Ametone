@@ -2,7 +2,7 @@
 // playing; its playbackRate is steered until both sit on the same source time (a few ms), and only then
 // does the role swap run (`engine.adopt`, the same swap the normal handoff uses). Nothing audible changes until the two clocks agree, so a late or early start cannot
 // leave a gap or a time slip. If they never agree the old element simply keeps playing.
-import { codecDelay, seekThen } from "./audioHelpers";
+import { codecDelay, finalSrc, seekThen } from "./audioHelpers";
 import type { PreviewEngine } from "./engine";
 
 const POLL_MS = 8;
@@ -123,7 +123,7 @@ export function upgradeTail(eng: PreviewEngine, url: string, stale: () => boolea
     };
     inc.addEventListener("loadedmetadata", onMeta);
     inc.addEventListener("canplay", onMeta);
-    inc.src = url;
+    inc.src = finalSrc(url);
     inc.load();
   });
 }

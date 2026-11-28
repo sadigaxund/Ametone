@@ -5,7 +5,7 @@
 // two failed tries the caller falls back to waiting for the full render.
 import { previewCancel, previewPrepare } from "@/api";
 import { usePreview } from "@/stores/previewStore";
-import { bufferedEnd, codecDelay } from "./audioHelpers";
+import { bufferedEnd, codecDelay, GECKO } from "./audioHelpers";
 import type { PreviewEngine } from "./engine";
 import { alignedHandover, SILENT } from "./handover";
 
@@ -43,7 +43,7 @@ export const dropTail = (turl: string) => void previewCancel(turl).catch(() => {
  */
 export async function tailSwitch(eng: PreviewEngine, mix: string, stale: () => boolean): Promise<TailRun | null> {
   for (let attempt = 0; attempt < TRIES; attempt++) {
-    if (stale() || unsupported) return null;
+    if (stale() || unsupported || GECKO) return null;
     const t0 = eng.currentTime + lead * (attempt + 1);
     const p = usePreview.getState();
     if (t0 > Math.min(p.end || p.duration, p.duration) - 2) return null; // too close to the end: just wait

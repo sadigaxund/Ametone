@@ -4,7 +4,7 @@
 // R6: a mix still rendering is a growing non-seekable stream (`partial`); `upgradeStream` reloads the final file.
 // R15: while on a tail, `origin` maps element time to source time; handover.ts aligns the clocks before a swap.
 
-import { bufferedEnd, codecDelay, reloadInPlace, seekThen, whenReady, type PlayOpts } from "./audioHelpers";
+import { bufferedEnd, codecDelay, finalSrc, reloadInPlace, seekThen, whenReady, type PlayOpts } from "./audioHelpers";
 import type { EngineHooks } from "./engineHooks";
 import { wireElement } from "./wireElement";
 
@@ -150,7 +150,7 @@ export class PreviewEngine {
       incoming.load();
     }
     whenReady(incoming, startIncoming);
-    incoming.src = opts.src ?? url;
+    incoming.src = opts.src ?? (opts.partial ? url : finalSrc(url));
     incoming.load();
   }
 
@@ -213,7 +213,7 @@ export class PreviewEngine {
     this.partial = false;
     this.origin = 0;
     this.delay = codecDelay(url);
-    reloadInPlace(this.active, url, pos);
+    reloadInPlace(this.active, finalSrc(url), pos);
     this.dropTail();
   }
 
