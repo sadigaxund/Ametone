@@ -1,4 +1,4 @@
-import { FormField, SegmentedControl } from "my-you-eye";
+import { FormField, FormGrid, SegmentedControl } from "my-you-eye";
 import { OptionSelect } from "./OptionSelect";
 import {
   ENHANCE_INTENSITY, ENHANCE_MODES, EQ_PRESETS, LOUDNESS, type Option,
@@ -18,7 +18,6 @@ const OFF: Option = { value: "", label: "Off" };
 const withOff = (o: Option[]) => [OFF, ...o];
 const LOUDNESS_OPTS = withOff(LOUDNESS);
 const EQ_OPTS = withOff(EQ_PRESETS);
-const ROW = "sm:col-span-2 sm:grid sm:grid-cols-subgrid sm:items-center";
 
 interface Props {
   value: EffectRowsValue;
@@ -34,15 +33,16 @@ export function EffectRows({ value: v, onChange, trimOptions, disabled }: Props)
     <fieldset
       disabled={disabled}
       data-off={disabled || undefined}
-      className="m-0 grid min-w-0 grid-cols-1 gap-x-4 gap-y-3 border-0 p-0 data-[off]:opacity-30 sm:grid-cols-[8rem_minmax(0,1fr)]"
+      className="m-0 min-w-0 border-0 p-0 data-[off]:opacity-30"
     >
-      <FormField label="Loudness" className={ROW}>
+      <FormGrid labelWidth="sm">
+      <FormField label="Loudness" layout="inline">
         <OptionSelect label="Loudness" value={v.loudness} options={LOUDNESS_OPTS} onChange={(x) => onChange("loudness", x)} />
       </FormField>
-      <FormField label="EQ preset" className={ROW}>
+      <FormField label="EQ preset" layout="inline">
         <OptionSelect label="EQ preset" value={v.eq} options={EQ_OPTS} onChange={(x) => onChange("eq", x)} />
       </FormField>
-      <FormField label="Enhance" className={ROW}>
+      <FormField label="Enhance" layout="inline">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="min-w-40 flex-1">
             <OptionSelect label="Enhance mode" value={v.enhance} options={ENHANCE_MODES} onChange={(x) => onChange("enhance", x)} />
@@ -56,9 +56,10 @@ export function EffectRows({ value: v, onChange, trimOptions, disabled }: Props)
           />
         </div>
       </FormField>
-      <FormField label="Trim silence" className={ROW}>
+      <FormField label="Trim silence" layout="inline">
         <OptionSelect label="Trim silence" value={v.trim} options={withOff(trimOptions)} onChange={(x) => onChange("trim", x)} />
       </FormField>
+      </FormGrid>
     </fieldset>
   );
 }
