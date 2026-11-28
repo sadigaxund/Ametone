@@ -3,20 +3,14 @@
 .hide-scrollbar::-webkit-scrollbar { display: none; }
 .font-display { font-family: var(--font-display); }
 
-/* Icon sizing per control size (sadigaxund/my-you-eye#69, #78). Library buttons and menu items do not size child SVGs,
-   so lucide's 24px default shows through. Sits in the components layer: any explicit size-* utility wins. */
+/* Icon sizing in menu items (sadigaxund/my-you-eye#78). Buttons size their own icons now (#69, #70 fixed), menu items do not,
+   so lucide's 24px default shows through. Components layer: any explicit size-* utility wins. */
 @layer components {
-  :is(button, [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]) svg.lucide {
+  :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]) svg.lucide {
     width: var(--icon-md);
     height: var(--icon-md);
     flex-shrink: 0;
   }
-  button.size-5 svg.lucide { width: var(--icon-xs); height: var(--icon-xs); }
-  /* Upstream: sadigaxund/my-you-eye#70. Button `loading` prepends a spinner and keeps the children: the spinner replaces the icon, same footprint. */
-  button:has(> [role="status"]) > svg.lucide { display: none; }
-  button > [role="status"] { width: var(--icon-md); height: var(--icon-md); flex-shrink: 0; }
-  button.h-12 > [role="status"] { width: var(--icon-lg); height: var(--icon-lg); }
-  button.h-12 svg.lucide { width: var(--icon-lg); height: var(--icon-lg); }
 }
 
 /* Shell layout tokens shared with the player chrome. */
