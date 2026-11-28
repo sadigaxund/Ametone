@@ -1,6 +1,5 @@
-import { Button, Card, CardContent, Tooltip } from "my-you-eye";
+import { Button, Card, CardContent, RangeSlider, Tooltip, type RangeSliderOverlay } from "my-you-eye";
 import { Pause, Play } from "lucide-react";
-import { RangeSlider, type RangeOverlay } from "@/components/local";
 import { useSource } from "@/stores/downloadSource";
 import { usePreview } from "@/stores/previewStore";
 import { formatTime } from "../format";
@@ -21,7 +20,7 @@ export function PreviewPanel() {
   const canPreview = useSource((s) => s.canPreview);
   const limitReason = useSource((s) => s.limitReason);
 
-  const overlays: RangeOverlay[] = [];
+  const overlays: RangeSliderOverlay[] = [];
   if (silence.leading > 0) overlays.push({ from: 0, to: silence.leading, tone: "muted" });
   if (silence.trailing > 0) overlays.push({ from: duration - silence.trailing, to: duration, tone: "muted" });
 
@@ -78,12 +77,17 @@ export function PreviewPanel() {
             onValueChange={([a, b]) => applyRange(a, b)}
             overlays={overlays}
             marker={pointer ? currentTime : null}
-            onSeek={seekTo}
-            scrub
+            onSeek={(t) => {
+              if (t >= start && t <= end) seekTo(t); // outside the range the playhead cannot go
+            }}
+            markerDraggable
+            markerLabel="Playback position"
+            onMarkerCommit={(t) => seekTo(Math.min(Math.max(t, start), end))}
+            hoverValue={(t) => (t < start || t > end ? "outside range" : rendered != null && t > rendered ? "not rendered" : null)}
             formatValue={formatTime}
             thumbLabels={["Start time", "End time"]}
-            played={pointer ? currentTime : null}
-            rendered={rendered}
+            progress={pointer ? currentTime : null}
+            buffered={rendered}
             onValueCommit={(_, thumb) => commitRangeKnob(thumb)}
           />
         </div>

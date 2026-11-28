@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { RangeSlider, type RangeOverlay } from "@/components/local";
+import { RangeSlider, type RangeSliderOverlay } from "my-you-eye";
 import { fmt } from "./data";
 import { Case, KitSection } from "./KitSection";
 
 const DURATION = 213;
-const SILENCE: RangeOverlay[] = [
+const SILENCE: RangeSliderOverlay[] = [
   { from: 0, to: 6, tone: "muted" },
   { from: 205, to: DURATION, tone: "muted" },
 ];
-const OVERLAP: RangeOverlay[] = [
+const OVERLAP: RangeSliderOverlay[] = [
   { from: 20, to: 70, tone: "warning" },
   { from: 50, to: 120, tone: "danger" },
   { from: 100, to: 180, tone: "primary" },
