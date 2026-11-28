@@ -414,6 +414,49 @@ def prune_checkpoints(ckpt_dir: str, max_bytes: int = 2 * 1024 ** 3):
             pass
 
 
+def _preview_encode_args(quality: str) -> list:
+    """Encoder settings of a preview render (shared by the full render and the tail render)."""
+    return (['-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', '-write_xing', '0', '-f', 'mp3']
+            if quality == "fast" else ['-ar', '44100', '-c:a', 'flac', '-f', 'flac'])
+
+
+def render_preview_tail(
+    source: str, out_path: str, start: float, *,
+    eq_preset=None, mbc_preset=None, enhance_mode=None, enhance_intensity=1.5,
+    normalize=True, normalize_i=-16.0, original=False,
+    quality: str = "hq", duration: Optional[float] = None, on_progress=None, ctl=None,
+) -> str:
+    """
+    Render the preview mix from `start` seconds to the end (a "tail", used to switch to a mix that
+    is not fully rendered yet). Same filter chain and encoder settings as the full render. The
+    input-side `-ss` seeks sample-accurately when transcoding and the output timestamps restart at
+    0, so tail position 0 is source time `start` (the full render has no range cut or silence trim
+    either, so its time base is the source's). Always a single pass from the source: checkpoints
+    are built from 0 and would defeat the purpose.
+    on_progress(percent, seconds_written, True) as in render_preview_checkpointed.
+    """
+    filters = build_filter_chain(
+        eq_preset=eq_preset, mbc_preset=mbc_preset,
+        enhance_mode=enhance_mode, enhance_intensity=enhance_intensity,
+        normalize=normalize, normalize_i=normalize_i,
+        original=original, trim_silence=False, include_range=False,
+    )
+    cmd = ['ffmpeg', '-y', '-ss', f"{max(0.0, start):.3f}", '-i', source]
+    if filters:
+        cmd.extend(['-af', ",".join(filters)])
+    # -flush_packets 1: a 128k MP3 would otherwise sit in a 32 KB write buffer for 2 s before the first byte reaches the file.
+    cmd += ['-map', 'a', *_preview_encode_args(quality), '-flush_packets', '1', out_path]
+    remaining = max(0.001, (duration or 0) - start) if duration else None
+
+    def report(sec):
+        if on_progress:
+            frac = min(1.0, sec / remaining) if remaining else 0.0
+            on_progress(min(99.0, frac * 100.0), sec, True)
+    report(0.0)
+    _run_ffmpeg(cmd, remaining, report, ctl)
+    return out_path
+
+
 def render_preview_checkpointed(
     source: str, out_path: str, video_id: str, ckpt_dir: str, *,
     eq_preset=None, mbc_preset=None, enhance_mode=None, enhance_intensity=1.5,
@@ -440,8 +483,7 @@ def render_preview_checkpointed(
     """
     import hashlib
 
-    encode_tail = (['-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', '-write_xing', '0', '-f', 'mp3']
-                   if quality == "fast" else ['-ar', '44100', '-c:a', 'flac', '-f', 'flac'])
+    encode_tail = _preview_encode_args(quality)
     wav_tail = [*_PREVIEW_WAV_FMT, '-f', 'wav']
 
     # Plan: [(cmd, dest, is_final)]; dest is the finished path (final dest is written as-is).

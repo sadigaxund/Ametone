@@ -1447,6 +1447,7 @@ def preview_query(
     turbo: bool = Query(False),
     quality: str = Query("hq", description="Preview quality: hq (lossless FLAC) | fast (128k MP3)"),
     audible: bool = Query(False, description="This mix is the one being listened to: it jumps the render queue"),
+    from_: Optional[float] = Query(None, alias="from", ge=0, description="Tail render: start the mix at this source second (ephemeral, never the cached mix)"),
 ) -> dict:
     """Shared params of /stream, /stream/status and /stream/prepare -> cache key + target path."""
     ensure_cache_dirs()
@@ -1457,9 +1458,16 @@ def preview_query(
     hkey = f"{eq_preset}|{mbc_preset}|{enhance_mode}|{enhance_intensity}|{normalize}|{normalize_i}|{original}"
     h = hashlib.md5(hkey.encode()).hexdigest()[:10]
     name = f"prev_{video_id}_{h}_fast.mp3" if quality == "fast" else f"prev_{video_id}_{h}.flac"
+    key, out_name, tail_ms = name, name, None
+    if from_ is not None:
+        # A tail is its own job with its own scratch file (`.part`), keyed by mix + start; it never becomes the cached mix.
+        tail_ms = int(round(from_ * 1000))
+        key = f"{name}@{tail_ms}"
+        out_name = f"prev_{video_id}_{h}{'_fast' if quality == 'fast' else ''}_t{tail_ms}.{'mp3' if quality == 'fast' else 'flac'}"
     return {
         "url": url, "video_id": video_id, "source_path": source_path, "quality": quality,
-        "turbo": turbo, "audible": audible, "key": name, "out": os.path.join(CACHE_DIR, name),
+        "turbo": turbo, "audible": audible, "key": key, "out": os.path.join(CACHE_DIR, out_name),
+        "base_key": name, "tail_from": None if tail_ms is None else tail_ms / 1000.0,
         "media_type": "audio/mpeg" if quality == "fast" else "audio/flac",
         "fx": dict(eq_preset=eq_preset, mbc_preset=mbc_preset, enhance_mode=enhance_mode,
                    enhance_intensity=enhance_intensity, normalize=normalize,
@@ -1471,9 +1479,13 @@ def _preview_rendered(out: str) -> bool:
     return os.path.exists(out) and os.path.getsize(out) > 1024
 
 
+def _is_tail(q: dict) -> bool:
+    return q["tail_from"] is not None
+
+
 def _start_preview_job(q: dict):
     """Join or start the render job for this effect set (one ffmpeg per cache key)."""
-    from youtube_downloader import download_to_cache, render_preview_checkpointed
+    from youtube_downloader import download_to_cache, render_preview_checkpointed, render_preview_tail
 
     def work(job):
         # 1. Ensure the source is cached, then gate on duration.
@@ -1489,11 +1501,17 @@ def _start_preview_job(q: dict):
         #    At most MAX_RENDERS run at once; the rest wait as `queued`.
         try:
             with render_slot(job):
-                render_preview_checkpointed(
-                    cache_file, job.part, q["video_id"], os.path.join(CACHE_DIR, "ckpt"),
-                    use_checkpoints=q["turbo"], quality=q["quality"],
-                    duration=dur, on_progress=job.on_progress, ctl=job.ctl, **q["fx"],
-                )
+                if _is_tail(q):
+                    render_preview_tail(
+                        cache_file, job.part, q["tail_from"], quality=q["quality"],
+                        duration=dur, on_progress=job.on_progress, ctl=job.ctl, **q["fx"],
+                    )
+                else:
+                    render_preview_checkpointed(
+                        cache_file, job.part, q["video_id"], os.path.join(CACHE_DIR, "ckpt"),
+                        use_checkpoints=q["turbo"], quality=q["quality"],
+                        duration=dur, on_progress=job.on_progress, ctl=job.ctl, **q["fx"],
+                    )
         except RenderCancelled:
             raise
         except Exception as e:
@@ -1503,18 +1521,23 @@ def _start_preview_job(q: dict):
                 msg = "Invalid audio data in cache. Please refresh the page and try searching again."
             raise HTTPException(status_code=500, detail=msg)
 
-    if q["audible"]:
-        set_audible(q["key"])
-    return start_job(q["key"], q["video_id"], q["quality"], q["out"], work)
+    if q["audible"] or _is_tail(q):      # a tail only ever exists for the mix being heard
+        set_audible(q["base_key"])
+    return start_job(q["key"], q["video_id"], q["quality"], q["out"], work, q["tail_from"], q["base_key"])
 
 
 def _preview_snapshot(q: dict) -> dict:
-    if q["audible"]:
-        set_audible(q["key"])
+    if q["audible"] or _is_tail(q):
+        set_audible(q["base_key"])
     job = get_job(q["key"])
+    if job is not None and _is_tail(q):
+        job.touch()
+        return job.snapshot()
     if job is not None and not (job.state == "done" and not _preview_rendered(q["out"])):
         cp = cache_progress.get(q["video_id"], {}).get("progress")
         return job.snapshot(cp)
+    if _is_tail(q):
+        return {"status": "idle", "percent": 0.0, "rendered_seconds": 0, "duration": 0, "streamable": False}
     if _preview_rendered(q["out"]):
         return {"status": "done", "percent": 100.0, "rendered_seconds": 0, "duration": 0, "streamable": False}
     return {"status": "idle", "percent": 0.0, "rendered_seconds": 0, "duration": 0, "streamable": False}
@@ -1529,7 +1552,7 @@ def stream_status(q: dict = Depends(preview_query)):
 @app.post("/stream/prepare")
 def stream_prepare(q: dict = Depends(preview_query)):
     """Start (or join) the render without streaming it; returns the same snapshot as /stream/status."""
-    if not _preview_rendered(q["out"]):
+    if _is_tail(q) or not _preview_rendered(q["out"]):
         _start_preview_job(q)
     return _preview_snapshot(q)
 
@@ -1537,7 +1560,8 @@ def stream_prepare(q: dict = Depends(preview_query)):
 @app.post("/stream/cancel")
 def stream_cancel(q: dict = Depends(preview_query)):
     """Cancel this mix's render (queued or running); no-op when it is not rendering. Leaves no `.part`."""
-    n = cancel_matching(lambda j: j.key == q["key"])
+    # A tail cancels only itself; a mix cancels itself and every tail of it.
+    n = cancel_matching(lambda j: j.key == q["key"] if _is_tail(q) else j.base_key == q["key"])
     return {"cancelled": n}
 
 
@@ -1554,17 +1578,18 @@ async def stream_audio(request: Request, q: dict = Depends(preview_query)):
     reloads the same URL once /stream/status says done.
     """
     out, media_type = q["out"], q["media_type"]
-    if _preview_rendered(out):
+    tail_job = _is_tail(q)
+    if not tail_job and _preview_rendered(out):
         return FileResponse(out, media_type=media_type)
     try:
         job = _start_preview_job(q)
         while True:   # wait for the first rendered bytes (or an outcome)
-            if job.state == "done" or (job.finished and _preview_rendered(out)):
+            if not tail_job and (job.state == "done" or (job.finished and _preview_rendered(out))):
                 return FileResponse(out, media_type=media_type)
-            if job.finished:
+            if job.finished and not (tail_job and job.state == "done" and os.path.exists(job.part)):
                 raise HTTPException(status_code=job.http_status if job.state == "error" else 503,
                                     detail=job.error or "Preview render failed.")
-            if job.streamable and os.path.exists(job.part) and os.path.getsize(job.part) > 0:
+            if (job.streamable or job.state == "done" or (tail_job and job.state == "rendering")) and os.path.exists(job.part) and os.path.getsize(job.part) > 0:
                 break
             if await request.is_disconnected():
                 return Response(status_code=499)
