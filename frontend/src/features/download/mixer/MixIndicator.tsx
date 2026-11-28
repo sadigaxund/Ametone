@@ -1,24 +1,6 @@
 import { Check, TriangleAlert } from "lucide-react";
-import { Tooltip } from "my-you-eye";
+import { ProgressRing, Tooltip } from "my-you-eye";
 import type { MixRender } from "@/stores/mixStatus";
-
-const R = 6;
-const C = 2 * Math.PI * R;
-
-/** A ring that fills with `pct` (0-100); `pct` 0 is the hollow "queued" ring. Upstream: sadigaxund/my-you-eye#90 */
-function Ring({ pct, className }: { pct: number; className: string }) {
-  return (
-    <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
-      <circle cx="8" cy="8" r={R} fill="none" strokeWidth="2.5" className="stroke-muted/70" />
-      {pct > 0 && (
-        <circle
-          cx="8" cy="8" r={R} fill="none" strokeWidth="2.5" strokeLinecap="butt" className={className}
-          strokeDasharray={`${(C * Math.min(100, pct)) / 100} ${C}`} transform="rotate(-90 8 8)"
-        />
-      )}
-    </svg>
-  );
-}
 
 /** The single trailing status icon of a mix row (R8): check = ready, filling ring = rendering, hollow ring = queued. */
 export function MixIndicator({ state, audible }: { state: MixRender | undefined; audible: boolean }) {
@@ -34,7 +16,7 @@ export function MixIndicator({ state, audible }: { state: MixRender | undefined;
   } else if (status === "rendering") {
     tip = audible ? `Rendering the mix you hear: ${pct}%` : `Rendering in the background: ${pct}%`;
     state_ = audible ? "rendering-audible" : "rendering";
-    icon = <Ring pct={Math.max(pct, 3)} className={audible ? "stroke-primary" : "stroke-muted"} />;
+    icon = <ProgressRing size="xs" value={Math.max(pct, 3)} variant={audible ? "default" : "muted"} />;
   } else if (status === "error") {
     tip = "Render failed";
     state_ = "error";
@@ -42,7 +24,7 @@ export function MixIndicator({ state, audible }: { state: MixRender | undefined;
   } else {
     tip = status === "queued" ? "Queued, waiting for a free slot" : status === "preparing" ? "Preparing the source" : "Not rendered yet";
     state_ = status === "queued" ? "queued" : "waiting";
-    icon = <Ring pct={0} className="" />;
+    icon = <ProgressRing size="xs" value={0} variant="muted" />;
   }
   return (
     <Tooltip content={tip}>
