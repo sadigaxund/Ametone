@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
-import { Button, FileDrop, FormField, Input, Spinner } from "my-you-eye";
+import { Button, FileDrop, FormField, Input } from "my-you-eye";
 import { Search } from "lucide-react";
+import { toastError } from "@/app/toast";
+import { AUDIO_ACCEPT, rejectMessage } from "@/util/audioAccept";
 import { useSource } from "@/stores/downloadSource";
 import { submitSearch, uploadLocalFile } from "./actions";
 import { SearchResults } from "./SearchResults";
@@ -42,20 +44,17 @@ export function SourcePanel() {
         <Search aria-hidden /> Search
       </Button>
       {!dropHidden && (
-        <div className="flex min-w-0 flex-col gap-2">
-          <FileDrop
-            size="sm"
-            accept="audio/*"
-            multiple={false}
-            disabled={busy}
-            aria-label="Drop an audio file here, or browse"
-            onDrop={(files) => void uploadLocalFile(files[0])}
-          />
-          <p className="flex items-center justify-center gap-2 text-center text-xs text-muted">
-            {busy && <Spinner size="sm" />}
-            Use a local audio file instead of YouTube. Lossless sources stay lossless.
-          </p>
-        </div>
+        <FileDrop
+          size="sm"
+          accept={AUDIO_ACCEPT}
+          multiple={false}
+          busy={busy}
+          busyLabel="Uploading…"
+          aria-label="Drop an audio file here, or browse"
+          hint="Use a local audio file instead of YouTube. Lossless sources stay lossless."
+          onDrop={(files) => void uploadLocalFile(files[0])}
+          onReject={(r) => toastError(rejectMessage(r))}
+        />
       )}
       <SearchResults />
     </div>

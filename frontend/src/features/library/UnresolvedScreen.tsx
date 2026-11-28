@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { CircleCheck } from "lucide-react";
-import { EmptyState } from "my-you-eye";
+import { EmptyState, FileDrop } from "my-you-eye";
 import { importFiles } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
-import { AudioDrop } from "@/components/local";
+import { AUDIO_ACCEPT, rejectMessage } from "@/util/audioAccept";
 import { libraryKey, useLibrary, usePlaylists } from "./data";
 import { LibraryToolbar } from "./LibraryToolbar";
 import { TrackList, TrackListSkeleton } from "./TrackList";
@@ -35,11 +35,16 @@ export function UnresolvedScreen() {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <h2 className="m-0 font-display text-lg font-bold">Unresolved tracks</h2>
-      <AudioDrop
+      <FileDrop
+        size="sm"
+        multiple
+        accept={AUDIO_ACCEPT}
         busy={busy}
+        busyLabel="Importing…"
         aria-label="Drop audio files here, or browse"
-        caption="Drop audio files to import them. Each waits here until you open it and save its metadata."
-        onFiles={(files) => void importAndReport(files, setBusy)}
+        hint="Drop audio files to import them. Each waits here until you open it and save its metadata."
+        onDrop={(files) => void importAndReport(files, setBusy)}
+        onReject={(r) => toastError(rejectMessage(r))}
       />
       {data.status === "pending" ? (
         <TrackListSkeleton />
