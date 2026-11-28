@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { Heart, LayoutGrid, ListMusic, Music, Plus, TriangleAlert } from "lucide-react";
-import { Button, MediaRow } from "my-you-eye";
+import { Button, MediaRow, Collapsible, SortableList } from "my-you-eye";
 import type { LibraryItem, PlaylistSummary } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { useRoute } from "@/app/router";
-import { Collapsible, SortableList } from "@/components/local";
 import { useIsMobile } from "@/util/useMediaQuery";
 import { playlistsKey } from "./data";
 import { passesChips } from "./filter";

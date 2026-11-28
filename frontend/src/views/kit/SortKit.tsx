@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { EmptyState, MediaRow } from "my-you-eye";
+import { EmptyState, MediaRow, SortableHandle, SortableList } from "my-you-eye";
 import { ListMusic } from "lucide-react";
-import { SortableHandle, SortableList } from "@/components/local";
 import { LONG } from "./data";
 import { Case, KitSection } from "./KitSection";
 
@@ -57,7 +56,7 @@ export function SortKit() {
         <SortableList
           label="Locked" items={INITIAL.slice(0, 2)} getKey={(p) => p.id} onReorder={() => {}} disabled
           renderItem={(p, { handleProps }) => (
-            <div className="flex items-center gap-1"><SortableHandle handleProps={handleProps} disabled /><span className="truncate text-sm">{p.name}</span></div>
+            <div className="flex items-center gap-1"><SortableHandle handleProps={handleProps} /><span className="truncate text-sm">{p.name}</span></div>
           )}
         />
       </Case>

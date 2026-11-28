@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Button, Input, FormField } from "my-you-eye";
+import { Button, Input, FormField, Collapsible, Marquee } from "my-you-eye";
 import { Heart, Moon } from "lucide-react";
-import { AmbientBackdrop, BottomSheet, Collapsible, Marquee, ToggleButton } from "@/components/local";
+import { AmbientBackdrop, BottomSheet, ToggleButton } from "@/components/local";
 import { LONG } from "./data";
 import { Case, KitSection } from "./KitSection";
 
