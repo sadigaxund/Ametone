@@ -49,7 +49,7 @@ export function PreviewPanel() {
 
   return (
     <Card className="min-w-0">
-      <CardContent className="grid min-w-0 grid-cols-1 gap-3 pt-panel sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+      <CardContent className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <div className="flex min-w-0 items-center gap-3">
           <Tooltip content={canPreview ? label : limitReason || "Preview unavailable"}>
             <span>{button}</span>

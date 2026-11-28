@@ -8,7 +8,7 @@ export function NowPlayingPanel() {
   return (
     <Card role="region" aria-label="Now playing" className="relative isolate overflow-hidden">
       <AmbientBackdrop src={track ? trackCover(track) : null}>
-      <CardContent className="relative pt-panel">
+      <CardContent className="relative">
         {track ? (
           <NowPlayingBody track={track} />
         ) : (
