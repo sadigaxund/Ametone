@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { EmptyState, MediaRow, SortableHandle, SortableList } from "my-you-eye";
+import { EmptyState, MediaRow } from "my-you-eye";
+import { SortableHandle, SortableList } from "@/components/local";
 import { ListMusic } from "lucide-react";
 import { LONG } from "./data";
 import { Case, KitSection } from "./KitSection";

@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
-import { Button, Tooltip, MediaRow, SortableHandle, SortableList } from "my-you-eye";
+import { Button, Tooltip, MediaRow } from "my-you-eye";
+import { SortableHandle, SortableList } from "@/components/local";
 import { coverUrl, trackTitle } from "@/api";
 import { usePlayer } from "@/stores/playerStore";
 import { clearQueue, playFromQueue, removeFromQueue, reorderQueue } from "./playback";
