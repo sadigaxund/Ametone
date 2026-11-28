@@ -1,6 +1,5 @@
 import { Moon } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip, Button } from "my-you-eye";
-import { MenuCheck } from "@/components/local";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, Tooltip, Button } from "my-you-eye";
 import { usePlayer, type SleepMode } from "@/stores/playerStore";
 import { setSleep } from "./playback";
 
@@ -30,12 +29,13 @@ export function SleepMenu() {
         </DropdownMenuTrigger>
       </Tooltip>
       <DropdownMenuContent align="end">
-        {OPTIONS.map(({ label: text, mode }) => (
-          <DropdownMenuItem key={text} onSelect={() => setSleep(mode)}>
-            <MenuCheck checked={sleep === mode} />
-            {text}
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuRadioGroup value={OPTIONS.find((o) => o.mode === sleep)?.label ?? ""}>
+          {OPTIONS.map(({ label: text, mode }) => (
+            <DropdownMenuRadioItem key={text} value={text} onSelect={() => setSleep(mode)}>
+              {text}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

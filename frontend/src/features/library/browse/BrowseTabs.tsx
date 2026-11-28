@@ -1,10 +1,9 @@
 import { Plus } from "lucide-react";
 import {
-  Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, SegmentedControl, Tooltip,
+  Button, DropdownMenu, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuTrigger, SegmentedControl, Tooltip,
 } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { toastError } from "@/app/toast";
-import { MenuCheck } from "@/components/local";
 import { useBrowsePins } from "@/stores/browsePins";
 import { BROWSE_FIELDS, customKeys } from "./facets";
 
@@ -50,9 +49,9 @@ export function BrowseTabs({ items, field, onField }: Props) {
         {keys.length > 0 && (
           <DropdownMenuContent align="start">
             {keys.map((k) => (
-              <DropdownMenuItem key={k} onSelect={() => (pins.includes(k) ? unpin(k) : toggle(k))}>
-                <MenuCheck checked={pins.includes(k)} /> {k}
-              </DropdownMenuItem>
+              <DropdownMenuCheckboxItem key={k} checked={pins.includes(k)} onCheckedChange={() => (pins.includes(k) ? unpin(k) : toggle(k))}>
+                {k}
+              </DropdownMenuCheckboxItem>
             ))}
           </DropdownMenuContent>
         )}

@@ -1,8 +1,7 @@
 import { ChevronDown, RotateCcw } from "lucide-react";
 import {
-  Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, Tooltip,
+  Button, DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, Input, Tooltip,
 } from "my-you-eye";
-import { MenuCheck } from "@/components/local";
 import { useMeta, type MetaState } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
 import { autoFilenameBase, resolvedExt } from "../metadata/filename";
@@ -51,13 +50,18 @@ export function ExportFields() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" side="top">
-                {FORMATS.map((f) => (
-                  <DropdownMenuItem key={f.value} onSelect={() => m.patch({ format: f.value })}>
-                    <MenuCheck checked={m.format === f.value} />
-                    <span className="min-w-0 flex-1 truncate">{f.label}</span>
-                    <span className="ml-3 shrink-0 text-xs text-muted">{quality(f.value, auto)}</span>
-                  </DropdownMenuItem>
-                ))}
+                <DropdownMenuRadioGroup value={m.format}>
+                  {FORMATS.map((f) => (
+                    <DropdownMenuRadioItem
+                      key={f.value}
+                      value={f.value}
+                      trailing={<span className="ml-3 shrink-0 text-xs text-muted">{quality(f.value, auto)}</span>}
+                      onSelect={() => m.patch({ format: f.value })}
+                    >
+                      <span className="min-w-0 flex-1 truncate">{f.label}</span>
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
           }

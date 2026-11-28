@@ -1,8 +1,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import {
-  Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
+  Button, DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
 } from "my-you-eye";
-import { MenuCheck } from "@/components/local";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { PLAYLIST_ORDER } from "./filter";
 
@@ -33,22 +32,24 @@ export function SortMenu({ field, options }: Props) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuLabel>Sort by (pick again to reverse)</DropdownMenuLabel>
-        {options.map((o) => {
-          const active = o.value === field;
-          return (
-            <DropdownMenuItem
-              key={o.value}
-              onSelect={() => {
-                if (active && !locked) ui.patch({ sortDir: ui.sortDir < 0 ? 1 : -1 });
-                else if (!active) ui.patch({ sortField: o.value });
-              }}
-            >
-              <MenuCheck checked={active} />
-              <span className="min-w-0 flex-1 truncate">{o.label}</span>
-              {active && !locked && <Dir aria-hidden className="text-muted" />}
-            </DropdownMenuItem>
-          );
-        })}
+        <DropdownMenuRadioGroup value={field}>
+          {options.map((o) => {
+            const active = o.value === field;
+            return (
+              <DropdownMenuRadioItem
+                key={o.value}
+                value={o.value}
+                trailing={active && !locked ? <Dir aria-hidden className="text-muted" /> : undefined}
+                onSelect={() => {
+                  if (active && !locked) ui.patch({ sortDir: ui.sortDir < 0 ? 1 : -1 });
+                  else if (!active) ui.patch({ sortField: o.value });
+                }}
+              >
+                <span className="min-w-0 flex-1 truncate">{o.label}</span>
+              </DropdownMenuRadioItem>
+            );
+          })}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );
