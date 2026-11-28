@@ -1,5 +1,5 @@
-// Local stand-in until my-you-eye ships RangeSlider.
-// Upstream: sadigaxund/my-you-eye#57
+// Local stand-in until my-you-eye's RangeSlider has played/rendered extents, onValueCommit and seek scrubbing.
+// Upstream: sadigaxund/my-you-eye#92 (#57 shipped without them)
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "my-you-eye";
 import { MarkerHandle, ScrubGuide, ScrubLabel, type ScrubNote } from "./RangeSliderScrub";

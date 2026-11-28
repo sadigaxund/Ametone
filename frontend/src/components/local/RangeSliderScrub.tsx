@@ -1,4 +1,4 @@
-// Seek affordances for RangeSlider (part of the RangeSlider stand-in; Upstream: sadigaxund/my-you-eye#57):
+// Seek affordances for RangeSlider (part of the RangeSlider stand-in; Upstream: sadigaxund/my-you-eye#92):
 // a time label that follows the pointer over the track, and a draggable playhead marker.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "my-you-eye";
