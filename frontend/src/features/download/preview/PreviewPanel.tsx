@@ -79,6 +79,7 @@ export function PreviewPanel() {
             overlays={overlays}
             marker={pointer ? currentTime : null}
             onSeek={seekTo}
+            scrub
             formatValue={formatTime}
             thumbLabels={["Start time", "End time"]}
             played={pointer ? currentTime : null}
