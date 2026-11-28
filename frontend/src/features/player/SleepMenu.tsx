@@ -1,6 +1,6 @@
 import { Moon } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip } from "my-you-eye";
-import { MenuCheck, ToggleButton } from "@/components/local";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip, Button } from "my-you-eye";
+import { MenuCheck } from "@/components/local";
 import { usePlayer, type SleepMode } from "@/stores/playerStore";
 import { setSleep } from "./playback";
 
@@ -24,9 +24,9 @@ export function SleepMenu() {
     <DropdownMenu>
       <Tooltip content={label}>
         <DropdownMenuTrigger asChild>
-          <ToggleButton size="icon-sm" data-transport pressedVariant="ghost" pressed={sleep !== "off"} aria-label={label}>
+          <Button size="icon-sm" variant="ghost-soft" shape="round" pressedVariant="ghost-soft" pressed={sleep !== "off"} aria-label={label}>
             <Moon aria-hidden />
-          </ToggleButton>
+          </Button>
         </DropdownMenuTrigger>
       </Tooltip>
       <DropdownMenuContent align="end">

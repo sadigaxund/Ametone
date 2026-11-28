@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { EmptyState, Button, MediaCard, MediaGrid, MediaRow } from "my-you-eye";
 import { Disc3, Heart, MoreVertical, Play, UserRound } from "lucide-react";
-import { ToggleButton } from "@/components/local";
 import { LONG, TRACKS } from "./data";
 import { Case, KitSection } from "./KitSection";
 
@@ -32,12 +31,12 @@ export function MediaKit() {
               onSelect={() => { setCurrent(t.id); setLast(`select ${t.id}`); }}
               actions={
                 <>
-                  <ToggleButton
-                    size="icon-sm" pressed={favs.has(t.id)} onPressedChange={() => toggleFav(t.id)}
+                  <Button
+                    size="icon-sm" variant="ghost" pressed={favs.has(t.id)} onPressedChange={() => toggleFav(t.id)}
                     aria-label={favs.has(t.id) ? `Unfavorite ${t.title}` : `Favorite ${t.title}`}
                   >
                     <Heart aria-hidden className={favs.has(t.id) ? "fill-current" : ""} />
-                  </ToggleButton>
+                  </Button>
                   <Button variant="ghost" size="icon-sm" aria-label={`More for ${t.title}`} onClick={() => setLast(`menu ${t.id}`)}>
                     <MoreVertical aria-hidden />
                   </Button>

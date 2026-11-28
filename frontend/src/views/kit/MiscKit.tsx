@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Button, Input, FormField, Collapsible, Marquee, AmbientBackdrop } from "my-you-eye";
 import { Heart, Moon } from "lucide-react";
-import { ToggleButton } from "@/components/local";
 import { LONG } from "./data";
 import { Case, KitSection } from "./KitSection";
 
@@ -45,13 +44,13 @@ export function MiscKit() {
         <Case label="Overflowing with spaces"><div className="w-56 max-w-full"><Marquee>Around the World (Remastered 2021) - Daft Punk feat. Many Guests</Marquee></div></Case>
         <Case label="Fits: stays static"><div className="w-56 max-w-full"><Marquee>Nightcall</Marquee></div></Case>
       </KitSection>
-      <KitSection title="ToggleButton">
+      <KitSection title="Button pressed">
         <div className="flex flex-wrap items-center gap-2">
-          <ToggleButton size="icon-sm" pressed={fav} onPressedChange={setFav} aria-label="Favorite"><Heart aria-hidden className={fav ? "fill-current" : ""} /></ToggleButton>
-          <ToggleButton size="icon-sm" pressed={sleep} onPressedChange={setSleep} aria-label="Sleep timer"><Moon aria-hidden /></ToggleButton>
-          <ToggleButton size="lg" pressed={fav} onPressedChange={setFav} aria-label="Favorite (lg)"><Heart aria-hidden className={fav ? "fill-current" : ""} /></ToggleButton>
-          <ToggleButton size="sm" pressed={sleep} onPressedChange={setSleep}>Favorites only</ToggleButton>
-          <ToggleButton size="sm" pressed disabled>Disabled</ToggleButton>
+          <Button variant="ghost" size="icon-sm" pressed={fav} onPressedChange={setFav} aria-label="Favorite"><Heart aria-hidden className={fav ? "fill-current" : ""} /></Button>
+          <Button variant="ghost" size="icon-sm" pressed={sleep} onPressedChange={setSleep} aria-label="Sleep timer"><Moon aria-hidden /></Button>
+          <Button variant="ghost" size="lg" pressed={fav} onPressedChange={setFav} aria-label="Favorite (lg)"><Heart aria-hidden className={fav ? "fill-current" : ""} /></Button>
+          <Button variant="ghost" size="sm" pressed={sleep} onPressedChange={setSleep}>Favorites only</Button>
+          <Button variant="ghost" size="sm" pressed disabled>Disabled</Button>
         </div>
       </KitSection>
     </>

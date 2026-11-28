@@ -1,7 +1,6 @@
 import { Heart, Search } from "lucide-react";
-import { Input, Tooltip } from "my-you-eye";
+import { Button, Input, Tooltip } from "my-you-eye";
 import { useRoute } from "@/app/router";
-import { ToggleButton } from "@/components/local";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { FilterChips } from "./FilterChips";
 import { FilterPopover } from "./FilterPopover";
@@ -47,7 +46,7 @@ export function LibraryToolbar({ items, v, manualPlaylist }: Props) {
           <FilterPopover items={items} onBatchEdit={() => go(paths.batch)} />
           <SortMenu field={v.sortField} options={sortOptions} />
           <Tooltip content="Show favorites only">
-            <ToggleButton
+            <Button
               size="sm"
               pressed={favOn}
               variant="secondary"
@@ -59,7 +58,7 @@ export function LibraryToolbar({ items, v, manualPlaylist }: Props) {
               }}
             >
               <Heart aria-hidden className={favOn ? "fill-current" : undefined} />
-            </ToggleButton>
+            </Button>
           </Tooltip>
         </div>
       </div>

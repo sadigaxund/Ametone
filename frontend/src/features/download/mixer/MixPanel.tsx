@@ -1,6 +1,5 @@
 import { Badge, Button, Tooltip } from "my-you-eye";
 import { Layers, X, Zap } from "lucide-react";
-import { ToggleButton } from "@/components/local";
 import { useMixer } from "@/stores/mixerStore";
 import { useMixStatus } from "@/stores/mixStatus";
 import { loadSnapshot } from "../preview/controller";
@@ -49,8 +48,9 @@ export function MixPanel() {
             {snapshots.map((s) => (
               <li key={s.id} className="flex h-8 min-w-0 shrink-0 items-center gap-1" data-mix-row>
                 <Tooltip content={s.label}>
-                  <ToggleButton
+                  <Button
                     size="sm"
+                    variant="ghost"
                     pressed={s.id === activeId}
                     aria-label={`Play mix: ${s.label}`}
                     onClick={() => loadSnapshot(s.id)}
@@ -70,7 +70,7 @@ export function MixPanel() {
                         </span>
                       </Tooltip>
                     )}
-                  </ToggleButton>
+                  </Button>
                 </Tooltip>
                 <MixIndicator state={render[s.id]} audible={s.id === activeId} />
                 <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove mix: ${s.label}`} onClick={() => removeMix(s.id)}>

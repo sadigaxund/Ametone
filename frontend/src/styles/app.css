@@ -50,11 +50,5 @@ html[data-lib-locked] #app-main {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Player transport (heart, prev, next, sleep): ghost icon buttons with a soft round tint on hover/focus,
-   derived from the fg token. Unlayered so it wins over the library's hover utility. Play stays primary. */
-[data-transport] { border-radius: 9999px; }
-[data-transport]:hover:not(:disabled),
-[data-transport]:focus-visible { background: color-mix(in oklab, var(--color-fg) 10%, transparent); }
-
 /* Fade the bottom edge of a scroller that has more below (set via data-fade; see useScrollFade). */
 [data-fade] { mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent); }
