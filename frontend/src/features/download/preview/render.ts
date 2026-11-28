@@ -14,6 +14,7 @@ import { previewPrepare, previewStatus, type RenderStatus } from "@/api";
 import { toastError } from "@/app/toast";
 import { usePreview } from "@/stores/previewStore";
 import type { PreviewEngine } from "./engine";
+import { GECKO } from "./audioHelpers";
 import { upgradeTail } from "./handover";
 import { dropTail, tailSwitch, tailUrl, type TailRun } from "./tail";
 
@@ -83,7 +84,7 @@ export async function playMix(eng: PreviewEngine, url: string, pos: number) {
   if (stale()) return;
   if (st.status === "done") {
     clear();
-    eng.playPreview(url, pos);
+    await switchTo(eng, url, pos, stale);
     return;
   }
   if (st.status === "error" || st.status === "cancelled") return fail(st.message ?? "");
@@ -139,8 +140,22 @@ export async function playMix(eng: PreviewEngine, url: string, pos: number) {
     eng.upgradeStream(url, seek);
   } else {
     patch({ loading: false });
-    eng.playPreview(url, eng.paused ? pos : eng.currentTime);
+    await switchTo(eng, url, pos, stale);
   }
+}
+
+/**
+ * Switch to a rendered mix. While another one plays (not on Gecko: its clock is too coarse to steer), the new one
+ * starts muted ahead of the playhead and only takes over once both clocks agree (handover.ts), so no time slips.
+ * The plain handoff below swapped as soon as the new element ran, which skipped ahead by tens of ms.
+ */
+async function switchTo(eng: PreviewEngine, url: string, pos: number, stale: () => boolean) {
+  if (!eng.paused && eng.currentSrc && !GECKO) {
+    const tok = eng.beginSwitch(); // supersede any handoff still in flight
+    const gone = () => stale() || eng.isStale(tok);
+    if ((await upgradeTail(eng, url, gone)) || gone()) return;
+  }
+  eng.playPreview(url, eng.paused ? pos : eng.currentTime);
 }
 
 /** Rendered extent shown while a tail plays: where the tail started plus what the server has written of it. */
