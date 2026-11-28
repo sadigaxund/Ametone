@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { EmptyState, Button } from "my-you-eye";
+import { EmptyState, Button, MediaCard, MediaGrid, MediaRow } from "my-you-eye";
 import { Disc3, Heart, MoreVertical, Play, UserRound } from "lucide-react";
-import { MediaCard, MediaGrid, MediaRow, ToggleButton } from "@/components/local";
+import { ToggleButton } from "@/components/local";
 import { LONG, TRACKS } from "./data";
 import { Case, KitSection } from "./KitSection";
 

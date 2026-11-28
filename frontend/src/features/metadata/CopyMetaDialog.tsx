@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, EmptyState, FormField, Input, Skeleton,
-} from "my-you-eye";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, EmptyState, FormField, Input, Skeleton, MediaRow } from "my-you-eye";
 import { SearchX } from "lucide-react";
-import { MediaRow } from "@/components/local";
 import { getTrack, listLibrary, coverUrl, type LibraryItem, type LibraryItemDetail } from "@/api";
 import { toastError } from "@/app/toast";
 

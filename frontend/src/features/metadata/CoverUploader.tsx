@@ -1,7 +1,6 @@
 import { useRef } from "react";
-import { Button, Tooltip } from "my-you-eye";
-import { RotateCcw, Upload } from "lucide-react";
-import { CoverImage } from "@/components/local";
+import { Button, Tooltip, Image } from "my-you-eye";
+import { RotateCcw, Upload, Music } from "lucide-react";
 import { toastError } from "@/app/toast";
 import { resizeImageFile } from "@/util/image";
 
@@ -36,7 +35,7 @@ export function CoverUploader({ src, onPick, onReset }: CoverProps) {
   return (
     <>
       <div className="relative col-start-1 row-span-2 row-start-1 h-full min-h-28 self-stretch sm:min-h-[150px]">
-        <CoverImage src={src} alt="Cover" className="absolute inset-0 size-full" />
+        <Image src={src} alt="Cover" aspect="square" radius="sm" fallback={<Music aria-hidden className="size-1/3" />} className="absolute inset-0 size-full" />
       </div>
       <input
         ref={input}

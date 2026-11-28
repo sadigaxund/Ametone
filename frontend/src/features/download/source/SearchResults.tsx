@@ -1,5 +1,4 @@
-import { ScrollArea } from "my-you-eye";
-import { MediaRow } from "@/components/local";
+import { ScrollArea, MediaRow } from "my-you-eye";
 import { useSource } from "@/stores/downloadSource";
 import { formatResultDuration } from "../format";
 import { runSearch } from "./actions";

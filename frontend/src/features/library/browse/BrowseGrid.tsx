@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { LayoutGrid, Music, User } from "lucide-react";
-import { EmptyState } from "my-you-eye";
+import { EmptyState, MediaCard, MediaGrid } from "my-you-eye";
 import type { LibraryItem } from "@/api";
-import { MediaCard, MediaGrid } from "@/components/local";
 import { BrowseTabs } from "./BrowseTabs";
 import { facetsFor, type Facet } from "./facets";
 import { useFacetCovers } from "./useFacetCovers";

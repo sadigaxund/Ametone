@@ -1,5 +1,6 @@
-import { Button } from "my-you-eye";
-import { AmbientBackdrop, CoverImage, Marquee } from "@/components/local";
+import { Button, Image, Marquee } from "my-you-eye";
+import { Music } from "lucide-react";
+import { AmbientBackdrop } from "@/components/local";
 import { trackTitle } from "@/api";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { trackCover } from "./NowPlayingBody";
@@ -35,7 +36,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
       <div className="relative isolate flex h-16 items-center gap-3 pr-3">
         <AmbientBackdrop url={trackCover(track)} />
         <ProgressSweep />
-        <CoverImage src={trackCover(track)} className="relative size-16" />
+        <Image src={trackCover(track)} alt="" aspect="square" radius="sm" fallback={<Music aria-hidden className="size-1/3" />} className="relative size-16 shrink-0" />
         <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
           <Marquee className="text-sm font-semibold">{trackTitle(track)}</Marquee>
           <Marquee className="text-xs text-muted">{track.artists.join(", ") || " "}</Marquee>

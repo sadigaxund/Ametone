@@ -1,10 +1,8 @@
 import { useRef } from "react";
-import { ArrowLeft, Pencil, Play, Trash2, Upload } from "lucide-react";
-import {
-  Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip,
-} from "my-you-eye";
+import { ArrowLeft, Pencil, Play, Trash2, Upload, Music } from "lucide-react";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip, Image } from "my-you-eye";
 import type { LibraryItem } from "@/api";
-import { AmbientBackdrop, CoverImage } from "@/components/local";
+import { AmbientBackdrop } from "@/components/local";
 import { playList } from "@/features/player";
 import { kindLabel } from "./facets";
 import { useFacetCoverEdit } from "./useFacetCoverEdit";
@@ -29,11 +27,13 @@ export function FacetHero({ field, value, cover, hasCustomCover, visible, onBack
     <header className="relative isolate flex min-w-0 flex-col items-center gap-4 overflow-hidden rounded-ui border border-border p-4 sm:flex-row sm:items-end sm:p-6">
       <AmbientBackdrop url={cover} />
       <div className="relative shrink-0">
-        <CoverImage
+        <Image
           src={cover}
           alt=""
-          shape={field === "artist" ? "circle" : "square"}
-          className="size-28 sm:size-36"
+          aspect="square"
+          radius={field === "artist" ? "full" : "sm"}
+          fallback={<Music aria-hidden className="size-1/3" />}
+          className="size-28 shrink-0 sm:size-36"
         />
         <DropdownMenu>
           <Tooltip content="Edit cover image">

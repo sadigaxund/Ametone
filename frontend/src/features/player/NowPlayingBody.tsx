@@ -1,10 +1,10 @@
 import { coverUrl, trackTitle, type LibraryItem } from "@/api";
-import { CoverImage, Marquee } from "@/components/local";
+import { Music } from "lucide-react";
+import { Image, Marquee, cn } from "my-you-eye";
 import { usePlayer } from "@/stores/playerStore";
 import { QueuePanel } from "./QueuePanel";
 import { SeekBar } from "./SeekBar";
 import { Transport } from "./Transport";
-import { cn } from "my-you-eye";
 
 export const trackCover = (t: LibraryItem) => coverUrl(t.id, t.updated_at);
 
@@ -13,8 +13,12 @@ export function NowPlayingBody({ track, large }: { track: LibraryItem; large?: b
   const contextLabel = usePlayer((s) => s.contextLabel);
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <CoverImage
+      <Image
         src={trackCover(track)}
+        alt=""
+        aspect="square"
+        radius="sm"
+        fallback={<Music aria-hidden className="size-1/3" />}
         className={cn("mx-auto", large ? "w-3/4 max-w-xs" : "w-full max-w-42")}
       />
       <div className="flex min-w-0 flex-col gap-0.5 text-center">

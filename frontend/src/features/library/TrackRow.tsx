@@ -1,9 +1,9 @@
 import { memo, type ReactNode } from "react";
 import { Heart } from "lucide-react";
-import { Tooltip } from "my-you-eye";
+import { Tooltip, MediaRow } from "my-you-eye";
 import { coverUrl, trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
 import { navigate } from "@/app/router";
-import { MediaRow, ToggleButton } from "@/components/local";
+import { ToggleButton } from "@/components/local";
 import { toggleTrack, usePlayer } from "@/features/player";
 import { fmtDuration, statsTooltip } from "./filter";
 import { RowMenu } from "./RowMenu";
