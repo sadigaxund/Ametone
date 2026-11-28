@@ -1,8 +1,6 @@
 /* Layout-only helpers for the app shell (no component restyling). */
 .hide-scrollbar { scrollbar-width: none; }
 .hide-scrollbar::-webkit-scrollbar { display: none; }
-.pb-safe { padding-bottom: var(--safe-bottom); }
-.pt-safe { padding-top: var(--safe-top); }
 .font-display { font-family: var(--font-display); }
 
 /* Icon sizing per control size (sadigaxund/my-you-eye#69, #78). Library buttons and menu items do not size child SVGs,
@@ -31,10 +29,12 @@
   --icon-md: 1rem;
   --icon-lg: 1.25rem;
 }
-/* A fixed bottom bar (mobile mini-bar / desktop dock) reserves room and lifts the toasts above it.
-   Upstream: sadigaxund/my-you-eye#75. */
-html[data-player-bar] { --player-bar-h: calc(4rem + var(--safe-bottom)); }
-html[data-player-bar] ol[tabindex="-1"].fixed { bottom: calc(var(--player-bar-h) + 1rem); }
+/* A fixed bottom bar (mobile mini-bar / desktop dock) reserves room and lifts the toasts and the action bar above it. */
+html[data-player-bar] {
+  --player-bar-h: calc(4rem + var(--spacing-safe-bottom));
+  --action-bar-offset: 4rem; /* the library ActionBar adds the safe-area inset itself */
+  --toast-offset-bottom: 4rem; /* the Toaster adds its panel gap and the inset */
+}
 /* The desktop now-playing panel is fixed on the right; keep the view's content clear of it. */
 @media (min-width: 901px) {
   html[data-player-panel] #app-main { padding-right: calc(var(--np-panel-w) + 3rem); }

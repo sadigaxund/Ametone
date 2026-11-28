@@ -43,15 +43,12 @@
 
   /* Tokens the library lacks (sadigaxund/my-you-eye#82). */
   --color-accent: oklch(0.766 0.1 262); /* #8ab4f8 */
-  --color-primary-soft: color-mix(in oklab, var(--color-primary) 16%, transparent);
   --font-display: "Outfit", var(--font-sans);
   --ambient-blur: 30px;
   --ambient-dim: 0.45;
   --ambient-saturate: 1.25;
   --ambient-overlay: 0.25;
   --topbar-h: 3.625rem;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 html, body, #root { height: 100%; }

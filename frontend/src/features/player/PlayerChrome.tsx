@@ -52,7 +52,7 @@ export function PlayerChrome() {
 
   if (showPanel) {
     return (
-      <div className="fixed top-[calc(var(--topbar-h)+var(--safe-top)+1.5rem)] right-[var(--np-panel-right)] z-[var(--z-base)] max-h-[calc(100dvh-var(--topbar-h)-var(--safe-top)-3rem)] w-[var(--np-panel-w)] overflow-y-auto">
+      <div className="fixed top-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] right-[var(--np-panel-right)] z-[var(--z-base)] max-h-[calc(100dvh-var(--topbar-h)-var(--spacing-safe-top)-3rem)] w-[var(--np-panel-w)] overflow-y-auto">
         <NowPlayingPanel />
       </div>
     );

@@ -30,7 +30,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
       role="region"
       aria-label="Now playing"
       data-player-bar
-      className="pb-safe fixed inset-x-0 bottom-0 z-[var(--z-dropdown)] overflow-hidden border-t border-border bg-surface-opaque"
+      className="pb-safe-bottom fixed inset-x-0 bottom-0 z-[var(--z-dropdown)] overflow-hidden border-t border-border bg-surface-opaque"
     >
       <AmbientBackdrop src={trackCover(track)} className="flex h-16 items-center gap-3 pr-3">
         <ProgressSweep />

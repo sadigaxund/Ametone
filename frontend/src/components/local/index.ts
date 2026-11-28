@@ -1,3 +1,1 @@
 export { RangeSlider, type RangeSliderProps, type RangeOverlay, type RangeOverlayTone } from "./RangeSlider";
-export { AudioDrop } from "./AudioDrop";
-export { ProgressLine, type ProgressSegment } from "./ProgressLine";
