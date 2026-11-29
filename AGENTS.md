@@ -29,12 +29,14 @@ Routing is a small local hash router (`#/download`, `#/library`, `#/settings`).
 - A stand-in in `components/local/` is generic, prop-driven, and has no Youtify words in its API.
 - Each stand-in starts with `Local stand-in until my-you-eye ships <Name>.` and `Upstream: sadigaxund/my-you-eye#<n>`.
 - A CSS workaround for a library gap names its upstream issue in a one-line comment.
+- When the library lacks something, write it down in `.dev/port/my-you-eye-notes.md` (what, where, why a generic version would help other apps) instead of forcing it into the app or posting an issue. The user decides what gets filed; the aim is clean app code and a library that suits many apps, not Youtify-shaped APIs.
 
 **Layout rules (locked):**
 - Download view: the Audio effects card and the Metadata card share one row and are always equal height.
-- The metadata card grows with its content (custom tags never scroll) and sets the row height; the effects card stretches to it.
-- The Mixes list fills the effects card's remaining space and scrolls inside itself, with a bottom fade, only when it overflows. It always shows at least 3 rows (if metadata is short, effects plus 3 rows sets the height). Stacked on phones, it caps at 5 rows.
-- Implemented in `features/download/DownloadView.tsx` (grid `items-stretch`) and `features/download/mixer/MixPanel.tsx` (absolute scroller on md+). Guard: start the backend, `npm run build`, then `node frontend/tests/layout-equal-height.mjs [baseUrl]` (default `http://localhost:8765`; needs ffmpeg and Playwright, `PLAYWRIGHT=<path to index.mjs>` overrides the import).
+- The Audio effects card is layout A (approved 2026-11-29): Looks chips and the active-effect pills (each with ×) on top, then tabs Tone · Enhance · Space · Speed · Output, one group open at a time, each group with an on/off switch that keeps its settings; a dot on a tab marks a group that changes the sound. No Mixes list, no "Fast preview".
+- The taller card sets the row height. When the effects card is taller, the Metadata card fills the gap with extra empty custom-tag rows (never a blank area); custom tags never scroll.
+- The Metadata card keeps its current my-you-eye look; mockups that show an older look are not a reason to change it.
+- Implemented in `features/download/DownloadView.tsx` (grid `items-stretch`). Guard: start the backend, `npm run build`, then `node frontend/tests/layout-equal-height.mjs [baseUrl]` (default `http://localhost:8765`; needs ffmpeg and Playwright, `PLAYWRIGHT=<path to index.mjs>` overrides the import).
 
 **Preview playback rules (locked):**
 The preview must sound like one continuous playback: no gap, no time slip, no audible swap. Effects change as if applied live. These rules are how; do not trade any of them for a shortcut.
@@ -46,7 +48,11 @@ The preview must sound like one continuous playback: no gap, no time slip, no au
 - **Mid-song renders** keep feeding segments to the end of the range; no handover to the full render during continuous playback (the full render serves seeks).
 - **Repeated switches** fade every other mix from its current gain (`cancelAndHoldAtTime`); blends never stack.
 - **Seek** is the only intended jump: 5 ms fade out and in, no click.
-- **Speed effects** (pitch with tempo) are a mapping, not an exception: position advances at the mix's speed; a switch between speeds re-anchors at the switch sample.
+- **Speed effects** (speed with pitch, tempo with key kept) are a mapping, not an exception: position advances at speed × tempo; a switch between speeds re-anchors at the switch sample.
+- **Render lazily, in chunks.** The server renders a mix only around where the listener is (about 30 s ahead, each chunk with pre-roll), never the whole track per change. Track length must not matter, so there is no preview length limit; a size cap on the preview cache keeps disk use bounded.
+- **Loudness without state.** Chunks must sound the same however they were cut, so loudness is a measured, fixed gain (the source's integrated loudness, measured once) followed by a true-peak limiter, in preview and export alike. Not single-pass `loudnorm`, whose gain drifts with history.
+- **Turning things off is one click:** the Original switch, an × on each active-effect pill, and an on/off switch per group. Each is just another switch (it blends like any change).
+- **The seek bar shows what was heard:** each effect change colours the played part differently.
 - **Proof before merge.** Run the click-track probe in Chromium and Firefox with audio routed to a null sink (never audible): no dropout, 0 ms slip when a render finishes, at most 2 ms at a switch.
 - Reference demo with the agreed behaviour (one clock, 2 s segments, Youtify's EQ presets): https://claude.ai/artifact/5RozZThHtsWpu5B9hHru1R
 
