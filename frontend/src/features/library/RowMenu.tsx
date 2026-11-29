@@ -42,7 +42,7 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
         </DropdownMenuItem>
         <DropdownSubmenu>
           {/* Layout gap the library omits on the trigger: see .dev/port/my-you-eye-notes.md (DropdownSubmenuTrigger). */}
-          <DropdownSubmenuTrigger className="gap-inline"><ListPlus aria-hidden /> Add to playlist</DropdownSubmenuTrigger>
+          <DropdownSubmenuTrigger><ListPlus aria-hidden /> Add to playlist</DropdownSubmenuTrigger>
           <DropdownSubmenuContent>
             {manualPlaylists.length === 0 && <DropdownMenuItem disabled>No playlists yet</DropdownMenuItem>}
             {manualPlaylists.map((p) => (
