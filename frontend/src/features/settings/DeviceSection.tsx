@@ -35,6 +35,7 @@ export function DeviceSection() {
 
   return (
     <SettingsSection title="This device" description="Saved in this browser only.">
+      {/* controlWidth auto: segments spill past the border in a fixed column (sadigaxund/my-you-eye#115). */}
       <SettingsRow label="Interface size" controlWidth="auto" description="Scales all text and controls. Auto: larger on very wide screens.">
         <SegmentedControl<UiScale> size="sm" scrollable aria-label="Interface size" options={SCALE_OPTIONS} value={scale} onValueChange={setUiScale} />
       </SettingsRow>
