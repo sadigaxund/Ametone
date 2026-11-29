@@ -95,7 +95,7 @@ let sleepTimer: ReturnType<typeof setTimeout> | null = null;
 export function setSleep(mode: "off" | number | "eot") {
   if (sleepTimer) clearTimeout(sleepTimer);
   sleepTimer = null;
-  patch({ sleep: mode });
+  patch({ sleep: mode, sleepEndsAt: typeof mode === "number" ? Date.now() + mode * 60 * 1000 : null });
   if (typeof mode === "number") {
     sleepTimer = setTimeout(() => {
       getAudio().pause();

@@ -12,6 +12,7 @@ export const trackCover = (t: LibraryItem) => coverUrl(t.id, t.updated_at);
 /** Cover, marquee title/artist, seek, transport and queue: shared by the desktop panel and mobile sheet. */
 export function NowPlayingBody({ track, large }: { track: LibraryItem; large?: boolean }) {
   const contextLabel = usePlayer((s) => s.contextLabel);
+  const showQueue = usePlayer((s) => s.showQueue);
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Image
@@ -33,7 +34,7 @@ export function NowPlayingBody({ track, large }: { track: LibraryItem; large?: b
       </div>
       <SeekBar />
       <Transport />
-      <QueuePanel />
+      {showQueue && <QueuePanel />}
     </div>
   );
 }

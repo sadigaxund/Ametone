@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from "react";
-import { Heart } from "lucide-react";
+import { HeartIcon } from "@/features/player/Transport";
 import { Button, Tooltip, MediaRow } from "my-you-eye";
 import { coverUrl, trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
 import { navigate } from "@/app/router";
@@ -49,11 +49,11 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
               <Button
                 size="icon-sm"
                 variant="ghost"
-                pressed={item.favorite}
+                aria-pressed={item.favorite}
                 aria-label={item.favorite ? `Unfavorite ${name}` : `Favorite ${name}`}
-                onPressedChange={() => void toggleFav(item)}
+                onClick={() => void toggleFav(item)}
               >
-                <Heart aria-hidden className={item.favorite ? "fill-current" : undefined} />
+                <HeartIcon on={!!item.favorite} />
               </Button>
             </Tooltip>
             <RowMenu item={item} manualPlaylists={manualPlaylists} inPlaylistId={inPlaylistId} />

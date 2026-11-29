@@ -22,6 +22,10 @@ export interface PlayerState {
   /** User-curated "Up next" (session only), consumed before the list on forward steps. */
   queue: QueueEntry[];
   sleep: SleepMode;
+  /** When a timed sleep ends (ms since epoch), for the countdown; null otherwise. */
+  sleepEndsAt: number | null;
+  /** "Up next" shown under the player (the queue button toggles it). */
+  showQueue: boolean;
   /** Mobile full-screen sheet open. */
   expanded: boolean;
 }
@@ -38,6 +42,8 @@ export const usePlayer = create<PlayerState & PlayerActions>((set) => ({
   contextLabel: "",
   queue: [],
   sleep: "off",
+  sleepEndsAt: null,
+  showQueue: true,
   expanded: false,
   patch: (p) => set(p),
 }));

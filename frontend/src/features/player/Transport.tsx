@@ -1,10 +1,10 @@
-import { Heart, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { Heart, ListMusic, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { Button, Tooltip } from "my-you-eye";
 import { usePlayer } from "@/stores/playerStore";
 import { SleepMenu } from "./SleepMenu";
 import { step, toggleFavorite, togglePlay } from "./playback";
 
-export function PlayPauseButton({ size = "lg" }: { size?: "lg" | "icon-sm" }) {
+export function PlayPauseButton({ size = "lg", round }: { size?: "lg" | "icon-sm"; round?: boolean }) {
   const playing = usePlayer((s) => s.playing);
   const loading = usePlayer((s) => s.loading && s.playing);
   const label = playing ? "Pause" : "Play";
@@ -12,8 +12,9 @@ export function PlayPauseButton({ size = "lg" }: { size?: "lg" | "icon-sm" }) {
     <Tooltip content={label}>
       <Button
         type="button"
-        size={size}
-        className={size === "lg" ? "w-14 px-0" : undefined}
+        size={round ? "icon-lg" : size}
+        shape={round ? "round" : "default"}
+        className={size === "lg" && !round ? "w-14 px-0" : undefined}
         loading={loading}
         aria-label={label}
         onClick={togglePlay}
@@ -42,29 +43,41 @@ export function StepButtons({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Favorite, previous, play/pause, next, sleep (np-controls). */
+/** Heart in the player and in track lists: outline when off, filled accent when on, no ring (player on/off rule). */
+export function HeartIcon({ on }: { on: boolean }) {
+  return <Heart aria-hidden className={on ? "fill-current text-primary" : undefined} />;
+}
+
+/** Now Playing controls (layout A): previous / play / next, then heart, queue and sleep spread across a second row. */
 export function Transport() {
   const favorite = usePlayer((s) => !!s.track?.favorite);
+  const hasQueue = usePlayer((s) => s.queue.length > 0);
+  const showQueue = usePlayer((s) => s.showQueue);
   const favLabel = favorite ? "Unfavorite" : "Favorite";
+  const queueLabel = !hasQueue ? "Queue is empty" : showQueue ? "Hide up next" : "Show up next";
   return (
-    <div className="flex items-center justify-center gap-3">
-      <Tooltip content={favLabel}>
-        <Button
-          size="icon-sm"
-          variant="ghost-soft"
-          shape="round"
-          pressedVariant="ghost-soft"
-          pressed={favorite}
-          aria-label={favLabel}
-          onPressedChange={() => void toggleFavorite()}
-        >
-          <Heart aria-hidden className={favorite ? "fill-current" : undefined} />
-        </Button>
-      </Tooltip>
-      <StepButtons>
-        <PlayPauseButton />
-      </StepButtons>
-      <SleepMenu />
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-center gap-4">
+        <StepButtons>
+          <PlayPauseButton round />
+        </StepButtons>
+      </div>
+      <div className="flex items-center justify-between">
+        <Tooltip content={favLabel}>
+          <Button size="icon-sm" variant="ghost-soft" shape="round" aria-pressed={favorite} aria-label={favLabel} onClick={() => void toggleFavorite()}>
+            <HeartIcon on={favorite} />
+          </Button>
+        </Tooltip>
+        <Tooltip content={queueLabel}>
+          <Button
+            size="icon-sm" variant="ghost-soft" shape="round" disabled={!hasQueue} aria-pressed={hasQueue && showQueue} aria-label={queueLabel}
+            onClick={() => usePlayer.getState().patch({ showQueue: !showQueue })}
+          >
+            <ListMusic aria-hidden />
+          </Button>
+        </Tooltip>
+        <SleepMenu />
+      </div>
     </div>
   );
 }
