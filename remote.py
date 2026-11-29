@@ -371,3 +371,67 @@ async def _send(request: Request, base: str) -> Response:
         return Response(body_bytes, status_code=resp.status_code, headers=out_headers)
     return StreamingResponse(resp.aiter_raw(), status_code=resp.status_code, headers=out_headers,
                              background=BackgroundTask(resp.aclose))
+
+
+# ------------------------------------------------------------------------------------------------- save (step 2)
+
+class UploadError(RuntimeError):
+    """A save into the owner's library failed; the message is one plain sentence for the UI."""
+
+
+class _Counting:
+    """A file object that reports how much of the upload has been read."""
+
+    def __init__(self, f, total: int, seen: list, on_progress):
+        self.f, self.total, self.seen, self.on_progress = f, max(total, 1), seen, on_progress
+
+    def read(self, n: int = -1) -> bytes:
+        data = self.f.read(n)
+        self.seen[0] += len(data)
+        self.on_progress(min(99.0, 100.0 * self.seen[0] / self.total))
+        return data
+
+
+def upload_track(info: dict, audio_path: str, original_path: Optional[str], on_progress) -> dict:
+    """Save a locally rendered track into the owner's library (`POST /library/upload`).
+
+    The source audio goes along only when the owner has not archived it yet. Raises UploadError with a plain
+    sentence when the owner can't be reached or refuses.
+    """
+    base = _active() or probe()
+    if not base:
+        raise UploadError("The library server can't be reached, so the track can't be saved right now.")
+    try:
+        r = httpx.get(f"{base}/library/originals/{info['video_id']}", headers=_auth(base), timeout=15)
+        need_original = r.status_code == 200 and not r.json().get("exists", False)
+    except (httpx.HTTPError, ValueError):
+        need_original = True
+    send_original = bool(original_path and need_original and os.path.exists(original_path))
+    total = os.path.getsize(audio_path) + (os.path.getsize(original_path) if send_original else 0)
+    seen = [0]
+    with open(audio_path, "rb") as a, (open(original_path, "rb") if send_original else _Null()) as o:
+        files = {"audio": (os.path.basename(audio_path), _Counting(a, total, seen, on_progress))}
+        if send_original:
+            files["original"] = (os.path.basename(original_path), _Counting(o, total, seen, on_progress))
+        try:
+            resp = httpx.post(base + "/library/upload", data={"meta": json.dumps(info)}, files=files,
+                              headers=_auth(base), timeout=httpx.Timeout(30.0, read=600.0, write=600.0))
+        except httpx.HTTPError as e:
+            probe()
+            raise UploadError(f"Uploading to the library server failed ({type(e).__name__}).") from e
+    if resp.status_code != 200:
+        try:
+            detail = resp.json().get("detail")
+        except ValueError:
+            detail = None
+        raise UploadError(f"The library server refused the track: {detail or resp.status_code}")
+    on_progress(100.0)
+    return resp.json()
+
+
+class _Null:
+    def __enter__(self):
+        return None
+
+    def __exit__(self, *exc):
+        return False

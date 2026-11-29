@@ -5,7 +5,7 @@ Usage: python tests/remote_check.py [owner_url]   (default http://127.0.0.1:8000
 Needs a running owner (a backend with --save-dir) holding at least two tracks. The script starts two relays to the
 owner, a "home" one and a "public" one that refuses requests without the Access token (like Cloudflare Access), and
 a remote backend (no save dir, temporary cache) pointed at both. Then it browses, plays and edits through the
-remote backend, cuts the home relay, brings it back, cuts both, and checks each step. Takes about 90 s.
+remote backend, cuts the home relay, brings it back, cuts both, and checks each step. Takes about two minutes; needs ffmpeg.
 """
 import asyncio
 import json
@@ -149,7 +149,10 @@ def run(R: str, cache: str, home: Relay, public: Relay) -> None:
     check("a change reaches the owner", r.status_code == 200 and bool(now["favorite"]) == (not fav), f"{r.status_code}")
     httpx.patch(f"{R}/library/{t['id']}/favorite", json={"favorite": fav}, timeout=30)
 
-    # 3. offline copy: a local budget that fits only the first planned track
+    # 3. saving: rendered here, stored by the owner
+    save_checks(R)
+
+    # 4. offline copy: a local budget that fits only the first planned track
     plan = g(OWNER, "/cache-plan").json()["tracks"]
     first = plan[0]
     r = httpx.patch(f"{R}/settings", json={"hot_cache_gb": (first["size"] + 1000) / 1024 ** 3}, timeout=30)
@@ -162,10 +165,10 @@ def run(R: str, cache: str, home: Relay, public: Relay) -> None:
     with open(os.path.join(cache, "remote", "offline", idx[str(first["id"])]["file"]), "rb") as f:
         check("offline copy is byte-identical", f.read() == full)
 
-    # 4. away from home: the home address stops answering, the public one needs the token
+    # 5. away from home: the home address stops answering, the public one needs the token
     home.down()
     public.seen.clear()
-    check("library still loads with home gone", g(R, "/library").json() == lo)
+    check("library still loads with home gone", g(R, "/library").json() == g(OWNER, "/library").json())
     c = lib()
     check("moved to the public address", c["server"].endswith(f":{public.port}") and c["online"], json.dumps(c))
     check("public address got the token on every request", public.seen and all(s.startswith("ok ") for s in public.seen),
@@ -173,18 +176,18 @@ def run(R: str, cache: str, home: Relay, public: Relay) -> None:
     secret = next(s for s in g(R, "/settings").json()["settings"] if s["key"] == "remote_access_secret")
     check("the secret never reaches the UI", secret["value"] is True and TOKEN[1] not in g(R, "/settings").text)
 
-    # 5. home answers again: back within one probe interval, with no request needed
+    # 6. home answers again: back within one probe interval, with no request needed
     home.up()
     t0 = time.time()
     while time.time() - t0 < 75 and not lib()["server"].endswith(f":{home.port}"):
         time.sleep(2)
     check(f"back home by itself ({time.time() - t0:.0f} s)", lib()["server"].endswith(f":{home.port}"))
 
-    # 6. network cut
+    # 7. network cut
     home.down()
     public.down()
     r = g(R, "/library")
-    check("library list served offline, marked", r.status_code == 200 and r.json() == lo
+    check("library list served offline, marked", r.status_code == 200 and r.json() == g(OWNER, "/library").json()
           and r.headers.get("x-youtify-offline") == "1", f"{r.status_code}")
     check("config says offline", lib()["online"] is False, json.dumps(lib()))
     r = g(R, first["url"])
@@ -197,12 +200,91 @@ def run(R: str, cache: str, home: Relay, public: Relay) -> None:
     r = httpx.patch(f"{R}/library/{t['id']}/favorite", json={"favorite": fav}, timeout=30)
     check("changes are refused offline (503)", r.status_code == 503, f"{r.status_code}")
 
-    # 7. network back
+    # 8. network back
     home.up()
     public.up()
     r = g(R, "/library")
     check("online again on the next request", r.status_code == 200 and "x-youtify-offline" not in r.headers
           and lib()["online"], f"{r.status_code}")
+
+
+def pcm(path: str) -> str:
+    """md5 of the decoded samples."""
+    return subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "md5", "-"], capture_output=True, text=True).stdout
+
+
+def tags(path: str) -> dict:
+    """ID3 frames, without the ones naming the source (an upload's source is a path on that backend)."""
+    from mutagen.id3 import ID3
+    return {k: str(v) for k, v in ID3(path).items() if not k.startswith("COMM") and k != "TXXX:source_url"}
+
+
+def save(base: str, source_id: str, eq: str) -> dict:
+    q = {"source_id": source_id, "output_format": "mp3", "trim_silence": "false", "meta_title": "Remote Check Tone",
+         "meta_artist": "Youtify Check", "meta_album": "Checks", "meta_genre": "Test", "meta_year": "2026",
+         "fx": json.dumps({"eq_preset": eq})}
+    body = {"metadata_json": json.dumps({"custom_tags": [{"key": "Mood", "value": "Calm"}]})}
+    r = httpx.post(base + "/save", params=q, json=body, timeout=600)
+    out = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+    return {**out, "code": r.status_code}
+
+
+def save_checks(R: str) -> None:
+    """Desktop step 2: a save through the remote backend matches a save on the owner; a re-save updates in place."""
+    tmp = tempfile.mkdtemp(prefix="youtify-tone-")
+    tone = os.path.join(tmp, "tone.mp3")
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=12", "-b:a", "192k", tone],
+                   check=True)
+    up = lambda base: httpx.post(base + "/upload", files={"file": ("tone.mp3", open(tone, "rb"))}, timeout=120).json()
+    lib_dir = httpx.get(OWNER + "/config", timeout=10).json()["save_directory"]
+    items = lambda: httpx.get(OWNER + "/library", timeout=30).json()["items"]
+    mine = lambda: [x for x in items() if x["title"] == "Remote Check Tone"]
+    side = lambda tid: json.load(open(os.path.join(lib_dir, ".youtify", "meta", f"{tid}.json")))
+    audio = lambda sc: open(os.path.join(lib_dir, sc["rel_path"]), "rb").read()
+    for x in mine():  # leftovers of an interrupted run
+        httpx.delete(f"{OWNER}/library/{x['id']}", timeout=30)
+    before = len(items())
+    try:
+        sid = up(R)["video_id"]
+        r = save(R, sid, "Bass Boost")
+        check("save through the remote backend succeeds", r["code"] == 200 and r.get("browser_download") is False,
+              json.dumps(r)[:300])
+        hits = mine()
+        check("the track is in the owner's library", len(hits) == 1 and len(items()) == before + 1, f"{len(hits)}")
+        if len(hits) != 1:
+            return
+        tid = hits[0]["track_id"]
+        s_remote = side(tid)
+        a_remote = audio(s_remote)
+        check("the owner archived the original", httpx.get(f"{OWNER}/library/originals/{sid}", timeout=10).json()["exists"]
+              and s_remote["original_rel"])
+
+        r = save(OWNER, up(OWNER)["video_id"], "Bass Boost")  # another upload id: a sibling track on the owner
+        other = next(x for x in mine() if x["track_id"] != tid)
+        s_owner = side(other["track_id"])
+        ident = {"created_at", "updated_at", "track_id", "youtube_id", "source_url", "original_rel", "rel_path", "filename"}
+        diff = [k for k in set(s_owner) | set(s_remote) if k not in ident and s_owner.get(k) != s_remote.get(k)]
+        check("the sidecar matches a save on the owner (apart from identity)", not diff, str(diff))
+        p_owner, p_remote = (os.path.join(lib_dir, x["rel_path"]) for x in (s_owner, s_remote))
+        check("the audio decodes to the same samples as a save on the owner", pcm(p_owner) == pcm(p_remote))
+        t_owner, t_remote = tags(p_owner), tags(p_remote)
+        check("the tags match a save on the owner (apart from the source)", t_owner == t_remote,
+              str({k: (t_owner.get(k), t_remote.get(k)) for k in set(t_owner) | set(t_remote) if t_owner.get(k) != t_remote.get(k)})[:300])
+        httpx.delete(f"{OWNER}/library/{other['id']}", timeout=30)
+
+        r = save(R, sid, "Treble Boost")
+        s_again = side(tid)
+        check("a re-save from the remote backend updates it in place",
+              r["code"] == 200 and len(mine()) == 1 and s_again["effects"]["fx"]["eq_preset"] == "Treble Boost"
+              and audio(s_again) != a_remote and s_again["created_at"] == s_remote["created_at"],
+              json.dumps(s_again.get("effects", {}).get("fx", {}))[:200])
+        left = sorted(f for f in os.listdir(lib_dir) if f.startswith("Remote Check Tone"))
+        check("no file left behind in the library", left == [s_again["rel_path"]], str(left))
+        r = httpx.delete(f"{R}/library/{hits[0]['id']}", timeout=30)
+        check("delete through the remote backend", r.status_code == 200 and len(items()) == before, f"{r.status_code}")
+    finally:
+        for x in mine():
+            httpx.delete(f"{OWNER}/library/{x['id']}", timeout=30)
 
 
 if __name__ == "__main__":

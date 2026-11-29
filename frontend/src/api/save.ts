@@ -41,7 +41,7 @@ export interface SavePeek {
 }
 
 export interface ProgressInfo {
-  status: "not_started" | "starting" | "caching" | "processing" | "finished" | "error";
+  status: "not_started" | "starting" | "caching" | "processing" | "uploading" | "finished" | "error";
   phase?: string;
   progress: number;
   path?: string;

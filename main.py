@@ -84,7 +84,7 @@ def print_startup_banner(*, mode, save_dir, originals_dir, cache_root, host_url,
     if warning:
         log.warning(warning)
 
-from fastapi import FastAPI, HTTPException, Query, BackgroundTasks, Body, Response, UploadFile, File, Request, Depends
+from fastapi import FastAPI, HTTPException, Query, BackgroundTasks, Body, Response, UploadFile, File, Form, Request, Depends
 from fastapi.responses import FileResponse
 from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
@@ -463,8 +463,6 @@ async def remote_library(request, call_next):
     if path == "/remote/probe" and method == "POST":  # e.g. the desktop shell on a network change
         await run_in_threadpool(remote.probe)
         return JSONResponse(remote.status())
-    if path == "/save" and method == "POST":
-        return JSONResponse({"detail": "Saving into a remote library is not available yet."}, status_code=501)
     return await call_next(request)
 
 
@@ -595,6 +593,8 @@ def friendly_download_error(e) -> str:
     """A yt-dlp/YouTube failure as one plain sentence: known reasons are translated, anything else is shown
     without terminal colour codes and yt-dlp's `ERROR: [youtube] <id>:` prefix, and cut at the first sentence
     that points to command-line flags."""
+    if isinstance(e, remote.UploadError):
+        return str(e)
     msg = _ANSI.sub("", str(e)).strip()
     low = msg.lower()
     if "403" in msg and "forbidden" in low:
@@ -1102,6 +1102,149 @@ async def upload_source(file: UploadFile = File(...)):
     }
 
 
+def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_time, filename_base: str,
+                       final_path: str, original_dest: Optional[str], effects: dict, meta: dict) -> tuple:
+    """Write the sidecar and index a saved track (the file is already at `final_path` in the library).
+
+    Shared by /save and /library/upload. Returns the final (path, filename): a re-save replaces the old file and
+    takes back the clean filename. Failures are logged, not raised: the audio is saved either way.
+    """
+    final_filename = os.path.basename(final_path)
+    filename_to_use = filename_base + os.path.splitext(final_path)[1]
+    delimiter = meta.get("delimiter") or "|"
+    custom_tags = meta.get("custom_tags") or []
+    try:
+        # Identity = source + cut + name-deriving metadata: same name
+        # updates in place, different name is a sibling track. The
+        # archived original stays keyed by video_id (all variants
+        # share the one source download).
+        track_id = resolve_track_id(video_id, start_time, end_time, filename_base)
+        original_rel = (os.path.relpath(original_dest, DOWNLOAD_DIR)
+                        if original_dest else None)
+        duration = get_audio_duration(final_path)
+        albums = split_multi(meta.get("album"), delimiter)
+        meta_album_first = albums[0] if albums else None
+        artists = split_multi(meta.get("artist"), delimiter)
+        genres = split_multi(meta.get("genre"), delimiter)
+        # Re-saving the same track (same video + same cut) must not
+        # reset its stats, favorite flag, or date-added — carry them
+        # over from any prior sidecar.
+        prev = read_sidecar(track_id) or {}
+        stats = prev.get("stats") or {"play_count": 0, "last_played": None}
+        favorite = bool(prev.get("favorite", False))
+        created_at = prev.get("created_at") or datetime.datetime.now().isoformat()
+        # A re-save REPLACES the track's audio: without this, the old
+        # file survives as an orphan (get_unique_path had dodged it
+        # with a _copyN name) that discovery later adopts as a bogus
+        # unresolved duplicate. Delete it, then reclaim the clean
+        # filename the _copyN suffix was avoiding.
+        prev_rel = prev.get("rel_path")
+        if prev_rel and os.path.normpath(prev_rel) != \
+                os.path.normpath(os.path.relpath(final_path, DOWNLOAD_DIR)):
+            try:
+                old_abs = os.path.join(DOWNLOAD_DIR, prev_rel)
+                if os.path.exists(old_abs):
+                    os.remove(old_abs)
+                desired_abs = os.path.join(DOWNLOAD_DIR, filename_to_use)
+                if final_path != desired_abs and not os.path.exists(desired_abs):
+                    os.rename(final_path, desired_abs)
+                    final_path = desired_abs
+                    final_filename = filename_to_use
+            except OSError as e:
+                log.warning("re-save cleanup failed: %s", e)
+        sidecar = {
+            "schema_version": 2,
+            "track_id": track_id,
+            "youtube_id": video_id,
+            "source_url": url or f"upload:{video_id}",
+            "rel_path": os.path.relpath(final_path, DOWNLOAD_DIR),
+            "filename": final_filename,
+            "original_rel": original_rel,
+            "duration": duration,
+            "effects": effects,
+            "metadata": {
+                "title": meta.get("title"), "album": meta_album_first, "albums": albums,
+                "year": meta.get("year"),
+                "composer": meta.get("composer"), "artists": artists, "genres": genres,
+                "delimiter": delimiter, "custom_tags": custom_tags,
+            },
+            "stats": stats,
+            "favorite": favorite,
+            "created_at": created_at,
+            "updated_at": datetime.datetime.now().isoformat(),
+        }
+        write_sidecar(track_id, sidecar)
+
+        db.upsert_audio(
+            track_id=track_id,
+            youtube_id=video_id, title=meta.get("title"), album=meta_album_first,
+            year=meta.get("year"), duration=duration,
+            rel_path=sidecar["rel_path"], filename=final_filename,
+            sidecar_path=f"{track_id}.json", effects=effects,
+            artists=artists, genres=genres, albums=albums,
+            custom_fields={t["key"]: t.get("value")
+                           for t in custom_tags if t.get("key")},
+            play_count=stats.get("play_count", 0),
+            last_played=stats.get("last_played"),
+            favorite=favorite,
+            created_at=created_at.replace("T", " ")[:19],
+        )
+    except Exception as e:
+        log.warning("Failed to archive/index metadata: %s", e)
+    return final_path, final_filename
+
+
+@app.get("/library/originals/{video_id}")
+def library_original_exists(video_id: str):
+    """Whether the owner already archived this source (a remote backend then skips uploading it)."""
+    _require_library()
+    return {"exists": find_original(ORIGINALS_DIR, video_id) is not None}
+
+
+@app.post("/library/upload")
+def library_upload(
+    background_tasks: BackgroundTasks,
+    meta: str = Form(..., description="JSON: video_id, url, start_time, end_time, filename_base, effects, meta"),
+    audio: UploadFile = File(..., description="The finished, tagged audio file"),
+    original: Optional[UploadFile] = File(None, description="The source audio, when the owner has none yet"),
+):
+    """Save a track rendered elsewhere (a desktop in remote-library mode): same identity, sidecar and index as /save."""
+    _require_library()
+    try:
+        m = json.loads(meta)
+        video_id, filename_base = str(m["video_id"]), str(m["filename_base"])
+    except (ValueError, KeyError, TypeError) as e:
+        raise HTTPException(status_code=400, detail=f"Bad upload metadata: {e}")
+    if not video_id or "/" in video_id or "/" in filename_base or filename_base.startswith("."):
+        raise HTTPException(status_code=400, detail="Bad upload metadata")
+    ext = os.path.splitext(audio.filename or "")[1].lower()
+    if ext not in (".mp3", ".flac", ".wav"):
+        raise HTTPException(status_code=400, detail="Audio must be mp3, flac or wav")
+    final_path = get_unique_path(DOWNLOAD_DIR, filename_base + ext)
+    tmp = final_path + ".part"
+    with open(tmp, "wb") as f:
+        shutil.copyfileobj(audio.file, f, 1024 * 1024)
+    os.replace(tmp, final_path)
+    original_dest = find_original(ORIGINALS_DIR, video_id)
+    if original is not None and original_dest is None:
+        oext = os.path.splitext(original.filename or "")[1].lower() or ".audio"
+        os.makedirs(ORIGINALS_DIR, exist_ok=True)
+        original_dest = os.path.join(ORIGINALS_DIR, video_id + oext)
+        with open(original_dest + ".part", "wb") as f:
+            shutil.copyfileobj(original.file, f, 1024 * 1024)
+        os.replace(original_dest + ".part", original_dest)
+    meta_d = m.get("meta") or {}
+    final_path, final_filename = record_saved_track(
+        video_id=video_id, url=m.get("url"), start_time=m.get("start_time"), end_time=m.get("end_time"),
+        filename_base=filename_base, final_path=final_path, original_dest=original_dest,
+        effects=m.get("effects") or {}, meta=meta_d)
+    first_artist = (split_multi(meta_d.get("artist"), meta_d.get("delimiter") or "|") or [None])[0]
+    if m.get("url") and first_artist:
+        background_tasks.add_task(fetch_artist_pfp_task, m["url"], first_artist)
+    return {"status": "success", "message": f"Saved to {final_path}", "browser_download": False,
+            "path": final_path, "filename": final_filename}
+
+
 @app.post("/save")
 def save_audio(
     background_tasks: BackgroundTasks,
@@ -1257,117 +1400,60 @@ def save_audio(
         # Archive + index (save-dir mode only): keep a permanent copy of the
         # source audio, write a sidecar describing the effects/metadata, and
         # upsert the DB index. The sidecar is the source of truth; the DB can
-        # be rebuilt from it.
+        # be rebuilt from it. Remote-library mode uploads the result to the owner, which does the same.
+        effects = {
+            "start_time": start_time, "end_time": end_time,
+            "trim_silence": False if original else trim_silence,
+            "silence_thresh": silence_thresh,
+            "eq_preset": None if original else eq_preset,
+            "mbc_preset": None if original else mbc_preset,
+            "enhance_mode": None if original else enhance_mode,
+            "enhance_intensity": enhance_intensity,
+            "normalize": False if original else normalize,
+            "normalize_i": normalize_i,
+            "original": original,
+        }
+        if fx_obj is not None:   # additive sidecar key: the full effect set
+            effects["fx"] = {**fx_obj.render_dict(), "fade_in": fx_obj.fade_in, "fade_out": fx_obj.fade_out}
+        save_meta = {"title": meta_title, "artist": meta_artist, "album": meta_album, "genre": meta_genre,
+                     "year": meta_year, "composer": meta_composer, "delimiter": delimiter,
+                     "custom_tags": custom_tags}
+        uploaded = False
         if not BROWSER_DOWNLOAD_MODE:
-            try:
-                # Identity = source + cut + name-deriving metadata: same name
-                # updates in place, different name is a sibling track. The
-                # archived original stays keyed by video_id (all variants
-                # share the one source download).
-                track_id = resolve_track_id(video_id, start_time, end_time, filename_base)
-                original_dest = archive_original(CACHE_DIR, video_id, ORIGINALS_DIR)
-                original_rel = (os.path.relpath(original_dest, DOWNLOAD_DIR)
-                                if original_dest else None)
-                duration = get_audio_duration(final_path)
-
-                effects = {
-                    "start_time": start_time, "end_time": end_time,
-                    "trim_silence": False if original else trim_silence,
-                    "silence_thresh": silence_thresh,
-                    "eq_preset": None if original else eq_preset,
-                    "mbc_preset": None if original else mbc_preset,
-                    "enhance_mode": None if original else enhance_mode,
-                    "enhance_intensity": enhance_intensity,
-                    "normalize": False if original else normalize,
-                    "normalize_i": normalize_i,
-                    "original": original,
-                }
-                if fx_obj is not None:   # additive sidecar key: the full effect set
-                    effects["fx"] = {**fx_obj.render_dict(), "fade_in": fx_obj.fade_in, "fade_out": fx_obj.fade_out}
-                artists = split_multi(meta_artist, delimiter)
-                genres = split_multi(meta_genre, delimiter)
-                # Re-saving the same track (same video + same cut) must not
-                # reset its stats, favorite flag, or date-added — carry them
-                # over from any prior sidecar.
-                prev = read_sidecar(track_id) or {}
-                stats = prev.get("stats") or {"play_count": 0, "last_played": None}
-                favorite = bool(prev.get("favorite", False))
-                created_at = prev.get("created_at") or datetime.datetime.now().isoformat()
-                # A re-save REPLACES the track's audio: without this, the old
-                # file survives as an orphan (get_unique_path had dodged it
-                # with a _copyN name) that discovery later adopts as a bogus
-                # unresolved duplicate. Delete it, then reclaim the clean
-                # filename the _copyN suffix was avoiding.
-                prev_rel = prev.get("rel_path")
-                if prev_rel and os.path.normpath(prev_rel) != \
-                        os.path.normpath(os.path.relpath(final_path, DOWNLOAD_DIR)):
-                    try:
-                        old_abs = os.path.join(DOWNLOAD_DIR, prev_rel)
-                        if os.path.exists(old_abs):
-                            os.remove(old_abs)
-                        desired_abs = os.path.join(DOWNLOAD_DIR, filename_to_use)
-                        if final_path != desired_abs and not os.path.exists(desired_abs):
-                            os.rename(final_path, desired_abs)
-                            final_path = desired_abs
-                            output_path = desired_abs
-                            final_filename = filename_to_use
-                    except OSError as e:
-                        log.warning("re-save cleanup failed: %s", e)
-                sidecar = {
-                    "schema_version": 2,
-                    "track_id": track_id,
-                    "youtube_id": video_id,
-                    "source_url": url or f"upload:{video_id}",
-                    "rel_path": os.path.relpath(final_path, DOWNLOAD_DIR),
-                    "filename": final_filename,
-                    "original_rel": original_rel,
-                    "duration": duration,
-                    "effects": effects,
-                    "metadata": {
-                        "title": meta_title, "album": meta_album_first, "albums": albums,
-                        "year": meta_year,
-                        "composer": meta_composer, "artists": artists, "genres": genres,
-                        "delimiter": delimiter, "custom_tags": custom_tags,
-                    },
-                    "stats": stats,
-                    "favorite": favorite,
-                    "created_at": created_at,
-                    "updated_at": datetime.datetime.now().isoformat(),
-                }
-                write_sidecar(track_id, sidecar)
-
-                db.upsert_audio(
-                    track_id=track_id,
-                    youtube_id=video_id, title=meta_title, album=meta_album_first,
-                    year=meta_year, duration=duration,
-                    rel_path=sidecar["rel_path"], filename=final_filename,
-                    sidecar_path=f"{track_id}.json", effects=effects,
-                    artists=artists, genres=genres, albums=albums,
-                    custom_fields={t["key"]: t.get("value")
-                                   for t in custom_tags if t.get("key")},
-                    play_count=stats.get("play_count", 0),
-                    last_played=stats.get("last_played"),
-                    favorite=favorite,
-                    created_at=created_at.replace("T", " ")[:19],
-                )
-            except Exception as e:
-                log.warning("Failed to archive/index metadata: %s", e)
-
+            original_dest = archive_original(CACHE_DIR, video_id, ORIGINALS_DIR)
+            final_path, final_filename = record_saved_track(
+                video_id=video_id, url=url, start_time=start_time, end_time=end_time,
+                filename_base=filename_base, final_path=final_path, original_dest=original_dest,
+                effects=effects, meta=save_meta)
+            output_path = final_path
             # Default artist image from the channel pfp (background, best-effort).
             first_artist = (split_multi(meta_artist, delimiter) or [None])[0]
             if url and first_artist:
                 background_tasks.add_task(fetch_artist_pfp_task, url, first_artist)
 
+        elif remote_mode():
+            def on_upload(pct: float):
+                download_progress[session_id] = {"status": "uploading", "phase": "upload", "progress": round(pct, 1)}
+            on_upload(0)
+            original_src = source_path or find_cache_file(CACHE_DIR, video_id)
+            res = remote.upload_track(
+                {"video_id": video_id, "url": url, "start_time": start_time, "end_time": end_time,
+                 "filename_base": filename_base, "effects": effects, "meta": save_meta},
+                output_path, original_src, on_upload)
+            shutil.rmtree(output_dir, ignore_errors=True)
+            output_path, final_filename, uploaded = res.get("path"), res.get("filename", final_filename), True
+
         # 7. Final progress update
+        browser_download = BROWSER_DOWNLOAD_MODE and not uploaded
         download_progress[session_id] = {
-            "status": "finished", 
-            "progress": 100, 
+            "status": "finished",
+            "progress": 100,
             "path": output_path,
             "filename": final_filename,
-            "browser_download": BROWSER_DOWNLOAD_MODE
+            "browser_download": browser_download
         }
-        
-        if BROWSER_DOWNLOAD_MODE:
+
+        if browser_download:
             return {
                 "status": "success",
                 "message": "Ready for download",
@@ -1378,9 +1464,9 @@ def save_audio(
         else:
             return {
                 "status": "success",
-                "message": f"Saved to {final_path}",
+                "message": f"Saved to {output_path}",
                 "browser_download": False,
-                "path": final_path,
+                "path": output_path,
                 "filename": final_filename
             }
 

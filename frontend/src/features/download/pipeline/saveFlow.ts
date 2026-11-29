@@ -95,6 +95,9 @@ export async function startSave() {
           }
           p.patch({ process: "active" });
           p.progress(50 + (data.progress || 0) * 0.5, `Processing ${Math.round(data.progress || 0)}%`);
+        } else if (data.status === "uploading") {
+          // Remote library: the finished file goes to the library server.
+          p.progress(99, `Uploading to the library ${Math.round(data.progress || 0)}%`);
         } else if (data.status === "finished" && !triggered) {
           triggered = true;
           stopSavePoll();
