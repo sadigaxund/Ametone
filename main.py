@@ -104,6 +104,7 @@ from youtube_downloader import (
 
 # Import the database module
 from database import AudioMetadataDB
+import settings
 from contextlib import asynccontextmanager
 
 
@@ -175,12 +176,13 @@ def compute_cache_plan() -> list:
     items.sort(key=lambda it: it.get("play_count") or 0, reverse=True)
     items.sort(key=lambda it: 0 if it.get("favorite") else 1)
     plan, used = [], 0
+    budget = hot_cache_bytes()
     for it in items:
         try:
             size = os.path.getsize(_abs(it["rel_path"]))
         except OSError:
             continue
-        if used + size > HOT_CACHE_BYTES:
+        if used + size > budget:
             continue   # too big for what's left; smaller tracks may still fit
         plan.append({"id": it["id"], "track_id": it["track_id"],
                      "rel_path": it["rel_path"], "size": size,
@@ -192,7 +194,7 @@ def compute_cache_plan() -> list:
 def refresh_hot_cache() -> dict:
     """Sync the SSD hot tier to the current plan: copy new/stale, evict dropped."""
     if BROWSER_DOWNLOAD_MODE:
-        return {"tracks": 0, "used": 0, "budget": HOT_CACHE_BYTES}
+        return {"tracks": 0, "used": 0, "budget": hot_cache_bytes()}
     ensure_cache_dirs()
     plan = compute_cache_plan()
     want = {}
@@ -223,7 +225,7 @@ def refresh_hot_cache() -> dict:
                 count += 1
             except OSError as e:
                 log.warning("hot cache: failed to sync %s: %s", fname, e)
-    return {"tracks": count, "used": used, "budget": HOT_CACHE_BYTES}
+    return {"tracks": count, "used": used, "budget": hot_cache_bytes()}
 
 
 def _hot_cache_loop():
@@ -460,7 +462,7 @@ DB_PATH = os.path.join(CACHE_ROOT, "metadata.db")
 os.makedirs(CACHE_DIR, exist_ok=True)
 
 # SSD hot tier: copies of the most-listened tracks live under the cache root
-# so playback rarely touches the HDD save dir. Budget via HOT_CACHE_GB env.
+# so playback rarely touches the HDD save dir. Budget: hot_cache_bytes() (env, Settings page, default).
 HOT_DIR = os.path.join(CACHE_ROOT, "hot")
 os.makedirs(HOT_DIR, exist_ok=True)
 
@@ -471,10 +473,14 @@ def ensure_cache_dirs():
     os.makedirs(HOT_DIR, exist_ok=True)
 
 
-try:
-    HOT_CACHE_BYTES = int(float(os.getenv("HOT_CACHE_GB", "2")) * (1024 ** 3))
-except ValueError:
-    HOT_CACHE_BYTES = 2 * 1024 ** 3
+settings.init(CACHE_ROOT)
+
+
+def hot_cache_bytes() -> int:
+    """SSD hot tier budget: HOT_CACHE_GB env > Settings page > 2 GB (read on every use)."""
+    return int(settings.get("hot_cache_gb") * (1024 ** 3))
+
+
 HOT_LOCK = threading.Lock()
 
 db = AudioMetadataDB(DB_PATH)
@@ -2012,7 +2018,27 @@ def cache_status():
             count += 1
         except OSError:
             pass
-    return {"budget": HOT_CACHE_BYTES, "used": used, "tracks": count}
+    return {"budget": hot_cache_bytes(), "used": used, "tracks": count}
+
+
+@app.get("/settings")
+def get_settings():
+    """Every runtime setting: value, source (env/file/default) and whether the page may change it."""
+    return {"settings": settings.describe()}
+
+
+@app.patch("/settings")
+def patch_settings(changes: dict = Body(...)):
+    """Change settings (all or none); `null` resets one to its default. Env-set settings are refused."""
+    try:
+        result = settings.update(changes)
+    except settings.SettingError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if "hot_cache_gb" in changes and not BROWSER_DOWNLOAD_MODE:
+        threading.Thread(target=refresh_hot_cache, daemon=True).start()  # the new budget takes effect now
+    if "preview_cache_gb" in changes:
+        threading.Thread(target=preview_chunks.prune_now, daemon=True).start()
+    return {"settings": result}
 
 
 @app.post("/cache/refresh")

@@ -4,6 +4,7 @@ import { Button, DataList, Progress, SettingsRow, SettingsSection, Skeleton } fr
 import { getHotCacheStatus, refreshHotCache } from "@/api";
 import { toastError, toastInfo } from "@/app/toast";
 import { fmtBytes } from "./format";
+import { SettingRow } from "./SettingRow";
 
 export const hotStatusKey = ["cache", "status"] as const;
 /** Share of the budget above which the meter turns to a warning. */
@@ -64,6 +65,8 @@ export function HotTierSection() {
           </div>
         ) : null}
       </SettingsRow>
+      {/* The server re-syncs with the new budget in the background; refresh the meter once it has. */}
+      <SettingRow settingKey="hot_cache_gb" onSaved={() => setTimeout(() => void qc.invalidateQueries({ queryKey: hotStatusKey }), 1500)} />
       <SettingsRow label="Refresh hot cache" description="Recompute the plan and sync the SSD tier now.">
         <Button variant="secondary" loading={busy} onClick={() => void refresh()}>
           Refresh now

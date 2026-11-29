@@ -139,14 +139,14 @@ python main.py --save-dir /mnt/hdd/Music --cache-dir ~/.cache/youtify
 
 Server starts at `http://localhost:8000`.
 
-**Configuration:**
+**Configuration:** the two cache sizes can also be changed on the **Settings** page (stored in `<cache-dir>/settings.json`); an environment variable, when set, wins and shows there as read-only.
 
 | Flag | Env var | Default | Description |
 |------|---------|---------|-------------|
 | `--save-dir` | `SAVE_DIRECTORY` | *(unset — browser download)* | Media library root; `.youtify/` archive is written here |
 | `--cache-dir` | `CACHE_DIRECTORY` | `~/.cache/youtify` | Working cache (previews, downloads) + `metadata.db` |
-| — | `PREVIEW_CACHE_GB` | `2` | Size cap of the preview chunk cache |
-| — | `HOT_CACHE_GB` | `2` | SSD hot-tier budget for most-listened tracks (in the cache dir) |
+| — | `PREVIEW_CACHE_GB` | `2` | Size cap of the preview chunk cache (also in **Settings**) |
+| — | `HOT_CACHE_GB` | `2` | SSD hot-tier budget for most-listened tracks (in the cache dir; also in **Settings**) |
 | — | `YTDLP_AUTO_UPDATE` | `1` | Docker only. Updates yt-dlp on container start; set `0` to skip |
 | — | `LOG_LEVEL` | `INFO` | Log verbosity |
 

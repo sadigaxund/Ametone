@@ -38,7 +38,6 @@ SEGS_PER_CHUNK = C // SEG
 OV = int(0.05 * SR)          # extra samples a Rubber Band chunk renders past its end, for the join blend
 BLEND = int(0.02 * SR)       # Rubber Band chunk joins blend over this long
 WORKERS = 2
-DEFAULT_CAP = 2 * 1024 ** 3
 _ROOT: Optional[str] = None
 _IR: Optional[dict] = None
 
@@ -377,10 +376,15 @@ def _touch(path: str):
 
 
 def cache_cap() -> int:
-    try:
-        return int(float(os.environ.get("PREVIEW_CACHE_GB", "")) * 1024 ** 3)
-    except ValueError:
-        return DEFAULT_CAP
+    """Preview cache size: PREVIEW_CACHE_GB env > Settings page > 2 GB."""
+    import settings
+    return int(settings.get("preview_cache_gb") * 1024 ** 3)
+
+
+def prune_now() -> None:
+    """Apply a changed cache size at once (the regular prune runs after renders)."""
+    if _ROOT:
+        _prune(force=True)
 
 
 def _prune(force: bool = False):

@@ -7,3 +7,4 @@ export * from "./playlists";
 export * from "./facets";
 export * from "./cache";
 export * from "./save";
+export * from "./settings";

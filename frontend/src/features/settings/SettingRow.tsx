@@ -1,0 +1,87 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button, Input, SettingsRow } from "my-you-eye";
+import { getSettings, patchSettings, settingsKey } from "@/api";
+import { toastError, toastInfo } from "@/app/toast";
+
+interface Props {
+  /** Key in `GET /settings` (settings.py SPECS). */
+  settingKey: string;
+  /** After a saved change (e.g. refetch what depends on it). */
+  onSaved?: () => void;
+}
+
+/**
+ * One numeric runtime setting as a Settings row: a number field that saves on Enter or when it loses focus, and a
+ * reset to the default. A setting fixed by an environment variable is shown read-only with the variable's name.
+ */
+export function SettingRow({ settingKey, onSaved }: Props) {
+  const qc = useQueryClient();
+  const { data } = useQuery({ queryKey: settingsKey, queryFn: getSettings });
+  const [draft, setDraft] = useState<string | null>(null);
+  const s = data?.settings.find((x) => x.key === settingKey);
+  if (!s) return null;
+
+  const save = async (value: number | null) => {
+    try {
+      qc.setQueryData(settingsKey, await patchSettings({ [s.key]: value }));
+      onSaved?.();
+      toastInfo(
+        value === null
+          ? `${s.label} reset to ${s.default} ${s.unit}`
+          : `${s.label} set to ${value} ${s.unit}`,
+      );
+    } catch (e) {
+      toastError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDraft(null);
+    }
+  };
+  const commit = () => {
+    if (draft === null) return;
+    const v = Number(draft);
+    if (draft.trim() === "" || !Number.isFinite(v) || v === s.value)
+      return setDraft(null);
+    void save(v);
+  };
+
+  const description = s.locked
+    ? `${s.help} Set by the ${s.env} environment variable.`
+    : s.help;
+  return (
+    <SettingsRow label={s.label} description={description}>
+      <div className="flex items-center gap-2">
+        {s.source === "file" && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => void save(null)}
+          >
+            Default
+          </Button>
+        )}
+        <div className="w-28">
+          <Input
+            size="sm"
+            type="number"
+            inputMode="decimal"
+            aria-label={`${s.label} in ${s.unit}`}
+            min={s.min}
+            max={s.max}
+            step={0.5}
+            value={draft ?? String(s.value)}
+            disabled={s.locked}
+            trailing={<span className="text-xs text-muted">{s.unit}</span>}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commit();
+              if (e.key === "Escape") setDraft(null);
+            }}
+          />
+        </div>
+      </div>
+    </SettingsRow>
+  );
+}

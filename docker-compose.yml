@@ -17,7 +17,8 @@ services:
       CACHE_DIRECTORY: /cache
       PUID: "1000"                  # owner of the files written to /music (`id -u`)
       PGID: "1000"                  # group of those files (`id -g`)
-      HOT_CACHE_GB: "2"             # SSD hot tier for most-listened tracks
-      PREVIEW_CACHE_GB: "2"         # size cap of the preview chunk cache
+      # Cache sizes are also adjustable on the Settings page; set them here only to fix them (then read-only there).
+      # HOT_CACHE_GB: "2"           # SSD hot tier for most-listened tracks
+      # PREVIEW_CACHE_GB: "2"       # size cap of the preview chunk cache
       YTDLP_AUTO_UPDATE: "1"        # update yt-dlp on start (YouTube breaks old versions)
       LOG_LEVEL: INFO
