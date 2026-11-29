@@ -17,6 +17,8 @@ const REPO = path.resolve(__dirname, "..");
 const ICON = path.join(__dirname, "..", "frontend", "public", "icon-512.png");
 const TOKEN = crypto.randomBytes(24).toString("hex");
 const COOKIE = "youtify_launch";
+// Fixed data folder (~/.config/youtify-desktop): productName "Youtify" (window class, icon) would otherwise move it.
+if (!app.commandLine.hasSwitch("user-data-dir")) app.setPath("userData", path.join(app.getPath("appData"), "youtify-desktop"));
 const data = app.getPath("userData");
 const prefsFile = path.join(data, "desktop.json");
 

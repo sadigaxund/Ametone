@@ -32,7 +32,7 @@ function Choice({ icon, title, text, onClick }: { icon: React.ReactNode; title: 
   return (
     <button type="button" onClick={onClick}
       className="focus-ring flex min-w-0 flex-1 flex-col gap-1 rounded-ui border border-border bg-surface p-4 text-left transition-colors hover:bg-secondary">
-      <span className="flex items-center gap-2 font-semibold text-fg">{icon}{title}</span>
+      <span className="flex items-center gap-2 whitespace-nowrap font-semibold text-fg">{icon}{title}</span>
       <span className="text-sm text-muted">{text}</span>
     </button>
   );
@@ -54,9 +54,9 @@ export function SetupDialog() {
           <DialogDescription>You can change this later in Settings.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Choice icon={<FolderOpen aria-hidden className="size-4" />} title="A folder on this computer"
+          <Choice icon={<FolderOpen aria-hidden className="size-4" />} title="This computer"
             text="Tracks and playlists are saved in a folder you choose." onClick={() => { close(); void chooseFolder(); }} />
-          <Choice icon={<Server aria-hidden className="size-4" />} title="A Youtify server"
+          <Choice icon={<Server aria-hidden className="size-4" />} title="Youtify server"
             text="Use the library on your NAS. Saves are uploaded to it." onClick={() => { close(); toServer(); }} />
         </div>
         <DialogFooter>
