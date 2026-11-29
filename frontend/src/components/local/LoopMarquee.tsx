@@ -9,13 +9,13 @@ import { cn } from "my-you-eye";
 interface Props extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** The single line of text. */
   children: string;
-  /** Scroll speed in px/s. Default 30. */
+  /** Scroll speed in px/s. Default 60: one whole pixel per frame at 60 Hz (half-pixel steps judder, as text snaps to pixels). */
   speed?: number;
 }
 
 
 /** Single line that truncates when it fits or motion is reduced, else scrolls in one direction forever. */
-export function LoopMarquee({ children, speed = 30, className, style, ...props }: Props) {
+export function LoopMarquee({ children, speed = 60, className, style, ...props }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
   const sepRef = useRef<HTMLSpanElement>(null);
