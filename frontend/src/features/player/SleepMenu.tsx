@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Moon } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, Tooltip, Button } from "my-you-eye";
-import { ProgressHalo } from "@/components/local/ProgressHalo";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, ProgressRing, Tooltip, Button } from "my-you-eye";
 import { usePlayer, usePlayerTime, type SleepMode } from "@/stores/playerStore";
 import { setSleep } from "./playback";
 
@@ -49,16 +48,17 @@ export function SleepMenu() {
   const remaining = useRemaining();
   const on = sleep !== "off";
   const label = describe(sleep) + (typeof sleep === "number" ? minutesLeft(endsAt) : "");
+  const trigger = (
+    <DropdownMenuTrigger asChild>
+      <Button size="icon-sm" variant="ghost-soft" shape="round" aria-pressed={on} aria-label={label}>
+        <Moon aria-hidden className={on ? "fill-current text-primary" : undefined} />
+      </Button>
+    </DropdownMenuTrigger>
+  );
   return (
     <DropdownMenu>
       <Tooltip content={label}>
-        <ProgressHalo value={remaining}>
-          <DropdownMenuTrigger asChild>
-            <Button size="icon-sm" variant="ghost-soft" shape="round" aria-pressed={on} aria-label={label}>
-              <Moon aria-hidden className={on ? "fill-current text-primary" : undefined} />
-            </Button>
-          </DropdownMenuTrigger>
-        </ProgressHalo>
+        {remaining == null ? trigger : <ProgressRing value={remaining} thickness="thin">{trigger}</ProgressRing>}
       </Tooltip>
       <DropdownMenuContent align="end">
         <DropdownMenuRadioGroup value={OPTIONS.find((o) => o.mode === sleep)?.label ?? ""}>
