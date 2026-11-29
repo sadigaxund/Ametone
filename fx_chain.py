@@ -251,8 +251,13 @@ def graph(fx: Fx, t0: float = 0.0, gain_db: Optional[float] = None, pre: Optiona
               f"[dry][wet]amix=inputs=2:weights={1 - 0.5 * w:.3f} {0.6 * w:.3f}:normalize=0[rv]")
         last = "rv"
     tail = "aformat=channel_layouts=stereo"
+    limiter = f"alimiter=limit={LIMIT_TP}:attack=5:release=50:level=disabled:latency=1"
     if gain_db is not None:
-        tail += f",volume={gain_db:.2f}dB,alimiter=limit={LIMIT_TP}:attack=5:release=50:level=disabled:latency=1"
+        tail += f",volume={gain_db:.2f}dB,{limiter}"
+    elif not fx.original:
+        # Loudness off: a safety limiter only. It leaves audio under the ceiling untouched and stops boosts from
+        # clipping (Bass Boost 150% + bass +12 dB peaked at +14.7 dBFS without it).
+        tail += f",{limiter}"
     return g + f";[{last}]{tail}[out]"
 
 
