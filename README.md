@@ -207,9 +207,9 @@ A window around the same backend, running on your computer: previews and exports
 **Install with Nix** (adds Youtify to your app menu, with its own Python, ffmpeg, Deno and Electron):
 
 ```bash
-nix profile install github:sadigaxund/Youtify/feat/react-port#youtify-desktop
+nix profile install github:sadigaxund/Youtify#youtify-desktop
 # try it without installing:
-nix run github:sadigaxund/Youtify/feat/react-port#youtify-desktop
+nix run github:sadigaxund/Youtify#youtify-desktop
 # update / remove later:
 nix profile upgrade youtify-desktop
 nix profile remove youtify-desktop
