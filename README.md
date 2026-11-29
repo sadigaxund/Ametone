@@ -202,19 +202,55 @@ docker build -t sakhund/youtify:latest .
 
 ### Option 4: Desktop app *(Linux)*
 
-A window around the same backend, which runs on this computer: previews and exports use its CPU, and its library is either a folder on this computer or a Youtify server (your NAS) that it reaches at home and, through Cloudflare, away.
+A window around the same backend, running on your computer: previews and exports use its CPU. Its library is a folder on your computer, or a Youtify server (your NAS) reached over the addresses you list, for example the local network first, then the internet through Cloudflare.
+
+**Install with Nix** (adds Youtify to your app menu, with its own Python, ffmpeg, Deno and Electron):
 
 ```bash
-nix run github:sadigaxund/youtify#youtify-desktop
+nix profile install github:sadigaxund/Youtify/feat/react-port#youtify-desktop
+# try it without installing:
+nix run github:sadigaxund/Youtify/feat/react-port#youtify-desktop
+# update / remove later:
+nix profile upgrade youtify-desktop
+nix profile remove youtify-desktop
 ```
 
-Without Nix, from a checkout (needs Python with the project installed, ffmpeg and Node):
+**Run from a checkout** (needs Node, ffmpeg, and a Python with the project installed: `pip install .`):
 
 ```bash
-cd desktop && npm install && npm start
+cd desktop && npm install
+YOUTIFY_PYTHON=/path/to/python npm start
+YOUTIFY_PYTHON=/path/to/python npm run install-desktop-entry   # optional: app-menu launcher for this checkout
 ```
 
-The app keeps its data in `~/.config/youtify-desktop` and updates yt-dlp there on start. To use a server's library, set its addresses (tried in order) on the **Settings** page, or start with `REMOTE_URLS` (see the configuration table above). The design is in [docs/desktop-and-storage.md](docs/desktop-and-storage.md).
+**Setting up.** On first start the app asks where your library is: **This computer** (pick a folder) or **Youtify server**. Everything can be changed later in **Settings › Library**: the server's addresses (tried from the top; the first that answers is used), the Cloudflare Access service token, and the size of the offline copy (favorites, most played and recent tracks kept on the computer).
+
+**Configuration files** (in `~/.config/youtify-desktop`; the Settings page writes them, and you can also edit them while the app is closed):
+
+```jsonc
+// desktop.json: a music folder on this computer, or null to use a Youtify server
+{ "libraryDir": "/home/me/Music/Youtify" }
+
+// cache/settings.json: backend settings
+{
+  "remote_urls": "http://nas.lan:8000,https://youtify.example.com",
+  "remote_access_id": "<Cloudflare Access client ID>",
+  "remote_access_secret": "<client secret>",
+  "hot_cache_gb": 2,
+  "preview_cache_gb": 2
+}
+```
+
+**Environment variables** (set before starting the app; a backend setting set this way shows read-only in Settings):
+
+| Variable | Effect |
+|----------|--------|
+| `REMOTE_URLS`, `REMOTE_ACCESS_ID`, `REMOTE_ACCESS_SECRET` | Library server addresses and Access token (see the table above) |
+| `HOT_CACHE_GB`, `PREVIEW_CACHE_GB` | Offline copy size, preview cache size |
+| `YOUTIFY_PYTHON` | Python for the backend (checkout only; the Nix package brings its own) |
+| `YOUTIFY_NO_YTDLP_UPDATE` | `1` skips the yt-dlp update on start (by default the newest stable yt-dlp is installed into `~/.config/youtify-desktop/pylib` and used from the next start) |
+
+Saving into a server's library needs the server to run this version too (it adds `POST /library/upload`). The design is in [docs/desktop-and-storage.md](docs/desktop-and-storage.md).
 
 ---
 

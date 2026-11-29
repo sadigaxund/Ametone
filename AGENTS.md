@@ -97,7 +97,7 @@ The preview must sound like one continuous playback: no gap, no time slip, no au
 - `desktop/main.js`: Electron main. Picks a free `127.0.0.1` port, starts the backend (`YOUTIFY_BACKEND` launcher, else `python3 -m uvicorn` in the repo) with `CACHE_DIRECTORY` under app data and `YOUTIFY_LAUNCH_TOKEN`, sets that token as the `youtify_launch` cookie, loads the UI, stops the backend on quit. The backend's `launch_token` middleware refuses requests without it.
 - `desktop/preload.js`: `window.youtifyDesktop` (`getLibrary`, `chooseFolder`, `setLibrary(dir|null)`): the local music folder lives in `desktop.json` (app data), because a save dir needs a backend restart. Remote addresses and the Access token are ordinary backend settings.
 - yt-dlp: updated with pip into `<app data>/pylib` after start, used from the next start via `PYTHONPATH`; on failure the shipped one stays.
-- `flake.nix`: `packages.x86_64-linux.youtify-desktop` (Python 3.12 env, built frontend, ffmpeg-full for rubberband/sofalizer, Deno, nixpkgs Electron). After changing `frontend/package-lock.json`, update `npmDepsHash` (`nix run nixpkgs#prefetch-npm-deps -- frontend/package-lock.json`).
+- `flake.nix`: `packages.x86_64-linux.youtify-desktop` (nixpkgs default Python + audioop-lts, whose packages are binary-cached; built frontend; ffmpeg-full for rubberband/sofalizer; Deno; nixpkgs Electron). After changing `frontend/package-lock.json`, update `npmDepsHash` (`nix run nixpkgs#prefetch-npm-deps -- frontend/package-lock.json`).
 
 ## Docker / CI
 
