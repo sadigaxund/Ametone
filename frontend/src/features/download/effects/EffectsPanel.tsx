@@ -35,7 +35,10 @@ export function EffectsPanel() {
         <LooksRow />
         <PillsRow />
         <Tabs value={tab} onValueChange={(v) => setTab(v as FxGroup)}>
-          <TabsList aria-label="Effect groups" className="w-full overflow-x-auto">
+          {/* Scrolls sideways only. The wrapper scrolls (not the list) with 1px of room below, because the active
+              tab's underline overlaps the list's bottom border by 1px and would otherwise be clipped. */}
+          <div className="overflow-x-auto overflow-y-hidden pb-px">
+          <TabsList aria-label="Effect groups" className="w-max min-w-full">
             {FX_GROUPS.map((g) => (
               <TabsTrigger key={g} value={g}>
                 {TITLES[g]}
@@ -43,6 +46,7 @@ export function EffectsPanel() {
               </TabsTrigger>
             ))}
           </TabsList>
+          </div>
           {/* Every group is laid out in one grid cell, the others invisible, so the card keeps the height of the
               tallest group and nothing below jumps when you switch tabs. */}
           <div className="grid">
