@@ -51,3 +51,13 @@ html[data-lib-locked] #app-main {
 @keyframes loop-marquee { to { transform: translate3d(calc(-1 * var(--loop-dist)), 0, 0); } }
 .loop-marquee { animation: loop-marquee var(--loop-dur) linear infinite; }
 .loop-marquee:hover { animation-play-state: paused; }
+
+/* my-you-eye Slider styles its knob for WebKit/Blink only (::-webkit-slider-thumb), so Firefox shows the
+   default white knob and grey track. Same look for Gecko, from the same tokens. Upstream: see
+   .dev/port/my-you-eye-notes.md (Slider, Firefox thumb; not filed). */
+input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box; width: 0.75rem; height: 0.75rem; border-radius: 9999px;
+  background: var(--color-primary); border: 2px solid var(--color-bg); box-shadow: var(--shadow-card);
+}
+input[type="range"].h-2::-moz-range-thumb { width: 1rem; height: 1rem; } /* Slider size "md" */
+input[type="range"]::-moz-range-track { background: transparent; }
