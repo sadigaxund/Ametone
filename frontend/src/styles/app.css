@@ -13,6 +13,12 @@
   }
 }
 
+/* Submenu chevron: the library pads inside a 12px svg, leaving a ~4px glyph (sadigaxund/my-you-eye#111).
+   Unlayered so it outranks the library's pl-2 utility. */
+[role="menuitem"][aria-haspopup="menu"] > svg:last-child {
+  width: 0.875rem; height: 0.875rem; padding: 0; margin-inline-start: auto; flex-shrink: 0;
+}
+
 /* Shell layout tokens shared with the player chrome. */
 :root {
   --shell-max-w: 72rem;
