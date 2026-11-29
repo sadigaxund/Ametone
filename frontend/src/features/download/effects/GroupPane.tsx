@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { FormGrid } from "my-you-eye";
 import { useEffects, type FxGroup } from "@/stores/downloadEffects";
 import { groupHasSettings } from "./pills";
+import { ClipWarning } from "./ClipWarning";
 
 const NAMES: Record<FxGroup, string> = { tone: "Tone", enhance: "Enhance", space: "Space", speed: "Speed", output: "Output" };
 
@@ -19,6 +20,7 @@ export function GroupPane({ group, children }: { group: FxGroup; children: React
           {NAMES[group]} is off; its settings are kept. Turn it on with the ring next to the tab name.
         </p>
       )}
+      {(group === "tone" || group === "output") && <ClipWarning />}
       <fieldset disabled={off} data-off={off || undefined} className="m-0 min-w-0 border-0 p-0 data-[off]:opacity-30">
         <FormGrid labelWidth="sm">{children}</FormGrid>
       </fieldset>
