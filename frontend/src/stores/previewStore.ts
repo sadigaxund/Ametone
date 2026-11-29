@@ -23,14 +23,6 @@ export interface PreviewState {
   waiting: boolean;
   /** Song time up to which audio is already here, ahead of the playhead (the seek bar's tinted part). */
   readyUntil: number;
-  /** What was heard where: one span per stretch played with one mix; `mix` indexes the colours. */
-  heard: HeardSpan[];
-}
-
-export interface HeardSpan {
-  from: number;
-  to: number;
-  mix: number;
 }
 
 const initial: PreviewState = {
@@ -44,7 +36,6 @@ const initial: PreviewState = {
   currentTime: 0,
   waiting: false,
   readyUntil: 0,
-  heard: [],
 };
 
 interface PreviewActions {

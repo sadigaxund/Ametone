@@ -1,10 +1,10 @@
 // Glue between the one-clock preview player and the stores: play/pause, seek, range, effect switches,
-// silence offsets, and the "what was heard where" spans for the seek bar.
+// and silence offsets.
 import { getSilenceInfo } from "@/api";
 import { toastError } from "@/app/toast";
 import { useEffects } from "@/stores/downloadEffects";
 import { useSource } from "@/stores/downloadSource";
-import { usePreview, type HeardSpan } from "@/stores/previewStore";
+import { usePreview } from "@/stores/previewStore";
 import { currentFx, mixId, sourceParam } from "./mixFx";
 import { normalizeRange, MIN_WINDOW, sanitizeSecond } from "./range";
 import { SegmentPlayer } from "./player";
@@ -13,33 +13,6 @@ import { attachMediaSession } from "./mediaSession";
 const rangeStart = () => usePreview.getState().start || 0;
 const rangeEnd = () => usePreview.getState().end || usePreview.getState().duration;
 const patch = (p: Parameters<ReturnType<typeof usePreview.getState>["patch"]>[0]) => usePreview.getState().patch(p);
-
-const mixIndex = new Map<string, number>();
-const MAX_SPANS = 300;
-
-function addHeard(from: number, to: number, id: string) {
-  if (!mixIndex.has(id)) mixIndex.set(id, mixIndex.size);
-  const mix = mixIndex.get(id)!;
-  const spans = usePreview.getState().heard;
-  const last = spans[spans.length - 1];
-  const next: HeardSpan[] = last && last.mix === mix && Math.abs(last.to - from) < 0.01
-    ? [...spans.slice(0, -1), { ...last, to }]
-    : [...spans, { from, to, mix }];
-  patch({ heard: next.slice(-MAX_SPANS) });
-}
-
-/** A switch or seek at song time `p`: what was scheduled just after it with the old mix will not be heard. */
-function cutHeard(p: number) {
-  const q = p + 1.5; // the scheduling look-ahead, with margin
-  const spans = usePreview.getState().heard.flatMap((s) => {
-    if (s.to <= p || s.from >= q) return [s];
-    const keep: HeardSpan[] = [];
-    if (s.from < p) keep.push({ ...s, to: p });
-    if (s.to > q) keep.push({ ...s, from: q });
-    return keep;
-  });
-  patch({ heard: spans });
-}
 
 let player: SegmentPlayer | null = null;
 let activateSession: () => void = () => {};
@@ -55,8 +28,6 @@ export function getPlayer(): SegmentPlayer {
       if (playing) activateSession();
     },
     onWaiting: (waiting) => patch({ waiting }),
-    onHeard: addHeard,
-    onCut: cutHeard,
     onError: (msg) => toastError(msg),
   });
   activateSession = attachMediaSession(player);
@@ -162,8 +133,7 @@ export function onEffectChange() {
 export function resetPreviewSession() {
   clearTimeout(fxTimer);
   player?.stop();
-  mixIndex.clear();
-  patch({ heard: [], waiting: false, readyUntil: 0 });
+  patch({ waiting: false, readyUntil: 0 });
 }
 
 /** Click-to-seek on the track. */

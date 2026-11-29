@@ -6,8 +6,6 @@ import { formatTime } from "../format";
 import { applyRange, commitRangeKnob, seekTo, togglePreview } from "./controller";
 import { TimeInput } from "./TimeInput";
 
-const HEARD_TONES: RangeSliderOverlay["tone"][] = ["primary", "warning", "danger", "muted"];
-
 export function PreviewPanel() {
   const duration = usePreview((s) => s.duration);
   const start = usePreview((s) => s.start);
@@ -18,20 +16,12 @@ export function PreviewPanel() {
   const pointer = usePreview((s) => s.pointer);
   const currentTime = usePreview((s) => s.currentTime);
   const readyUntil = usePreview((s) => s.readyUntil);
-  const heard = usePreview((s) => s.heard);
   const canPreview = useSource((s) => s.canPreview);
   const limitReason = useSource((s) => s.limitReason);
 
   const overlays: RangeSliderOverlay[] = [];
   if (silence.leading > 0) overlays.push({ from: 0, to: silence.leading, tone: "muted" });
   if (silence.trailing > 0) overlays.push({ from: duration - silence.trailing, to: duration, tone: "muted" });
-
-  // What was heard where: each effect change colours the played part differently (up to the playhead).
-  // The library offers 4 tones; see .dev/port/my-you-eye-notes.md (categorical overlay colours).
-  for (const h of heard) {
-    const to = Math.min(h.to, currentTime);
-    if (pointer && to > h.from) overlays.push({ from: h.from, to, tone: HEARD_TONES[h.mix % HEARD_TONES.length] ?? "primary" });
-  }
   const rendered = pointer ? Math.max(readyUntil, currentTime) : null;
 
   const label = playing ? "Pause preview" : "Play preview";
@@ -75,9 +65,6 @@ export function PreviewPanel() {
             onValueChange={([a, b]) => applyRange(a, b)}
             overlays={overlays}
             marker={pointer ? currentTime : null}
-            onSeek={(t) => {
-              if (t >= start && t <= end) seekTo(t); // outside the range the playhead cannot go
-            }}
             markerDraggable
             markerLabel="Playback position"
             onMarkerCommit={(t) => seekTo(Math.min(Math.max(t, start), end))}

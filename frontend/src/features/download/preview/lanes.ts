@@ -66,7 +66,6 @@ export function closeLane(ctx: AudioContext, l: Lane, at: number, fade: number, 
  */
 export function fillLane(
   ctx: AudioContext, lane: Lane, store: SegmentStore, horizon: number, end: number,
-  onHeard: ((from: number, to: number, mixId: string) => void) | null,
 ): "ok" | "late" | "waiting" {
   const { mix } = lane;
   const seg = mix.info.segment_seconds;
@@ -89,7 +88,6 @@ export function fillLane(
     s.start(due + late, lane.nextM - i * seg + late);
     lane.sources.push(s);
     const to = Math.min((i + 1) * seg, i * seg + buf.duration);
-    onHeard?.(lane.nextM * mix.info.eff, to * mix.info.eff, mix.id);
     lane.nextM = to;
   }
   if (lane.sources.length > 8) lane.sources.splice(0, lane.sources.length - 8);

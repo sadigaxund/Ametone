@@ -15,10 +15,6 @@ export interface PlayerHooks {
   onTime(songSeconds: number): void;
   onPlaying(playing: boolean): void;
   onWaiting(waiting: boolean): void;
-  /** A stretch of song time was scheduled with this mix (the seek bar colours what was heard). */
-  onHeard(from: number, to: number, mixId: string): void;
-  /** A switch or seek lands at song time `p`: what was scheduled after it is replaced. */
-  onCut(p: number): void;
   onError(message: string): void;
 }
 
@@ -170,7 +166,6 @@ export class SegmentPlayer {
 
   /** New lane playing `mix` from song second `p` at AudioContext time `t`, fading in over `fade`. */
   private startLane(mix: Mix, p: number, t: number, fade: number) {
-    this.h.onCut(p);
     this.lanes.push(openLane(this.ctx(), this.master!, mix, p, t, fade));
     this.anchorPos = p;
     this.anchorCtx = t;
@@ -219,7 +214,7 @@ export class SegmentPlayer {
     for (const lane of this.lanes) {
       if (lane.dead) continue;
       const isCur = lane === cur;
-      const r = fillLane(ctx, lane, this.store, ctx.currentTime + LOOKAHEAD, end, isCur ? this.h.onHeard : null);
+      const r = fillLane(ctx, lane, this.store, ctx.currentTime + LOOKAHEAD, end);
       if (isCur && r === "late") this.stall(lane);
       else if (isCur && r === "ok" && this.stalled) this.resume(lane);
     }
