@@ -62,7 +62,8 @@ export function LibraryToolbar({ items, v, manualPlaylist }: Props) {
           </Tooltip>
         </div>
       </div>
-      <FilterChips count={`${v.visible.length} track${v.visible.length === 1 ? "" : "s"}`} />
+      {/* The count shows only while something hides tracks; the sidebar already shows each source's total. */}
+      <FilterChips count={v.hiding ? `${v.visible.length} of ${v.baseCount} shown` : null} />
     </div>
   );
 }

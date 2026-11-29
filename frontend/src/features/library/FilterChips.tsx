@@ -2,9 +2,10 @@ import { X } from "lucide-react";
 import { Badge, Button } from "my-you-eye";
 import { useLibraryUi } from "@/stores/libraryUi";
 
-/** Active `field: value` chips on the left; "Clear all" and the track count right-aligned. */
-export function FilterChips({ count }: { count: string }) {
+/** Active `field: value` chips on the left; "Clear all" and the count right-aligned. Nothing to show: no row. */
+export function FilterChips({ count }: { count: string | null }) {
   const ui = useLibraryUi();
+  if (!ui.filters.length && count === null) return null;
   const remove = (i: number) => ui.patch({ filters: ui.filters.filter((_, j) => j !== i) });
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -27,7 +28,7 @@ export function FilterChips({ count }: { count: string }) {
         {ui.filters.length > 0 && (
           <Button type="button" variant="ghost" size="sm" onClick={() => ui.patch({ filters: [] })}>Clear all</Button>
         )}
-        <span className="text-xs text-muted" aria-live="polite">{count}</span>
+        {count !== null && <span className="text-xs text-muted" aria-live="polite">{count}</span>}
       </div>
     </div>
   );

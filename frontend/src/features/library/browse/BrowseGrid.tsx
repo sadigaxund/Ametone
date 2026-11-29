@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { LayoutGrid, Music, User } from "lucide-react";
-import { EmptyState, MediaCard, MediaGrid } from "my-you-eye";
+import { EmptyState, MediaCard, MediaGrid, Badge } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { BrowseTabs } from "./BrowseTabs";
 import { facetsFor, type Facet } from "./facets";
@@ -44,7 +44,7 @@ export function BrowseGrid({ items, field, onField, onOpen, cap, headAction }: P
           <MediaCard
             key={f.value}
             title={f.value}
-            subtitle={`${f.count} track${f.count === 1 ? "" : "s"}`}
+            overlayAction={<CoverCount n={f.count} round={circular} />}
             cover={cover(field, f)}
             shape={circular ? "circle" : "square"}
             fallbackIcon={circular ? <User aria-hidden /> : <Music aria-hidden />}
@@ -53,5 +53,20 @@ export function BrowseGrid({ items, field, onField, onOpen, cap, headAction }: P
         ))}
       </MediaGrid>
     </section>
+  );
+}
+
+/**
+ * Track count as a small badge on the card's cover (approved 2026-11-29, option C). As wide as it is tall for one or
+ * two digits (grows only for more); on a round cover it sits inside the circle.
+ */
+function CoverCount({ n, round }: { n: number; round: boolean }) {
+  return (
+    <Badge
+      data-cover-badge={round ? "round" : "square"} size="sm" tone="soft"
+      className="min-w-[1.375rem] justify-center tabular-nums" aria-label={`${n} track${n === 1 ? "" : "s"}`}
+    >
+      {n}
+    </Badge>
   );
 }

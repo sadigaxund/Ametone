@@ -18,6 +18,10 @@ export interface Visible {
   manualOrder: boolean;
   /** Search, filter chips or the favorites toggle narrow the source. */
   narrowed: boolean;
+  /** Search, chips or the favorites toggle hide tracks of the open source (the Favorites view itself does not count). */
+  hiding: boolean;
+  /** Tracks of the open source before search, chips and the favorites toggle ("3 of <baseCount>"). */
+  baseCount: number;
   favOnly: boolean;
 }
 
@@ -56,6 +60,8 @@ export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
     sortField,
     manualOrder: manual === true && sortField === PLAYLIST_ORDER,
     narrowed: ui.search !== "" || ui.filters.length > 0 || favOnly,
+    hiding: ui.search !== "" || ui.filters.length > 0 || (ui.favOnly && source.type !== "favorites"),
+    baseCount: source.type === "favorites" ? sourceItems.filter((it) => it.favorite).length : sourceItems.length,
     favOnly,
   };
 }
