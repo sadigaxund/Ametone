@@ -47,7 +47,7 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <Toaster placement="bottom-center" mobilePlacement="bottom-center">
+        <Toaster placement="top-right" mobilePlacement="top-center">
           <ToastBridge />
           <Shell />
           <ConfirmHost />
