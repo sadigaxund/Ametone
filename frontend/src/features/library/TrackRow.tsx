@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from "react";
+import { memo, useState, type ReactNode } from "react";
 import { HeartIcon } from "@/features/player/Transport";
 import { Button, Tooltip, MediaRow } from "my-you-eye";
 import { coverUrl, trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
@@ -8,6 +8,7 @@ import { fmtDuration, statsTooltip } from "./filter";
 import { RowMenu } from "./RowMenu";
 import { paths } from "./route";
 import { toggleFav } from "./trackActions";
+import { useLongPress } from "./useLongPress";
 
 interface Props {
   item: LibraryItem;
@@ -30,8 +31,15 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   const playing = usePlayer((s) => s.track?.id === item.id && s.playing);
   const name = trackTitle(item);
   const subtitle = [item.artists.join(", "), item.genres.join(", ")].filter(Boolean).join("  ·  ");
+  // Right-click (desktop) and press-and-hold (touch) open the row's ⋮ menu; the visible button stays.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const hold = useLongPress(() => setMenuOpen(true));
   return (
-    <div className="flex min-w-0 items-center gap-1">
+    <div
+      className="flex min-w-0 items-center gap-1 [-webkit-touch-callout:none]"
+      onContextMenu={(e) => { e.preventDefault(); setMenuOpen(true); }}
+      {...hold}
+    >
       {leading}
       <MediaRow
         className="min-w-0 flex-1"
@@ -56,7 +64,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
                 <HeartIcon on={!!item.favorite} />
               </Button>
             </Tooltip>
-            <RowMenu item={item} manualPlaylists={manualPlaylists} inPlaylistId={inPlaylistId} />
+            <RowMenu item={item} manualPlaylists={manualPlaylists} inPlaylistId={inPlaylistId} open={menuOpen} onOpenChange={setMenuOpen} />
           </>
         }
       />

@@ -15,14 +15,17 @@ interface Props {
   manualPlaylists: PlaylistSummary[];
   /** Set inside a manual playlist: the menu offers "Remove from playlist" instead of "Delete". */
   inPlaylistId: string | null;
+  /** Controlled open state, so a right-click or long press on the row can open the same menu. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 /** Per-track kebab menu (legacy `openRowMenu`; no Play, the row click already plays). */
-export function RowMenu({ item, manualPlaylists, inPlaylistId }: Props) {
+export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChange }: Props) {
   const { go } = useRoute();
   const name = trackTitle(item);
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <Tooltip content="More">
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${name}`}>
