@@ -532,12 +532,39 @@ if BROWSER_DOWNLOAD_MODE:
     log.info("No save directory set. Use --save-dir or SAVE_DIRECTORY to keep files + build a library.")
 
 
+_ANSI = re.compile(r"\x1b\[[0-9;]*m|\[[0-9;]*m")
+_YTDLP_PREFIX = re.compile(r"^(?:Failed to extract video info:\s*)?(?:ERROR:\s*)?(?:\[[\w:]+\]\s*)?(?:[\w-]{11}:\s*)?")
+# (pattern in yt-dlp's message, what the user is told). First match wins.
+_YT_REASONS = [
+    ("confirm your age", "This video is age-restricted: YouTube only plays it to signed-in accounts, so Youtify can't fetch it."),
+    ("not a bot", "YouTube is asking this server to sign in to prove it isn't a bot. Try again later."),
+    ("private video", "This video is private."),
+    ("members-only", "This video is for channel members only."),
+    ("join this channel", "This video is for channel members only."),
+    ("in your country", "This video is blocked in the server's country."),
+    ("premieres in", "This video hasn't premiered yet."),
+    ("live event will begin", "This live stream hasn't started yet."),
+    ("video unavailable", "This video is unavailable (removed, or blocked by its owner)."),
+    ("requested format is not available", "YouTube offers no audio format for this video."),
+    ("unable to download webpage", "Couldn't reach YouTube. Check the server's internet connection."),
+    ("timed out", "YouTube took too long to answer. Try again."),
+]
+
+
 def friendly_download_error(e) -> str:
-    msg = str(e)
-    if "403" in msg and "Forbidden" in msg:
-        return ("YouTube refused the download (HTTP 403). "
-                "yt-dlp may be outdated.")
-    return msg
+    """A yt-dlp/YouTube failure as one plain sentence: known reasons are translated, anything else is shown
+    without terminal colour codes and yt-dlp's `ERROR: [youtube] <id>:` prefix, and cut at the first sentence
+    that points to command-line flags."""
+    msg = _ANSI.sub("", str(e)).strip()
+    low = msg.lower()
+    if "403" in msg and "forbidden" in low:
+        return "YouTube refused the download (HTTP 403). yt-dlp may be outdated."
+    for needle, text in _YT_REASONS:
+        if needle in low:
+            return text
+    msg = _YTDLP_PREFIX.sub("", msg)
+    msg = re.split(r"\s+(?:Use|See|Please report)\s+--?|\s+Use --", msg)[0].strip()
+    return msg[:300] or "Something went wrong talking to YouTube."
 
 
 _DB_LOCK = threading.Lock()
@@ -912,7 +939,7 @@ def yt_search(q: str = Query(..., description="Free-text search query")):
     try:
         return {"results": search_youtube(q, 30)}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Search failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=friendly_download_error(e))
 
 @app.get("/progress/{session_id}")
 async def get_progress(session_id: str):
@@ -958,11 +985,12 @@ def search_video(
         # Provide meaningful error messages for search/cache failures
         error_msg = str(e)
         if "Invalid data found" in error_msg:
-             error_msg = "Corrupted audio data received from YouTube. Please try again."
+            error_msg = "Corrupted audio data received from YouTube. Please try again."
         elif "ffprobe" in error_msg.lower():
-             error_msg = "ffmpeg/ffprobe analysis failed. The video format might be unsupported."
-             
-        raise HTTPException(status_code=500, detail=f"Search failed: {error_msg}")
+            error_msg = "ffmpeg/ffprobe analysis failed. The video format might be unsupported."
+        else:
+            error_msg = friendly_download_error(e)
+        raise HTTPException(status_code=500, detail=error_msg)
 
 
 ALLOWED_UPLOAD_EXTS = {"mp3", "flac", "wav", "m4a", "aac", "ogg", "oga",
