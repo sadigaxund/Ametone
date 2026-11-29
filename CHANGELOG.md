@@ -7,6 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Releases are cut by pushing a `vX.Y.Z` git tag, which builds and publishes the
 Docker image (`sakhund/youtify:<version>` + `:latest`).
 
+#  [v3.0.0] - 2026-11-29
+
+A rebuild of the whole interface in React on the my-you-eye component library, with a new preview engine: effects now change live while the song plays, at any track length, and the saved file sounds exactly like the preview.
+
+## ✨ Highlights
+
+* **New UI:** Download, Library and Settings rebuilt in React 19 + Tailwind v4 on [my-you-eye](https://github.com/sadigaxund/my-you-eye). Same features, consistent components, keyboard and screen-reader support throughout.
+* **Seamless Live Preview:** One Web Audio clock plays 2 s lossless segments. Changing an effect starts the new mix at the identical sample and crossfades to it: no gap, no jump, no restart. Seeking is the only jump.
+* **No Length Limit:** The server renders 10 s chunks around the playhead (with pre-roll, so filters sound the same however a track is cut), with prefetch and an LRU cache capped by `PREVIEW_CACHE_GB` (default 2). The old 60-minute preview limit is gone.
+* **Preview = Export:** Saves run the same filter graph, loudness gain and latency compensation as the preview (`fx` parameter of `/save`).
+* **Many New Effects**, in five tabs with a per-group on/off switch:
+  * Tone: EQ preset amount, bass / mid / treble, sub-bass, air.
+  * Enhance: denoise and de-ess next to the enhancement modes.
+  * Space: room / plate / hall reverb, echo, distance, stereo width, 8D rotation, headphone 3D, crossfeed.
+  * Speed: speed with pitch, tempo with key kept, key with tempo kept.
+  * Output: fades, balance, mono, loudness, silence trim.
+* **Presets:** Slowed + Reverb, Nightcore, 8D Audio, Concert, Another Room, Underwater.
+* **One-Click Off:** Active effects show as pills with an ×, plus *Turn all off* and *Original*.
+* **Stable Loudness:** A measured gain plus a true-peak limiter replaces single-pass `loudnorm`, so the level never drifts within a track.
+* **Coloured Seek Bar:** Each effect change colours the part you heard with it.
+* **Player Controls:** Previous / play / next, then favourite, *Up next* and sleep timer; the sleep timer shows as a ring that empties as time runs out.
+* **Big Screens:** The UI scales up proportionally on large monitors (like browser zoom); laptops and phones are unchanged.
+* **Smaller Touches:** Looping marquee for long titles, toasts top-right, a larger file drop area.
+
+## 🛠️ Bug Fixes
+
+* **Search Crash:** Videos whose duration YouTube does not report failed with `'>' not supported between 'NoneType' and 'int'`.
+* **Cache Robustness:** A yt-dlp `.part` file is never treated as a cached source; cache dirs and the DB heal themselves.
+* **Reprocess:** Reprocessing from the library keeps a track's albums in the index.
+* **Sidebar:** Playlist icons align with All tracks / Favorites / Browse by.
+
+## ⚠️ Removed
+
+* A/B snapshot chips, the Mixes list, Fast preview and Turbo render: the live engine makes them unnecessary.
+* The `/stream*` endpoints and the `--turbo` / `TURBO_PREVIEW` option (replaced by `/preview/info`, `/preview/focus` and `/preview/segment`).
+
+## 🐳 Deployment
+
+```bash
+docker pull sakhund/youtify:3.0.0
+```
+
+---
+
+**Full Changelog**: https://github.com/sadigaxund/Youtify/compare/v2.4.1...v3.0.0
 
 #  [v2.4.1] - 2026-07-03
 

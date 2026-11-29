@@ -19,38 +19,23 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/a22b5165-4bb8-47cc-acaf-a8f7637e6acd" alt="Download — live preview & A/B compare"/><br/><sub><b>Download — live preview & A/B compare</b></sub></td>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/42d5215e-b009-4d7f-ba28-c61b1bab4c10" alt="Library — playlists & now-playing"/><br/><sub><b>Library — playlists & now-playing</b></sub></td>
+    <td width="50%"><img src="docs/screenshots/download.webp" alt="Download: live preview with effects"/><br/><sub><b>Download: live preview with effects, coloured by what you heard</b></sub></td>
+    <td width="50%"><img src="docs/screenshots/library.webp" alt="Library with now playing"/><br/><sub><b>Library: browse by album, now playing</b></sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/e751268b-7594-41c4-8c37-8e216ed8b06a" alt="Effects & metadata editor"/><br/><sub><b>Effects & metadata editor</b></sub></td>
-    <td width="50%"><img src="https://github.com/user-attachments/assets/8a5f18b2-63d4-48d8-84c1-f0cc422b3cff" alt="Search key or URL"/><br/><sub><b>Search key or URL</b></sub></td>
+    <td width="50%"><img src="docs/screenshots/search.webp" alt="Search by keywords or URL"/><br/><sub><b>Search by keywords or URL</b></sub></td>
+    <td width="50%"><img src="docs/screenshots/playlist.webp" alt="Playlists"/><br/><sub><b>Playlists with drag-to-reorder</b></sub></td>
   </tr>
 </table>
-
 
 <details><summary>📱 Mobile screenshots</summary>
 <br/>
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/a59ed7b8-7f25-4154-9fe8-eea537004f02" width="320" alt="Search Menu"/>
-  <br/><sub><b>Search Menu</b></sub>
+  <img src="docs/screenshots/mobile-search.webp" width="240" alt="Search"/>
+  <img src="docs/screenshots/mobile-download.webp" width="240" alt="Effects"/>
+  <img src="docs/screenshots/mobile-library.webp" width="240" alt="Library"/>
+  <img src="docs/screenshots/mobile-player.webp" width="240" alt="Player"/>
 </p>
-  
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/1f089579-0bd2-48de-8e9f-2ba57345326d" width="320" alt="Download & Metadata Menu"/>
-  <br/><sub><b>Download & Metadata Menu</b></sub>
-</p>
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/8ca6aa39-208a-43ff-888b-edf444d9c928" width="320" alt="Mobile mini-bar + media controls"/>
-  <br/><sub><b>Mobile mini-bar + media controls</b></sub>
-</p>
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/6febf04b-f669-4b4e-ad6f-3f97ffaec79d" width="320" alt="Playlists & Groups"/>
-  <br/><sub><b>Playlists & Groups</b></sub>
-</p>
-  
 </details>
 
 ---
@@ -59,23 +44,24 @@
 
 ### Audio quality & processing
 
-- **Single-encode pipeline** — the best available source is cached once, then rendered in a single FFmpeg pass to 320 kbps MP3, keeping quality close to the original.
-- **Loudness normalization** — EBU R128 (`loudnorm`) with a selectable target (−12 / −16 / −23 LUFS) and a true-peak limiter.
-- **EQ presets** — Pop, Rock, Jazz, Classical, Acoustic, Electronic, Podcast, Lo-Fi, Bass Boost, Treble Boost.
-- **Enhancement modes** — pick one at Low / Mid / High intensity:
-  - **Restore** — regenerates high-frequency detail lost to YouTube's lossy AAC.
-  - **Vocal Clarity** — presence lift + de-mud for clearer vocals and speech.
-  - **Crisp / Air** — stronger top-end sparkle for dull or muffled sources.
-  - **Warmth / De-harsh** — low-mid warmth + tames harsh upper-mids.
-- **Range select & silence trim** — clip to a time range and strip leading silence; applied only on export so the preview stays full-length.
-- **Original bypass** — save an untouched copy with no processing applied.
+- **Single-encode pipeline**: the best available source is cached once, then rendered in a single FFmpeg pass to your format (320 kbps MP3, FLAC or WAV), keeping quality close to the original.
+- **Effects in five groups**, each with its own on/off switch that keeps your settings:
+  - **Tone**: EQ presets (Pop, Rock, Jazz, Classical, Acoustic, Electronic, Podcast, Lo-Fi, Bass Boost, Treble Boost) with an amount slider, plus bass, mid, treble, sub-bass and air.
+  - **Enhance**: Restore, Vocal Clarity, Crisp / Air or Warmth / De-harsh at Low / Mid / High, plus denoise and de-ess.
+  - **Space**: room, plate or hall reverb, echo, distance, stereo width, 8D rotation, headphone 3D and crossfeed.
+  - **Speed**: speed with pitch (nightcore / slowed), tempo with the key kept, or key with the tempo kept.
+  - **Output**: loudness (Quiet / Normal / Loud), silence trim, fade in / out, balance and mono.
+- **Presets** in one click: Slowed + Reverb, Nightcore, 8D Audio, Concert, Another Room, Underwater.
+- **Easy to turn off**: every active effect shows as a pill with an ×; *Turn all off* and *Original* bypass everything.
+- **Stable loudness**: a measured, fixed gain plus a true-peak limiter, identical in preview and export.
+- **Range select**: clip to a time range; the preview stays full-length.
 
-### Preview & compare
+### Preview
 
-- **Seekable live preview** — plays the full track with your effects applied; drag the playhead anywhere and it maps 1:1 to the timeline.
-- **A/B compare** — every combo you preview is saved as a snapshot. Flip between them, then load any snapshot back into the controls with one click.
-- **Lossless preview** — previews are lossless, rendered lazily in short chunks around the playhead, so playback starts at once for any track length.
-- **Real-time progress** — separate live progress bars for source download and FFmpeg processing.
+- **Live, seamless preview**: change any effect while the song plays and the new sound blends in at the same moment, with no gap or jump.
+- **Any track length**: the server renders 10 s lossless chunks around the playhead, so a 40-minute track starts as fast as a 3-minute one.
+- **What you hear is what you get**: the export runs the same filter graph, gain and timing as the preview.
+- **Coloured seek bar**: each effect change colours the part you heard with it.
 
 ### Metadata
 
@@ -87,7 +73,7 @@
 ### Library *(Server Save mode)*
 
 - Browse, **edit metadata** (re-tags the file in place), **reprocess effects** (rebuilds from the archived original), or delete.
-- **Built-in player** — now-playing panel with cover art, seek bar, and prev/next that steps through the current filtered list.
+- **Built-in player** — now-playing panel with cover art, seek bar, prev/next through the current filtered list, an *Up next* queue and a sleep timer.
 - **OS media integration** — publishes title, artist, album, and cover art to the OS: MPRIS on Linux desktops, lock-screen / notification controls on Android (full controls require HTTPS).
 - **Playlists** — manual or dynamic (filter-defined) playlists with cover art and drag-to-reorder; stored as JSON sidecars under `.youtify/playlists/`.
 - **Browse by Album / Artist / Genre / Year** — cover-art card grid with a hero view and Play All for each group. Pin any **custom metadata key** (e.g. `Mood`) as an extra group via the **+** tab.
@@ -121,7 +107,7 @@
 
 ## How it works
 
-Hitting **Search** caches the best available audio stream once. Both the preview and the final export build their FFmpeg filter graph from the same shared source, so what you hear is what you get. The preview renders lazily in 10 s chunks around the playhead (lossless, cached per effect set); time-range and silence cuts are applied only on final export, in a single encode to your chosen format.
+Hitting **Search** caches the best available audio stream once. The preview plays 2 s lossless segments on a single Web Audio clock; the server renders them lazily, in 10 s chunks around the playhead, from the same filter graph the export uses. Changing an effect starts the new mix at the identical sample and crossfades to it. Time-range cuts are applied on export, in a single encode to your chosen format.
 
 ---
 
@@ -210,7 +196,7 @@ docker build -t sakhund/youtify:latest .
 ## Quick start
 
 1. Paste a YouTube URL and hit **Search** — thumbnail and metadata load while the audio caches in the background.
-2. Set a time range, pick your effects, and press **play** to preview. Each combination is saved as an A/B chip — click any chip to hear it instantly, then load it back into the controls with one click.
+2. Press **play** to preview, then pick a preset or change any effect while it plays; the sound changes in place. Set a time range if you want a clip.
 3. Edit metadata and cover art.
 4. Hit **Download** — the file streams to your browser, or saves to the server in Server Save mode.
 5. In Server Save mode, open **Library** to play saved tracks (with OS lock-screen / desktop controls), organize playlists, browse by album/artist/genre/year or any pinned custom key, filter and sort, batch-edit metadata, reprocess effects, or delete.
