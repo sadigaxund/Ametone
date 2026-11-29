@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { FormGrid } from "my-you-eye";
 import { useEffects, type FxGroup } from "@/stores/downloadEffects";
+import { groupHasSettings } from "./pills";
 
 const NAMES: Record<FxGroup, string> = { tone: "Tone", enhance: "Enhance", space: "Space", speed: "Speed", output: "Output" };
 
@@ -8,10 +9,12 @@ const NAMES: Record<FxGroup, string> = { tone: "Tone", enhance: "Enhance", space
 export function GroupPane({ group, children }: { group: FxGroup; children: ReactNode }) {
   const on = useEffects((s) => s.groupOn[group]);
   const original = useEffects((s) => s.original);
-  const off = !on || original;
+  // Off only counts while something is set: with nothing set there is no mark on the tab to turn it back on.
+  const has = useEffects((s) => groupHasSettings(s, group));
+  const off = (!on && has) || original;
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {!on && !original && (
+      {!on && has && !original && (
         <p className="m-0 text-xs text-muted">
           {NAMES[group]} is off; its settings are kept. Turn it on with the ring next to the tab name.
         </p>
