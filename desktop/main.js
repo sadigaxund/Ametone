@@ -18,6 +18,9 @@ const ICON = path.join(__dirname, "..", "frontend", "public", "icon-512.png");
 const TOKEN = crypto.randomBytes(24).toString("hex");
 const COOKIE = "youtify_launch";
 // Fixed data folder (~/.config/youtify-desktop): productName "Youtify" (window class, icon) would otherwise move it.
+// Overlay scrollbars: they float over the page and take no width, so the header and the player bar run the full
+// window width instead of being cut by a scrollbar gutter.
+app.commandLine.appendSwitch("enable-features", "OverlayScrollbar");
 if (!app.commandLine.hasSwitch("user-data-dir")) app.setPath("userData", path.join(app.getPath("appData"), "youtify-desktop"));
 const data = app.getPath("userData");
 const prefsFile = path.join(data, "desktop.json");
