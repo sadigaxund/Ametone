@@ -12,13 +12,11 @@ interface Props {
   onDelete: () => void;
 }
 
-/** Sidebar playlist: drag handle, cover thumb, name, count and an edit/delete menu. */
+/** Sidebar playlist: cover thumb, name, count, drag handle and an edit/delete menu (the handle sits right so icons align with the fixed rows). */
 export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen, onEdit, onDelete }: Props) {
   return (
-    <div className="flex min-w-0 items-center">
-      <SortableHandle handleProps={handleProps} />
-      <MediaRow
-        className="min-w-0 flex-1"
+    <MediaRow
+        className="min-w-0"
         size="sm"
         title={p.name}
         subtitle={p.kind === "dynamic" ? "Dynamic" : undefined}
@@ -28,6 +26,8 @@ export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen,
         active={active}
         onSelect={onOpen}
         actions={
+          <>
+          <SortableHandle handleProps={handleProps} />
           <DropdownMenu>
             <Tooltip content="Playlist actions">
               <DropdownMenuTrigger asChild>
@@ -41,8 +41,8 @@ export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen,
               <DropdownMenuItem destructive onSelect={onDelete}><Trash2 aria-hidden /> Delete playlist</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          </>
         }
       />
-    </div>
   );
 }
