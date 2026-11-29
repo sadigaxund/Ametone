@@ -26,10 +26,10 @@ export function BrowseTabs({ items, field, onField }: Props) {
   };
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1">
-      <div className="min-w-0 max-w-full overflow-x-auto">
-        <SegmentedControl size="sm" aria-label="Group by" options={options} value={field} onValueChange={onField} />
-      </div>
+    <div className="flex min-w-0 items-center gap-1">
+      {/* md = the height of the toolbar's sm Input/Buttons, so this row matches the search row. Many pinned keys
+          scroll sideways instead of wrapping. */}
+      <SegmentedControl size="md" scrollable className="min-w-0" aria-label="Group by" options={options} value={field} onValueChange={onField} />
       <DropdownMenu>
         <Tooltip content="Pin a metadata key as a group">
           <DropdownMenuTrigger asChild>
