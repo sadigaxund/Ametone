@@ -47,19 +47,6 @@ html[data-lib-locked] #app-main {
 /* Fade the bottom edge of a scroller that has more below (set via data-fade; see useScrollFade). */
 [data-fade] { mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent); }
 
-/* Now-playing glyph in a track row: the bars breathe (approved 2026-11-29, option C) and settle on a common
-   centre line instead of a bottom edge, so the glyph reads centred. my-you-eye's MediaRow glyph is static;
-   see .dev/port/my-you-eye-notes.md (MediaRow, animated playing glyph; not filed). */
-@keyframes row-playing-breathe { 0%, 100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
-[aria-current] svg[viewBox="0 0 16 16"] > rect {
-  y: 2px; height: 12px; /* one centred box (SVG2 geometry properties); the animation gives the variation */
-  transform-box: fill-box; transform-origin: center;
-  animation: row-playing-breathe 1.6s ease-in-out infinite;
-}
-[aria-current] svg[viewBox="0 0 16 16"] > rect:nth-child(2) { animation-delay: -0.55s; }
-[aria-current] svg[viewBox="0 0 16 16"] > rect:nth-child(3) { animation-delay: -1.1s; }
-@media (prefers-reduced-motion: reduce) { [aria-current] svg[viewBox="0 0 16 16"] > rect { animation: none; } }
-
 /* Count badge on a browse card's cover: always visible. my-you-eye's MediaCard has no cover-badge slot; the
    overlayAction slot is hover-only, so it is shown here. See .dev/port/my-you-eye-notes.md (MediaCard; not filed). */
 div:has(> [data-cover-badge]) { opacity: 1; }

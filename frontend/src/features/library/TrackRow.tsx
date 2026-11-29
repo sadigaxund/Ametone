@@ -48,7 +48,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
         cover={coverUrl(item.id, item.updated_at)}
         meta={fmtDuration(item.duration)}
         active={current}
-        playing={playing}
+        playing={playing ? true : current ? "paused" : false}
         hint={statsTooltip(item)}
         onSelect={() => (editOnSelect ? navigate(paths.edit(item.id)) : toggleTrack(list, index, contextLabel))}
         actions={
