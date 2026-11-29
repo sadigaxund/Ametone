@@ -162,7 +162,8 @@ export class SegmentPlayer {
 
   private segAt = (mix: Mix, song: number) => Math.floor(song / mix.info.eff / mix.info.segment_seconds + 1e-9);
   private nearEnd = (mix: Mix, song: number) => (song / mix.info.eff) % mix.info.segment_seconds > mix.info.segment_seconds - 0.5;
-  private posAt = (ctxTime: number) => this.anchorPos + Math.max(0, ctxTime - this.anchorCtx) * this.eff;
+  // Stalled, the playhead holds: a switch then starts the new mix where the old one stopped.
+  private posAt = (ctxTime: number) => (this.stalled ? this.anchorPos : this.anchorPos + Math.max(0, ctxTime - this.anchorCtx) * this.eff);
 
   /** New lane playing `mix` from song second `p` at AudioContext time `t`, fading in over `fade`. */
   private startLane(mix: Mix, p: number, t: number, fade: number) {
@@ -214,9 +215,11 @@ export class SegmentPlayer {
     for (const lane of this.lanes) {
       if (lane.dead) continue;
       const isCur = lane === cur;
+      // Re-anchor BEFORE scheduling the segment that was late. Scheduled first, it would start "now" skipped
+      // forward, and the re-anchored lane would start its next segment over it: two copies at once.
+      if (isCur && this.stalled && this.store.get(lane.mix, this.segAt(lane.mix, lane.nextM * lane.mix.info.eff))) this.resume(lane);
       const r = fillLane(ctx, lane, this.store, ctx.currentTime + LOOKAHEAD, end);
       if (isCur && r === "late") this.stall(lane);
-      else if (isCur && r === "ok" && this.stalled) this.resume(lane);
     }
   }
 
