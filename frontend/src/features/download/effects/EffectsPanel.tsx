@@ -7,7 +7,6 @@ import { LabeledSwitch } from "./LabeledSwitch";
 import { LooksRow } from "./LooksRow";
 import { PillsRow } from "./PillsRow";
 import { GroupMark } from "./GroupMark";
-import { groupHasSettings } from "./pills";
 import { EnhanceTab } from "./tabs/EnhanceTab";
 import { OutputTab } from "./tabs/OutputTab";
 import { SpaceTab } from "./tabs/SpaceTab";
@@ -36,20 +35,13 @@ export function EffectsPanel() {
         <LooksRow />
         <PillsRow />
         <Tabs value={tab} onValueChange={(v) => setTab(v as FxGroup)}>
-          {/* Scrolls sideways only. The wrapper scrolls (not the list) with 1px of room below, because the active
-              tab's underline overlaps the list's bottom border by 1px and would otherwise be clipped. */}
-          <div className="overflow-x-auto overflow-y-hidden pb-px">
-          <TabsList aria-label="Effect groups" className="w-max min-w-full">
+          <TabsList aria-label="Effect groups" scrollable>
             {FX_GROUPS.map((g) => (
-              <span key={g} className="relative inline-flex">
-                <TabsTrigger value={g} className={groupHasSettings(fx, g) ? "pr-8" : undefined}>
-                  {TITLES[g]}
-                </TabsTrigger>
-                <GroupMark group={g} name={TITLES[g]} />
-              </span>
+              <TabsTrigger key={g} value={g} trailing={<GroupMark group={g} name={TITLES[g]} />}>
+                {TITLES[g]}
+              </TabsTrigger>
             ))}
           </TabsList>
-          </div>
           {/* Every group is laid out in one grid cell, the others invisible, so the card keeps the height of the
               tallest group and nothing below jumps when you switch tabs. */}
           <div className="grid">
