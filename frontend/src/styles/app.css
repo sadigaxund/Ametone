@@ -56,16 +56,6 @@ html[data-lib-locked] #app-main {
   mask-image: linear-gradient(90deg, transparent, #000 1em, #000 calc(100% - 1em), transparent);
 }
 
-/* my-you-eye Slider styles its knob for WebKit/Blink only (::-webkit-slider-thumb), so Firefox shows the
-   default white knob and grey track. Same look for Gecko, from the same tokens. Upstream: see
-   .dev/port/my-you-eye-notes.md (Slider, Firefox thumb; not filed). */
-input[type="range"]::-moz-range-thumb {
-  box-sizing: border-box; width: 0.75rem; height: 0.75rem; border-radius: 9999px;
-  background: var(--color-primary); border: 2px solid var(--color-bg); box-shadow: var(--shadow-card);
-}
-input[type="range"].h-2::-moz-range-thumb { width: 1rem; height: 1rem; } /* Slider size "md" */
-input[type="range"]::-moz-range-track { background: transparent; }
-
 /* Now-playing glyph in a track row: the bars breathe (approved 2026-11-29, option C) and settle on a common
    centre line instead of a bottom edge, so the glyph reads centred. my-you-eye's MediaRow glyph is static;
    see .dev/port/my-you-eye-notes.md (MediaRow, animated playing glyph; not filed). */
