@@ -424,14 +424,16 @@ def _prune(force: bool = False):
         _prune_lock.release()
 
 
-def clear(video_id: Optional[str] = None) -> int:
-    """Delete stored chunks (and decoded sources) for one video, or everything."""
+def clear(video_id: Optional[str] = None, *, keep: Optional[str] = None) -> int:
+    """Delete stored chunks (and decoded sources) for one video, or everything; with keep=, everything except that video."""
     n = 0
     for d in os.listdir(_ROOT):
         dp = os.path.join(_ROOT, d)
         if d == "ir":
             continue
         if video_id and not (d.startswith(f"{video_id}_") or d == f"src_{video_id}.wav"):
+            continue
+        if keep and (d.startswith(f"{keep}_") or d == f"src_{keep}.wav"):
             continue
         if os.path.isdir(dp):
             shutil.rmtree(dp, ignore_errors=True)

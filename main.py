@@ -30,7 +30,7 @@ log = logging.getLogger("youtify")
 
 class _QuietPolling(logging.Filter):
     """Drop uvicorn access lines for the UI's polling endpoints; failed (>= 400) requests are still logged."""
-    _PATHS = ("/progress/", "/cache-status", "/stream/status")
+    _PATHS = ("/progress/", "/cache-status")
 
     def filter(self, record: logging.LogRecord) -> bool:
         args = record.args
@@ -85,7 +85,7 @@ def print_startup_banner(*, mode, save_dir, originals_dir, cache_root, host_url,
         log.warning(warning)
 
 from fastapi import FastAPI, HTTPException, Query, BackgroundTasks, Body, Response, UploadFile, File, Request, Depends
-from fastapi.responses import StreamingResponse, FileResponse
+from fastapi.responses import FileResponse
 from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -104,11 +104,6 @@ from youtube_downloader import (
 
 # Import the database module
 from database import AudioMetadataDB
-from youtube_downloader import RenderCancelled
-from render_slots import render_slot, set_audible
-from preview_render import (
-    start_job, get_job, tail, cancel_matching, cancel_all, purge_stale_parts,
-)
 from contextlib import asynccontextmanager
 
 
@@ -367,13 +362,8 @@ async def lifespan(app: FastAPI):
                 log.warning("Hot cache initial sync failed: %s", e)
             _hot_cache_loop()
         threading.Thread(target=_hot_start, daemon=True).start()
-    try:
-        purge_stale_parts(CACHE_DIR)
-    except Exception as e:
-        log.warning("Preview .part cleanup failed: %s", e)
     preview_chunks.init(CACHE_ROOT)
     yield
-    cancel_all(wait=5.0)   # terminate in-flight preview renders (ffmpeg reaped, .part removed) before exit
 
 
 app = FastAPI(
@@ -453,19 +443,14 @@ def get_config():
     parser = argparse.ArgumentParser(description="YT2MP3 Backend Server")
     parser.add_argument("--save-dir", type=str, help="Directory to save MP3 files")
     parser.add_argument("--cache-dir", type=str, help="Working cache + DB directory")
-    parser.add_argument("--turbo", action="store_true",
-                        help="Default Turbo Render ON: cache lossless WAV checkpoints "
-                             "to speed up re-rendering preview combos (uses disk).")
     args, unknown = parser.parse_known_args()
 
     save_dir = args.save_dir or os.getenv("SAVE_DIRECTORY")
     cache_dir = (args.cache_dir or os.getenv("CACHE_DIRECTORY")
                  or os.path.expanduser("~/.cache/youtify"))
-    # Turbo default: CLI flag OR truthy env. Off unless explicitly enabled.
-    turbo = args.turbo or os.getenv("TURBO_PREVIEW", "").strip().lower() in ("1", "true", "yes", "on")
-    return save_dir, cache_dir, turbo
+    return save_dir, cache_dir
 
-ENV_SAVE_DIR, ENV_CACHE_DIR, TURBO_DEFAULT = get_config()
+ENV_SAVE_DIR, ENV_CACHE_DIR = get_config()
 
 # Cache root (SSD): working files under work/, DB at the root so cleanup_cache
 # (which only scans work/) can never touch it.
@@ -484,7 +469,6 @@ def ensure_cache_dirs():
     """Recreate cache dirs if something external (a shared-volume cleaner) removed them."""
     os.makedirs(CACHE_DIR, exist_ok=True)
     os.makedirs(HOT_DIR, exist_ok=True)
-    os.makedirs(os.path.join(CACHE_DIR, "ckpt"), exist_ok=True)
 
 
 try:
@@ -492,9 +476,6 @@ try:
 except ValueError:
     HOT_CACHE_BYTES = 2 * 1024 ** 3
 HOT_LOCK = threading.Lock()
-
-# Longest source the live preview will render (full-length FLAC per effect set).
-PREVIEW_MAX_SECONDS = 3600
 
 db = AudioMetadataDB(DB_PATH)
 
@@ -592,9 +573,7 @@ def cleanup_cache():
     cutoff = (datetime.datetime.now() - datetime.timedelta(hours=2)).timestamp()
     for f in os.listdir(CACHE_DIR):
         fpath = os.path.join(CACHE_DIR, f)
-        # Skip directories (e.g. the ckpt/ checkpoint store) — os.remove() on a
-        # dir raises and used to abort the whole sweep. ckpt is size-managed by
-        # prune_checkpoints + cleared per-video on a new search.
+        # Skip directories: os.remove() on a dir raises and would abort the sweep.
         if not os.path.isfile(fpath):
             continue
         try:
@@ -605,25 +584,9 @@ def cleanup_cache():
 
 
 def clear_other_video_cache(keep_video_id: str):
-    """
-    On a new search, drop preview renders (prev_*.mp3) and WAV checkpoints that
-    belong to OTHER videos, so the cache stays focused on the current track. The
-    current video's checkpoints are kept, so re-previewing it stays fast.
-    """
-    import glob
+    """On a new search, drop the preview chunks of OTHER videos (the current video's stay)."""
     try:
-        ensure_cache_dirs()
-        ckpt_dir = os.path.join(CACHE_DIR, "ckpt")
-        cancel_matching(lambda j: j.video_id != keep_video_id)
-        targets = (glob.glob(os.path.join(CACHE_DIR, "prev_*"))
-                   + glob.glob(os.path.join(ckpt_dir, "*.wav")))
-        for f in targets:
-            if keep_video_id and keep_video_id in os.path.basename(f):
-                continue
-            try:
-                os.remove(f)
-            except OSError:
-                pass
+        preview_chunks.clear(keep=keep_video_id)
     except Exception as e:
         log.warning("clear_other_video_cache error: %s", e)
 
@@ -924,7 +887,6 @@ async def get_config_endpoint():
     return {
         "browser_download_mode": BROWSER_DOWNLOAD_MODE,
         "save_directory": DOWNLOAD_DIR,
-        "turbo_default": TURBO_DEFAULT,
     }
 
 @app.get("/info")
@@ -974,8 +936,7 @@ def search_video(
         # /save can reuse it (the only gate is whether we *stream* a preview).
         background_tasks.add_task(precache_with_progress, url)
 
-        # New search -> clear other videos' preview renders + checkpoints (keeps
-        # this video's, so re-previewing it stays fast).
+        # New search -> drop other videos' preview chunks (keeps this video's).
         background_tasks.add_task(clear_other_video_cache, video_id)
         background_tasks.add_task(cleanup_cache)
         
@@ -1045,7 +1006,7 @@ async def upload_source(file: UploadFile = File(...)):
         except Exception:
             thumbnail = None
 
-    cancel_matching(lambda j: j.video_id != source_id)   # a new source drops other sources' renders
+    clear_other_video_cache(source_id)   # a new source drops other sources' preview chunks
     return {
         "video_id": source_id,
         "is_upload": True,
@@ -1441,175 +1402,6 @@ async def download_file(
         media_type=mime,
         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}"}
     )
-
-def preview_query(
-    url: Optional[str] = Query(None, description="The YouTube URL to stream (or use source_id)"),
-    source_id: Optional[str] = Query(None, description="Id of an already-cached source (upload)"),
-    eq_preset: Optional[str] = Query(None),
-    mbc_preset: Optional[str] = Query(None),
-    normalize: bool = Query(True),
-    normalize_i: float = Query(-16.0),
-    enhance_mode: Optional[str] = Query(None),
-    enhance_intensity: float = Query(1.5),
-    original: bool = Query(False),
-    turbo: bool = Query(False),
-    quality: str = Query("hq", description="Preview quality: hq (lossless FLAC) | fast (128k MP3)"),
-    audible: bool = Query(False, description="This mix is the one being listened to: it jumps the render queue"),
-    from_: Optional[float] = Query(None, alias="from", ge=0, description="Tail render: start the mix at this source second (ephemeral, never the cached mix)"),
-) -> dict:
-    """Shared params of /stream, /stream/status and /stream/prepare -> cache key + target path."""
-    ensure_cache_dirs()
-    video_id, source_path = resolve_source(url, source_id)
-    # Hash the effect set so identical settings reuse the same rendered file.
-    # Fast previews get their own cache file (different codec/extension).
-    quality = quality if quality in ("hq", "fast") else "hq"
-    hkey = f"{eq_preset}|{mbc_preset}|{enhance_mode}|{enhance_intensity}|{normalize}|{normalize_i}|{original}"
-    h = hashlib.md5(hkey.encode()).hexdigest()[:10]
-    name = f"prev_{video_id}_{h}_fast.mp3" if quality == "fast" else f"prev_{video_id}_{h}.flac"
-    key, out_name, tail_ms = name, name, None
-    if from_ is not None:
-        # A tail is its own job with its own scratch file (`.part`), keyed by mix + start; it never becomes the cached mix.
-        tail_ms = int(round(from_ * 1000))
-        key = f"{name}@{tail_ms}"
-        out_name = f"prev_{video_id}_{h}{'_fast' if quality == 'fast' else ''}_t{tail_ms}.{'mp3' if quality == 'fast' else 'flac'}"
-    return {
-        "url": url, "video_id": video_id, "source_path": source_path, "quality": quality,
-        "turbo": turbo, "audible": audible, "key": key, "out": os.path.join(CACHE_DIR, out_name),
-        "base_key": name, "tail_from": None if tail_ms is None else tail_ms / 1000.0,
-        "media_type": "audio/mpeg" if quality == "fast" else "audio/flac",
-        "fx": dict(eq_preset=eq_preset, mbc_preset=mbc_preset, enhance_mode=enhance_mode,
-                   enhance_intensity=enhance_intensity, normalize=normalize,
-                   normalize_i=normalize_i, original=original),
-    }
-
-
-def _preview_rendered(out: str) -> bool:
-    return os.path.exists(out) and os.path.getsize(out) > 1024
-
-
-def _is_tail(q: dict) -> bool:
-    return q["tail_from"] is not None
-
-
-def _start_preview_job(q: dict):
-    """Join or start the render job for this effect set (one ffmpeg per cache key)."""
-    from youtube_downloader import download_to_cache, render_preview_checkpointed, render_preview_tail
-
-    def work(job):
-        # 1. Ensure the source is cached, then gate on duration.
-        try:
-            cache_file = q["source_path"] or download_to_cache(q["url"], CACHE_DIR)
-        except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Could not cache audio. {str(e)}")
-        dur = get_audio_duration(cache_file) or 0
-        if dur > PREVIEW_MAX_SECONDS:
-            raise HTTPException(status_code=403, detail="Preview restricted to videos under 60 minutes.")
-        job.duration = dur
-        # 2. Render into job.part (never served as final; /stream tails it).
-        #    At most MAX_RENDERS run at once; the rest wait as `queued`.
-        try:
-            with render_slot(job):
-                if _is_tail(q):
-                    render_preview_tail(
-                        cache_file, job.part, q["tail_from"], quality=q["quality"],
-                        duration=dur, on_progress=job.on_progress, ctl=job.ctl, **q["fx"],
-                    )
-                else:
-                    render_preview_checkpointed(
-                        cache_file, job.part, q["video_id"], os.path.join(CACHE_DIR, "ckpt"),
-                        use_checkpoints=q["turbo"], quality=q["quality"],
-                        duration=dur, on_progress=job.on_progress, ctl=job.ctl, **q["fx"],
-                    )
-        except RenderCancelled:
-            raise
-        except Exception as e:
-            traceback.print_exc()
-            msg = friendly_download_error(e)
-            if "Invalid data found" in msg:
-                msg = "Invalid audio data in cache. Please refresh the page and try searching again."
-            raise HTTPException(status_code=500, detail=msg)
-
-    if q["audible"] or _is_tail(q):      # a tail only ever exists for the mix being heard
-        set_audible(q["base_key"])
-    return start_job(q["key"], q["video_id"], q["quality"], q["out"], work, q["tail_from"], q["base_key"])
-
-
-def _preview_snapshot(q: dict) -> dict:
-    if q["audible"] or _is_tail(q):
-        set_audible(q["base_key"])
-    job = get_job(q["key"])
-    if job is not None and _is_tail(q):
-        job.touch()
-        return job.snapshot()
-    if job is not None and not (job.state == "done" and not _preview_rendered(q["out"])):
-        cp = cache_progress.get(q["video_id"], {}).get("progress")
-        return job.snapshot(cp)
-    if _is_tail(q):
-        return {"status": "idle", "percent": 0.0, "rendered_seconds": 0, "duration": 0, "streamable": False}
-    if _preview_rendered(q["out"]):
-        return {"status": "done", "percent": 100.0, "rendered_seconds": 0, "duration": 0, "streamable": False}
-    return {"status": "idle", "percent": 0.0, "rendered_seconds": 0, "duration": 0, "streamable": False}
-
-
-@app.get("/stream/status")
-def stream_status(q: dict = Depends(preview_query)):
-    """Render progress of one preview mix: idle | preparing | rendering | done | error | cancelled."""
-    return _preview_snapshot(q)
-
-
-@app.post("/stream/prepare")
-def stream_prepare(q: dict = Depends(preview_query)):
-    """Start (or join) the render without streaming it; returns the same snapshot as /stream/status."""
-    if _is_tail(q) or not _preview_rendered(q["out"]):
-        _start_preview_job(q)
-    return _preview_snapshot(q)
-
-
-@app.post("/stream/cancel")
-def stream_cancel(q: dict = Depends(preview_query)):
-    """Cancel this mix's render (queued or running); no-op when it is not rendering. Leaves no `.part`."""
-    # A tail cancels only itself; a mix cancels itself and every tail of it.
-    n = cancel_matching(lambda j: j.key == q["key"] if _is_tail(q) else j.base_key == q["key"])
-    return {"cancelled": n}
-
-
-@app.get("/stream")
-async def stream_audio(request: Request, q: dict = Depends(preview_query)):
-    """
-    Preview the FULL track with the chosen effects applied (no range clipping or
-    silence trimming; those are export-only cuts).
-
-    Rendered mix -> FileResponse (Range-seekable, instant A/B switching).
-    Not rendered yet -> a render job (shared per cache key) writes `<file>.part`
-    and this response tails it, so sound starts within seconds even for a long
-    source. That response is a plain chunked 200 (not seekable); the client
-    reloads the same URL once /stream/status says done.
-    """
-    out, media_type = q["out"], q["media_type"]
-    tail_job = _is_tail(q)
-    if not tail_job and _preview_rendered(out):
-        return FileResponse(out, media_type=media_type)
-    try:
-        job = _start_preview_job(q)
-        while True:   # wait for the first rendered bytes (or an outcome)
-            if not tail_job and (job.state == "done" or (job.finished and _preview_rendered(out))):
-                return FileResponse(out, media_type=media_type)
-            if job.finished and not (tail_job and job.state == "done" and os.path.exists(job.part)):
-                raise HTTPException(status_code=job.http_status if job.state == "error" else 503,
-                                    detail=job.error or "Preview render failed.")
-            if (job.streamable or job.state == "done" or (tail_job and job.state == "rendering")) and os.path.exists(job.part) and os.path.getsize(job.part) > 0:
-                break
-            if await request.is_disconnected():
-                return Response(status_code=499)
-            await asyncio.sleep(0.1)
-        return StreamingResponse(tail(job), media_type=media_type,
-                                 headers={"Cache-Control": "no-store", "Accept-Ranges": "none"})
-    except HTTPException:
-        raise
-    except Exception as e:
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=friendly_download_error(e))
-
 
 # ---------------------------------------------------------------------------
 # One-clock preview (AGENTS.md "Preview playback rules"): 2 s segments of lazily
@@ -2272,37 +2064,17 @@ def service_worker():
 
 @app.post("/preview-cache/clear")
 def clear_preview_cache(url: Optional[str] = Query(None)):
-    """
-    Drop cached preview renders (the per-effect 'mix' MP3s). Called on unload so
-    a session's experiments don't linger on the SSD. With ?url=, clears just that
-    video's mixes; otherwise clears all. The source cache is left intact.
-    """
-    import glob
-    removed = 0
+    """Drop stored preview chunks (called on unload). With ?url=, only that video's; otherwise all."""
     try:
         if url:
             try:
                 vid = validate_youtube_url(url)
             except Exception:
                 return {"removed": 0}
-            cancel_matching(lambda j: j.video_id == vid)
-            patterns = [os.path.join(CACHE_DIR, f"prev_{vid}_*"),
-                        os.path.join(CACHE_DIR, "ckpt", f"base_{vid}.wav"),
-                        os.path.join(CACHE_DIR, "ckpt", f"ck_{vid}_*.wav")]
-        else:
-            cancel_all()
-            patterns = [os.path.join(CACHE_DIR, "prev_*"),
-                        os.path.join(CACHE_DIR, "ckpt", "*.wav")]
-        for pattern in patterns:
-            for f in glob.glob(pattern):
-                try:
-                    os.remove(f)
-                    removed += 1
-                except Exception:
-                    pass
+            return {"removed": preview_chunks.clear(vid)}
+        return {"removed": preview_chunks.clear()}
     except Exception:
-        pass
-    return {"removed": removed}
+        return {"removed": 0}
 
 
 # ---------------------------------------------------------------------------
