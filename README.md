@@ -200,6 +200,24 @@ docker build -t sakhund/youtify:latest .
 
 ---
 
+### Option 4: Desktop app *(Linux)*
+
+A window around the same backend, which runs on this computer: previews and exports use its CPU, and its library is either a folder on this computer or a Youtify server (your NAS) that it reaches at home and, through Cloudflare, away.
+
+```bash
+nix run github:sadigaxund/youtify#youtify-desktop
+```
+
+Without Nix, from a checkout (needs Python with the project installed, ffmpeg and Node):
+
+```bash
+cd desktop && npm install && npm start
+```
+
+The app keeps its data in `~/.config/youtify-desktop` and updates yt-dlp there on start. To use a server's library, set its addresses (home first) on the **Settings** page, or start with `REMOTE_URLS` (see the configuration table above). The design is in [docs/desktop-and-storage.md](docs/desktop-and-storage.md).
+
+---
+
 ## Quick start
 
 1. Paste a YouTube URL and hit **Search** — thumbnail and metadata load while the audio caches in the background.

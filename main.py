@@ -1,4 +1,5 @@
 import os
+import secrets
 import re
 import hashlib
 import tempfile
@@ -463,6 +464,22 @@ async def remote_library(request, call_next):
     if path == "/remote/probe" and method == "POST":  # e.g. the desktop shell on a network change
         await run_in_threadpool(remote.probe)
         return JSONResponse(remote.status())
+    return await call_next(request)
+
+
+# Desktop app (desktop/main.js): the backend listens on 127.0.0.1 and only answers its own window, which carries the
+# per-launch token as a cookie, so other local programs can't drive it. Unset (server, Docker): no check.
+# Added after remote_library, so it runs before it.
+_LAUNCH_TOKEN = os.environ.get("YOUTIFY_LAUNCH_TOKEN", "")
+
+
+@app.middleware("http")
+async def launch_token(request, call_next):
+    if _LAUNCH_TOKEN:
+        given = request.cookies.get("youtify_launch") or request.headers.get("x-youtify-token") or ""
+        if not secrets.compare_digest(given, _LAUNCH_TOKEN):
+            from fastapi.responses import JSONResponse
+            return JSONResponse({"detail": "Forbidden"}, status_code=403)
     return await call_next(request)
 
 

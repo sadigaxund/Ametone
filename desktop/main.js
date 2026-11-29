@@ -1,0 +1,214 @@
+// Youtify desktop: a window around the Youtify backend (docs/desktop-and-storage.md, step 3).
+// All logic stays in the Python backend. This file starts it on a free 127.0.0.1 port with a per-launch token,
+// waits for it, shows its UI, and stops it when the window closes.
+//
+// Backend command, in order: YOUTIFY_BACKEND (a launcher script, e.g. the Nix wrapper; gets the port as $1),
+// else `python3 -m uvicorn main:app` in the repo (development).
+const { app, BrowserWindow, dialog, ipcMain, net, session, shell } = require("electron");
+const { spawn } = require("node:child_process");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const http = require("node:http");
+const netNode = require("node:net");
+const path = require("node:path");
+
+const REPO = path.resolve(__dirname, "..");
+const TOKEN = crypto.randomBytes(24).toString("hex");
+const COOKIE = "youtify_launch";
+const data = app.getPath("userData");
+const prefsFile = path.join(data, "desktop.json");
+
+let backend = null;
+let port = 0;
+let win = null;
+let quitting = false;
+
+// ---------------------------------------------------------------------------------------------- preferences
+
+/** Desktop-only choices the backend cannot hold itself: the local music folder (null = no folder of its own). */
+function prefs() {
+  try {
+    const p = JSON.parse(fs.readFileSync(prefsFile, "utf8"));
+    return { libraryDir: typeof p.libraryDir === "string" && p.libraryDir ? p.libraryDir : null };
+  } catch {
+    return { libraryDir: null };
+  }
+}
+
+function savePrefs(p) {
+  fs.mkdirSync(data, { recursive: true });
+  fs.writeFileSync(prefsFile + ".tmp", JSON.stringify(p, null, 2));
+  fs.renameSync(prefsFile + ".tmp", prefsFile);
+}
+
+// --------------------------------------------------------------------------------------------------- backend
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = netNode.createServer();
+    s.once("error", reject);
+    s.listen(0, "127.0.0.1", () => {
+      const p = s.address().port;
+      s.close(() => resolve(p));
+    });
+  });
+}
+
+function get(pathname, timeout = 1000) {
+  return new Promise((resolve) => {
+    const req = http.get({ host: "127.0.0.1", port, path: pathname, timeout, headers: { Cookie: `${COOKIE}=${TOKEN}` } }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    });
+    req.on("error", () => resolve(0));
+    req.on("timeout", () => { req.destroy(); resolve(0); });
+  });
+}
+
+function post(pathname) {
+  const req = http.request({ host: "127.0.0.1", port, path: pathname, method: "POST", headers: { Cookie: `${COOKIE}=${TOKEN}` } });
+  req.on("error", () => {});
+  req.end();
+}
+
+async function startBackend() {
+  port = await freePort();
+  const cache = path.join(data, "cache");
+  fs.mkdirSync(cache, { recursive: true });
+  const { libraryDir } = prefs();
+  // yt-dlp updated at the last start (see updateYtDlp) shadows the shipped one; without it, the shipped one runs.
+  const pylib = path.join(data, "pylib");
+  const env = {
+    ...process.env,
+    CACHE_DIRECTORY: cache,
+    YOUTIFY_LAUNCH_TOKEN: TOKEN,
+    PYTHONPATH: [fs.existsSync(path.join(pylib, "yt_dlp")) ? pylib : null, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter),
+  };
+  delete env.SAVE_DIRECTORY;
+  if (libraryDir) env.SAVE_DIRECTORY = libraryDir;
+  const cmd = process.env.YOUTIFY_BACKEND
+    ? [process.env.YOUTIFY_BACKEND, [String(port)], {}]
+    : [process.env.YOUTIFY_PYTHON || "python3", ["-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", String(port)], { cwd: REPO }];
+  const log = fs.openSync(path.join(data, "backend.log"), "a");
+  const child = spawn(cmd[0], cmd[1], { ...cmd[2], env, stdio: ["ignore", log, log] });
+  backend = child;
+  child.on("error", () => {});
+  child.on("exit", (code) => {
+    if (backend === child) backend = null;
+    if (!quitting && !child.stopping && win) {
+      dialog.showErrorBox("Youtify", `The Youtify backend stopped (exit code ${code}). See ${path.join(data, "backend.log")}.`);
+      app.quit();
+    }
+  });
+  for (let i = 0; i < 120; i++) {
+    if ((await get("/config")) === 200) return;
+    if (!backend) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`The backend did not start. See ${path.join(data, "backend.log")}.`);
+}
+
+function stopBackend() {
+  return new Promise((resolve) => {
+    if (!backend) return resolve();
+    const b = backend;
+    b.stopping = true; // a deliberate stop (quit or restart), not a crash
+    const kill = setTimeout(() => b.kill("SIGKILL"), 5000);
+    b.once("exit", () => { clearTimeout(kill); resolve(); });
+    b.kill("SIGTERM");
+  });
+}
+
+/** Keep yt-dlp current: install the latest stable release into app data, used from the next start on. */
+function updateYtDlp() {
+  if (process.env.YOUTIFY_NO_YTDLP_UPDATE) return;
+  const py = process.env.YOUTIFY_PYTHON || "python3";
+  const target = path.join(data, "pylib.new");
+  fs.rmSync(target, { recursive: true, force: true });
+  const p = spawn(py, ["-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--upgrade", "--no-deps", "--target", target, "yt-dlp"], { stdio: "ignore" });
+  p.on("error", () => {});
+  p.on("exit", (code) => {
+    if (code !== 0 || !fs.existsSync(path.join(target, "yt_dlp"))) return fs.rmSync(target, { recursive: true, force: true });
+    const dest = path.join(data, "pylib");
+    fs.rmSync(dest + ".old", { recursive: true, force: true });
+    if (fs.existsSync(dest)) fs.renameSync(dest, dest + ".old");
+    fs.renameSync(target, dest);
+    fs.rmSync(dest + ".old", { recursive: true, force: true });
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------- window
+
+async function openWindow() {
+  const url = `http://127.0.0.1:${port}/`;
+  await session.defaultSession.cookies.set({ url, name: COOKIE, value: TOKEN, httpOnly: true, sameSite: "strict" });
+  win = new BrowserWindow({
+    width: 1400, height: 900, minWidth: 360, minHeight: 400, backgroundColor: "#111318", title: "Youtify", show: false,
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true },
+  });
+  win.setMenuBarVisibility(false);
+  win.once("ready-to-show", () => win.show());
+  // Links to other sites open in the system browser; the window only ever shows the local backend.
+  win.webContents.setWindowOpenHandler(({ url: u }) => { if (/^https?:/.test(u)) shell.openExternal(u); return { action: "deny" }; });
+  win.webContents.on("will-navigate", (e, u) => { if (!u.startsWith(url)) { e.preventDefault(); if (/^https?:/.test(u)) shell.openExternal(u); } });
+  win.on("closed", () => { win = null; });
+  await win.loadURL(url);
+}
+
+async function restart() {
+  const old = win;
+  await stopBackend();
+  await startBackend();
+  if (old) {
+    await session.defaultSession.cookies.set({ url: `http://127.0.0.1:${port}/`, name: COOKIE, value: TOKEN, httpOnly: true, sameSite: "strict" });
+    await old.loadURL(`http://127.0.0.1:${port}/#/settings`);
+  }
+}
+
+// ------------------------------------------------------------------------------------------------------- IPC
+
+ipcMain.handle("library:get", () => prefs());
+ipcMain.handle("library:choose", async () => {
+  const r = await dialog.showOpenDialog(win, { title: "Music folder", properties: ["openDirectory", "createDirectory"] });
+  return r.canceled ? null : r.filePaths[0];
+});
+/** null = use a Youtify server (remote mode, configured on the Settings page); a path = own this folder. */
+ipcMain.handle("library:set", async (_e, dir) => {
+  if (dir !== null && (typeof dir !== "string" || !path.isAbsolute(dir))) throw new Error("Choose a folder");
+  savePrefs({ ...prefs(), libraryDir: dir });
+  await restart();
+  return prefs();
+});
+
+// A network change re-probes the library server's addresses at once (home first).
+let online = null;
+setInterval(() => {
+  const now = net.isOnline();
+  if (online !== null && now !== online && backend) post("/remote/probe");
+  online = now;
+}, 3000);
+
+// ---------------------------------------------------------------------------------------------------- start
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.whenReady().then(async () => {
+    try {
+      await startBackend();
+      await openWindow();
+      updateYtDlp();
+    } catch (e) {
+      dialog.showErrorBox("Youtify", String(e.message || e));
+      app.quit();
+    }
+  });
+  app.on("window-all-closed", () => app.quit());
+  app.on("before-quit", (e) => {
+    if (quitting || !backend) return;
+    e.preventDefault();
+    quitting = true;
+    stopBackend().then(() => app.quit());
+  });
+}

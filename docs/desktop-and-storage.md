@@ -97,7 +97,7 @@ Each step ships on its own and is useful before the next one exists.
 
 1. **Remote-library mode in the backend.** *(Built: `remote.py`.)* A setting points a backend at another Youtify server; library, playlist, stats and streaming routes are passed through, with the address list and service token. Proof: a second backend on this machine browses and plays the NAS library, falls back to the public URL when the home address is blocked, and plays offline-copied tracks with the network cut.
 2. **Save to the owner.** *(Built: `POST /library/upload`.)* A `POST /library/upload` on the owner takes a finished audio file plus its sidecar; the remote backend renders locally and uploads. This is the only way a desktop saves, at home (over the LAN) and away. Proof: a track saved on the desktop appears on the NAS with identical sidecar and audio, and a re-save updates it in place.
-3. **Electron shell and the Nix flake.** The window, the bundled backend, the Library section in Settings, then the `youtify-desktop` flake output. Proof: the app starts on Fedora from the flake, works fully local and in remote mode, and the click-track probe passes inside it.
+3. **Electron shell and the Nix flake.** *(Built: `desktop/`, `flake.nix`; the Settings Library section waits for a mockup pick.)* The window, the bundled backend, the Library section in Settings, then the `youtify-desktop` flake output. Proof: the app starts on Fedora from the flake, works fully local and in remote mode, and the click-track probe passes inside it.
 
 ## Answered questions
 
