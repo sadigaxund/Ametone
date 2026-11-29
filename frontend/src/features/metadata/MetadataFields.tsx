@@ -35,7 +35,7 @@ const yearSuggest = fieldSuggest("year");
  */
 export function MetadataFields({ value: v, onChange, history = false, cover }: Props) {
   return (
-    <div className="grid min-w-0 grid-cols-[7rem_minmax(0,1fr)] items-end gap-x-4 gap-y-3 sm:grid-cols-[150px_minmax(0,1fr)]">
+    <div className="grid min-w-0 grid-cols-[7rem_minmax(0,1fr)] items-end gap-x-4 gap-y-3 sm:grid-cols-[9.375rem_minmax(0,1fr)]">
       <CoverUploader {...cover} />
       <FormField label="Title" className="col-start-2 row-start-1">
         <Input size="sm" placeholder="Track title..." value={v.title} onChange={(e) => onChange({ title: e.target.value })} />

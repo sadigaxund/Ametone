@@ -34,7 +34,7 @@ export function CoverUploader({ src, onPick, onReset }: CoverProps) {
 
   return (
     <>
-      <div className="relative col-start-1 row-span-2 row-start-1 h-full min-h-28 self-stretch sm:min-h-[150px]">
+      <div className="relative col-start-1 row-span-2 row-start-1 h-full min-h-28 self-stretch sm:min-h-[9.375rem]">
         <Image src={src} alt="Cover" aspect="square" radius="sm" fallback={<Music aria-hidden className="size-1/3" />} className="absolute inset-0 size-full" />
       </div>
       <input
