@@ -1,12 +1,27 @@
+import { useEffect, useState } from "react";
 import { Heart, ListMusic, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { Button, Tooltip } from "my-you-eye";
 import { usePlayer } from "@/stores/playerStore";
 import { SleepMenu } from "./SleepMenu";
 import { step, toggleFavorite, togglePlay } from "./playback";
 
+/** `on` only once it has stayed true for `ms` (a quick seek on a cached file never flashes the spinner). */
+function useLingering(on: boolean, ms: number): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const t = setTimeout(() => setShown(true), ms);
+    return () => {
+      clearTimeout(t);
+      setShown(false);
+    };
+  }, [on, ms]);
+  return on && shown;
+}
+
 export function PlayPauseButton({ size = "lg", round }: { size?: "lg" | "icon-sm"; round?: boolean }) {
   const playing = usePlayer((s) => s.playing);
-  const loading = usePlayer((s) => s.loading && s.playing);
+  const loading = useLingering(usePlayer((s) => s.loading && s.playing), 250);
   const label = playing ? "Pause" : "Play";
   return (
     <Tooltip content={label}>
