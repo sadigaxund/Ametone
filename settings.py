@@ -39,15 +39,15 @@ SPECS: dict[str, Spec] = {
     # library of another Youtify server. Only read when this backend has no save directory.
     "remote_urls": Spec(
         env="REMOTE_URLS", default="", kind="text", unit="", label="Library server",
-        help="Addresses of the Youtify server that owns the library, home address first, separated by commas.",
+        help="Addresses of the Youtify server that owns the library, tried in order, separated by commas.",
     ),
     "remote_access_id": Spec(
         env="REMOTE_ACCESS_ID", default="", kind="text", unit="", label="Access client ID",
-        help="Cloudflare Access service token ID, sent to the public address only.",
+        help="Cloudflare Access service token ID, sent with every request to the server.",
     ),
     "remote_access_secret": Spec(
         env="REMOTE_ACCESS_SECRET", default="", kind="secret", unit="", label="Access client secret",
-        help="Cloudflare Access service token secret, sent to the public address only.",
+        help="Cloudflare Access service token secret, sent with every request to the server.",
     ),
 }
 

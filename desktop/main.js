@@ -13,6 +13,8 @@ const netNode = require("node:net");
 const path = require("node:path");
 
 const REPO = path.resolve(__dirname, "..");
+// The window/taskbar icon (the same file in the repo and in the Nix package: <app>/frontend/public).
+const ICON = path.join(__dirname, "..", "frontend", "public", "icon-512.png");
 const TOKEN = crypto.randomBytes(24).toString("hex");
 const COOKIE = "youtify_launch";
 const data = app.getPath("userData");
@@ -144,6 +146,7 @@ async function openWindow() {
   await session.defaultSession.cookies.set({ url, name: COOKIE, value: TOKEN, httpOnly: true, sameSite: "strict" });
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 360, minHeight: 400, backgroundColor: "#111318", title: "Youtify", show: false,
+    icon: fs.existsSync(ICON) ? ICON : undefined,
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true },
   });
   win.setMenuBarVisibility(false);

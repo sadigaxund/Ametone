@@ -1,3 +1,4 @@
+import { SetupBanner } from "@/features/settings/SetupPrompt";
 import { useEffect, useRef } from "react";
 import { Button, FileDrop, FormField, Input } from "my-you-eye";
 import { Search } from "lucide-react";
@@ -25,6 +26,7 @@ export function SourcePanel() {
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
+      <SetupBanner />
       <FormField label="YouTube URL or search terms">
         <Input
           ref={input}

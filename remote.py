@@ -4,11 +4,11 @@ A backend without a music folder of its own can use the library of another Youti
 still talks only to this backend: library, playlist, facet and suggestion requests are passed through to the
 owner, while previews, downloads and rendering stay local.
 
-- Addresses: `remote_urls` lists the owner's addresses, home first. The first one that answers `GET /config` is
-  used. While on a later address (or offline) the list is probed again every 60 s, and right away when a request
-  cannot connect, so the backend moves back home on its own.
+- Addresses: `remote_urls` lists the owner's addresses in order (local network ones first). The first one that
+  answers `GET /config` is used. While on a later address (or offline) the list is probed again every 60 s, and
+  right away when a request cannot connect, so the backend moves back to the first address on its own.
 - Sign-in: the Cloudflare Access service token (`remote_access_id` / `remote_access_secret`) is sent to every
-  address except the first (the home address has no Access in front of it). It never reaches the UI.
+  address. It never reaches the UI.
 - Offline: JSON and image answers of library GETs are kept on disk, and served (marked `X-Youtify-Offline: 1`)
   when no address answers. Changes are refused while offline.
 - Offline copy: the owner's cache plan (favorites, most played, recent), sized by this backend's `hot_cache_gb`,
@@ -64,10 +64,10 @@ def enabled(has_library: bool) -> bool:
 
 
 def _auth(url: str) -> dict:
-    """Access headers for `url`: every address but the first (home)."""
-    lst = urls()
+    """Access headers, sent to every address: the list is ordered, not split into home and away, and a server
+    without Cloudflare Access in front simply ignores them."""
     cid, secret = settings.get_text("remote_access_id"), settings.get_text("remote_access_secret")
-    if not (cid and secret) or (lst and url == lst[0]):
+    if not (cid and secret):
         return {}
     return {"CF-Access-Client-Id": cid, "CF-Access-Client-Secret": secret}
 

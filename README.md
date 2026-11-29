@@ -136,7 +136,7 @@ python main.py --save-dir ~/Music/Youtify
 # Split storage: library on HDD, cache + database on SSD
 python main.py --save-dir /mnt/hdd/Music --cache-dir ~/.cache/youtify
 
-# Remote library: use the library of another Youtify server (home address first)
+# Remote library: use the library of another Youtify server (addresses tried in order)
 REMOTE_URLS=http://nas.lan:8000,https://youtify.example.com python main.py
 ```
 
@@ -150,8 +150,8 @@ Server starts at `http://localhost:8000`.
 | `--cache-dir` | `CACHE_DIRECTORY` | `~/.cache/youtify` | Working cache (previews, downloads) + `metadata.db` |
 | — | `PREVIEW_CACHE_GB` | `2` | Size cap of the preview chunk cache (also in **Settings**) |
 | — | `HOT_CACHE_GB` | `2` | SSD hot-tier budget for most-listened tracks (in the cache dir; also in **Settings**). In remote mode: the size of the offline copy |
-| — | `REMOTE_URLS` | *(unset)* | Remote-library mode, for a backend without `--save-dir`: the owner's addresses, home first, comma-separated |
-| — | `REMOTE_ACCESS_ID`, `REMOTE_ACCESS_SECRET` | *(unset)* | Cloudflare Access service token, sent to every address but the first |
+| — | `REMOTE_URLS` | *(unset)* | Remote-library mode, for a backend without `--save-dir`: the owner's addresses, tried in order, comma-separated |
+| — | `REMOTE_ACCESS_ID`, `REMOTE_ACCESS_SECRET` | *(unset)* | Cloudflare Access service token, sent to every address |
 | — | `YTDLP_AUTO_UPDATE` | `1` | Docker only. Updates yt-dlp on container start; set `0` to skip |
 | — | `LOG_LEVEL` | `INFO` | Log verbosity |
 
@@ -214,7 +214,7 @@ Without Nix, from a checkout (needs Python with the project installed, ffmpeg an
 cd desktop && npm install && npm start
 ```
 
-The app keeps its data in `~/.config/youtify-desktop` and updates yt-dlp there on start. To use a server's library, set its addresses (home first) on the **Settings** page, or start with `REMOTE_URLS` (see the configuration table above). The design is in [docs/desktop-and-storage.md](docs/desktop-and-storage.md).
+The app keeps its data in `~/.config/youtify-desktop` and updates yt-dlp there on start. To use a server's library, set its addresses (tried in order) on the **Settings** page, or start with `REMOTE_URLS` (see the configuration table above). The design is in [docs/desktop-and-storage.md](docs/desktop-and-storage.md).
 
 ---
 

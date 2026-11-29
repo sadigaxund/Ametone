@@ -5,9 +5,12 @@
   "description": "Youtify desktop app: a window around the Youtify backend",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "install-desktop-entry": "node install-desktop-entry.js"
   },
   "devDependencies": {
     "electron": "45.5.0"
-  }
+  },
+  "productName": "Youtify",
+  "desktopName": "youtify.desktop"
 }

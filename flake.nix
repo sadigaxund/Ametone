@@ -72,6 +72,7 @@
           Comment=Music library and YouTube audio downloader
           Exec=$out/bin/youtify-desktop
           Icon=youtify
+          StartupWMClass=youtify
           Categories=AudioVideo;Audio;Player;
           EOF
         '';

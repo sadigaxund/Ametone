@@ -12,6 +12,7 @@ import { DownloadView } from "@/features/download";
 import { LibraryView } from "@/features/library";
 import { PlayerChrome } from "@/features/player";
 import { SettingsView } from "@/features/settings";
+import { SetupDialog } from "@/features/settings/SetupPrompt";
 
 function Shell() {
   const { view, go } = useRoute();
@@ -41,6 +42,7 @@ function Shell() {
         {view === "kit" && <KitView />}
       </main>
       <PlayerChrome />
+      <SetupDialog />
     </div>
   );
 }

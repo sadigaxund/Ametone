@@ -60,7 +60,7 @@ export function LibrarySection() {
   }
 
   return (
-    <SettingsSection title="Library" description="Where your tracks and playlists are stored.">
+    <SettingsSection title="Library" controlWidth="lg" description="Where your tracks and playlists are stored.">
       {desktop && (
         <SettingsRow label="Location" controlWidth="auto" description="Switching restarts the app.">
           <SegmentedControl<Where> size="sm" aria-label="Library location" options={WHERE} value={where}
@@ -75,7 +75,7 @@ export function LibrarySection() {
         </SettingsRow>
       ) : (
         <>
-          {desktop && <ServerFields />}
+          {desktop && <ServerFields active={remote?.server ?? null} />}
           <ServerStatus remote={remote} />
         </>
       )}
@@ -88,14 +88,13 @@ type Remote = { server: string | null; online: boolean; addresses: string[] } | 
 function ServerStatus({ remote }: { remote: Remote }) {
   const hot = useQuery({ queryKey: ["cache", "status"], queryFn: getHotCacheStatus, enabled: !!remote });
   if (!remote) return null;
-  const [variant, text] = !remote.online
-    ? (["warning", "Offline: only the offline copy plays"] as const)
-    : remote.server === remote.addresses[0]
-      ? (["success", "Connected over the local network"] as const)
-      : (["success", "Connected over the internet"] as const);
+  const host = (u: string) => u.replace(/^https?:\/\//, "");
+  const [variant, text] = remote.online && remote.server
+    ? (["success", `Connected to ${host(remote.server)}`] as const)
+    : (["warning", "Offline: only the offline copy plays"] as const);
   return (
     <>
-      <SettingsRow label="Status" controlWidth="auto" description={remote.server ?? undefined}>
+      <SettingsRow label="Status" controlWidth="auto" description="Checked every minute and when the network changes.">
         <span className="flex items-center gap-2 whitespace-nowrap text-sm">
           <StatusDot variant={variant} />
           {text}

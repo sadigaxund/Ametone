@@ -69,7 +69,7 @@ The desktop backend keeps a short list of addresses for the owner and uses the f
 Sign-in, using Cloudflare Access in front of the public URL only:
 
 - **Browsers:** an Access application with Google as the login.
-- **Desktop app:** an Access service token. The desktop backend sends it as the `CF-Access-Client-Id` and `CF-Access-Client-Secret` headers. It is stored in the desktop's settings, never sent to the UI.
+- **Desktop app:** an Access service token. The desktop backend sends it as the `CF-Access-Client-Id` and `CF-Access-Client-Secret` headers to every address in its list (a server without Access ignores them). It is stored in the desktop's settings, never sent to the UI.
 - **Home network:** no Access in the path, as today.
 - **Tunnel:** `cloudflared` on the NAS publishes port 8000. Twingate or Tailscale would also work, but browsers away from home would need their client installed.
 
