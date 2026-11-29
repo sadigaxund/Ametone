@@ -47,8 +47,3 @@ html[data-lib-locked] #app-main {
 /* Fade the bottom edge of a scroller that has more below (set via data-fade; see useScrollFade). */
 [data-fade] { mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent); }
 
-/* Count badge on a browse card's cover: always visible. my-you-eye's MediaCard has no cover-badge slot; the
-   overlayAction slot is hover-only, so it is shown here. See .dev/port/my-you-eye-notes.md (MediaCard; not filed). */
-div:has(> [data-cover-badge]) { opacity: 1; }
-/* A round cover's corner is empty: move the badge in onto the circle (~15% of the cover in from the corner). */
-[data-cover-badge="round"] { transform: translate(-0.5rem, -0.5rem); }

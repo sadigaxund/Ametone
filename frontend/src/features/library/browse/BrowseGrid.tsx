@@ -44,7 +44,8 @@ export function BrowseGrid({ items, field, onField, onOpen, cap, headAction }: P
           <MediaCard
             key={f.value}
             title={f.value}
-            overlayAction={<CoverCount n={f.count} round={circular} />}
+            coverBadge={<CoverCount n={f.count} />}
+            coverBadgePlacement={BADGE_PLACEMENT}
             cover={cover(field, f)}
             shape={circular ? "circle" : "square"}
             fallbackIcon={circular ? <User aria-hidden /> : <Music aria-hidden />}
@@ -56,16 +57,13 @@ export function BrowseGrid({ items, field, onField, onOpen, cap, headAction }: P
   );
 }
 
-/**
- * Track count as a small badge on the card's cover (approved 2026-11-29, option C). As wide as it is tall for one or
- * two digits (grows only for more); on a round cover it sits inside the circle.
- */
-function CoverCount({ n, round }: { n: number; round: boolean }) {
+/** Where the count sits on the cover (approved 2026-11-29, option C: the corner chip). */
+const BADGE_PLACEMENT = "inset";
+
+/** Track count as a small badge on the card's cover. As wide as it is tall for one or two digits. */
+function CoverCount({ n }: { n: number }) {
   return (
-    <Badge
-      data-cover-badge={round ? "round" : "square"} size="sm" tone="soft"
-      className="min-w-[1.375rem] justify-center tabular-nums" aria-label={`${n} track${n === 1 ? "" : "s"}`}
-    >
+    <Badge size="sm" tone="soft" className="min-w-[1.375rem] justify-center tabular-nums" aria-label={`${n} track${n === 1 ? "" : "s"}`}>
       {n}
     </Badge>
   );
