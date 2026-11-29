@@ -46,6 +46,7 @@ export function SourcePanel() {
       {!dropHidden && (
         <FileDrop
           size="sm"
+          className="aspect-[2/1] h-auto"
           accept={AUDIO_ACCEPT}
           multiple={false}
           busy={busy}
