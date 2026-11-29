@@ -34,17 +34,15 @@ export function DeviceSection() {
       title="Device cache"
       description="Hot tracks are prefetched into this browser, so playback works offline and skips the network."
     >
-      <SettingsRow label="This device" description={device.stat}>
+      {/* Inactive: the reason goes in the row's own description (a separate line got a section divider). */}
+      <SettingsRow
+        label="This device"
+        description={device.active ? device.stat : "Inactive: offline playback needs HTTPS (e.g. tailscale serve) or localhost."}
+      >
         <Button variant="secondary" loading={busy} onClick={() => void clear()}>
           Clear device cache
         </Button>
       </SettingsRow>
-      {!device.active && (
-        <p className="text-xs text-muted">
-          Offline playback needs HTTPS. It works when Youtify is served over HTTPS (for example with <code>tailscale serve</code>)
-          or on localhost.
-        </p>
-      )}
     </SettingsSection>
   );
 }

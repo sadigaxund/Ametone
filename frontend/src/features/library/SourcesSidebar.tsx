@@ -79,7 +79,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           playlistsLoaded ? (
             <p className="flex min-w-0 items-center gap-2 px-3 py-2 text-xs text-muted">
               <ListMusic aria-hidden className="size-4 shrink-0" />
-              <span className="min-w-0">No playlists yet. Create one to group tracks.</span>
+              <span className="min-w-0 truncate">No playlists yet</span>
             </p>
           ) : null
         }
