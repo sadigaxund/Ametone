@@ -283,11 +283,15 @@ def process_audio(
     sample_fmt = effect_kwargs.pop('sample_fmt', None)
     output_format = resolve_output_format(output_format, input_path)
 
-    filters = build_filter_chain(**effect_kwargs)
-    cmd = ['ffmpeg', '-y', '-i', input_path]
-    if filters:
-        cmd.extend(['-af', ",".join(filters)])
-    cmd.extend(['-map', 'a'])
+    fx = effect_kwargs.pop('fx', None)
+    if fx is not None:
+        cmd = _fx_export_cmd(input_path, fx, {**effect_kwargs, '_source_duration': get_audio_duration(input_path)})
+    else:
+        filters = build_filter_chain(**effect_kwargs)
+        cmd = ['ffmpeg', '-y', '-i', input_path]
+        if filters:
+            cmd.extend(['-af', ",".join(filters)])
+        cmd.extend(['-map', 'a'])
     cmd.extend(_encode_args(output_format, sample_fmt))
     cmd.extend(['-progress', 'pipe:1', '-nostats', output_path])
 
@@ -309,6 +313,42 @@ def process_audio(
         err = proc.stderr.read() if proc.stderr else ''
         raise RuntimeError(f"FFmpeg processing failed: {err[-500:]}")
     return output_path
+
+
+def _fx_export_cmd(input_path: str, fx, kw: dict) -> list:
+    """ffmpeg input + filter graph for an export with the preview's effect chain (fx_chain.Fx), so the saved
+    file sounds like the preview: same filters, same measured loudness gain, same latency compensation."""
+    import preview_chunks
+    from fx_chain import SR, graph, inputs_for, sofa_path
+    pre = []
+    start, end = kw.get('start_time'), kw.get('end_time')
+    if start is not None or end is not None:
+        pre.append(f"atrim=start={start or 0}{f':end={end}' if end else ''},asetpts=PTS-STARTPTS")
+    if kw.get('trim_silence') and not fx.original:
+        pre.append(f"silenceremove=start_periods=1:start_threshold={kw.get('silence_thresh', -40.0)}dB:detection=peak")
+    if not fx.original and (fx.speed != 1.0 or fx.tempo != 1.0 or fx.key or fx.hp3d):
+        pre.append(f"aresample={SR}")   # these stages assume the 48 kHz the preview runs at
+    gain = preview_chunks.export_gain(input_path, fx)
+    g = graph(fx, t0=(start or 0) / fx.eff, gain_db=gain, pre=pre, ir=preview_chunks.impulses(), sofa=sofa_path())
+    lat = preview_chunks.latency(fx)
+    if lat > 0:      # the chain runs late: drop its first samples, keep the length
+        g = g.replace("[out]", f",atrim=start_sample={lat},asetpts=PTS-STARTPTS,apad=pad_len={lat}[out]")
+    elif lat < 0:
+        g = g.replace("[out]", f",adelay=delays={-lat}S:all=1[out]")
+    fades = []
+    if fx.fade_in:
+        fades.append(f"afade=t=in:d={fx.fade_in:g}")
+    if fx.fade_out:
+        # The clip's length in mix time. With Trim silence the UI already snaps Start to the silence boundary,
+        # so silenceremove takes (almost) nothing more and this lands on the real end.
+        total = kw.get('_source_duration') or 0
+        clip = ((end if end is not None else total) - (start or 0)) / fx.eff
+        if clip > fx.fade_out:
+            fades.append(f"afade=t=out:st={clip - fx.fade_out:.3f}:d={fx.fade_out:g}")
+    if fades:
+        g = g.replace("[out]", "," + ",".join(fades) + "[out]")
+    return ['ffmpeg', '-y', '-i', input_path, *inputs_for(fx, preview_chunks.impulses()),
+            '-filter_complex', g, '-map', '[out]']
 
 
 # --- Preview pipeline checkpointing -----------------------------------------
@@ -775,6 +815,7 @@ def download_youtube_audio(
     on_progress: Optional[callable] = None,
     output_format: str = "mp3",
     source_path: Optional[str] = None,
+    fx=None,
 ) -> str:
     """
     Produces a processed audio file from a YouTube URL — or, when `source_path`
@@ -850,6 +891,7 @@ def download_youtube_audio(
         silence_thresh=silence_thresh,
         output_format=fmt,
         sample_fmt=sample_fmt,
+        fx=fx,
     )
 
     # 3. Metadata + cover art.

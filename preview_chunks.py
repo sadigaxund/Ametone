@@ -53,6 +53,20 @@ def init(cache_root: str):
         threading.Thread(target=_worker, daemon=True, name="preview-chunk").start()
 
 
+def impulses() -> Optional[dict]:
+    return _IR
+
+
+def export_gain(input_path: str, fx: Fx) -> Optional[float]:
+    """The loudness gain an export of `input_path` with `fx` gets: the same measurement the preview used."""
+    if not fx.normalize or fx.original:
+        return None
+    import hashlib
+    sid = "x" + hashlib.md5(os.path.abspath(input_path).encode()).hexdigest()[:12]
+    src, samples = source_file(sid, input_path)
+    return loudness_gain(src, samples, fx, f"{sid}_{fx.key_hash()}")
+
+
 def capabilities() -> dict:
     return {"headphone_3d": sofa_path() is not None}
 

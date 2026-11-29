@@ -967,12 +967,9 @@ def search_video(
         # 2. Get Info (Speedy metadata extraction)
         info = get_video_info(url)
 
-        # 3. Limit check (60 minutes = 3600 seconds)
-        if info.get('duration', 0) > PREVIEW_MAX_SECONDS:
-            info['can_preview'] = False
-            info['limit_reason'] = "Video longer than 60 minutes. Preview disabled for performance."
-        else:
-            info['can_preview'] = True
+        # 3. Any length previews: the preview renders lazily around the playhead (no length limit). Some videos
+        #    (live, premieres) report no duration at all; that must not break the search either.
+        info['can_preview'] = True
         # Pre-cache in the background regardless of preview limit, so a later
         # /save can reuse it (the only gate is whether we *stream* a preview).
         background_tasks.add_task(precache_with_progress, url)
@@ -1083,6 +1080,7 @@ def save_audio(
     enhance_mode: Optional[str] = Query(None, description="Enhancement mode: Restore/Vocal/Crisp/Warmth"),
     enhance_intensity: float = Query(1.5, description="Enhancement intensity"),
     original: bool = Query(False, description="Bypass all processing"),
+    fx: Optional[str] = Query(None, description="JSON of fx_chain.Fx: the full effect set (preferred over the single fields)"),
     session_id: Optional[str] = Query(None, description="Optional session ID for progress tracking"),
     meta_title: Optional[str] = Query(None, description="Title metadata tag"),
     meta_artist: Optional[str] = Query(None, description="Artist metadata tag"),
@@ -1189,6 +1187,10 @@ def save_audio(
 
         # 7. Download (or use cached upload) and Process
         ensure_cache_dirs()
+        try:
+            fx_obj = Fx.from_json(fx) if fx else None
+        except (ValueError, TypeError) as e:
+            raise HTTPException(status_code=400, detail=f"Bad effect settings: {e}")
         output_path = download_youtube_audio(
             url=url,
             source_path=source_path,
@@ -1209,6 +1211,7 @@ def save_audio(
             user_metadata=user_metadata if user_metadata else None,
             cache_dir=CACHE_DIR,
             on_progress=on_progress,
+            fx=fx_obj,
         )
         
         # Archive + index (save-dir mode only): keep a permanent copy of the
@@ -1239,6 +1242,8 @@ def save_audio(
                     "normalize_i": normalize_i,
                     "original": original,
                 }
+                if fx_obj is not None:   # additive sidecar key: the full effect set
+                    effects["fx"] = {**fx_obj.render_dict(), "fade_in": fx_obj.fade_in, "fade_out": fx_obj.fade_out}
                 artists = split_multi(meta_artist, delimiter)
                 genres = split_multi(meta_genre, delimiter)
                 # Re-saving the same track (same video + same cut) must not
