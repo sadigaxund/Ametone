@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { getConfig, type AppConfig } from "@/api";
+import { desktop } from "./desktop";
 
 interface ConfigState {
   config: AppConfig | null;
@@ -25,3 +26,12 @@ export const useConfig = create<ConfigState>((set, get) => ({
 /** True when the backend saves to a directory (Library/Settings available). */
 export const useServerSaveMode = () =>
   useConfig((s) => s.config !== null && !s.config.browser_download_mode);
+
+/** Settings exist with a library, and always in the desktop app (where the library is set up). */
+export const useSettingsAvailable = () => {
+  const serverSave = useServerSaveMode();
+  return serverSave || desktop !== undefined;
+};
+
+/** The backend uses another Youtify server's library (remote.py). */
+export const useRemoteLibrary = () => useConfig((s) => s.config?.library?.mode === "remote");

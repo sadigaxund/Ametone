@@ -9,19 +9,22 @@ interface Props {
   settingKey: string;
   /** After a saved change (e.g. refetch what depends on it). */
   onSaved?: () => void;
+  /** Overrides the backend's label and help, where the same setting means something more specific. */
+  label?: string;
+  help?: string;
 }
 
 /**
  * One numeric runtime setting as a Settings row: a number field that saves on Enter or when it loses focus, and a
  * reset to the default. A setting fixed by an environment variable is shown read-only with the variable's name.
  */
-export function SettingRow({ settingKey, onSaved }: Props) {
+export function SettingRow({ settingKey, onSaved, label: labelOverride, help: helpOverride }: Props) {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: settingsKey, queryFn: getSettings });
   const [draft, setDraft] = useState<string | null>(null);
   const found = data?.settings.find((x) => x.key === settingKey);
   if (!found || found.kind !== "number") return null; // a numeric row; text settings get their own control
-  const s = found;
+  const s = { ...found, label: labelOverride ?? found.label, help: helpOverride ?? found.help };
 
   const save = async (value: number | null) => {
     try {

@@ -5,7 +5,7 @@ import { queryClient } from "./queryClient";
 import { ToastBridge } from "./toast";
 import { ConfirmHost } from "./confirm";
 import { useRoute } from "./router";
-import { useConfig, useServerSaveMode } from "./configStore";
+import { useConfig, useServerSaveMode, useSettingsAvailable } from "./configStore";
 import { Topbar } from "./Topbar";
 import { KitView } from "@/views/KitView";
 import { DownloadView } from "@/features/download";
@@ -18,13 +18,15 @@ function Shell() {
   const status = useConfig((s) => s.status);
   const load = useConfig((s) => s.load);
   const serverSave = useServerSaveMode();
+  const settings = useSettingsAvailable();
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  // Library/Settings only exist in server-save mode; fall back once config is known.
-  const blocked = (view === "library" || view === "settings") && status !== "idle" && status !== "loading" && !serverSave;
+  // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.
+  const known = status !== "idle" && status !== "loading";
+  const blocked = known && ((view === "library" && !serverSave) || (view === "settings" && !settings));
   useEffect(() => {
     if (blocked) go("download");
   }, [blocked, go]);

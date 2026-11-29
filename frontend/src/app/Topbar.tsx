@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { NavList, NavListItem } from "my-you-eye";
 import logoUrl from "@/assets/logo.svg";
-import { useServerSaveMode } from "./configStore";
+import { useServerSaveMode, useSettingsAvailable } from "./configStore";
 import type { ViewId } from "./router";
 
 interface Props {
@@ -10,6 +10,7 @@ interface Props {
 
 export function Topbar({ view }: Props) {
   const serverSave = useServerSaveMode();
+  const settings = useSettingsAvailable();
   const bar = useRef<HTMLElement>(null);
   // The nav scrolls on narrow screens: keep the current tab in view (e.g. Settings at 360 px).
   useEffect(() => {
@@ -35,7 +36,7 @@ export function Topbar({ view }: Props) {
               Library
             </NavListItem>
           )}
-          {serverSave && (
+          {settings && (
             <NavListItem href="#/settings" current={view === "settings"}>
               Settings
             </NavListItem>
