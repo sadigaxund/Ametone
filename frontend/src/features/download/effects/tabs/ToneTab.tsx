@@ -20,9 +20,9 @@ export function ToneTab() {
   );
   return (
     <GroupPane group="tone">
-      <FormField label="EQ preset" layout="inline">
+      <FormField label="EQ" layout="inline">
         <OptionSelect
-          label="EQ preset" value={fx.eqOn ? fx.eqPreset : ""} options={OPTS}
+          label="EQ" value={fx.eqOn ? fx.eqPreset : ""} options={OPTS}
           onChange={(v) => changeFx(v ? { eqOn: true, eqPreset: v } : { eqOn: false })}
         />
       </FormField>

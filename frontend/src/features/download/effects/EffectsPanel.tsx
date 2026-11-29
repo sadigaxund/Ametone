@@ -35,7 +35,7 @@ export function EffectsPanel() {
         <LooksRow />
         <PillsRow />
         <Tabs value={tab} onValueChange={(v) => setTab(v as FxGroup)}>
-          <TabsList aria-label="Effect groups" className="max-w-full overflow-x-auto">
+          <TabsList aria-label="Effect groups" className="w-full overflow-x-auto">
             {FX_GROUPS.map((g) => (
               <TabsTrigger key={g} value={g}>
                 {TITLES[g]}
@@ -43,10 +43,18 @@ export function EffectsPanel() {
               </TabsTrigger>
             ))}
           </TabsList>
-          {FX_GROUPS.map((g) => {
-            const Body = BODY[g];
-            return <TabsContent key={g} value={g} className="mt-4"><Body /></TabsContent>;
-          })}
+          {/* Every group is laid out in one grid cell, the others invisible, so the card keeps the height of the
+              tallest group and nothing below jumps when you switch tabs. */}
+          <div className="grid">
+            {FX_GROUPS.map((g) => {
+              const Body = BODY[g];
+              return g === tab ? (
+                <TabsContent key={g} value={g} className="col-start-1 row-start-1 mt-4"><Body /></TabsContent>
+              ) : (
+                <div key={g} aria-hidden inert className="invisible col-start-1 row-start-1 mt-4"><Body /></div>
+              );
+            })}
+          </div>
         </Tabs>
       </CardContent>
     </Card>

@@ -35,8 +35,10 @@ const ROW = 40; // one custom-tag row incl. its gap, px
 const m = (page) => page.evaluate(() => {
   const h = (s) => document.querySelector(`[data-card="${s}"]`).getBoundingClientRect().height;
   const f = document.querySelector("[data-filler]");
-  const rows = document.querySelectorAll("[data-filler] li").length - 1; // minus the probe
-  const last = [...document.querySelectorAll("[data-filler] ul:last-child li")].pop();
+  // Rows that do not fit wrap into a clipped second column: count only the ones inside the box.
+  const shown = f ? [...f.querySelectorAll("li")].filter((li) => { const r = li.getBoundingClientRect(), b = f.getBoundingClientRect(); return r.left < b.right && r.bottom <= b.bottom + 0.5; }) : [];
+  const rows = shown.length;
+  const last = shown.pop();
   const blank = f && last ? f.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom : f ? f.clientHeight : 0;
   return { fx: h("effects"), md: h("metadata"), fillers: Math.max(0, rows), blank, overflowX: document.documentElement.scrollWidth > innerWidth };
 });

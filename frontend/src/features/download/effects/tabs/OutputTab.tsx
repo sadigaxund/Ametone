@@ -1,9 +1,10 @@
-import { FormField, SegmentedControl } from "my-you-eye";
+import { FormField } from "my-you-eye";
 import { useEffects } from "@/stores/downloadEffects";
 import { onEffectChange, updateSilenceVisualization } from "../../preview/controller";
 import { changeFx, setFx } from "../fxActions";
 import { FxSlider } from "../FxSlider";
 import { GroupPane } from "../GroupPane";
+import { LabeledSwitch } from "../LabeledSwitch";
 import { OptionSelect } from "../OptionSelect";
 import { LOUDNESS, SILENCE_THRESHOLDS } from "../options";
 import { balanceText } from "../fmt";
@@ -11,7 +12,6 @@ import { balanceText } from "../fmt";
 const OFF = { value: "", label: "Off" };
 const LOUD = [OFF, ...[...LOUDNESS].reverse()];
 const TRIM = [OFF, ...SILENCE_THRESHOLDS];
-const CHANNELS = [{ value: "stereo", label: "Stereo" }, { value: "mono", label: "Mono" }];
 
 export function OutputTab() {
   const fx = useEffects();
@@ -42,10 +42,7 @@ export function OutputTab() {
         onChange={(v) => setFx({ balance: v })} onCommit={onEffectChange}
       />
       <FormField label="Channels" layout="inline">
-        <SegmentedControl
-          size="sm" aria-label="Channels" options={CHANNELS} value={fx.mono ? "mono" : "stereo"}
-          onValueChange={(v) => changeFx({ mono: v === "mono" })}
-        />
+        <LabeledSwitch label="Mono" hint="Both speakers play the same signal" checked={fx.mono} onChange={(v) => changeFx({ mono: v })} />
       </FormField>
     </GroupPane>
   );
