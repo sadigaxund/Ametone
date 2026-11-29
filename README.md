@@ -73,9 +73,8 @@
 ### Preview & compare
 
 - **Seekable live preview** — plays the full track with your effects applied; drag the playhead anywhere and it maps 1:1 to the timeline.
-- **A/B compare** — every combo you preview is saved as a chip. Flip between them instantly (each render is cached per effect-set), then load any snapshot back into the controls with one click.
-- **Lossless preview** — previews are rendered to lossless FLAC, so what you hear is higher quality than the final MP3 export, with no extra lossy stage.
-- **⚡ Turbo Render** *(opt-in)* — caches intermediate WAV checkpoints so re-rendering similar effect combinations is faster. See [Turbo Render](#turbo-render) below.
+- **A/B compare** — every combo you preview is saved as a snapshot. Flip between them, then load any snapshot back into the controls with one click.
+- **Lossless preview** — previews are lossless, rendered lazily in short chunks around the playhead, so playback starts at once for any track length.
 - **Real-time progress** — separate live progress bars for source download and FFmpeg processing.
 
 ### Metadata
@@ -122,19 +121,7 @@
 
 ## How it works
 
-Hitting **Search** caches the best available audio stream once. Both the preview and the final export build their FFmpeg filter graph from the same shared source, so what you hear is what you get. The preview renders the full track with effects to lossless FLAC (seekable, cached per effect-set); time-range and silence cuts are applied only on final export, in a single encode to your chosen format.
-
-### Turbo Render
-
-The preview effect chain runs in order: **EQ → compression → enhance → loudness**. Without Turbo Render, every new combo re-decodes the source and runs all stages from scratch.
-
-**Turbo Render** (opt-in) caches lossless WAV checkpoints after each cumulative stage (`+EQ`, `+EQ+comp`, `+EQ+comp+enhance`) under `<cache>/work/ckpt/`. When you tweak a later stage, the render resumes from the deepest matching checkpoint instead of recomputing earlier ones — e.g. changing the enhance intensity reuses the cached base+EQ+compression and only re-runs enhance + loudness.
-
-Because every intermediate is lossless and there is still exactly one final encode, **preview quality is identical** — Turbo only changes how fast a render is produced.
-
-It's **off by default**. Enable per-session with the toggle in the effects panel, or set the default with the `--turbo` flag / `TURBO_PREVIEW=1` env var. Checkpoints for earlier videos are cleared on each new search, and the checkpoint store is LRU-pruned to keep disk use bounded.
-
-> **Note:** Turbo speeds up *re-renders* that share a cached prefix. The first render of a new track still pays full cost, and loudness normalization (the dominant cost) runs for every distinct combination regardless.
+Hitting **Search** caches the best available audio stream once. Both the preview and the final export build their FFmpeg filter graph from the same shared source, so what you hear is what you get. The preview renders lazily in 10 s chunks around the playhead (lossless, cached per effect set); time-range and silence cuts are applied only on final export, in a single encode to your chosen format.
 
 ---
 
@@ -172,7 +159,7 @@ Server starts at `http://localhost:8000`.
 |------|---------|---------|-------------|
 | `--save-dir` | `SAVE_DIRECTORY` | *(unset — browser download)* | Media library root; `.youtify/` archive is written here |
 | `--cache-dir` | `CACHE_DIRECTORY` | `~/.cache/youtify` | Working cache (previews, downloads) + `metadata.db` |
-| `--turbo` | `TURBO_PREVIEW` | *off* | Enable Turbo Render by default |
+| — | `PREVIEW_CACHE_GB` | `2` | Size cap of the preview chunk cache |
 | — | `HOT_CACHE_GB` | `2` | SSD hot-tier budget for most-listened tracks (in the cache dir) |
 | — | `YTDLP_AUTO_UPDATE` | `1` | Docker only. Updates yt-dlp on container start; set `0` to skip |
 | — | `LOG_LEVEL` | `INFO` | Log verbosity |
