@@ -54,7 +54,7 @@ export function SettingRow({ settingKey, onSaved, label: labelOverride, help: he
     : s.help;
   return (
     <SettingsRow label={s.label} description={description}>
-      <div className="flex items-center gap-2">
+      <div className="flex w-full items-center gap-2 sm:justify-end">
         {s.source === "file" && (
           <Button
             type="button"
