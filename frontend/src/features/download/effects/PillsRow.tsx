@@ -1,5 +1,4 @@
 import { Badge, Button } from "my-you-eye";
-import { X } from "lucide-react";
 import { useEffects } from "@/stores/downloadEffects";
 import { changeFx, turnAllOff } from "./fxActions";
 import { activePills } from "./pills";
@@ -18,14 +17,8 @@ export function PillsRow() {
       ) : (
         <>
           {pills.map((p) => (
-            <Badge key={p.id} variant="primary" tone="soft" className="gap-1 pr-0.5">
+            <Badge key={p.id} variant="primary" tone="soft" data-pill={p.id} removeLabel={`Turn off ${p.text}`} onRemove={() => changeFx(p.reset)}>
               {p.text}
-              <Button
-                type="button" size="xs" variant="ghost" shape="round"
-                aria-label={`Turn off ${p.text}`} data-pill={p.id} onClick={() => changeFx(p.reset)}
-              >
-                <X aria-hidden />
-              </Button>
             </Badge>
           ))}
           <Button type="button" size="sm" variant="ghost" onClick={turnAllOff}>Turn all off</Button>
