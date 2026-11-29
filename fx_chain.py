@@ -244,8 +244,11 @@ def graph(fx: Fx, t0: float = 0.0, gain_db: Optional[float] = None, pre: Optiona
     if not fx.original and fx.reverb and fx.reverb_wet > 0 and ir:
         w = fx.reverb_wet
         # The dry signal bypasses afir (afir delays what passes through it), so the mix stays sample-aligned.
-        g += (f";[{last}]aformat=channel_layouts=stereo,asplit=2[dry][wsrc];[wsrc][1:a]afir=dry=0:wet=1[wet];"
-              f"[dry][wet]amix=inputs=2:weights={1 - 0.45 * w:.3f} {1.1 * w:.3f}:normalize=0[rv]")
+        # afir's own `dry`/`wet` are its input/output gains (dry=0 silences the reverb), so both stay at 1.
+        # irnorm=2 scales the impulse to unit energy: the reverb comes out near the music's own level
+        # (the default normalisation leaves it about 40 dB down, i.e. inaudible).
+        g += (f";[{last}]aformat=channel_layouts=stereo,asplit=2[dry][wsrc];[wsrc][1:a]afir=irnorm=2[wet];"
+              f"[dry][wet]amix=inputs=2:weights={1 - 0.5 * w:.3f} {0.6 * w:.3f}:normalize=0[rv]")
         last = "rv"
     tail = "aformat=channel_layouts=stereo"
     if gain_db is not None:
