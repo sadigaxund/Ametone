@@ -10,7 +10,7 @@ interface RowProps {
   onRemove: (id: number) => void;
 }
 
-function Row({ row, onUpdate, onRemove }: RowProps) {
+export function Row({ row, onUpdate, onRemove }: RowProps) {
   // Values are suggested from the library values stored under this row's key.
   const key = row.key.trim();
   const suggest = useMemo(() => fieldSuggest(key), [key]);

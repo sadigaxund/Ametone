@@ -13,10 +13,6 @@ execSync(`ffmpeg -y -loglevel error -f lavfi -i "sine=frequency=330:duration=30"
 
 let failures = 0;
 const check = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if (!cond) failures++; };
-const PRESETS = ["Classical", "Electronic", "Rock", "Pop", "Jazz", "Acoustic", "Bass Boost"];
-const ROW = 32; // h-8 mix row, px
-const GAP = 4; // gap-1
-
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 
 async function start(viewport) {
@@ -29,59 +25,53 @@ async function start(viewport) {
   return { ctx, page };
 }
 
-const mixCount = (page) => page.getByRole("button", { name: /^Play mix:/ }).count();
-async function mixesTo(page, n) {
-  for (let i = 0; (await mixCount(page)) < n; i++) {
-    await page.getByRole("combobox", { name: "EQ preset", exact: true }).click();
-    await page.getByRole("option", { name: PRESETS[i], exact: true }).click();
-    await page.waitForFunction(
-      (want) => document.querySelectorAll('button[aria-label^="Play mix:"]').length >= want, Math.min(n, i + 2), { timeout: 30000 },
-    );
-  }
-}
+const real = (page) => page.locator('[data-card="metadata"] section[aria-label="Custom tags"] input[aria-label="Tag key"]').count();
 async function tagsTo(page, n) {
-  while ((await page.locator('[data-card="metadata"] input[aria-label="Tag key"]').count()) < n) {
+  while ((await real(page)) < n) {
     await page.locator('[data-card="metadata"]').getByRole("button", { name: "Add", exact: true }).click();
   }
 }
+const ROW = 40; // one custom-tag row incl. its gap, px
 const m = (page) => page.evaluate(() => {
   const h = (s) => document.querySelector(`[data-card="${s}"]`).getBoundingClientRect().height;
-  const list = document.querySelector("[data-mixes]");
-  const row = document.querySelector("[data-mix-row]");
-  return {
-    fx: h("effects"), md: h("metadata"),
-    scrollH: list?.scrollHeight ?? 0, clientH: list?.clientHeight ?? 0, rowH: row?.getBoundingClientRect().height ?? 0,
-  };
+  const f = document.querySelector("[data-filler]");
+  const rows = document.querySelectorAll("[data-filler] li").length - 1; // minus the probe
+  const last = [...document.querySelectorAll("[data-filler] ul:last-child li")].pop();
+  const blank = f && last ? f.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom : f ? f.clientHeight : 0;
+  return { fx: h("effects"), md: h("metadata"), fillers: Math.max(0, rows), blank, overflowX: document.documentElement.scrollWidth > innerWidth };
 });
+const tab = (page, name) => page.getByRole("tab", { name: new RegExp(`^${name}`) }).click();
 
-// ---- 1280: 1 tag / 2 mixes, then 7 mixes, then 4 tags
+// ---- 1280: the effects card is the taller one -> Metadata fills the gap with empty rows, then 6 tags make Metadata taller
 {
-  const { ctx, page } = await start({ width: 1280, height: 800 });
+  const { ctx, page } = await start({ width: 1280, height: 900 });
   await tagsTo(page, 1);
-  await mixesTo(page, 2);
-  const a = await m(page);
-  check(Math.abs(a.fx - a.md) <= 1, `1 tag / 2 mixes: effects ${a.fx.toFixed(1)} == metadata ${a.md.toFixed(1)} (+-1)`);
-  check(a.clientH >= 3 * ROW + 2 * GAP - 1, `mixes list shows at least 3 rows (${a.clientH}px >= ${3 * ROW + 2 * GAP})`);
-
-  await mixesTo(page, 7);
+  for (const t of ["Tone", "Enhance", "Space", "Speed", "Output"]) {
+    await tab(page, t);
+    await page.waitForTimeout(150);
+    const a = await m(page);
+    check(Math.abs(a.fx - a.md) <= 1, `${t} tab, 1 tag: effects ${a.fx.toFixed(1)} == metadata ${a.md.toFixed(1)} (+-1)`);
+  }
+  await tab(page, "Space");
   const b = await m(page);
-  check(Math.abs(b.fx - b.md) <= 1, `7 mixes: effects ${b.fx.toFixed(1)} == metadata ${b.md.toFixed(1)} (+-1)`);
-  check(b.scrollH > b.clientH, `7 mixes: list scrolls inside (scrollHeight ${b.scrollH} > clientHeight ${b.clientH})`);
-  check(Math.abs(b.rowH - a.rowH) <= 1 && Math.abs(b.md - a.md) <= 1, `7 mixes: row height unchanged (${a.rowH} -> ${b.rowH}, card ${a.md.toFixed(1)} -> ${b.md.toFixed(1)})`);
-
-  await tagsTo(page, 4);
+  check(b.fillers >= 1, `Space tab: Metadata shows ${b.fillers} empty filler rows`);
+  check(b.blank < ROW, `Space tab: blank area under the last row is under one row (${b.blank.toFixed(1)}px < ${ROW})`);
+  await tagsTo(page, 8);
   const c = await m(page);
-  check(c.md > b.md + 40, `4 tags: the row grew (${b.md.toFixed(1)} -> ${c.md.toFixed(1)})`);
-  check(Math.abs(c.fx - c.md) <= 1, `4 tags: effects ${c.fx.toFixed(1)} == metadata ${c.md.toFixed(1)} (+-1)`);
+  check(Math.abs(c.fx - c.md) <= 1, `8 tags: effects ${c.fx.toFixed(1)} == metadata ${c.md.toFixed(1)} (+-1)`);
+  check(c.md > b.md + 100 && c.fillers === 0, `8 tags: Metadata sets the height (${b.md.toFixed(1)} -> ${c.md.toFixed(1)}), no filler rows`);
+  check((await real(page)) === 8, "8 real custom-tag rows, none scrolling");
   await ctx.close();
 }
 
-// ---- 360: stacked, mixes list capped at 5 rows
+// ---- 360: stacked, no horizontal overflow on any tab
 {
   const { ctx, page } = await start({ width: 360, height: 780 });
-  await mixesTo(page, 7);
-  const d = await m(page);
-  check(d.clientH <= 5 * ROW + 4 * GAP + 1 && d.scrollH > d.clientH, `360px: mixes list max 5 rows and scrolls (client ${d.clientH}px <= ${5 * ROW + 4 * GAP}, scroll ${d.scrollH}px)`);
+  for (const t of ["Tone", "Enhance", "Space", "Speed", "Output"]) {
+    await tab(page, t);
+    const d = await m(page);
+    check(!d.overflowX, `360px ${t}: no horizontal page overflow`);
+  }
   await ctx.close();
 }
 

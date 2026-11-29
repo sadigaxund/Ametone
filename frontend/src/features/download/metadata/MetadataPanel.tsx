@@ -7,6 +7,7 @@ import { useMeta } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
 import { CopyMetaDialog } from "@/features/metadata/CopyMetaDialog";
 import { CustomTagRows } from "@/features/metadata/CustomTagRows";
+import { FillerRows } from "./FillerRows";
 import { MetadataFields } from "@/features/metadata/MetadataFields";
 import { rowsFromFields } from "@/features/metadata/tags";
 
@@ -27,14 +28,14 @@ export function MetadataPanel() {
   const serverSave = useServerSaveMode();
   const [copyOpen, setCopyOpen] = useState(false);
   return (
-    <Card data-card="metadata" className="min-w-0">
+    <Card data-card="metadata" className="flex min-w-0 flex-col">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Tags aria-hidden className="size-4" />
           Metadata
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-col gap-4">
+      <CardContent className="flex min-w-0 flex-1 flex-col gap-4">
         <MetadataFields
           value={m} onChange={m.patch} history
           cover={{
@@ -43,10 +44,13 @@ export function MetadataPanel() {
             onReset: () => m.patch({ thumbSrc: originalThumb, thumbBase64: null }),
           }}
         />
-        <CustomTagRows
-          rows={m.tags} onAdd={m.addTag} onUpdate={m.updateTag} onRemove={m.removeTag}
-          onCopyFrom={serverSave ? () => setCopyOpen(true) : undefined}
-        />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <CustomTagRows
+            rows={m.tags} onAdd={m.addTag} onUpdate={m.updateTag} onRemove={m.removeTag}
+            onCopyFrom={serverSave ? () => setCopyOpen(true) : undefined}
+          />
+          <FillerRows />
+        </div>
         <CopyMetaDialog open={copyOpen} onOpenChange={setCopyOpen} onPick={applyCopied} />
       </CardContent>
     </Card>
