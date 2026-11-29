@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Button, SettingsRow, SettingsSection } from "my-you-eye";
+import { Button, SettingsRow, SettingsSection } from "my-you-eye";
 import { confirm } from "@/app/confirm";
 import { toastError, toastInfo } from "@/app/toast";
 import { clearDeviceCache, useDeviceCache } from "./deviceCache";
@@ -40,12 +40,10 @@ export function DeviceSection() {
         </Button>
       </SettingsRow>
       {!device.active && (
-        <SettingsRow label="Offline playback" controlWidth="full">
-          <Alert variant="note" size="sm">
-            Device caching is inactive: browsers only allow it over HTTPS (or localhost). Serve Youtify via HTTPS, for example
-            with <code>tailscale serve</code> or a reverse proxy, to enable offline playback on this device.
-          </Alert>
-        </SettingsRow>
+        <p className="text-xs text-muted">
+          Offline playback needs HTTPS. It works when Youtify is served over HTTPS (for example with <code>tailscale serve</code>)
+          or on localhost.
+        </p>
       )}
     </SettingsSection>
   );
