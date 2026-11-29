@@ -5,10 +5,10 @@ import { fileURLToPath } from "node:url";
 
 const backend = "http://127.0.0.1:8000";
 const proxied = [
-  "/config", "/search", "/yt-search", "/cache-status", "/progress", "/stream",
+  "/config", "/search", "/yt-search", "/cache-status", "/progress", "/preview",
   "/save", "/upload", "/download-file", "/silence-info", "/library",
   "/playlists", "/facets", "/suggestions", "/cache", "/cache-plan",
-  "/preview-cache", "/sw.js", "/info",
+  "/sw.js", "/info", // "/preview" also covers /preview-cache (prefix match)
 ];
 
 export default defineConfig({
