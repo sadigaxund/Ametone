@@ -68,3 +68,12 @@ export function groupChanges(e: EffectsState, g: keyof EffectsState["groupOn"]):
   };
   return own[g].some((i) => ids.has(i)) || (g === "output" && (!e.normalize || e.normalizeI !== EFFECT_DEFAULTS.normalizeI));
 }
+
+/**
+ * Does the group have anything set, whether or not its switch is on? Drives the group switch: with nothing set
+ * it shows off and disabled, so it never claims "on" while the group does nothing.
+ */
+export function groupHasSettings(e: EffectsState, g: keyof EffectsState["groupOn"]): boolean {
+  const all = { tone: true, enhance: true, space: true, speed: true, output: true };
+  return groupChanges({ ...e, original: false, groupOn: all }, g) || (g === "output" && (e.normalize || e.trimSilence));
+}

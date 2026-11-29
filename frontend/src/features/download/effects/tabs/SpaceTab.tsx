@@ -4,6 +4,7 @@ import { onEffectChange } from "../../preview/controller";
 import { changeFx, setFx } from "../fxActions";
 import { FxSlider } from "../FxSlider";
 import { GroupPane } from "../GroupPane";
+import { FILL } from "../segmented";
 import { LabeledSwitch } from "../LabeledSwitch";
 import { perTurn } from "../fmt";
 import { useHeadphone3d } from "../useHeadphone3d";
@@ -24,7 +25,7 @@ export function SpaceTab() {
   return (
     <GroupPane group="space">
       <FormField label="Reverb" layout="inline">
-        <SegmentedControl size="sm" aria-label="Reverb" options={REVERBS} value={fx.reverb} onValueChange={(v) => changeFx({ reverb: v })} />
+        <SegmentedControl size="sm" aria-label="Reverb" className={FILL} options={REVERBS} value={fx.reverb} onValueChange={(v) => changeFx({ reverb: v })} />
       </FormField>
       {pct("Reverb amount", "reverbWet")}
       <FxSlider

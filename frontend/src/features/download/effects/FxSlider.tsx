@@ -72,14 +72,15 @@ export function FxSlider({ label, value, min, max, step, text, onChange, onCommi
           onKeyUp={(e) => { if (drag === null && /^(Arrow|Page|Home|End)/.test(e.key)) onCommit(); }}
         />
         <span className="w-20 shrink-0 text-right text-xs tabular-nums text-muted">{text}</span>
-        {resetTo !== undefined && (
-          <Button
-            type="button" variant="ghost" size="icon-sm" aria-label={`Reset ${label}`}
-            disabled={value === resetTo} onClick={() => { onChange(resetTo); onCommit(); }}
-          >
-            <RotateCcw aria-hidden />
-          </Button>
-        )}
+        {/* Every slider keeps the reset button's space, so all tracks in a tab line up. */}
+        <Button
+          type="button" variant="ghost" size="icon-sm" aria-label={`Reset ${label}`}
+          className={resetTo === undefined ? "invisible" : undefined} aria-hidden={resetTo === undefined || undefined}
+          tabIndex={resetTo === undefined ? -1 : undefined}
+          disabled={resetTo === undefined || value === resetTo} onClick={() => { if (resetTo === undefined) return; onChange(resetTo); onCommit(); }}
+        >
+          <RotateCcw aria-hidden />
+        </Button>
       </div>
     </FormField>
   );

@@ -1,17 +1,18 @@
-import { FormField } from "my-you-eye";
+import { FormField, SegmentedControl } from "my-you-eye";
 import { useEffects } from "@/stores/downloadEffects";
 import { onEffectChange, updateSilenceVisualization } from "../../preview/controller";
 import { changeFx, setFx } from "../fxActions";
 import { FxSlider } from "../FxSlider";
 import { GroupPane } from "../GroupPane";
 import { LabeledSwitch } from "../LabeledSwitch";
-import { OptionSelect } from "../OptionSelect";
-import { LOUDNESS, SILENCE_THRESHOLDS } from "../options";
+import { LOUDNESS } from "../options";
+import { FILL } from "../segmented";
 import { balanceText } from "../fmt";
 
 const OFF = { value: "", label: "Off" };
 const LOUD = [OFF, ...[...LOUDNESS].reverse()];
-const TRIM = [OFF, ...SILENCE_THRESHOLDS];
+/** Trim silence slider: the far left is "off", then the threshold in dB (quieter than it counts as silence). */
+const TRIM_OFF = -61;
 
 export function OutputTab() {
   const fx = useEffects();
@@ -24,17 +25,17 @@ export function OutputTab() {
   return (
     <GroupPane group="output">
       <FormField label="Loudness" layout="inline">
-        <OptionSelect
-          label="Loudness" value={fx.normalize ? fx.normalizeI : ""} options={LOUD}
-          onChange={(v) => changeFx(v ? { normalize: true, normalizeI: v } : { normalize: false })}
+        <SegmentedControl
+          size="sm" aria-label="Loudness" className={FILL} options={LOUD} value={fx.normalize ? fx.normalizeI : ""}
+          onValueChange={(v) => changeFx(v ? { normalize: true, normalizeI: v } : { normalize: false })}
         />
       </FormField>
-      <FormField label="Trim silence" layout="inline">
-        <OptionSelect
-          label="Trim silence" value={fx.trimSilence ? fx.silenceThresh : ""} options={TRIM}
-          onChange={(v) => { setFx(v ? { trimSilence: true, silenceThresh: v } : { trimSilence: false }); void updateSilenceVisualization(); }}
-        />
-      </FormField>
+      <FxSlider
+        label="Trim silence" min={TRIM_OFF} max={-20} step={1} value={fx.trimSilence ? Number(fx.silenceThresh) : TRIM_OFF}
+        text={fx.trimSilence ? `${fx.silenceThresh} dB` : "off"}
+        onChange={(v) => setFx(v === TRIM_OFF ? { trimSilence: false } : { trimSilence: true, silenceThresh: String(v) })}
+        onCommit={() => void updateSilenceVisualization()}
+      />
       {fade("Fade in", "fadeIn")}
       {fade("Fade out", "fadeOut")}
       <FxSlider

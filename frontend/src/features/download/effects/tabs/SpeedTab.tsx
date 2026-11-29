@@ -4,6 +4,7 @@ import { onEffectChange } from "../../preview/controller";
 import { changeFx, setFx } from "../fxActions";
 import { FxSlider } from "../FxSlider";
 import { GroupPane } from "../GroupPane";
+import { FILL } from "../segmented";
 import { signed, times } from "../fmt";
 
 const QUICK = [0.85, 1, 1.25].map((n) => ({ value: String(n), label: times(n) }));
@@ -14,7 +15,7 @@ export function SpeedTab() {
     <GroupPane group="speed">
       <FormField label="Quick speed" layout="inline">
         <SegmentedControl
-          size="sm" aria-label="Quick speed" options={QUICK}
+          size="sm" aria-label="Quick speed" className={FILL} options={QUICK}
           value={QUICK.some((o) => o.value === String(fx.speed)) ? String(fx.speed) : undefined}
           onValueChange={(v) => changeFx({ speed: Number(v) })}
         />

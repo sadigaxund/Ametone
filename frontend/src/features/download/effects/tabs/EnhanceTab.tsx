@@ -16,7 +16,7 @@ export function EnhanceTab() {
             <OptionSelect label="Enhance mode" value={fx.enhanceMode} options={ENHANCE_MODES} onChange={(v) => changeFx({ enhanceMode: v })} />
           </span>
           <SegmentedControl
-            size="sm" aria-label="Enhance intensity" value={fx.enhanceIntensity}
+            size="sm" aria-label="Enhance intensity" value={fx.enhanceMode ? fx.enhanceIntensity : ""}
             options={ENHANCE_INTENSITY.map((o) => ({ ...o, disabled: fx.enhanceMode === "" }))}
             onValueChange={(v) => changeFx({ enhanceIntensity: v })}
           />
