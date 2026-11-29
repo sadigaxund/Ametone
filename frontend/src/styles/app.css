@@ -46,3 +46,8 @@ html[data-lib-locked] #app-main {
 
 /* Fade the bottom edge of a scroller that has more below (set via data-fade; see useScrollFade). */
 [data-fade] { mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent); }
+
+/* One-direction loop for components/local/LoopMarquee (sadigaxund/my-you-eye Marquee `loop`, not filed yet). The pair of copies shifts by one period. */
+@keyframes loop-marquee { to { transform: translate3d(calc(-1 * var(--loop-dist)), 0, 0); } }
+.loop-marquee { animation: loop-marquee var(--loop-dur) linear infinite; }
+.loop-marquee:hover { animation-play-state: paused; }

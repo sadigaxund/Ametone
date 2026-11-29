@@ -1,4 +1,5 @@
-import { Button, Image, Marquee, AmbientBackdrop } from "my-you-eye";
+import { Button, Image, AmbientBackdrop } from "my-you-eye";
+import { LoopMarquee } from "@/components/local/LoopMarquee";
 import { Music } from "lucide-react";
 import { trackTitle } from "@/api";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
@@ -36,8 +37,8 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
         <ProgressSweep />
         <Image src={trackCover(track)} alt="" aspect="square" radius="sm" fallback={<Music aria-hidden className="size-1/3" />} className="relative size-16 shrink-0" />
         <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
-          <Marquee className="text-sm font-semibold">{trackTitle(track)}</Marquee>
-          <Marquee className="text-xs text-muted">{track.artists.join(", ") || " "}</Marquee>
+          <LoopMarquee className="text-sm font-semibold">{trackTitle(track)}</LoopMarquee>
+          <LoopMarquee className="text-xs text-muted">{track.artists.join(", ") || " "}</LoopMarquee>
         </div>
         {variant === "sheet" && (
           <Button
