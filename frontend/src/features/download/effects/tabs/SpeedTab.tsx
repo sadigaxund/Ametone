@@ -1,8 +1,9 @@
-import { FormField, SegmentedControl } from "my-you-eye";
+import { SegmentedControl } from "my-you-eye";
 import { useEffects } from "@/stores/downloadEffects";
 import { onEffectChange } from "../../preview/controller";
 import { changeFx, setFx } from "../fxActions";
 import { FxSlider } from "../FxSlider";
+import { FxRow } from "../FxRow";
 import { GroupPane } from "../GroupPane";
 import { signed, times } from "../fmt";
 
@@ -12,23 +13,23 @@ export function SpeedTab() {
   const fx = useEffects();
   return (
     <GroupPane group="speed">
-      <FormField label="Quick speed" layout="inline">
+      <FxRow label="Quick speed" wide>
         <SegmentedControl
           size="sm" aria-label="Quick speed" fullWidth options={QUICK}
           value={QUICK.some((o) => o.value === String(fx.speed)) ? String(fx.speed) : undefined}
           onValueChange={(v) => changeFx({ speed: Number(v) })}
         />
-      </FormField>
+      </FxRow>
       <FxSlider
-        label="Speed" hint="Pitch follows. Default 1x" min={0.7} max={1.35} step={0.01} value={fx.speed} text={times(fx.speed)} resetTo={1}
+        label="Speed" hint="Pitch follows the speed. Default 1x" min={0.7} max={1.35} step={0.01} value={fx.speed} text={times(fx.speed)} resetTo={1}
         onChange={(v) => setFx({ speed: v })} onCommit={onEffectChange}
       />
       <FxSlider
-        label="Tempo" hint="Key stays. Default 1x" min={0.7} max={1.35} step={0.01} value={fx.tempo} text={times(fx.tempo)} resetTo={1}
+        label="Tempo" hint="Faster or slower, the key stays. Default 1x" min={0.7} max={1.35} step={0.01} value={fx.tempo} text={times(fx.tempo)} resetTo={1}
         onChange={(v) => setFx({ tempo: v })} onCommit={onEffectChange}
       />
       <FxSlider
-        label="Key" hint="Tempo stays. Default 0" min={-6} max={6} step={1} value={fx.key} text={`${signed(fx.key)} st`} resetTo={0}
+        label="Key" hint="Higher or lower, the tempo stays. Default 0" min={-6} max={6} step={1} value={fx.key} text={`${signed(fx.key)} st`} resetTo={0}
         onChange={(v) => setFx({ key: v })} onCommit={onEffectChange}
       />
     </GroupPane>

@@ -1,8 +1,9 @@
-import { FormField, SegmentedControl } from "my-you-eye";
+import { SegmentedControl } from "my-you-eye";
 import { useEffects } from "@/stores/downloadEffects";
 import { onEffectChange } from "../../preview/controller";
 import { changeFx, setFx } from "../fxActions";
 import { FxSlider } from "../FxSlider";
+import { FxRow } from "../FxRow";
 import { GroupPane } from "../GroupPane";
 import { LabeledSwitch } from "../LabeledSwitch";
 import { perTurn } from "../fmt";
@@ -23,9 +24,9 @@ export function SpaceTab() {
   );
   return (
     <GroupPane group="space">
-      <FormField label="Reverb" layout="inline">
+      <FxRow label="Reverb" wide>
         <SegmentedControl size="sm" aria-label="Reverb" fullWidth options={REVERBS} value={fx.reverb} onValueChange={(v) => changeFx({ reverb: v })} />
-      </FormField>
+      </FxRow>
       {pct("Reverb amount", "reverbWet")}
       <FxSlider
         label="Echo time" min={0} max={800} step={10} value={fx.echoMs} text={fx.echoMs ? `${fx.echoMs} ms` : "off"}
@@ -42,13 +43,13 @@ export function SpaceTab() {
         onChange={(v) => setFx({ rotate: v })} onCommit={onEffectChange}
       />
       {hp3d && (
-        <FormField label="Headphone 3D" layout="inline">
+        <FxRow label="Headphone 3D" wide>
           <LabeledSwitch label="Place sound around the head" checked={fx.hp3d} onChange={(v) => changeFx({ hp3d: v })} />
-        </FormField>
+        </FxRow>
       )}
-      <FormField label="Crossfeed" layout="inline">
+      <FxRow label="Crossfeed" wide>
         <LabeledSwitch label="Headphone crossfeed" checked={fx.crossfeed} onChange={(v) => changeFx({ crossfeed: v })} />
-      </FormField>
+      </FxRow>
     </GroupPane>
   );
 }

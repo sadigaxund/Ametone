@@ -42,7 +42,9 @@ export function PreviewPanel() {
 
   return (
     <Card className="min-w-0">
-      <CardContent className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+      {/* P1 (approved 2026-11-29): play, time, then Start and End (labels inside) on one row; the bar below. On a
+          phone the fields move under the bar. */}
+      <CardContent size="lg" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
         <div className="flex min-w-0 items-center gap-3">
           <Tooltip content={canPreview ? label : limitReason || "Preview unavailable"}>
             <span>{button}</span>
@@ -51,7 +53,7 @@ export function PreviewPanel() {
             {formatTime(currentTime)} <span className="text-muted">/ {formatTime(duration)}</span>
           </p>
         </div>
-        <div className="order-3 flex min-w-0 items-end gap-3 sm:order-2">
+        <div className="order-3 flex min-w-0 items-center gap-2 sm:order-2">
           <TimeInput label="Start" value={start} onCommit={(s) => applyRange(Math.min(Math.max(0, Math.min(duration, s)), end - 1), end)} />
           <TimeInput label="End" value={end} onCommit={(s) => applyRange(start, Math.max(Math.max(0, Math.min(duration, s)), start + 1))} />
         </div>

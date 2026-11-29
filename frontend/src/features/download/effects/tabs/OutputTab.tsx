@@ -1,8 +1,9 @@
-import { FormField, SegmentedControl } from "my-you-eye";
+import { SegmentedControl } from "my-you-eye";
 import { useEffects } from "@/stores/downloadEffects";
 import { onEffectChange, updateSilenceVisualization } from "../../preview/controller";
 import { changeFx, setFx } from "../fxActions";
 import { FxSlider } from "../FxSlider";
+import { FxRow } from "../FxRow";
 import { GroupPane } from "../GroupPane";
 import { LabeledSwitch } from "../LabeledSwitch";
 import { LOUDNESS } from "../options";
@@ -23,12 +24,12 @@ export function OutputTab() {
   );
   return (
     <GroupPane group="output">
-      <FormField label="Loudness" layout="inline">
+      <FxRow label="Loudness" wide>
         <SegmentedControl
           size="sm" aria-label="Loudness" fullWidth options={LOUD} value={fx.normalize ? fx.normalizeI : ""}
           onValueChange={(v) => changeFx(v ? { normalize: true, normalizeI: v } : { normalize: false })}
         />
-      </FormField>
+      </FxRow>
       <FxSlider
         label="Trim silence" min={TRIM_OFF} max={-20} step={1} value={fx.trimSilence ? Number(fx.silenceThresh) : TRIM_OFF}
         text={fx.trimSilence ? `${fx.silenceThresh} dB` : "off"}
@@ -41,9 +42,9 @@ export function OutputTab() {
         label="Balance" min={-100} max={100} step={5} value={fx.balance} text={balanceText(fx.balance)} resetTo={0}
         onChange={(v) => setFx({ balance: v })} onCommit={onEffectChange}
       />
-      <FormField label="Channels" layout="inline">
+      <FxRow label="Channels" wide>
         <LabeledSwitch label="Mono" hint="Both speakers play the same signal" checked={fx.mono} onChange={(v) => changeFx({ mono: v })} />
-      </FormField>
+      </FxRow>
     </GroupPane>
   );
 }

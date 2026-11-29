@@ -6,12 +6,11 @@ function matches(e: EffectsState, v: LookValues): boolean {
   return !e.original && STYLE_KEYS.every((k) => e[k] === (v[k] ?? EFFECT_DEFAULTS[k]));
 }
 
-/** One-click presets on one line (scrolls sideways); the chip whose values are currently set shows pressed. */
+/** One-click presets on one line across the card (scrolls sideways; no label, option A); the chip whose values are currently set shows pressed. */
 export function LooksRow() {
   const fx = useEffects();
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <span className="shrink-0 text-xs font-medium text-muted">Presets</span>
       <ScrollArea orientation="horizontal" fade className="min-w-0 flex-1">
         <div className="flex w-max items-center gap-2 pb-1" role="group" aria-label="Presets">
       {LOOKS.map((l) => (

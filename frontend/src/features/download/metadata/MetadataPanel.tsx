@@ -29,13 +29,13 @@ export function MetadataPanel() {
   const [copyOpen, setCopyOpen] = useState(false);
   return (
     <Card data-card="metadata" className="flex min-w-0 flex-col">
-      <CardHeader>
+      <CardHeader size="lg">
         <CardTitle className="flex items-center gap-2">
           <Tags aria-hidden className="size-4" />
           Metadata
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-1 flex-col gap-4">
+      <CardContent size="lg" className="flex min-w-0 flex-1 flex-col gap-4">
         <MetadataFields
           value={m} onChange={m.patch} history
           cover={{

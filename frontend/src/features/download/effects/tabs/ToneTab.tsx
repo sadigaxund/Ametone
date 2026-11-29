@@ -1,7 +1,7 @@
-import { FormField } from "my-you-eye";
 import { useEffects } from "@/stores/downloadEffects";
 import { changeFx, setFx } from "../fxActions";
 import { FxSlider } from "../FxSlider";
+import { FxRow } from "../FxRow";
 import { GroupPane } from "../GroupPane";
 import { onEffectChange } from "../../preview/controller";
 import { OptionSelect } from "../OptionSelect";
@@ -20,12 +20,12 @@ export function ToneTab() {
   );
   return (
     <GroupPane group="tone">
-      <FormField label="EQ" layout="inline">
+      <FxRow label="EQ" wide>
         <OptionSelect
           label="EQ" value={fx.eqOn ? fx.eqPreset : ""} options={OPTS}
           onChange={(v) => changeFx(v ? { eqOn: true, eqPreset: v } : { eqOn: false })}
         />
-      </FormField>
+      </FxRow>
       <FxSlider
         label="Preset amount" min={0} max={150} step={5} value={fx.eqAmount} text={`${fx.eqAmount} %`}
         onChange={(v) => setFx({ eqAmount: v })} onCommit={onEffectChange}

@@ -23,6 +23,9 @@ export const ENHANCE_MODES: Option[] = [
   { value: "Warmth", label: "Warmth / De-harsh", hint: "Smoother, less harsh" },
 ];
 
+/** The kinds only (the Enhance tab's dropdown); Off is the first strength option there. */
+export const ENHANCE_KINDS: Option[] = ENHANCE_MODES.filter((o) => o.value !== "");
+
 export const ENHANCE_INTENSITY: Option[] = [
   { value: "1.0", label: "Low" },
   { value: "1.5", label: "Mid" },

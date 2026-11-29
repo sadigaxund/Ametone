@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FormField, Input } from "my-you-eye";
+import { Input } from "my-you-eye";
 import { formatTime, parseTimeInput } from "../format";
 
 interface Props {
@@ -23,12 +23,13 @@ export function TimeInput({ label, value, onCommit }: Props) {
   };
 
   return (
-    <FormField label={label} className="w-24 min-w-0">
+    <div className="w-24 min-w-0">
       <Input
+        label={label}
         size="sm"
         inputMode="numeric"
         autoComplete="off"
-        className="font-mono tabular-nums"
+        className="tabular-nums"
         value={draft ?? formatTime(value)}
         onFocus={(e) => {
           setDraft(formatTime(value));
@@ -43,6 +44,6 @@ export function TimeInput({ label, value, onCommit }: Props) {
           }
         }}
       />
-    </FormField>
+    </div>
   );
 }

@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { FormGrid } from "my-you-eye";
 import { useEffects, type FxGroup } from "@/stores/downloadEffects";
 import { groupHasSettings } from "./pills";
 import { ClipWarning } from "./ClipWarning";
@@ -22,7 +21,7 @@ export function GroupPane({ group, children }: { group: FxGroup; children: React
       )}
       {(group === "tone" || group === "output") && <ClipWarning />}
       <fieldset disabled={off} data-off={off || undefined} className="m-0 min-w-0 border-0 p-0 data-[off]:opacity-30">
-        <FormGrid labelWidth="sm">{children}</FormGrid>
+        <div className="flex min-w-0 flex-col">{children}</div>
       </fieldset>
     </div>
   );

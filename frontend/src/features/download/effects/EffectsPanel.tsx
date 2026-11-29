@@ -24,14 +24,14 @@ export function EffectsPanel() {
   const [tab, setTab] = useState<FxGroup>("tone");
   return (
     <Card data-card="effects" className="flex min-w-0 flex-col">
-      <CardHeader className="flex flex-row items-center justify-between gap-3">
+      <CardHeader size="lg" className="flex flex-row items-center justify-between gap-3">
         <CardTitle className="flex items-center gap-2">
           <Sparkles aria-hidden className="size-4" />
           Audio effects
         </CardTitle>
         <LabeledSwitch label="Original" hint="Play without any effect (settings are kept)" checked={fx.original} onChange={setOriginal} />
       </CardHeader>
-      <CardContent className="flex min-w-0 flex-1 flex-col gap-4">
+      <CardContent size="lg" className="flex min-w-0 flex-1 flex-col gap-3">
         <LooksRow />
         <PillsRow />
         <Tabs value={tab} onValueChange={(v) => setTab(v as FxGroup)}>
