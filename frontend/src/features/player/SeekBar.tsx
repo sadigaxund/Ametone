@@ -25,7 +25,7 @@ export function SeekBar() {
 
   const value = drag ?? hold ?? currentTime;
   // Keys seek by 5 s (Page: 30 s) from the real position, so repeats stack. Caught before the bar, whose keys move
-  // by `step` (1 s); see .dev/port/my-you-eye-notes.md, SeekBar key step.
+  // by `step` (1 s); sadigaxund/my-you-eye#113.
   const onKey = (e: React.KeyboardEvent) => {
     const by: Record<string, number> = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 30, PageDown: -30 };
     const to = e.key === "Home" ? 0 : e.key === "End" ? duration - 1 : by[e.key] !== undefined ? getAudio().currentTime + by[e.key]! : null;

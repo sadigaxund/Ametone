@@ -22,7 +22,7 @@ interface Props {
 /**
  * A slider row of the effects grid. The knob moves freely while dragging and settles on the step on release
  * (`snap="release"`). Value and reset sit in the grid's own columns (the library Slider stacks them above the
- * track; see .dev/port/my-you-eye-notes.md, Slider inline readout).
+ * track; sadigaxund/my-you-eye#112).
  */
 export function FxSlider({ label, value, min, max, step, text, onChange, onCommit, resetTo, hint }: Props) {
   const reset = resetTo === undefined ? null : (
