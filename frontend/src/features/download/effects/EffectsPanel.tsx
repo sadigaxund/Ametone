@@ -6,7 +6,8 @@ import { setOriginal } from "./fxActions";
 import { LabeledSwitch } from "./LabeledSwitch";
 import { LooksRow } from "./LooksRow";
 import { PillsRow } from "./PillsRow";
-import { groupChanges } from "./pills";
+import { GroupMark } from "./GroupMark";
+import { groupHasSettings } from "./pills";
 import { EnhanceTab } from "./tabs/EnhanceTab";
 import { OutputTab } from "./tabs/OutputTab";
 import { SpaceTab } from "./tabs/SpaceTab";
@@ -40,10 +41,12 @@ export function EffectsPanel() {
           <div className="overflow-x-auto overflow-y-hidden pb-px">
           <TabsList aria-label="Effect groups" className="w-max min-w-full">
             {FX_GROUPS.map((g) => (
-              <TabsTrigger key={g} value={g}>
-                {TITLES[g]}
-                {groupChanges(fx, g) && <span aria-label="has effects" data-dot className="ml-1 inline-block size-1.5 rounded-full bg-primary" />}
-              </TabsTrigger>
+              <span key={g} className="relative inline-flex">
+                <TabsTrigger value={g} className={groupHasSettings(fx, g) ? "pr-8" : undefined}>
+                  {TITLES[g]}
+                </TabsTrigger>
+                <GroupMark group={g} name={TITLES[g]} />
+              </span>
             ))}
           </TabsList>
           </div>
