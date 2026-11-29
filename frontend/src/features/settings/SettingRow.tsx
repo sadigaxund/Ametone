@@ -19,8 +19,9 @@ export function SettingRow({ settingKey, onSaved }: Props) {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: settingsKey, queryFn: getSettings });
   const [draft, setDraft] = useState<string | null>(null);
-  const s = data?.settings.find((x) => x.key === settingKey);
-  if (!s) return null;
+  const found = data?.settings.find((x) => x.key === settingKey);
+  if (!found || found.kind !== "number") return null; // a numeric row; text settings get their own control
+  const s = found;
 
   const save = async (value: number | null) => {
     try {

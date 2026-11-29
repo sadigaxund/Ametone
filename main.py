@@ -104,6 +104,7 @@ from youtube_downloader import (
 
 # Import the database module
 from database import AudioMetadataDB
+import remote
 import settings
 from contextlib import asynccontextmanager
 
@@ -161,7 +162,7 @@ def cleanup_stale_sidecars():
     db.prune_stale(META_DIR, PLAYLISTS_DIR)
 
 
-def compute_cache_plan() -> list:
+def compute_cache_plan(budget: Optional[int] = None) -> list:
     """
     Which tracks deserve a cached copy: favorites first, then most played,
     then most recently played, greedy-filled into the byte budget. One policy
@@ -176,7 +177,7 @@ def compute_cache_plan() -> list:
     items.sort(key=lambda it: it.get("play_count") or 0, reverse=True)
     items.sort(key=lambda it: 0 if it.get("favorite") else 1)
     plan, used = [], 0
-    budget = hot_cache_bytes()
+    budget = hot_cache_bytes() if budget is None else budget
     for it in items:
         try:
             size = os.path.getsize(_abs(it["rel_path"]))
@@ -364,6 +365,13 @@ async def lifespan(app: FastAPI):
                 log.warning("Hot cache initial sync failed: %s", e)
             _hot_cache_loop()
         threading.Thread(target=_hot_start, daemon=True).start()
+    else:
+        # No music folder: remote-library mode, when addresses are set (now or later on the Settings page).
+        def _remote_start():
+            if remote_mode():
+                remote.probe()
+            remote.loop(hot_cache_bytes)
+        threading.Thread(target=_remote_start, daemon=True).start()
     preview_chunks.init(CACHE_ROOT)
     yield
 
@@ -429,6 +437,37 @@ async def heal_db_middleware(request, call_next):
         return JSONResponse({"detail": "Library index was rebuilt. Please retry."}, status_code=503)
 
 
+def remote_mode() -> bool:
+    return remote.enabled(has_library=not BROWSER_DOWNLOAD_MODE)
+
+
+# Remote-library mode (remote.py): library routes go to the owner; the offline copy answers the hot-tier routes.
+# Added last, so it runs first.
+@app.middleware("http")
+async def remote_library(request, call_next):
+    if not remote_mode():
+        return await call_next(request)
+    path, method = request.url.path, request.method
+    from fastapi.responses import JSONResponse
+    if remote.proxied(path):
+        return await remote.forward(request)
+    if path == "/cache/status" and method == "GET":
+        return JSONResponse(remote.offline_status(hot_cache_bytes()))
+    if path == "/cache/refresh" and method == "POST":
+        try:
+            return JSONResponse(await run_in_threadpool(remote.sync_offline, hot_cache_bytes()))
+        except Exception as e:
+            return JSONResponse({"detail": f"Offline copy refresh failed: {e}"}, status_code=503)
+    if path == "/cache-plan":
+        return JSONResponse({"tracks": []})  # this backend's offline copy already holds the hot tracks
+    if path == "/remote/probe" and method == "POST":  # e.g. the desktop shell on a network change
+        await run_in_threadpool(remote.probe)
+        return JSONResponse(remote.status())
+    if path == "/save" and method == "POST":
+        return JSONResponse({"detail": "Saving into a remote library is not available yet."}, status_code=501)
+    return await call_next(request)
+
+
 # Store progress in-memory (simple session-based)
 # In a production app, use Redis or similar
 #   download_progress: keyed by session_id, tracks the /save job (cache + process phases)
@@ -474,11 +513,12 @@ def ensure_cache_dirs():
 
 
 settings.init(CACHE_ROOT)
+remote.init(CACHE_ROOT)
 
 
 def hot_cache_bytes() -> int:
     """SSD hot tier budget: HOT_CACHE_GB env > Settings page > 2 GB (read on every use)."""
-    return int(settings.get("hot_cache_gb") * (1024 ** 3))
+    return int(settings.get_number("hot_cache_gb") * (1024 ** 3))
 
 
 HOT_LOCK = threading.Lock()
@@ -917,9 +957,14 @@ async def serve_ui():
 @app.get("/config")
 async def get_config_endpoint():
     """Get server configuration - tells frontend if browser download mode is enabled"""
+    if remote_mode():
+        owner = remote.owner_config() or {}
+        return {"browser_download_mode": False, "save_directory": owner.get("save_directory"),
+                "library": remote.status()}
     return {
         "browser_download_mode": BROWSER_DOWNLOAD_MODE,
         "save_directory": DOWNLOAD_DIR,
+        "library": {"mode": "none" if BROWSER_DOWNLOAD_MODE else "local"},
     }
 
 @app.get("/info")
@@ -2066,6 +2111,11 @@ def patch_settings(changes: dict = Body(...)):
         threading.Thread(target=refresh_hot_cache, daemon=True).start()  # the new budget takes effect now
     if "preview_cache_gb" in changes:
         threading.Thread(target=preview_chunks.prune_now, daemon=True).start()
+    if remote_mode() and changes.keys() & {"remote_urls", "remote_access_id", "remote_access_secret", "hot_cache_gb"}:
+        def _resync():
+            if remote.probe():
+                remote.sync_offline(hot_cache_bytes())
+        threading.Thread(target=_resync, daemon=True).start()
     return {"settings": result}
 
 
@@ -2082,7 +2132,7 @@ def _js_encode_uri_component(value: str) -> str:
 
 
 @app.get("/cache-plan")
-def cache_plan():
+def cache_plan(budget_gb: Optional[float] = Query(None, ge=0, le=1000)):
     """
     Tracks a client should keep cached locally (service worker prefetch);
     same favorites/most-played/recent policy as the server hot tier. The v
@@ -2093,7 +2143,7 @@ def cache_plan():
         {"id": p["id"],
          "url": f"/library/{p['id']}/audio?v={_js_encode_uri_component(p['updated_at'] or '')}",
          "size": p["size"]}
-        for p in compute_cache_plan()]}
+        for p in compute_cache_plan(None if budget_gb is None else int(budget_gb * 1024 ** 3))]}
 
 
 def _make_root_file_route(name: str):

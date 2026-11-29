@@ -8,18 +8,22 @@ import json
 import os
 import threading
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, Union
+
+Value = Union[float, str]
 
 
 @dataclass(frozen=True)
 class Spec:
     env: str
-    default: float
-    min: float
-    max: float
+    default: Value
     label: str
     help: str
+    min: float = 0.0
+    max: float = 0.0
     unit: str = "GB"
+    # "number" (min..max), "text", or "secret" (text that is never sent back: describe() only says whether it is set)
+    kind: str = "number"
 
 
 SPECS: dict[str, Spec] = {
@@ -30,6 +34,20 @@ SPECS: dict[str, Spec] = {
     "preview_cache_gb": Spec(
         env="PREVIEW_CACHE_GB", default=2.0, min=0.5, max=1000.0, label="Preview cache size",
         help="Space for rendered preview chunks; the oldest are removed beyond it.",
+    ),
+    # Remote-library mode (docs/desktop-and-storage.md): a backend without a music folder of its own uses the
+    # library of another Youtify server. Only read when this backend has no save directory.
+    "remote_urls": Spec(
+        env="REMOTE_URLS", default="", kind="text", unit="", label="Library server",
+        help="Addresses of the Youtify server that owns the library, home address first, separated by commas.",
+    ),
+    "remote_access_id": Spec(
+        env="REMOTE_ACCESS_ID", default="", kind="text", unit="", label="Access client ID",
+        help="Cloudflare Access service token ID, sent to the public address only.",
+    ),
+    "remote_access_secret": Spec(
+        env="REMOTE_ACCESS_SECRET", default="", kind="secret", unit="", label="Access client secret",
+        help="Cloudflare Access service token secret, sent to the public address only.",
     ),
 }
 
@@ -53,25 +71,41 @@ def _file() -> dict:
         return {}
 
 
-def _env(spec: Spec) -> Optional[float]:
+def _env(spec: Spec) -> Optional[Value]:
     raw = os.environ.get(spec.env, "").strip()
     if not raw:
         return None
+    if spec.kind != "number":
+        return raw
     try:
         return float(raw)
     except ValueError:
         return None  # an unparsable env value is ignored, as before
 
 
-def get(key: str) -> float:
+def _valid(spec: Spec, value) -> bool:
+    if spec.kind != "number":
+        return isinstance(value, str) and len(value) <= 2000
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and spec.min <= value <= spec.max
+
+
+def get(key: str) -> Value:
     spec = SPECS[key]
     env = _env(spec)
     if env is not None:
         return env
     value = _file().get(key)
-    if isinstance(value, (int, float)) and spec.min <= value <= spec.max:
-        return float(value)
+    if _valid(spec, value):
+        return value.strip() if isinstance(value, str) else float(value)
     return spec.default
+
+
+def get_number(key: str) -> float:
+    return float(get(key))
+
+
+def get_text(key: str) -> str:
+    return str(get(key))
 
 
 def describe() -> list[dict]:
@@ -81,8 +115,11 @@ def describe() -> list[dict]:
     for key, spec in SPECS.items():
         env = _env(spec)
         source = "env" if env is not None else "file" if key in stored else "default"
+        value = get(key)
+        if spec.kind == "secret":
+            value = bool(value)  # whether it is set; the secret itself never leaves the backend
         out.append({
-            "key": key, "value": get(key), "source": source, "locked": env is not None, "env": spec.env,
+            "key": key, "value": value, "kind": spec.kind, "source": source, "locked": env is not None, "env": spec.env,
             "default": spec.default, "min": spec.min, "max": spec.max, "unit": spec.unit,
             "label": spec.label, "help": spec.help,
         })
@@ -101,8 +138,9 @@ def update(changes: dict) -> list[dict]:
             raise SettingError(f"Unknown setting: {key}")
         if _env(spec) is not None:
             raise SettingError(f"{spec.label} is set by the {spec.env} environment variable")
-        if value is not None and (not isinstance(value, (int, float)) or isinstance(value, bool)
-                                  or not spec.min <= value <= spec.max):
+        if value is not None and not _valid(spec, value):
+            if spec.kind != "number":
+                raise SettingError(f"{spec.label} must be text")
             raise SettingError(f"{spec.label} must be between {spec.min:g} and {spec.max:g} {spec.unit}")
     if not _path:
         raise SettingError("Settings are not available yet")
@@ -112,7 +150,7 @@ def update(changes: dict) -> list[dict]:
             if value is None:
                 data.pop(key, None)
             else:
-                data[key] = float(value)
+                data[key] = value.strip() if isinstance(value, str) else float(value)
         tmp = _path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)

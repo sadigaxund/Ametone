@@ -19,7 +19,8 @@ dependencies = [
     "Pillow",
     "python-multipart",
     "numpy",
+    "httpx",
 ]
 
 [tool.setuptools]
-py-modules = ["main", "database", "youtube_downloader", "fx_chain", "preview_chunks", "settings"]
+py-modules = ["main", "database", "youtube_downloader", "fx_chain", "preview_chunks", "settings", "remote"]

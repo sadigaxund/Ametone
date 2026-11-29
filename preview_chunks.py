@@ -378,7 +378,7 @@ def _touch(path: str):
 def cache_cap() -> int:
     """Preview cache size: PREVIEW_CACHE_GB env > Settings page > 2 GB."""
     import settings
-    return int(settings.get("preview_cache_gb") * 1024 ** 3)
+    return int(settings.get_number("preview_cache_gb") * 1024 ** 3)
 
 
 def prune_now() -> None:
