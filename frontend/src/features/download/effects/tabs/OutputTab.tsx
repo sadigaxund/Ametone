@@ -6,7 +6,6 @@ import { FxSlider } from "../FxSlider";
 import { GroupPane } from "../GroupPane";
 import { LabeledSwitch } from "../LabeledSwitch";
 import { LOUDNESS } from "../options";
-import { FILL } from "../segmented";
 import { balanceText } from "../fmt";
 
 const OFF = { value: "", label: "Off" };
@@ -26,7 +25,7 @@ export function OutputTab() {
     <GroupPane group="output">
       <FormField label="Loudness" layout="inline">
         <SegmentedControl
-          size="sm" aria-label="Loudness" className={FILL} options={LOUD} value={fx.normalize ? fx.normalizeI : ""}
+          size="sm" aria-label="Loudness" fullWidth options={LOUD} value={fx.normalize ? fx.normalizeI : ""}
           onValueChange={(v) => changeFx(v ? { normalize: true, normalizeI: v } : { normalize: false })}
         />
       </FormField>
