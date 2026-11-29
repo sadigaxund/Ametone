@@ -1,4 +1,4 @@
-import { Button, Image, AmbientBackdrop } from "my-you-eye";
+import { Image, AmbientBackdrop } from "my-you-eye";
 import { LoopMarquee } from "@/components/local/LoopMarquee";
 import { Music } from "lucide-react";
 import { trackTitle } from "@/api";
@@ -41,11 +41,12 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
           <LoopMarquee className="text-xs text-fg/80">{track.artists.join(", ") || " "}</LoopMarquee>
         </div>
         {variant === "sheet" && (
-          <Button
+          // A see-through hit area over the whole bar. Not a library Button: its hover background is opaque and would
+          // paint over the cover and title.
+          <button
             type="button"
-            variant="ghost"
             aria-label="Open player"
-            className="absolute inset-0 size-full"
+            className="absolute inset-0 size-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             onClick={onOpen}
           />
         )}
