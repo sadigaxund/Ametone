@@ -15,6 +15,12 @@ export function NowPlayingBody({ track, large }: { track: LibraryItem; large?: b
   const showQueue = usePlayer((s) => s.showQueue);
   return (
     <div className="flex min-w-0 flex-col gap-4">
+      {contextLabel && (
+        // Where playback comes from: a small label above the cover, out of the title block.
+        <p className="m-0 truncate text-center text-[0.6875rem] font-medium uppercase tracking-wider text-muted" title={contextLabel}>
+          Playing from {contextLabel}
+        </p>
+      )}
       <Image
         src={trackCover(track)}
         alt=""
@@ -23,14 +29,9 @@ export function NowPlayingBody({ track, large }: { track: LibraryItem; large?: b
         fallback={<Music aria-hidden className="size-1/3" />}
         className={cn("mx-auto", large ? "w-3/4 max-w-xs" : "w-full max-w-42")}
       />
-      <div className="flex min-w-0 flex-col gap-0.5 text-center">
-        <LoopMarquee className={cn("font-bold", large ? "text-xl" : "text-base")}>{trackTitle(track)}</LoopMarquee>
-        <LoopMarquee className="text-sm text-muted">{track.artists.join(", ") || " "}</LoopMarquee>
-        {contextLabel && (
-          <p className="m-0 truncate text-xs text-muted" title={contextLabel}>
-            Playing from {contextLabel}
-          </p>
-        )}
+      <div className="flex min-w-0 flex-col gap-1 text-center">
+        <LoopMarquee className={cn("font-bold", large ? "text-xl" : "text-lg")}>{trackTitle(track)}</LoopMarquee>
+        <LoopMarquee className="text-sm text-fg/80">{track.artists.join(", ") || " "}</LoopMarquee>
       </div>
       <SeekBar />
       <Transport />

@@ -4,6 +4,7 @@ import { cn } from "my-you-eye";
 /*
  * Local stand-in until my-you-eye ships Marquee `loop`.
  * Upstream: sadigaxund/my-you-eye#pending (see .dev/port/my-you-eye-notes.md, not filed)
+ * Seam (approved 2026-11-29, option D): faded edges plus an accent dot between the end and the repeat.
  */
 interface Props extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** The single line of text. */
@@ -12,12 +13,12 @@ interface Props extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   speed?: number;
 }
 
-const GAP = 48; // px between the end of the text and its repeat
 
 /** Single line that truncates when it fits or motion is reduced, else scrolls in one direction forever. */
 export function LoopMarquee({ children, speed = 30, className, style, ...props }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
+  const sepRef = useRef<HTMLSpanElement>(null);
   const [period, setPeriod] = useState(0); // text width + gap while clipped, else 0
   const [reduced, setReduced] = useState(false);
 
@@ -34,7 +35,8 @@ export function LoopMarquee({ children, speed = 30, className, style, ...props }
     if (!el) return;
     const measure = () => {
       const w = textRef.current?.offsetWidth ?? el.scrollWidth; // text width: the first copy while looping, else the clipped line
-      setPeriod(w > el.clientWidth + 1 ? w + GAP : 0);
+      const sep = sepRef.current?.offsetWidth ?? 0; // the seam between the end and the repeat
+      setPeriod(w > el.clientWidth + 1 ? w + sep : 0);
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -47,18 +49,29 @@ export function LoopMarquee({ children, speed = 30, className, style, ...props }
     <div
       ref={ref}
       title={children}
-      className={cn("block min-w-0 max-w-full overflow-hidden whitespace-nowrap", !scrolling && "truncate", className)}
+      className={cn("block min-w-0 max-w-full overflow-hidden whitespace-nowrap", scrolling ? "loop-marquee-fade" : "truncate", className)}
       style={{ ...style, "--loop-dist": `${period}px`, "--loop-dur": `${period / Math.max(speed, 1)}s` } as React.CSSProperties}
       {...props}
     >
       {scrolling ? (
-        <span className="loop-marquee inline-block will-change-transform">
+        <span className="loop-marquee inline-flex items-center will-change-transform">
           <span ref={textRef}>{children}</span>
-          <span aria-hidden style={{ marginInlineStart: GAP }}>{children}</span>
+          <Seam ref={sepRef} />
+          <span aria-hidden>{children}</span>
+          <Seam />
         </span>
       ) : (
         children
       )}
     </div>
+  );
+}
+
+/** The seam between the end of the text and its repeat: a small accent dot with even space on both sides. */
+function Seam({ ref }: { ref?: React.Ref<HTMLSpanElement> }) {
+  return (
+    <span ref={ref} aria-hidden className="inline-flex shrink-0 items-center px-[1.1em]">
+      <span className="size-[0.3em] rounded-full bg-primary" />
+    </span>
   );
 }
