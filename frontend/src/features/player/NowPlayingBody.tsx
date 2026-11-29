@@ -27,7 +27,9 @@ export function NowPlayingBody({ track, large }: { track: LibraryItem; large?: b
         aspect="square"
         radius="sm"
         fallback={<Music aria-hidden className="size-1/3" />}
-        className={cn("mx-auto", large ? "w-3/4 max-w-xs" : "w-full max-w-42")}
+        // Full-screen sheet: the cover also shrinks with the screen height (the rest of the player needs ~23rem),
+        // so title, seek and transport stay visible on short screens; never below 6rem.
+        className={cn("mx-auto", large ? "w-[clamp(6rem,calc(100dvh-23rem),min(75%,20rem))]" : "w-full max-w-42")}
       />
       <div className="flex min-w-0 flex-col gap-1 text-center">
         <TitleMarquee className={cn("font-bold", large ? "text-xl" : "text-lg")}>{trackTitle(track)}</TitleMarquee>

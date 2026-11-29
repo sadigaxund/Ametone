@@ -16,8 +16,11 @@ export function PlayerSheet() {
         {track && (
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pb-4">
             <div className="flex min-h-full flex-col overflow-hidden rounded-ui-lg">
-              <AmbientBackdrop src={trackCover(track)} className="flex flex-1 flex-col justify-center p-4">
-                <NowPlayingBody track={track} large />
+              {/* my-auto centres while it fits and scrolls (instead of clipping) when it does not. */}
+              <AmbientBackdrop src={trackCover(track)} className="flex flex-1 flex-col p-4">
+                <div className="my-auto">
+                  <NowPlayingBody track={track} large />
+                </div>
               </AmbientBackdrop>
             </div>
           </div>
