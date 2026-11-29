@@ -47,15 +47,6 @@ html[data-lib-locked] #app-main {
 /* Fade the bottom edge of a scroller that has more below (set via data-fade; see useScrollFade). */
 [data-fade] { mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent); }
 
-/* One-direction loop for components/local/LoopMarquee (sadigaxund/my-you-eye Marquee `loop`, not filed yet). The pair of copies shifts by one period. */
-@keyframes loop-marquee { to { transform: translate3d(calc(-1 * var(--loop-dist)), 0, 0); } }
-.loop-marquee { animation: loop-marquee var(--loop-dur) linear infinite; }
-.loop-marquee:hover { animation-play-state: paused; }
-.loop-marquee-fade {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 1em, #000 calc(100% - 1em), transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 1em, #000 calc(100% - 1em), transparent);
-}
-
 /* Now-playing glyph in a track row: the bars breathe (approved 2026-11-29, option C) and settle on a common
    centre line instead of a bottom edge, so the glyph reads centred. my-you-eye's MediaRow glyph is static;
    see .dev/port/my-you-eye-notes.md (MediaRow, animated playing glyph; not filed). */

@@ -1,5 +1,5 @@
 import { Image, AmbientBackdrop } from "my-you-eye";
-import { LoopMarquee } from "@/components/local/LoopMarquee";
+import { TitleMarquee } from "./TitleMarquee";
 import { Music } from "lucide-react";
 import { trackTitle } from "@/api";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
@@ -37,8 +37,8 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
         <ProgressSweep />
         <Image src={trackCover(track)} alt="" aspect="square" radius="sm" fallback={<Music aria-hidden className="size-1/3" />} className="relative size-16 shrink-0" />
         <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
-          <LoopMarquee className="text-sm font-semibold">{trackTitle(track)}</LoopMarquee>
-          <LoopMarquee className="text-xs text-fg/80">{track.artists.join(", ") || " "}</LoopMarquee>
+          <TitleMarquee className="text-sm font-semibold">{trackTitle(track)}</TitleMarquee>
+          <TitleMarquee className="text-xs text-fg/80">{track.artists.join(", ") || " "}</TitleMarquee>
         </div>
         {variant === "sheet" && (
           // A see-through hit area over the whole bar. Not a library Button: its hover background is opaque and would
