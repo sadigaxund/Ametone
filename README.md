@@ -178,6 +178,8 @@ docker run -d --name youtify -p 8000:8000 \
   sakhund/youtify:latest
 ```
 
+Or with Docker Compose: edit the paths and ids in [`docker-compose.yml`](docker-compose.yml), then run `docker compose up -d`.
+
 The container defaults `CACHE_DIRECTORY=/cache`. The `.youtify/` archive lives inside `/music`, so the media volume already protects it. Give `/cache` its own host folder. Never share it with another app's cache, because that app's cleanup can delete Youtify's index. Open the UI at `http://localhost:8000`.
 
 ---

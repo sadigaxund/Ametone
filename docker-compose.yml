@@ -1,0 +1,23 @@
+# Youtify with Docker Compose: `docker compose up -d`, then open http://localhost:8000.
+# Edit the two host paths (left of the colon) and the user/group ids, nothing else is required.
+services:
+  youtify:
+    image: sakhund/youtify:latest
+    container_name: youtify
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      # Your music library. The `.youtify/` archive (sidecars, originals) lives inside it.
+      - ./music:/music
+      # Working cache + database index. Give it its own folder; never share it with another app.
+      - ./cache:/cache
+    environment:
+      SAVE_DIRECTORY: /music        # remove to run in browser-download mode (no library)
+      CACHE_DIRECTORY: /cache
+      PUID: "1000"                  # owner of the files written to /music (`id -u`)
+      PGID: "1000"                  # group of those files (`id -g`)
+      HOT_CACHE_GB: "2"             # SSD hot tier for most-listened tracks
+      PREVIEW_CACHE_GB: "2"         # size cap of the preview chunk cache
+      YTDLP_AUTO_UPDATE: "1"        # update yt-dlp on start (YouTube breaks old versions)
+      LOG_LEVEL: INFO
