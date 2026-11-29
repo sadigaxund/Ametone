@@ -1,12 +1,16 @@
 import { useState } from "react";
-import { Button, SettingsRow, SettingsSection } from "my-you-eye";
+import { Button, SegmentedControl, SettingsRow, SettingsSection } from "my-you-eye";
+import { setUiScale, UI_SCALES, useUiScale, type UiScale } from "@/app/uiScale";
 import { confirm } from "@/app/confirm";
 import { toastError, toastInfo } from "@/app/toast";
 import { clearDeviceCache, useDeviceCache } from "./deviceCache";
 
-/** This browser's offline audio cache (service worker): usage and clear. */
+const SCALE_OPTIONS = UI_SCALES.map((v) => ({ value: v, label: v === "auto" ? "Auto" : `${v}%` }));
+
+/** Settings for this browser only: interface size and the offline audio cache (service worker). */
 export function DeviceSection() {
   const device = useDeviceCache();
+  const scale = useUiScale();
   const [busy, setBusy] = useState(false);
 
   async function clear() {
@@ -30,14 +34,14 @@ export function DeviceSection() {
   }
 
   return (
-    <SettingsSection
-      title="Device cache"
-      description="Hot tracks are prefetched into this browser, so playback works offline and skips the network."
-    >
+    <SettingsSection title="This device" description="Saved in this browser only.">
+      <SettingsRow label="Interface size" controlWidth="auto" description="Scales all text and controls. Auto: larger on very wide screens.">
+        <SegmentedControl<UiScale> size="sm" scrollable aria-label="Interface size" options={SCALE_OPTIONS} value={scale} onValueChange={setUiScale} />
+      </SettingsRow>
       {/* Inactive: the reason goes in the row's own description (a separate line got a section divider). */}
       <SettingsRow
-        label="This device"
-        description={device.active ? device.stat : "Inactive: offline playback needs HTTPS (e.g. tailscale serve) or localhost."}
+        label="Device cache"
+        description={device.active ? `Hot tracks kept for offline playback: ${device.stat}.` : "Inactive: offline playback needs HTTPS (e.g. tailscale serve) or localhost."}
       >
         <Button variant="secondary" loading={busy} onClick={() => void clear()}>
           Clear device cache

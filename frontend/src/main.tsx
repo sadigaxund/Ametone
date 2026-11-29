@@ -4,6 +4,9 @@ import "./styles/theme.css";
 import "./styles/app.css";
 import { App } from "./app/App";
 import { registerServiceWorker } from "./app/registerSw";
+import { applyUiScale } from "./app/uiScale";
+
+applyUiScale(); // before the first paint, so the UI never jumps size
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root missing");
