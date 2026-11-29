@@ -57,8 +57,8 @@ export function BrowseGrid({ items, field, onField, onOpen, cap, headAction }: P
   );
 }
 
-/** Where the count sits on the cover (approved 2026-11-29, option C: the corner chip). */
-const BADGE_PLACEMENT = "inset";
+/** Where the count sits on the cover: centred on the bottom edge, the same on square and round covers (user pick 2026-11-29). */
+const BADGE_PLACEMENT = "tab";
 
 /** Track count as a small badge on the card's cover. As wide as it is tall for one or two digits. */
 function CoverCount({ n }: { n: number }) {
