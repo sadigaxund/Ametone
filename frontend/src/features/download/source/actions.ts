@@ -2,10 +2,8 @@ import { searchSource, uploadSource, ytSearch } from "@/api";
 import { toastError } from "@/app/toast";
 import { useMeta } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
-import { useMixer } from "@/stores/mixerStore";
 import { usePipeline } from "@/stores/pipelineStore";
 import { usePreview } from "@/stores/previewStore";
-import { clearMixes } from "../mixer/mixOps";
 import { stopCachePoll } from "../pipeline/cachePoll";
 import { stopSavePoll } from "../pipeline/saveFlow";
 import { invalidateSilence, resetPreviewSession, stopPlayback } from "../preview/controller";
@@ -71,7 +69,6 @@ export async function uploadLocalFile(file: File | undefined) {
 /** New: reset the form in place (a reload would land on Library in server-save mode). */
 export function resetToSearch() {
   stopPlayback();
-  clearMixes(); // before the source resets: each mix's render is cancelled server-side
   stopCachePoll();
   stopSavePoll();
   invalidateSilence();
@@ -79,7 +76,6 @@ export function resetToSearch() {
   useSource.getState().reset();
   useSource.getState().patch({ focusRequest: true });
   useMeta.getState().resetFields();
-  useMixer.getState().clear();
   usePreview.getState().reset();
   usePipeline.getState().reset();
 }

@@ -6,6 +6,8 @@ import { formatTime } from "../format";
 import { applyRange, commitRangeKnob, seekTo, togglePreview } from "./controller";
 import { TimeInput } from "./TimeInput";
 
+const HEARD_TONES: RangeSliderOverlay["tone"][] = ["primary", "warning", "danger", "muted"];
+
 export function PreviewPanel() {
   const duration = usePreview((s) => s.duration);
   const start = usePreview((s) => s.start);
@@ -15,8 +17,8 @@ export function PreviewPanel() {
   const loading = usePreview((s) => s.loading);
   const pointer = usePreview((s) => s.pointer);
   const currentTime = usePreview((s) => s.currentTime);
-  const rendering = usePreview((s) => s.rendering);
-  const renderedSeconds = usePreview((s) => s.renderedSeconds);
+  const readyUntil = usePreview((s) => s.readyUntil);
+  const heard = usePreview((s) => s.heard);
   const canPreview = useSource((s) => s.canPreview);
   const limitReason = useSource((s) => s.limitReason);
 
@@ -24,11 +26,13 @@ export function PreviewPanel() {
   if (silence.leading > 0) overlays.push({ from: 0, to: silence.leading, tone: "muted" });
   if (silence.trailing > 0) overlays.push({ from: duration - silence.trailing, to: duration, tone: "muted" });
 
-  // R8: solid = played, tinted = rendered, grey = not rendered. While a streamed mix renders only its written
-  // part is playable; a loaded mix that is not streaming is complete. The percent sits after the time and hides once done.
-  const partial = rendering && renderedSeconds > 0 && renderedSeconds < duration;
-  const rendered = partial ? renderedSeconds : pointer ? duration : null;
-  const percent = partial ? Math.floor((renderedSeconds / duration) * 100) : null;
+  // What was heard where: each effect change colours the played part differently (up to the playhead).
+  // The library offers 4 tones; see .dev/port/my-you-eye-notes.md (categorical overlay colours).
+  for (const h of heard) {
+    const to = Math.min(h.to, currentTime);
+    if (pointer && to > h.from) overlays.push({ from: h.from, to, tone: HEARD_TONES[h.mix % HEARD_TONES.length] ?? "primary" });
+  }
+  const rendered = pointer ? Math.max(readyUntil, currentTime) : null;
 
   const label = playing ? "Pause preview" : "Play preview";
   const button = (
@@ -55,12 +59,6 @@ export function PreviewPanel() {
           </Tooltip>
           <p className="font-mono text-sm tabular-nums" aria-label="Playback position">
             {formatTime(currentTime)} <span className="text-muted">/ {formatTime(duration)}</span>
-            {percent != null && (
-              <span data-testid="render-percent" className="text-muted">
-                {" · "}
-                {percent}%
-              </span>
-            )}
           </p>
         </div>
         <div className="order-3 flex min-w-0 items-end gap-3 sm:order-2">
@@ -83,7 +81,7 @@ export function PreviewPanel() {
             markerDraggable
             markerLabel="Playback position"
             onMarkerCommit={(t) => seekTo(Math.min(Math.max(t, start), end))}
-            hoverValue={(t) => (t < start || t > end ? "outside range" : rendered != null && t > rendered ? "not rendered" : null)}
+            hoverValue={(t) => (t < start || t > end ? "outside range" : null)}
             formatValue={formatTime}
             thumbLabels={["Start time", "End time"]}
             progress={pointer ? currentTime : null}

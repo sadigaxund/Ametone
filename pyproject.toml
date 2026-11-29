@@ -18,7 +18,8 @@ dependencies = [
     "mutagen",
     "Pillow",
     "python-multipart",
+    "numpy",
 ]
 
 [tool.setuptools]
-py-modules = ["main", "database", "youtube_downloader", "preview_render", "render_slots"]
+py-modules = ["main", "database", "youtube_downloader", "preview_render", "render_slots", "fx_chain", "preview_chunks"]

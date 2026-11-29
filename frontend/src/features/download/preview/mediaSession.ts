@@ -3,7 +3,8 @@
 import { getMediaOwner, setMediaOwner } from "@/util/mediaOwner";
 import { useMeta } from "@/stores/downloadMeta";
 import { usePreview } from "@/stores/previewStore";
-import type { PreviewEngine } from "./engine";
+import type { SegmentPlayer } from "./player";
+import { seekTo, togglePreview } from "./controller";
 
 const MAX_DATA_URL = 256 * 1024; // Firefox silently drops very large data: URLs
 
@@ -29,18 +30,17 @@ function updateMetadata() {
   }
 }
 
-/** Returns `activate`, called when the preview becomes audible (see deviations in the port notes). */
-export function attachMediaSession(engine: PreviewEngine): () => void {
+/** Returns `activate`, called when the preview becomes audible. */
+export function attachMediaSession(player: SegmentPlayer): () => void {
   if (!("mediaSession" in navigator)) return () => {};
   const ms = navigator.mediaSession;
-  const el = () => engine.active;
+  const toggle = () => togglePreview();
 
   const updatePosition = () => {
-    // On a tail the element is only the rest of the track: report source time against the whole source.
-    const d = engine.origin > 0 ? usePreview.getState().duration : el().duration;
+    const d = usePreview.getState().duration;
     if (!d || !Number.isFinite(d) || !ms.setPositionState) return;
     try {
-      ms.setPositionState({ duration: d, position: Math.min(engine.currentTime, d), playbackRate: 1 });
+      ms.setPositionState({ duration: d, position: Math.min(player.currentTime, d), playbackRate: 1 });
     } catch {
       /* ignore */
     }
@@ -50,46 +50,26 @@ export function attachMediaSession(engine: PreviewEngine): () => void {
     const set = (a: MediaSessionAction, fn: MediaSessionActionHandler | null) => {
       try { ms.setActionHandler(a, fn); } catch { /* unsupported action */ }
     };
-    set("play", () => void el().play());
-    set("pause", () => el().pause());
+    set("play", () => player.paused && toggle());
+    set("pause", () => !player.paused && toggle());
     set("previoustrack", null);
     set("nexttrack", null);
-    set("seekto", (d) => {
-      if (d.seekTime != null) {
-        if (engine.origin > 0) engine.seek(d.seekTime);
-        else el().currentTime = d.seekTime;
-        updatePosition();
-      }
-    });
-    set("seekbackward", (d) => {
-      if (engine.origin > 0) engine.seek(Math.max(0, engine.currentTime - (d.seekOffset || 10)));
-      else el().currentTime = Math.max(0, el().currentTime - (d.seekOffset || 10));
-    });
-    set("seekforward", (d) => {
-      if (engine.origin > 0) engine.seek(engine.currentTime + (d.seekOffset || 10));
-      else el().currentTime = Math.min(el().duration || 1e9, el().currentTime + (d.seekOffset || 10));
-    });
+    set("seekto", (d) => d.seekTime != null && seekTo(d.seekTime));
+    set("seekbackward", (d) => seekTo(Math.max(0, player.currentTime - (d.seekOffset || 10))));
+    set("seekforward", (d) => seekTo(player.currentTime + (d.seekOffset || 10)));
     updateMetadata();
   };
 
   // The owner guard stops one player's pause from clobbering the other's playbackState.
-  engine.elements.forEach((e) => {
-    e.addEventListener("play", () => {
-      if (e !== engine.active) return;
-      setMediaOwner("preview");
-      claim();
-      ms.playbackState = "playing";
-    });
-    e.addEventListener("pause", () => {
-      if (e !== engine.active || getMediaOwner() !== "preview") return;
-      ms.playbackState = "paused";
-    });
-    e.addEventListener("loadedmetadata", () => {
-      if (e === engine.active && getMediaOwner() === "preview") updatePosition();
-    });
-    e.addEventListener("timeupdate", () => {
-      if (e === engine.active && getMediaOwner() === "preview") updatePosition();
-    });
+  usePreview.subscribe((s, prev) => {
+    if (s.playing !== prev.playing) {
+      if (s.playing) {
+        setMediaOwner("preview");
+        claim();
+        ms.playbackState = "playing";
+      } else if (getMediaOwner() === "preview") ms.playbackState = "paused";
+    }
+    if (s.playing && getMediaOwner() === "preview" && Math.floor(s.currentTime) !== Math.floor(prev.currentTime)) updatePosition();
   });
 
   return () => {

@@ -1,7 +1,6 @@
 import type { SourceInfo, UploadInfo } from "@/api";
 import { useMeta, newTagRow } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
-import { useMixer } from "@/stores/mixerStore";
 import { usePreview } from "@/stores/previewStore";
 import { startCachePoll } from "../pipeline/cachePoll";
 import { invalidateSilence, initRange, resetPreviewSession, updateSilenceVisualization } from "../preview/controller";
@@ -59,7 +58,6 @@ export function onSourceReady(data: SourceInfo | UploadInfo, opts: { url?: strin
     fnameCustom: "",
   });
 
-  useMixer.getState().clear(); // fresh A/B list per source
   resetPreviewSession();
   initRange(data.duration);
   void updateSilenceVisualization();

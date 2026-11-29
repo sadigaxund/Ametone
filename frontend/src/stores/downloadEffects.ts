@@ -1,75 +1,123 @@
 import { create } from "zustand";
-import { useConfig } from "@/app/configStore";
 
-/** Observed defaults of the old UI (plan T3): EQ Classical, intensity Low, -16 LUFS, -40 dB. */
+/** The five tabs of the effects card (layout A). Each can be switched off without losing its settings. */
+export type FxGroup = "tone" | "enhance" | "space" | "speed" | "output";
+export const FX_GROUPS: FxGroup[] = ["tone", "enhance", "space", "speed", "output"];
+
+/** Every effect control. Numbers are in the units the controls show (dB, %, ms, x, semitones, s). */
 export interface EffectsState {
   original: boolean;
-  normalize: boolean;
-  normalizeI: string;
+  groupOn: Record<FxGroup, boolean>;
+  // Tone
   eqOn: boolean;
   eqPreset: string;
+  eqAmount: number;
+  bass: number;
+  mid: number;
+  treble: number;
+  sub: number;
+  air: number;
+  // Enhance
   enhanceMode: string;
   enhanceIntensity: string;
+  denoise: boolean;
+  deess: boolean;
+  // Space
+  reverb: string;
+  reverbWet: number;
+  echoMs: number;
+  echoRepeats: number;
+  distance: number;
+  width: number;
+  rotate: number;
+  hp3d: boolean;
+  crossfeed: boolean;
+  // Speed
+  speed: number;
+  tempo: number;
+  key: number;
+  // Output
+  normalize: boolean;
+  normalizeI: string;
   trimSilence: boolean;
   silenceThresh: string;
-  turbo: boolean;
-  fastPreview: boolean;
+  fadeIn: number;
+  fadeOut: number;
+  balance: number;
+  mono: boolean;
 }
 
-export const TURBO_KEY = "youtify_turbo";
-export const FAST_KEY = "youtify_fast_preview";
-
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-function write(key: string, on: boolean) {
-  try {
-    localStorage.setItem(key, on ? "1" : "0");
-  } catch {
-    /* storage unavailable */
-  }
-}
-
-export const EFFECT_DEFAULTS: Omit<EffectsState, "turbo" | "fastPreview"> = {
+/** Defaults: everything off except the old UI's observed ones (plan T3): -16 LUFS loudness, -40 dB trim. */
+export const EFFECT_DEFAULTS: EffectsState = {
   original: false,
-  normalize: true,
-  normalizeI: "-16",
+  groupOn: { tone: true, enhance: true, space: true, speed: true, output: true },
   eqOn: false,
   eqPreset: "Classical",
+  eqAmount: 100,
+  bass: 0,
+  mid: 0,
+  treble: 0,
+  sub: 0,
+  air: 0,
   enhanceMode: "",
   enhanceIntensity: "1.0",
+  denoise: false,
+  deess: false,
+  reverb: "",
+  reverbWet: 30,
+  echoMs: 0,
+  echoRepeats: 40,
+  distance: 0,
+  width: 100,
+  rotate: 0,
+  hp3d: false,
+  crossfeed: false,
+  speed: 1,
+  tempo: 1,
+  key: 0,
+  normalize: true,
+  normalizeI: "-16",
   trimSilence: true,
   silenceThresh: "-40",
+  fadeIn: 0,
+  fadeOut: 0,
+  balance: 0,
+  mono: false,
 };
+
+/** Values each group resets to when its effects are cleared (an x on an active pill). */
+export type LookValues = Partial<Omit<EffectsState, "groupOn" | "original">>;
+
+/** One-click combinations (approved in the effects lab). Applying one resets the other style effects first. */
+export const LOOKS: { name: string; values: LookValues }[] = [
+  { name: "Slowed + Reverb", values: { speed: 0.85, reverb: "hall", reverbWet: 45 } },
+  { name: "Nightcore", values: { speed: 1.25, treble: 3 } },
+  { name: "8D Audio", values: { rotate: 0.125, hp3d: true, reverb: "room", reverbWet: 25 } },
+  { name: "Concert", values: { width: 150, reverb: "hall", reverbWet: 35, bass: 2 } },
+  { name: "Another Room", values: { distance: 85, reverb: "room", reverbWet: 40, width: 40 } },
+  { name: "Underwater", values: { distance: 95, reverb: "hall", reverbWet: 35, rotate: 0.08 } },
+];
+
+/** The style controls a look sets (Output and Enhance are left alone). */
+export const STYLE_KEYS = [
+  "eqOn", "eqAmount", "bass", "mid", "treble", "sub", "air",
+  "reverb", "reverbWet", "echoMs", "echoRepeats", "distance", "width", "rotate", "hp3d", "crossfeed",
+  "speed", "tempo", "key",
+] as const;
 
 interface EffectsActions {
   patch: (p: Partial<EffectsState>) => void;
-  setTurbo: (on: boolean) => void;
-  setFastPreview: (on: boolean) => void;
+  setGroupOn: (g: FxGroup, on: boolean) => void;
+  applyLook: (values: LookValues) => void;
 }
 
 export const useEffects = create<EffectsState & EffectsActions>((set) => ({
   ...EFFECT_DEFAULTS,
-  turbo: read(TURBO_KEY) === "1",
-  fastPreview: read(FAST_KEY) === "1",
   patch: (p) => set(p),
-  setTurbo: (on) => {
-    write(TURBO_KEY, on);
-    set({ turbo: on });
-  },
-  setFastPreview: (on) => {
-    write(FAST_KEY, on);
-    set({ fastPreview: on });
-  },
+  setGroupOn: (g, on) => set((s) => ({ groupOn: { ...s.groupOn, [g]: on } })),
+  applyLook: (values) =>
+    set(() => {
+      const reset = Object.fromEntries(STYLE_KEYS.map((k) => [k, EFFECT_DEFAULTS[k]])) as LookValues;
+      return { ...reset, ...values, original: false, groupOn: { ...EFFECT_DEFAULTS.groupOn } };
+    }),
 }));
-
-// Server Turbo default applies once /config resolves, only if the user never chose (library.js:1557).
-useConfig.subscribe((s, prev) => {
-  if (s.config && !prev.config && s.config.turbo_default && read(TURBO_KEY) === null) {
-    useEffects.setState({ turbo: true });
-  }
-});

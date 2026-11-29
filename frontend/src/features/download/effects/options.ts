@@ -34,5 +34,3 @@ export const SILENCE_THRESHOLDS: Option[] = ["-20", "-21", "-22", "-23", "-24", 
   label: `${v} dB`,
 }));
 
-export const FAST_HINT = "Faster 128k MP3 previews. Export is unaffected.";
-export const TURBO_HINT = "Cache lossless steps to re-render faster.";

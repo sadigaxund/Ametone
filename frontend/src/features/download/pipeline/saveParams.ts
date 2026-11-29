@@ -4,6 +4,7 @@ import { useEffects } from "@/stores/downloadEffects";
 import { useMeta, type MetaState } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
 import { usePreview } from "@/stores/previewStore";
+import { currentFx } from "../preview/mixFx";
 
 /** Custom tags as `[{key, value}]`: rows with an empty key or no values are dropped. */
 export function getCustomTags(m: Pick<MetaState, "tags" | "delimiter"> = useMeta.getState()): { key: string; value: string }[] {
@@ -29,6 +30,7 @@ export function buildSaveParams(sessionId: string): SaveParams {
     normalize: fx.normalize,
     normalize_i: Number(fx.normalizeI),
     original: fx.original,
+    fx: JSON.stringify(currentFx()), // the full effect set; the fields above stay for older sidecars
     output_format: m.format,
     session_id: sessionId,
     delimiter: delim,

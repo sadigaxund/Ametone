@@ -19,12 +19,18 @@ export interface PreviewState {
   /** Playhead visible. */
   pointer: boolean;
   currentTime: number;
-  /** A mix is rendering on the server (play-while-rendering, R6). */
-  rendering: boolean;
-  /** Output seconds the server has written so far; 0 = unknown / fully rendered. */
-  renderedSeconds: number;
-  /** A seek beyond the rendered part is waiting for the render to finish. */
-  pendingSeek: number | null;
+  /** Waiting for the next audio (a new effect rendering, or a seek): the old sound keeps playing meanwhile. */
+  waiting: boolean;
+  /** Song time up to which audio is already here, ahead of the playhead (the seek bar's tinted part). */
+  readyUntil: number;
+  /** What was heard where: one span per stretch played with one mix; `mix` indexes the colours. */
+  heard: HeardSpan[];
+}
+
+export interface HeardSpan {
+  from: number;
+  to: number;
+  mix: number;
 }
 
 const initial: PreviewState = {
@@ -36,9 +42,9 @@ const initial: PreviewState = {
   loading: false,
   pointer: false,
   currentTime: 0,
-  rendering: false,
-  renderedSeconds: 0,
-  pendingSeek: null,
+  waiting: false,
+  readyUntil: 0,
+  heard: [],
 };
 
 interface PreviewActions {

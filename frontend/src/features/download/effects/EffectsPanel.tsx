@@ -2,10 +2,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "my-you-eye";
 import { Sparkles } from "lucide-react";
 import { useEffects, type EffectsState } from "@/stores/downloadEffects";
 import { onEffectChange, updateSilenceVisualization } from "../preview/controller";
-import { MixPanel } from "../mixer/MixPanel";
 import { LabeledSwitch } from "./LabeledSwitch";
 import { EffectRows, type EffectRowKey } from "./EffectRows";
-import { FAST_HINT, SILENCE_THRESHOLDS, TURBO_HINT } from "./options";
+import { SILENCE_THRESHOLDS } from "./options";
 
 /** Set a control, then re-render the preview when playback is live (onEffectChange). */
 function change(p: Partial<EffectsState>) {
@@ -47,14 +46,6 @@ export function EffectsPanel() {
           Audio effects
         </CardTitle>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <LabeledSwitch
-            label="Fast preview" hint={FAST_HINT} checked={fx.fastPreview}
-            onChange={(on) => {
-              fx.setFastPreview(on);
-              onEffectChange(); // quality changed: the current render no longer matches
-            }}
-          />
-          <LabeledSwitch label="Turbo" hint={TURBO_HINT} checked={fx.turbo} onChange={fx.setTurbo} />
           <LabeledSwitch label="Original" checked={fx.original} onChange={setOriginal} />
         </div>
       </CardHeader>
@@ -71,7 +62,6 @@ export function EffectsPanel() {
           }}
           onChange={onRow}
         />
-        <MixPanel />
       </CardContent>
     </Card>
   );
