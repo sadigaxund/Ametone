@@ -28,25 +28,25 @@ class Spec:
 
 SPECS: dict[str, Spec] = {
     "hot_cache_gb": Spec(
-        env="HOT_CACHE_GB", default=2.0, min=0.0, max=1000.0, label="Hot tier budget",
+        env="HOT_CACHE_GB", default=2.0, min=0.0, max=1000.0, label="Hot Tier Budget",
         help="Space for copies of your most-listened tracks on the cache disk. 0 turns the hot tier off.",
     ),
     "preview_cache_gb": Spec(
-        env="PREVIEW_CACHE_GB", default=2.0, min=0.5, max=1000.0, label="Preview cache size",
+        env="PREVIEW_CACHE_GB", default=2.0, min=0.5, max=1000.0, label="Preview Cache Size",
         help="Space for rendered preview chunks; the oldest are removed beyond it.",
     ),
     # Remote-library mode (docs/desktop-and-storage.md): a backend without a music folder of its own uses the
     # library of another Youtify server. Only read when this backend has no save directory.
     "remote_urls": Spec(
-        env="REMOTE_URLS", default="", kind="text", unit="", label="Library server",
+        env="REMOTE_URLS", default="", kind="text", unit="", label="Library Server",
         help="Addresses of the Youtify server that owns the library, tried in order, separated by commas.",
     ),
     "remote_access_id": Spec(
-        env="REMOTE_ACCESS_ID", default="", kind="text", unit="", label="Access client ID",
+        env="REMOTE_ACCESS_ID", default="", kind="text", unit="", label="Access Client ID",
         help="Cloudflare Access service token ID, sent with every request to the server.",
     ),
     "remote_access_secret": Spec(
-        env="REMOTE_ACCESS_SECRET", default="", kind="secret", unit="", label="Access client secret",
+        env="REMOTE_ACCESS_SECRET", default="", kind="secret", unit="", label="Access Client Secret",
         help="Cloudflare Access service token secret, sent with every request to the server.",
     ),
 }

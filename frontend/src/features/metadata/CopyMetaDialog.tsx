@@ -41,7 +41,7 @@ export function CopyMetaDialog({ open, onOpenChange, onPick, excludeId }: Props)
           <DialogTitle>Copy metadata from…</DialogTitle>
           <DialogDescription>Artists, genres, albums, year and custom tags are copied. Title and cover are kept.</DialogDescription>
         </DialogHeader>
-        <FormField label="Search tracks">
+        <FormField label="Search Tracks">
           <Input autoComplete="off" placeholder="Search tracks…" value={q} onChange={(e) => setQ(e.target.value)} />
         </FormField>
         <div className="flex max-h-[50vh] min-w-0 flex-col gap-1 overflow-y-auto">

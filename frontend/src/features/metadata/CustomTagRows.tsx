@@ -48,7 +48,7 @@ export function CustomTagRows({ rows, onAdd, onUpdate, onRemove, onCopyFrom }: P
     <section aria-label="Custom tags" className="flex min-w-0 flex-col gap-3">
       <Separator />
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 text-sm font-semibold">Custom tags</h3>
+        <h3 className="m-0 text-sm font-semibold">Custom Tags</h3>
         <div className="flex items-center gap-2">
           {onCopyFrom && (
             <Button type="button" variant="secondary" size="sm" onClick={onCopyFrom}>

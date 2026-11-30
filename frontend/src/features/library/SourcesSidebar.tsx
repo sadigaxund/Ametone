@@ -26,13 +26,13 @@ type FormState = { open: false } | { open: true; playlist: PlaylistSummary | nul
 export function sourceLabel(screen: Screen, playlists: PlaylistSummary[]): string {
   if (screen.kind === "unresolved") return "Unresolved";
   if (screen.kind === "browse") return "Browse";
-  if (screen.kind !== "list") return "All tracks";
+  if (screen.kind !== "list") return "All Tracks";
   if (screen.source.type === "favorites") return "Favorites";
   if (screen.source.type === "playlist") {
     const id = screen.source.id;
     return playlists.find((p) => p.id === id)?.name ?? "Playlist";
   }
-  return "All tracks";
+  return "All Tracks";
 }
 
 export function SourcesSidebar({ screen, items, unresolvedCount, playlists, playlistsLoaded }: Props) {
@@ -51,7 +51,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const list = (
     <nav aria-label="Library sources" className="flex min-w-0 flex-col gap-1">
       <MediaRow
-        size="sm" title="All tracks" fallbackIcon={<Music aria-hidden />} meta={items.length}
+        size="sm" title="All Tracks" fallbackIcon={<Music aria-hidden />} meta={items.length}
         active={isListSource(screen, "all")} onSelect={() => open(paths.all)}
       />
       <MediaRow
@@ -59,7 +59,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         active={isListSource(screen, "favorites")} onSelect={() => open(paths.favorites)}
       />
       <MediaRow
-        size="sm" title="Browse by" fallbackIcon={<LayoutGrid aria-hidden />}
+        size="sm" title="Browse By" fallbackIcon={<LayoutGrid aria-hidden />}
         active={screen.kind === "browse"} onSelect={() => open(paths.browse)}
       />
       {(unresolvedCount > 0 || screen.kind === "unresolved") && (

@@ -36,11 +36,11 @@ export function HotTierSection() {
   const pct = data && data.budget > 0 ? Math.min(100, (data.used / data.budget) * 100) : 0;
   return (
     <SettingsSection
-      title="Server cache (SSD hot tier)"
+      title="Server Cache (SSD Hot Tier)"
       description="Favorites, most played and recent tracks are mirrored to the server's SSD so the HDD stays idle during playback."
     >
       <SettingsRow
-        label="Hot tier usage"
+        label="Hot Tier Usage"
         description={isError ? "unavailable" : undefined}
         controlWidth="full"
       >
@@ -67,7 +67,7 @@ export function HotTierSection() {
       </SettingsRow>
       {/* The server re-syncs with the new budget in the background; refresh the meter once it has. */}
       <SettingRow settingKey="hot_cache_gb" onSaved={() => setTimeout(() => void qc.invalidateQueries({ queryKey: hotStatusKey }), 1500)} />
-      <SettingsRow label="Refresh hot cache" description="Recompute the plan and sync the SSD tier now.">
+      <SettingsRow label="Refresh Hot Cache" description="Recompute the plan and sync the SSD tier now.">
         <Button variant="secondary" loading={busy} onClick={() => void refresh()}>
           Refresh now
         </Button>

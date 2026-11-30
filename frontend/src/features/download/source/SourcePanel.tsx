@@ -27,7 +27,7 @@ export function SourcePanel() {
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
       <SetupBanner />
-      <FormField label="YouTube URL or search terms">
+      <FormField label="YouTube URL or Search Terms">
         <Input
           ref={input}
           placeholder="Paste YouTube URL here..."

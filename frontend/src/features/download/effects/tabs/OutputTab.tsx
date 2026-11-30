@@ -31,7 +31,7 @@ export function OutputTab() {
         />
       </FxRow>
       <FxSlider
-        label="Trim silence" min={TRIM_OFF} max={-20} step={1} value={fx.trimSilence ? Number(fx.silenceThresh) : TRIM_OFF}
+        label="Trim Silence" min={TRIM_OFF} max={-20} step={1} value={fx.trimSilence ? Number(fx.silenceThresh) : TRIM_OFF}
         text={fx.trimSilence ? `${fx.silenceThresh} dB` : "off"}
         onChange={(v) => setFx(v === TRIM_OFF ? { trimSilence: false } : { trimSilence: true, silenceThresh: String(v) })}
         onCommit={() => void updateSilenceVisualization()}

@@ -6,14 +6,14 @@ export const DEFAULT_SORT = "created_at";
 export const PLAYLIST_ORDER = "playlist_order";
 
 export const SORT_OPTIONS: { value: string; label: string }[] = [
-  { value: "created_at", label: "Date added" },
+  { value: "created_at", label: "Date Added" },
   { value: "title", label: "Title" },
   { value: "artist", label: "Artist" },
   { value: "album", label: "Album" },
   { value: "year", label: "Year" },
   { value: "duration", label: "Duration" },
   { value: "play_count", label: "Plays" },
-  { value: "last_played", label: "Last played" },
+  { value: "last_played", label: "Last Played" },
 ];
 
 const customValue = (it: LibraryItem, key: string): string => {
@@ -74,7 +74,7 @@ export function fieldGroups(builtIn: { value: string; label: string }[], items: 
   const custom = customKeys(items, builtIn.map((o) => o.value));
   return [
     { options: builtIn },
-    ...(custom.length ? [{ label: "Custom tags", collapsible: true, options: custom.map((k) => ({ value: k, label: fieldLabel(k) })) }] : []),
+    ...(custom.length ? [{ label: "Custom Tags", collapsible: true, options: custom.map((k) => ({ value: k, label: fieldLabel(k) })) }] : []),
   ];
 }
 

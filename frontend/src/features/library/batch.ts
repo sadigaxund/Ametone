@@ -5,9 +5,9 @@ import { customKeys, customTokens } from "./browse/facets";
 export type BatchOp = "replace_value" | "rename_key" | "delete_key";
 
 export const BATCH_OPS: { value: BatchOp; label: string }[] = [
-  { value: "replace_value", label: "Find & replace value" },
-  { value: "rename_key", label: "Rename custom key" },
-  { value: "delete_key", label: "Delete custom key" },
+  { value: "replace_value", label: "Find & Replace Value" },
+  { value: "rename_key", label: "Rename Custom Key" },
+  { value: "delete_key", label: "Delete Custom Key" },
 ];
 
 /** Replace: the list fields plus composer and every custom key. Key operations: custom keys only. */

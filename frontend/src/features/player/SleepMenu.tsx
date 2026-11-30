@@ -9,7 +9,7 @@ const OPTIONS: { label: string; mode: SleepMode }[] = [
   { label: "15 minutes", mode: 15 },
   { label: "30 minutes", mode: 30 },
   { label: "60 minutes", mode: 60 },
-  { label: "End of track", mode: "eot" },
+  { label: "End of Track", mode: "eot" },
 ];
 
 function describe(mode: SleepMode) {

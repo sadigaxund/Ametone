@@ -23,7 +23,7 @@ export function EnhanceTab() {
     <GroupPane group="enhance">
       <FxRow label="Enhance" wide>
         <OptionSelect
-          label="Enhance kind" value={shownKind} options={ENHANCE_KINDS}
+          label="Enhance Kind" value={shownKind} options={ENHANCE_KINDS}
           onChange={(v) => { setKind(v); if (fx.enhanceMode) changeFx({ enhanceMode: v }); }}
         />
       </FxRow>

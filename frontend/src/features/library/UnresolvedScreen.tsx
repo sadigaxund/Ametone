@@ -34,7 +34,7 @@ export function UnresolvedScreen() {
   const v = useVisible({ type: "all" }, data.unresolved);
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <h2 className="m-0 font-display text-lg font-bold">Unresolved tracks</h2>
+      <h2 className="m-0 font-display text-lg font-bold">Unresolved Tracks</h2>
       <FileDrop
         size="sm"
         multiple

@@ -30,7 +30,7 @@ function SourceList({ source, data, playlists }: ListProps) {
   useEffect(() => {
     if (playlistId) patch({ sortField: null });
   }, [playlistId, patch]);
-  const label = source.type === "all" ? "All tracks" : source.type === "favorites" ? "Favorites" : (v.playlist?.name ?? "Playlist");
+  const label = source.type === "all" ? "All Tracks" : source.type === "favorites" ? "Favorites" : (v.playlist?.name ?? "Playlist");
   const manual = playlists.filter((p) => p.kind !== "dynamic");
 
   if (data.status === "error") {

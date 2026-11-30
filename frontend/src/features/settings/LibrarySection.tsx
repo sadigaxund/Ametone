@@ -11,8 +11,8 @@ import { SettingRow } from "./SettingRow";
 
 type Where = "computer" | "server";
 const WHERE = [
-  { value: "computer" as const, label: "This computer" },
-  { value: "server" as const, label: "Youtify server" },
+  { value: "computer" as const, label: "This Computer" },
+  { value: "server" as const, label: "Youtify Server" },
 ];
 
 /**
@@ -69,7 +69,7 @@ export function LibrarySection() {
         </SettingsRow>
       )}
       {where === "computer" ? (
-        <SettingsRow label="Music folder" description={dir ?? "No folder chosen yet."}>
+        <SettingsRow label="Music Folder" description={dir ?? "No folder chosen yet."}>
           <Button variant={dir ? "secondary" : "primary"} loading={busy} onClick={() => void choose()}>
             {dir ? "Change folder…" : "Choose folder…"}
           </Button>
@@ -101,12 +101,12 @@ function ServerStatus({ remote }: { remote: Remote }) {
           {text}
         </span>
       </SettingsRow>
-      <SettingsRow label="Offline copy" controlWidth="auto" description="Favorites, most played and recent tracks, kept on this computer.">
+      <SettingsRow label="Offline Copy" controlWidth="auto" description="Favorites, most played and recent tracks, kept on this computer.">
         <span className="whitespace-nowrap text-sm tabular-nums">
           {hot.data ? `${fmtBytes(hot.data.used)} of ${fmtBytes(hot.data.budget)} · ${plural(hot.data.tracks, "track")}` : "–"}
         </span>
       </SettingsRow>
-      <SettingRow settingKey="hot_cache_gb" label="Offline copy size" help="Space on this computer for the offline copy." />
+      <SettingRow settingKey="hot_cache_gb" label="Offline Copy Size" help="Space on this computer for the offline copy." />
     </>
   );
 }

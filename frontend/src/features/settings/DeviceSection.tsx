@@ -34,14 +34,14 @@ export function DeviceSection() {
   }
 
   return (
-    <SettingsSection title="This device" description="Saved in this browser only.">
+    <SettingsSection title="This Device" description="Saved in this browser only.">
       {/* controlWidth auto: segments spill past the border in a fixed column (sadigaxund/my-you-eye#115). */}
-      <SettingsRow label="Interface size" controlWidth="auto" description="Scales all text and controls. Auto: larger on very wide screens.">
+      <SettingsRow label="Interface Size" controlWidth="auto" description="Scales all text and controls. Auto: larger on very wide screens.">
         <SegmentedControl<UiScale> size="sm" scrollable aria-label="Interface size" options={SCALE_OPTIONS} value={scale} onValueChange={setUiScale} />
       </SettingsRow>
       {/* Inactive: the reason goes in the row's own description (a separate line got a section divider). */}
       <SettingsRow
-        label="Device cache"
+        label="Device Cache"
         description={device.active ? `Hot tracks kept for offline playback: ${device.stat}.` : "Inactive: offline playback needs HTTPS (e.g. tailscale serve) or localhost."}
       >
         <Button variant="secondary" loading={busy} onClick={() => void clear()}>

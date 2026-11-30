@@ -39,13 +39,13 @@ export function EffectRows({ value: v, onChange, trimOptions, disabled }: Props)
       <FormField label="Loudness" layout="inline">
         <OptionSelect label="Loudness" value={v.loudness} options={LOUDNESS_OPTS} onChange={(x) => onChange("loudness", x)} />
       </FormField>
-      <FormField label="EQ preset" layout="inline">
-        <OptionSelect label="EQ preset" value={v.eq} options={EQ_OPTS} onChange={(x) => onChange("eq", x)} />
+      <FormField label="EQ Preset" layout="inline">
+        <OptionSelect label="EQ Preset" value={v.eq} options={EQ_OPTS} onChange={(x) => onChange("eq", x)} />
       </FormField>
       <FormField label="Enhance" layout="inline">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="min-w-40 flex-1">
-            <OptionSelect label="Enhance mode" value={v.enhance} options={ENHANCE_MODES} onChange={(x) => onChange("enhance", x)} />
+            <OptionSelect label="Enhance Mode" value={v.enhance} options={ENHANCE_MODES} onChange={(x) => onChange("enhance", x)} />
           </span>
           <SegmentedControl
             size="sm"
@@ -56,8 +56,8 @@ export function EffectRows({ value: v, onChange, trimOptions, disabled }: Props)
           />
         </div>
       </FormField>
-      <FormField label="Trim silence" layout="inline">
-        <OptionSelect label="Trim silence" value={v.trim} options={withOff(trimOptions)} onChange={(x) => onChange("trim", x)} />
+      <FormField label="Trim Silence" layout="inline">
+        <OptionSelect label="Trim Silence" value={v.trim} options={withOff(trimOptions)} onChange={(x) => onChange("trim", x)} />
       </FormField>
       </FormGrid>
     </fieldset>

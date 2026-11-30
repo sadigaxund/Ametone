@@ -29,17 +29,17 @@ export function SpaceTab() {
       </FxRow>
       {pct("Reverb amount", "reverbWet")}
       <FxSlider
-        label="Echo time" min={0} max={800} step={10} value={fx.echoMs} text={fx.echoMs ? `${fx.echoMs} ms` : "off"}
+        label="Echo Time" min={0} max={800} step={10} value={fx.echoMs} text={fx.echoMs ? `${fx.echoMs} ms` : "off"}
         onChange={(v) => setFx({ echoMs: v })} onCommit={onEffectChange}
       />
       {pct("Echo repeats", "echoRepeats", 80)}
       {pct("Distance", "distance")}
       <FxSlider
-        label="Stereo width" min={0} max={200} step={5} value={fx.width} text={`${fx.width} %`}
+        label="Stereo Width" min={0} max={200} step={5} value={fx.width} text={`${fx.width} %`}
         onChange={(v) => setFx({ width: v })} onCommit={onEffectChange}
       />
       <FxSlider
-        label="8D rotation" min={0} max={0.5} step={0.01} value={fx.rotate} text={perTurn(fx.rotate)}
+        label="8D Rotation" min={0} max={0.5} step={0.01} value={fx.rotate} text={perTurn(fx.rotate)}
         onChange={(v) => setFx({ rotate: v })} onCommit={onEffectChange}
       />
       {hp3d && (
@@ -48,7 +48,7 @@ export function SpaceTab() {
         </FxRow>
       )}
       <FxRow label="Crossfeed" wide>
-        <LabeledSwitch label="Headphone crossfeed" checked={fx.crossfeed} onChange={(v) => changeFx({ crossfeed: v })} />
+        <LabeledSwitch label="Headphone Crossfeed" checked={fx.crossfeed} onChange={(v) => changeFx({ crossfeed: v })} />
       </FxRow>
     </GroupPane>
   );

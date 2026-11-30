@@ -27,7 +27,7 @@ export function ToneTab() {
         />
       </FxRow>
       <FxSlider
-        label="Preset amount" min={0} max={150} step={5} value={fx.eqAmount} text={`${fx.eqAmount} %`}
+        label="Preset Amount" min={0} max={150} step={5} value={fx.eqAmount} text={`${fx.eqAmount} %`}
         onChange={(v) => setFx({ eqAmount: v })} onCommit={onEffectChange}
       />
       {db("Bass", "bass")}

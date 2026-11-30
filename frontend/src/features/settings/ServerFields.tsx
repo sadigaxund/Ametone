@@ -73,11 +73,11 @@ export function ServerFields({ active }: { active: string | null }) {
 
   return (
     <>
-      <SettingsRow label="Server addresses" description="Tried from the top. The first that answers is used. Local network addresses answer fastest.">
+      <SettingsRow label="Server Addresses" description="Tried from the top. The first that answers is used. Local network addresses answer fastest.">
         <div className="flex w-full min-w-0 flex-col gap-2">
           <SortableList
             className="gap-2"
-            label="Server addresses"
+            label="Server Addresses"
             items={list}
             getKey={(a) => String(a.id)}
             getLabel={(a) => a.url || "Empty address"}
@@ -126,13 +126,13 @@ export function ServerFields({ active }: { active: string | null }) {
           </div>
         </div>
       </SettingsRow>
-      <SettingsRow label="Access client ID" description="Cloudflare Access service token. Sent with every request to the server.">
+      <SettingsRow label="Access Client ID" description="Cloudflare Access service token. Sent with every request to the server.">
         <div className="w-full">
           <Input size="sm" aria-label="Access client ID" placeholder="Client ID" value={clientId ?? text(id)} disabled={locked}
             onChange={(e) => setClientId(e.target.value)} />
         </div>
       </SettingsRow>
-      <SettingsRow label="Access client secret" description={hasSecret ? "Set. Stored on this computer, never shown." : "Stored on this computer, never shown."}>
+      <SettingsRow label="Access Client Secret" description={hasSecret ? "Set. Stored on this computer, never shown." : "Stored on this computer, never shown."}>
         <div className="w-full">
           <Input size="sm" type="password" aria-label="Access client secret" disabled={locked} value={newSecret ?? ""}
             placeholder={hasSecret ? "Enter a new secret to replace it" : "Secret"} onChange={(e) => setNewSecret(e.target.value)} />

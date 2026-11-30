@@ -25,7 +25,7 @@ export function LibraryToolbar({ items, v, manualPlaylist }: Props) {
   const { go, rest } = useRoute();
   const onFavRoute = rest[0] === "favorites";
   const ui = useLibraryUi();
-  const sortOptions = manualPlaylist ? [{ value: PLAYLIST_ORDER, label: "Playlist order" }, ...SORT_OPTIONS] : SORT_OPTIONS;
+  const sortOptions = manualPlaylist ? [{ value: PLAYLIST_ORDER, label: "Playlist Order" }, ...SORT_OPTIONS] : SORT_OPTIONS;
   const favOn = v.favOnly;
 
   return (

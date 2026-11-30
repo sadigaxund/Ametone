@@ -13,7 +13,7 @@ export function SpeedTab() {
   const fx = useEffects();
   return (
     <GroupPane group="speed">
-      <FxRow label="Quick speed" wide>
+      <FxRow label="Quick Speed" wide>
         <SegmentedControl
           size="sm" aria-label="Quick speed" fullWidth options={QUICK}
           value={QUICK.some((o) => o.value === String(fx.speed)) ? String(fx.speed) : undefined}

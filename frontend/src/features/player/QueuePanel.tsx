@@ -11,7 +11,7 @@ export function QueuePanel() {
   return (
     <section aria-label="Up next" className="flex min-w-0 flex-col gap-2 border-t border-border pt-3 text-left">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="m-0 text-xs font-semibold uppercase text-muted">Up next</h3>
+        <h3 className="m-0 text-xs font-semibold uppercase text-muted">Up Next</h3>
         <Button type="button" variant="ghost" size="sm" onClick={clearQueue}>
           Clear
         </Button>

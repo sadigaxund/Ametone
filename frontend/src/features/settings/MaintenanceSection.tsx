@@ -45,21 +45,21 @@ export function MaintenanceSection() {
 
   return (
     <SettingsSection
-      title="Library maintenance"
+      title="Library Maintenance"
       description="Index repair and adoption of files added outside the app. Nothing here touches audio data."
     >
-      <SettingsRow label="Scan for new files" description="Adopt untracked audio files in the save folder (top level only) as unresolved tracks.">
+      <SettingsRow label="Scan for New Files" description="Adopt untracked audio files in the save folder (top level only) as unresolved tracks.">
         <Button variant="secondary" loading={job === "top"} disabled={job !== null} onClick={() => void discover(false)}>
           Scan for new files
         </Button>
       </SettingsRow>
-      <SettingsRow label="Scan incl. subfolders" description="Same, but recursive: sweeps every folder under the save dir.">
+      <SettingsRow label="Scan incl. Subfolders" description="Same, but recursive: sweeps every folder under the save dir.">
         <Button variant="secondary" loading={job === "recursive"} disabled={job !== null} onClick={() => void discover(true)}>
           Scan incl. subfolders
         </Button>
       </SettingsRow>
       <SettingsRow
-        label="Rebuild index"
+        label="Rebuild Index"
         description="Re-derive the database from the metadata sidecars; purges stale entries. Also runs on every server start."
       >
         <Button variant="secondary" loading={job === "rebuild"} disabled={job !== null} onClick={() => void rebuild()}>
