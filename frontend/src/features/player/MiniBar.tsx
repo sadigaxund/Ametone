@@ -21,7 +21,7 @@ function ProgressSweep() {
 
 /**
  * Fixed bottom bar. `sheet` (mobile): purely informational, tap opens the full player.
- * `dock` (desktop views without the panel): carries prev/play/next since there is room.
+ * `dock` (desktop views without the panel): carries prev/play/next since there is room; cover or title opens the player.
  */
 export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen?: () => void }) {
   const track = usePlayer((s) => s.track);
@@ -35,21 +35,22 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
     >
       <AmbientBackdrop src={trackCover(track)} className="flex h-16 items-center gap-3 pr-3">
         <ProgressSweep />
-        <Image src={trackCover(track)} alt="" aspect="square" radius="sm" fallback={<Music aria-hidden className="size-1/3" />} className="relative size-16 shrink-0" />
-        <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
-          <TitleMarquee className="text-sm font-semibold">{trackTitle(track)}</TitleMarquee>
-          <TitleMarquee className="text-xs text-fg/80">{track.artists.join(", ") || " "}</TitleMarquee>
-        </div>
-        {variant === "sheet" && (
-          // A see-through hit area over the whole bar. Not a library Button: its hover background is opaque and would
-          // paint over the cover and title.
+        {/* Phone: the hit area covers the whole bar. Desktop: only the cover and title, so the controls stay clickable. */}
+        <div className={variant === "dock" ? "relative flex min-w-0 flex-1 items-center gap-3" : "contents"}>
+          <Image src={trackCover(track)} alt="" aspect="square" radius="sm" fallback={<Music aria-hidden className="size-1/3" />} className="relative size-16 shrink-0" />
+          <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
+            <TitleMarquee className="text-sm font-semibold">{trackTitle(track)}</TitleMarquee>
+            <TitleMarquee className="text-xs text-fg/80">{track.artists.join(", ") || " "}</TitleMarquee>
+          </div>
+          {/* A see-through hit area. Not a library Button: its hover background is opaque and would paint over the cover
+              and title. */}
           <button
             type="button"
             aria-label="Open player"
             className="absolute inset-0 size-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             onClick={onOpen}
           />
-        )}
+        </div>
         {variant === "dock" && (
           <div className="relative flex shrink-0 items-center gap-2">
             <StepButtons>

@@ -18,7 +18,8 @@ const set = (name: string, value: string | null) => {
 /**
  * App-level player UI, mounted once in the shell (the audio itself lives in `engine.ts`, so it keeps
  * playing across views). Mobile: mini-bar + sheet on every view. Desktop: the panel on the library
- * view (as in the old layout, which always shows it, empty or not), a docked bar elsewhere.
+ * view (as in the old layout, which always shows it, empty or not), a docked bar elsewhere whose cover and title open
+ * the same expanded player.
  */
 export function PlayerChrome() {
   const { view } = useRoute();
@@ -47,8 +48,8 @@ export function PlayerChrome() {
     };
   }, [showBar, showPanel]);
   useEffect(() => {
-    if (expanded && (!mobile || !hasTrack)) patch({ expanded: false });
-  }, [expanded, mobile, hasTrack, patch]);
+    if (expanded && !hasTrack) patch({ expanded: false });
+  }, [expanded, hasTrack, patch]);
 
   if (showPanel) {
     return (
@@ -64,6 +65,9 @@ export function PlayerChrome() {
       <PlayerSheet />
     </>
   ) : (
-    <MiniBar variant="dock" />
+    <>
+      <MiniBar variant="dock" onOpen={() => patch({ expanded: true })} />
+      <PlayerSheet />
+    </>
   );
 }

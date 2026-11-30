@@ -63,36 +63,38 @@ export function HeartIcon({ on }: { on: boolean }) {
   return <Heart aria-hidden className={on ? "fill-current text-primary" : undefined} />;
 }
 
-/** Now Playing controls (layout A): previous / play / next, then heart, queue and sleep spread across a second row. */
-export function Transport() {
+/** Heart for the playing track; sits beside the title. */
+export function FavoriteButton() {
   const favorite = usePlayer((s) => !!s.track?.favorite);
+  const label = favorite ? "Unfavorite" : "Favorite";
+  return (
+    <Tooltip content={label}>
+      <Button size="icon-sm" variant="ghost-soft" shape="round" aria-pressed={favorite} aria-label={label} onClick={() => void toggleFavorite()}>
+        <HeartIcon on={favorite} />
+      </Button>
+    </Tooltip>
+  );
+}
+
+/** Now Playing controls (mock P2a): one thumb row of five, sleep · previous · play · next · queue. */
+export function Transport() {
   const hasQueue = usePlayer((s) => s.queue.length > 0);
   const showQueue = usePlayer((s) => s.showQueue);
-  const favLabel = favorite ? "Unfavorite" : "Favorite";
   const queueLabel = !hasQueue ? "Queue is empty" : showQueue ? "Hide up next" : "Show up next";
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-center gap-4">
-        <StepButtons>
-          <PlayPauseButton round />
-        </StepButtons>
-      </div>
-      <div className="flex items-center justify-between">
-        <Tooltip content={favLabel}>
-          <Button size="icon-sm" variant="ghost-soft" shape="round" aria-pressed={favorite} aria-label={favLabel} onClick={() => void toggleFavorite()}>
-            <HeartIcon on={favorite} />
-          </Button>
-        </Tooltip>
-        <Tooltip content={queueLabel}>
-          <Button
-            size="icon-sm" variant="ghost-soft" shape="round" disabled={!hasQueue} aria-pressed={hasQueue && showQueue} aria-label={queueLabel}
-            onClick={() => usePlayer.getState().patch({ showQueue: !showQueue })}
-          >
-            <ListMusic aria-hidden />
-          </Button>
-        </Tooltip>
-        <SleepMenu />
-      </div>
+    <div className="flex items-center justify-between">
+      <SleepMenu />
+      <StepButtons>
+        <PlayPauseButton round />
+      </StepButtons>
+      <Tooltip content={queueLabel}>
+        <Button
+          size="icon-sm" variant="ghost-soft" shape="round" disabled={!hasQueue} aria-pressed={hasQueue && showQueue} aria-label={queueLabel}
+          onClick={() => usePlayer.getState().patch({ showQueue: !showQueue })}
+        >
+          <ListMusic aria-hidden />
+        </Button>
+      </Tooltip>
     </div>
   );
 }
