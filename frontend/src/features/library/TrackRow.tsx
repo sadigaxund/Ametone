@@ -32,11 +32,12 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   const name = trackTitle(item);
   const subtitle = [item.artists.join(", "), item.genres.join(", ")].filter(Boolean).join("  ·  ");
   // Right-click (desktop) and press-and-hold (touch) open the row's ⋮ menu; the visible button stays.
+  // Not selectable, so a hold never selects a word or shows the browser's Copy / Select all bar.
   const [menuOpen, setMenuOpen] = useState(false);
   const hold = useLongPress(() => setMenuOpen(true));
   return (
     <div
-      className="flex min-w-0 items-center gap-1 [-webkit-touch-callout:none]"
+      className="flex min-w-0 select-none items-center gap-1 [-webkit-touch-callout:none]"
       onContextMenu={(e) => { e.preventDefault(); setMenuOpen(true); }}
       {...hold}
     >

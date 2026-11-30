@@ -60,11 +60,14 @@ export function FacetHero({ field, value, cover, hasCustomCover, visible, onBack
         <span className="text-xs font-semibold uppercase tracking-wide text-muted">{kindLabel(field)}</span>
         <h1 className="m-0 max-w-full break-words font-display text-2xl font-extrabold sm:text-4xl" title={value}>{value}</h1>
         <span className="text-sm text-muted">{n} track{n === 1 ? "" : "s"}</span>
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-          <Button variant="primary" disabled={n === 0} onClick={() => playList(visible, 0, value)}>
-            <Play aria-hidden /> Play all
+        {/* Equal widths; the icon sits at the left edge and the label is centred on the whole button (mock H2). */}
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <Button variant="primary" className="relative w-28" aria-label="Play all" disabled={n === 0} onClick={() => playList(visible, 0, value)}>
+            <span className="absolute left-3 flex"><Play aria-hidden /></span> Play
           </Button>
-          <Button variant="secondary" onClick={onBack}><ArrowLeft aria-hidden /> Back</Button>
+          <Button variant="secondary" className="relative w-28" onClick={onBack}>
+            <span className="absolute left-3 flex"><ArrowLeft aria-hidden /></span> Back
+          </Button>
         </div>
       </div>
       </AmbientBackdrop>
