@@ -78,7 +78,9 @@ export function FilterPopover({ items, onBatchEdit }: Props) {
             <Button variant="secondary" size="sm" aria-label="Add filter" onClick={add}><Plus aria-hidden /> Add</Button>
           </div>
         </FormField>
-        <div className="border-t border-border pt-3">
+        {/* -mb-2: the ghost button's own padding would otherwise add ~10px under its text, so the bottom read deeper
+            than the top (measured: text 25px from the bottom edge vs the first label 15px from the top). */}
+        <div className="-mb-2 border-t border-border pt-3">
           <Button
             variant="ghost" size="sm" className="w-full justify-start" aria-label="Batch edit metadata"
             onClick={() => {

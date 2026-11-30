@@ -34,7 +34,8 @@ const row =
 
 /**
  * A searchable list of options in groups, opened from any trigger. Equal 12 px insets; the selected option's check
- * sits in a trailing slot. A collapsible group stays one row ("Custom tags 23") until opened; searching opens it.
+ * sits in a trailing slot. A collapsible group stays one row ("Custom Tags 23") until opened; searching opens it.
+ * The list grows to 26rem (or 55% of the screen) before it scrolls, so the folded list never scrolls.
  */
 export function GroupedPicker({ groups, value, onValueChange, children, searchPlaceholder = "Search…", searchLabel = "Search", align = "start" }: Props) {
   const [open, setOpen] = useState(false);
@@ -61,7 +62,8 @@ export function GroupedPicker({ groups, value, onValueChange, children, searchPl
       }}
     >
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent align={align} className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 p-1">
+      {/* p-1!: PopoverContent's own panel padding otherwise wins and leaves a deep gap under the last row. */}
+      <PopoverContent align={align} className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 p-1!">
         <div className="p-1">
           <Input
             size="sm"
@@ -80,7 +82,7 @@ export function GroupedPicker({ groups, value, onValueChange, children, searchPl
             }}
           />
         </div>
-        <div role="listbox" aria-label={`${searchLabel} options`} className="flex max-h-72 flex-col overflow-y-auto overscroll-contain">
+        <div role="listbox" aria-label={`${searchLabel} options`} className="flex max-h-[min(26rem,55dvh)] flex-col overflow-y-auto overscroll-contain">
           {shown.map((g, gi) => {
             if (g.options.length === 0) return null;
             const folded = !!g.collapsible && !q && !unfolded[gi];
