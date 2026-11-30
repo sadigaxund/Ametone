@@ -107,19 +107,25 @@ export const STYLE_KEYS = [
   "speed", "tempo", "key",
 ] as const;
 
+/** Every setting a saved Look keeps (all tabs, Output included). */
+export const ALL_KEYS = (Object.keys(EFFECT_DEFAULTS) as (keyof EffectsState)[]).filter(
+  (k) => k !== "groupOn" && k !== "original" && k !== "speedPick",
+) as (keyof LookValues)[];
+
 interface EffectsActions {
   patch: (p: Partial<EffectsState>) => void;
   setGroupOn: (g: FxGroup, on: boolean) => void;
-  applyLook: (values: LookValues) => void;
+  /** Reset `keys` (default: the style keys built-in Looks set) to their defaults, then apply `values`. */
+  applyLook: (values: LookValues, keys?: readonly (keyof LookValues)[]) => void;
 }
 
 export const useEffects = create<EffectsState & EffectsActions>((set) => ({
   ...EFFECT_DEFAULTS,
   patch: (p) => set(p),
   setGroupOn: (g, on) => set((s) => ({ groupOn: { ...s.groupOn, [g]: on } })),
-  applyLook: (values) =>
+  applyLook: (values, keys = STYLE_KEYS) =>
     set(() => {
-      const reset = Object.fromEntries(STYLE_KEYS.map((k) => [k, EFFECT_DEFAULTS[k]])) as LookValues;
+      const reset = Object.fromEntries(keys.map((k) => [k, EFFECT_DEFAULTS[k]])) as LookValues;
       return { ...reset, ...values, speedPick: values.speed ?? 1, original: false, groupOn: { ...EFFECT_DEFAULTS.groupOn } };
     }),
 }));

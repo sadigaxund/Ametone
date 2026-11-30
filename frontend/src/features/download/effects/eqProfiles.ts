@@ -62,8 +62,11 @@ export const bandsFlat = (e: EffectsState) => BANDS.every((b) => e[b.key] === 0)
 /** Every profile: yours first, then the built-ins. */
 export const allProfiles = (): EqProfile[] => [...useFxPresets.getState().doc.eq, ...BUILTIN_EQ];
 
-/** The profile's name when the sliders match it exactly, else "Custom". */
+/** Pill text: the profile's name when the sliders match it, one changed band by name ("High +3 dB"), else "EQ: Custom". */
 export const toneLabel = (e: EffectsState) => {
   const list = allProfiles();
-  return e.eqProfile && findProfile(e.eqProfile, list) && !toneChanged(e, list) ? e.eqProfile : "Custom";
+  if (e.eqProfile && findProfile(e.eqProfile, list) && !toneChanged(e, list)) return `EQ: ${e.eqProfile}`;
+  const moved = BANDS.filter((b) => e[b.key] !== 0);
+  if (moved.length === 1) return `${moved[0]!.label} ${e[moved[0]!.key] > 0 ? "+" : ""}${e[moved[0]!.key]} dB`;
+  return "EQ: Custom";
 };

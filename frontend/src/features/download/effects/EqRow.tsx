@@ -1,6 +1,5 @@
-import { useState } from "react";
 import { ChevronDown, Save } from "lucide-react";
-import { Button, Input, Popover, PopoverContent, PopoverTrigger, Tooltip } from "my-you-eye";
+import { Button, Tooltip } from "my-you-eye";
 import { confirm } from "@/app/confirm";
 import { GroupedPicker, type PickerGroup } from "@/components/local/GroupedPicker";
 import { useEffects } from "@/stores/downloadEffects";
@@ -8,6 +7,7 @@ import { useFxPresets } from "@/stores/fxPresets";
 import { BANDS, BUILTIN_EQ, bandsFlat, findProfile, profileValues, toneChanged } from "./eqProfiles";
 import { changeFx, setFx } from "./fxActions";
 import { FxRow } from "./FxRow";
+import { NamePopover } from "./NamePopover";
 
 /**
  * The Tone tab's EQ row (mocks E1, P1, S): the profile chooser (your profiles, then built-ins; yours can be
@@ -64,49 +64,22 @@ export function EqRow() {
   );
 }
 
-/** The save button and its name popover. */
+/** The save button: names the current sliders as a new profile and picks it. */
 function SaveProfile({ disabled }: { disabled: boolean }) {
   const fx = useEffects();
   const update = useFxPresets((s) => s.update);
   const mine = useFxPresets((s) => s.doc.eq);
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string>();
-
-  const save = async () => {
-    const n = name.trim().replace(/\s+/g, " ");
-    if (!n) return setError("Name the profile");
-    if ([...mine, ...BUILTIN_EQ].some((p) => p.name.toLowerCase() === n.toLowerCase())) return setError("That name is taken");
+  const save = async (n: string) => {
+    if ([...mine, ...BUILTIN_EQ].some((p) => p.name.toLowerCase() === n.toLowerCase())) return "That name is taken";
     const profile = { name: n, bands: BANDS.map((b) => fx[b.key]), sub: fx.sub, air: fx.air };
-    if (await update((d) => ({ ...d, eq: [profile, ...d.eq] }))) {
-      setFx({ eqProfile: n });
-      setOpen(false);
-    }
+    if (!(await update((d) => ({ ...d, eq: [profile, ...d.eq] })))) return "Not saved";
+    setFx({ eqProfile: n });
   };
-
   return (
-    <Popover open={open} onOpenChange={(o) => { setOpen(o); if (o) { setName(""); setError(undefined); } }}>
-      <Tooltip content="Save as profile">
-        <PopoverTrigger asChild>
-          <Button type="button" variant="secondary" size="sm" className="w-10 px-0" aria-label="Save as profile" disabled={disabled}>
-            <Save aria-hidden />
-          </Button>
-        </PopoverTrigger>
-      </Tooltip>
-      <PopoverContent align="end" className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3">
-        <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-          <span className="text-sm font-semibold">Save as Profile</span>
-          <Input
-            autoFocus autoComplete="off" label="Name" aria-label="Profile name" invalid={!!error} value={name}
-            onChange={(e) => { setName(e.target.value); setError(undefined); }}
-          />
-          {error && <p className="m-0 text-xs text-danger" role="alert">{error}</p>}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="primary" size="sm">Save</Button>
-          </div>
-        </form>
-      </PopoverContent>
-    </Popover>
+    <NamePopover title="Save as Profile" fieldLabel="Profile name" tooltip="Save as profile" onSave={save}>
+      <Button type="button" variant="secondary" size="sm" className="w-10 px-0" aria-label="Save as profile" disabled={disabled}>
+        <Save aria-hidden />
+      </Button>
+    </NamePopover>
   );
 }

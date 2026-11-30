@@ -20,7 +20,7 @@ export function activePills(e: EffectsState): Pill[] {
   const add = (id: string, text: string, ...keys: (keyof EffectsState)[]) => out.push({ id, text, reset: defaultsOf(...keys) });
   const on = e.groupOn;
   if (on.tone) {
-    if (!bandsFlat(e)) add("eq", `EQ: ${toneLabel(e)}`, "eqProfile", ...BANDS.map((b) => b.key));
+    if (!bandsFlat(e)) add("eq", toneLabel(e), "eqProfile", ...BANDS.map((b) => b.key));
     if (e.sub) add("sub", `Sub-bass ${e.sub}%`, "sub");
     if (e.air) add("air", `Air ${e.air}%`, "air");
   }
