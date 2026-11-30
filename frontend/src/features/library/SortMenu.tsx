@@ -1,56 +1,63 @@
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import {
-  Button, DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
-} from "my-you-eye";
+import { ArrowDownWideNarrow, ArrowUpDown, ArrowUpNarrowWide } from "lucide-react";
+import { Button, Tooltip } from "my-you-eye";
+import { GroupedPicker } from "@/components/local/GroupedPicker";
 import { useLibraryUi } from "@/stores/libraryUi";
-import { PLAYLIST_ORDER } from "./filter";
+import type { LibraryItem } from "@/api";
+import { fieldGroups, fieldLabel, isNumericField, PLAYLIST_ORDER } from "./filter";
 
 interface Props {
   field: string;
+  /** Built-in sort fields (plus "Playlist order" inside a manual playlist); custom tags are added from `items`. */
   options: { value: string; label: string }[];
+  items: LibraryItem[];
+}
+
+/** What each direction means for a field, in words ("Newest first", "A–Z"). */
+function dirWords(field: string, dir: 1 | -1, numeric: boolean): string {
+  if (field === "created_at" || field === "last_played") return dir < 0 ? "Newest first" : "Oldest first";
+  if (numeric) return dir < 0 ? "High to low" : "Low to high";
+  return dir < 0 ? "Z to A" : "A to Z";
 }
 
 /**
- * One dropdown carrying field AND direction ("Last played ↓"). Picking the already-active option flips the
- * direction (a second click on the same row is the most direct gesture and needs no extra menu item).
+ * Sort as two controls (mock T2): the field picker (search, built-ins, custom tags folded) and a direction button.
+ * The field label is centred on its button; the sort icon keeps the left edge.
  */
-export function SortMenu({ field, options }: Props) {
+export function SortControls({ field, options, items }: Props) {
   const ui = useLibraryUi();
   const locked = field === PLAYLIST_ORDER; // manual order has no direction
-  const label = options.find((o) => o.value === field)?.label ?? "Sort";
-  const Dir = ui.sortDir < 0 ? ArrowDown : ArrowUp;
-  const dirName = ui.sortDir < 0 ? "descending" : "ascending";
-
+  const label = options.find((o) => o.value === field)?.label ?? fieldLabel(field);
+  const Dir = ui.sortDir < 0 ? ArrowDownWideNarrow : ArrowUpNarrowWide;
+  const builtIn = options.some((o) => o.value === field);
+  const numeric = builtIn ? field === "year" || field === "duration" || field === "play_count" : isNumericField(items, field);
+  const words = dirWords(field, ui.sortDir, numeric);
+  const flipped = dirWords(field, ui.sortDir < 0 ? 1 : -1, numeric);
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="secondary" size="sm" className="min-w-0" aria-label={`Sort by ${label}${locked ? "" : `, ${dirName}`}`}>
-          <ArrowUpDown aria-hidden className="shrink-0" />
-          <span className="min-w-0 truncate">{label}</span>
-          {!locked && <Dir aria-hidden className="shrink-0" />}
+    <>
+      <GroupedPicker
+        groups={fieldGroups(options, items)}
+        value={field}
+        onValueChange={(sortField) => ui.patch({ sortField })}
+        searchPlaceholder="Find a field…"
+        searchLabel="Sort by"
+      >
+        <Button variant="secondary" size="sm" className="relative w-full min-w-0" aria-label={`Sort by ${label}`}>
+          <span className="absolute left-3 flex"><ArrowUpDown aria-hidden /></span>
+          <span className="min-w-0 truncate px-5">{label}</span>
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
-        <DropdownMenuLabel>Sort by (pick again to reverse)</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={field}>
-          {options.map((o) => {
-            const active = o.value === field;
-            return (
-              <DropdownMenuRadioItem
-                key={o.value}
-                value={o.value}
-                trailing={active && !locked ? <Dir aria-hidden className="text-muted" /> : undefined}
-                onSelect={() => {
-                  if (active && !locked) ui.patch({ sortDir: ui.sortDir < 0 ? 1 : -1 });
-                  else if (!active) ui.patch({ sortField: o.value });
-                }}
-              >
-                <span className="min-w-0 flex-1 truncate">{o.label}</span>
-              </DropdownMenuRadioItem>
-            );
-          })}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </GroupedPicker>
+      {!locked && (
+        <Tooltip content={`${words} (tap for ${flipped.toLowerCase()})`}>
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-label={`Order: ${words}`}
+            onClick={() => ui.patch({ sortDir: ui.sortDir < 0 ? 1 : -1 })}
+          >
+            <Dir aria-hidden />
+          </Button>
+        </Tooltip>
+      )}
+    </>
   );
 }

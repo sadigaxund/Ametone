@@ -57,6 +57,30 @@ export function fieldOptions(items: LibraryItem[]): string[] {
 
 export const fieldLabel = (f: string) => f.charAt(0).toUpperCase() + f.slice(1);
 
+/** Custom tag keys in the library, minus any that shadow a built-in field (case-insensitive), sorted A–Z. */
+export function customKeys(items: LibraryItem[], builtIn: readonly string[]): string[] {
+  const taken = new Set(builtIn.map((f) => f.toLowerCase()));
+  const keys = new Map<string, string>();
+  for (const it of items) {
+    for (const k of Object.keys(it.custom_fields || {})) {
+      if (!taken.has(k.toLowerCase()) && !keys.has(k.toLowerCase())) keys.set(k.toLowerCase(), k);
+    }
+  }
+  return [...keys.values()].sort((a, b) => a.localeCompare(b));
+}
+
+/** Picker groups for a field choice: the built-in fields, then the custom tags folded behind one row. */
+export function fieldGroups(builtIn: { value: string; label: string }[], items: LibraryItem[]) {
+  const custom = customKeys(items, builtIn.map((o) => o.value));
+  return [
+    { options: builtIn },
+    ...(custom.length ? [{ label: "Custom tags", collapsible: true, options: custom.map((k) => ({ value: k, label: fieldLabel(k) })) }] : []),
+  ];
+}
+
+/** Built-in filter fields as picker options. */
+export const FILTER_OPTIONS = BASE_FIELDS.map((f) => ({ value: f, label: fieldLabel(f) }));
+
 /** AND of case-insensitive substring matches. */
 export function passesChips(it: LibraryItem, chips: readonly PlaylistFilter[] | undefined): boolean {
   return (chips ?? []).every((f) => fieldText(it, f.field).toLowerCase().includes(String(f.value).toLowerCase()));
@@ -74,8 +98,22 @@ export function applyFilters(items: LibraryItem[], q: { search: string; favOnly:
   });
 }
 
+/** A custom key sorts as numbers when every value it has is a number ("2", "10" in number order, not text order). */
+export function isNumericField(items: LibraryItem[], field: string): boolean {
+  let any = false;
+  for (const it of items) {
+    const v = fieldText(it, field).trim();
+    if (!v) continue;
+    if (!Number.isFinite(Number(v))) return false;
+    any = true;
+  }
+  return any;
+}
+
 export function applySort(items: LibraryItem[], field: string, dir: 1 | -1): LibraryItem[] {
-  const numeric = field === "year" || field === "duration" || field === "play_count";
+  const numeric =
+    field === "year" || field === "duration" || field === "play_count" ||
+    (!SORT_OPTIONS.some((o) => o.value === field) && isNumericField(items, field));
   return items.slice().sort((a, b) => {
     const va = fieldText(a, field);
     const vb = fieldText(b, field);

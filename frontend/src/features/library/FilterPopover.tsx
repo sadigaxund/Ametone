@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { ListFilter, Pencil, Plus } from "lucide-react";
-import { Badge, Button, FormField, Popover, PopoverContent, PopoverTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, AutocompleteInput } from "my-you-eye";
+import { ChevronDown, ListFilter, Pencil, Plus } from "lucide-react";
+import { Badge, Button, FormField, Popover, PopoverContent, PopoverTrigger, Tooltip, AutocompleteInput } from "my-you-eye";
+import { GroupedPicker } from "@/components/local/GroupedPicker";
 import { fieldSuggest, type SuggestFn } from "@/features/metadata/suggest";
 import { useLibraryUi } from "@/stores/libraryUi";
-import { fieldLabel, fieldOptions } from "./filter";
+import { FILTER_OPTIONS, fieldGroups, fieldLabel } from "./filter";
 import type { LibraryItem } from "@/api";
 
 interface Props {
@@ -18,7 +19,7 @@ export function FilterPopover({ items, onBatchEdit }: Props) {
   const [open, setOpen] = useState(false);
   const [field, setField] = useState("title");
   const [value, setValue] = useState("");
-  const fields = fieldOptions(items);
+  const groups = useMemo(() => fieldGroups(FILTER_OPTIONS, items), [items]);
   const suggest: SuggestFn = useMemo(() => fieldSuggest(field), [field]);
   const count = ui.filters.length;
 
@@ -31,22 +32,27 @@ export function FilterPopover({ items, onBatchEdit }: Props) {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button variant="secondary" size="sm" className="min-w-0" aria-label={count ? `Filters, ${count} active` : "Filters"}>
-          <ListFilter aria-hidden /> Filter
-          {count > 0 && <Badge variant="primary" tone="solid">{count}</Badge>}
-        </Button>
-      </PopoverTrigger>
+      {/* Icon-only; the active count sits on the corner (mock T2). */}
+      <Tooltip content="Filter">
+        <PopoverTrigger asChild>
+          <Button variant="secondary" size="sm" className="relative shrink-0" aria-label={count ? `Filters, ${count} active` : "Filters"}>
+            <ListFilter aria-hidden />
+            {count > 0 && (
+              <Badge variant="primary" tone="solid" size="sm" className="absolute -right-1.5 -top-1.5 min-w-[1.125rem] justify-center tabular-nums">
+                {count}
+              </Badge>
+            )}
+          </Button>
+        </PopoverTrigger>
+      </Tooltip>
       <PopoverContent align="start" className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3">
         <FormField label="Field">
-          <Select value={field} onValueChange={setField}>
-            <SelectTrigger size="sm" aria-label="Filter field" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {fields.map((f) => <SelectItem key={f} value={f}>{fieldLabel(f)}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <GroupedPicker groups={groups} value={field} onValueChange={setField} searchPlaceholder="Find a field…" searchLabel="Filter field">
+            <Button variant="secondary" size="sm" className="w-full justify-between" aria-label={`Filter field: ${fieldLabel(field)}`}>
+              <span className="min-w-0 truncate">{fieldLabel(field)}</span>
+              <ChevronDown aria-hidden />
+            </Button>
+          </GroupedPicker>
         </FormField>
         <FormField label="Contains">
           {/* Enter adds the chip unless the suggestion list consumed it (picking a suggestion). */}

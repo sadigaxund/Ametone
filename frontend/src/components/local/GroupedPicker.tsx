@@ -1,0 +1,132 @@
+// Local stand-in until my-you-eye ships Combobox groups (searchable, grouped, collapsible group).
+// Upstream: sadigaxund/my-you-eye#ISSUE_GROUPED_PICKER
+import { useMemo, useState, type ReactNode } from "react";
+import { Check, ChevronDown, Search } from "lucide-react";
+import { Input, Popover, PopoverContent, PopoverTrigger, cn } from "my-you-eye";
+
+export interface PickerOption {
+  value: string;
+  label: string;
+}
+
+export interface PickerGroup {
+  /** Shown above the group; a collapsible group shows it as its fold row. */
+  label?: string;
+  options: PickerOption[];
+  /** Folded behind one row (with its count) until opened or until a search matches inside it. */
+  collapsible?: boolean;
+}
+
+interface Props {
+  groups: PickerGroup[];
+  value: string;
+  onValueChange: (value: string) => void;
+  /** The element that opens the picker (rendered as the popover trigger, asChild). */
+  children: ReactNode;
+  searchPlaceholder?: string;
+  searchLabel?: string;
+  align?: "start" | "center" | "end";
+}
+
+const row =
+  "flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-ui-sm px-3 py-1.5 text-left text-sm outline-none " +
+  "hover:bg-secondary hover:text-secondary-fg focus-visible:bg-secondary focus-visible:text-secondary-fg";
+
+/**
+ * A searchable list of options in groups, opened from any trigger. Equal 12 px insets; the selected option's check
+ * sits in a trailing slot. A collapsible group stays one row ("Custom tags 23") until opened; searching opens it.
+ */
+export function GroupedPicker({ groups, value, onValueChange, children, searchPlaceholder = "Search…", searchLabel = "Search", align = "start" }: Props) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [unfolded, setUnfolded] = useState<Record<number, boolean>>({});
+  const q = query.trim().toLowerCase();
+  const shown = useMemo(
+    () => groups.map((g) => ({ ...g, options: q ? g.options.filter((o) => o.label.toLowerCase().includes(q)) : g.options })),
+    [groups, q],
+  );
+  const first = shown.flatMap((g) => g.options)[0];
+
+  const pick = (v: string) => {
+    onValueChange(v);
+    setOpen(false);
+  };
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) setQuery("");
+      }}
+    >
+      <PopoverTrigger asChild>{children}</PopoverTrigger>
+      <PopoverContent align={align} className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 p-1">
+        <div className="p-1">
+          <Input
+            size="sm"
+            type="search"
+            autoFocus
+            aria-label={searchLabel}
+            placeholder={searchPlaceholder}
+            leading={<Search aria-hidden className="size-4" />}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && first) {
+                e.preventDefault();
+                pick(first.value);
+              }
+            }}
+          />
+        </div>
+        <div role="listbox" aria-label={`${searchLabel} options`} className="flex max-h-72 flex-col overflow-y-auto overscroll-contain">
+          {shown.map((g, gi) => {
+            if (g.options.length === 0) return null;
+            const folded = !!g.collapsible && !q && !unfolded[gi];
+            return (
+              <div
+                key={g.label ?? gi}
+                role="group"
+                aria-label={g.label}
+                className={cn(shown.slice(0, gi).some((p) => p.options.length) && "mt-1 border-t border-border-subtle pt-1")}
+              >
+                {g.collapsible && !q ? (
+                  <button
+                    type="button"
+                    className={row}
+                    aria-expanded={!folded}
+                    onClick={() => setUnfolded((u) => ({ ...u, [gi]: !u[gi] }))}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{g.label}</span>
+                    <span className="text-xs text-muted tabular-nums">{g.options.length}</span>
+                    <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-muted", !folded && "rotate-180")} />
+                  </button>
+                ) : (
+                  g.label && <div className="px-3 pb-1 pt-1.5 text-xs font-medium text-muted">{g.label}</div>
+                )}
+                {!folded &&
+                  g.options.map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      role="option"
+                      aria-selected={o.value === value}
+                      className={row}
+                      onClick={() => pick(o.value)}
+                    >
+                      <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                      <span className="flex size-4 shrink-0 items-center justify-center">
+                        {o.value === value && <Check aria-hidden className="size-4 text-primary" />}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            );
+          })}
+          {shown.every((g) => g.options.length === 0) && <p className="m-0 px-3 py-2 text-sm text-muted">No match.</p>}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

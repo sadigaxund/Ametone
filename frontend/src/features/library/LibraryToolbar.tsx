@@ -6,7 +6,7 @@ import { FilterChips } from "./FilterChips";
 import { FilterPopover } from "./FilterPopover";
 import { PLAYLIST_ORDER, SORT_OPTIONS } from "./filter";
 import { paths } from "./route";
-import { SortMenu } from "./SortMenu";
+import { SortControls } from "./SortMenu";
 import type { Visible } from "./useVisible";
 import type { LibraryItem } from "@/api";
 
@@ -18,7 +18,7 @@ interface Props {
 }
 
 /**
- * One row of equal-height (sm) controls: Search | Filter | Sort (carries direction) | Favorites.
+ * One row of equal-height (sm) controls: Search | Filter | Sort field | Direction | Favorites.
  * Chips + "Clear all" + track count sit on a second row. Phone: search takes a full row, the rest share one.
  */
 export function LibraryToolbar({ items, v, manualPlaylist }: Props) {
@@ -42,9 +42,12 @@ export function LibraryToolbar({ items, v, manualPlaylist }: Props) {
             onChange={(e) => ui.patch({ search: e.target.value })}
           />
         </div>
-        <div className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:w-auto">
+        {/* Filter · sort field (the only one with text; takes the spare width) · direction · favorites (mock T2). */}
+        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
           <FilterPopover items={items} onBatchEdit={() => go(paths.batch)} />
-          <SortMenu field={v.sortField} options={sortOptions} />
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:w-44 sm:flex-none">
+            <SortControls field={v.sortField} options={sortOptions} items={items} />
+          </div>
           <Tooltip content="Show favorites only">
             <Button
               size="sm"
