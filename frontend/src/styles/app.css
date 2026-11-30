@@ -3,6 +3,19 @@
 .hide-scrollbar::-webkit-scrollbar { display: none; }
 .font-display { font-family: var(--font-display); }
 
+/* The library's global `* { scrollbar-width: thin }` is unlayered, so it beats its own layered `scrollbar-none`
+   utility and scrollable SegmentedControls/Tabs show a scrollbar (my-you-eye issue to file).
+   Unlayered with class specificity, this restores it. */
+.scrollbar-none { scrollbar-width: none; }
+
+/* Edge fade for sideways scrollers, driven by <EdgeFade> (my-you-eye issue to file). */
+.edge-fade {
+  --edge-fade: 2rem;
+  mask-image: linear-gradient(to right, transparent, #000 var(--edge-fade-start, 0px), #000 calc(100% - var(--edge-fade-end, 0px)), transparent);
+}
+.edge-fade[data-fade-start="true"] { --edge-fade-start: var(--edge-fade); }
+.edge-fade[data-fade-end="true"] { --edge-fade-end: var(--edge-fade); }
+
 /* Icon sizing in menu items (sadigaxund/my-you-eye#78). Buttons size their own icons now (#69, #70 fixed), menu items do not,
    so lucide's 24px default shows through. Components layer: any explicit size-* utility wins. */
 @layer components {

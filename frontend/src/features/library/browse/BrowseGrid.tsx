@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ChevronRight, LayoutGrid, Music, User } from "lucide-react";
 import { EmptyState, MediaCard, MediaGrid, Badge } from "my-you-eye";
+import { EdgeFade } from "@/components/local/EdgeFade";
 import type { LibraryItem } from "@/api";
 import { BrowseTabs } from "./BrowseTabs";
 import { facetsFor, type Facet } from "./facets";
@@ -47,7 +48,7 @@ export function BrowseGrid({ items, field, onField, onOpen, row, headAction }: P
     />
   );
   return (
-    <section aria-label="Browse by" className="flex min-w-0 flex-col gap-3">
+    <section aria-label="Browse By" className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 items-center gap-3">
         <div className="min-w-0 flex-1">
           <BrowseTabs items={items} field={field} onField={onField} />
@@ -59,7 +60,9 @@ export function BrowseGrid({ items, field, onField, onOpen, row, headAction }: P
       ) : shown.length === 0 ? (
         empty
       ) : (
-        <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]">
+        // pb-3: the scrollbar gets its own lane under the titles (an overlay scrollbar would otherwise draw over them).
+        <EdgeFade className="-mx-1">
+        <div className="flex snap-x scroll-px-1 gap-3 overflow-x-auto px-1 pb-3">
           {cards}
           {all.length > shown.length && (
             <MediaCard
@@ -71,6 +74,7 @@ export function BrowseGrid({ items, field, onField, onOpen, row, headAction }: P
             />
           )}
         </div>
+        </EdgeFade>
       )}
     </section>
   );

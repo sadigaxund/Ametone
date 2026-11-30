@@ -4,6 +4,7 @@ import {
 } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { toastError } from "@/app/toast";
+import { EdgeFade } from "@/components/local/EdgeFade";
 import { useBrowsePins } from "@/stores/browsePins";
 import { BROWSE_FIELDS, customKeys } from "./facets";
 
@@ -29,7 +30,9 @@ export function BrowseTabs({ items, field, onField }: Props) {
     <div className="flex min-w-0 items-center gap-1">
       {/* md = the height of the toolbar's sm Input/Buttons, so this row matches the search row. Many pinned keys
           scroll sideways instead of wrapping. */}
-      <SegmentedControl size="md" scrollable className="min-w-0" aria-label="Group by" options={options} value={field} onValueChange={onField} />
+      <EdgeFade>
+        <SegmentedControl size="md" scrollable className="min-w-0" aria-label="Group by" options={options} value={field} onValueChange={onField} />
+      </EdgeFade>
       <DropdownMenu>
         <Tooltip content="Pin a metadata key as a group">
           <DropdownMenuTrigger asChild>
