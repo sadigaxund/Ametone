@@ -26,13 +26,21 @@ SR = 48000
 REVERBS = {"room": (0.7, 0.35), "plate": (1.6, 0.05), "hall": (2.8, 0.55)}   # length s, smoothing
 SOFA_PATHS = ("/usr/share/libmysofa/default.sofa", "/usr/share/libmysofa/MIT_KEMAR_normal_pinna.sofa")
 LIMIT_TP = 0.841   # -1.5 dBFS true-peak ceiling (the old loudnorm used TP=-1.5)
+# The Tone tab's five EQ bands: field, centre Hz, width in octaves. An EQ profile is a gain per band.
+EQ_BANDS = (("eq_low", 60, 1.2), ("eq_lowmid", 250, 1.0), ("eq_mid", 1000, 1.0), ("eq_presence", 3000, 1.0), ("eq_high", 12000, 1.2))
 
 
 @dataclass
 class Fx:
     """Every effect setting. Defaults mean "off"; only non-defaults enter the mix key."""
     original: bool = False
-    # Tone
+    # Tone: five EQ bands in dB (the UI). eq_preset/eq_amount/bass/mid/treble are the older model, still
+    # rendered as before so saved effect sets from earlier versions sound the same.
+    eq_low: float = 0.0
+    eq_lowmid: float = 0.0
+    eq_mid: float = 0.0
+    eq_presence: float = 0.0
+    eq_high: float = 0.0
     eq_preset: str = ""
     eq_amount: float = 1.0
     bass: float = 0.0
@@ -88,7 +96,7 @@ class Fx:
     def _clamp(self):
         c = lambda v, lo, hi: min(hi, max(lo, v))
         self.eq_amount = c(self.eq_amount, 0, 1.5)
-        for k in ("bass", "mid", "treble"):
+        for k in ("bass", "mid", "treble", *(b[0] for b in EQ_BANDS)):
             setattr(self, k, c(getattr(self, k), -12, 12))
         self.sub, self.air, self.distance = c(self.sub, 0, 1), c(self.air, 0, 1), c(self.distance, 0, 1)
         self.reverb = self.reverb.lower() if self.reverb.lower() in REVERBS else ""
@@ -209,6 +217,10 @@ def graph(fx: Fx, t0: float = 0.0, gain_db: Optional[float] = None, pre: Optiona
             f.append(f"equalizer=f=1000:t=q:w=0.7:g={fx.mid:g}")
         if fx.treble:
             f.append(f"treble=f=8000:g={fx.treble:g}")
+        for name, hz, octaves in EQ_BANDS:
+            g = getattr(fx, name)
+            if g:
+                f.append(f"equalizer=f={hz}:width_type=o:w={octaves:g}:g={g:g}")
         if fx.sub:
             f.append(f"virtualbass=cutoff=110:strength={0.5 + 2.5 * fx.sub:.2f}")
         if fx.air:

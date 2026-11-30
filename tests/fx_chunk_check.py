@@ -24,6 +24,8 @@ PRE_S, CHUNK_S, SECONDS = 5.0, 10.0, 20.0
 CASES = {
     "dry": {},
     "eq": {"eq_preset": "Bass Boost", "eq_amount": 0.8, "bass": 3, "treble": 2},
+    "eq_bands": {"eq_low": 6, "eq_lowmid": -3, "eq_mid": -4, "eq_presence": 5, "eq_high": 6},
+    "eq_lofi": {"eq_low": -12, "eq_lowmid": -6, "eq_high": -12},
     "sub_air": {"sub": 0.6, "air": 0.5},
     "enhance": {"enhance_mode": "Warmth", "mbc_preset": "Punchy"},
     "denoise": {"denoise": True},
