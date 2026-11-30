@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships edge fades on sideways scrollers (SegmentedControl scrollable, scroll rows).
-// Upstream: my-you-eye issue to file (edge fades on sideways scrollers)
+// Upstream: sadigaxund/my-you-eye#122
 import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "my-you-eye";
 

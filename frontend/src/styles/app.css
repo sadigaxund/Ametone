@@ -4,11 +4,11 @@
 .font-display { font-family: var(--font-display); }
 
 /* The library's global `* { scrollbar-width: thin }` is unlayered, so it beats its own layered `scrollbar-none`
-   utility and scrollable SegmentedControls/Tabs show a scrollbar (my-you-eye issue to file).
+   utility and scrollable SegmentedControls/Tabs show a scrollbar (sadigaxund/my-you-eye#121).
    Unlayered with class specificity, this restores it. */
 .scrollbar-none { scrollbar-width: none; }
 
-/* Edge fade for sideways scrollers, driven by <EdgeFade> (my-you-eye issue to file). */
+/* Edge fade for sideways scrollers, driven by <EdgeFade> (sadigaxund/my-you-eye#122). */
 .edge-fade {
   --edge-fade: 2rem;
   mask-image: linear-gradient(to right, transparent, #000 var(--edge-fade-start, 0px), #000 calc(100% - var(--edge-fade-end, 0px)), transparent);
