@@ -1,6 +1,7 @@
 import { EFFECT_DEFAULTS, type EffectsState } from "@/stores/downloadEffects";
 import { defaultsOf } from "./fxActions";
 import { balanceText, signed, times } from "./fmt";
+import { BANDS, BUILTIN_EQ, bandsFlat, toneChanged } from "./eqProfiles";
 import { ENHANCE_MODES } from "./options";
 
 export interface Pill {
@@ -19,10 +20,7 @@ export function activePills(e: EffectsState): Pill[] {
   const add = (id: string, text: string, ...keys: (keyof EffectsState)[]) => out.push({ id, text, reset: defaultsOf(...keys) });
   const on = e.groupOn;
   if (on.tone) {
-    if (e.eqOn && e.eqPreset && e.eqAmount > 0) add("eq", `${e.eqPreset} ${e.eqAmount}%`, "eqOn");
-    if (e.bass) add("bass", `Bass ${signed(e.bass)} dB`, "bass");
-    if (e.mid) add("mid", `Mid ${signed(e.mid)} dB`, "mid");
-    if (e.treble) add("treble", `Treble ${signed(e.treble)} dB`, "treble");
+    if (!bandsFlat(e)) add("eq", `EQ: ${e.eqProfile && !toneChanged(e, BUILTIN_EQ) ? e.eqProfile : "Custom"}`, "eqProfile", ...BANDS.map((b) => b.key));
     if (e.sub) add("sub", `Sub-bass ${e.sub}%`, "sub");
     if (e.air) add("air", `Air ${e.air}%`, "air");
   }
@@ -60,7 +58,7 @@ export function groupChanges(e: EffectsState, g: keyof EffectsState["groupOn"]):
   if (e.original || !e.groupOn[g]) return false;
   const ids = new Set(activePills(e).map((p) => p.id));
   const own: Record<typeof g, string[]> = {
-    tone: ["eq", "bass", "mid", "treble", "sub", "air"],
+    tone: ["eq", "sub", "air"],
     enhance: ["enhance", "denoise", "deess"],
     space: ["reverb", "echo", "distance", "width", "rotate", "hp3d", "crossfeed"],
     speed: ["speed", "tempo", "key"],

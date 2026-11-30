@@ -8,13 +8,13 @@ export const FX_GROUPS: FxGroup[] = ["tone", "enhance", "space", "speed", "outpu
 export interface EffectsState {
   original: boolean;
   groupOn: Record<FxGroup, boolean>;
-  // Tone
-  eqOn: boolean;
-  eqPreset: string;
-  eqAmount: number;
-  bass: number;
-  mid: number;
-  treble: number;
+  // Tone: five EQ bands in dB; eqProfile names the profile that last set them ("" = none).
+  eqProfile: string;
+  eqLow: number;
+  eqLowmid: number;
+  eqMid: number;
+  eqPresence: number;
+  eqHigh: number;
   sub: number;
   air: number;
   // Enhance
@@ -51,12 +51,12 @@ export interface EffectsState {
 export const EFFECT_DEFAULTS: EffectsState = {
   original: false,
   groupOn: { tone: true, enhance: true, space: true, speed: true, output: true },
-  eqOn: false,
-  eqPreset: "Classical",
-  eqAmount: 100,
-  bass: 0,
-  mid: 0,
-  treble: 0,
+  eqProfile: "",
+  eqLow: 0,
+  eqLowmid: 0,
+  eqMid: 0,
+  eqPresence: 0,
+  eqHigh: 0,
   sub: 0,
   air: 0,
   enhanceMode: "",
@@ -91,16 +91,16 @@ export type LookValues = Partial<Omit<EffectsState, "groupOn" | "original">>;
 /** One-click combinations (approved in the effects lab). Applying one resets the other style effects first. */
 export const LOOKS: { name: string; values: LookValues }[] = [
   { name: "Slowed + Reverb", values: { speed: 0.85, reverb: "hall", reverbWet: 45 } },
-  { name: "Nightcore", values: { speed: 1.25, treble: 3 } },
+  { name: "Nightcore", values: { speed: 1.25, eqHigh: 3 } },
   { name: "8D Audio", values: { rotate: 0.125, hp3d: true, reverb: "room", reverbWet: 25 } },
-  { name: "Concert", values: { width: 150, reverb: "hall", reverbWet: 35, bass: 2 } },
+  { name: "Concert", values: { width: 150, reverb: "hall", reverbWet: 35, eqLow: 2 } },
   { name: "Another Room", values: { distance: 85, reverb: "room", reverbWet: 40, width: 40 } },
   { name: "Underwater", values: { distance: 95, reverb: "hall", reverbWet: 35, rotate: 0.08 } },
 ];
 
 /** The style controls a look sets (Output and Enhance are left alone). */
 export const STYLE_KEYS = [
-  "eqOn", "eqAmount", "bass", "mid", "treble", "sub", "air",
+  "eqProfile", "eqLow", "eqLowmid", "eqMid", "eqPresence", "eqHigh", "sub", "air",
   "reverb", "reverbWet", "echoMs", "echoRepeats", "distance", "width", "rotate", "hp3d", "crossfeed",
   "speed", "tempo", "key",
 ] as const;

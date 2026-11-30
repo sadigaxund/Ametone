@@ -10,11 +10,11 @@ export interface PreviewSource {
 /** Effect settings, named as the server's `Fx` fields. Missing = off / default. */
 export interface Fx {
   original?: boolean;
-  eq_preset?: string;
-  eq_amount?: number;
-  bass?: number;
-  mid?: number;
-  treble?: number;
+  eq_low?: number;
+  eq_lowmid?: number;
+  eq_mid?: number;
+  eq_presence?: number;
+  eq_high?: number;
   sub?: number;
   air?: number;
   mbc_preset?: string;

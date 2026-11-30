@@ -3,6 +3,7 @@
 import type { Fx, PreviewSource } from "@/api/preview";
 import { useEffects, type EffectsState } from "@/stores/downloadEffects";
 import { useSource } from "@/stores/downloadSource";
+import { BANDS } from "../effects/eqProfiles";
 
 export function fxFrom(e: EffectsState): Fx {
   const on = e.groupOn;
@@ -17,13 +18,7 @@ export function fxFrom(e: EffectsState): Fx {
   }
   if (e.original) return { ...fx, original: true };
   if (on.tone) {
-    if (e.eqOn && e.eqPreset && e.eqAmount > 0) {
-      fx.eq_preset = e.eqPreset;
-      if (e.eqAmount !== 100) fx.eq_amount = e.eqAmount / 100;
-    }
-    if (e.bass) fx.bass = e.bass;
-    if (e.mid) fx.mid = e.mid;
-    if (e.treble) fx.treble = e.treble;
+    for (const b of BANDS) if (e[b.key]) (fx as Record<string, number>)[b.fx] = e[b.key];
     if (e.sub) fx.sub = e.sub / 100;
     if (e.air) fx.air = e.air / 100;
   }

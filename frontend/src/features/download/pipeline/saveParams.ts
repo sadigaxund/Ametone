@@ -5,6 +5,7 @@ import { useMeta, type MetaState } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
 import { usePreview } from "@/stores/previewStore";
 import { currentFx } from "../preview/mixFx";
+import { BUILTIN_EQ, toneChanged } from "../effects/eqProfiles";
 
 /** Custom tags as `[{key, value}]`: rows with an empty key or no values are dropped. */
 export function getCustomTags(m: Pick<MetaState, "tags" | "delimiter"> = useMeta.getState()): { key: string; value: string }[] {
@@ -23,7 +24,7 @@ export function buildSaveParams(sessionId: string): SaveParams {
     end_time: pv.end,
     trim_silence: fx.trimSilence,
     silence_thresh: Number(fx.silenceThresh),
-    eq_preset: fx.eqOn ? fx.eqPreset : "",
+    eq_preset: fx.eqProfile && !toneChanged(fx, BUILTIN_EQ) && BUILTIN_EQ.some((p) => p.name === fx.eqProfile) ? fx.eqProfile : "",
     mbc_preset: "", // plan T1
     enhance_mode: fx.enhanceMode,
     enhance_intensity: Number(fx.enhanceIntensity),

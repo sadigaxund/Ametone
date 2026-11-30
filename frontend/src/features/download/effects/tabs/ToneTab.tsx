@@ -5,36 +5,34 @@ import { FxRow } from "../FxRow";
 import { GroupPane } from "../GroupPane";
 import { onEffectChange } from "../../preview/controller";
 import { OptionSelect } from "../OptionSelect";
-import { EQ_PRESETS } from "../options";
+import { BANDS, BUILTIN_EQ, findProfile, profileValues, toneTarget } from "../eqProfiles";
 import { signed } from "../fmt";
 
-const OPTS = [{ value: "", label: "Off" }, ...EQ_PRESETS];
+const OPTS = [{ value: "", label: "Off" }, ...BUILTIN_EQ.map((p) => ({ value: p.name, label: p.name }))];
 
+/** EQ profile chooser, then the five bands it sets, then Sub-bass and Air. Each slider resets to the profile's value. */
 export function ToneTab() {
   const fx = useEffects();
-  const db = (label: string, key: "bass" | "mid" | "treble") => (
-    <FxSlider
-      label={label} min={-12} max={12} step={1} value={fx[key]} text={`${signed(fx[key])} dB`}
-      onChange={(v) => setFx({ [key]: v })} onCommit={onEffectChange}
-    />
-  );
+  const list = BUILTIN_EQ;
   return (
     <GroupPane group="tone">
       <FxRow label="EQ" wide>
-        <OptionSelect
-          label="EQ" value={fx.eqOn ? fx.eqPreset : ""} options={OPTS}
-          onChange={(v) => changeFx(v ? { eqOn: true, eqPreset: v } : { eqOn: false })}
-        />
+        <OptionSelect label="EQ" value={fx.eqProfile} options={OPTS} onChange={(v) => changeFx(profileValues(findProfile(v, list)))} />
       </FxRow>
+      {BANDS.map((b) => (
+        <FxSlider
+          key={b.key} label={b.label} hint={b.hint} min={-12} max={12} step={1} value={fx[b.key]} text={`${signed(fx[b.key])} dB`}
+          resetTo={toneTarget(fx, b.key, list)} onChange={(v) => setFx({ [b.key]: v })} onCommit={onEffectChange}
+        />
+      ))}
       <FxSlider
-        label="Preset Amount" min={0} max={150} step={5} value={fx.eqAmount} text={`${fx.eqAmount} %`}
-        onChange={(v) => setFx({ eqAmount: v })} onCommit={onEffectChange}
+        label="Sub-bass" min={0} max={100} step={1} value={fx.sub} text={`${fx.sub} %`} resetTo={toneTarget(fx, "sub", list)}
+        onChange={(v) => setFx({ sub: v })} onCommit={onEffectChange}
       />
-      {db("Bass", "bass")}
-      {db("Mid", "mid")}
-      {db("Treble", "treble")}
-      <FxSlider label="Sub-bass" min={0} max={100} step={1} value={fx.sub} text={`${fx.sub} %`} onChange={(v) => setFx({ sub: v })} onCommit={onEffectChange} />
-      <FxSlider label="Air" min={0} max={100} step={1} value={fx.air} text={`${fx.air} %`} onChange={(v) => setFx({ air: v })} onCommit={onEffectChange} />
+      <FxSlider
+        label="Air" min={0} max={100} step={1} value={fx.air} text={`${fx.air} %`} resetTo={toneTarget(fx, "air", list)}
+        onChange={(v) => setFx({ air: v })} onCommit={onEffectChange}
+      />
     </GroupPane>
   );
 }
