@@ -26,7 +26,7 @@ export function EqRow() {
   const remove = async (n: string) => {
     const ok = await confirm({ title: `Delete "${n}"?`, description: "The sliders keep their current values.", confirmLabel: "Delete", destructive: true });
     if (!ok) return;
-    if (await update((d) => ({ ...d, eq: d.eq.filter((p) => p.name !== n) })) && fx.eqProfile === n) setFx({ eqProfile: "" });
+    if (!(await update((d) => ({ ...d, eq: d.eq.filter((p) => p.name !== n) }))) && fx.eqProfile === n) setFx({ eqProfile: "" });
   };
 
   const groups: PickerGroup[] = [
@@ -38,7 +38,7 @@ export function EqRow() {
   ];
 
   return (
-    <FxRow label="EQ" slot={<SaveProfile disabled={current ? !changed : name === "Off"} />}>
+    <FxRow label="EQ" hint="A profile sets the sliders below; adjust them freely after" slot={<SaveProfile disabled={current ? !changed : name === "Off"} />}>
       <div className="pr-2">
         <GroupedPicker
           groups={groups} value={current ? current.name : ""} searchPlaceholder="Find a profile…" searchLabel="EQ profile"
@@ -72,7 +72,8 @@ function SaveProfile({ disabled }: { disabled: boolean }) {
   const save = async (n: string) => {
     if ([...mine, ...BUILTIN_EQ].some((p) => p.name.toLowerCase() === n.toLowerCase())) return "That name is taken";
     const profile = { name: n, bands: BANDS.map((b) => fx[b.key]), sub: fx.sub, air: fx.air };
-    if (!(await update((d) => ({ ...d, eq: [profile, ...d.eq] })))) return "Not saved";
+    const err = await update((d) => ({ ...d, eq: [profile, ...d.eq] }), { quiet: true });
+    if (err) return `Not saved: ${err}`;
     setFx({ eqProfile: n });
   };
   return (

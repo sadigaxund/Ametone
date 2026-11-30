@@ -106,12 +106,12 @@ function RenameField({ name, onDone }: { name: string; onDone: () => void }) {
     const n = tidyName(value);
     if (!n || n === name) return onDone();
     if (nameTaken(doc, n, name)) return setError("That name is taken");
-    const ok = await update((d) => ({
+    const err = await update((d) => ({
       ...d,
       looks: d.looks.map((l) => (l.name === name ? { ...l, name: n } : l)),
       looks_order: d.looks_order.map((x) => (x === name ? n : x)),
     }));
-    if (ok) onDone();
+    if (!err) onDone();
   };
   return (
     <div data-no-row-drag className="min-w-0 flex-1">

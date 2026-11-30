@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { getFxPresets, putFxPresets, type FxPresetsDoc } from "@/api";
+import { ApiError, getFxPresets, putFxPresets, type FxPresetsDoc } from "@/api";
 import { toastError } from "@/app/toast";
 
 const EMPTY: FxPresetsDoc = { eq: [], looks: [], looks_order: [], looks_hidden: [] };
@@ -9,11 +9,18 @@ interface State {
   loaded: boolean;
   /** Fetch once (later calls do nothing). */
   load: () => void;
-  /** Apply a change now and store it; on failure the previous document comes back and the error is shown. */
-  update: (fn: (d: FxPresetsDoc) => FxPresetsDoc) => Promise<boolean>;
+  /** Apply a change now and store it. On failure the previous document comes back and the reason is returned (and
+   * shown as a toast unless `quiet`, for callers that show it themselves). */
+  update: (fn: (d: FxPresetsDoc) => FxPresetsDoc, opts?: { quiet?: boolean }) => Promise<string | undefined>;
 }
 
 let loading = false;
+
+/** A 404 means the server predates /fx-presets (the page was updated, the server not restarted). */
+function reason(e: unknown): string {
+  if (e instanceof ApiError && e.status === 404) return "the server is older than this page. Restart Youtify.";
+  return e instanceof Error ? e.message : "unknown error";
+}
 
 /** The user's EQ profiles and Looks (server-side, shared by every device using this library). */
 export const useFxPresets = create<State>((set, get) => ({
@@ -27,17 +34,18 @@ export const useFxPresets = create<State>((set, get) => ({
       .catch(() => set({ loaded: true })) // no presets is a working state; saving will report a real problem
       .finally(() => { loading = false; });
   },
-  update: async (fn) => {
+  update: async (fn, opts) => {
     const before = get().doc;
     const next = fn(before);
     set({ doc: next });
     try {
       set({ doc: await putFxPresets(next) });
-      return true;
+      return undefined;
     } catch (e) {
       set({ doc: before });
-      toastError(`Could not save: ${e instanceof Error ? e.message : "unknown error"}`);
-      return false;
+      const why = reason(e);
+      if (!opts?.quiet) toastError(`Not saved: ${why}`);
+      return why;
     }
   },
 }));
