@@ -34,7 +34,7 @@ export function EffectsPanel() {
         </CardTitle>
         <LabeledSwitch label="Original" hint="Play without any effect (settings are kept)" checked={fx.original} onChange={setOriginal} />
       </CardHeader>
-      <CardContent size="lg" className="flex min-w-0 flex-1 flex-col gap-3">
+      <CardContent size="lg" className="@container flex min-w-0 flex-1 flex-col gap-3">
         <LooksRow />
         <PillsRow />
         <Tabs value={tab} onValueChange={(v) => setTab(v as FxGroup)}>

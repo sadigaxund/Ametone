@@ -3,7 +3,7 @@ import { RotateCcw } from "lucide-react";
 import { useEffects } from "@/stores/downloadEffects";
 import { changeFx, turnAllOff } from "./fxActions";
 import { activePills } from "./pills";
-import { ROW_GRID } from "./FxRow";
+import { LABEL_CELL, ROW_GRID } from "./FxRow";
 
 /**
  * Active effects in the effects grid (option X): "Active" in the label column, the pills (x turns one off), and
@@ -16,7 +16,7 @@ export function PillsRow() {
   const any = pills.length > 0;
   return (
     <div className={ROW_GRID} role="group" aria-label="Active effects">
-      <span className="pr-2 text-sm text-muted">Active</span>
+      <span className={`${LABEL_CELL} text-muted`}>Active</span>
       <div className="flex min-w-0 flex-wrap items-center gap-2 py-1">
         {fx.original ? (
           <span className="text-xs text-muted">Original: all effects are bypassed</span>

@@ -7,9 +7,14 @@ import { Info } from "lucide-react";
  * the same three columns, label (8.5rem: the longest name plus its (i)) | control | slot, and rows at least 40px tall, so switching tabs only swaps what is
  * inside the rows. The slot (2.5rem, the width of a 40px button) holds a slider's reset, centred, so the gap from
  * the track to the button equals the gap from the button to the card's edge. A control that is not a slider
- * (`wide`) spans the slot too, ending on the same edge.
+ * (`wide`) spans the slot too, ending on the same edge. On a narrow card (the card's content under 28rem: phones, and
+ * tablets with the cards side by side; a container query on the card) every label goes on its own line above its
+ * control, so sliders and choices get the card's full width (mock N2).
  */
-export const ROW_GRID = "grid min-h-10 grid-cols-[8.5rem_minmax(0,1fr)_2.5rem] items-center";
+export const ROW_GRID =
+  "grid min-h-10 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-y-1 py-1 @md:grid-cols-[8.5rem_minmax(0,1fr)_2.5rem] @md:gap-y-0 @md:py-0";
+/** The label cell: its own line above the control on a narrow card (mock N2), the first column on a wide one. */
+export const LABEL_CELL = "col-span-2 flex min-w-0 items-center gap-1 pr-2 text-sm @md:col-span-1";
 
 interface Props {
   label: string;
@@ -25,7 +30,7 @@ interface Props {
 export function FxRow({ label, hint, wide, slot, children }: Props) {
   return (
     <div className={ROW_GRID}>
-      <span className="flex min-w-0 items-center gap-1 pr-2 text-sm">
+      <span className={LABEL_CELL}>
         <span className="truncate">{label}</span>
         {hint && (
           <Tooltip content={hint}>
