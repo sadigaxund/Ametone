@@ -5,7 +5,7 @@ import { changeFx, setFx } from "../fxActions";
 import { FxSlider } from "../FxSlider";
 import { FxRow } from "../FxRow";
 import { GroupPane } from "../GroupPane";
-import { LabeledSwitch } from "../LabeledSwitch";
+import { FxSwitch } from "../FxSwitch";
 import { perTurn } from "../fmt";
 import { useHeadphone3d } from "../useHeadphone3d";
 
@@ -16,40 +16,36 @@ const REVERBS = [
 export function SpaceTab() {
   const fx = useEffects();
   const hp3d = useHeadphone3d();
-  const pct = (label: string, key: "reverbWet" | "echoRepeats" | "distance", max = 100) => (
+  const pct = (label: string, hint: string, key: "reverbWet" | "echoRepeats" | "distance", max = 100) => (
     <FxSlider
-      label={label} min={0} max={max} step={1} value={fx[key]} text={`${fx[key]} %`} resetTo={EFFECT_DEFAULTS[key]}
+      label={label} hint={hint} min={0} max={max} step={1} value={fx[key]} text={`${fx[key]} %`} resetTo={EFFECT_DEFAULTS[key]}
       onChange={(v) => setFx({ [key]: v })} onCommit={onEffectChange}
     />
   );
   return (
     <GroupPane group="space">
-      <FxRow label="Reverb" wide>
+      <FxRow label="Reverb" hint="The kind of room the sound plays in" wide>
         <SegmentedControl size="sm" aria-label="Reverb" fullWidth options={REVERBS} value={fx.reverb} onValueChange={(v) => changeFx({ reverb: v })} />
       </FxRow>
-      {pct("Reverb Amount", "reverbWet")}
+      {pct("Reverb Amount", "How much room sound is mixed in", "reverbWet")}
       <FxSlider
-        label="Echo Time" min={0} max={800} step={10} value={fx.echoMs} text={fx.echoMs ? `${fx.echoMs} ms` : "off"} resetTo={0}
+        label="Echo Time" hint="Delay between repeats; far left is off" min={0} max={800} step={10} value={fx.echoMs} text={fx.echoMs ? `${fx.echoMs} ms` : "off"} resetTo={0}
         onChange={(v) => setFx({ echoMs: v })} onCommit={onEffectChange}
       />
-      {pct("Echo Repeats", "echoRepeats", 80)}
-      {pct("Distance", "distance")}
+      {pct("Echo Repeats", "How long the echo keeps repeating", "echoRepeats", 80)}
+      {pct("Distance", "Moves the sound further away (softer highs)", "distance")}
       <FxSlider
-        label="Stereo Width" min={0} max={200} step={5} value={fx.width} text={`${fx.width} %`} resetTo={EFFECT_DEFAULTS.width}
+        label="Stereo Width" hint="Narrower (mono at 0 %) or wider than the original" min={0} max={200} step={5} value={fx.width} text={`${fx.width} %`} resetTo={EFFECT_DEFAULTS.width}
         onChange={(v) => setFx({ width: v })} onCommit={onEffectChange}
       />
       <FxSlider
-        label="8D Rotation" min={0} max={0.5} step={0.01} value={fx.rotate} text={perTurn(fx.rotate)} resetTo={0}
+        label="8D Rotation" hint="Turns per second around your head; far left is off" min={0} max={0.5} step={0.01} value={fx.rotate} text={perTurn(fx.rotate)} resetTo={0}
         onChange={(v) => setFx({ rotate: v })} onCommit={onEffectChange}
       />
       {hp3d && (
-        <FxRow label="Headphone 3D" wide>
-          <LabeledSwitch label="Place sound around the head" checked={fx.hp3d} onChange={(v) => changeFx({ hp3d: v })} />
-        </FxRow>
+        <FxSwitch label="Headphone 3D" hint="Places the sound around your head (headphones)" checked={fx.hp3d} onChange={(v) => changeFx({ hp3d: v })} />
       )}
-      <FxRow label="Crossfeed" wide>
-        <LabeledSwitch label="Headphone Crossfeed" checked={fx.crossfeed} onChange={(v) => changeFx({ crossfeed: v })} />
-      </FxRow>
+      <FxSwitch label="Crossfeed" hint="Blends left and right a little; easier on headphones" checked={fx.crossfeed} onChange={(v) => changeFx({ crossfeed: v })} />
     </GroupPane>
   );
 }

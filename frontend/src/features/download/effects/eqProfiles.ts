@@ -6,12 +6,12 @@ import { useFxPresets } from "@/stores/fxPresets";
 export type BandKey = "eqLow" | "eqLowmid" | "eqMid" | "eqPresence" | "eqHigh";
 
 /** The bands in order: store key, label, Fx field (fx_chain.EQ_BANDS: 60 Hz, 250 Hz, 1 kHz, 3 kHz, 12 kHz). */
-export const BANDS: { key: BandKey; label: string; fx: string }[] = [
-  { key: "eqLow", label: "Low", fx: "eq_low" },
-  { key: "eqLowmid", label: "Low-mid", fx: "eq_lowmid" },
-  { key: "eqMid", label: "Mid", fx: "eq_mid" },
-  { key: "eqPresence", label: "Presence", fx: "eq_presence" },
-  { key: "eqHigh", label: "High", fx: "eq_high" },
+export const BANDS: { key: BandKey; label: string; hint: string; fx: string }[] = [
+  { key: "eqLow", label: "Low", hint: "60 Hz: kick and bass weight", fx: "eq_low" },
+  { key: "eqLowmid", label: "Low-mid", hint: "250 Hz: body and boom", fx: "eq_lowmid" },
+  { key: "eqMid", label: "Mid", hint: "1 kHz: the core of most instruments", fx: "eq_mid" },
+  { key: "eqPresence", label: "Presence", hint: "3 kHz: voice clarity and attack", fx: "eq_presence" },
+  { key: "eqHigh", label: "High", hint: "12 kHz: shine and cymbals", fx: "eq_high" },
 ];
 
 export interface EqProfile {

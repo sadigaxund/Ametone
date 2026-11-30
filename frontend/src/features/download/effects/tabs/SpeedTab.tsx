@@ -13,7 +13,7 @@ export function SpeedTab() {
   const fx = useEffects();
   return (
     <GroupPane group="speed">
-      <FxRow label="Quick Speed" wide>
+      <FxRow label="Quick Speed" hint="Common speeds; sets the Speed slider" wide>
         <SegmentedControl
           size="sm" aria-label="Quick speed" fullWidth options={QUICK}
           value={QUICK.some((o) => o.value === String(fx.speed)) ? String(fx.speed) : undefined}
@@ -21,15 +21,15 @@ export function SpeedTab() {
         />
       </FxRow>
       <FxSlider
-        label="Speed" hint="Pitch follows the speed. Reset goes back to the Quick Speed pick" min={0.7} max={1.35} step={0.01} value={fx.speed} text={times(fx.speed)} resetTo={fx.speedPick}
+        label="Speed" hint="Faster or slower; the pitch follows. Reset goes back to the Quick Speed pick" min={0.7} max={1.35} step={0.01} value={fx.speed} text={times(fx.speed)} resetTo={fx.speedPick}
         onChange={(v) => setFx({ speed: v })} onCommit={onEffectChange}
       />
       <FxSlider
-        label="Tempo" hint="Faster or slower, the key stays. Default 1x" min={0.7} max={1.35} step={0.01} value={fx.tempo} text={times(fx.tempo)} resetTo={1}
+        label="Tempo" hint="Faster or slower; the key stays" min={0.7} max={1.35} step={0.01} value={fx.tempo} text={times(fx.tempo)} resetTo={1}
         onChange={(v) => setFx({ tempo: v })} onCommit={onEffectChange}
       />
       <FxSlider
-        label="Key" hint="Higher or lower, the tempo stays. Default 0" min={-6} max={6} step={1} value={fx.key} text={`${signed(fx.key)} st`} resetTo={0}
+        label="Key" hint="Higher or lower in semitones; the tempo stays" min={-6} max={6} step={1} value={fx.key} text={`${signed(fx.key)} st`} resetTo={0}
         onChange={(v) => setFx({ key: v })} onCommit={onEffectChange}
       />
     </GroupPane>
