@@ -1,7 +1,7 @@
 // Local stand-in: my-you-eye Combobox `groups` (2026.11.6) draws a bare search row and a filled, ringed selected
 // option; this keeps the approved look (boxed search, plain rows with a trailing check).
 // Upstream: sadigaxund/my-you-eye#120
-import { useMemo, useState, type ReactNode } from "react";
+import { forwardRef, useMemo, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Check, ChevronDown, Search, Trash2 } from "lucide-react";
 import { Button, Input, Popover, PopoverContent, PopoverTrigger, cn } from "my-you-eye";
 
@@ -150,3 +150,30 @@ export function GroupedPicker({ groups, value, onValueChange, children, searchPl
     </Popover>
   );
 }
+
+/**
+ * A field-look trigger for the picker (the library Select's closed look: input surface, border, small triangle), so
+ * a picker sits among Selects without looking like a button. Pass it as the picker's child.
+ */
+export const PickerField = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { size?: "sm" | "md" }>(
+  function PickerField({ size = "sm", className, children, ...props }, ref) {
+    return (
+      <button
+        ref={ref}
+        type="button"
+        className={cn(
+          "flex w-full min-w-0 cursor-pointer items-center justify-between rounded-ui border border-border bg-bg px-3 text-left ring-offset-bg",
+          "focus-visible:outline-none focus-visible:ring-[length:var(--focus-ring-width)] focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+          size === "sm" ? "h-8 text-xs" : "h-10 text-sm",
+          className,
+        )}
+        {...props}
+      >
+        <span className="flex min-w-0 flex-1 items-center">{children}</span>
+        <span aria-hidden className="ml-2 flex size-4 shrink-0 items-center justify-center opacity-50">
+          <svg viewBox="0 0 8 8" className="size-3 fill-current"><path d="M0 2l4 4 4-4" /></svg>
+        </span>
+      </button>
+    );
+  },
+);

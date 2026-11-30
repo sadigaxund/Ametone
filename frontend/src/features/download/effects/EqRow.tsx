@@ -1,7 +1,7 @@
-import { ChevronDown, Save } from "lucide-react";
+import { Save } from "lucide-react";
 import { Button, Tooltip } from "my-you-eye";
 import { confirm } from "@/app/confirm";
-import { GroupedPicker, type PickerGroup } from "@/components/local/GroupedPicker";
+import { GroupedPicker, PickerField, type PickerGroup } from "@/components/local/GroupedPicker";
 import { useEffects } from "@/stores/downloadEffects";
 import { useFxPresets } from "@/stores/fxPresets";
 import { BANDS, BUILTIN_EQ, bandsFlat, findProfile, profileValues, toneChanged } from "./eqProfiles";
@@ -44,10 +44,7 @@ export function EqRow() {
           groups={groups} value={current ? current.name : ""} searchPlaceholder="Find a profile…" searchLabel="EQ profile"
           onValueChange={(v) => changeFx(profileValues(findProfile(v, list)))}
         >
-          <Button
-            type="button" variant="secondary" size="sm" className="w-full justify-between"
-            aria-label={`EQ profile: ${name}${changed && current ? ", changed" : ""}`}
-          >
+          <PickerField aria-label={`EQ profile: ${name}${changed && current ? ", changed" : ""}`}>
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="truncate">{name}</span>
               {changed && current && (
@@ -56,8 +53,7 @@ export function EqRow() {
                 </Tooltip>
               )}
             </span>
-            <ChevronDown aria-hidden />
-          </Button>
+          </PickerField>
         </GroupedPicker>
       </div>
     </FxRow>
