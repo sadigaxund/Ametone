@@ -105,6 +105,7 @@ from youtube_downloader import (
 
 # Import the database module
 from database import AudioMetadataDB
+import fx_presets
 import remote
 import settings
 from contextlib import asynccontextmanager
@@ -574,6 +575,8 @@ if not BROWSER_DOWNLOAD_MODE:
     os.makedirs(FACETS_DIR, exist_ok=True)
 
 
+
+fx_presets.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT)
 
 print_startup_banner(
     mode="Server Save" if not BROWSER_DOWNLOAD_MODE else "Browser Download (temporary)",
@@ -2195,6 +2198,21 @@ def cache_status():
         except OSError:
             pass
     return {"budget": hot_cache_bytes(), "used": used, "tracks": count}
+
+
+@app.get("/fx-presets")
+def get_fx_presets():
+    """The user's EQ profiles and Looks, the Looks order and the hidden built-in Looks."""
+    return fx_presets.load()
+
+
+@app.put("/fx-presets")
+def put_fx_presets(doc: dict = Body(...)):
+    """Replace the whole presets document (the UI sends it back after each change)."""
+    try:
+        return fx_presets.save(doc)
+    except fx_presets.PresetError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.get("/settings")
