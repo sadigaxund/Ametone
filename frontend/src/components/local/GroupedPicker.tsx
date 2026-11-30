@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships Combobox groups (searchable, grouped, collapsible group).
-// Upstream: sadigaxund/my-you-eye#ISSUE_GROUPED_PICKER
+// Upstream: sadigaxund/my-you-eye#120
 import { useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { Input, Popover, PopoverContent, PopoverTrigger, cn } from "my-you-eye";
