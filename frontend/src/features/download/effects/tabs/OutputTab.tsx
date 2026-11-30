@@ -31,7 +31,7 @@ export function OutputTab() {
         />
       </FxRow>
       <FxSlider
-        label="Trim Silence" hint="Cuts quiet start and end: quieter than this counts as silence; far left is off" min={TRIM_OFF} max={-20} step={1} value={fx.trimSilence ? Number(fx.silenceThresh) : TRIM_OFF}
+        label="Trim" hint="Trims silence at the start and end: quieter than this counts as silence; far left is off" min={TRIM_OFF} max={-20} step={1} value={fx.trimSilence ? Number(fx.silenceThresh) : TRIM_OFF}
         text={fx.trimSilence ? `${fx.silenceThresh} dB` : "off"} resetTo={Number(EFFECT_DEFAULTS.silenceThresh)}
         onChange={(v) => setFx(v === TRIM_OFF ? { trimSilence: false } : { trimSilence: true, silenceThresh: String(v) })}
         onCommit={() => void updateSilenceVisualization()}

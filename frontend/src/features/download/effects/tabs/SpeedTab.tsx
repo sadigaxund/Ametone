@@ -13,7 +13,7 @@ export function SpeedTab() {
   const fx = useEffects();
   return (
     <GroupPane group="speed">
-      <FxRow label="Quick Speed" hint="Common speeds; sets the Speed slider" wide>
+      <FxRow label="Presets" hint="Quick speeds; sets the Speed slider" wide>
         <SegmentedControl
           size="sm" aria-label="Quick speed" fullWidth options={QUICK}
           value={QUICK.some((o) => o.value === String(fx.speed)) ? String(fx.speed) : undefined}
@@ -21,7 +21,7 @@ export function SpeedTab() {
         />
       </FxRow>
       <FxSlider
-        label="Speed" hint="Faster or slower; the pitch follows. Reset goes back to the Quick Speed pick" min={0.7} max={1.35} step={0.01} value={fx.speed} text={times(fx.speed)} resetTo={fx.speedPick}
+        label="Speed" hint="Faster or slower; the pitch follows. Reset goes back to the preset you picked" min={0.7} max={1.35} step={0.01} value={fx.speed} text={times(fx.speed)} resetTo={fx.speedPick}
         onChange={(v) => setFx({ speed: v })} onCommit={onEffectChange}
       />
       <FxSlider

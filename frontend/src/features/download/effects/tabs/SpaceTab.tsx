@@ -27,15 +27,15 @@ export function SpaceTab() {
       <FxRow label="Reverb" hint="The kind of room the sound plays in" wide>
         <SegmentedControl size="sm" aria-label="Reverb" fullWidth options={REVERBS} value={fx.reverb} onValueChange={(v) => changeFx({ reverb: v })} />
       </FxRow>
-      {pct("Reverb Amount", "How much room sound is mixed in", "reverbWet")}
+      {pct("Reverb Mix", "How much reverb (room sound) is mixed in", "reverbWet")}
       <FxSlider
         label="Echo Time" hint="Delay between repeats; far left is off" min={0} max={800} step={10} value={fx.echoMs} text={fx.echoMs ? `${fx.echoMs} ms` : "off"} resetTo={0}
         onChange={(v) => setFx({ echoMs: v })} onCommit={onEffectChange}
       />
-      {pct("Echo Repeats", "How long the echo keeps repeating", "echoRepeats", 80)}
+      {pct("Repeats", "Echo repeats: how long the echo keeps going", "echoRepeats", 80)}
       {pct("Distance", "Moves the sound further away (softer highs)", "distance")}
       <FxSlider
-        label="Stereo Width" hint="Narrower (mono at 0 %) or wider than the original" min={0} max={200} step={5} value={fx.width} text={`${fx.width} %`} resetTo={EFFECT_DEFAULTS.width}
+        label="Width" hint="Stereo width: narrower (mono at 0 %) or wider than the original" min={0} max={200} step={5} value={fx.width} text={`${fx.width} %`} resetTo={EFFECT_DEFAULTS.width}
         onChange={(v) => setFx({ width: v })} onCommit={onEffectChange}
       />
       <FxSlider

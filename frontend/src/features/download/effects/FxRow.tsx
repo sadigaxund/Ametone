@@ -4,12 +4,12 @@ import { Info } from "lucide-react";
 
 /**
  * One row of the effects card (option A, approved 2026-11-29; columns revised 2026-11-30, mock R). Every tab uses
- * the same three columns, label | control | slot, and rows at least 40px tall, so switching tabs only swaps what is
+ * the same three columns, label (8.5rem: the longest name plus its (i)) | control | slot, and rows at least 40px tall, so switching tabs only swaps what is
  * inside the rows. The slot (2.5rem, the width of a 40px button) holds a slider's reset, centred, so the gap from
  * the track to the button equals the gap from the button to the card's edge. A control that is not a slider
  * (`wide`) spans the slot too, ending on the same edge.
  */
-export const ROW_GRID = "grid min-h-10 grid-cols-[6.5rem_minmax(0,1fr)_2.5rem] items-center";
+export const ROW_GRID = "grid min-h-10 grid-cols-[8.5rem_minmax(0,1fr)_2.5rem] items-center";
 
 interface Props {
   label: string;
