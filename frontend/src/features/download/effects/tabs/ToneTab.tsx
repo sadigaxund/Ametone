@@ -21,7 +21,7 @@ export function ToneTab() {
       </FxRow>
       {BANDS.map((b) => (
         <FxSlider
-          key={b.key} label={b.label} hint={b.hint} min={-12} max={12} step={1} value={fx[b.key]} text={`${signed(fx[b.key])} dB`}
+          key={b.key} label={b.label} min={-12} max={12} step={1} value={fx[b.key]} text={`${signed(fx[b.key])} dB`}
           resetTo={toneTarget(fx, b.key, list)} onChange={(v) => setFx({ [b.key]: v })} onCommit={onEffectChange}
         />
       ))}

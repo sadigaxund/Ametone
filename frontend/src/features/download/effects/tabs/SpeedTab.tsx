@@ -17,11 +17,11 @@ export function SpeedTab() {
         <SegmentedControl
           size="sm" aria-label="Quick speed" fullWidth options={QUICK}
           value={QUICK.some((o) => o.value === String(fx.speed)) ? String(fx.speed) : undefined}
-          onValueChange={(v) => changeFx({ speed: Number(v) })}
+          onValueChange={(v) => changeFx({ speed: Number(v), speedPick: Number(v) })}
         />
       </FxRow>
       <FxSlider
-        label="Speed" hint="Pitch follows the speed. Default 1x" min={0.7} max={1.35} step={0.01} value={fx.speed} text={times(fx.speed)} resetTo={1}
+        label="Speed" hint="Pitch follows the speed. Reset goes back to the Quick Speed pick" min={0.7} max={1.35} step={0.01} value={fx.speed} text={times(fx.speed)} resetTo={fx.speedPick}
         onChange={(v) => setFx({ speed: v })} onCommit={onEffectChange}
       />
       <FxSlider

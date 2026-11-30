@@ -1,4 +1,5 @@
-import { Button, Slider } from "my-you-eye";
+import { useState } from "react";
+import { Button, Slider, Tooltip } from "my-you-eye";
 import { RotateCcw } from "lucide-react";
 import { FxRow } from "./FxRow";
 
@@ -8,40 +9,71 @@ interface Props {
   min: number;
   max: number;
   step: number;
-  /** The value with its unit, shown right after the track (follows `value`, which updates in snapped steps). */
+  /** The value with its unit, shown in the bubble over the knob while it is moved, hovered or focused. */
   text: string;
-  /** Called on every snapped change while dragging (updates the label). */
+  /** Called on every snapped change while dragging. */
   onChange: (v: number) => void;
   /** Called on release and per key step: this is when the mix is re-rendered. */
   onCommit: () => void;
-  /** Adds a reset button that sets this value back. */
-  resetTo?: number;
+  /** What reset goes back to (a profile's value, the quick pick, or the default). The button shows only when the
+   * value differs from it. */
+  resetTo: number;
   hint?: string;
 }
 
+/** The library's sm thumb is 12px (size-3): its centre runs from 6px to 100% - 6px. */
+const THUMB = 12;
+
 /**
- * A slider row of the effects grid. The knob moves freely while dragging and settles on the step on release
- * (`snap="release"`). Value and reset sit in the grid's own columns (the library Slider stacks them above the
- * track; sadigaxund/my-you-eye#112).
+ * A slider row of the effects grid (mock V1). No value column: the value floats over the knob while you move,
+ * hover or focus it. The knob moves freely while dragging and settles on the step on release (`snap="release"`).
+ * The bubble is app-side: the library Slider has no floating readout (.dev/port/my-you-eye-notes.md).
  */
 export function FxSlider({ label, value, min, max, step, text, onChange, onCommit, resetTo, hint }: Props) {
-  const reset = resetTo === undefined ? null : (
-    <Button
-      type="button" variant="ghost" size="icon-sm" aria-label={`Reset ${label}`} disabled={value === resetTo}
-      onClick={() => { onChange(resetTo); onCommit(); }}
-    >
-      <RotateCcw aria-hidden />
-    </Button>
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [live, setLive] = useState<number | null>(null); // the knob's unsnapped position while dragging
+  const at = live ?? value;
+  const pct = max > min ? Math.min(1, Math.max(0, (at - min) / (max - min))) : 0;
+  const reset = value === resetTo ? null : (
+    <Tooltip content={`Reset ${label}`}>
+      <Button
+        type="button" variant="ghost" size="icon-sm" aria-label={`Reset ${label}`}
+        onClick={() => { onChange(resetTo); onCommit(); }}
+      >
+        <RotateCcw aria-hidden />
+      </Button>
+    </Tooltip>
   );
   return (
-    <FxRow label={label} hint={hint} value={text} reset={reset}>
-      <Slider
-        size="sm" aria-label={label} snap="release"
-        min={min} max={max} step={step} value={value}
-        formatValue={() => text}
-        onValueChange={(v) => { if (v !== value) onChange(v); }}
-        onValueCommit={() => onCommit()}
-      />
+    <FxRow label={label} hint={hint} slot={reset}>
+      <div
+        className="relative"
+        onPointerEnter={() => setHover(true)}
+        onPointerLeave={() => setHover(false)}
+        onFocus={(e) => setFocus(e.target.matches(":focus-visible"))}
+        onBlur={() => setFocus(false)}
+        onInput={(e) => setLive(Number((e.target as HTMLInputElement).value))}
+        onPointerUp={() => setLive(null)}
+        onPointerCancel={() => setLive(null)}
+      >
+        <Slider
+          size="sm" aria-label={label} snap="release"
+          min={min} max={max} step={step} value={value}
+          formatValue={() => text}
+          onValueChange={(v) => { if (v !== value) onChange(v); }}
+          onValueCommit={() => { setLive(null); onCommit(); }}
+        />
+        {(hover || focus || live !== null) && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute bottom-full mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-ui-sm bg-fg px-1.5 py-0.5 text-xs font-semibold text-bg tabular-nums"
+            style={{ left: `calc(${THUMB / 2}px + (100% - ${THUMB}px) * ${pct})` }}
+          >
+            {text}
+          </span>
+        )}
+      </div>
     </FxRow>
   );
 }

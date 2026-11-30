@@ -1,5 +1,5 @@
 import { SegmentedControl } from "my-you-eye";
-import { useEffects } from "@/stores/downloadEffects";
+import { EFFECT_DEFAULTS, useEffects } from "@/stores/downloadEffects";
 import { onEffectChange, updateSilenceVisualization } from "../../preview/controller";
 import { changeFx, setFx } from "../fxActions";
 import { FxSlider } from "../FxSlider";
@@ -18,7 +18,7 @@ export function OutputTab() {
   const fx = useEffects();
   const fade = (label: string, key: "fadeIn" | "fadeOut") => (
     <FxSlider
-      label={label} min={0} max={10} step={0.5} value={fx[key]} text={fx[key] ? `${fx[key]} s` : "off"}
+      label={label} min={0} max={10} step={0.5} value={fx[key]} text={fx[key] ? `${fx[key]} s` : "off"} resetTo={0}
       onChange={(v) => setFx({ [key]: v })} onCommit={onEffectChange}
     />
   );
@@ -32,12 +32,12 @@ export function OutputTab() {
       </FxRow>
       <FxSlider
         label="Trim Silence" min={TRIM_OFF} max={-20} step={1} value={fx.trimSilence ? Number(fx.silenceThresh) : TRIM_OFF}
-        text={fx.trimSilence ? `${fx.silenceThresh} dB` : "off"}
+        text={fx.trimSilence ? `${fx.silenceThresh} dB` : "off"} resetTo={Number(EFFECT_DEFAULTS.silenceThresh)}
         onChange={(v) => setFx(v === TRIM_OFF ? { trimSilence: false } : { trimSilence: true, silenceThresh: String(v) })}
         onCommit={() => void updateSilenceVisualization()}
       />
-      {fade("Fade in", "fadeIn")}
-      {fade("Fade out", "fadeOut")}
+      {fade("Fade In", "fadeIn")}
+      {fade("Fade Out", "fadeOut")}
       <FxSlider
         label="Balance" min={-100} max={100} step={5} value={fx.balance} text={balanceText(fx.balance)} resetTo={0}
         onChange={(v) => setFx({ balance: v })} onCommit={onEffectChange}

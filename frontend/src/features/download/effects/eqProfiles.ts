@@ -4,12 +4,13 @@ import type { EffectsState } from "@/stores/downloadEffects";
 
 export type BandKey = "eqLow" | "eqLowmid" | "eqMid" | "eqPresence" | "eqHigh";
 
-export const BANDS: { key: BandKey; label: string; hint: string; fx: string }[] = [
-  { key: "eqLow", label: "Low", hint: "60 Hz: kick, bass weight", fx: "eq_low" },
-  { key: "eqLowmid", label: "Low-mid", hint: "250 Hz: body, boom", fx: "eq_lowmid" },
-  { key: "eqMid", label: "Mid", hint: "1 kHz: presence of most instruments", fx: "eq_mid" },
-  { key: "eqPresence", label: "Presence", hint: "3 kHz: voice clarity, attack", fx: "eq_presence" },
-  { key: "eqHigh", label: "High", hint: "12 kHz: shine, cymbals", fx: "eq_high" },
+/** The bands in order: store key, label, Fx field (fx_chain.EQ_BANDS: 60 Hz, 250 Hz, 1 kHz, 3 kHz, 12 kHz). */
+export const BANDS: { key: BandKey; label: string; fx: string }[] = [
+  { key: "eqLow", label: "Low", fx: "eq_low" },
+  { key: "eqLowmid", label: "Low-mid", fx: "eq_lowmid" },
+  { key: "eqMid", label: "Mid", fx: "eq_mid" },
+  { key: "eqPresence", label: "Presence", fx: "eq_presence" },
+  { key: "eqHigh", label: "High", fx: "eq_high" },
 ];
 
 export interface EqProfile {

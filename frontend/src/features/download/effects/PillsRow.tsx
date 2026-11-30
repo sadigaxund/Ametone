@@ -16,8 +16,8 @@ export function PillsRow() {
   const any = pills.length > 0;
   return (
     <div className={ROW_GRID} role="group" aria-label="Active effects">
-      <span className="text-sm text-muted">Active</span>
-      <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-2 py-1">
+      <span className="pr-2 text-sm text-muted">Active</span>
+      <div className="flex min-w-0 flex-wrap items-center gap-2 py-1">
         {fx.original ? (
           <span className="text-xs text-muted">Original: all effects are bypassed</span>
         ) : !any ? (

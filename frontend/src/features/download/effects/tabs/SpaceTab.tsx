@@ -1,5 +1,5 @@
 import { SegmentedControl } from "my-you-eye";
-import { useEffects } from "@/stores/downloadEffects";
+import { EFFECT_DEFAULTS, useEffects } from "@/stores/downloadEffects";
 import { onEffectChange } from "../../preview/controller";
 import { changeFx, setFx } from "../fxActions";
 import { FxSlider } from "../FxSlider";
@@ -18,7 +18,7 @@ export function SpaceTab() {
   const hp3d = useHeadphone3d();
   const pct = (label: string, key: "reverbWet" | "echoRepeats" | "distance", max = 100) => (
     <FxSlider
-      label={label} min={0} max={max} step={1} value={fx[key]} text={`${fx[key]} %`}
+      label={label} min={0} max={max} step={1} value={fx[key]} text={`${fx[key]} %`} resetTo={EFFECT_DEFAULTS[key]}
       onChange={(v) => setFx({ [key]: v })} onCommit={onEffectChange}
     />
   );
@@ -27,19 +27,19 @@ export function SpaceTab() {
       <FxRow label="Reverb" wide>
         <SegmentedControl size="sm" aria-label="Reverb" fullWidth options={REVERBS} value={fx.reverb} onValueChange={(v) => changeFx({ reverb: v })} />
       </FxRow>
-      {pct("Reverb amount", "reverbWet")}
+      {pct("Reverb Amount", "reverbWet")}
       <FxSlider
-        label="Echo Time" min={0} max={800} step={10} value={fx.echoMs} text={fx.echoMs ? `${fx.echoMs} ms` : "off"}
+        label="Echo Time" min={0} max={800} step={10} value={fx.echoMs} text={fx.echoMs ? `${fx.echoMs} ms` : "off"} resetTo={0}
         onChange={(v) => setFx({ echoMs: v })} onCommit={onEffectChange}
       />
-      {pct("Echo repeats", "echoRepeats", 80)}
+      {pct("Echo Repeats", "echoRepeats", 80)}
       {pct("Distance", "distance")}
       <FxSlider
-        label="Stereo Width" min={0} max={200} step={5} value={fx.width} text={`${fx.width} %`}
+        label="Stereo Width" min={0} max={200} step={5} value={fx.width} text={`${fx.width} %`} resetTo={EFFECT_DEFAULTS.width}
         onChange={(v) => setFx({ width: v })} onCommit={onEffectChange}
       />
       <FxSlider
-        label="8D Rotation" min={0} max={0.5} step={0.01} value={fx.rotate} text={perTurn(fx.rotate)}
+        label="8D Rotation" min={0} max={0.5} step={0.01} value={fx.rotate} text={perTurn(fx.rotate)} resetTo={0}
         onChange={(v) => setFx({ rotate: v })} onCommit={onEffectChange}
       />
       {hp3d && (

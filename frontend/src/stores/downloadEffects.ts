@@ -32,8 +32,9 @@ export interface EffectsState {
   rotate: number;
   hp3d: boolean;
   crossfeed: boolean;
-  // Speed
+  // Speed. speedPick: the Quick Speed (or Look) that last set it; the Speed slider resets to it.
   speed: number;
+  speedPick: number;
   tempo: number;
   key: number;
   // Output
@@ -73,6 +74,7 @@ export const EFFECT_DEFAULTS: EffectsState = {
   hp3d: false,
   crossfeed: false,
   speed: 1,
+  speedPick: 1,
   tempo: 1,
   key: 0,
   normalize: true,
@@ -118,6 +120,6 @@ export const useEffects = create<EffectsState & EffectsActions>((set) => ({
   applyLook: (values) =>
     set(() => {
       const reset = Object.fromEntries(STYLE_KEYS.map((k) => [k, EFFECT_DEFAULTS[k]])) as LookValues;
-      return { ...reset, ...values, original: false, groupOn: { ...EFFECT_DEFAULTS.groupOn } };
+      return { ...reset, ...values, speedPick: values.speed ?? 1, original: false, groupOn: { ...EFFECT_DEFAULTS.groupOn } };
     }),
 }));
