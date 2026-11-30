@@ -8,6 +8,13 @@
    Unlayered with class specificity, this restores it. */
 .scrollbar-none { scrollbar-width: none; }
 
+/* Default border colour (Tailwind v4 makes a bare `border` use currentColor, i.e. white text colour here). Library
+   parts that write only `border` (Dialog, SelectTrigger, ...) otherwise get a bright white edge. Base layer, so any
+   explicit border-* colour still wins. my-you-eye issue to file. */
+@layer base {
+  *, ::before, ::after, ::backdrop, ::file-selector-button { border-color: var(--color-border); }
+}
+
 /* Edge fade for sideways scrollers, driven by <EdgeFade> (sadigaxund/my-you-eye#122). */
 .edge-fade {
   --edge-fade: 2rem;
