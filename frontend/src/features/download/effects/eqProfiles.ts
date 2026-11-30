@@ -1,6 +1,7 @@
 // Tone EQ: five bands (fx_chain.EQ_BANDS) and the profiles that set them. A profile only sets the sliders; after
 // that the sliders are the sound (nothing stacks on top). Sub-bass and Air are part of a profile too.
 import type { EffectsState } from "@/stores/downloadEffects";
+import { useFxPresets } from "@/stores/fxPresets";
 
 export type BandKey = "eqLow" | "eqLowmid" | "eqMid" | "eqPresence" | "eqHigh";
 
@@ -57,3 +58,12 @@ export function toneChanged(e: EffectsState, list: EqProfile[]): boolean {
 }
 
 export const bandsFlat = (e: EffectsState) => BANDS.every((b) => e[b.key] === 0);
+
+/** Every profile: yours first, then the built-ins. */
+export const allProfiles = (): EqProfile[] => [...useFxPresets.getState().doc.eq, ...BUILTIN_EQ];
+
+/** The profile's name when the sliders match it exactly, else "Custom". */
+export const toneLabel = (e: EffectsState) => {
+  const list = allProfiles();
+  return e.eqProfile && findProfile(e.eqProfile, list) && !toneChanged(e, list) ? e.eqProfile : "Custom";
+};

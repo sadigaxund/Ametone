@@ -2,12 +2,14 @@
 // option; this keeps the approved look (boxed search, plain rows with a trailing check).
 // Upstream: sadigaxund/my-you-eye#120
 import { useMemo, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
-import { Input, Popover, PopoverContent, PopoverTrigger, cn } from "my-you-eye";
+import { Check, ChevronDown, Search, Trash2 } from "lucide-react";
+import { Button, Input, Popover, PopoverContent, PopoverTrigger, cn } from "my-you-eye";
 
 export interface PickerOption {
   value: string;
   label: string;
+  /** A remove button at the row's end (shown on hover or focus; always on touch screens). */
+  remove?: { label: string; onRemove: () => void };
 }
 
 export interface PickerGroup {
@@ -108,21 +110,37 @@ export function GroupedPicker({ groups, value, onValueChange, children, searchPl
                   g.label && <div className="px-3 pb-1 pt-1.5 text-xs font-medium text-muted">{g.label}</div>
                 )}
                 {!folded &&
-                  g.options.map((o) => (
-                    <button
-                      key={o.value}
-                      type="button"
-                      role="option"
-                      aria-selected={o.value === value}
-                      className={row}
-                      onClick={() => pick(o.value)}
-                    >
-                      <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                      <span className="flex size-4 shrink-0 items-center justify-center">
-                        {o.value === value && <Check aria-hidden className="size-4 text-primary" />}
-                      </span>
-                    </button>
-                  ))}
+                  g.options.map((o) => {
+                    const option = (
+                      <button
+                        key={o.value}
+                        type="button"
+                        role="option"
+                        aria-selected={o.value === value}
+                        className={row}
+                        onClick={() => pick(o.value)}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                        <span className="flex size-4 shrink-0 items-center justify-center">
+                          {o.value === value && <Check aria-hidden className="size-4 text-primary" />}
+                        </span>
+                      </button>
+                    );
+                    if (!o.remove) return option;
+                    const { label, onRemove } = o.remove;
+                    return (
+                      <div key={o.value} className="group/opt flex min-w-0 items-center">
+                        {option}
+                        <Button
+                          type="button" variant="ghost" size="icon-sm" aria-label={label}
+                          className="shrink-0 opacity-0 group-hover/opt:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                          onClick={() => { setOpen(false); onRemove(); }}
+                        >
+                          <Trash2 aria-hidden />
+                        </Button>
+                      </div>
+                    );
+                  })}
               </div>
             );
           })}

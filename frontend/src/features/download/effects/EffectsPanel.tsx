@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, Tabs, TabsContent, TabsList, TabsTrigger } from "my-you-eye";
 import { Sparkles } from "lucide-react";
 import { FX_GROUPS, useEffects, type FxGroup } from "@/stores/downloadEffects";
+import { useFxPresets } from "@/stores/fxPresets";
 import { setOriginal } from "./fxActions";
 import { LabeledSwitch } from "./LabeledSwitch";
 import { LooksRow } from "./LooksRow";
@@ -22,6 +23,8 @@ const BODY: Record<FxGroup, () => React.JSX.Element> = {
 export function EffectsPanel() {
   const fx = useEffects();
   const [tab, setTab] = useState<FxGroup>("tone");
+  const loadPresets = useFxPresets((s) => s.load);
+  useEffect(loadPresets, [loadPresets]); // your EQ profiles and Looks
   return (
     <Card data-card="effects" className="flex min-w-0 flex-col">
       <CardHeader size="lg" className="flex flex-row items-center justify-between gap-3">

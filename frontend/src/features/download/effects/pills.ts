@@ -1,7 +1,7 @@
 import { EFFECT_DEFAULTS, type EffectsState } from "@/stores/downloadEffects";
 import { defaultsOf } from "./fxActions";
 import { balanceText, signed, times } from "./fmt";
-import { BANDS, BUILTIN_EQ, bandsFlat, toneChanged } from "./eqProfiles";
+import { BANDS, bandsFlat, toneLabel } from "./eqProfiles";
 import { ENHANCE_MODES } from "./options";
 
 export interface Pill {
@@ -20,7 +20,7 @@ export function activePills(e: EffectsState): Pill[] {
   const add = (id: string, text: string, ...keys: (keyof EffectsState)[]) => out.push({ id, text, reset: defaultsOf(...keys) });
   const on = e.groupOn;
   if (on.tone) {
-    if (!bandsFlat(e)) add("eq", `EQ: ${e.eqProfile && !toneChanged(e, BUILTIN_EQ) ? e.eqProfile : "Custom"}`, "eqProfile", ...BANDS.map((b) => b.key));
+    if (!bandsFlat(e)) add("eq", `EQ: ${toneLabel(e)}`, "eqProfile", ...BANDS.map((b) => b.key));
     if (e.sub) add("sub", `Sub-bass ${e.sub}%`, "sub");
     if (e.air) add("air", `Air ${e.air}%`, "air");
   }
