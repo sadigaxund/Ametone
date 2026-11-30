@@ -23,7 +23,7 @@ export function PlayerSheet() {
         {track && (
           <AmbientBackdrop src={trackCover(track)} className="flex min-h-0 flex-1 flex-col">
             {/* The header is the drag area (my-you-eye drags a bottom sheet by its header); on a phone it holds the cover. */}
-            {/* p-0!: the header's own p-panel otherwise wins over p-0 and frames the cover (sadigaxund/my-you-eye#118). */}
+            {/* p-0!: the header's own p-panel otherwise wins over p-0 and frames the cover (sadigaxund/my-you-eye#118, #126). */}
             <DrawerHeader className="relative gap-0 border-b-0 p-0!">
               <DrawerTitle className="sr-only">Now Playing</DrawerTitle>
               <button

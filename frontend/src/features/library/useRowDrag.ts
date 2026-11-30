@@ -11,7 +11,7 @@ type Start = { x: number; y: number; id: number; el: HTMLElement; touch: boolean
  * Whole-row dragging on top of a SortableList item's `handleProps` (whose own pointerdown starts a drag at once and
  * is meant for a small handle). The drag starts after a short mouse move or a touch hold; until then the row is an
  * ordinary click/tap target and the page scrolls as usual. The click that ends a drag is swallowed.
- * Gap: sadigaxund/my-you-eye SortableList has no row-drag mode (see the issue named in PlaylistEntry).
+ * Gap: SortableList has no row-drag mode (sadigaxund/my-you-eye#125).
  */
 export function useRowDrag(handle: SortableHandleProps) {
   const start = useRef<Start | null>(null);

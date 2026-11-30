@@ -10,7 +10,7 @@
 
 /* Default border colour (Tailwind v4 makes a bare `border` use currentColor, i.e. white text colour here). Library
    parts that write only `border` (Dialog, SelectTrigger, ...) otherwise get a bright white edge. Base layer, so any
-   explicit border-* colour still wins. my-you-eye issue to file. */
+   explicit border-* colour still wins (sadigaxund/my-you-eye#123). */
 @layer base {
   *, ::before, ::after, ::backdrop, ::file-selector-button { border-color: var(--color-border); }
 }
