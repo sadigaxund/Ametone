@@ -9,7 +9,6 @@ import {
 import { toastError } from "@/app/toast";
 import { GroupedPicker } from "@/components/local/GroupedPicker";
 import { fieldSuggest } from "@/features/metadata/suggest";
-import { keepOpenWhileSuggesting } from "@/util/escapeGuard";
 import { resizeImageFile } from "@/util/image";
 import { FILTER_OPTIONS, fieldGroups, fieldLabel, passesChips } from "./filter";
 import { plural } from "./batch";
@@ -91,7 +90,7 @@ export function PlaylistForm({ open, onOpenChange, playlist, items, onSaved }: P
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="md" aria-describedby={undefined} onEscapeKeyDown={keepOpenWhileSuggesting}>
+      <DialogContent size="md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{editing ? "Edit Playlist" : "New Playlist"}</DialogTitle>
         </DialogHeader>

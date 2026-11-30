@@ -1,4 +1,5 @@
-// Local stand-in until my-you-eye ships Combobox groups (searchable, grouped, collapsible group).
+// Local stand-in: my-you-eye Combobox `groups` (2026.11.6) draws a bare search row and a filled, ringed selected
+// option; this keeps the approved look (boxed search, plain rows with a trailing check).
 // Upstream: sadigaxund/my-you-eye#120
 import { useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
@@ -62,8 +63,7 @@ export function GroupedPicker({ groups, value, onValueChange, children, searchPl
       }}
     >
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      {/* p-1!: PopoverContent's own p-panel otherwise wins over p-1 (sadigaxund/my-you-eye#126). */}
-      <PopoverContent align={align} className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 p-1!">
+      <PopoverContent align={align} className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 p-1">
         <div className="p-1">
           <Input
             size="sm"

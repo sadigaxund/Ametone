@@ -75,6 +75,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
       <Separator className="my-1" />
       <SortableList
         label="Playlists"
+        dragFrom="row"
         items={playlists}
         getKey={(p) => p.id}
         getLabel={(p) => p.name}

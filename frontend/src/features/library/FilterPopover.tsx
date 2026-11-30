@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { ChevronDown, ListFilter, Pencil, Plus } from "lucide-react";
 import { Badge, Button, FormField, Popover, PopoverContent, PopoverTrigger, Tooltip, AutocompleteInput } from "my-you-eye";
 import { GroupedPicker } from "@/components/local/GroupedPicker";
-import { keepOpenWhileSuggesting } from "@/util/escapeGuard";
 import { fieldSuggest, type SuggestFn } from "@/features/metadata/suggest";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { FILTER_OPTIONS, fieldGroups, fieldLabel } from "./filter";
@@ -46,7 +45,7 @@ export function FilterPopover({ items, onBatchEdit }: Props) {
           </Button>
         </PopoverTrigger>
       </Tooltip>
-      <PopoverContent align="start" onEscapeKeyDown={keepOpenWhileSuggesting} className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3">
+      <PopoverContent align="start" className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3">
         <FormField label="Field">
           <GroupedPicker groups={groups} value={field} onValueChange={setField} searchPlaceholder="Find a field…" searchLabel="Filter field">
             <Button variant="secondary" size="sm" className="w-full justify-between" aria-label={`Filter field: ${fieldLabel(field)}`}>

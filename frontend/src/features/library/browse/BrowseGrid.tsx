@@ -1,7 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import { ChevronRight, LayoutGrid, Music, User } from "lucide-react";
-import { EmptyState, MediaCard, MediaGrid, Badge } from "my-you-eye";
-import { EdgeFade } from "@/components/local/EdgeFade";
+import { EmptyState, MediaCard, MediaGrid, Badge, ScrollArea } from "my-you-eye";
 import { useDragScroll } from "@/util/useDragScroll";
 import type { LibraryItem } from "@/api";
 import { BrowseTabs } from "./BrowseTabs";
@@ -64,8 +63,8 @@ export function BrowseGrid({ items, field, onField, onOpen, row, headAction }: P
         empty
       ) : (
         // pb-3: the scrollbar gets its own lane under the titles (an overlay scrollbar would otherwise draw over them).
-        <EdgeFade className="-mx-1">
-        <div ref={rowRef} className="flex snap-x scroll-px-1 gap-3 overflow-x-auto px-1 pb-3">
+        // The fade marks the edge that has more cards past it.
+        <ScrollArea ref={rowRef} orientation="horizontal" fade className="-mx-1 flex snap-x scroll-px-1 gap-3 px-1 pb-3">
           {cards}
           {all.length > shown.length && (
             <MediaCard
@@ -76,8 +75,7 @@ export function BrowseGrid({ items, field, onField, onOpen, row, headAction }: P
               onSelect={row.onSeeAll}
             />
           )}
-        </div>
-        </EdgeFade>
+        </ScrollArea>
       )}
     </section>
   );

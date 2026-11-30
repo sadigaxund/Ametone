@@ -10,7 +10,6 @@ import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
 import { GroupedPicker, type PickerGroup } from "@/components/local/GroupedPicker";
 import { fieldSuggest } from "@/features/metadata/suggest";
-import { keepOpenWhileSuggesting } from "@/util/escapeGuard";
 import { affectedItems, BATCH_OPS, batchFields, plural, type BatchOp } from "./batch";
 import { libraryKey, useLibrary } from "./data";
 import { fieldLabel } from "./filter";
@@ -88,7 +87,7 @@ export function BatchDialog({ open, onOpenChange }: { open: boolean; onOpenChang
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="md" onEscapeKeyDown={keepOpenWhileSuggesting}>
+      <DialogContent size="md">
         <DialogHeader>
           <DialogTitle>Batch Edit Metadata</DialogTitle>
           <DialogDescription>Changes the tags of every matching track at once.</DialogDescription>

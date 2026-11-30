@@ -3,26 +3,6 @@
 .hide-scrollbar::-webkit-scrollbar { display: none; }
 .font-display { font-family: var(--font-display); }
 
-/* The library's global `* { scrollbar-width: thin }` is unlayered, so it beats its own layered `scrollbar-none`
-   utility and scrollable SegmentedControls/Tabs show a scrollbar (sadigaxund/my-you-eye#121).
-   Unlayered with class specificity, this restores it. */
-.scrollbar-none { scrollbar-width: none; }
-
-/* Default border colour (Tailwind v4 makes a bare `border` use currentColor, i.e. white text colour here). Library
-   parts that write only `border` (Dialog, SelectTrigger, ...) otherwise get a bright white edge. Base layer, so any
-   explicit border-* colour still wins (sadigaxund/my-you-eye#123). */
-@layer base {
-  *, ::before, ::after, ::backdrop, ::file-selector-button { border-color: var(--color-border); }
-}
-
-/* Edge fade for sideways scrollers, driven by <EdgeFade> (sadigaxund/my-you-eye#122). */
-.edge-fade {
-  --edge-fade: 2rem;
-  mask-image: linear-gradient(to right, transparent, #000 var(--edge-fade-start, 0px), #000 calc(100% - var(--edge-fade-end, 0px)), transparent);
-}
-.edge-fade[data-fade-start="true"] { --edge-fade-start: var(--edge-fade); }
-.edge-fade[data-fade-end="true"] { --edge-fade-end: var(--edge-fade); }
-
 /* Icon sizing in menu items (sadigaxund/my-you-eye#78). Buttons size their own icons now (#69, #70 fixed), menu items do not,
    so lucide's 24px default shows through. Components layer: any explicit size-* utility wins. */
 @layer components {
@@ -31,12 +11,6 @@
     height: var(--icon-md);
     flex-shrink: 0;
   }
-}
-
-/* Submenu chevron: the library pads inside a 12px svg, leaving a ~4px glyph (sadigaxund/my-you-eye#111).
-   Unlayered so it outranks the library's pl-2 utility. */
-[role="menuitem"][aria-haspopup="menu"] > svg:last-child {
-  width: 0.875rem; height: 0.875rem; padding: 0; margin-inline-start: auto; flex-shrink: 0;
 }
 
 /* Shell layout tokens shared with the player chrome. */

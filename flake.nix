@@ -30,7 +30,7 @@
         pname = "youtify-frontend";
         version = "3.1.0";
         src = "${src}/frontend";
-        npmDepsHash = "sha256-9ddx6+2CDntBaK26Ngu6I41f1Zy8w0jxQjFiMcZ21Xw=";
+        npmDepsHash = "sha256-nKYkOzdy/LLTogdQ1N9LD6iEH3FQKwIxTMpiWb3j/kQ=";
         installPhase = "cp -r dist $out";
       };
 

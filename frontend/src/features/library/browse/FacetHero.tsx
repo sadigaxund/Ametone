@@ -60,7 +60,8 @@ export function FacetHero({ field, value, cover, hasCustomCover, visible, onBack
         <span className="text-xs font-semibold uppercase tracking-wide text-muted">{kindLabel(field)}</span>
         <h1 className="m-0 max-w-full break-words font-display text-2xl font-extrabold sm:text-4xl" title={value}>{value}</h1>
         <span className="text-sm text-muted">{n} track{n === 1 ? "" : "s"}</span>
-        {/* Equal widths; icon pinned to the left edge, label centred on the whole button (sadigaxund/my-you-eye#116). */}
+        {/* Equal widths; icon pinned to the left edge, label centred on the whole button. Not iconPlacement="edge":
+            it reserves the icon's width on both sides, which truncates "Back" at this width. */}
         <div className="mt-2 grid grid-cols-2 gap-2">
           <Button variant="primary" className="relative w-28" aria-label="Play all" disabled={n === 0} onClick={() => playList(visible, 0, value)}>
             <span className="absolute left-3 flex"><Play aria-hidden /></span> Play
