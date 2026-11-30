@@ -1,6 +1,7 @@
 // Local stand-in: my-you-eye Combobox `groups` (2026.11.6) draws a bare search row and a filled, ringed selected
-// option; this keeps the approved look (boxed search, plain rows with a trailing check).
-// Upstream: sadigaxund/my-you-eye#120
+// option; this keeps the approved look (boxed search, plain rows with a trailing check). Per-option `remove` and
+// `PickerField` cover Select's missing row actions and field trigger.
+// Upstream: sadigaxund/my-you-eye#120, #133 (list look), #129 (row actions, field trigger)
 import { forwardRef, useMemo, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Check, ChevronDown, Search, Trash2 } from "lucide-react";
 import { Button, Input, Popover, PopoverContent, PopoverTrigger, cn } from "my-you-eye";

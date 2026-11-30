@@ -27,7 +27,7 @@ const THUMB = 12;
 /**
  * A slider row of the effects grid (mock V1). No value column: the value floats over the knob while you move,
  * hover or focus it. The knob moves freely while dragging and settles on the step on release (`snap="release"`).
- * The bubble is app-side (the library Slider has no floating readout, .dev/port/my-you-eye-notes.md) and drawn like the
+ * The bubble is app-side (the library Slider has no floating readout, sadigaxund/my-you-eye#127) and drawn like the
  * library's Tooltip: same surface, border, radius, text size and shadow.
  */
 export function FxSlider({ label, value, min, max, step, text, onChange, onCommit, resetTo, hint }: Props) {

@@ -38,8 +38,8 @@ export function EffectsPanel() {
         <LooksRow />
         <PillsRow />
         <Tabs value={tab} onValueChange={(v) => setTab(v as FxGroup)}>
-          {/* Mock T1: five equal tabs across the full width (each tab's wrapper grows equally); scrolling stays as
-              the fallback for a very narrow card. */}
+          {/* Mock T1: five equal tabs across the full width (each tab's wrapper grows equally; TabsList has no
+              fullWidth, sadigaxund/my-you-eye#128); scrolling stays as the fallback for a very narrow card. */}
           <TabsList aria-label="Effect groups" scrollable className="w-full [&_[data-tab-wrapper]]:flex-1">
             {FX_GROUPS.map((g) => (
               <TabsTrigger key={g} value={g} className="w-full" trailing={<GroupMark group={g} name={TITLES[g]} />}>
