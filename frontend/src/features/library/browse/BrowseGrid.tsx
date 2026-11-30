@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { ChevronRight, LayoutGrid, Music, User } from "lucide-react";
 import { EmptyState, MediaCard, MediaGrid, Badge } from "my-you-eye";
 import { EdgeFade } from "@/components/local/EdgeFade";
+import { useDragScroll } from "@/util/useDragScroll";
 import type { LibraryItem } from "@/api";
 import { BrowseTabs } from "./BrowseTabs";
 import { facetsFor, type Facet } from "./facets";
@@ -24,8 +25,10 @@ interface Props {
 /** Tabs + cover-art cards of one grouping (artist cards are circular). */
 export function BrowseGrid({ items, field, onField, onOpen, row, headAction }: Props) {
   const { cover } = useFacetCovers();
+  const rowRef = useRef<HTMLDivElement>(null);
   const all = facetsFor(items, field);
   const shown = row ? all.slice(0, row.limit) : all;
+  useDragScroll(rowRef, !!row && shown.length > 0); // mouse: drag or wheel scrolls the card row sideways (mock M1)
   const circular = field === "artist";
   const cards = shown.map((f) => (
     <MediaCard
@@ -62,7 +65,7 @@ export function BrowseGrid({ items, field, onField, onOpen, row, headAction }: P
       ) : (
         // pb-3: the scrollbar gets its own lane under the titles (an overlay scrollbar would otherwise draw over them).
         <EdgeFade className="-mx-1">
-        <div className="flex snap-x scroll-px-1 gap-3 overflow-x-auto px-1 pb-3">
+        <div ref={rowRef} className="flex snap-x scroll-px-1 gap-3 overflow-x-auto px-1 pb-3">
           {cards}
           {all.length > shown.length && (
             <MediaCard
