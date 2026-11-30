@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Heart, LayoutGrid, ListMusic, Music, Plus, TriangleAlert } from "lucide-react";
-import { Button, MediaRow, Collapsible, SortableList } from "my-you-eye";
+import { Button, MediaRow, Collapsible, SortableList, Separator } from "my-you-eye";
 import type { LibraryItem, PlaylistSummary } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { useRoute } from "@/app/router";
@@ -35,6 +35,9 @@ export function sourceLabel(screen: Screen, playlists: PlaylistSummary[]): strin
   return "All Tracks";
 }
 
+/** Empty slot as wide as a playlist row's ⋮ button, so every row's count sits in one column (mock R1). */
+const ACTION_SLOT = <span aria-hidden className="block size-6 shrink-0" />;
+
 export function SourcesSidebar({ screen, items, unresolvedCount, playlists, playlistsLoaded }: Props) {
   const { go } = useRoute();
   const mobile = useIsMobile();
@@ -51,23 +54,25 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const list = (
     <nav aria-label="Library sources" className="flex min-w-0 flex-col gap-1">
       <MediaRow
-        size="sm" title="All Tracks" fallbackIcon={<Music aria-hidden />} meta={items.length}
+        size="sm" title="All Tracks" actions={ACTION_SLOT} fallbackIcon={<Music aria-hidden />} meta={items.length}
         active={isListSource(screen, "all")} onSelect={() => open(paths.all)}
       />
       <MediaRow
-        size="sm" title="Favorites" fallbackIcon={<Heart aria-hidden />} meta={favCount}
+        size="sm" title="Favorites" actions={ACTION_SLOT} fallbackIcon={<Heart aria-hidden />} meta={favCount}
         active={isListSource(screen, "favorites")} onSelect={() => open(paths.favorites)}
       />
       <MediaRow
-        size="sm" title="Browse By" fallbackIcon={<LayoutGrid aria-hidden />}
+        size="sm" title="Browse By" actions={ACTION_SLOT} fallbackIcon={<LayoutGrid aria-hidden />}
         active={screen.kind === "browse"} onSelect={() => open(paths.browse)}
       />
       {(unresolvedCount > 0 || screen.kind === "unresolved") && (
         <MediaRow
-          size="sm" title="Unresolved" fallbackIcon={<TriangleAlert aria-hidden />} meta={unresolvedCount}
+          size="sm" title="Unresolved" actions={ACTION_SLOT} fallbackIcon={<TriangleAlert aria-hidden />} meta={unresolvedCount}
           active={screen.kind === "unresolved"} onSelect={() => open(paths.unresolved)}
         />
       )}
+      {/* A thin line between the built-in sources and the playlists. */}
+      <Separator className="my-1" />
       <SortableList
         label="Playlists"
         items={playlists}
