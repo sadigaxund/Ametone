@@ -39,12 +39,14 @@ export function NowPlayingInfo({ track, large }: { track: LibraryItem; large?: b
           Playing from {contextLabel}
         </p>
       )}
-      <div className="flex min-w-0 items-center gap-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <TitleMarquee className={cn("font-bold", large ? "text-xl" : "text-lg")}>{trackTitle(track)}</TitleMarquee>
-          <TitleMarquee className="text-sm text-fg/80">{track.artists.join(", ") || " "}</TitleMarquee>
-        </div>
-        <FavoriteButton />
+      {/* The heart is centred on the title's line, not on title + artist; its negative margin keeps its larger hit area
+          from changing the title's line height. */}
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5">
+        <TitleMarquee className={cn("font-bold", large ? "text-xl" : "text-lg")}>{trackTitle(track)}</TitleMarquee>
+        <span className="-my-2 flex">
+          <FavoriteButton />
+        </span>
+        <TitleMarquee className="text-sm text-fg/80">{track.artists.join(", ") || " "}</TitleMarquee>
       </div>
     </div>
   );
