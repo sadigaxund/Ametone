@@ -19,6 +19,8 @@ interface LibraryUiState {
   browseFrom: "all" | "grid";
   /** Cache-buster of facet covers; bumped after an edit (legacy `facetCoverVer`). */
   facetVer: number;
+  /** Batch Edit Metadata dialog open (opened from the Filter popover). */
+  batchOpen: boolean;
   /** Library route the editor and batch edit return to (the last list, browse or unresolved screen). */
   returnPath: string;
   patch: (p: Partial<Omit<LibraryUiState, "patch">>) => void;
@@ -34,5 +36,6 @@ export const useLibraryUi = create<LibraryUiState>((set) => ({
   browseFrom: "grid",
   facetVer: 0,
   returnPath: "library",
+  batchOpen: false,
   patch: (p) => set(p),
 }));

@@ -44,7 +44,7 @@ export function LibraryToolbar({ items, v, manualPlaylist }: Props) {
         </div>
         {/* Filter · sort field (the only one with text; takes the spare width) · direction · favorites (mock T2). */}
         <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-          <FilterPopover items={items} onBatchEdit={() => go(paths.batch)} />
+          <FilterPopover items={items} onBatchEdit={() => ui.patch({ batchOpen: true })} />
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:w-44 sm:flex-none">
             <SortControls field={v.sortField} options={sortOptions} items={items} />
           </div>

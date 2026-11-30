@@ -6,7 +6,7 @@ import { useLibraryUi } from "@/stores/libraryUi";
 import { useIsMobile } from "@/util/useMediaQuery";
 import { useLibrary, usePlaylists } from "./data";
 import { EditScreen } from "./edit/EditScreen";
-import { BatchScreen } from "./BatchScreen";
+import { BatchDialog } from "./BatchDialog";
 import { LibraryToolbar } from "./LibraryToolbar";
 import { paths, parseScreen, type ListSource } from "./route";
 import { BrowseBand, BrowseScreen } from "./browse/BrowseScreen";
@@ -88,6 +88,16 @@ export function LibraryView() {
     if (screen.kind !== "edit" && screen.kind !== "batch") patchUi({ returnPath: key ? `library/${key.split("/").map(encodeURIComponent).join("/")}` : "library" });
   }, [screen.kind, key, patchUi]);
 
+  // The old #/library/batch link: back to the last list, with the Batch Edit dialog open over it.
+  const { go } = useRoute();
+  const returnPath = useLibraryUi((st) => st.returnPath);
+  const batchOpen = useLibraryUi((st) => st.batchOpen);
+  useEffect(() => {
+    if (screen.kind !== "batch") return;
+    patchUi({ batchOpen: true });
+    go(returnPath);
+  }, [screen.kind, returnPath, go, patchUi]);
+
   // Each screen starts at the top (legacy `showView` reset the scroll).
   useEffect(() => {
     document.getElementById("app-main")?.scrollTo({ top: 0 });
@@ -100,7 +110,7 @@ export function LibraryView() {
     case "unresolved": body = <UnresolvedScreen />; break;
     case "browse": body = <BrowseScreen key={key} field={screen.field} value={screen.value} />; break;
     case "edit": body = <EditScreen key={key} id={screen.id} />; break;
-    case "batch": body = <BatchScreen />; break;
+    case "batch": body = null; break; // redirects (above)
   }
 
   return (
@@ -113,6 +123,7 @@ export function LibraryView() {
         playlistsLoaded={plStatus !== "pending"}
       />
       <div className="min-w-0 flex-1">{body}</div>
+      <BatchDialog open={batchOpen} onOpenChange={(o) => patchUi({ batchOpen: o })} />
     </div>
   );
 }
