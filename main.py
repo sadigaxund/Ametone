@@ -2370,7 +2370,14 @@ def playlist_update(pid: str, payload: dict = Body(...)):
     filters = payload.get("filters") if payload.get("filters") is not None else pl["filters"]
     sort = payload.get("sort") if payload.get("sort") is not None else pl["sort"]
     has_cover = pl["has_cover"]
-    if payload.get("cover_base64"):
+    if "cover_base64" in payload and payload["cover_base64"] is None:
+        # Explicit null removes the cover (the playlist dialog's x on the cover tile).
+        try:
+            os.remove(playlist_cover_path(pid))
+        except FileNotFoundError:
+            pass
+        has_cover = False
+    elif payload.get("cover_base64"):
         try:
             data, _ = normalize_cover(base64.b64decode(payload["cover_base64"]), max_side=600)
             if data:
