@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LayoutGrid, Music, User } from "lucide-react";
+import { ChevronRight, LayoutGrid, Music, User } from "lucide-react";
 import { EmptyState, MediaCard, MediaGrid, Badge } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { BrowseTabs } from "./BrowseTabs";
@@ -11,18 +11,41 @@ interface Props {
   field: string;
   onField: (field: string) => void;
   onOpen: (facet: Facet) => void;
-  /** Show only the first N cards (the All-tracks band). */
-  cap?: number;
+  /**
+   * The All-tracks band: one sideways-scrolling row of the first `limit` cards, ending with a "See all" card
+   * when there are more (mock B1). Without it, the full wrapping grid.
+   */
+  row?: { limit: number; onSeeAll: () => void };
   /** Rendered at the end of the header row ("See all" / "Back"). */
   headAction?: (total: number) => ReactNode;
 }
 
 /** Tabs + cover-art cards of one grouping (artist cards are circular). */
-export function BrowseGrid({ items, field, onField, onOpen, cap, headAction }: Props) {
+export function BrowseGrid({ items, field, onField, onOpen, row, headAction }: Props) {
   const { cover } = useFacetCovers();
   const all = facetsFor(items, field);
-  const shown = cap ? all.slice(0, cap) : all;
+  const shown = row ? all.slice(0, row.limit) : all;
   const circular = field === "artist";
+  const cards = shown.map((f) => (
+    <MediaCard
+      key={f.value}
+      className={row ? CARD_W : undefined}
+      title={f.value}
+      coverBadge={<CoverCount n={f.count} />}
+      coverBadgePlacement={BADGE_PLACEMENT}
+      cover={cover(field, f)}
+      shape={circular ? "circle" : "square"}
+      fallbackIcon={circular ? <User aria-hidden /> : <Music aria-hidden />}
+      onSelect={() => onOpen(f)}
+    />
+  ));
+  const empty = (
+    <EmptyState
+      icon={<LayoutGrid aria-hidden />}
+      title="Nothing to group yet"
+      description="No saved track has a value for this tag."
+    />
+  );
   return (
     <section aria-label="Browse by" className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 items-center gap-3">
@@ -31,31 +54,30 @@ export function BrowseGrid({ items, field, onField, onOpen, cap, headAction }: P
         </div>
         {headAction && <div className="ml-auto shrink-0">{headAction(all.length)}</div>}
       </div>
-      <MediaGrid
-        empty={
-          <EmptyState
-            icon={<LayoutGrid aria-hidden />}
-            title="Nothing to group yet"
-            description="No saved track has a value for this tag."
-          />
-        }
-      >
-        {shown.map((f) => (
-          <MediaCard
-            key={f.value}
-            title={f.value}
-            coverBadge={<CoverCount n={f.count} />}
-            coverBadgePlacement={BADGE_PLACEMENT}
-            cover={cover(field, f)}
-            shape={circular ? "circle" : "square"}
-            fallbackIcon={circular ? <User aria-hidden /> : <Music aria-hidden />}
-            onSelect={() => onOpen(f)}
-          />
-        ))}
-      </MediaGrid>
+      {!row ? (
+        <MediaGrid empty={empty}>{cards}</MediaGrid>
+      ) : shown.length === 0 ? (
+        empty
+      ) : (
+        <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2 [scrollbar-width:thin]">
+          {cards}
+          {all.length > shown.length && (
+            <MediaCard
+              className={CARD_W}
+              title={`See all ${all.length}`}
+              shape="square"
+              fallbackIcon={<ChevronRight aria-hidden />}
+              onSelect={row.onSeeAll}
+            />
+          )}
+        </div>
+      )}
     </section>
   );
 }
+
+/** Card width in the sideways row: about 3½ cards on a phone, so the cut-off one says "swipe". */
+const CARD_W = "w-24 shrink-0 snap-start sm:w-36";
 
 /** Where the count sits on the cover: centred on the bottom edge, the same on square and round covers (user pick 2026-11-29). */
 const BADGE_PLACEMENT = "tab";

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Button, Skeleton } from "my-you-eye";
 import { useRoute } from "@/app/router";
 import { useLibraryUi } from "@/stores/libraryUi";
@@ -13,7 +13,7 @@ import { facetsFor, itemsForFacet } from "./facets";
 import { FacetHero } from "./FacetHero";
 import { useFacetCovers } from "./useFacetCovers";
 
-/** Capped band under the title on All tracks; "See all" opens the full grid (`#/library/browse`). */
+/** Band under the title on All tracks: one sideways row; its last card, "See all", opens the full grid (`#/library/browse`). */
 export function BrowseBand({ items }: { items: ReturnType<typeof useLibrary>["items"] }) {
   const { go } = useRoute();
   const ui = useLibraryUi();
@@ -23,18 +23,11 @@ export function BrowseBand({ items }: { items: ReturnType<typeof useLibrary>["it
       items={items}
       field={ui.browseField}
       onField={(browseField) => ui.patch({ browseField })}
-      cap={4}
+      row={{ limit: 12, onSeeAll: () => go(paths.browseField(ui.browseField)) }}
       onOpen={(f) => {
         ui.patch({ browseFrom: "all" });
         go(paths.facet(ui.browseField, f.value));
       }}
-      headAction={(total) =>
-        total > 4 ? (
-          <Button variant="ghost" size="sm" onClick={() => go(paths.browseField(ui.browseField))}>
-            See all {total} <ChevronRight aria-hidden />
-          </Button>
-        ) : null
-      }
     />
   );
 }
