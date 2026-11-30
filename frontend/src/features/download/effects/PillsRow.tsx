@@ -1,52 +1,63 @@
-import { Badge, Button, Tooltip } from "my-you-eye";
-import { RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Button, ScrollArea, Tooltip } from "my-you-eye";
+import { RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { useEffects } from "@/stores/downloadEffects";
 import { changeFx, turnAllOff } from "./fxActions";
 import { activePills } from "./pills";
 
 /**
- * Active effects in the effects grid (option X): a sliders icon in the label column (tile, pink-tinted while any
- * effect is on; tooltip "Active effects"; on a narrow card it stays on the pills' line), the pills (x turns one off), and
- * a Reset all icon in the reset column, which clears every effect. The tab ticks only pause a group; Original only
- * bypasses.
+ * Active effects (mock "M1 + count"), built like the Looks row above it: a 32px square at each end and 32px chips
+ * between that scroll sideways. Left, the sliders square: pink-tinted while anything is on, with a count, so effects
+ * past the fade are still announced. Each chip's x turns that effect off; the right square resets every effect.
+ * Chips stay pink-tinted (what is on) while Looks stay neutral (what you can apply).
  */
 export function PillsRow() {
   const fx = useEffects();
   const pills = activePills(fx);
-  const any = pills.length > 0;
+  const on = pills.length > 0 && !fx.original;
+  const label = fx.original ? "Original: all effects are bypassed" : on ? `${pills.length} active effect${pills.length === 1 ? "" : "s"}` : "No effects";
   return (
-    <div
-      className="grid min-h-10 grid-cols-[2.25rem_minmax(0,1fr)_2.5rem] items-center @md:grid-cols-[8.5rem_minmax(0,1fr)_2.5rem]"
-      role="group" aria-label="Active effects"
-    >
-      <Tooltip content="Active effects">
+    <div className="flex min-w-0 items-start gap-2" role="group" aria-label="Active effects">
+      <Tooltip content={label}>
         <span
-          role="img" aria-label="Active effects" tabIndex={0}
-          className={`grid size-7 place-items-center rounded-ui ${any && !fx.original ? "bg-primary/15 text-primary" : "bg-secondary text-muted"}`}
+          role="img" aria-label={label} tabIndex={0}
+          className={`relative grid size-8 shrink-0 place-items-center rounded-ui ${on ? "bg-primary/15 text-primary" : "bg-secondary text-muted"}`}
         >
           <SlidersHorizontal aria-hidden className="size-4" />
+          {on && (
+            <span
+              aria-hidden
+              className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-none text-primary-fg tabular-nums ring-2 ring-surface"
+            >
+              {pills.length}
+            </span>
+          )}
         </span>
       </Tooltip>
-      <div className="flex min-w-0 flex-wrap items-center gap-2 py-1">
-        {fx.original ? (
-          <span className="text-xs text-muted">Original: all effects are bypassed</span>
-        ) : !any ? (
-          <span className="text-xs text-muted">No effects</span>
-        ) : (
-          pills.map((p) => (
-            <Badge key={p.id} variant="primary" tone="soft" data-pill={p.id} removeLabel={`Turn off ${p.text}`} onRemove={() => changeFx(p.reset)}>
-              {p.text}
-            </Badge>
-          ))
-        )}
-      </div>
-      <span className="flex justify-center">
-        <Tooltip content="Reset all effects">
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Reset all effects" disabled={!any} onClick={turnAllOff}>
-            <RotateCcw aria-hidden />
-          </Button>
-        </Tooltip>
-      </span>
+      <ScrollArea orientation="horizontal" fade className="min-w-0 flex-1">
+        <div className="flex w-max items-center gap-2 pb-1">
+          {!on ? (
+            <span className="flex h-8 items-center text-xs text-muted">{fx.original ? "Original: effects bypassed" : "No effects"}</span>
+          ) : (
+            pills.map((p) => (
+              <span key={p.id} data-pill={p.id} className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-ui bg-primary/15 pl-3 pr-1.5 text-xs font-medium text-primary">
+                {p.text}
+                {/* A plain button: the library Button's backdrop blur shows as a dark square over the tint. */}
+                <button
+                  type="button" aria-label={`Turn off ${p.text}`} onClick={() => changeFx(p.reset)}
+                  className="grid size-5 cursor-pointer place-items-center rounded-ui-sm hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <X aria-hidden className="size-3.5" />
+                </button>
+              </span>
+            ))
+          )}
+        </div>
+      </ScrollArea>
+      <Tooltip content="Reset all effects">
+        <Button type="button" variant="secondary" size="sm" className="w-8 shrink-0 px-0" aria-label="Reset all effects" disabled={!on} onClick={turnAllOff}>
+          <RotateCcw aria-hidden />
+        </Button>
+      </Tooltip>
     </div>
   );
 }
