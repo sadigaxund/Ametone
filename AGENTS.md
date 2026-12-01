@@ -69,6 +69,7 @@ The preview must sound like one continuous playback: no gap, no time slip, no au
 - `GET /` answers 503 with a build hint when `frontend/dist/index.html` is missing.
 - `/assets/*` is mounted from `dist/assets`, and root files (manifest, icons) come from `frontend/public`.
 - The service worker lives at `frontend/public/sw.js` and is served at `/sw.js` for root scope.
+- Offline audio: `features/offline/` plans what this browser keeps (kept items, then automatic copies, within a device budget), downloads it in resumable 1 MB chunks from a dedicated worker into OPFS (`tracks/`), and holds downloads while a track loads. `sw.js` only serves complete stored copies (names must match `features/offline/names.ts`) and never downloads. Disabled in the desktop app, whose backend keeps its own offline copy.
 
 ## Backend (`main.py`)
 
@@ -85,6 +86,7 @@ The preview must sound like one continuous playback: no gap, no time slip, no au
 - `POST /upload` — local file ingest (stages one file for the download form)
 - `POST /library/import` — drop-zone batch ingest straight into the library as unresolved tracks
 - `POST /library/batch-edit` — find-match-alter across the library (rename_key / delete_key / replace_value)
+- `GET /library/sizes` — bytes per track id (device offline planning; cached per path + updated_at)
 - `GET|POST|PATCH|DELETE /library/*` — saved tracks; `POST /library/{id}/played` + `PATCH /library/{id}/favorite` for stats (sidecar-backed, survive DB rebuilds)
 - `GET|POST|PATCH|DELETE /playlists/*` — playlists
 - `GET|PUT|DELETE /facets/{field}/{value}/cover` — custom Browse-by thumbnails (`.youtify/facets/`)
