@@ -46,14 +46,14 @@
         installPhase = ''
           app=$out/share/youtify
           mkdir -p $app/frontend $app/desktop $out/bin $out/libexec
-          cp *.py $app/
+          cp -r backend $app/backend
           cp -r ${frontend} $app/frontend/dist
           cp -r frontend/public $app/frontend/public
           cp desktop/main.js desktop/preload.js desktop/package.json $app/desktop/
 
           # The backend on 127.0.0.1:<port>; Electron passes the port.
           makeWrapper ${python}/bin/python $out/libexec/youtify-backend \
-            --add-flags "-m uvicorn main:app --app-dir $app --host 127.0.0.1" \
+            --add-flags "-m uvicorn youtify.app:app --app-dir $app/backend --host 127.0.0.1" \
             --run 'set -- --port "$1"' \
             --prefix PATH : ${lib.makeBinPath runtime}
 

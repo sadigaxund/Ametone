@@ -7,7 +7,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from typing import Callable, Optional
 
-import stats
+from . import stats
 
 RANGES = {"week": 7, "month": 30, "year": 365, "all": None}
 NB = " "  # a number never splits from its word

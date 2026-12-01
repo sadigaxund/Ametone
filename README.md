@@ -128,17 +128,22 @@ cd youtify
 pip install .
 
 # Browser download mode
-python main.py
+python backend/main.py
 
 # Server save mode
-python main.py --save-dir ~/Music/Youtify
+python backend/main.py --save-dir ~/Music/Youtify
 
 # Split storage: library on HDD, cache + database on SSD
-python main.py --save-dir /mnt/hdd/Music --cache-dir ~/.cache/youtify
+python backend/main.py --save-dir /mnt/hdd/Music --cache-dir ~/.cache/youtify
 
 # Remote library: use the library of another Youtify server (addresses tried in order)
-REMOTE_URLS=http://nas.lan:8000,https://youtify.example.com python main.py
+REMOTE_URLS=http://nas.lan:8000,https://youtify.example.com python backend/main.py
+
+# Demo: a made-up library with a year of listening stats (kept apart from your library)
+python backend/main.py --demo
 ```
+
+After `pip install .` the same commands work as `youtify ...` (for example `youtify --demo`).
 
 Server starts at `http://localhost:8000`.
 
@@ -269,7 +274,7 @@ Saving into a server's library needs the server to run this version too (it adds
 
 ## Development
 
-Backend: `pip install .`, then `python main.py --save-dir ~/Music/Youtify`. It serves on `:8000`.
+Backend: `pip install .`, then `python backend/main.py --save-dir ~/Music/Youtify`. It serves on `:8000`.
 
 Frontend: `cd frontend && npm ci && npm run dev`, then open `http://localhost:5173`. Vite proxies API calls to the backend on `:8000`.
 

@@ -11,8 +11,7 @@ import tempfile
 from datetime import date, datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import stats  # noqa: E402
-import stats_report  # noqa: E402
+from youtify import stats, stats_report  # noqa: E402
 
 SMALL_CARD_CHARS = 3 * 21   # 17 px extra-bold in the smallest mosaic card: about 21 characters a line
 

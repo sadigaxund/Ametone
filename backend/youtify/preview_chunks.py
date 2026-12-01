@@ -28,7 +28,7 @@ from typing import Callable, Dict, Optional, Tuple
 
 import numpy as np
 
-from fx_chain import SR, Fx, ensure_impulses, graph, inputs_for, sofa_path
+from .fx_chain import SR, Fx, ensure_impulses, graph, inputs_for, sofa_path
 
 log = logging.getLogger("youtify")
 
@@ -322,7 +322,7 @@ def request(mix: Mix, c: int, priority: int) -> threading.Event:
     with _q_lock:
         ev = _pending.get(k)
         if priority == 0 and ev is None:
-            import stats
+            from . import stats
             stats.note_preview(mix.has(c))
         if mix.has(c):
             e = threading.Event()
@@ -380,7 +380,7 @@ def _touch(path: str):
 
 def cache_cap() -> int:
     """Preview cache size: PREVIEW_CACHE_GB env > Settings page > 2 GB."""
-    import settings
+    from . import settings
     return int(settings.get_number("preview_cache_gb") * 1024 ** 3)
 
 

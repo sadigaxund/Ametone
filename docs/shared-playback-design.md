@@ -82,7 +82,7 @@ Connect, without the cloud: the library server is the judge.
 - [x] `POST /playback/report` (active device) and `POST /playback/command` (version check; take, started, play, pause, seek, next, previous, load, shuffle, repeat)
 - [x] Handover: incoming mark, started makes it active, 8 s timeout keeps the old device
 - [x] Remote mode passes `/playback/*` through (stream included)
-- [x] Check script with two fake devices (`tests/playback_check.py <url>`, 18 checks, also through a remote-mode backend)
+- [x] Check script with two fake devices (`backend/tests/playback_check.py <url>`, 18 checks, also through a remote-mode backend)
 
 **2. Player**
 - [x] Device id and name; events stream; remote state shown when another device is active

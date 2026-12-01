@@ -1,7 +1,7 @@
 """
 Shared playback (docs/shared-playback-design.md) with two fake devices on live event streams.
 
-Usage: python tests/playback_check.py <library owner url>   (project venv; takes about 40 s)
+Usage: python backend/tests/playback_check.py <library owner url>   (project venv; takes about 40 s)
 """
 import json
 import sys

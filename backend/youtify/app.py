@@ -11,8 +11,8 @@ import traceback
 import logging
 import base64
 import asyncio
-import preview_chunks
-from fx_chain import Fx
+from . import preview_chunks
+from .fx_chain import Fx
 import urllib.parse
 from typing import Optional, Dict
 
@@ -96,7 +96,7 @@ import json
 import argparse
 import glob
 import sqlite3
-from youtube_downloader import (
+from .downloader import (
     validate_youtube_url, download_youtube_audio, get_video_info,
     archive_original, retag_mp3_in_place, reprocess_from_original,
     find_original, get_audio_duration, read_cover, normalize_cover,
@@ -104,14 +104,14 @@ from youtube_downloader import (
 )
 
 # Import the database module
-from database import AudioMetadataDB
-import compact
-import playback
-import stats
-import stats_report
-import fx_presets
-import remote
-import settings
+from .database import AudioMetadataDB
+from . import compact
+from . import playback
+from . import stats
+from . import stats_report
+from . import fx_presets
+from . import remote
+from . import settings
 from contextlib import asynccontextmanager
 
 
@@ -264,7 +264,7 @@ def adopt_file(abs_path: str, rel_path: str) -> str:
     metadata editor. Deterministic id: re-discovering the same path is an
     update, not a duplicate.
     """
-    from youtube_downloader import read_audio_tags
+    from .downloader import read_audio_tags
     track_id = "loc" + hashlib.sha1(rel_path.encode("utf-8")).hexdigest()[:12]
     try:
         tags = read_audio_tags(abs_path) or {}
@@ -400,8 +400,9 @@ app.add_middleware(
 )
 
 # The UI is the built React app in frontend/dist (npm run build in frontend/).
-_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-UI_DIR = os.path.join(_BASE_DIR, "frontend", "dist")
+# The repo root is two levels above this package (backend/youtify/); YOUTIFY_UI_DIR overrides (packaged installs).
+_REPO_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+UI_DIR = os.path.abspath(os.environ.get("YOUTIFY_UI_DIR") or os.path.join(_REPO_DIR, "frontend", "dist"))
 DIST_DIR = UI_DIR
 
 if os.path.isdir(os.path.join(DIST_DIR, "assets")):
@@ -577,7 +578,8 @@ if not BROWSER_DOWNLOAD_MODE:
 fx_presets.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT)
 
 print_startup_banner(
-    mode="Server Save" if not BROWSER_DOWNLOAD_MODE else "Browser Download (temporary)",
+    mode=("Demo (made-up library; history rebuilt each start)" if os.environ.get("YOUTIFY_DEMO") else "Server Save")
+    if not BROWSER_DOWNLOAD_MODE else "Browser Download (temporary)",
     save_dir=DOWNLOAD_DIR,
     originals_dir=ORIGINALS_DIR,
     cache_root=CACHE_ROOT,
@@ -764,7 +766,7 @@ def resolve_source(url: Optional[str], source_id: Optional[str]):
     (source_id set) returns the cached file path; for a YouTube url returns
     (video_id, None) and the caller downloads as usual.
     """
-    from youtube_downloader import find_cache_file
+    from .downloader import find_cache_file
     if source_id:
         path = find_cache_file(CACHE_DIR, source_id)
         if not path:
@@ -939,7 +941,7 @@ def precache_with_progress(url: str):
     while recording real-time progress in cache_progress[video_id], so the UI
     can show a live caching bar instead of a binary 'cached / not cached'.
     """
-    from youtube_downloader import download_to_cache
+    from .downloader import download_to_cache
     ensure_cache_dirs()
     try:
         video_id = validate_youtube_url(url)
@@ -999,7 +1001,7 @@ def video_info(url: str = Query(..., description="The YouTube URL")):
 @app.get("/yt-search")
 def yt_search(q: str = Query(..., description="Free-text search query")):
     """Search YouTube and return up to 30 pickable results (for non-URL input)."""
-    from youtube_downloader import search_youtube
+    from .downloader import search_youtube
     try:
         return {"results": search_youtube(q, 30)}
     except Exception as e:
@@ -1070,7 +1072,7 @@ async def upload_source(file: UploadFile = File(...)):
     shape mirrors /search so the frontend treats it like any other source.
     """
     import secrets
-    from youtube_downloader import probe_audio, get_audio_duration, read_audio_tags, normalize_cover
+    from .downloader import probe_audio, get_audio_duration, read_audio_tags, normalize_cover
 
     ext = os.path.splitext(file.filename or "")[1].lower().lstrip(".")
     if ext not in ALLOWED_UPLOAD_EXTS:
@@ -1302,7 +1304,7 @@ def save_audio(
     """
     try:
         # 1. Resolve the source: YouTube url OR an already-cached upload.
-        from youtube_downloader import resolve_output_format
+        from .downloader import resolve_output_format
         video_id, source_path = resolve_source(url, source_id)
         is_upload = source_path is not None
         out_fmt = resolve_output_format(output_format, source_path) if is_upload \
@@ -1595,7 +1597,7 @@ async def download_file(
 # ---------------------------------------------------------------------------
 
 def _preview_mix(url: Optional[str], source_id: Optional[str], fx_json: Optional[str]) -> "preview_chunks.Mix":
-    from youtube_downloader import download_to_cache
+    from .downloader import download_to_cache
     try:
         fx = Fx.from_json(fx_json)
     except (ValueError, TypeError) as e:
@@ -1686,7 +1688,7 @@ def silence_info(
     Returns leading and trailing silence offsets for the cached audio.
     Returns defaults (0, 0) if analysis fails to avoid blocking playback.
     """
-    from youtube_downloader import download_to_cache, get_silence_offsets
+    from .downloader import download_to_cache, get_silence_offsets
     import traceback
     try:
         video_id, source_path = resolve_source(url, source_id)
@@ -2779,8 +2781,3 @@ def suggestions(kind: Optional[str] = Query(None), field: Optional[str] = Query(
     if field:
         return {"suggestions": db.suggest_values(field, q, limit)}
     raise HTTPException(status_code=422, detail="provide kind=artist|genre or field=<name>")
-
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)

@@ -3,7 +3,7 @@ Guard for the preview playback rules: every effect must (1) render the same audi
 rendered whole or in chunks with pre-roll, and (2) stay time-aligned with the original, so a blend
 between two mixes never echoes.
 
-    python tests/fx_chunk_check.py <audio file> [effect ...]
+    python backend/tests/fx_chunk_check.py <audio file> [effect ...]
 
 Prints, per effect: the worst difference at chunk joins (dB below peak) and the time offset against
 the dry mix (samples). Pass: joins <= -60 dB (Rubber Band: aligned within 2 samples after the
@@ -18,7 +18,7 @@ import tempfile
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from fx_chain import SR, Fx, ensure_impulses, graph, inputs_for, sofa_path  # noqa: E402
+from youtify.fx_chain import SR, Fx, ensure_impulses, graph, inputs_for, sofa_path  # noqa: E402
 
 PRE_S, CHUNK_S, SECONDS = 5.0, 10.0, 20.0
 CASES = {

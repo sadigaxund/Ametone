@@ -318,8 +318,8 @@ def process_audio(
 def _fx_export_cmd(input_path: str, fx, kw: dict) -> list:
     """ffmpeg input + filter graph for an export with the preview's effect chain (fx_chain.Fx), so the saved
     file sounds like the preview: same filters, same measured loudness gain, same latency compensation."""
-    import preview_chunks
-    from fx_chain import SR, graph, inputs_for, sofa_path
+    from . import preview_chunks
+    from .fx_chain import SR, graph, inputs_for, sofa_path
     pre = []
     start, end = kw.get('start_time'), kw.get('end_time')
     if start is not None or end is not None:
@@ -1346,7 +1346,7 @@ if __name__ == "__main__":
     import sys
     
     if len(sys.argv) < 2:
-        print("Usage: python youtube_downloader.py <youtube_url> [output_dir] [filename]")
+        print("Usage: python -m youtify.downloader <youtube_url> [output_dir] [filename]")
         sys.exit(1)
     
     url = sys.argv[1]

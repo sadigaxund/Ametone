@@ -233,7 +233,7 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [x] No card subtitles; first sound never a tile
 - [x] Story rules with thresholds and list queries; never technical; only applicable ones
 - [x] Five a day, fixed all day; "More" cycles the rest, each once per round
-- [x] Story text: ≤ 3 lines on the smallest card (check: `tests/stories_check.py`), no-break number + word, no full stops or big-line commas, balanced, short variant + "…"
+- [x] Story text: ≤ 3 lines on the smallest card (check: `backend/tests/stories_check.py`), no-break number + word, no full stops or big-line commas, balanced, short variant + "…"
 - [x] Daily full-screen stories on the first app open; tap right/left; no close button; swipe down / Back / Esc / dimmed click closes; lands on the Library
 - [x] Desktop mosaic (1 big + 4 small); phone swipe row with dots; "More"
 - [x] Temporary list view: "From Your Stats", "‹ Stats", round Play, [Shuffle | Save as Playlist | ⋮], forgotten unless saved

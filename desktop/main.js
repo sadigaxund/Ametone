@@ -3,7 +3,7 @@
 // waits for it, shows its UI, and stops it when the window closes.
 //
 // Backend command, in order: YOUTIFY_BACKEND (a launcher script, e.g. the Nix wrapper; gets the port as $1),
-// else `python3 -m uvicorn main:app` in the repo (development).
+// else `python3 -m uvicorn youtify.app:app --app-dir backend` in the repo (development).
 const { app, BrowserWindow, dialog, ipcMain, net, session, shell } = require("electron");
 const { spawn } = require("node:child_process");
 const crypto = require("node:crypto");
@@ -114,7 +114,7 @@ async function startBackend() {
   if (libraryDir) env.SAVE_DIRECTORY = libraryDir;
   const cmd = process.env.YOUTIFY_BACKEND
     ? [process.env.YOUTIFY_BACKEND, [String(port)], {}]
-    : [process.env.YOUTIFY_PYTHON || "python3", ["-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", String(port)], { cwd: REPO }];
+    : [process.env.YOUTIFY_PYTHON || "python3", ["-m", "uvicorn", "youtify.app:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(port)], { cwd: REPO }];
   const log = fs.openSync(path.join(data, "backend.log"), "a");
   const child = spawn(cmd[0], cmd[1], { ...cmd[2], env, stdio: ["ignore", log, log] });
   backend = child;

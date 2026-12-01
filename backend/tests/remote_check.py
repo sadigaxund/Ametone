@@ -1,6 +1,6 @@
 """Remote-library guard (docs/desktop-and-storage.md, step 1).
 
-Usage: python tests/remote_check.py [owner_url]   (default http://127.0.0.1:8000)
+Usage: python backend/tests/remote_check.py [owner_url]   (default http://127.0.0.1:8000)
 
 Needs a running owner (a backend with --save-dir) holding at least two tracks. The script starts two relays to the
 owner, a "home" one and a "public" one that refuses requests without the Access token (like Cloudflare Access), and
@@ -106,7 +106,7 @@ def main() -> int:
            "REMOTE_URLS": f"http://127.0.0.1:{home.port},http://127.0.0.1:{public.port}",
            "REMOTE_ACCESS_ID": TOKEN[0], "REMOTE_ACCESS_SECRET": TOKEN[1]}
     env.pop("SAVE_DIRECTORY", None)
-    proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "main:app", "--port", str(port), "--host", "127.0.0.1"],
+    proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "youtify.app:app", "--port", str(port), "--host", "127.0.0.1"],
                             cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(60):

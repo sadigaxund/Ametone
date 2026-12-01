@@ -1,0 +1,40 @@
+"""`python -m youtify` (or `python backend/main.py`, or the `youtify` command after `pip install .`): start the server.
+
+The app reads --save-dir and --cache-dir itself (see app.get_config), so they pass straight through.
+"""
+import argparse
+import os
+import sys
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="youtify", description="Youtify server")
+    parser.add_argument("--save-dir", help="Music library folder (without it: browser download mode)")
+    parser.add_argument("--cache-dir", help="Working cache + index (default ~/.cache/youtify)")
+    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--demo", action="store_true",
+                        help="Run on a made-up library with a year of listening (in <cache dir>/demo; your library is not touched)")
+    parser.add_argument("--demo-reset", action="store_true", help="With --demo: make the demo library again from scratch")
+    args = parser.parse_args()  # --help and typos; the app reads --save-dir/--cache-dir from the command line itself
+
+    if args.demo or args.demo_reset:
+        if args.save_dir:
+            parser.error("--demo uses its own library; leave out --save-dir")
+        from . import demo
+
+        print("Preparing the demo library (the first time makes its audio; this takes a minute)...", flush=True)
+        library, cache = demo.prepare(args.cache_dir or os.getenv("CACHE_DIRECTORY") or "~/.cache/youtify", args.demo_reset)
+        # The app reads its folders from the command line and the environment when it is imported.
+        sys.argv = [sys.argv[0]]
+        os.environ.update(SAVE_DIRECTORY=library, CACHE_DIRECTORY=cache, YOUTIFY_DEMO="1")
+
+    import uvicorn
+
+    from .app import app
+
+    uvicorn.run(app, host=args.host, port=args.port)
+
+
+if __name__ == "__main__":
+    main()

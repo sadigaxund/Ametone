@@ -69,4 +69,6 @@ EXPOSE 8000
 ENTRYPOINT ["/entrypoint.sh"]
 
 # Command to run the application
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+# The UI is in /app/frontend/dist (the installed package cannot find it next to itself).
+ENV YOUTIFY_UI_DIR=/app/frontend/dist
+CMD ["uvicorn", "youtify.app:app", "--host", "0.0.0.0", "--port", "8000"]

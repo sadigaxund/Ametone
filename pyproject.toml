@@ -22,5 +22,9 @@ dependencies = [
     "httpx",
 ]
 
+[project.scripts]
+youtify = "youtify.__main__:main"
+
 [tool.setuptools]
-py-modules = ["main", "database", "youtube_downloader", "fx_chain", "compact", "fx_presets", "preview_chunks", "settings", "remote", "stats", "stats_report", "playback"]
+package-dir = {"" = "backend"}
+packages = ["youtify"]
