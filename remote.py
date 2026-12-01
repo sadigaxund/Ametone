@@ -11,8 +11,8 @@ owner, while previews, downloads and rendering stay local.
   address. It never reaches the UI.
 - Offline: JSON and image answers of library GETs are kept on disk, and served (marked `X-Youtify-Offline: 1`)
   when no address answers. Changes are refused while offline.
-- Offline copy: the owner's cache plan (favorites, most played, recent), sized by this backend's `hot_cache_gb`,
-  is downloaded under `<cache>/hot/remote`. Playback prefers it, online or not.
+- Offline tracks are the page's own business (the same browser offline engine as on a phone, `features/offline`),
+  so this backend keeps no audio copy; `/cache-plan` passes through to the owner for its automatic copies.
 """
 import hashlib
 import json
@@ -25,7 +25,7 @@ from urllib.parse import urlencode
 
 import httpx
 from fastapi import Request
-from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
@@ -34,7 +34,7 @@ import settings
 log = logging.getLogger("youtify.remote")
 
 # Routes that belong to the library owner. Everything else (previews, search, downloads, settings) is local.
-PROXIED = ("/library", "/playlists", "/facets", "/suggestions", "/save/peek", "/fx-presets", "/stats")
+PROXIED = ("/library", "/playlists", "/facets", "/suggestions", "/save/peek", "/fx-presets", "/stats", "/cache-plan")
 REPROBE_S = 60
 STORE_CAP = 256 * 1024 ** 2  # offline answers (JSON, covers) kept on disk
 STORE_MAX_ITEM = 8 * 1024 ** 2
@@ -113,8 +113,13 @@ def _auth(url: str) -> dict:
 def init(cache_root: str) -> None:
     global _root
     _root = os.path.join(cache_root, "remote")
-    for d in ("answers", "offline"):
-        os.makedirs(os.path.join(_root, d), exist_ok=True)
+    os.makedirs(os.path.join(_root, "answers"), exist_ok=True)
+    # The audio copy this backend used to keep is replaced by the page's offline engine: free its space once.
+    old = os.path.join(_root, "offline")
+    if os.path.isdir(old):
+        import shutil
+        shutil.rmtree(old, ignore_errors=True)
+        log.info("Removed the old offline audio copy (the app's offline storage replaces it)")
 
 
 def status() -> dict:
@@ -229,9 +234,8 @@ def _active() -> Optional[str]:
         return _state["active"]
 
 
-def loop(budget_bytes) -> None:
-    """Background: probe, keep the offline copy in sync, move back home when it answers again."""
-    last_sync = 0.0
+def loop() -> None:
+    """Background: probe, test every address, move back home when it answers again."""
     while True:
         try:
             lst = urls()
@@ -240,9 +244,6 @@ def loop(budget_bytes) -> None:
                 if a != lst[0] or time.monotonic() - _state["checked"] > REPROBE_S * 5:
                     probe()
                 check_all()
-                if _active() and time.monotonic() - last_sync > 1800:
-                    sync_offline(budget_bytes())
-                    last_sync = time.monotonic()
         except Exception as e:  # never let the loop die
             log.warning("remote loop: %s", e)
         time.sleep(REPROBE_S)
@@ -313,10 +314,6 @@ def _stored(key: str) -> Optional[Response]:
 
 def _offline(request: Request) -> Response:
     if request.method == "GET":
-        if request.url.path.endswith("/audio"):
-            hit = _offline_audio(request)
-            if hit:
-                return hit
         hit = _stored(_key(request))
         if hit:
             return hit
@@ -324,104 +321,6 @@ def _offline(request: Request) -> Response:
                             status_code=503, headers={"X-Youtify-Offline": "1"})
     return JSONResponse({"detail": "The library server can't be reached, so changes can't be saved right now."},
                         status_code=503, headers={"X-Youtify-Offline": "1"})
-
-
-# ------------------------------------------------------------------------------------------------ offline copy
-
-def _index_path() -> str:
-    return os.path.join(_root, "offline", "index.json")
-
-
-def _index() -> dict:
-    try:
-        with open(_index_path()) as f:
-            data = json.load(f)
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
-
-
-def _write_index(idx: dict) -> None:
-    with open(_index_path() + ".tmp", "w") as f:
-        json.dump(idx, f)
-    os.replace(_index_path() + ".tmp", _index_path())
-
-
-_EXT = {"audio/flac": ".flac", "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/mpeg": ".mp3"}
-
-
-def sync_offline(budget: int) -> dict:
-    """Download the owner's cache plan (within this backend's budget) and drop tracks that left it."""
-    base = _active()
-    if not base:
-        return offline_status(budget)
-    gb = budget / 1024 ** 3
-    r = httpx.get(base + "/cache-plan", params={"budget_gb": repr(gb)}, headers=_auth(base), timeout=15)
-    r.raise_for_status()
-    plan = r.json().get("tracks", [])
-    idx = _index()
-    want, used = {}, 0
-    for p in plan:
-        if used + p["size"] > budget:
-            continue
-        want[str(p["id"])] = p
-        used += p["size"]
-    d = os.path.join(_root, "offline")
-    for tid in list(idx):
-        if tid not in want:
-            try:
-                os.remove(os.path.join(d, idx[tid]["file"]))
-            except OSError:
-                pass
-            del idx[tid]
-    _write_index(idx)
-    for tid, p in want.items():
-        have = idx.get(tid)
-        if have and have.get("url") == p["url"] and os.path.exists(os.path.join(d, have["file"])):
-            continue
-        try:
-            with httpx.stream("GET", base + p["url"], headers=_auth(base), timeout=60) as resp:
-                resp.raise_for_status()
-                media = resp.headers.get("content-type", "audio/mpeg").split(";")[0]
-                name = tid + _EXT.get(media, ".audio")
-                tmp = os.path.join(d, name + ".tmp")
-                with open(tmp, "wb") as f:
-                    for chunk in resp.iter_bytes():
-                        f.write(chunk)
-                os.replace(tmp, os.path.join(d, name))
-            if have and have["file"] != name:
-                try:
-                    os.remove(os.path.join(d, have["file"]))
-                except OSError:
-                    pass
-            idx[tid] = {"url": p["url"], "file": name, "media": media, "size": os.path.getsize(os.path.join(d, name))}
-            _write_index(idx)
-        except (httpx.HTTPError, OSError) as e:
-            log.warning("offline copy: track %s failed: %s", tid, e)
-    return offline_status(budget)
-
-
-def offline_status(budget: int) -> dict:
-    idx = _index()
-    return {"budget": budget, "used": sum(v.get("size", 0) for v in idx.values()), "tracks": len(idx)}
-
-
-def _offline_audio(request: Request, require_version: bool = False) -> Optional[Response]:
-    """The offline copy of /library/{id}/audio. Online, only when it is the version asked for (same ?v=)."""
-    parts = request.url.path.strip("/").split("/")
-    if len(parts) != 3 or parts[0] != "library" or parts[2] != "audio":
-        return None
-    have = _index().get(parts[1])
-    if not have:
-        return None
-    if require_version:
-        want = request.url.path + ("?" + request.url.query if request.url.query else "")
-        if "v=" in request.url.query and want != have["url"]:
-            return None
-    path = os.path.join(_root, "offline", have["file"])
-    if not os.path.exists(path):
-        return None
-    return FileResponse(path, media_type=have.get("media", "audio/mpeg"))
 
 
 # -------------------------------------------------------------------------------------------------------- proxy
@@ -438,11 +337,7 @@ def proxied(path: str) -> bool:
 
 
 async def forward(request: Request) -> Response:
-    """Pass a library request to the owner (or answer it from the offline copy)."""
-    if request.method == "GET":
-        local = _offline_audio(request, require_version=True)
-        if local:
-            return local
+    """Pass a library request to the owner (or answer it from the stored answers when no address answers)."""
     base = _active()
     if base is None:
         base = await run_in_threadpool(probe)

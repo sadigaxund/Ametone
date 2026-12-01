@@ -159,7 +159,7 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [x] A kept playlist also keeps tracks added to it later (resolved on every sync)
 - [x] Offline copies are keyed by track_id (URL `t=`), not the numeric id, and the index keeps the sidecar's `updated_at` on rebuild (it used to reset it on every restart, which re-fetched covers and would have invalidated every offline copy)
 - [x] Old `youtify-audio-v1` cache dropped instead of moved: it was keyed by numeric ids, which change when the index is rebuilt
-- [ ] Desktop app uses its on-disk offline copy with the same settings
+- [x] Desktop app uses the same offline engine and settings as a browser (its backend's separate audio copy removed; the shell keeps one port so page storage survives restarts)
 
 **4. Library**
 - [x] S3 mark at the start of the artist line: plain `arrow-down-to-line`; pink kept, grey automatic, amber dashed waiting, thin ring downloading, none streams

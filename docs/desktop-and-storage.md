@@ -9,7 +9,7 @@ The desktop app runs the same backend as the server, and its UI only ever talks 
 ```mermaid
 flowchart LR
   subgraph Desktop["Your desktop (Electron)"]
-    UI["Window with the UI<br/>talks only to its backend"] --> LB["Local backend<br/>renders previews, exports<br/>offline copy (hot cache)"]
+    UI["Window with the UI<br/>talks only to its backend"] --> LB["Local backend<br/>renders previews, exports"]
   end
   subgraph NAS["NAS (Docker)"]
     S["Youtify server<br/>library owner, only writer"] --> F["Music folder<br/>.youtify sidecars, originals"]
@@ -32,7 +32,7 @@ Only the NAS server writes the library. The desktop renders locally and reaches 
 | Storage access | OS mounts or rclone, no built-in protocols | Samba, SSH, Google Drive are solved by the OS and rclone; the backend just sees a folder. |
 | Reaching home | Home address first, public URL as fallback | Fast and free at home, still works away. |
 | Sign-in | Cloudflare Access: Google SSO in browsers, a service token from the desktop backend | Browsers get a normal login; the desktop needs no browser flow and the token never reaches the UI. |
-| Offline | The hot cache doubles as the desktop's offline copy | Already built: favorites, most played and recent tracks. |
+| Offline | The page's offline storage, as in a browser (Keep Offline, automatic copies, quality) | Built 2026-12-01; replaced the backend's audio copy. |
 | Settings | `settings.py`: env var > settings file > default | Already built; remote-library settings are added to it. |
 
 ## Modes
@@ -45,7 +45,7 @@ One backend, three ways to run it. The mode is a setting, not a different build.
 | Remote library | Desktop app | Owned by another Youtify server; reached over its API | Laptop or desktop at home or away |
 | Fully local | Desktop app | Owns a folder on this computer | Offline use, or no server at all |
 
-In remote-library mode the desktop backend acts as a gateway. Library reads, playlists and stats go to the owner; streaming uses the local offline copy when it has the track, otherwise the owner. Downloads, previews and effect rendering run locally, then the finished file is uploaded to the owner, at home and away alike (see Build order, step 2).
+In remote-library mode the desktop backend acts as a gateway. Library reads, playlists and stats go to the owner; streaming comes from the owner, or from the page's offline storage when the track is kept on this computer. Downloads, previews and effect rendering run locally, then the finished file is uploaded to the owner, at home and away alike (see Build order, step 2).
 
 ## Storage
 
@@ -64,7 +64,7 @@ The desktop backend keeps a short list of addresses for the owner and uses the f
 1. Try the home address (for example `http://nas.lan:8000`) with a 1 s timeout on `GET /config`.
 2. If it does not answer, use the public URL behind Cloudflare.
 3. Probe again when the OS reports a network change, and every 60 s while on the public URL, so it moves back home on its own.
-4. If neither answers, stay up in offline mode: play from the offline copy and show the rest of the library as unavailable.
+4. If neither answers, stay up in offline mode: play what the page stores offline and show the rest of the library as unavailable.
 
 Sign-in, using Cloudflare Access in front of the public URL only:
 
@@ -80,7 +80,7 @@ Electron is only a window around the existing app; all logic stays in the Python
 - **Start:** Electron picks a free port on `127.0.0.1`, starts the bundled backend with a cache folder under the user's app-data directory, waits for `GET /config`, then loads the UI from it. Closing the window stops the backend.
 - **What is bundled:** the backend, `ffmpeg`, Rubber Band, Deno and `yt-dlp`.
 - **Rendering stays local:** previews, effects and exports run on the desktop's CPU, so a slow NAS is never in the audio path. The finished file is uploaded to the owner.
-- **Offline copy:** the hot cache tier, sized in Settings (`hot_cache_gb`), keeps favorites, most played and recent tracks on the desktop. Playback prefers it.
+- **Offline tracks:** the same offline engine as in a browser (Settings › Storage & Offline): kept items, then automatic copies within a budget. The desktop shell keeps the same port across starts, because the page's storage belongs to that address.
 - **Security:** the backend listens on `127.0.0.1` only and requires a random per-launch token from the window, so other local programs cannot drive it.
 - **Settings page:** gains a "Library" section: Local folder / Remote server, the address list, and the service token.
 - **Platforms:** Linux only for now. One library at a time.

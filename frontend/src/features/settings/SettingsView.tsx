@@ -4,7 +4,6 @@ import { Card, CardContent, NavList, NavListItem, ScrollArea } from "my-you-eye"
 import { useConfig, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
 import { useIsMobile } from "@/util/useMediaQuery";
-import { DesktopOffline } from "./DesktopOffline";
 import { DisplaySection } from "./DisplaySection";
 import { LibrarySection } from "./LibrarySection";
 import { MaintenanceSection } from "./MaintenanceSection";
@@ -29,9 +28,9 @@ export function SettingsView() {
   const mobile = useIsMobile();
   const entries: Entry[] = [
     ...(desktop || libMode === "remote" ? [{ id: "library", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <LibrarySection /> }] : []),
-    // The desktop app with its own music folder needs no offline storage; with a server, its backend keeps the copy.
+    // The desktop app with its own music folder needs no offline storage (its tracks are already on this computer).
     ...(!desktop || remote
-      ? [{ id: "storage", label: "Storage & Offline", icon: <HardDriveDownload aria-hidden className="size-4" />, body: desktop ? <DesktopOffline /> : <StorageSection /> }]
+      ? [{ id: "storage", label: "Storage & Offline", icon: <HardDriveDownload aria-hidden className="size-4" />, body: <StorageSection /> }]
       : []),
     ...(library && !remote ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
     { id: "display", label: "Display", icon: <Monitor aria-hidden className="size-4" />, body: <DisplaySection /> },

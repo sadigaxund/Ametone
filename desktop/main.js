@@ -1,5 +1,5 @@
 // Youtify desktop: a window around the Youtify backend (docs/desktop-and-storage.md, step 3).
-// All logic stays in the Python backend. This file starts it on a free 127.0.0.1 port with a per-launch token,
+// All logic stays in the Python backend. This file starts it on a remembered 127.0.0.1 port with a per-launch token,
 // waits for it, shows its UI, and stops it when the window closes.
 //
 // Backend command, in order: YOUTIFY_BACKEND (a launcher script, e.g. the Nix wrapper; gets the port as $1),
@@ -32,13 +32,17 @@ let quitting = false;
 
 // ---------------------------------------------------------------------------------------------- preferences
 
-/** Desktop-only choices the backend cannot hold itself: the local music folder (null = no folder of its own). */
+/** Desktop-only choices the backend cannot hold itself: the local music folder (null = no folder of its own) and
+ *  the port of the last start (the page's own storage, offline tracks included, belongs to that address). */
 function prefs() {
   try {
     const p = JSON.parse(fs.readFileSync(prefsFile, "utf8"));
-    return { libraryDir: typeof p.libraryDir === "string" && p.libraryDir ? p.libraryDir : null };
+    return {
+      libraryDir: typeof p.libraryDir === "string" && p.libraryDir ? p.libraryDir : null,
+      port: Number.isInteger(p.port) && p.port > 1024 && p.port < 65536 ? p.port : null,
+    };
   } catch {
-    return { libraryDir: null };
+    return { libraryDir: null, port: null };
   }
 }
 
@@ -50,15 +54,30 @@ function savePrefs(p) {
 
 // --------------------------------------------------------------------------------------------------- backend
 
-function freePort() {
+function tryPort(want) {
   return new Promise((resolve, reject) => {
     const s = netNode.createServer();
     s.once("error", reject);
-    s.listen(0, "127.0.0.1", () => {
+    s.listen(want, "127.0.0.1", () => {
       const p = s.address().port;
       s.close(() => resolve(p));
     });
   });
+}
+
+/** The same port as last time when it is free (stored tracks and settings in the page stay), else a new one. */
+async function stablePort() {
+  const saved = prefs().port;
+  if (saved) {
+    try {
+      return await tryPort(saved);
+    } catch {
+      /* taken: pick another and remember it */
+    }
+  }
+  const p = await tryPort(0);
+  savePrefs({ ...prefs(), port: p });
+  return p;
 }
 
 function get(pathname, timeout = 1000) {
@@ -79,7 +98,7 @@ function post(pathname) {
 }
 
 async function startBackend() {
-  port = await freePort();
+  port = await stablePort();
   const cache = path.join(data, "cache");
   fs.mkdirSync(cache, { recursive: true });
   const { libraryDir } = prefs();

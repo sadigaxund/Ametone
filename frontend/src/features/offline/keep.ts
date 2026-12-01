@@ -1,5 +1,4 @@
 import { confirm } from "@/app/confirm";
-import { desktop } from "@/app/desktop";
 import { keptKey } from "./plan";
 import { sameKept, useOfflinePrefs, type KeptItem } from "./prefs";
 import { useOffline } from "./store";
@@ -9,8 +8,8 @@ const ASK_FROM_BYTES = 500 * 1024 ** 2;
 
 const fmtGb = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1024 ** 2))} MB`);
 
-/** Keep Offline is offered where the browser can store files (not the desktop app, which keeps its own copy). */
-export const useKeepAvailable = () => useOffline((s) => s.supported) && !desktop;
+/** Keep Offline is offered where the page can store files (browsers on HTTPS or localhost, and the desktop app). */
+export const useKeepAvailable = () => useOffline((s) => s.supported);
 
 export function useIsKept(kind: KeptItem["kind"], key: string): boolean {
   return useOfflinePrefs((s) => s.kept.some((k) => sameKept(k, { kind, key })));

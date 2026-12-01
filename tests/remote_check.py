@@ -152,18 +152,12 @@ def run(R: str, cache: str, home: Relay, public: Relay) -> None:
     # 3. saving: rendered here, stored by the owner
     save_checks(R)
 
-    # 4. offline copy: a local budget that fits only the first planned track
+    # 4. offline tracks are the page's (browser offline engine): this backend passes the plan through, keeps no audio
     plan = g(OWNER, "/cache-plan").json()["tracks"]
     first = plan[0]
-    r = httpx.patch(f"{R}/settings", json={"hot_cache_gb": (first["size"] + 1000) / 1024 ** 3}, timeout=30)
-    check("local offline budget set", r.status_code == 200, r.text[:200])
-    st = httpx.post(f"{R}/cache/refresh", timeout=300).json()
-    idx = json.load(open(os.path.join(cache, "remote", "offline", "index.json")))
-    check("offline copy holds exactly the first planned track", st["tracks"] == 1 and list(idx) == [str(first["id"])],
-          json.dumps(st))
-    full = g(OWNER, first["url"]).content
-    with open(os.path.join(cache, "remote", "offline", idx[str(first["id"])]["file"]), "rb") as f:
-        check("offline copy is byte-identical", f.read() == full)
+    check("cache plan passes through to the owner", g(R, "/cache-plan").json()["tracks"] == plan)
+    check("config reports the owner's Compact copies", g(R, "/config").json().get("compact") == g(OWNER, "/config").json().get("compact"))
+    check("no audio copy kept here", not os.path.exists(os.path.join(cache, "remote", "offline")))
 
     # 5. away from home: the home address stops answering, the public one needs the token
     home.down()
@@ -190,13 +184,8 @@ def run(R: str, cache: str, home: Relay, public: Relay) -> None:
     check("library list served offline, marked", r.status_code == 200 and r.json() == g(OWNER, "/library").json()
           and r.headers.get("x-youtify-offline") == "1", f"{r.status_code}")
     check("config says offline", lib()["online"] is False, json.dumps(lib()))
-    r = g(R, first["url"])
-    check("offline-copied track plays", r.status_code == 200 and r.content == full, f"{r.status_code}")
-    r = g(R, f"/library/{first['id']}/audio", headers={"Range": "bytes=0-9999"})
-    check("offline copy is seekable (206)", r.status_code == 206 and r.content == full[:10000], f"{r.status_code}")
-    other = next(x for x in items if x["id"] != first["id"])
-    r = g(R, f"/library/{other['id']}/audio")
-    check("a track without an offline copy answers 503", r.status_code == 503, f"{r.status_code}")
+    r = g(R, f"/library/{first['id']}/audio")
+    check("audio answers 503 offline (the page's own offline storage plays it)", r.status_code == 503, f"{r.status_code}")
     r = httpx.patch(f"{R}/library/{t['id']}/favorite", json={"favorite": fav}, timeout=30)
     check("changes are refused offline (503)", r.status_code == 503, f"{r.status_code}")
 

@@ -1,5 +1,4 @@
 import { audioUrl, getCachePlan, getConfig, getLibrarySizes, getPlaylist, listLibrary, type PlaylistDetail } from "@/api";
-import { desktop } from "@/app/desktop";
 import { queryClient } from "@/app/queryClient";
 import { usePlayer } from "@/stores/playerStore";
 import { keptKey, makePlan, type Plan } from "./plan";
@@ -19,11 +18,11 @@ let again = false;
 const send = (m: ToWorker) => worker?.postMessage(m);
 
 /**
- * Start the offline engine (browser only; the desktop app keeps tracks through its own backend).
+ * Start the offline engine (browsers and the desktop app alike).
  * Downloads only run while the app is open, and always yield to playback.
  */
 export function startOffline() {
-  if (worker || desktop || !useOffline.getState().supported) return;
+  if (worker || !useOffline.getState().supported) return;
   void navigator.storage.persist?.().catch(() => false);
   worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
   worker.onmessage = (e: MessageEvent<FromWorker>) => onWorker(e.data);

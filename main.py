@@ -377,7 +377,7 @@ async def lifespan(app: FastAPI):
         def _remote_start():
             if remote_mode():
                 remote.probe()
-            remote.loop(hot_cache_bytes)
+            remote.loop()
         threading.Thread(target=_remote_start, daemon=True).start()
     preview_chunks.init(CACHE_ROOT)
     yield
@@ -458,15 +458,6 @@ async def remote_library(request, call_next):
     from fastapi.responses import JSONResponse
     if remote.proxied(path):
         return await remote.forward(request)
-    if path == "/cache/status" and method == "GET":
-        return JSONResponse(remote.offline_status(hot_cache_bytes()))
-    if path == "/cache/refresh" and method == "POST":
-        try:
-            return JSONResponse(await run_in_threadpool(remote.sync_offline, hot_cache_bytes()))
-        except Exception as e:
-            return JSONResponse({"detail": f"Offline copy refresh failed: {e}"}, status_code=503)
-    if path == "/cache-plan":
-        return JSONResponse({"tracks": []})  # this backend's offline copy already holds the hot tracks
     if path == "/remote/probe" and method == "POST":  # e.g. the desktop shell on a network change, or Check Now
         await run_in_threadpool(remote.probe)
         await run_in_threadpool(remote.check_all)
@@ -986,7 +977,7 @@ async def get_config_endpoint():
     if remote_mode():
         owner = remote.owner_config() or {}
         return {"browser_download_mode": False, "save_directory": owner.get("save_directory"),
-                "library": remote.status()}
+                "library": remote.status(), "compact": bool(owner.get("compact"))}
     return {
         "browser_download_mode": BROWSER_DOWNLOAD_MODE,
         "save_directory": DOWNLOAD_DIR,
@@ -2338,11 +2329,8 @@ def patch_settings(changes: dict = Body(...)):
         threading.Thread(target=refresh_hot_cache, daemon=True).start()  # the new budget takes effect now
     if "preview_cache_gb" in changes:
         threading.Thread(target=preview_chunks.prune_now, daemon=True).start()
-    if remote_mode() and changes.keys() & {"remote_urls", "remote_access_id", "remote_access_secret", "hot_cache_gb"}:
-        def _resync():
-            if remote.probe():
-                remote.sync_offline(hot_cache_bytes())
-        threading.Thread(target=_resync, daemon=True).start()
+    if remote_mode() and changes.keys() & {"remote_urls", "remote_access_id", "remote_access_secret"}:
+        threading.Thread(target=remote.probe, daemon=True).start()
     return {"settings": result}
 
 
@@ -2354,7 +2342,7 @@ def remote_servers():
 
 @app.put("/remote/servers")
 def remote_servers_put(payload: dict = Body(...)):
-    """Replace the address list (order, tokens). Re-probes and resyncs the offline copy in the background."""
+    """Replace the address list (order, tokens). Tests and re-probes the addresses in the background."""
     try:
         remote.set_servers(payload.get("servers") or [])
     except settings.SettingError as e:
@@ -2362,8 +2350,8 @@ def remote_servers_put(payload: dict = Body(...)):
 
     def _after():
         remote.check_all()
-        if remote_mode() and remote.probe():
-            remote.sync_offline(hot_cache_bytes())
+        if remote_mode():
+            remote.probe()
     threading.Thread(target=_after, daemon=True).start()
     return {"servers": remote.servers(), "locked": settings.locked("remote_urls")}
 
