@@ -38,7 +38,7 @@ export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: Lib
             d ? <BarRow key={d.name} name={d.name} value={String(d.count)} frac={d.count / decMax} /> : <div key={i} className="h-[1.875rem]" />,
           )}
         </Box>
-        <Box title="Genres" note="Top 6 by tracks">
+        <Box title="Genres in Library" note="By number of tracks">
           {lib.genres.length === 0 && <p className="m-0 text-sm text-muted">No track has a genre yet.</p>}
           {Array.from({ length: 6 }, (_, i) => lib.genres[i]).map((d, i) =>
             d ? <BarRow key={d.name} name={d.name} value={String(d.count)} frac={d.count / genMax} /> : <div key={i} className="h-[1.875rem]" />,
