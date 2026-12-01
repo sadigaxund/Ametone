@@ -4,7 +4,7 @@ import logging
 import os
 import tempfile
 import threading
-from . import fx_presets, remote, settings
+from . import __version__, fx_presets, remote, settings
 from .database import AudioMetadataDB
 
 
@@ -61,6 +61,7 @@ def print_startup_banner(*, mode, save_dir, originals_dir, cache_root, host_url,
     else:
         MAG = DIM = CYAN = WHITE = RST = ""
     rows = [
+        ("Version", __version__),
         ("Mode", mode),
         ("Save dir", save_dir or "— (temporary, streamed to browser)"),
         ("Archive", originals_dir or "—"),

@@ -21,6 +21,18 @@ interface Entry {
  * `#/settings` (Settings rework): one card per section; an index on the left that scrolls to a section and marks the
  * one in view; on a phone the index is a row of chips. Sections that do not apply here are left out.
  */
+/** Quiet version line at the end of Settings; in remote mode also the library server's when it differs. */
+function VersionLine() {
+  const version = useConfig((s) => s.config?.version);
+  const owner = useConfig((s) => s.config?.owner_version);
+  if (!version) return null;
+  return (
+    <p className="m-0 text-center text-xs text-muted tabular-nums">
+      Youtify {version}{owner && owner !== version ? ` · server ${owner}` : ""}
+    </p>
+  );
+}
+
 export function SettingsView() {
   const library = useServerSaveMode();
   const remote = useRemoteLibrary();
@@ -66,6 +78,7 @@ export function SettingsView() {
             <CardContent size="lg" className="min-w-0">{e.body}</CardContent>
           </Card>
         ))}
+        <VersionLine />
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from . import compact, preview_chunks, remote, stats
+from . import __version__
 from .config import BROWSER_DOWNLOAD_MODE, CACHE_ROOT, DIST_DIR, DOWNLOAD_DIR, META_DIR, PLAYLISTS_DIR, _ROOT_UI_FILES, db, log, remote_mode
 from .hotcache import _hot_cache_loop, refresh_hot_cache
 from .store import _abs, cleanup_stale_sidecars, heal_db_if_needed, remember_db_ident
@@ -53,7 +54,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Youtify",
     description="High-quality YouTube Audio Downloader",
-    version="3.2.2",
+    version=__version__,
     lifespan=lifespan,
 )
 

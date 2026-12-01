@@ -72,16 +72,20 @@ function Bars() {
   );
 }
 
-/** D1: one pink line under the artist while another device plays (or does not answer). */
+/** D1: one pink line under the artist while another device plays (or does not answer). While shared playback is on,
+ *  the line keeps its height when empty, so the controls below never move when it comes and goes. */
 export function PlayingElsewhere() {
   const state = useShared((s) => (s.connected ? s.state : null));
-  if (!state?.active || state.active === me) return null;
-  const d = state.devices.find((x) => x.id === state.active);
-  if (!d) return null;
+  if (!state) return null;
+  const d = state.active && state.active !== me ? state.devices.find((x) => x.id === state.active) : undefined;
   return (
-    <span className="col-span-2 flex min-w-0 items-center gap-1.5 text-xs font-semibold text-primary">
-      <DeviceIcon kind={d.kind} className="size-3.5 shrink-0" />
-      <span className="truncate">{d.online ? `Playing on ${d.name}` : `${d.name} is not answering`}</span>
+    <span className="col-span-2 flex h-4 min-w-0 items-center gap-1.5 text-xs font-semibold text-primary" aria-hidden={!d}>
+      {d && (
+        <>
+          <DeviceIcon kind={d.kind} className="size-3.5 shrink-0" />
+          <span className="truncate">{d.online ? `Playing on ${d.name}` : `${d.name} is not answering`}</span>
+        </>
+      )}
     </span>
   );
 }

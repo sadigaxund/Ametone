@@ -32,7 +32,8 @@ export function TopCard({ top }: { top: Stats["top"] }) {
     >
       {rows.length === 0 && <p className="m-0 py-4 text-sm text-muted">Nothing played in this range yet.</p>}
       {rows.map((r, i) => (
-        <div key={r.name + i} className={`grid ${ROW} grid-cols-[0.75rem_minmax(0,1fr)_auto] grid-rows-[auto_0.375rem] content-center items-center gap-x-2.5 gap-y-1.25 text-[0.8125rem]`}>
+        // pe-2.25 = the tabs' inner padding: bars and values end exactly where the word "Genres" ends.
+        <div key={r.name + i} className={`grid ${ROW} grid-cols-[0.75rem_minmax(0,1fr)_auto] grid-rows-[auto_0.375rem] content-center items-center gap-x-2.5 gap-y-1.25 pe-2.25 text-[0.8125rem]`}>
           <span className="row-span-2 text-muted tabular-nums">{i + 1}</span>
           <span className="truncate">{r.name}{r.sub && <span className="text-xs text-muted"> · {r.sub}</span>}</span>
           <span className="text-xs whitespace-nowrap text-muted tabular-nums">{fmtLong(r.seconds)} · {r.plays} plays</span>

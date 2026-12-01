@@ -8,7 +8,7 @@ import uuid
 from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import compact, remote
+from .. import __version__, compact, remote
 from ..downloader import archive_original, download_youtube_audio, find_cache_file, get_audio_duration, get_video_info, validate_youtube_url
 from ..fx_chain import Fx
 from ..config import BROWSER_DOWNLOAD_MODE, CACHE_DIR, DOWNLOAD_DIR, ORIGINALS_DIR, ensure_cache_dirs, log, remote_mode
@@ -22,12 +22,14 @@ router = APIRouter()
 
 @router.get("/config")
 async def get_config_endpoint():
-    """Get server configuration - tells frontend if browser download mode is enabled"""
+    """Server configuration: mode, library, Compact, and the version (plus the library owner's, in remote mode)."""
     if remote_mode():
         owner = remote.owner_config() or {}
         return {"browser_download_mode": False, "save_directory": owner.get("save_directory"),
-                "library": remote.status(), "compact": bool(owner.get("compact"))}
+                "library": remote.status(), "compact": bool(owner.get("compact")),
+                "version": __version__, "owner_version": owner.get("version")}
     return {
+        "version": __version__,
         "browser_download_mode": BROWSER_DOWNLOAD_MODE,
         "save_directory": DOWNLOAD_DIR,
         "library": {"mode": "none" if BROWSER_DOWNLOAD_MODE else "local"},

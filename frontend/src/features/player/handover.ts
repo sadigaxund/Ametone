@@ -67,6 +67,9 @@ async function takeOver(action: () => void, resume?: boolean) {
     const done = await postShared("started", { device: me, ...snapshot(true) });
     if (!done.ok) throw new Error("too late");
     if (done.state) await onState(done.state); // active now, without waiting for the event stream
+    // The mirror showed the other device's play state; from now on this player shows its own audio (a Pause pressed
+    // here starts nothing, so no pause event would correct it).
+    usePlayer.getState().patch({ playing: !el.paused, loading: false });
     busy = false;
     const later = queued;
     queued = [];

@@ -36,7 +36,8 @@ export function StoryGallery({ stories }: { stories: Story[] }) {
       {mobile ? (
         <div
           ref={row}
-          className="hide-scrollbar -mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-3 px-3"
+          // A single story has nothing to peek in from the right: it sits centred instead of hugging the left edge.
+          className={`hide-scrollbar -mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-3 px-3 ${shown.length === 1 ? "justify-center" : ""}`}
           onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / 312))}
         >
           {shown.map((s) => <StoryCard key={s.key} story={s} size="big" onOpen={openStory} className="h-75 w-75 shrink-0 snap-start" />)}
