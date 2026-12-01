@@ -15,6 +15,8 @@ export interface OfflinePrefs {
   offlineQuality: Quality;
   streamingQuality: "original" | "compact-on-data" | "compact";
   autoCopies: boolean;
+  /** The user set Automatic Copies themselves (until then it is off: a visitor's browser fills with nothing unasked). */
+  autoCopiesChosen?: boolean;
   downloadOn: "wifi" | "any";
   kept: KeptItem[];
 }
@@ -24,7 +26,7 @@ export const DEFAULT_PREFS: OfflinePrefs = {
   budgetGb: 10,
   offlineQuality: "original",
   streamingQuality: "compact-on-data",
-  autoCopies: true,
+  autoCopies: false, // off until chosen (2026-12-02): opening the app must not start gigabytes of downloads
   downloadOn: "wifi",
   kept: [],
 };
@@ -32,7 +34,9 @@ export const DEFAULT_PREFS: OfflinePrefs = {
 function read(): OfflinePrefs {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<OfflinePrefs>) } : DEFAULT_PREFS;
+    const p = raw ? { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<OfflinePrefs>) } : DEFAULT_PREFS;
+    // Saved before 3.3.1 the old default (on) was written with every change; only a choice made on the switch counts.
+    return p.autoCopiesChosen ? p : { ...p, autoCopies: false };
   } catch {
     return DEFAULT_PREFS;
   }
@@ -47,9 +51,9 @@ export const useOfflinePrefs = create<Store>((set, get) => ({
   ...read(),
   set: (patch) => {
     set(patch);
-    const { budgetGb, offlineQuality, streamingQuality, autoCopies, downloadOn, kept } = get();
+    const { budgetGb, offlineQuality, streamingQuality, autoCopies, autoCopiesChosen, downloadOn, kept } = get();
     try {
-      localStorage.setItem(KEY, JSON.stringify({ budgetGb, offlineQuality, streamingQuality, autoCopies, downloadOn, kept }));
+      localStorage.setItem(KEY, JSON.stringify({ budgetGb, offlineQuality, streamingQuality, autoCopies, autoCopiesChosen, downloadOn, kept }));
     } catch {
       /* private window: the choice lasts for this visit */
     }
