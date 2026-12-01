@@ -152,7 +152,7 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [x] `navigator.storage.persist()` requested
 - [x] Device budget; kept items first, never evicted automatically; overflow marked "waiting for space" (engine; UI comes with Settings)
 - [x] Automatic copies (favorites, most played, recent) fill only the leftover space; least played evicted first
-- [ ] Per-kept-item quality override; global Offline Quality default
+- [x] Per-kept-item quality override; global Offline Quality default
 - [x] Streaming Quality: Original / Compact on Data (default) / Compact; Wi-Fi detection on Android only (player logic; the setting itself comes with Settings)
 - [x] Download On: Wi-Fi Only / Any Network (phones) (engine logic; the setting comes with Settings)
 - [ ] Background Fetch for big batches (Chromium)
