@@ -28,9 +28,11 @@ Connect, without the cloud: the library server is the judge.
   A device that drops the connection is gone after 20 s.
 - `POST /playback/report` (active device only): position and playing every 5 s and on every change. The server
   takes it as fact (the active device knows best where it is), even after a network gap.
-- `POST /playback/command`: `{device, version, op, ...}` with op = play, pause, seek, next, previous, load (list,
-  start), shuffle, repeat, take. A command based on an old version is refused (the device has already got the newer
-  state from the stream and the user can press again), so two devices can never both think they are active.
+- `POST /playback/take` `{device, version}`, `POST /playback/started` `{device, ...state}`, `POST /playback/cancel`.
+  The server does not interpret player commands: a control used on a non-active device becomes a handover, and that
+  device works out the new state itself (next track in the shared order, a seek, paused) and reports it with
+  `started`. A take based on an old version is refused (409, with the current state), so two devices can never both
+  think they are active. The play list travels apart: `list_version` in the state, `GET /playback/list`.
 - Remote mode: the desktop backend passes `/playback/*` through to the owner (the stream included).
 
 ## Handover
@@ -73,12 +75,12 @@ Connect, without the cloud: the library server is the judge.
 ## Checklist
 
 **1. Server**
-- [ ] `playback.py`: session (track, list, order, queue, position + time, playing, shuffle, repeat, active, incoming, version) and devices
-- [ ] `GET /playback/events` (SSE, state on connect, ping 15 s, device gone after 20 s)
-- [ ] `POST /playback/report` (active device) and `POST /playback/command` (version check; take, started, play, pause, seek, next, previous, load, shuffle, repeat)
-- [ ] Handover: incoming mark, started makes it active, 8 s timeout keeps the old device
-- [ ] Remote mode passes `/playback/*` through (stream included)
-- [ ] Check script with two fake devices
+- [x] `playback.py`: session (track, list, order, queue, position + time, playing, shuffle, repeat, active, incoming, version) and devices
+- [x] `GET /playback/events` (SSE, state on connect, ping 15 s, device gone after 20 s)
+- [x] `POST /playback/report` (active device) and `POST /playback/command` (version check; take, started, play, pause, seek, next, previous, load, shuffle, repeat)
+- [x] Handover: incoming mark, started makes it active, 8 s timeout keeps the old device
+- [x] Remote mode passes `/playback/*` through (stream included)
+- [x] Check script with two fake devices (`tests/playback_check.py <url>`, 18 checks, also through a remote-mode backend)
 
 **2. Player**
 - [ ] Device id and name; events stream; remote state shown when another device is active

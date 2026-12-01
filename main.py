@@ -86,7 +86,7 @@ def print_startup_banner(*, mode, save_dir, originals_dir, cache_root, host_url,
         log.warning(warning)
 
 from fastapi import FastAPI, HTTPException, Query, BackgroundTasks, Body, Response, UploadFile, File, Form, Request, Depends
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -106,6 +106,7 @@ from youtube_downloader import (
 # Import the database module
 from database import AudioMetadataDB
 import compact
+import playback
 import stats
 import stats_report
 import fx_presets
@@ -2258,6 +2259,63 @@ def _has_cover(it: dict) -> bool:
         except Exception:
             _cover_cache[key] = False
     return _cover_cache[key]
+
+
+def _refused() -> JSONResponse:
+    """409 with the current shared playback, so the device catches up and the user can press again."""
+    return JSONResponse(playback.snapshot(), status_code=409)
+
+
+@app.get("/playback/events")
+async def playback_events(request: Request, device: str = Query(...), name: str = Query(""), kind: str = Query("")):
+    """Shared playback: the state on connect, then every change (server-sent events), with a ping every 15 s."""
+    _require_library()
+    return StreamingResponse(playback.events(device, name, kind, request.is_disconnected), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.get("/playback/list")
+async def playback_list():
+    """The shared play list (track_ids), fetched when `list_version` changes."""
+    _require_library()
+    return playback.get_list()
+
+
+@app.post("/playback/report")
+async def playback_report(payload: dict = Body(...)):
+    """The active device reports what it plays (position, playing, track, order...; `list` only when it changed)."""
+    _require_library()
+    try:
+        return playback.report(str(payload.get("device") or ""), payload)
+    except playback.Refused:
+        return _refused()
+
+
+@app.post("/playback/take")
+async def playback_take(payload: dict = Body(...)):
+    """A device starts taking over (a player control was used on it); refused when its view is stale."""
+    _require_library()
+    try:
+        return playback.take(str(payload.get("device") or ""), int(payload.get("version", -1)))
+    except playback.Refused:
+        return _refused()
+
+
+@app.post("/playback/started")
+async def playback_started(payload: dict = Body(...)):
+    """The incoming device plays (or is ready, for a pause): it becomes active and the old one stops."""
+    _require_library()
+    try:
+        return playback.started(str(payload.get("device") or ""), payload)
+    except playback.Refused:
+        return _refused()
+
+
+@app.post("/playback/cancel")
+async def playback_cancel(payload: dict = Body(...)):
+    """The incoming device could not play: the music stays where it was."""
+    _require_library()
+    return playback.cancel(str(payload.get("device") or ""))
 
 
 @app.post("/stats/listen")

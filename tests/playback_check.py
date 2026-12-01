@@ -1,0 +1,113 @@
+"""
+Shared playback (docs/shared-playback-design.md) with two fake devices on live event streams.
+
+Usage: python tests/playback_check.py <library owner url>   (project venv; takes about 40 s)
+"""
+import json
+import sys
+import threading
+import time
+
+import httpx
+
+BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8785").rstrip("/")
+results = []
+
+
+def check(name, ok, detail=""):
+    results.append(bool(ok))
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  ({detail})"))
+
+
+class Device:
+    """Follows /playback/events in a thread and keeps the latest state."""
+
+    def __init__(self, dev_id, name, kind):
+        self.id, self.state, self.events = dev_id, None, 0
+        self._stop = threading.Event()
+        self._client = httpx.Client(timeout=httpx.Timeout(5.0, read=30.0))
+        self._t = threading.Thread(target=self._run, args=(name, kind), daemon=True)
+        self._t.start()
+
+    def _run(self, name, kind):
+        with self._client.stream("GET", f"{BASE}/playback/events", params={"device": self.id, "name": name, "kind": kind}) as r:
+            for line in r.iter_lines():
+                if self._stop.is_set():
+                    break
+                if line.startswith("data: "):
+                    self.state = json.loads(line[6:])
+                    self.events += 1
+
+    def wait(self, pred, timeout=10.0):
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            if self.state and pred(self.state):
+                return True
+            time.sleep(0.05)
+        return False
+
+    def post(self, path, **body):
+        return httpx.post(f"{BASE}/playback/{path}", json={"device": self.id, **body}, timeout=10)
+
+    def close(self):
+        self._stop.set()
+        self._client.close()
+
+
+A = Device("check-a", "Check Desktop", "desktop")
+check("A gets the state on connect", A.wait(lambda s: "version" in s))
+B = Device("check-b", "Check Phone", "phone")
+check("A sees B join", A.wait(lambda s: any(d["id"] == "check-b" for d in s["devices"])))
+
+# A takes over and plays
+v = A.state["version"]
+r = A.post("take", version=v)
+check("take accepted", r.status_code == 200 and r.json()["incoming"]["device"] == "check-a", r.text[:200])
+check("B sees A incoming", B.wait(lambda s: (s.get("incoming") or {}).get("device") == "check-a"))
+lst = ["t1", "t2", "t3"]
+r = A.post("started", track_id="t1", pos=0, order=[0, 1, 2], list=lst, playing=True, position=12.0, duration=200.0, label="Check")
+check("started makes A active", r.status_code == 200 and r.json()["active"] == "check-a", r.text[:200])
+check("B sees A active and playing t1", B.wait(lambda s: s["active"] == "check-a" and s["track_id"] == "t1" and s["playing"]))
+lv = B.state["list_version"]
+got = httpx.get(f"{BASE}/playback/list", timeout=10).json()
+check("play list fetched by version", got["list"] == lst and got["list_version"] == lv, json.dumps(got))
+
+# reports
+r = A.post("report", position=30.0, playing=True)
+check("B sees A's report", r.status_code == 200 and B.wait(lambda s: s["position"] == 30.0))
+r = B.post("report", position=99.0)
+check("a report from a device that is not active is refused (409)", r.status_code == 409)
+
+# stale take refused, current take hands over
+r = B.post("take", version=B.state["version"] - 1)
+check("take with an old version is refused (409)", r.status_code == 409)
+r = B.post("take", version=B.state["version"])
+check("B takes over", r.status_code == 200 and A.wait(lambda s: (s.get("incoming") or {}).get("device") == "check-b"))
+check("A still active while B prepares (no silence)", A.state["active"] == "check-a")
+r = B.post("started", playing=True, position=31.5)
+check("B active, A sees it (A stops)", r.status_code == 200 and A.wait(lambda s: s["active"] == "check-b" and s["incoming"] is None))
+r = A.post("started", playing=True)
+check("a late 'started' from a device not incoming is refused", r.status_code == 409)
+
+# a handover that never starts keeps the music where it is
+r = A.post("take", version=A.state["version"])
+t0 = time.time()
+ok = B.wait(lambda s: s["incoming"] is None and s["active"] == "check-b" and time.time() - t0 > 1, timeout=12)
+check(f"no 'started' within 8 s: B keeps playing ({time.time() - t0:.1f} s)", ok and time.time() - t0 >= 7.5)
+
+# cancel
+r = A.post("take", version=A.state["version"])
+r = A.post("cancel")
+check("cancel clears the incoming mark", r.status_code == 200 and r.json()["incoming"] is None and r.json()["active"] == "check-b")
+
+# the active device stops reporting while it plays: shown as not answering
+B.post("report", playing=True, position=40.0)
+ok = A.wait(lambda s: not next(d for d in s["devices"] if d["id"] == "check-b")["online"], timeout=25)
+check("an active device that stops reporting shows as not answering (20 s)", ok)
+B.post("report", playing=True, position=60.0)
+check("its next report brings it back", A.wait(lambda s: next(d for d in s["devices"] if d["id"] == "check-b")["online"]))
+
+A.close()
+B.close()
+print(f"{sum(results)}/{len(results)} passed")
+sys.exit(0 if all(results) else 1)
