@@ -12,7 +12,8 @@ const KNOWN: ViewId[] = ["download", "library", "settings", ...(import.meta.env.
 
 function parse(hash: string): Route {
   const [first = "", ...rest] = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-  const view = KNOWN.find((v) => v === first) ?? "download";
+  // The app opens on the Library (App falls back to Download where there is no library).
+  const view = KNOWN.find((v) => v === first) ?? "library";
   return { view, rest: KNOWN.includes(first as ViewId) ? rest.map(decodeURIComponent) : [] };
 }
 

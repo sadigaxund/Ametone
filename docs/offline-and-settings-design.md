@@ -213,9 +213,9 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [x] Old `#/library/browse` links still land on Browse
 
 **8. Header and start view**
-- [ ] Header tabs Download · Library · Stats · Settings: equal widths, an icon each
-- [ ] Phone: inactive tabs icon-only, the active one icon + label
-- [ ] App opens on the Library; the logo goes to the Library
+- [x] Header tabs Download · Library · Stats · Settings: equal widths, an icon each
+- [x] Phone: inactive tabs icon-only, the active one icon + label
+- [x] App opens on the Library; the logo goes to the Library
 
 **9. Stats**
 - [ ] Server: per-day, per-weekday-hour and per-track rollups (seconds, plays, finishes, skips) in `.youtify/stats/`, indexed in the DB, seeded from play_count / last_played
