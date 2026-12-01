@@ -27,4 +27,8 @@ youtify = "youtify.__main__:main"
 
 [tool.setuptools]
 package-dir = {"" = "backend"}
-packages = ["youtify"]
+
+# Every subpackage (youtify.routes, ...): a hand-written list missed routes/ in 3.2.0.
+[tool.setuptools.packages.find]
+where = ["backend"]
+include = ["youtify*"]
