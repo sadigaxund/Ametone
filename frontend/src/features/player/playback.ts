@@ -5,7 +5,7 @@ import { queryClient } from "@/app/queryClient";
 import { saveModes, usePlayer, type PlayerState } from "@/stores/playerStore";
 import { HISTORY_MAX, identityOrder, shuffledOrder, startOrder } from "./order";
 import { getAudio, loadTrack, seekAudio } from "./engine";
-import { control } from "./handover";
+import { control, handoverBusy } from "./handover";
 import { needsTakeover } from "./shared";
 
 const state = () => usePlayer.getState();
@@ -62,7 +62,11 @@ export function toggleTrack(tracks: LibraryItem[], index: number, contextLabel =
 /** Transport play/pause. With nothing loaded it starts the current list at its first track. */
 export function togglePlay() {
   // Another device plays: this press moves the focus here, playing or paused as the opposite of now.
-  if (needsTakeover()) return control(() => {}, !state().playing);
+  if (needsTakeover() && !handoverBusy()) return control(() => {}, !state().playing);
+  control(togglePlayHere); // now, or right after a takeover that is still running
+}
+
+function togglePlayHere() {
   const { track, list } = state();
   if (!track) {
     if (list.length) playList(list, 0, state().contextLabel);

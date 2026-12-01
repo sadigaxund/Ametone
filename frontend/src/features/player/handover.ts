@@ -12,11 +12,20 @@ import { me, needsTakeover, onAsk, onState, sharedListIds, sharedPlaying, shared
 const START_MS = 8000;
 const REPORT_MS = 5000;
 let busy = false;
+/** Controls pressed while a takeover runs: done here once it succeeds (a pause right after play must not be lost). */
+let queued: (() => void)[] = [];
 let lastListSig = "";
 
 /** Run a player control here: directly when this device plays (or nothing is shared), else after a handover.
  *  `resume`: whether the sound should run after the control (default: as it was on the other device). */
+/** A takeover is running (its result decides whether controls act here). */
+export const handoverBusy = () => busy;
+
 export function control(action: () => void, resume?: boolean) {
+  if (busy) {
+    queued.push(action);
+    return;
+  }
   if (!needsTakeover()) return action();
   void takeOver(action, resume);
 }
@@ -57,7 +66,13 @@ async function takeOver(action: () => void, resume?: boolean) {
     void fadeTo(el, 1, 150);
     const done = await postShared("started", { device: me, ...snapshot(true) });
     if (!done.ok) throw new Error("too late");
+    if (done.state) await onState(done.state); // active now, without waiting for the event stream
+    busy = false;
+    const later = queued;
+    queued = [];
+    later.forEach((fn) => fn());
   } catch {
+    queued = [];
     el.pause();
     el.volume = 1;
     void postShared("cancel", { device: me });
