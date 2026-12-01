@@ -13,7 +13,7 @@ const electron = path.join(__dirname, "node_modules", "electron", "dist", "elect
 const python = process.env.YOUTIFY_PYTHON || "python3";
 fs.mkdirSync(path.dirname(icon), { recursive: true });
 fs.mkdirSync(path.dirname(entry), { recursive: true });
-fs.copyFileSync(path.join(__dirname, "..", "frontend", "public", "icon-512.png"), icon);
+fs.copyFileSync(path.join(__dirname, "..", "frontend", "public", "icon-rounded-512.png"), icon);
 fs.writeFileSync(entry, `[Desktop Entry]
 Type=Application
 Name=Youtify

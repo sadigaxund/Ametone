@@ -14,7 +14,7 @@ const path = require("node:path");
 
 const REPO = path.resolve(__dirname, "..");
 // The window/taskbar icon (the same file in the repo and in the Nix package: <app>/frontend/public).
-const ICON = path.join(__dirname, "..", "frontend", "public", "icon-512.png");
+const ICON = path.join(__dirname, "..", "frontend", "public", "icon-rounded-512.png"); // rounded tile: a desktop has no mask of its own
 const TOKEN = crypto.randomBytes(24).toString("hex");
 const COOKIE = "youtify_launch";
 // Fixed data folder (~/.config/youtify-desktop): productName "Youtify" (window class, icon) would otherwise move it.

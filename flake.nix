@@ -63,7 +63,7 @@
             --set YOUTIFY_PYTHON ${python}/bin/python \
             --prefix PATH : ${lib.makeBinPath runtime}
 
-          install -Dm644 frontend/public/icon-512.png $out/share/icons/hicolor/512x512/apps/youtify.png
+          install -Dm644 frontend/public/icon-rounded-512.png $out/share/icons/hicolor/512x512/apps/youtify.png
           mkdir -p $out/share/applications
           cat > $out/share/applications/youtify.desktop <<EOF
           [Desktop Entry]
