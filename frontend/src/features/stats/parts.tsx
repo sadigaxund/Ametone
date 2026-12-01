@@ -65,7 +65,7 @@ export function MonthBars({ values, labels, titles }: { values: number[]; labels
     <div className="min-w-0">
       <div className="grid h-27.5 grid-cols-12 items-end border-b border-border">
         {values.map((v, i) => (
-          <i key={i} title={titles[i]} className="block min-h-0.5 w-[min(22px,70%)] justify-self-center rounded-t bg-primary" style={{ height: `${(v / max) * 100}%` }} />
+          <i key={i} title={titles[i]} className="block min-h-0.5 w-[min(1.375rem,70%)] justify-self-center rounded-t bg-primary" style={{ height: `${(v / max) * 100}%` }} />
         ))}
       </div>
       <div className="mt-1.5 grid grid-cols-12 text-center text-[0.6875rem] text-muted">{labels.map((l, i) => <span key={i}>{l}</span>)}</div>
@@ -76,7 +76,7 @@ export function MonthBars({ values, labels, titles }: { values: number[]; labels
 /** A labelled horizontal bar row: name | track | value. */
 export function BarRow({ name, value, frac, onClick }: { name: string; value: string; frac: number; onClick?: () => void }) {
   return (
-    <div className="grid min-w-0 grid-cols-[60px_minmax(0,1fr)_32px] items-center gap-2.5 py-1 text-[0.8125rem]">
+    <div className="grid min-w-0 grid-cols-[3.75rem_minmax(0,1fr)_2rem] items-center gap-2.5 py-1 text-[0.8125rem]">
       <span className="truncate text-xs text-muted" title={name}>{name}</span>
       <span className="h-1.5 overflow-hidden rounded-full bg-secondary" onClick={onClick}>
         <i className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(2, frac * 100)}%` }} />

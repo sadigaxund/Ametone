@@ -47,7 +47,7 @@ export function StoryViewer({ stories, onClose }: { stories: Story[]; onClose: (
     >
       <div
         data-tone={storyTone(s)}
-        className="story-field relative flex h-dvh w-full flex-col overflow-hidden px-5 pt-[max(1.375rem,env(safe-area-inset-top))] pb-[max(1.375rem,env(safe-area-inset-bottom))] select-none [-webkit-touch-callout:none] sm:h-[520px] sm:w-[340px] sm:rounded-ui-lg"
+        className="story-field relative flex h-dvh w-full flex-col overflow-hidden px-5 pt-[max(1.375rem,env(safe-area-inset-top))] pb-[max(1.375rem,env(safe-area-inset-bottom))] select-none [-webkit-touch-callout:none] sm:h-[min(32.5rem,90dvh)] sm:w-[min(21.25rem,90vw)] sm:rounded-ui-lg"
         onPointerDown={(e) => (start.current = { x: e.clientX, y: e.clientY })}
         onPointerUp={(e) => {
           const st = start.current;

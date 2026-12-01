@@ -36,7 +36,7 @@ export function StoryGallery({ stories }: { stories: Story[] }) {
         </div>
       ) : (
         // One big and four small; with fewer stories the small ones fill the space (never an empty cell).
-        <div className={`grid grid-flow-col grid-rows-[150px_150px] gap-3 ${MOSAIC[Math.min(shown.length, 5)]}`}>
+        <div className={`grid grid-flow-col grid-rows-[9.375rem_9.375rem] gap-3 ${MOSAIC[Math.min(shown.length, 5)]}`}>
           {shown.map((s, i) => (
             <StoryCard
               key={s.key} story={s} size={i === 0 ? "big" : "small"} onOpen={openStory}
