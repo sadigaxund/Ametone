@@ -54,10 +54,14 @@ export function makePlan(input: {
   items: LibraryItem[];
   playlists: Record<string, PlaylistDetail>;
   sizes: Record<string, number>;
+  /** Sizes of Compact copies already made; others are estimated from the duration (160 kbps). */
+  compactSizes?: Record<string, number>;
   autoOrder: number[];
   prefs: OfflinePrefs;
 }): Plan {
-  const { items, playlists, sizes, autoOrder, prefs } = input;
+  const { items, playlists, sizes, compactSizes = {}, autoOrder, prefs } = input;
+  const sizeOf = (it: LibraryItem, q: Quality) =>
+    q === "compact" ? (compactSizes[it.id] ?? Math.round((it.duration || 0) * 20000)) : sizes[it.id];
   const budget = Math.max(0, prefs.budgetGb) * 1024 ** 3;
   const byId = new Map(items.map((it) => [it.id, it]));
   const entries: PlanEntry[] = [];
@@ -72,7 +76,7 @@ export function makePlan(input: {
     keptStats[keptKey(k)] = stat;
     for (const it of resolveKept(k, items, playlists)) {
       stat.ids.push(it.id);
-      const size = sizes[it.id] ?? 0;
+      const size = sizeOf(it, quality) ?? 0;
       stat.bytes += size;
       if (taken.has(it.id)) continue;
       if (waiting.has(it.id) || used + size > budget) {
@@ -83,17 +87,17 @@ export function makePlan(input: {
       }
       taken.add(it.id);
       used += size;
-      entries.push({ item: it, quality, origin: "kept", size, base: fileBase(it.id, it.updated_at, quality) });
+      entries.push({ item: it, quality, origin: "kept", size, base: fileBase(trackKey(it), it.updated_at, quality) });
     }
   }
   if (prefs.autoCopies) {
     for (const id of autoOrder) {
       const it = byId.get(id);
-      const size = sizes[id];
+      const size = it && sizeOf(it, prefs.offlineQuality);
       if (!it || size == null || taken.has(id) || waiting.has(id) || used + size > budget) continue;
       taken.add(id);
       used += size;
-      entries.push({ item: it, quality: prefs.offlineQuality, origin: "auto", size, base: fileBase(id, it.updated_at, prefs.offlineQuality) });
+      entries.push({ item: it, quality: prefs.offlineQuality, origin: "auto", size, base: fileBase(trackKey(it), it.updated_at, prefs.offlineQuality) });
     }
   }
   return { entries, waiting, keptStats, missingBytes: missing };

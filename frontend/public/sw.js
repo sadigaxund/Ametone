@@ -5,7 +5,8 @@
  * version is stored there; otherwise it goes to the network untouched. The page's offline engine
  * (src/features/offline) decides what is stored and downloads it in the background; this worker never
  * downloads anything itself, so it never competes with playback. File names must match
- * src/features/offline/names.ts: `t<id>_<fnv(v)>_<quality>`, plus `<name>.ok` (JSON: type, size) once complete.
+ * src/features/offline/names.ts: `k<fnv(t)>_<fnv(v)>_<quality>` (t = track_id, v = updated_at, both in the URL),
+ * plus `<name>.ok` (JSON: type, size) once complete.
  * Range requests slice the stored File, which reads only the bytes asked for.
  *
  * Shell: the document (/) is network-first, so a deploy is never masked by a
@@ -16,8 +17,7 @@
  * Only registered on HTTPS or localhost (browsers refuse SWs elsewhere).
  */
 const SHELL = 'youtify-shell-v1';
-// The old audio cache is left for the page to move into OPFS (src/features/offline/migrate.ts), then it deletes it.
-const KEEP = [SHELL, 'youtify-audio-v1'];
+const KEEP = [SHELL];
 const AUDIO_RE = /^\/library\/(\d+)\/audio$/;
 const ASSET_RE = /^\/assets\//;
 const ROOT = '/';
@@ -43,7 +43,8 @@ function fnv(s) {
 /** The stored copy of this exact track version (any quality), or null. */
 async function stored(url) {
     if (!self.navigator.storage || !self.navigator.storage.getDirectory) return null;
-    const id = AUDIO_RE.exec(url.pathname)[1];
+    const t = url.searchParams.get('t');
+    if (!t) return null;
     const v = url.searchParams.get('v') || '';
     const want = url.searchParams.get('q') === 'compact' ? ['compact', 'original'] : ['original', 'compact'];
     let dir;
@@ -53,7 +54,7 @@ async function stored(url) {
         return null;
     }
     for (const q of want) {
-        const base = `t${id}_${fnv(v)}_${q}`;
+        const base = `k${fnv(t)}_${fnv(v)}_${q}`;
         try {
             const meta = JSON.parse(await (await (await dir.getFileHandle(base + '.ok')).getFile()).text());
             const file = await (await dir.getFileHandle(base)).getFile();

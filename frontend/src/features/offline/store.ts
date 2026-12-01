@@ -4,7 +4,6 @@ import { OFFLINE_DIR, parseBase, type Quality } from "./names";
 /** One file in the offline folder: what is on disk, and whether it is complete. */
 export interface StoredFile {
   base: string;
-  id: number;
   quality: Quality;
   have: number;
   complete: boolean;

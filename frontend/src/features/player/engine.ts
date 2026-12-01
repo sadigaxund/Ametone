@@ -26,7 +26,7 @@ export function loadTrack(track: LibraryItem, opts: { autoplay: boolean; startAt
   armedStatId = opts.autoplay ? track.id : null;
   usePlayer.getState().patch({ track, loading: true });
   usePlayerTime.setState({ currentTime: 0, duration: 0 });
-  el.src = audioUrl(track.id, track.updated_at);
+  el.src = audioUrl(track);
   if (opts.startAt) {
     const startAt = opts.startAt;
     el.addEventListener(

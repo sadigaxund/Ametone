@@ -155,13 +155,16 @@ class AudioMetadataDB:
                      custom_fields: Optional[Dict[str, Any]] = None,
                      play_count: Optional[int] = None, last_played: Optional[str] = None,
                      favorite: Optional[bool] = None, created_at: Optional[str] = None,
-                     unresolved: Optional[bool] = None) -> int:
+                     unresolved: Optional[bool] = None, updated_at: Optional[str] = None) -> int:
         """
         Insert or update a track by track_id (id is preserved on update).
         Tags and custom fields are fully replaced to mirror the current state.
         play_count/last_played/favorite/created_at are sidecar-backed (so they
         survive rebuilds); when None, existing DB values are preserved.
+        updated_at should be the sidecar's: it versions covers and offline copies, so a rebuild must not change it
+        (None means now).
         """
+        updated_at = (updated_at or "").replace("T", " ")[:19] or None
         artists = _norm_list(artists)
         genres = _norm_list(genres, titlecase=True)
         # Albums: multi-value via the tags table; the `album` column keeps the
@@ -189,7 +192,7 @@ class AudioMetadataDB:
                      sidecar_path, effects_json, play_count, last_played, favorite,
                      unresolved, created_at, updated_at)
                 VALUES (?,?,?,?,?,?,?,?,?,?, COALESCE(?, 0), ?, COALESCE(?, 0),
-                        COALESCE(?, 0), COALESCE(?, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP)
+                        COALESCE(?, 0), COALESCE(?, CURRENT_TIMESTAMP), COALESCE(?, CURRENT_TIMESTAMP))
                 ON CONFLICT(track_id) DO UPDATE SET
                     youtube_id=excluded.youtube_id,
                     title=excluded.title, album=excluded.album, year=excluded.year,
@@ -201,11 +204,11 @@ class AudioMetadataDB:
                     favorite=COALESCE(?, audio_files.favorite),
                     unresolved=COALESCE(?, audio_files.unresolved),
                     created_at=COALESCE(?, audio_files.created_at),
-                    updated_at=CURRENT_TIMESTAMP
+                    updated_at=COALESCE(?, CURRENT_TIMESTAMP)
             ''', (track_id, youtube_id, title, album, year_val, dur_val, rel_path, filename,
                   sidecar_path, effects_json, play_count, last_played, fav_val, unres_val,
-                  created_at,
-                  play_count, last_played, fav_val, unres_val, created_at))
+                  created_at, updated_at,
+                  play_count, last_played, fav_val, unres_val, created_at, updated_at))
 
             # lastrowid is unreliable on the DO UPDATE branch — re-select.
             row = conn.execute("SELECT id FROM audio_files WHERE track_id=?",
@@ -487,6 +490,7 @@ class AudioMetadataDB:
             # rebuild would reset created_at to "now". Normalized to
             # SQLite's CURRENT_TIMESTAMP format so string sorting works.
             created_at=(sc.get("created_at") or "").replace("T", " ")[:19] or None,
+            updated_at=sc.get("updated_at") or sc.get("created_at"),
         )
 
     def rebuild_from_sidecars(self, meta_dir: str, save_dir: str) -> int:

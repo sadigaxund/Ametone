@@ -23,4 +23,4 @@ dependencies = [
 ]
 
 [tool.setuptools]
-py-modules = ["main", "database", "youtube_downloader", "fx_chain", "fx_presets", "preview_chunks", "settings", "remote"]
+py-modules = ["main", "database", "youtube_downloader", "fx_chain", "compact", "fx_presets", "preview_chunks", "settings", "remote"]

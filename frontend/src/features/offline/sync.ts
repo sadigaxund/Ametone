@@ -1,8 +1,7 @@
-import { audioUrl, getCachePlan, getLibrarySizes, getPlaylist, listLibrary, type PlaylistDetail } from "@/api";
+import { audioUrl, getCachePlan, getConfig, getLibrarySizes, getPlaylist, listLibrary, type PlaylistDetail } from "@/api";
 import { desktop } from "@/app/desktop";
 import { queryClient } from "@/app/queryClient";
 import { usePlayer } from "@/stores/playerStore";
-import { migrateOldCache } from "./migrate";
 import { keptKey, makePlan, type Plan } from "./plan";
 import { useOfflinePrefs } from "./prefs";
 import { listStored, removeStored, useOffline, type TrackStatus } from "./store";
@@ -43,7 +42,9 @@ export function startOffline() {
   window.addEventListener("online", () => scheduleSync(1000));
   (navigator as unknown as { connection?: EventTarget }).connection?.addEventListener?.("change", () => scheduleSync(1000));
   setInterval(() => scheduleSync(0), 10 * 60 * 1000);
-  void migrateOldCache().finally(() => scheduleSync(0));
+  // The old worker's audio cache was keyed by numeric ids, which change when the index is rebuilt: drop it.
+  if (typeof caches !== "undefined") void caches.delete("youtify-audio-v1").catch(() => false);
+  scheduleSync(0);
 }
 
 export function scheduleSync(delay: number) {
@@ -66,8 +67,12 @@ async function sync() {
   }
   running = true;
   try {
-    const prefs = useOfflinePrefs.getState();
-    const [{ items }, { sizes }] = await Promise.all([listLibrary(), getLibrarySizes()]);
+    const [{ items }, { sizes, compact: compactSizes }, config] = await Promise.all([listLibrary(), getLibrarySizes(), getConfig()]);
+    // Without Compact copies on the server, everything is kept in the original quality.
+    const chosen = useOfflinePrefs.getState();
+    const prefs = config.compact
+      ? chosen
+      : { ...chosen, offlineQuality: "original" as const, kept: chosen.kept.map((k) => ({ ...k, quality: undefined })) };
     const playlists: Record<string, PlaylistDetail> = {};
     for (const k of prefs.kept) {
       if (k.kind !== "playlist") continue;
@@ -78,7 +83,7 @@ async function sync() {
       }
     }
     const autoOrder = prefs.autoCopies && prefs.budgetGb > 0 ? (await getCachePlan(prefs.budgetGb)).tracks.map((t) => t.id) : [];
-    plan = makePlan({ items, playlists, sizes, autoOrder, prefs });
+    plan = makePlan({ items, playlists, sizes, compactSizes, autoOrder, prefs });
 
     const wanted = new Map(plan.entries.map((e) => [e.base, e]));
     const stored = await listStored();
@@ -87,7 +92,7 @@ async function sync() {
 
     const jobs: Job[] = plan.entries
       .filter((e) => !have.get(e.base)?.complete)
-      .map((e) => ({ base: e.base, url: audioUrl(e.item.id, e.item.updated_at) + (e.quality === "compact" ? "&q=compact" : "") }));
+      .map((e) => ({ base: e.base, quality: e.quality, url: audioUrl(e.item) + (e.quality === "compact" ? "&q=compact" : "") }));
     send({ type: "queue", jobs: networkAllows() ? jobs : [] });
     publish(have);
   } catch {

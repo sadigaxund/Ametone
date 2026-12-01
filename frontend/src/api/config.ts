@@ -5,6 +5,8 @@ export interface AppConfig {
   save_directory: string | null;
   /** Where the library lives: this server ("local"), another Youtify server ("remote"), or none (browser mode). */
   library?: { mode: "local" | "none" } | { mode: "remote"; server: string | null; online: boolean; addresses: string[] };
+  /** The server makes Compact (Opus) copies, so `?q=compact` can be asked for. */
+  compact?: boolean;
 }
 
 export const getConfig = () => apiGet<AppConfig>("/config");

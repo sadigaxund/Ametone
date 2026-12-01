@@ -66,7 +66,7 @@ export async function removeItemFromPlaylist(pid: string, item: LibraryItem) {
 /** Save the file under its library name (same-origin `download` attribute forces a save). */
 export function downloadItem(item: LibraryItem) {
   const a = document.createElement("a");
-  a.href = audioUrl(item.id, item.updated_at);
+  a.href = audioUrl(item);
   a.download = item.filename || trackTitle(item);
   document.body.appendChild(a);
   a.click();

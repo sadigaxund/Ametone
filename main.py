@@ -105,6 +105,7 @@ from youtube_downloader import (
 
 # Import the database module
 from database import AudioMetadataDB
+import compact
 import fx_presets
 import remote
 import settings
@@ -367,6 +368,7 @@ async def lifespan(app: FastAPI):
                 log.warning("Hot cache initial sync failed: %s", e)
             _hot_cache_loop()
         threading.Thread(target=_hot_start, daemon=True).start()
+        compact.start(CACHE_ROOT, db.get_library, _abs)
     else:
         # No music folder: remote-library mode, when addresses are set (now or later on the Settings page).
         def _remote_start():
@@ -985,6 +987,7 @@ async def get_config_endpoint():
         "browser_download_mode": BROWSER_DOWNLOAD_MODE,
         "save_directory": DOWNLOAD_DIR,
         "library": {"mode": "none" if BROWSER_DOWNLOAD_MODE else "local"},
+        "compact": (not BROWSER_DOWNLOAD_MODE) and compact.available(),
     }
 
 @app.get("/info")
@@ -1196,6 +1199,7 @@ def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_tim
         write_sidecar(track_id, sidecar)
 
         db.upsert_audio(
+            updated_at=sidecar["updated_at"],
             track_id=track_id,
             youtube_id=video_id, title=meta.get("title"), album=meta_album_first,
             year=meta.get("year"), duration=duration,
@@ -1211,6 +1215,7 @@ def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_tim
         )
     except Exception as e:
         log.warning("Failed to archive/index metadata: %s", e)
+    compact.kick()
     return final_path, final_filename
 
 
@@ -1734,7 +1739,7 @@ def library_sizes():
     """Bytes of every playable track, so a device can plan its offline budget before downloading.
     Cached per path and updated_at: a re-save changes updated_at, so a stale size is never reused."""
     _require_library()
-    out = {}
+    out, small = {}, {}
     for it in db.get_library():
         rel = it.get("rel_path")
         if not rel or it.get("unresolved"):
@@ -1748,7 +1753,13 @@ def library_sizes():
                 continue
             _size_cache[key] = size
         out[it["id"]] = size
-    return {"sizes": out}
+        c = compact.ready(it.get("track_id"), it.get("updated_at"))
+        if c:
+            try:
+                small[it["id"]] = os.path.getsize(c)
+            except OSError:
+                pass
+    return {"sizes": out, "compact": small}
 
 
 @app.get("/library/{audio_id}")
@@ -1921,6 +1932,7 @@ def apply_metadata_edit(detail: dict, payload: dict) -> dict:
     write_sidecar(track_id, sidecar)
 
     db.upsert_audio(
+        updated_at=sidecar["updated_at"],
         track_id=track_id,
         youtube_id=video_id, title=title, album=album, year=year,
         duration=sidecar.get("duration", detail.get("duration")),
@@ -1929,6 +1941,7 @@ def apply_metadata_edit(detail: dict, payload: dict) -> dict:
         custom_fields={t["key"]: t.get("value") for t in custom_tags if t.get("key")},
         unresolved=False,
     )
+    compact.kick()
     return db.get_audio_detail(audio_id)
 
 
@@ -2127,6 +2140,7 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
     sidecar["updated_at"] = datetime.datetime.now().isoformat()
     write_sidecar(track_id, sidecar)
     db.upsert_audio(
+        updated_at=sidecar["updated_at"],
         track_id=track_id,
         youtube_id=video_id, title=detail.get("title"), album=detail.get("album"),
         year=detail.get("year"), duration=detail.get("duration"),
@@ -2187,13 +2201,20 @@ def library_cover(audio_id: int):
 
 
 @app.get("/library/{audio_id}/audio")
-def library_audio(audio_id: int):
+def library_audio(audio_id: int, q: Optional[str] = Query(None)):
     """Stream a saved track for in-library playback (seekable). Library files may
-    be MP3/FLAC/WAV now, so pick the media type from the extension."""
+    be MP3/FLAC/WAV now, so pick the media type from the extension.
+    `q=compact` serves the Opus copy from the cache SSD when it is ready, else the original;
+    `X-Youtify-Quality` says which one this is (the offline engine stores only what it asked for)."""
     _require_library()
     detail = db.get_audio_detail(audio_id)
     if not detail or not detail.get("rel_path"):
         raise HTTPException(status_code=404, detail="Track not found")
+    if q == "compact":
+        small = compact.ready(detail.get("track_id"), detail.get("updated_at"))
+        if small:
+            return FileResponse(small, media_type=compact.MIME, headers={"X-Youtify-Quality": "compact"})
+        compact.kick()
     path = _abs(detail["rel_path"])
     if not os.path.exists(path):
         raise HTTPException(status_code=404, detail="File missing")
@@ -2208,7 +2229,7 @@ def library_audio(audio_id: int):
         pass
     mime = {"flac": "audio/flac", "wav": "audio/wav", "mp3": "audio/mpeg"}.get(
         os.path.splitext(path)[1].lower().lstrip("."), "audio/mpeg")
-    return FileResponse(path, media_type=mime)
+    return FileResponse(path, media_type=mime, headers={"X-Youtify-Quality": "original"})
 
 
 @app.get("/cache/status")

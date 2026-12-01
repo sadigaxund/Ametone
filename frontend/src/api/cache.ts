@@ -16,4 +16,5 @@ export const refreshHotCache = () => apiPost<unknown>("/cache/refresh");
 export const getCachePlan = (budgetGb?: number) =>
   apiGet<CachePlan>("/cache-plan", budgetGb == null ? {} : { query: { budget_gb: budgetGb } });
 /** Bytes per track id, for planning what fits on a device. */
-export const getLibrarySizes = () => apiGet<{ sizes: Record<string, number> }>("/library/sizes");
+export const getLibrarySizes = () =>
+  apiGet<{ sizes: Record<string, number>; compact?: Record<string, number> }>("/library/sizes");

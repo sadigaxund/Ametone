@@ -142,10 +142,10 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [x] Measure again: at 0.5 MB/s 705 / 1021 ms (same as no worker); idle link fully used for downloads (222 MB in 60 s at 4 MB/s); a stored track plays with no network bytes
 
 **2. Compact copies (server)**
-- [ ] Opus 160 kbps transcode on the cache SSD, made at save time
-- [ ] Backfill pass for existing tracks; rebuilt when missing or stale (`updated_at`)
-- [ ] Audio route takes a quality parameter (Original / Compact)
-- [ ] Removed when a track is deleted or re-saved
+- [x] Opus 160 kbps transcode (WebM) on the cache SSD (`compact.py`), made right after a save or edit
+- [x] Backfill pass for existing tracks; rebuilt when missing or stale (`updated_at`); one at a time at low priority
+- [x] Audio route takes `q=compact` (falls back to the original, `X-Youtify-Quality` says which); `/config` has `compact`
+- [x] Removed when a track is deleted or re-saved (swept every scan)
 
 **3. Offline engine (browser)**
 - [x] OPFS store with resumable chunked downloads (1 MB, a dedicated worker with sync access handles), served by the service worker with Range support
@@ -157,7 +157,8 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [ ] Download On: Wi-Fi Only / Any Network (phones)
 - [ ] Background Fetch for big batches (Chromium)
 - [x] A kept playlist also keeps tracks added to it later (resolved on every sync)
-- [x] Move the existing `youtify-audio-v1` cache into the new store once
+- [x] Offline copies are keyed by track_id (URL `t=`), not the numeric id, and the index keeps the sidecar's `updated_at` on rebuild (it used to reset it on every restart, which re-fetched covers and would have invalidated every offline copy)
+- [x] Old `youtify-audio-v1` cache dropped instead of moved: it was keyed by numeric ids, which change when the index is rebuilt
 - [ ] Desktop app uses its on-disk offline copy with the same settings
 
 **4. Library**

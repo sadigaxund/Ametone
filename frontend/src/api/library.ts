@@ -113,7 +113,12 @@ export const reprocessTrack = (id: number, body: ReprocessBody) =>
 // `?v=` is `encodeURIComponent(updated_at)` exactly like the legacy UI (and the backend's
 // /cache-plan), so service-worker cache keys line up. URLSearchParams would write spaces as "+".
 export const coverUrl = (id: number, updatedAt: string) => `/library/${id}/cover?v=${enc(updatedAt || "")}`;
-export const audioUrl = (id: number, updatedAt: string) => `/library/${id}/audio?v=${enc(updatedAt || "")}`;
+/**
+ * `t` (the stable track_id; numeric ids are renumbered when the index is rebuilt) and `v` name the offline copy the
+ * service worker may answer with (features/offline/names.ts). The server ignores `t`.
+ */
+export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "track_id" | "youtube_id">) =>
+  `/library/${it.id}/audio?v=${enc(it.updated_at || "")}&t=${enc(it.track_id || it.youtube_id || "")}`;
 
 /** Display title with the legacy fallbacks (title, then filename, then YouTube id). */
 export const trackTitle = (t: Pick<LibraryItem, "title" | "filename" | "youtube_id">) =>
