@@ -53,7 +53,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Youtify",
     description="High-quality YouTube Audio Downloader",
-    version="3.2.1",
+    version="3.2.2",
     lifespan=lifespan,
 )
 

@@ -28,7 +28,7 @@
 
       frontend = pkgs.buildNpmPackage {
         pname = "youtify-frontend";
-        version = "3.2.1";
+        version = "3.2.2";
         src = "${src}/frontend";
         npmDepsHash = "sha256-nKYkOzdy/LLTogdQ1N9LD6iEH3FQKwIxTMpiWb3j/kQ=";
         installPhase = "cp -r dist $out";
@@ -39,7 +39,7 @@
 
       desktop = pkgs.stdenvNoCC.mkDerivation {
         pname = "youtify-desktop";
-        version = "3.2.1";
+        version = "3.2.2";
         inherit src;
         nativeBuildInputs = [ pkgs.makeWrapper ];
         dontBuild = true;
