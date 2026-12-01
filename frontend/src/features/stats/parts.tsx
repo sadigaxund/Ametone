@@ -38,7 +38,7 @@ export function Box({ title, note, right, children, className = "" }: { title: s
     <Card className={`min-w-0 ${className}`}>
       <CardContent size="md" className="flex h-full min-w-0 flex-col">
         <div className="mb-2.5 flex h-7 min-w-0 items-center gap-2.5">
-          <b className="shrink-0 text-[15px]">{title}</b>
+          <b className="shrink-0 text-[0.9375rem]">{title}</b>
           {note && <span className="truncate text-xs text-muted">{note}</span>}
           {right && <span className="ms-auto">{right}</span>}
         </div>
@@ -68,7 +68,7 @@ export function MonthBars({ values, labels, titles }: { values: number[]; labels
           <i key={i} title={titles[i]} className="block min-h-0.5 w-[min(22px,70%)] justify-self-center rounded-t bg-primary" style={{ height: `${(v / max) * 100}%` }} />
         ))}
       </div>
-      <div className="mt-1.5 grid grid-cols-12 text-center text-[11px] text-muted">{labels.map((l, i) => <span key={i}>{l}</span>)}</div>
+      <div className="mt-1.5 grid grid-cols-12 text-center text-[0.6875rem] text-muted">{labels.map((l, i) => <span key={i}>{l}</span>)}</div>
     </div>
   );
 }
@@ -76,7 +76,7 @@ export function MonthBars({ values, labels, titles }: { values: number[]; labels
 /** A labelled horizontal bar row: name | track | value. */
 export function BarRow({ name, value, frac, onClick }: { name: string; value: string; frac: number; onClick?: () => void }) {
   return (
-    <div className="grid min-w-0 grid-cols-[60px_minmax(0,1fr)_32px] items-center gap-2.5 py-1 text-[13px]">
+    <div className="grid min-w-0 grid-cols-[60px_minmax(0,1fr)_32px] items-center gap-2.5 py-1 text-[0.8125rem]">
       <span className="truncate text-xs text-muted" title={name}>{name}</span>
       <span className="h-1.5 overflow-hidden rounded-full bg-secondary" onClick={onClick}>
         <i className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(2, frac * 100)}%` }} />

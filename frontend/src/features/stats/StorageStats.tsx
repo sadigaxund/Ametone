@@ -32,15 +32,15 @@ export function StorageStats({ st }: { st: Stats["storage"] }) {
           const f = st.first_sound[s.id];
           const m = f.median, p = f.slow;
           return (
-            <div key={s.id} className="grid grid-cols-[60px_minmax(0,1fr)_52px] items-center gap-2.5 py-2 text-[13px] sm:grid-cols-[70px_minmax(0,1fr)_60px]">
+            <div key={s.id} className="grid grid-cols-[3.75rem_minmax(0,1fr)_3.25rem] items-center gap-2.5 py-2 text-[0.8125rem] sm:grid-cols-[4.375rem_minmax(0,1fr)_3.75rem]">
               <span>{SHORT[s.id]}</span>
-              <span className="relative h-5 before:absolute before:inset-x-0 before:top-[9px] before:h-0.5 before:bg-secondary">
+              <span className="relative h-5 before:absolute before:inset-x-0 before:top-1/2 before:h-0.5 before:-translate-y-1/2 before:bg-secondary">
                 {m != null && p != null && (
                   <>
-                    <span className="absolute top-[9px] h-0.5 bg-primary/45" style={{ left: `${lx(m) * 100}%`, width: `${Math.max(0, lx(p) - lx(m)) * 100}%` }} />
-                    <span className="absolute top-1 -ml-1.5 size-3 rounded-full bg-primary shadow-[0_0_0_2px_var(--color-surface)]" style={{ left: `${lx(m) * 100}%` }} title={`Median ${fmtMs(m)}`} />
+                    <span className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-primary/45" style={{ left: `${lx(m) * 100}%`, width: `${Math.max(0, lx(p) - lx(m)) * 100}%` }} />
+                    <span className="absolute top-1/2 size-3 -translate-1/2 rounded-full bg-primary shadow-[0_0_0_2px_var(--color-surface)]" style={{ left: `${lx(m) * 100}%` }} title={`Median ${fmtMs(m)}`} />
                     {/* Never on top of the median: at least one dot width to its right. */}
-                    <span className="absolute top-1 -ml-1.5 box-border size-3 rounded-full border-2 border-primary bg-surface" style={{ left: `max(calc(${lx(m) * 100}% + 16px), ${lx(p) * 100}%)` }} title={`Slowest 5% ${fmtMs(p)}`} />
+                    <span className="absolute top-1/2 box-border size-3 -translate-1/2 rounded-full border-2 border-primary bg-surface" style={{ left: `max(calc(${lx(m) * 100}% + 1rem), ${lx(p) * 100}%)` }} title={`Slowest 5% ${fmtMs(p)}`} />
                   </>
                 )}
               </span>
@@ -48,7 +48,7 @@ export function StorageStats({ st }: { st: Stats["storage"] }) {
             </div>
           );
         })}
-        <div className="grid grid-cols-[60px_minmax(0,1fr)_52px] gap-2.5 text-[11px] text-muted sm:grid-cols-[70px_minmax(0,1fr)_60px]">
+        <div className="grid grid-cols-[3.75rem_minmax(0,1fr)_3.25rem] gap-2.5 text-[0.6875rem] text-muted sm:grid-cols-[4.375rem_minmax(0,1fr)_3.75rem]">
           <span /><span className="flex justify-between"><span>10 ms</span><span>100 ms</span><span>1 s</span><span>10 s</span></span><span />
         </div>
       </Box>

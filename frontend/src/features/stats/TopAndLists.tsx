@@ -32,7 +32,7 @@ export function TopCard({ top }: { top: Stats["top"] }) {
     >
       {rows.length === 0 && <p className="m-0 py-4 text-sm text-muted">Nothing played in this range yet.</p>}
       {rows.map((r, i) => (
-        <div key={r.name + i} className={`grid ${ROW} grid-cols-[12px_minmax(0,1fr)_auto] grid-rows-[auto_6px] content-center items-center gap-x-2.5 gap-y-1.25 text-[13px]`}>
+        <div key={r.name + i} className={`grid ${ROW} grid-cols-[12px_minmax(0,1fr)_auto] grid-rows-[auto_6px] content-center items-center gap-x-2.5 gap-y-1.25 text-[0.8125rem]`}>
           <span className="row-span-2 text-muted tabular-nums">{i + 1}</span>
           <span className="truncate">{r.name}{r.sub && <span className="text-xs text-muted"> · {r.sub}</span>}</span>
           <span className="text-xs whitespace-nowrap text-muted tabular-nums">{fmtLong(r.seconds)} · {r.plays} plays</span>
@@ -54,7 +54,7 @@ export function ListsCard({ lists }: { lists: IdList[] }) {
               <button
                 type="button" disabled={l.count === 0}
                 onClick={() => openStatsList({ title: l.label.replace(/\b\w/g, (c) => c.toUpperCase()), icon: l.key, ids: l.ids, detail: l.label })}
-                className="grid h-11 w-full cursor-pointer grid-cols-[22px_34px_minmax(0,1fr)_16px] items-center gap-2.5 rounded-ui bg-secondary px-2.5 text-start text-[13px] hover:bg-surface-hover disabled:cursor-default disabled:opacity-60"
+                className="grid h-11 w-full cursor-pointer grid-cols-[22px_34px_minmax(0,1fr)_16px] items-center gap-2.5 rounded-ui bg-secondary px-2.5 text-start text-[0.8125rem] hover:bg-surface-hover disabled:cursor-default disabled:opacity-60"
               >
                 <StoryIcon name={l.key} className="size-4 justify-self-center text-muted" />
                 <span className="text-right text-lg/none font-extrabold tabular-nums">{l.count}</span>

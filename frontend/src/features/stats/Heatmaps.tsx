@@ -11,7 +11,7 @@ const DAY_COL = "1.75rem";
 
 function Legend({ steps }: { steps: { key: string; className?: string; style?: React.CSSProperties }[] }) {
   return (
-    <div className="mt-2 flex items-center justify-end gap-1 text-[11px] text-muted">
+    <div className="mt-2 flex items-center justify-end gap-1 text-[0.6875rem] text-muted">
       Less {steps.map((c) => <i key={c.key} className={`block size-2.5 rounded-[2px] ${c.className ?? ""}`} style={c.style} />)} More
     </div>
   );
@@ -52,10 +52,10 @@ export function CalendarHeatmap({ calendar }: { calendar: [string, number][] }) 
   return (
     <Box title="Every day this year" note="Minutes listened">
       <div className={`grid grid-flow-col grid-rows-7 items-center ${GAP}`} style={cols}>
-        {DAYS.map((d) => <span key={d} className="text-[11px] leading-none text-muted">{d}</span>)}
+        {DAYS.map((d) => <span key={d} className="text-[0.6875rem] leading-none text-muted">{d}</span>)}
         {cells}
       </div>
-      <div className={`mt-1.5 grid gap-x-1 text-[11px] text-muted`} style={cols}>
+      <div className={`mt-1.5 grid gap-x-1 text-[0.6875rem] text-muted`} style={cols}>
         {months.filter((m, i) => (i === 0 || m.col - months[i - 1]!.col >= 3) && m.col <= weeks - 3).map((m) => (
           <span key={m.col} className="whitespace-nowrap" style={{ gridColumn: `${m.col + 2} / span 3` }}>{m.label}</span>
         ))}
@@ -80,7 +80,7 @@ export function WeekHours({ hours }: { hours: number[][] }) {
     <Box title="When you listen" note={note}>
       <div className={`grid min-w-0 items-center ${GAP}`} style={cols}>
         {hours.map((row, d) => [
-          <span key={`l${d}`} className="text-[11px] leading-none text-muted">{DAYS[d]}</span>,
+          <span key={`l${d}`} className="text-[0.6875rem] leading-none text-muted">{DAYS[d]}</span>,
           ...row.map((v, h) => (
             <i key={`${d}-${h}`} title={`${DAYS[d]} ${String(h).padStart(2, "0")}:00: ${v} min`} className="block aspect-square rounded-[2px]"
               style={{ background: mix(v / max) }} />
@@ -88,7 +88,7 @@ export function WeekHours({ hours }: { hours: number[][] }) {
         ])}
       </div>
       {/* Hour marks on the cell edges: 00:00 starts the first column, 24:00 ends the last. */}
-      <div className="mt-1.5 grid gap-x-1 text-[11px] text-muted" style={cols}>
+      <div className="mt-1.5 grid gap-x-1 text-[0.6875rem] text-muted" style={cols}>
         {[0, 6, 12, 18].map((h) => <span key={h} className="whitespace-nowrap" style={{ gridColumn: `${h + 2} / span 3` }}>{String(h).padStart(2, "0")}:00</span>)}
         <span className="whitespace-nowrap text-end" style={{ gridColumn: "23 / span 3" }}>24:00</span>
       </div>

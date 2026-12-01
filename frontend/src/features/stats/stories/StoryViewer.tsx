@@ -62,7 +62,7 @@ export function StoryViewer({ stories, onClose }: { stories: Story[]; onClose: (
         <div className="mb-4 flex gap-1" aria-label={`Story ${i + 1} of ${stories.length}`}>
           {stories.map((x, j) => <i key={x.key} className={`block h-0.75 flex-1 rounded-full ${j <= i ? "bg-primary-fg" : "bg-primary-fg/30"}`} />)}
         </div>
-        <span className="flex items-center gap-1.5 text-[13px] font-semibold opacity-90"><StoryIcon name={s.icon} className="size-4" /> {s.kind}</span>
+        <span className="flex items-center gap-1.5 text-[0.8125rem] font-semibold opacity-90"><StoryIcon name={s.icon} className="size-4" /> {s.kind}</span>
         <StoryIcon name={s.icon} className="pointer-events-none absolute -right-7.5 top-15 size-60 opacity-[0.16]" />
         <p className="story-big m-0 mt-auto text-[32px]/[1.1] font-extrabold tracking-tight">
           {s.hi} <span className="story-rest">{s.rest}</span>

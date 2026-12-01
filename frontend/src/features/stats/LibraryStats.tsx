@@ -48,7 +48,7 @@ export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: Lib
       </div>
       <Box title="Missing metadata">
         {lib.missing.map((m, i) => (
-          <div key={m.key} className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2.5 py-1.75 text-[13px] ${i ? "border-t border-border" : ""}`}>
+          <div key={m.key} className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2.5 py-1.75 text-[0.8125rem] ${i ? "border-t border-border" : ""}`}>
             <span>{m.label}</span>
             <span className="text-xs text-muted tabular-nums">{m.count} track{m.count === 1 ? "" : "s"}</span>
             <button type="button" disabled={!m.count}
