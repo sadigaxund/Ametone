@@ -64,8 +64,9 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
       {shown.length === 0 ? (
         <EmptyState icon={<LayoutGrid aria-hidden />} title="Nothing to group yet" description="No saved track has a value for this tag." />
       ) : open ? (
-        // Fixed card tracks (not 1fr), so the open grid keeps the row's card size.
-        <div className="grid grid-cols-[repeat(auto-fill,6rem)] justify-between gap-3 sm:grid-cols-[repeat(auto-fill,9rem)]">
+        // Fixed card tracks (not 1fr), so the open grid keeps the row's card size. No row gap: each card's own padding
+        // already spaces a title from the next cover. Titles centred under their covers (my-you-eye#146).
+        <div data-browse-grid className="grid grid-cols-[repeat(auto-fill,6rem)] justify-between gap-x-3 sm:grid-cols-[repeat(auto-fill,9rem)]">
           {cards}
         </div>
       ) : (

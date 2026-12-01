@@ -60,11 +60,6 @@ function SourceList({ source, data, playlists }: ListProps) {
     <div className="flex min-w-0 flex-col gap-3">
       {/* Browse has its cover row; every other list has the shared header (mock H1 + A2). */}
       {source.type === "all" ? <BrowseBand items={data.items} /> : !loading && <SourceHeader source={source} tracks={v.visible} playlist={v.playlist} />}
-      {source.type === "all" && data.items.length > 0 && (
-        <h2 className="m-0 mt-1 flex items-baseline gap-2 text-sm font-semibold">
-          Tracks <span className="font-normal text-muted">{data.items.length}</span>
-        </h2>
-      )}
       <LibraryToolbar items={data.items} v={v} manualPlaylist={v.playlist?.kind === "manual"} />
       {loading ? <TrackListSkeleton /> : <TrackList v={v} libraryCount={data.items.length} contextLabel={label} manualPlaylists={manual} />}
     </div>
@@ -121,7 +116,7 @@ export function LibraryView() {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-4 min-[901px]:flex-row min-[901px]:items-start min-[901px]:gap-5">
+    <div className={mobile ? "flex min-w-0 flex-col gap-4" : "flex min-w-0 flex-row items-start gap-5"}>
       <SourcesSidebar
         screen={screen}
         items={data.items}

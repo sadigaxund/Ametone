@@ -57,14 +57,14 @@ export function StorageSection() {
 
   const removeAll = async () => {
     const ok = await confirm({
-      title: "Remove all downloads?",
-      description: `Frees ${fmtBytes(used)} on this device. Your kept items stay in the list and download again.`,
+      title: "Remove everything from this device?",
+      description: `Frees ${fmtBytes(used)}. Nothing stays kept and automatic copies turn off, so nothing downloads again until you keep something or turn automatic copies back on.`,
       confirmLabel: "Remove All",
       destructive: true,
     });
     if (!ok) return;
     await clearDeviceCache();
-    toastInfo("Downloads removed");
+    toastInfo("Removed from this device", "Automatic copies are off.");
   };
 
   return (

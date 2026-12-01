@@ -1,6 +1,7 @@
 // Interface size (Settings > This device): one base text size for the whole UI, saved per browser.
 // "auto" keeps the stylesheet's own sizes (theme.css enlarges text on very wide screens).
 import { useSyncExternalStore } from "react";
+import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
 
 export const UI_SCALES = ["auto", "100", "125", "150", "200"] as const;
 export type UiScale = (typeof UI_SCALES)[number];
@@ -20,6 +21,7 @@ function read(): UiScale {
 /** Sets the root font size; every rem in the UI follows it. */
 export function applyUiScale(scale: UiScale = read()) {
   document.documentElement.style.fontSize = scale === "auto" ? "" : `${scale}%`;
+  window.dispatchEvent(new Event(UI_SCALE_EVENT)); // layout switches measured in rem re-check
 }
 
 export function setUiScale(scale: UiScale) {

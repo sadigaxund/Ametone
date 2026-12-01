@@ -78,7 +78,7 @@ The page has one card per section. A section index on the left scrolls the page 
      - Add Server opens the same form, empty.
    - **Token migration:** the old global Access ID and secret move onto every existing address once, so nothing disconnects.
 2. **Storage & Offline** (this device)
-   - **Header:** a red "Remove All" button. It asks first: "Frees N GB on this device. Your kept items stay in the list and download again."
+   - **Header:** a red "Remove All" button. It asks first, then empties the device and keeps it empty: nothing stays kept and automatic copies turn off (revised 2026-12-01: it used to download everything again at once).
    - **Usage meter:** kept / automatic / free, plus free space on the disk.
    - **Settings:** Offline Budget (GB), Offline Quality, Streaming Quality, Automatic Copies, Download On (Wi-Fi Only / Any Network; phones only).
    - **Kept Offline list:** each row shows an icon, the name, "182 of 230 · 19.4 GB" and "N waiting" if any, then an Original/Compact dropdown and ×. Add opens a picker.

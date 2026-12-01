@@ -34,18 +34,22 @@ export function UnresolvedScreen() {
   const v = useVisible({ type: "all" }, data.unresolved);
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <h2 className="m-0 font-display text-lg font-bold">Unresolved Tracks</h2>
-      <FileDrop
-        size="sm"
-        multiple
-        accept={AUDIO_ACCEPT}
-        busy={busy}
-        busyLabel="Importing…"
-        aria-label="Drop audio files here, or browse"
-        hint="Drop audio files to import them. Each waits here until you open it and save its metadata."
-        onDrop={(files) => void importAndReport(files, setBusy)}
-        onReject={(r) => toastError(rejectMessage(r))}
-      />
+      {/* Takes the list header's place and height (12.75rem + its 2px border, wide layout), so the toolbar and the list
+          sit exactly where they do in every other list. */}
+      <div className="@container min-w-0">
+        <FileDrop
+          className="@lg:h-[calc(12.75rem+2px)]"
+          size="sm"
+          multiple
+          accept={AUDIO_ACCEPT}
+          busy={busy}
+          busyLabel="Importing…"
+          aria-label="Drop audio files here, or browse"
+          hint="Drop audio files to import them. Each waits here until you open it and save its metadata."
+          onDrop={(files) => void importAndReport(files, setBusy)}
+          onReject={(r) => toastError(rejectMessage(r))}
+        />
+      </div>
       {data.status === "pending" ? (
         <TrackListSkeleton />
       ) : data.unresolved.length === 0 ? (

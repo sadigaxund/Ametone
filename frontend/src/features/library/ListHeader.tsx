@@ -105,8 +105,9 @@ function MetaLine({ meta, keep }: { meta: string[]; keep?: KeptItem }) {
   return (
     <span className="text-sm text-muted">
       {/* Each part keeps its words together; lines break only between parts. */}
-      {meta.filter(Boolean).map((m, i) => <span key={i} className="whitespace-nowrap">{i ? " · " : ""}{m}</span>)}
-      {busy && <span className="whitespace-nowrap text-primary"> · {progress.stored} of {progress.total} offline</span>}
+      {/* The separator sits outside the unbreakable parts: a line may break before " · ", never inside a part. */}
+      {meta.filter(Boolean).map((m, i) => <span key={i}>{i ? " · " : ""}<span className="whitespace-nowrap">{m}</span></span>)}
+      {busy && <span className="text-primary"> · <span className="whitespace-nowrap">{progress.stored} of {progress.total} offline</span></span>}
     </span>
   );
 }

@@ -2,7 +2,9 @@ import { useEffect } from "react";
 import { useRoute } from "@/app/router";
 import { useServerSaveMode } from "@/app/configStore";
 import { usePlayer } from "@/stores/playerStore";
-import { useIsMobile } from "@/util/useMediaQuery";
+import { useIsMobile, useMinWidthRem } from "@/util/useMediaQuery";
+
+const PANEL_MIN_REM = 72;
 import { initPlayer } from "./events";
 import { startReports } from "./handover";
 import { startShared } from "./shared";
@@ -42,7 +44,9 @@ export function PlayerChrome() {
     void restoreResume();
   }, [serverSave]);
 
-  const showPanel = !mobile && view === "library";
+  // The panel needs room for a usable list beside it (sidebar 14rem + list 30rem + panel); else the bottom bar.
+  const roomForPanel = useMinWidthRem(PANEL_MIN_REM);
+  const showPanel = !mobile && roomForPanel && view === "library";
   const showBar = hasTrack && !showPanel;
   // Layout hooks for the shell: bottom inset under the bar, right inset beside the panel.
   useEffect(() => {
@@ -59,7 +63,7 @@ export function PlayerChrome() {
 
   if (showPanel) {
     return (
-      <div className="fixed top-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] right-[var(--np-panel-right)] z-[var(--z-base)] max-h-[calc(100dvh-var(--topbar-h)-var(--spacing-safe-top)-3rem)] w-[var(--np-panel-w)] overflow-y-auto">
+      <div className="fixed top-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] right-[var(--np-panel-right)] z-[var(--z-base)] max-h-[calc(100dvh-var(--topbar-h)-var(--spacing-safe-top)-3rem)] w-[var(--np-panel-w)] flex flex-col overflow-y-auto">
         <NowPlayingPanel />
       </div>
     );

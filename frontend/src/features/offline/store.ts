@@ -80,7 +80,7 @@ export async function removeStored(base: string): Promise<void> {
   }
 }
 
-/** Delete everything (Settings > Remove All). Kept items stay listed and download again. */
+/** Delete every stored file (Settings > Remove All, which also clears the kept list and turns automatic copies off). */
 export async function removeAllStored(): Promise<void> {
   const root = await navigator.storage.getDirectory();
   try {

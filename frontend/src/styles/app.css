@@ -29,10 +29,9 @@ html[data-player-bar] {
   --action-bar-offset: 4rem; /* the library ActionBar adds the safe-area inset itself */
   --toast-offset-bottom: 4rem; /* the Toaster adds its panel gap and the inset */
 }
-/* The desktop now-playing panel is fixed on the right; keep the view's content clear of it. */
-@media (min-width: 901px) {
-  html[data-player-panel] #app-main { padding-right: calc(var(--np-panel-w) + 3rem); }
-}
+/* The desktop now-playing panel is fixed on the right; keep the view's content clear of it (the attribute is only set
+   while the panel shows, which follows Interface Size: PlayerChrome). */
+html[data-player-panel] #app-main { padding-right: calc(var(--np-panel-w) + 3rem); }
 
 /* Mobile library: the document does not scroll, `#app-main` does. Keeps the browser URL bar from
    collapsing/expanding on scroll, which made the fixed mini-bar jitter (legacy `body.lib-locked`). */
@@ -88,3 +87,6 @@ html[data-lib-locked] #app-main {
 .story-field .story-big { text-wrap: balance; }
 .offline-pulse { animation: offline-pulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .offline-pulse { animation: none; } }
+
+/* Open Browse grid: titles centred under their covers; MediaCard has no title alignment (my-you-eye#146). */
+[data-browse-grid] > * > :last-child > * { text-align: center; }
