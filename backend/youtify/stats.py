@@ -104,6 +104,23 @@ def listened() -> dict:
         return {tid: t.get("s", 0) for tid, t in _data.get("tracks", {}).items()}
 
 
+RECENT_DAYS = 30
+
+
+def per_track() -> dict:
+    """Per track_id: seconds listened and skips (all time), plays in the last 30 days (a rolling window, so the first of a
+    month is not empty). For the Library's listening fields (sort, filter, dynamic playlists)."""
+    since = (datetime.now().date() - timedelta(days=RECENT_DAYS - 1)).isoformat()
+    with _lock:
+        out = {tid: {"s": t.get("s", 0), "k": t.get("k", 0), "r": 0} for tid, t in _data.get("tracks", {}).items()}
+        for day, d in _data.get("days", {}).items():
+            if day < since:
+                continue
+            for tid, (_s, p) in (d.get("t") or {}).items():
+                out.setdefault(tid, {"s": 0, "k": 0, "r": 0})["r"] += p
+    return out
+
+
 def _bucket(ms: float) -> int:
     x = (math.log10(max(10.0, min(ms, 10_000.0))) - 1) / 3      # 10 ms .. 10 s -> 0 .. 1
     return min(TTFS_BUCKETS - 1, int(x * TTFS_BUCKETS))

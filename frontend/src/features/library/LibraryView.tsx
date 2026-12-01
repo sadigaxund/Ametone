@@ -60,7 +60,7 @@ function SourceList({ source, data, playlists }: ListProps) {
     <div className="flex min-w-0 flex-col gap-3">
       {/* Browse has its cover row; every other list has the shared header (mock H1 + A2). */}
       {source.type === "all" ? <BrowseBand items={data.items} /> : !loading && <SourceHeader source={source} tracks={v.visible} playlist={v.playlist} />}
-      <LibraryToolbar items={data.items} v={v} manualPlaylist={v.playlist?.kind === "manual"} />
+      <LibraryToolbar items={data.items} v={v} playlistOrder={v.playlist?.kind === "manual" || (v.playlist?.kind === "dynamic" && !!v.playlist.sort?.field)} />
       {loading ? <TrackListSkeleton /> : <TrackList v={v} libraryCount={data.items.length} contextLabel={label} manualPlaylists={manual} />}
     </div>
   );

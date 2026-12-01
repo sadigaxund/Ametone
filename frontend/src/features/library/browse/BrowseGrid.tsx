@@ -1,8 +1,7 @@
 import { useRef } from "react";
 import { ChevronDown, ChevronUp, LayoutGrid, Music, User } from "lucide-react";
-import { Button, EmptyState, MediaCard, Badge, ScrollArea } from "my-you-eye";
+import { Button, EmptyState, MediaCard, Badge, ScrollArea, Tooltip } from "my-you-eye";
 import { useDragScroll } from "@/util/useDragScroll";
-import { useIsMobile } from "@/util/useMediaQuery";
 import type { LibraryItem } from "@/api";
 import { BrowseTabs } from "./BrowseTabs";
 import { facetsFor, type Facet } from "./facets";
@@ -27,7 +26,6 @@ const ROW_LIMIT = 12;
  */
 export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }: Props) {
   const { cover } = useFacetCovers();
-  const mobile = useIsMobile();
   const rowRef = useRef<HTMLDivElement>(null);
   const all = facetsFor(items, field);
   const shown = open ? all : all.slice(0, ROW_LIMIT);
@@ -47,11 +45,13 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
     />
   ));
   const more = all.length > ROW_LIMIT;
+  // Icon only, flipping down/up (user 2026-12-02: the "All 28" label was long and the number told nothing).
   const toggle = more && (
-    <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => onOpenChange(!open)}>
-      {open ? (mobile ? "Less" : "Show Less") : mobile ? `All ${all.length}` : `Show All ${all.length}`}
-      {open ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
-    </Button>
+    <Tooltip content={open ? "Show less" : "Show all"}>
+      <Button variant="ghost" size="sm" aria-expanded={open} aria-label={open ? "Show less" : "Show all"} onClick={() => onOpenChange(!open)}>
+        {open ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+      </Button>
+    </Tooltip>
   );
   return (
     <section aria-label="Browse" className="flex min-w-0 flex-col gap-3">

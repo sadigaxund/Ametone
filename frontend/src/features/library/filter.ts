@@ -1,6 +1,10 @@
 // Filter / sort engine over the one `GET /library` payload (legacy library.js `fieldText` ... `applySort`).
-import type { LibraryItem, PlaylistFilter } from "@/api";
+import type { LibraryItem, PlaylistFilter, PlaylistSort } from "@/api";
 import { fmtTotal } from "./listMeta";
+import { LISTENING_FIELDS, matchRule, ruleFieldLabel } from "./rules";
+
+/** Fields that sort as numbers. */
+export const NUMERIC_SORT = new Set(["year", "duration", "play_count", "listened", "skips", "recent_plays"]);
 
 export const DEFAULT_SORT = "created_at";
 /** Pseudo sort field of a manual playlist: the order of its `track_ids`. */
@@ -13,9 +17,8 @@ export const SORT_OPTIONS: { value: string; label: string }[] = [
   { value: "album", label: "Album" },
   { value: "year", label: "Year" },
   { value: "duration", label: "Duration" },
-  { value: "play_count", label: "Plays" },
-  { value: "last_played", label: "Last Played" },
 ];
+// Plays, Last Played and the other listening fields are their own picker group (rules.ts LISTENING_FIELDS).
 
 const customValue = (it: LibraryItem, key: string): string => {
   const v = it.custom_fields?.[key];
@@ -32,6 +35,9 @@ export function fieldText(it: LibraryItem, field: string): string {
     case "duration": return it.duration != null ? String(it.duration) : "";
     case "created_at": return it.created_at || "";
     case "play_count": return it.play_count != null ? String(it.play_count) : "0";
+    case "listened": return String(it.listened || 0);
+    case "skips": return String(it.skips || 0);
+    case "recent_plays": return String(it.recent_plays || 0);
     case "last_played": return it.last_played || "";
     case "favorite": return it.favorite ? "true" : "";
     case "composer": return customValue(it, "Composer") || customValue(it, "composer");
@@ -39,7 +45,7 @@ export function fieldText(it: LibraryItem, field: string): string {
   }
 }
 
-const BASE_FIELDS = ["title", "artist", "genre", "album", "year", "composer", "favorite"];
+const BASE_FIELDS = ["title", "artist", "genre", "album", "year", "composer", "created_at", "favorite"];
 
 /** Built-in filter fields plus every custom key in the library (case-insensitive de-dupe). */
 export function fieldOptions(items: LibraryItem[]): string[] {
@@ -56,7 +62,7 @@ export function fieldOptions(items: LibraryItem[]): string[] {
   return fields;
 }
 
-export const fieldLabel = (f: string) => f.charAt(0).toUpperCase() + f.slice(1);
+export const fieldLabel = ruleFieldLabel;
 
 /** Custom tag keys in the library, minus any that shadow a built-in field (case-insensitive), sorted A–Z. */
 export function customKeys(items: LibraryItem[], builtIn: readonly string[]): string[] {
@@ -71,10 +77,11 @@ export function customKeys(items: LibraryItem[], builtIn: readonly string[]): st
 }
 
 /** Picker groups for a field choice: the built-in fields, then the custom tags folded behind one row. */
-export function fieldGroups(builtIn: { value: string; label: string }[], items: LibraryItem[]) {
-  const custom = customKeys(items, builtIn.map((o) => o.value));
+export function fieldGroups(builtIn: { value: string; label: string }[], items: LibraryItem[], listening = false) {
+  const custom = customKeys(items, [...builtIn.map((o) => o.value), ...LISTENING_FIELDS.map((o) => o.value)]);
   return [
     { options: builtIn },
+    ...(listening ? [{ label: "Listening", options: LISTENING_FIELDS }] : []),
     ...(custom.length ? [{ label: "Custom Tags", collapsible: true, options: custom.map((k) => ({ value: k, label: fieldLabel(k) })) }] : []),
   ];
 }
@@ -82,9 +89,16 @@ export function fieldGroups(builtIn: { value: string; label: string }[], items: 
 /** Built-in filter fields as picker options. */
 export const FILTER_OPTIONS = BASE_FIELDS.map((f) => ({ value: f, label: fieldLabel(f) }));
 
-/** AND of case-insensitive substring matches. */
+/** AND of every rule (rules.ts; a rule without `op` is the old case-insensitive "contains"). */
 export function passesChips(it: LibraryItem, chips: readonly PlaylistFilter[] | undefined): boolean {
-  return (chips ?? []).every((f) => fieldText(it, f.field).toLowerCase().includes(String(f.value).toLowerCase()));
+  return (chips ?? []).every((f) => matchRule(it, f, fieldText));
+}
+
+/** A dynamic playlist's tracks: its rules, then its saved sort and limit (none saved: library order, every match). */
+export function dynamicTracks(items: LibraryItem[], filters: readonly PlaylistFilter[], sort: PlaylistSort | undefined): LibraryItem[] {
+  const hits = items.filter((it) => passesChips(it, filters));
+  const sorted = sort?.field ? applySort(hits, sort.field, sort.dir === "asc" ? 1 : -1) : hits;
+  return sort?.limit ? sorted.slice(0, sort.limit) : sorted;
 }
 
 export function applyFilters(items: LibraryItem[], q: { search: string; favOnly: boolean; filters: PlaylistFilter[] }) {
@@ -113,7 +127,7 @@ export function isNumericField(items: LibraryItem[], field: string): boolean {
 
 export function applySort(items: LibraryItem[], field: string, dir: 1 | -1): LibraryItem[] {
   const numeric =
-    field === "year" || field === "duration" || field === "play_count" ||
+    NUMERIC_SORT.has(field) ||
     (!SORT_OPTIONS.some((o) => o.value === field) && isNumericField(items, field));
   return items.slice().sort((a, b) => {
     const va = fieldText(a, field);

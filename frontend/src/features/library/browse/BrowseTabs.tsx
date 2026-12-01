@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import {
-  Button, DropdownMenu, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuTrigger, SegmentedControl, Tooltip,
+  Button, DropdownMenu, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuTrigger, ScrollArea, SegmentedControl, Tooltip,
 } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { toastError } from "@/app/toast";
@@ -26,10 +26,12 @@ export function BrowseTabs({ items, field, onField }: Props) {
   };
 
   return (
-    <div className="flex min-w-0 items-center gap-1">
-      {/* md = the height of the toolbar's sm Input/Buttons, so this row matches the search row. Many pinned keys
-          scroll sideways instead of wrapping, with a fade on the edge that has more. */}
-      <SegmentedControl size="md" scrollable className="min-w-0" aria-label="Group by" options={options} value={field} onValueChange={onField} />
+    // One sideways scroller holds the tabs and, last, the "+": with many pinned keys it scrolls out of sight with
+    // them instead of taking room beside them (user 2026-12-02). The fade marks the edge that has more.
+    <ScrollArea orientation="horizontal" fade className="flex min-w-0 items-center gap-1">
+      {/* md = the height of the toolbar's sm Input/Buttons, so this row matches the search row. max-w-none: at its own
+          width the tabs overflow into the scroller instead of truncating. */}
+      <SegmentedControl size="md" className="max-w-none shrink-0" aria-label="Group by" options={options} value={field} onValueChange={onField} />
       <DropdownMenu>
         <Tooltip content="Pin a metadata key as a group">
           <DropdownMenuTrigger asChild>
@@ -56,6 +58,6 @@ export function BrowseTabs({ items, field, onField }: Props) {
           </DropdownMenuContent>
         )}
       </DropdownMenu>
-    </div>
+    </ScrollArea>
   );
 }

@@ -1,8 +1,9 @@
 import { X } from "lucide-react";
 import { Badge, Button } from "my-you-eye";
 import { useLibraryUi } from "@/stores/libraryUi";
+import { describeRule } from "./rules";
 
-/** Active `field: value` chips on the left; "Clear all" and the count right-aligned. Nothing to show: no row. */
+/** Active rule chips (in words) on the left; "Clear all" and the count right-aligned. Nothing to show: no row. */
 export function FilterChips({ count }: { count: string | null }) {
   const ui = useLibraryUi();
   if (!ui.filters.length && !ui.offlineOnly && count === null) return null;
@@ -13,10 +14,10 @@ export function FilterChips({ count }: { count: string | null }) {
         {ui.filters.map((f, i) => (
           <li key={`${f.field}:${f.value}:${i}`} className="flex min-w-0 max-w-full">
             <Badge variant="neutral" tone="soft" className="min-w-0 max-w-full gap-1 pr-1">
-              <span className="min-w-0 truncate" title={`${f.field}: ${f.value}`}>{f.field}: {f.value}</span>
+              <span className="min-w-0 truncate" title={describeRule(f)}>{describeRule(f)}</span>
               <Button
                 type="button" variant="ghost" size="xs" className="size-4 min-h-0 shrink-0 p-0"
-                aria-label={`Remove ${f.field}: ${f.value} filter`} onClick={() => remove(i)}
+                aria-label={`Remove the filter ${describeRule(f)}`} onClick={() => remove(i)}
               >
                 <X aria-hidden className="size-3" />
               </Button>

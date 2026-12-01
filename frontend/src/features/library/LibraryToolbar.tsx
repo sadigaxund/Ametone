@@ -13,19 +13,19 @@ import type { LibraryItem } from "@/api";
 interface Props {
   items: LibraryItem[];
   v: Visible;
-  /** Allow "Playlist order" in the sort menu (manual playlist open). */
-  manualPlaylist: boolean;
+  /** Offer "Playlist Order" in the sort menu: a manual playlist, or a dynamic one with a saved sort. */
+  playlistOrder: boolean;
 }
 
 /**
  * One row of equal-height (sm) controls: Search | Filter | Sort field | Direction | Favorites.
  * Chips + "Clear all" + track count sit on a second row. Phone: search takes a full row, the rest share one.
  */
-export function LibraryToolbar({ items, v, manualPlaylist }: Props) {
+export function LibraryToolbar({ items, v, playlistOrder }: Props) {
   const { go, rest } = useRoute();
   const onFavRoute = rest[0] === "favorites";
   const ui = useLibraryUi();
-  const sortOptions = manualPlaylist ? [{ value: PLAYLIST_ORDER, label: "Playlist Order" }, ...SORT_OPTIONS] : SORT_OPTIONS;
+  const sortOptions = playlistOrder ? [{ value: PLAYLIST_ORDER, label: "Playlist Order" }, ...SORT_OPTIONS] : SORT_OPTIONS;
   const favOn = v.favOnly;
 
   return (

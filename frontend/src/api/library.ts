@@ -23,6 +23,9 @@ export interface LibraryItem {
   favorite: boolean;
   /** Seconds listened to this track, all time (Stats). */
   listened?: number;
+  /** Times skipped, all time, and plays in the last 30 days (Stats). */
+  skips?: number;
+  recent_plays?: number;
   unresolved: boolean;
   created_at: string;
   updated_at: string;

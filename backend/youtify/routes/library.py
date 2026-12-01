@@ -70,12 +70,16 @@ def library_upload(
 
 @router.get("/library")
 def library_list():
-    """List every saved track (newest first), each with the seconds listened to it (`listened`, from Stats)."""
+    """List every saved track (newest first), each with its listening from Stats: seconds listened (`listened`), skips
+    and plays in the last 30 days (`recent_plays`)."""
     _require_library()
     items = db.get_library()
-    heard = stats.listened()
+    heard = stats.per_track()
     for it in items:
-        it["listened"] = round(heard.get(it.get("track_id") or "", 0))
+        h = heard.get(it.get("track_id") or "") or {}
+        it["listened"] = round(h.get("s", 0))
+        it["skips"] = h.get("k", 0)
+        it["recent_plays"] = h.get("r", 0)
     return {"items": items}
 
 

@@ -52,7 +52,7 @@ function FacetView({ field, value }: { field: string; value: string }) {
           onBack={back}
         />
       )}
-      <LibraryToolbar items={facetItems} v={v} manualPlaylist={false} />
+      <LibraryToolbar items={facetItems} v={v} playlistOrder={false} />
       {status === "pending" ? (
         <TrackListSkeleton />
       ) : (

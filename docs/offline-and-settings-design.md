@@ -118,6 +118,18 @@ Mock: https://claude.ai/artifact/PerGxr2WEFUZokv6A9dC7d (version 6).
 
 - **Number cards, revised 2026-12-01 (mock https://claude.ai/artifact/7RwMH7x57Qwzn4bGeZ7QEc, design A):** all eleven cards have the same rows: label with an icon on the right, value, then a change (green badge) or a plain detail, and an optional bar pinned to the bottom, so a row of cards lines up. Built as `components/local/StatTile.tsx` until my-you-eye's StatCard has a detail line (#142) and a footer (#143). With no stories today, one muted line says they come after a few days of listening.
 
+- **Top card, revised 2026-12-02 (mock https://claude.ai/artifact/X2ovcFrFBXgsH8U3E2kWCK, option D):** number one large with its cover (round for artists; a group's custom or first-track cover as in Browse), "#1 This Month" (the range) in pink, then its sub, time and plays; two to five as a compact list with only the time (plays in the tooltip). No bars. Note "By time listened" (not on phones). The Library card is "Genres in Library", "By number of tracks".
+
+## Listening fields in sort, filter and dynamic playlists (approved 2026-12-02)
+
+Mock: https://claude.ai/artifact/X2ovcFrFBXgsH8U3E2kWCK (board "Listening fields").
+
+- **Fields:** Plays, Time Listened, Last Played, Skips, Plays, Last 30 Days (per track, from Stats; `/library` items carry them). Favorite stays a filter.
+- **Sort:** a "Listening" group in the sort picker after the track fields and before Custom Tags; Plays and Last Played move into it.
+- **Filter popup:** the middle control follows the field's kind. Text: Contains / Is not. Number: At least / At most and a value (Time Listened takes "1 h", "30 min"). Date: In the last / Not in the last / Never, an amount and Days / Weeks / Months. Chips read "Plays ≥ 10", "Last Played in the last 4 weeks", "Genre is not Podcast".
+- **Dynamic playlist form:** the same rules (all must match), Sort by, Limit (All · 10 · 25 · 50 · 100), "N tracks now · updates as you listen". Starting points fill the form: Most Played (Plays ≥ 5, Time Listened ↓, 25), On Repeat (Plays This Month ≥ 3, ↓, 25), Recently Played (Last Played in the last 2 weeks, ↓, 50), Forgotten Favorites (Favorite, Last Played not in the last 3 months, Plays ↓), Never Played (Last Played never, Date Added ↓), Often Skipped (Skips ≥ 3, ↓).
+- **Rules stay additive:** a filter is `{field, value}` as before, plus optional `op` (`contains` default, `not`, `gte`, `lte`, `within`, `not_within`, `never`) and `unit` (`d`/`w`/`m`); the sort gains an optional `limit`. Old playlists read unchanged.
+
 ## Build order
 
 1. Measure the time to first sound on a throttled connection. Then fix the two bandwidth problems in `frontend/public/sw.js`:
@@ -240,4 +252,9 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [x] Desktop mosaic (1 big + 4 small); phone swipe row with dots; "More"
 - [x] Temporary list view: "From Your Stats", "‹ Stats", round Play, [Shuffle | Save as Playlist | ⋮], forgotten unless saved
 - [x] List header meta "N plays · X listened"; track tooltip adds time listened
+- [x] Top card option D; "Genres in Library"
+- [x] `/library` items carry skips and plays in the last 30 days (named "Plays, Last 30 Days": a rolling window, so the 1st of a month is not empty)
+- [x] Sort: Listening group (Plays, Time Listened, Last Played, Skips, Plays This Month)
+- [x] Filter popup: text / number / date controls; chips in words
+- [x] Dynamic playlist form: typed rules, Sort by, Limit, starting points
 

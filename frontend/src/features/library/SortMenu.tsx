@@ -3,7 +3,7 @@ import { Button, Tooltip } from "my-you-eye";
 import { GroupedPicker } from "@/components/local/GroupedPicker";
 import { useLibraryUi } from "@/stores/libraryUi";
 import type { LibraryItem } from "@/api";
-import { fieldGroups, fieldLabel, isNumericField, PLAYLIST_ORDER } from "./filter";
+import { fieldGroups, fieldLabel, isNumericField, NUMERIC_SORT, PLAYLIST_ORDER } from "./filter";
 
 interface Props {
   field: string;
@@ -29,13 +29,13 @@ export function SortControls({ field, options, items }: Props) {
   const label = options.find((o) => o.value === field)?.label ?? fieldLabel(field);
   const Dir = ui.sortDir < 0 ? ArrowDownWideNarrow : ArrowUpNarrowWide;
   const builtIn = options.some((o) => o.value === field);
-  const numeric = builtIn ? field === "year" || field === "duration" || field === "play_count" : isNumericField(items, field);
+  const numeric = NUMERIC_SORT.has(field) || (!builtIn && field !== "last_played" && isNumericField(items, field));
   const words = dirWords(field, ui.sortDir, numeric);
   const flipped = dirWords(field, ui.sortDir < 0 ? 1 : -1, numeric);
   return (
     <>
       <GroupedPicker
-        groups={fieldGroups(options, items)}
+        groups={fieldGroups(options, items, true)}
         value={field}
         onValueChange={(sortField) => ui.patch({ sortField })}
         searchPlaceholder="Find a field…"

@@ -3,11 +3,17 @@ import { apiDelete, apiGet, apiPatch, apiPost, enc } from "./client";
 export interface PlaylistFilter {
   field: string;
   value: string;
+  /** Comparison (features/library/rules.ts); absent = "contains", as every rule before 3.3. */
+  op?: "contains" | "not" | "gte" | "lte" | "within" | "not_within" | "never";
+  /** Days, weeks or months, for `within` / `not_within`. */
+  unit?: "d" | "w" | "m";
 }
 
 export interface PlaylistSort {
   field?: string;
   dir?: string;
+  /** Dynamic playlists: keep only the first N tracks after sorting. */
+  limit?: number;
   [key: string]: unknown;
 }
 

@@ -1,11 +1,9 @@
-import { useMemo, useState } from "react";
-import { ArrowDownToLine, ChevronDown, ListFilter, Pencil, Plus } from "lucide-react";
-import { Badge, Button, FormField, Popover, PopoverContent, PopoverTrigger, Switch, Tooltip, AutocompleteInput } from "my-you-eye";
-import { GroupedPicker } from "@/components/local/GroupedPicker";
-import { fieldSuggest, type SuggestFn } from "@/features/metadata/suggest";
+import { useState } from "react";
+import { ArrowDownToLine, ListFilter, Pencil } from "lucide-react";
+import { Badge, Button, Popover, PopoverContent, PopoverTrigger, Switch, Tooltip } from "my-you-eye";
 import { useKeepAvailable } from "@/features/offline/keep";
 import { useLibraryUi } from "@/stores/libraryUi";
-import { FILTER_OPTIONS, fieldGroups, fieldLabel } from "./filter";
+import { RuleEditor } from "./RuleEditor";
 import type { LibraryItem } from "@/api";
 
 interface Props {
@@ -14,23 +12,12 @@ interface Props {
   onBatchEdit: () => void;
 }
 
-/** Filter button (active-count badge) opening the field + value + Add form; chips render in the toolbar's second row. */
+/** Filter button (active-count badge) opening the rule editor; chips render in the toolbar's second row. */
 export function FilterPopover({ items, onBatchEdit }: Props) {
   const ui = useLibraryUi();
   const [open, setOpen] = useState(false);
-  const [field, setField] = useState("title");
-  const [value, setValue] = useState("");
-  const groups = useMemo(() => fieldGroups(FILTER_OPTIONS, items), [items]);
-  const suggest: SuggestFn = useMemo(() => fieldSuggest(field), [field]);
   const canKeep = useKeepAvailable();
   const count = ui.filters.length + (ui.offlineOnly ? 1 : 0);
-
-  const add = () => {
-    const val = value.trim();
-    if (!field || !val) return;
-    ui.patch({ filters: [...ui.filters, { field, value: val }] });
-    setValue("");
-  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -48,38 +35,7 @@ export function FilterPopover({ items, onBatchEdit }: Props) {
         </PopoverTrigger>
       </Tooltip>
       <PopoverContent align="start" className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3">
-        <FormField label="Field">
-          <GroupedPicker groups={groups} value={field} onValueChange={setField} searchPlaceholder="Find a field…" searchLabel="Filter field">
-            <Button variant="secondary" size="sm" className="w-full justify-between" aria-label={`Filter field: ${fieldLabel(field)}`}>
-              <span className="min-w-0 truncate">{fieldLabel(field)}</span>
-              <ChevronDown aria-hidden />
-            </Button>
-          </GroupedPicker>
-        </FormField>
-        <FormField label="Contains">
-          {/* Enter adds the chip unless the suggestion list consumed it (picking a suggestion). */}
-          <div
-            className="flex min-w-0 items-start gap-2"
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.defaultPrevented) {
-                e.preventDefault();
-                add();
-              }
-            }}
-          >
-            <div className="min-w-0 flex-1">
-              <AutocompleteInput
-                size="sm"
-                aria-label={`Filter value for ${field}`}
-                placeholder="contains…"
-                value={value}
-                onValueChange={setValue}
-                suggest={suggest}
-              />
-            </div>
-            <Button variant="secondary" size="sm" aria-label="Add filter" onClick={add}><Plus aria-hidden /> Add</Button>
-          </div>
-        </FormField>
+        <RuleEditor items={items} initialField="title" onAdd={(f) => ui.patch({ filters: [...ui.filters, f] })} />
         {canKeep && (
           <label className="flex min-w-0 cursor-pointer items-center gap-2 border-t border-border pt-3 text-sm">
             <ArrowDownToLine aria-hidden className="size-4 shrink-0 text-muted" />

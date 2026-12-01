@@ -1,5 +1,5 @@
 import type { LibraryItem, PlaylistDetail } from "@/api";
-import { passesChips, trackKey } from "@/features/library/filter";
+import { dynamicTracks, trackKey } from "@/features/library/filter";
 import { fileBase, type Quality } from "./names";
 import type { KeptItem, OfflinePrefs } from "./prefs";
 
@@ -37,7 +37,7 @@ export function resolveKept(k: KeptItem, items: LibraryItem[], playlists: Record
   else if (k.kind === "artist") list = playable.filter((it) => it.artists.includes(k.key));
   else {
     const p = playlists[k.key];
-    if (p?.kind === "dynamic") list = playable.filter((it) => passesChips(it, p.filters));
+    if (p?.kind === "dynamic") list = dynamicTracks(playable, p.filters, p.sort); // kept offline: what the playlist shows
     else if (p) {
       const ids = new Set(p.track_ids);
       list = playable.filter((it) => ids.has(trackKey(it)));

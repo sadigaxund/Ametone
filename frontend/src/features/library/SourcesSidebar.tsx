@@ -9,7 +9,7 @@ import { useStoredIds } from "@/features/offline/useStoredIds";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { useIsMobile } from "@/util/useMediaQuery";
 import { playlistsKey } from "./data";
-import { passesChips } from "./filter";
+import { dynamicTracks } from "./filter";
 import { PlaylistEntry } from "./PlaylistEntry";
 import { PlaylistForm } from "./PlaylistForm";
 import { moveEntry, removePlaylist } from "./playlistActions";
@@ -110,7 +110,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         renderItem={(p, { handleProps }) => (
           <PlaylistEntry
             playlist={p}
-            count={p.kind === "dynamic" ? items.filter((it) => passesChips(it, p.filters)).length : p.count}
+            count={p.kind === "dynamic" ? dynamicTracks(items, p.filters, p.sort).length : p.count}
             active={activePlaylist === p.id}
             handleProps={handleProps}
             onOpen={() => open(paths.playlist(p.id))}

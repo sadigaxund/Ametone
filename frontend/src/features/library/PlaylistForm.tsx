@@ -1,16 +1,15 @@
 import { useMemo, useRef, useState } from "react";
-import { ChevronDown, ImagePlus, Plus, X } from "lucide-react";
+import { ImagePlus, X } from "lucide-react";
 import {
-  AutocompleteInput, Badge, Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Image, Input, SegmentedControl, Separator, Tooltip,
+  Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Image, Input, SegmentedControl, Separator, Tooltip,
 } from "my-you-eye";
 import {
-  createPlaylist, playlistCoverUrl, updatePlaylist, type LibraryItem, type PlaylistBody, type PlaylistFilter, type PlaylistSummary,
+  createPlaylist, playlistCoverUrl, updatePlaylist, type LibraryItem, type PlaylistBody, type PlaylistFilter, type PlaylistSort, type PlaylistSummary,
 } from "@/api";
 import { toastError } from "@/app/toast";
-import { GroupedPicker } from "@/components/local/GroupedPicker";
-import { fieldSuggest } from "@/features/metadata/suggest";
 import { resizeImageFile } from "@/util/image";
-import { FILTER_OPTIONS, fieldGroups, fieldLabel, passesChips } from "./filter";
+import { dynamicTracks } from "./filter";
+import { DynamicRules, PRESETS, type Preset } from "./DynamicRules";
 import { plural } from "./batch";
 
 const COVER_MAX = 600;
@@ -34,28 +33,25 @@ export function PlaylistForm({ open, onOpenChange, playlist, items, onSaved }: P
   const [name, setName] = useState(playlist?.name ?? "");
   const [kind, setKind] = useState<"manual" | "dynamic">(playlist?.kind ?? "manual");
   const [filters, setFilters] = useState<PlaylistFilter[]>(playlist?.filters ?? []);
-  const [field, setField] = useState("genre");
-  const [value, setValue] = useState("");
+  const [sort, setSort] = useState<PlaylistSort>(playlist?.sort ?? {});
   // undefined: keep the current cover; null: remove it; string: the new image (base64).
   const [cover, setCover] = useState<string | null | undefined>(undefined);
   const [nameError, setNameError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const editing = playlist !== null;
-  const suggest = useMemo(() => fieldSuggest(field), [field]);
-  const groups = useMemo(() => fieldGroups(FILTER_OPTIONS, items), [items]);
-  const matching = useMemo(() => items.filter((it) => passesChips(it, filters)).length, [items, filters]);
+  const matching = useMemo(() => dynamicTracks(items, filters, sort).length, [items, filters, sort]);
   const coverSrc =
     typeof cover === "string" ? `data:image/jpeg;base64,${cover}`
     : cover === null ? null
     : playlist?.has_cover ? playlistCoverUrl(playlist.id, playlist.updated_at)
     : null;
 
-  const addFilter = () => {
-    const v = value.trim();
-    if (!v) return;
-    setFilters((f) => [...f, { field, value: v }]);
-    setValue("");
+  // A starting point fills the rules, the sort and the limit, and the name while it is empty or another preset's.
+  const usePreset = (p: Preset) => {
+    setFilters(p.filters);
+    setSort(p.sort);
+    if (!name.trim() || PRESETS.some((x) => x.name === name.trim())) setName(p.name);
   };
 
   const save = async () => {
@@ -64,7 +60,7 @@ export function PlaylistForm({ open, onOpenChange, playlist, items, onSaved }: P
       setNameError("Name the playlist");
       return;
     }
-    const body: PlaylistBody = { name: trimmed, kind, filters: kind === "dynamic" ? filters : [] };
+    const body: PlaylistBody = { name: trimmed, kind, filters: kind === "dynamic" ? filters : [], ...(kind === "dynamic" ? { sort } : {}) };
     if (typeof cover === "string") body.cover_base64 = cover;
     else if (cover === null && editing) body.cover_base64 = null;
     setBusy(true);
@@ -148,47 +144,7 @@ export function PlaylistForm({ open, onOpenChange, playlist, items, onSaved }: P
           {kind === "manual" ? (
             <p className="m-0 flex min-h-10 items-center text-sm text-muted">Add tracks from any track's ⋮ menu.</p>
           ) : (
-            <div className="flex min-w-0 items-center gap-2">
-              <GroupedPicker groups={groups} value={field} onValueChange={setField} searchPlaceholder="Find a field…" searchLabel="Filter field">
-                <Button type="button" variant="secondary" className="w-32 shrink-0 justify-between" aria-label={`Filter field: ${fieldLabel(field)}`}>
-                  <span className="min-w-0 truncate">{fieldLabel(field)}</span>
-                  <ChevronDown aria-hidden />
-                </Button>
-              </GroupedPicker>
-              {/* Enter adds the chip unless the suggestion list consumed it (picking a suggestion). */}
-              <div
-                className="min-w-0 flex-1"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.defaultPrevented) {
-                    e.preventDefault();
-                    addFilter();
-                  }
-                }}
-              >
-                <AutocompleteInput
-                  aria-label={`Filter value for ${field}`} placeholder="contains…" value={value} onValueChange={setValue} suggest={suggest}
-                />
-              </div>
-              <Tooltip content="Add filter">
-                <Button type="button" variant="secondary" className="w-10 shrink-0 px-0" aria-label="Add filter" onClick={addFilter}>
-                  <Plus aria-hidden />
-                </Button>
-              </Tooltip>
-            </div>
-          )}
-          {kind === "dynamic" && filters.length > 0 && (
-            <ul className="m-0 flex min-w-0 list-none flex-wrap gap-2 p-0">
-              {filters.map((f, i) => (
-                <li key={`${f.field}:${f.value}:${i}`} className="min-w-0">
-                  <Badge
-                    variant="neutral" tone="soft" removeLabel={`Remove ${f.field}: ${f.value} filter`}
-                    onRemove={() => setFilters((l) => l.filter((_, j) => j !== i))}
-                  >
-                    {`${fieldLabel(f.field)}: ${f.value}`}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
+            <DynamicRules items={items} filters={filters} onFilters={setFilters} sort={sort} onSort={setSort} onPreset={usePreset} />
           )}
           <input
             ref={file}
@@ -206,7 +162,7 @@ export function PlaylistForm({ open, onOpenChange, playlist, items, onSaved }: P
           <DialogFooter className="mt-0 items-center">
             {kind === "dynamic" && (
               <span className="mr-auto text-xs text-muted" aria-live="polite">
-                {filters.length ? `${plural(matching)} match` : "Every track matches"}
+                {filters.length || sort.limit ? `${plural(matching)} now · updates as you listen` : "Every track matches"}
               </span>
             )}
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>

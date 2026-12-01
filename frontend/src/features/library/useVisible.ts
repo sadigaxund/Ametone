@@ -4,7 +4,7 @@ import { useStoredIds } from "@/features/offline/useStoredIds";
 import { useStatsList } from "@/features/stats/statsList";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { usePlaylistDetail } from "./data";
-import { applyFilters, applySort, DEFAULT_SORT, passesChips, PLAYLIST_ORDER, trackKey } from "./filter";
+import { applyFilters, applySort, DEFAULT_SORT, dynamicTracks, PLAYLIST_ORDER, trackKey } from "./filter";
 import type { ListSource } from "./route";
 
 export interface Visible {
@@ -39,9 +39,11 @@ export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
   const detail = usePlaylistDetail(pid);
   const playlist = detail.data;
   const manual = playlist?.kind === "manual";
+  // A dynamic playlist with a saved sort has an order of its own, shown as "Playlist Order" like a manual one.
+  const ordered = manual || (playlist?.kind === "dynamic" && !!playlist.sort?.field);
   const favOnly = source.type === "favorites" || ui.favOnly;
-  const requested = ui.sortField ?? (manual ? PLAYLIST_ORDER : DEFAULT_SORT);
-  const sortField = requested === PLAYLIST_ORDER && !manual ? DEFAULT_SORT : requested;
+  const requested = ui.sortField ?? (ordered ? PLAYLIST_ORDER : DEFAULT_SORT);
+  const sortField = requested === PLAYLIST_ORDER && !ordered ? DEFAULT_SORT : requested;
 
   const sourceItems = useMemo(() => {
     if (source.type === "offline") return items.filter((it) => stored.has(it.id));
@@ -51,7 +53,7 @@ export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
     }
     if (source.type !== "playlist") return items;
     if (!playlist) return [];
-    if (playlist.kind === "dynamic") return items.filter((it) => passesChips(it, playlist.filters));
+    if (playlist.kind === "dynamic") return dynamicTracks(items, playlist.filters, playlist.sort);
     const byKey = new Map(items.map((it) => [trackKey(it), it]));
     return playlist.track_ids.flatMap((id) => {
       const it = byKey.get(id);
