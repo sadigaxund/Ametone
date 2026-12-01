@@ -1,6 +1,7 @@
 import { coverUrl, trackTitle, type LibraryItem } from "@/api";
 import { Music } from "lucide-react";
 import { Image, cn } from "my-you-eye";
+import { PlayingElsewhere } from "./DevicesMenu";
 import { TitleMarquee } from "./TitleMarquee";
 import { usePlayer } from "@/stores/playerStore";
 import { QueuePanel } from "./QueuePanel";
@@ -47,6 +48,7 @@ export function NowPlayingInfo({ track, large }: { track: LibraryItem; large?: b
           <FavoriteButton />
         </span>
         <TitleMarquee className="text-sm text-fg/80">{track.artists.join(", ") || " "}</TitleMarquee>
+        <PlayingElsewhere />
       </div>
     </div>
   );

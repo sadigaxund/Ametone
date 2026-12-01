@@ -1,0 +1,38 @@
+import { apiGet } from "./client";
+
+/** Shared playback across devices (docs/shared-playback-design.md); the server's view, as every device sees it. */
+export interface SharedDevice { id: string; name: string; kind: string; online: boolean }
+export interface SharedState {
+  version: number;
+  active: string | null;
+  incoming: { device: string; since: number } | null;
+  ask: { device: string; since: number; by: string } | null;
+  /** `position` (s) at server time `at` (s since epoch); `now` is the server time when this was sent. */
+  position: number;
+  at: number;
+  now: number;
+  playing: boolean;
+  track_id: string | null;
+  pos: number;
+  order: number[];
+  queue: string[];
+  shuffle: boolean;
+  repeat: "off" | "all" | "one";
+  label: string;
+  duration: number;
+  list_version: number;
+  devices: SharedDevice[];
+}
+
+export const getSharedList = () => apiGet<{ list_version: number; list: string[] }>("/playback/list");
+
+/** POST that also returns the 409 body (the current state) instead of throwing. */
+export async function postShared(path: "report" | "take" | "started" | "cancel" | "transfer", body: object): Promise<{ ok: boolean; state: SharedState | null }> {
+  try {
+    const r = await fetch(`/playback/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const state = (await r.json().catch(() => null)) as SharedState | null;
+    return { ok: r.ok, state };
+  } catch {
+    return { ok: false, state: null };
+  }
+}

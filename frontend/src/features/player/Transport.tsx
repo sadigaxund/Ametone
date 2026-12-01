@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Heart, ListMusic, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { Button, Tooltip } from "my-you-eye";
 import { usePlayer } from "@/stores/playerStore";
+import { DevicesMenu } from "./DevicesMenu";
 import { SleepMenu } from "./SleepMenu";
 import { RepeatButton, ShuffleButton } from "./ModeButtons";
 import { previousOrRestart, step, toggleFavorite, togglePlay } from "./playback";
@@ -96,14 +97,17 @@ export function Transport() {
       </div>
       <div className="flex items-center justify-between">
         <SleepMenu />
-        <Tooltip content={queueLabel}>
+        <span className="flex items-center gap-1">
+          <DevicesMenu />
+          <Tooltip content={queueLabel}>
           <Button
             size="icon-sm" variant="ghost-soft" shape="round" disabled={!hasQueue} aria-pressed={hasQueue && showQueue} aria-label={queueLabel}
             onClick={() => usePlayer.getState().patch({ showQueue: !showQueue })}
           >
             <ListMusic aria-hidden />
           </Button>
-        </Tooltip>
+          </Tooltip>
+        </span>
       </div>
     </div>
   );

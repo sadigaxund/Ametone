@@ -1,0 +1,131 @@
+// Shared playback across devices (docs/shared-playback-design.md): follow the server's state, show another device's
+// playback in this player (no sound here), and stop when another device takes over. Handover and reports: handover.ts.
+import { create } from "zustand";
+import { getSharedList, type LibraryItem, type SharedState } from "@/api";
+import { queryClient } from "@/app/queryClient";
+import { usePlayer, usePlayerTime, type QueueEntry } from "@/stores/playerStore";
+import { deviceId, deviceKind, deviceName } from "./device";
+import { getAudio } from "./engine";
+import { fadeTo } from "./fade";
+
+interface Shared {
+  state: SharedState | null;
+  connected: boolean;
+  /** "Could not play here" after a failed handover (cleared on the next change). */
+  failed: boolean;
+}
+export const useShared = create<Shared>(() => ({ state: null, connected: false, failed: false }));
+export const me = deviceId();
+
+let es: EventSource | null = null;
+let listVersion = -1;
+let sharedList: string[] = [];
+let offset = 0; // server clock minus this clock (s)
+let ticker: ReturnType<typeof setInterval> | null = null;
+let lastAsk = 0;
+const askHandlers: ((s: SharedState) => void)[] = [];
+
+/** Connect (library mode only). EventSource reconnects by itself after a network gap. */
+export function startShared() {
+  if (es || typeof EventSource === "undefined" || sharingOff()) return;
+  const q = new URLSearchParams({ device: me, name: deviceName(), kind: deviceKind() });
+  es = new EventSource(`/playback/events?${q}`);
+  es.addEventListener("state", (e) => void onState(JSON.parse((e as MessageEvent<string>).data) as SharedState));
+  es.onopen = () => useShared.setState({ connected: true });
+  es.onerror = () => useShared.setState({ connected: false });
+}
+
+/** After a rename: reconnect so every device sees the new name. */
+export function reconnectShared() {
+  es?.close();
+  es = null;
+  startShared();
+}
+
+/** `localStorage["youtify.shared"]="off"`: this device plays on its own (tests of the solo player use it). */
+function sharingOff(): boolean {
+  try {
+    return localStorage.getItem("youtify.shared") === "off";
+  } catch {
+    return false;
+  }
+}
+
+export const onAsk = (fn: (s: SharedState) => void) => askHandlers.push(fn);
+
+/** Another device makes the sound (this player mirrors it; its controls take over). */
+export function remoteActive(): SharedState | null {
+  const { state, connected } = useShared.getState();
+  return connected && state?.active && state.active !== me ? state : null;
+}
+
+/** Controls here need a handover first (another device plays, or nobody does yet). */
+export function needsTakeover(): boolean {
+  const { state, connected } = useShared.getState();
+  return connected && !!state && state.active !== me;
+}
+
+export const serverNow = () => Date.now() / 1000 + offset;
+/** Playing as far as this device can tell: a device that stopped answering is shown paused where it last was. */
+export const sharedPlaying = (s: SharedState) => s.playing && !!s.devices.find((d) => d.id === s.active)?.online;
+export const sharedPosition = (s: SharedState) => Math.max(0, s.position + (sharedPlaying(s) ? serverNow() - s.at : 0));
+export const sharedListIds = () => sharedList;
+
+export async function onState(s: SharedState) {
+  const prev = useShared.getState().state;
+  offset = s.now - Date.now() / 1000;
+  useShared.setState({ state: s, failed: false });
+  if (s.list_version !== listVersion) {
+    try {
+      const l = await getSharedList();
+      sharedList = l.list;
+      listVersion = l.list_version;
+    } catch {
+      /* next state retries */
+    }
+  }
+  if (prev?.active === me && s.active !== me) lostActive();
+  if (s.ask?.device === me && s.ask.since !== lastAsk) {
+    lastAsk = s.ask.since;
+    askHandlers.forEach((fn) => fn(s));
+  }
+  if (s.active && s.active !== me) mirror(s);
+  else stopTicker();
+}
+
+/** Another device took over: fade out and stop (the track stays loaded for a quick take back). */
+function lostActive() {
+  const el = getAudio();
+  if (el.paused) return;
+  void fadeTo(el, 0, 150).then(() => {
+    el.pause();
+    el.volume = 1;
+  });
+}
+
+function libraryItems(): LibraryItem[] {
+  return queryClient.getQueryData<{ items: LibraryItem[] }>(["library"])?.items ?? [];
+}
+
+let qid = 1e6;
+/** Show the active device's playback in this player: track, list, order, queue, modes, and a moving position. */
+function mirror(s: SharedState) {
+  const byKey = new Map(libraryItems().map((it) => [it.track_id || it.youtube_id, it]));
+  const list = sharedList.flatMap((k) => byKey.get(k) ?? []);
+  const whole = list.length === sharedList.length;
+  const queue: QueueEntry[] = s.queue.flatMap((k) => { const t = byKey.get(k); return t ? [{ qid: ++qid, track: t }] : []; });
+  usePlayer.getState().patch({
+    track: (s.track_id && byKey.get(s.track_id)) || null,
+    list, queue, shuffle: s.shuffle, repeat: s.repeat, contextLabel: s.label, playing: sharedPlaying(s), loading: false,
+    order: whole ? s.order : list.map((_, i) => i), pos: whole ? s.pos : Math.max(0, list.findIndex((t) => (t.track_id || t.youtube_id) === s.track_id)),
+  });
+  const tick = () => usePlayerTime.setState({ currentTime: Math.min(sharedPosition(s), s.duration || Infinity), duration: s.duration });
+  tick();
+  stopTicker();
+  if (sharedPlaying(s)) ticker = setInterval(tick, 500);
+}
+
+function stopTicker() {
+  if (ticker) clearInterval(ticker);
+  ticker = null;
+}

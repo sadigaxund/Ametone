@@ -4,6 +4,8 @@ import { useServerSaveMode } from "@/app/configStore";
 import { usePlayer } from "@/stores/playerStore";
 import { useIsMobile } from "@/util/useMediaQuery";
 import { initPlayer } from "./events";
+import { startReports } from "./handover";
+import { startShared } from "./shared";
 import { restoreResume } from "./restore";
 import { MiniBar } from "./MiniBar";
 import { NowPlayingPanel } from "./NowPlayingPanel";
@@ -33,7 +35,11 @@ export function PlayerChrome() {
     initPlayer();
   }, []);
   useEffect(() => {
-    if (serverSave) void restoreResume();
+    if (!serverSave) return;
+    // Shared playback across devices: follow the server, report while this device plays.
+    startShared();
+    startReports();
+    void restoreResume();
   }, [serverSave]);
 
   const showPanel = !mobile && view === "library";

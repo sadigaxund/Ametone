@@ -1,0 +1,86 @@
+import { Globe, Monitor, Smartphone, Speaker } from "lucide-react";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, Tooltip } from "my-you-eye";
+import { postShared, type SharedDevice } from "@/api";
+import { control } from "./handover";
+import { me, sharedPlaying, useShared } from "./shared";
+
+const ICON = { desktop: Monitor, phone: Smartphone, browser: Globe } as const;
+const KIND = { desktop: "Desktop app", phone: "Phone", browser: "Browser" } as const;
+
+/** A device's kind icon (desktop app, phone, browser). */
+export function DeviceIcon({ kind, className }: { kind: string; className?: string }) {
+  const Icon = ICON[kind as keyof typeof ICON] ?? Globe;
+  return <Icon aria-hidden className={className} />;
+}
+
+/** D1: the speaker button beside Sleep and Up Next; pink while another device plays. Its list moves the music. */
+export function DevicesMenu() {
+  const { state, connected } = useShared();
+  if (!connected || !state) return null;
+  const elsewhere = !!state.active && state.active !== me;
+  const activeName = state.devices.find((d) => d.id === state.active)?.name;
+  const label = elsewhere && activeName ? `Playing on ${activeName}` : "Play on another device";
+  const choose = (d: SharedDevice) => {
+    if (d.id === state.active) return;
+    if (d.id === me) control(() => {}, sharedPlaying(state)); // the music comes here, as it was (playing or paused)
+    else void postShared("transfer", { device: me, target: d.id, version: state.version });
+  };
+  // Connected devices only (a closed tab lingers on the server for a minute), plus the playing one even when it
+  // stops answering, so the list can say so.
+  const devices = state.devices.filter((d) => d.online || d.id === state.active || d.id === me).sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : a.name.localeCompare(b.name)));
+  return (
+    <DropdownMenu>
+      <Tooltip content={label}>
+        <DropdownMenuTrigger asChild>
+          <Button size="icon-sm" variant="ghost-soft" shape="round" aria-label={label}>
+            <Speaker aria-hidden className={elsewhere ? "text-primary" : undefined} />
+          </Button>
+        </DropdownMenuTrigger>
+      </Tooltip>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel>Play On</DropdownMenuLabel>
+        {devices.map((d) => {
+          const playing = d.id === state.active;
+          const kind = KIND[d.kind as keyof typeof KIND] ?? "Browser";
+          return (
+            <DropdownMenuItem key={d.id} onSelect={() => choose(d)}>
+              <span className={`grid size-8 shrink-0 place-items-center rounded-ui-sm ${playing ? "bg-primary-soft text-primary" : "bg-secondary text-muted"}`}>
+                <DeviceIcon kind={d.kind} className="size-4" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-sm font-medium">{d.name}{d.id === me ? " · This device" : ""}</span>
+                <span className={`truncate text-xs ${playing ? "text-primary" : "text-muted"}`}>
+                  {playing ? (d.online ? "Playing now" : "Not answering") : kind}
+                </span>
+              </span>
+              {playing && d.online ? <Bars /> : <i aria-hidden className={`block size-2 shrink-0 rounded-full ${d.online ? "bg-success" : "bg-fg/25"}`} />}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** "Playing now" glyph: three small bars. */
+function Bars() {
+  return (
+    <span aria-hidden className="flex h-3 shrink-0 items-end gap-0.5">
+      {[6, 12, 8].map((h, i) => <i key={i} className="block w-[3px] rounded-[1px] bg-primary" style={{ height: h }} />)}
+    </span>
+  );
+}
+
+/** D1: one pink line under the artist while another device plays (or does not answer). */
+export function PlayingElsewhere() {
+  const state = useShared((s) => (s.connected ? s.state : null));
+  if (!state?.active || state.active === me) return null;
+  const d = state.devices.find((x) => x.id === state.active);
+  if (!d) return null;
+  return (
+    <span className="col-span-2 flex min-w-0 items-center gap-1.5 text-xs font-semibold text-primary">
+      <DeviceIcon kind={d.kind} className="size-3.5 shrink-0" />
+      <span className="truncate">{d.online ? `Playing on ${d.name}` : `${d.name} is not answering`}</span>
+    </span>
+  );
+}

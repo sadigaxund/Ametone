@@ -85,16 +85,18 @@ Connect, without the cloud: the library server is the judge.
 - [x] Check script with two fake devices (`tests/playback_check.py <url>`, 18 checks, also through a remote-mode backend)
 
 **2. Player**
-- [ ] Device id and name; events stream; remote state shown when another device is active
-- [ ] Controls on a remote device send commands (and take over)
-- [ ] Handover: load at the shared position, 150 ms fades, report started; old device fades out on the event
-- [ ] Active device reports every 5 s and on changes; listens only from the active device
-- [ ] Lost connection: keep playing; reconnect brings the server up to date unless another device took over
+- [x] Device id and name; events stream; remote state shown when another device is active
+- [x] Controls on a remote device take over (play, pause, Next, Previous, seek, a track, queue edits, Shuffle, Repeat)
+- [x] Handover: load at the shared position, 150 ms fades, report started; old device fades out on the event
+- [x] Active device reports every 5 s and on changes; listens only from the active device (a mirroring device makes no sound, so it reports none); closing or reloading the playing tab reports it paused at once (beacon)
+- [ ] Lost connection: keep playing; reconnect brings the server up to date unless another device took over (written, not yet proven by a test)
 
 **3. UI**
-- [ ] D1 device button and list; pink "Playing on" line
-- [ ] "Could not play here" and "<device> is not answering" states
-- [ ] Settings › Display: This Device's Name
+- [x] D1 device button and list; pink "Playing on" line
+- [x] "Could not play here" and "<device> is not answering" states
+- [x] Settings › Display: This Device's Name
+
+Two-browser UI check (scratch `p25/shared.mjs`, 14 checks): play, mirror, Next takes over, Pause elsewhere, the device list, closing the playing tab. `localStorage["youtify.shared"]="off"` keeps a device out of sharing (tests of the solo player use it).
 
 **4. Proof**
 - [ ] Two browsers + the desktop app switching with a click track on a null sink: no silence over 50 ms, overlap under 300 ms, never two active
