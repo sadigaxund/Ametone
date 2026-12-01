@@ -1,6 +1,6 @@
 # Offline storage, Settings and list headers design
 
-Status: design locked 2026-12-01, not built. Mocks:
+Status: design locked 2026-12-01 (Stats added the same day), being built in the order below. Mocks:
 - Library marks, filter and Keep Offline: https://claude.ai/artifact/H6bGvHMyKE337zoeZbhDuf (options S, F and K)
 - Settings page and server editor: https://claude.ai/artifact/U4nCkSh1QgUWLXLkDkH293 (version 2)
 - Player shuffle and repeat, merged Browse, list header: https://claude.ai/artifact/CYNrHKTzzjhK5QwxVvAyFg (P1, section 2, A2)
@@ -89,6 +89,31 @@ The page has one card per section. A section index on the left scrolls the page 
    - Find New Files: a Subfolders switch and a Scan button.
    - Rebuild Index.
 
+## App header and start view
+
+- The four header tabs (Download · Library · Stats · Settings) have equal widths and an icon each. On a phone, inactive tabs show only their icon and the active tab shows icon and label (it takes the spare width).
+- The app opens on the Library, the logo goes to the Library, and closing the daily stories lands on the Library.
+
+## Stats
+
+Mock: https://claude.ai/artifact/PerGxr2WEFUZokv6A9dC7d (version 6).
+
+- **Data, no history.** Three running totals, kept on the library owner (sidecar-style files in `.youtify/stats/` are the truth, the DB indexes them): per day (seconds listened, plays), per weekday-hour (seconds), per track (seconds listened, finishes, skips). Plus counters for storage and speed: plays by source (device / SSD / HDD / Compact stream), HDD wake-ups, time to first sound samples per source (kept as a small fixed-size histogram), bytes streamed per month, device-cache hits, preview chunk reuse. Existing `play_count` / `last_played` stay and seed the per-track totals. Nothing leaves the server.
+- **Left out:** effects usage, per-device split, how playback was started (playlist vs shuffle).
+- **Tab layout** (range Week · Month · Year · All, equal-width segments):
+  - Stories (below).
+  - Listening: tiles Time listened · Plays · Streak (with best) · Different tracks; calendar heatmap (year, minutes per day, single pink ramp); weekday × hour heatmap; Top (Tracks · Artists · Albums · Genres; rank number on the card's left edge, centred on its title + bar; value "9 h 18 min · 41 plays") beside Lists (Forgotten favourites, Never played, Most skipped, Always finished, On repeat: icon, number, label in fixed columns). Top and Lists rows share their centres and card height.
+  - Library: tiles Tracks · Total length · On disk (formats as a small bar, "Mostly FLAC (58%)") · Artists; Added per month (full width, 12 thin bars ≤ 22 px with a month letter each); Decades | Genres (equal 6-row cards); Missing metadata (No cover, No album, No year, No genre, Unresolved, each with a count and Show).
+  - Storage and speed: where plays came from (stacked bar + HDD wake-ups); time to first sound per source (log axis 10 ms – 10 s, filled 12 px median and hollow 12 px slowest 5%, never overlapping, labels Device / SSD / HDD / Compact); Data streamed (full width, thin bars); tiles Device cache hit rate · Saved by Compact copies · Preview chunks reused.
+  - No card subtitles like "Each opens in the Library". "Time to first sound" is a chart, never a tile.
+- **Stories.** Rules with thresholds, each with a list query; only rules that apply are used, never technical ones (no SSD, cache or speed stories). Five per day, fixed all day; "More" shows the next five of today's applicable rules, each once per round, then starts over.
+  - Full screen once a day, on the first app open: tap right for next, left for back; no close button on the card (swipe down or Back on a phone, Esc or a click on the dimmed area on desktop; on desktop the story is a centred card over the dimmed Library). Progress segments on top, kind line (icon + name) under them.
+  - In the Stats tab: desktop mosaic (one big, four small); phone a swipe row with dots; "More" at the right under them.
+  - Text: at most 3 lines on the smallest card (enforced by a check), a number never splits from its word (no-break space), no full stops, no commas in the big line, one idea per line with the detail in the line underneath, `text-wrap: balance`, a short variant per rule for long names, then "…". The highlighted part is white, the rest 72% white.
+  - Examples: "**5 favourites** have gone quiet / Not played in 90 days"; "**41 hours** of music in November / 6 hours more than October"; "**Paper Satellites** on repeat / 9 full plays of all 62 minutes"; "**12 new tracks** still unplayed / Some have waited since March"; "**Orla Fenn** kept you company / 12 hours, your most played artist".
+  - A story's button opens a temporary list in the Library with the shared header: kind "From Your Stats", "‹ Stats" link above, round Play, bar [Shuffle | Save as Playlist | ⋮]. It is forgotten when left unless saved. The Lists and Missing metadata rows open the same kind of list.
+- **Library touches:** the list header's meta line adds "N plays · X listened"; the track tooltip adds time listened.
+
 ## Build order
 
 1. Measure the time to first sound on a throttled connection. Then fix the two bandwidth problems in `frontend/public/sw.js`:
@@ -100,6 +125,8 @@ The page has one card per section. A section index on the left scrolls the page 
 5. The Settings rework, including per-server tokens.
 6. Player shuffle and repeat, history-based Previous, and restart on Previous.
 7. The merged Browse view.
+8. App header tabs and Library as the start view.
+9. Stats: rollups and counters on the server, then the tab, then stories.
 
 Each step needs proof (measurements or screenshots) and the user's go before the next.
 
@@ -183,4 +210,29 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [ ] Same cover size in the row and the grid
 - [ ] Track list below the covers
 - [ ] Old `#/library/browse` links still land on Browse
+
+**8. Header and start view**
+- [ ] Header tabs Download · Library · Stats · Settings: equal widths, an icon each
+- [ ] Phone: inactive tabs icon-only, the active one icon + label
+- [ ] App opens on the Library; the logo goes to the Library
+
+**9. Stats**
+- [ ] Server: per-day, per-weekday-hour and per-track rollups (seconds, plays, finishes, skips) in `.youtify/stats/`, indexed in the DB, seeded from play_count / last_played
+- [ ] Player reports seconds listened, finish and skip (no per-listen log kept)
+- [ ] Storage/speed counters: plays by source, HDD wake-ups, first-sound histogram per source, bytes streamed per month, device-cache hits, preview chunk reuse
+- [ ] `GET /stats?range=` with everything the tab shows
+- [ ] Stats tab: range segments of equal width
+- [ ] Listening tiles: Time listened, Plays, Streak (best), Different tracks
+- [ ] Calendar heatmap and weekday × hour heatmap (single pink ramp, hover values)
+- [ ] Top card (Tracks/Artists/Albums/Genres; rank on the left edge centred on title + bar; "time · plays") and Lists card share row centres and height
+- [ ] Library tiles (On disk with formats bar), Added per month (thin bars, month letters), Decades | Genres equal cards, Missing metadata with Show
+- [ ] Storage and speed: sources bar + wake-ups, first-sound log-axis dots (equal 12 px, no overlap), Data streamed, three tiles
+- [ ] No card subtitles; first sound never a tile
+- [ ] Story rules with thresholds and list queries; never technical; only applicable ones
+- [ ] Five a day, fixed all day; "More" cycles the rest, each once per round
+- [ ] Story text: ≤ 3 lines on the smallest card (check), no-break number + word, no full stops or big-line commas, balanced, short variant + "…"
+- [ ] Daily full-screen stories on the first app open; tap right/left; no close button; swipe down / Back / Esc / dimmed click closes; lands on the Library
+- [ ] Desktop mosaic (1 big + 4 small); phone swipe row with dots; "More"
+- [ ] Temporary list view: "From Your Stats", "‹ Stats", round Play, [Shuffle | Save as Playlist | ⋮], forgotten unless saved
+- [ ] List header meta "N plays · X listened"; track tooltip adds time listened
 
