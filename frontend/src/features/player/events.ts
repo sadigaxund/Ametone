@@ -9,6 +9,7 @@ import { getMediaOwner } from "@/util/mediaOwner";
 import { disarmStat, getArmedStatId, getAudio } from "./engine";
 import { claimSession, markPaused, updateMetadata, updatePosition } from "./mediaSession";
 import { setSleep, step, updateTrack } from "./playback";
+import { endListen, listenCounted, listenFinished, listenPlaying, listenTime } from "./listen";
 import { clearResume, saveResume } from "./resume";
 
 const RESUME_SAVE_MS = 3000;
@@ -19,6 +20,7 @@ let lastResumeSave = 0;
 
 function countPlay(id: number) {
   disarmStat();
+  listenCounted();
   markPlayed(id)
     .then((stats) => {
       updateTrack(id, (t) => ({ ...t, play_count: stats.play_count, last_played: stats.last_played }));
@@ -43,7 +45,10 @@ export function initPlayer() {
     markPaused();
   });
   el.addEventListener("waiting", () => patch({ loading: true }));
-  el.addEventListener("playing", () => patch({ loading: false }));
+  el.addEventListener("playing", () => {
+    patch({ loading: false });
+    listenPlaying();
+  });
   el.addEventListener("canplay", () => patch({ loading: false }));
   el.addEventListener("loadedmetadata", () => {
     usePlayerTime.setState({ duration: el.duration });
@@ -55,6 +60,7 @@ export function initPlayer() {
     toastError("Could not play this track");
   });
   el.addEventListener("ended", () => {
+    listenFinished();
     clearResume(); // finished tracks should not resurrect on reload
     patch({ playing: false });
     // Sleep at end of track: stop here (the queue is kept).
@@ -65,6 +71,7 @@ export function initPlayer() {
     if (!el.duration) return;
     usePlayerTime.setState({ currentTime: el.currentTime, duration: el.duration });
     updatePosition();
+    listenTime(el.currentTime, el.duration, !el.paused);
     const cur = usePlayer.getState().track;
     const id = cur?.id;
     if (id == null || !cur) return;
@@ -82,6 +89,8 @@ export function initPlayer() {
     const b = prev.track;
     if (a && (a.id !== b?.id || a.updated_at !== b.updated_at) && getMediaOwner() === "library") updateMetadata(a);
   });
+  // A closed page still reports the listen it was in.
+  window.addEventListener("pagehide", endListen);
   // The download preview starting pauses the library.
   usePreview.subscribe((s, prev) => {
     if (s.playing && !prev.playing) el.pause();

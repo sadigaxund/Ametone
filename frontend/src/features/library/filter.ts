@@ -1,5 +1,6 @@
 // Filter / sort engine over the one `GET /library` payload (legacy library.js `fieldText` ... `applySort`).
 import type { LibraryItem, PlaylistFilter } from "@/api";
+import { fmtTotal } from "./listMeta";
 
 export const DEFAULT_SORT = "created_at";
 /** Pseudo sort field of a manual playlist: the order of its `track_ids`. */
@@ -136,6 +137,7 @@ export function statsTooltip(it: LibraryItem): string {
   if (it.created_at) bits.push(`Added ${String(it.created_at).slice(0, 10)}`);
   const n = it.play_count || 0;
   bits.push(`${n} play${n === 1 ? "" : "s"}`);
+  if ((it.listened || 0) >= 60) bits.push(`${fmtTotal(it.listened || 0)} listened`);
   if (it.last_played) bits.push(`Last played ${String(it.last_played).slice(0, 10)}`);
   return bits.join("  ·  ");
 }

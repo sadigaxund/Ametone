@@ -1,0 +1,65 @@
+import type { Stats } from "@/api";
+import { Box, fmtGb, MonthBars, monthLetter, monthName, pct, SectionHead, Tile } from "./parts";
+
+const SOURCES = [
+  { id: "device", label: "On this device", tone: "bg-primary" },
+  { id: "ssd", label: "Server SSD", tone: "bg-chart-7" },
+  { id: "hdd", label: "Server HDD", tone: "bg-muted" },
+  { id: "compact", label: "Compact stream", tone: "bg-chart-3" },
+] as const;
+const SHORT = { device: "Device", ssd: "SSD", hdd: "HDD", compact: "Compact" } as const;
+const lx = (ms: number) => (Math.log10(Math.min(10_000, Math.max(10, ms))) - 1) / 3; // 10 ms .. 10 s
+const fmtMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
+
+/** Storage and speed, all time: where plays came from, how fast they started, data streamed. */
+export function StorageStats({ st }: { st: Stats["storage"] }) {
+  const plays = Object.values(st.sources).reduce((a, b) => a + b, 0);
+  return (
+    <section aria-label="Storage and speed" className="flex min-w-0 flex-col gap-3.5">
+      <SectionHead title="Storage and speed" />
+      <Box title="Where plays came from" note={`${plays} plays · ${st.wakeups} HDD wake-up${st.wakeups === 1 ? "" : "s"}`}>
+        <div className="my-2 mb-1.5 flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-secondary">
+          {SOURCES.map((s) => (st.sources[s.id] ? <i key={s.id} className={`block h-full ${s.tone}`} style={{ width: `${(st.sources[s.id] / plays) * 100}%` }} /> : null))}
+        </div>
+        <div className="flex flex-wrap gap-x-3.5 gap-y-0.5 text-xs text-muted">
+          {SOURCES.map((s) => (
+            <span key={s.id} className="flex items-center gap-1.5"><i className={`block size-2 rounded-[2px] ${s.tone}`} />{s.label} {plays ? Math.round((st.sources[s.id] / plays) * 100) : 0}%</span>
+          ))}
+        </div>
+      </Box>
+      <Box title="Time to first sound" note="Median ● and slowest 5% ○">
+        {SOURCES.map((s) => {
+          const f = st.first_sound[s.id];
+          const m = f.median, p = f.slow;
+          return (
+            <div key={s.id} className="grid grid-cols-[60px_minmax(0,1fr)_52px] items-center gap-2.5 py-2 text-[13px] sm:grid-cols-[70px_minmax(0,1fr)_60px]">
+              <span>{SHORT[s.id]}</span>
+              <span className="relative h-5 before:absolute before:inset-x-0 before:top-[9px] before:h-0.5 before:bg-secondary">
+                {m != null && p != null && (
+                  <>
+                    <span className="absolute top-[9px] h-0.5 bg-primary/45" style={{ left: `${lx(m) * 100}%`, width: `${Math.max(0, lx(p) - lx(m)) * 100}%` }} />
+                    <span className="absolute top-1 -ml-1.5 size-3 rounded-full bg-primary shadow-[0_0_0_2px_var(--color-surface)]" style={{ left: `${lx(m) * 100}%` }} title={`Median ${fmtMs(m)}`} />
+                    {/* Never on top of the median: at least one dot width to its right. */}
+                    <span className="absolute top-1 -ml-1.5 box-border size-3 rounded-full border-2 border-primary bg-surface" style={{ left: `max(calc(${lx(m) * 100}% + 16px), ${lx(p) * 100}%)` }} title={`Slowest 5% ${fmtMs(p)}`} />
+                  </>
+                )}
+              </span>
+              <span className="text-right text-xs text-muted tabular-nums">{m != null ? fmtMs(m) : "–"}</span>
+            </div>
+          );
+        })}
+        <div className="grid grid-cols-[60px_minmax(0,1fr)_52px] gap-2.5 text-[11px] text-muted sm:grid-cols-[70px_minmax(0,1fr)_60px]">
+          <span /><span className="flex justify-between"><span>10 ms</span><span>100 ms</span><span>1 s</span><span>10 s</span></span><span />
+        </div>
+      </Box>
+      <Box title="Data streamed" note="Per month">
+        <MonthBars values={st.streamed.map((s) => s.bytes)} labels={st.streamed.map((s) => monthLetter(s.month))} titles={st.streamed.map((s) => `${monthName(s.month)}: ${fmtGb(s.bytes)}`)} />
+      </Box>
+      <div className="grid gap-2.5 md:grid-cols-3">
+        <Tile label="Device cache hit rate" value={pct(st.device_hit_rate)} />
+        <Tile label="Saved by Compact copies" value={fmtGb(st.compact_saved)} />
+        <Tile label="Preview chunks reused" value={pct(st.preview_reuse)} />
+      </div>
+    </section>
+  );
+}

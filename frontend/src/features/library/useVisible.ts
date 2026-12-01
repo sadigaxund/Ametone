@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { LibraryItem, PlaylistDetail } from "@/api";
 import { useStoredIds } from "@/features/offline/useStoredIds";
+import { useStatsList } from "@/features/stats/statsList";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { usePlaylistDetail } from "./data";
 import { applyFilters, applySort, DEFAULT_SORT, passesChips, PLAYLIST_ORDER, trackKey } from "./filter";
@@ -32,6 +33,7 @@ export interface Visible {
 export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
   const ui = useLibraryUi();
   const stored = useStoredIds();
+  const statsList = useStatsList((s) => s.list);
   const offlineOnly = source.type === "offline" || ui.offlineOnly;
   const pid = source.type === "playlist" ? source.id : null;
   const detail = usePlaylistDetail(pid);
@@ -43,6 +45,10 @@ export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
 
   const sourceItems = useMemo(() => {
     if (source.type === "offline") return items.filter((it) => stored.has(it.id));
+    if (source.type === "stats") {
+      const byId = new Map(items.map((it) => [it.id, it]));
+      return (statsList?.ids ?? []).flatMap((id) => byId.get(id) ?? []);
+    }
     if (source.type !== "playlist") return items;
     if (!playlist) return [];
     if (playlist.kind === "dynamic") return items.filter((it) => passesChips(it, playlist.filters));
@@ -51,7 +57,7 @@ export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
       const it = byKey.get(id);
       return it ? [it] : [];
     });
-  }, [source.type, items, playlist, stored]);
+  }, [source.type, items, playlist, stored, statsList]);
 
   const visible = useMemo(() => {
     const filtered = applyFilters(sourceItems, { search: ui.search, favOnly, filters: ui.filters }).filter(

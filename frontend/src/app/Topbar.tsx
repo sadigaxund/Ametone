@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Download, Library, Settings as SettingsIcon } from "lucide-react";
+import { ChartColumn, Download, Library, Settings as SettingsIcon } from "lucide-react";
 import { NavList, NavListItem } from "my-you-eye";
 import logoUrl from "@/assets/logo.svg";
 import { useServerSaveMode, useSettingsAvailable } from "./configStore";
@@ -20,7 +20,12 @@ export function Topbar({ view }: Props) {
   const settings = useSettingsAvailable();
   const tabs: Tab[] = [
     { id: "download", label: "Download", icon: <Download aria-hidden className="size-4" /> },
-    ...(serverSave ? [{ id: "library" as const, label: "Library", icon: <Library aria-hidden className="size-4" /> }] : []),
+    ...(serverSave
+      ? [
+          { id: "library" as const, label: "Library", icon: <Library aria-hidden className="size-4" /> },
+          { id: "stats" as const, label: "Stats", icon: <ChartColumn aria-hidden className="size-4" /> },
+        ]
+      : []),
     ...(settings ? [{ id: "settings" as const, label: "Settings", icon: <SettingsIcon aria-hidden className="size-4" /> }] : []),
   ];
   return (

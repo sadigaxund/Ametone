@@ -1,0 +1,64 @@
+import { ChevronRight } from "lucide-react";
+import type { LibraryItem, Stats } from "@/api";
+import { openStatsList } from "./statsList";
+import { BarRow, Box, fmtGb, MonthBars, monthLetter, monthName, SectionHead, Tile } from "./parts";
+
+const FORMAT_TONE = ["bg-primary", "bg-chart-7", "bg-muted"];
+
+/** Library: what you have, not what you played. */
+export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: LibraryItem[] }) {
+  const thisMonth = lib.added[lib.added.length - 1]?.count ?? 0;
+  const top = lib.formats[0];
+  const share = top && lib.bytes ? Math.round((top.bytes / lib.bytes) * 100) : 0;
+  const albums = new Set(items.flatMap((it) => (it.albums?.length ? it.albums : [it.album])).filter(Boolean)).size;
+  const genres = new Set(items.flatMap((it) => it.genres ?? [])).size;
+  const avg = lib.tracks ? Math.round(lib.seconds / lib.tracks / 60) : 0;
+  const decMax = Math.max(1, ...lib.decades.map((d) => d.count));
+  const genMax = Math.max(1, ...lib.genres.map((d) => d.count));
+  return (
+    <section aria-label="Library" className="flex min-w-0 flex-col gap-3.5">
+      <SectionHead title="Library" />
+      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
+        <Tile label="Tracks" value={String(lib.tracks)}><b>+{thisMonth}</b> this month</Tile>
+        <Tile label="Total length" value={lib.seconds >= 3600 ? `${Math.round(lib.seconds / 3600)} h` : `${Math.round(lib.seconds / 60)} min`}>Average <b>{avg} min</b></Tile>
+        <Tile label="On disk" value={fmtGb(lib.bytes)}>
+          <span className="my-2 mb-1 flex h-1.5 gap-0.5 overflow-hidden rounded-full" title={lib.formats.map((f) => `${f.name} ${Math.round((f.bytes / Math.max(1, lib.bytes)) * 100)}%`).join(" · ")}>
+            {lib.formats.slice(0, 3).map((f, i) => <i key={f.name} className={`block h-full ${FORMAT_TONE[i]}`} style={{ width: `${(f.bytes / Math.max(1, lib.bytes)) * 100}%` }} />)}
+          </span>
+          {top && <>Mostly <b>{top.name}</b> ({share}%)</>}
+        </Tile>
+        <Tile label="Artists" value={String(lib.artists)}><b>{albums}</b> albums · <b>{genres}</b> genres</Tile>
+      </div>
+      <Box title="Added per month" note={`Last 12 months · ${thisMonth} this month`}>
+        <MonthBars values={lib.added.map((a) => a.count)} labels={lib.added.map((a) => monthLetter(a.month))} titles={lib.added.map((a) => `${monthName(a.month)}: ${a.count}`)} />
+      </Box>
+      <div className="grid gap-3.5 md:grid-cols-2">
+        <Box title="Decades" note="By tracks">
+          {lib.decades.length === 0 && <p className="m-0 text-sm text-muted">No track has a year yet.</p>}
+          {Array.from({ length: 6 }, (_, i) => lib.decades[i]).map((d, i) =>
+            d ? <BarRow key={d.name} name={d.name} value={String(d.count)} frac={d.count / decMax} /> : <div key={i} className="h-[30px]" />,
+          )}
+        </Box>
+        <Box title="Genres" note="Top 6 by tracks">
+          {lib.genres.length === 0 && <p className="m-0 text-sm text-muted">No track has a genre yet.</p>}
+          {Array.from({ length: 6 }, (_, i) => lib.genres[i]).map((d, i) =>
+            d ? <BarRow key={d.name} name={d.name} value={String(d.count)} frac={d.count / genMax} /> : <div key={i} className="h-[30px]" />,
+          )}
+        </Box>
+      </div>
+      <Box title="Missing metadata">
+        {lib.missing.map((m, i) => (
+          <div key={m.key} className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2.5 py-1.75 text-[13px] ${i ? "border-t border-border" : ""}`}>
+            <span>{m.label}</span>
+            <span className="text-xs text-muted tabular-nums">{m.count} track{m.count === 1 ? "" : "s"}</span>
+            <button type="button" disabled={!m.count}
+              onClick={() => openStatsList({ title: m.label, icon: m.key, ids: m.ids, detail: "Missing metadata" })}
+              className="inline-flex cursor-pointer items-center text-xs text-primary disabled:cursor-default disabled:text-muted">
+              Show <ChevronRight aria-hidden className="size-4" />
+            </button>
+          </div>
+        ))}
+      </Box>
+    </section>
+  );
+}

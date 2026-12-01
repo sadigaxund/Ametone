@@ -18,5 +18,10 @@ export function useListMeta(tracks: LibraryItem[]): string[] {
   const n = tracks.length;
   const secs = tracks.reduce((t, it) => t + (it.duration || 0), 0);
   const bytes = tracks.reduce((t, it) => t + (sizes[it.id] ?? 0), 0);
-  return [`${n} track${n === 1 ? "" : "s"}`, secs ? fmtTotal(secs) : "", bytes ? fmtSize(bytes) : ""];
+  const plays = tracks.reduce((t, it) => t + (it.play_count || 0), 0);
+  const heard = tracks.reduce((t, it) => t + (it.listened || 0), 0);
+  return [
+    `${n} track${n === 1 ? "" : "s"}`, secs ? fmtTotal(secs) : "", bytes ? fmtSize(bytes) : "",
+    plays ? `${plays} play${plays === 1 ? "" : "s"}` : "", heard >= 60 ? `${fmtTotal(heard)} listened` : "",
+  ];
 }

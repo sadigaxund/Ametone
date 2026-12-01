@@ -21,6 +21,8 @@ export interface LibraryItem {
   play_count: number;
   last_played: string | null;
   favorite: boolean;
+  /** Seconds listened to this track, all time (Stats). */
+  listened?: number;
   unresolved: boolean;
   created_at: string;
   updated_at: string;

@@ -5,6 +5,7 @@ import { useRoute } from "@/app/router";
 import { useOffline } from "@/features/offline/store";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { BarButton, ListHeader } from "./ListHeader";
+import { StatsHeader } from "./StatsHeader";
 import { fmtSize, useListMeta } from "./listMeta";
 import { removePlaylist } from "./playlistActions";
 import { paths, type ListSource } from "./route";
@@ -30,6 +31,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
       />
     );
   }
+  if (source.type === "stats") return <StatsHeader tracks={tracks} />;
   if (source.type === "offline") {
     return (
       <ListHeader

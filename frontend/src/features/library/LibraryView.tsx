@@ -32,7 +32,7 @@ function SourceList({ source, data, playlists }: ListProps) {
     if (playlistId) patch({ sortField: null });
   }, [playlistId, patch]);
   const label =
-    source.type === "all" ? "Browse" : source.type === "favorites" ? "Favorites" : source.type === "offline" ? "On This Device" : (v.playlist?.name ?? "Playlist");
+    source.type === "all" ? "Browse" : source.type === "favorites" ? "Favorites" : source.type === "offline" ? "On This Device" : source.type === "stats" ? "From Your Stats" : (v.playlist?.name ?? "Playlist");
   const manual = playlists.filter((p) => p.kind !== "dynamic");
 
   if (data.status === "error") {

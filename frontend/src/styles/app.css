@@ -71,3 +71,16 @@ html[data-lib-locked] #app-main {
   background: conic-gradient(var(--color-primary) calc(var(--offline-p, 0) * 1turn), var(--color-border) 0);
   mask: radial-gradient(circle closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
 }
+
+/* Stats stories: deep colour fields from the chart tokens (one per rule), white text. */
+.story-field { --tone: var(--color-primary); background: linear-gradient(150deg, var(--tone), oklch(from var(--tone) calc(l * 0.42) c h)); color: var(--color-primary-fg); }
+.story-field[data-tone="1"] { --tone: var(--color-chart-1); }
+.story-field[data-tone="2"] { --tone: var(--color-chart-2); }
+.story-field[data-tone="3"] { --tone: var(--color-chart-6); }
+.story-field[data-tone="4"] { --tone: var(--color-chart-4); }
+.story-field[data-tone="5"] { --tone: var(--color-chart-5); }
+.story-field[data-tone="6"] { --tone: var(--color-chart-3); }
+.story-field[data-tone="7"] { --tone: var(--color-chart-7); }
+.story-field[data-tone="8"] { --tone: var(--color-chart-8); }
+.story-field .story-rest { color: oklch(from var(--color-primary-fg) l c h / 0.72); }
+.story-field .story-big { text-wrap: balance; }

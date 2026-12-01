@@ -106,6 +106,8 @@ from youtube_downloader import (
 # Import the database module
 from database import AudioMetadataDB
 import compact
+import stats
+import stats_report
 import fx_presets
 import remote
 import settings
@@ -369,6 +371,7 @@ async def lifespan(app: FastAPI):
             _hot_cache_loop()
         threading.Thread(target=_hot_start, daemon=True).start()
         compact.start(CACHE_ROOT, db.get_library, _abs)
+        stats.init(DOWNLOAD_DIR, db.get_library)
     else:
         # No music folder: remote-library mode, when addresses are set (now or later on the Settings page).
         def _remote_start():
@@ -1727,9 +1730,13 @@ def _abs(rel_path: str) -> str:
 
 @app.get("/library")
 def library_list():
-    """List every saved track (newest first)."""
+    """List every saved track (newest first), each with the seconds listened to it (`listened`, from Stats)."""
     _require_library()
-    return {"items": db.get_library()}
+    items = db.get_library()
+    heard = stats.listened()
+    for it in items:
+        it["listened"] = round(heard.get(it.get("track_id") or "", 0))
+    return {"items": items}
 
 
 _size_cache: dict = {}
@@ -2202,7 +2209,7 @@ def library_cover(audio_id: int):
 
 
 @app.get("/library/{audio_id}/audio")
-def library_audio(audio_id: int, q: Optional[str] = Query(None)):
+def library_audio(audio_id: int, request: Request, q: Optional[str] = Query(None)):
     """Stream a saved track for in-library playback (seekable). Library files may
     be MP3/FLAC/WAV now, so pick the media type from the extension.
     `q=compact` serves the Opus copy from the cache SSD when it is ready, else the original;
@@ -2214,6 +2221,7 @@ def library_audio(audio_id: int, q: Optional[str] = Query(None)):
     if q == "compact":
         small = compact.ready(detail.get("track_id"), detail.get("updated_at"))
         if small:
+            _note_served(detail, "compact", small, request, original=_abs(detail["rel_path"]))
             return FileResponse(small, media_type=compact.MIME, headers={"X-Youtify-Quality": "compact"})
         compact.kick()
     path = _abs(detail["rel_path"])
@@ -2230,7 +2238,56 @@ def library_audio(audio_id: int, q: Optional[str] = Query(None)):
         pass
     mime = {"flac": "audio/flac", "wav": "audio/wav", "mp3": "audio/mpeg"}.get(
         os.path.splitext(path)[1].lower().lstrip("."), "audio/mpeg")
+    _note_served(detail, "ssd" if path.startswith(HOT_DIR) else "hdd", path, request)
     return FileResponse(path, media_type=mime, headers={"X-Youtify-Quality": "original"})
+
+
+def _note_served(detail: dict, source: str, path: str, request: Request, original: Optional[str] = None) -> None:
+    """Stats: where this play came from, bytes streamed, and what a Compact copy saved."""
+    try:
+        size = os.path.getsize(path)
+        sent = stats.range_bytes(request.headers.get("range"), size)
+        saved = 0
+        if original and size:
+            saved = int(sent * max(0.0, os.path.getsize(original) / size - 1))
+        stats.note_served(detail.get("track_id") or "", source, sent, saved)
+    except OSError:
+        pass
+
+
+_cover_cache: dict = {}
+
+
+def _has_cover(it: dict) -> bool:
+    """Embedded cover art, cached per file version (the Stats tab's No cover list)."""
+    key = (it.get("rel_path"), it.get("updated_at"))
+    if key not in _cover_cache:
+        try:
+            _cover_cache[key] = bool(read_cover(_abs(it["rel_path"])))
+        except Exception:
+            _cover_cache[key] = False
+    return _cover_cache[key]
+
+
+@app.post("/stats/listen")
+def stats_listen(payload: dict = Body(...)):
+    """One listen ended: seconds heard, whether it counted as a play, finished or skipped, where it played from
+    (device / server / compact) and the time to first sound. Only running totals are kept."""
+    _require_library()
+    src = str(payload.get("source") or "server")
+    ttfs = payload.get("ttfs_ms")
+    stats.record_listen(str(payload.get("track_id") or ""), float(payload.get("seconds") or 0), bool(payload.get("played")),
+                        bool(payload.get("finished")), bool(payload.get("skipped")),
+                        src if src in ("device", "compact", "server") else "server", float(ttfs) if isinstance(ttfs, (int, float)) else None)
+    return {"ok": True}
+
+
+@app.get("/stats")
+def stats_get(range: str = Query("month")):
+    """Everything the Stats tab shows for a range (week / month / year / all), plus today's applicable stories."""
+    _require_library()
+    sizes = lambda: {int(k): v for k, v in library_sizes()["sizes"].items()}  # noqa: E731
+    return stats_report.build(range, db.get_library(), sizes, _has_cover)
 
 
 @app.get("/cache/status")

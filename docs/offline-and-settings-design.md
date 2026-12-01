@@ -218,22 +218,22 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [x] App opens on the Library; the logo goes to the Library
 
 **9. Stats**
-- [ ] Server: per-day, per-weekday-hour and per-track rollups (seconds, plays, finishes, skips) in `.youtify/stats/`, indexed in the DB, seeded from play_count / last_played
-- [ ] Player reports seconds listened, finish and skip (no per-listen log kept)
-- [ ] Storage/speed counters: plays by source, HDD wake-ups, first-sound histogram per source, bytes streamed per month, device-cache hits, preview chunk reuse
-- [ ] `GET /stats?range=` with everything the tab shows
-- [ ] Stats tab: range segments of equal width
-- [ ] Listening tiles: Time listened, Plays, Streak (best), Different tracks
-- [ ] Calendar heatmap and weekday × hour heatmap (single pink ramp, hover values)
-- [ ] Top card (Tracks/Artists/Albums/Genres; rank on the left edge centred on title + bar; "time · plays") and Lists card share row centres and height
-- [ ] Library tiles (On disk with formats bar), Added per month (thin bars, month letters), Decades | Genres equal cards, Missing metadata with Show
-- [ ] Storage and speed: sources bar + wake-ups, first-sound log-axis dots (equal 12 px, no overlap), Data streamed, three tiles
-- [ ] No card subtitles; first sound never a tile
-- [ ] Story rules with thresholds and list queries; never technical; only applicable ones
-- [ ] Five a day, fixed all day; "More" cycles the rest, each once per round
-- [ ] Story text: ≤ 3 lines on the smallest card (check), no-break number + word, no full stops or big-line commas, balanced, short variant + "…"
-- [ ] Daily full-screen stories on the first app open; tap right/left; no close button; swipe down / Back / Esc / dimmed click closes; lands on the Library
-- [ ] Desktop mosaic (1 big + 4 small); phone swipe row with dots; "More"
-- [ ] Temporary list view: "From Your Stats", "‹ Stats", round Play, [Shuffle | Save as Playlist | ⋮], forgotten unless saved
-- [ ] List header meta "N plays · X listened"; track tooltip adds time listened
+- [x] Server: per-day, per-weekday-hour and per-track rollups (seconds, plays, finishes, skips) in `.youtify/stats/stats.json`, held in memory instead of a DB index (one small document), seeded from play_count / last_played
+- [x] Player reports seconds listened, finish and skip (no per-listen log kept)
+- [x] Storage/speed counters: plays by source, HDD wake-ups, first-sound histogram per source, bytes streamed per month, device-cache hits, preview chunk reuse
+- [x] `GET /stats?range=` with everything the tab shows
+- [x] Stats tab: range segments of equal width
+- [x] Listening tiles: Time listened, Plays, Streak (best), Different tracks
+- [x] Calendar heatmap and weekday × hour heatmap (single pink ramp, hover values)
+- [x] Top card (Tracks/Artists/Albums/Genres; rank on the left edge centred on title + bar; "time · plays") and Lists card share row centres and height
+- [x] Library tiles (On disk with formats bar), Added per month (thin bars, month letters), Decades | Genres equal cards, Missing metadata with Show
+- [x] Storage and speed: sources bar + wake-ups, first-sound log-axis dots (equal 12 px, no overlap), Data streamed, three tiles
+- [x] No card subtitles; first sound never a tile
+- [x] Story rules with thresholds and list queries; never technical; only applicable ones
+- [x] Five a day, fixed all day; "More" cycles the rest, each once per round
+- [x] Story text: ≤ 3 lines on the smallest card (check: `tests/stories_check.py`), no-break number + word, no full stops or big-line commas, balanced, short variant + "…"
+- [x] Daily full-screen stories on the first app open; tap right/left; no close button; swipe down / Back / Esc / dimmed click closes; lands on the Library
+- [x] Desktop mosaic (1 big + 4 small); phone swipe row with dots; "More"
+- [x] Temporary list view: "From Your Stats", "‹ Stats", round Play, [Shuffle | Save as Playlist | ⋮], forgotten unless saved
+- [x] List header meta "N plays · X listened"; track tooltip adds time listened
 

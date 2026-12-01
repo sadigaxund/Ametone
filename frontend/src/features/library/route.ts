@@ -2,10 +2,11 @@
 //   #/library                      all tracks
 //   #/library/favorites            favorites only
 //   #/library/offline              tracks stored on this device
+//   #/library/stats                a temporary list opened from the Stats tab
 //   #/library/playlist/<id>        a playlist
 //   #/library/unresolved | browse[/<field>[/<value>]] | edit/<id> | batch     (step 5b screens)
 
-export type ListSource = { type: "all" } | { type: "favorites" } | { type: "offline" } | { type: "playlist"; id: string };
+export type ListSource = { type: "all" } | { type: "favorites" } | { type: "offline" } | { type: "stats" } | { type: "playlist"; id: string };
 
 export type Screen =
   | { kind: "list"; source: ListSource }
@@ -19,6 +20,7 @@ export function parseScreen(rest: string[]): Screen {
   switch (head) {
     case "favorites": return { kind: "list", source: { type: "favorites" } };
     case "offline": return { kind: "list", source: { type: "offline" } };
+    case "stats": return { kind: "list", source: { type: "stats" } };
     case "playlist": return a ? { kind: "list", source: { type: "playlist", id: a } } : { kind: "list", source: { type: "all" } };
     case "unresolved": return { kind: "unresolved" };
     case "browse": return { kind: "browse", field: a, value: b };
@@ -37,6 +39,7 @@ export const paths = {
   all: "library",
   favorites: "library/favorites",
   offline: "library/offline",
+  stats: "library/stats",
   unresolved: "library/unresolved",
   browse: "library/browse",
   batch: "library/batch",

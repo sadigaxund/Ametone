@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-export type ViewId = "download" | "library" | "settings" | "kit";
+export type ViewId = "download" | "library" | "stats" | "settings" | "kit";
 
 export interface Route {
   view: ViewId;
@@ -8,7 +8,7 @@ export interface Route {
   rest: string[];
 }
 
-const KNOWN: ViewId[] = ["download", "library", "settings", ...(import.meta.env.DEV || import.meta.env.VITE_KIT ? (["kit"] as const) : [])];
+const KNOWN: ViewId[] = ["download", "library", "stats", "settings", ...(import.meta.env.DEV || import.meta.env.VITE_KIT ? (["kit"] as const) : [])];
 
 function parse(hash: string): Route {
   const [first = "", ...rest] = hash.replace(/^#\/?/, "").split("/").filter(Boolean);

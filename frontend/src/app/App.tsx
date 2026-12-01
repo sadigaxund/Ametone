@@ -12,6 +12,7 @@ import { DownloadView } from "@/features/download";
 import { LibraryView } from "@/features/library";
 import { PlayerChrome } from "@/features/player";
 import { SettingsView } from "@/features/settings";
+import { DailyStories, StatsView } from "@/features/stats";
 import { SetupDialog } from "@/features/settings/SetupPrompt";
 
 function Shell() {
@@ -27,7 +28,7 @@ function Shell() {
 
   // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.
   const known = status !== "idle" && status !== "loading";
-  const blocked = known && ((view === "library" && !serverSave) || (view === "settings" && !settings));
+  const blocked = known && (((view === "library" || view === "stats") && !serverSave) || (view === "settings" && !settings));
   useEffect(() => {
     if (blocked) go("download");
   }, [blocked, go]);
@@ -35,9 +36,11 @@ function Shell() {
   return (
     <div className="min-h-full bg-bg text-fg">
       <Topbar view={view} />
+      <DailyStories />
       <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] sm:px-6">
         {view === "download" && <DownloadView />}
         {view === "library" && <LibraryView />}
+        {view === "stats" && <StatsView />}
         {view === "settings" && <SettingsView />}
         {view === "kit" && <KitView />}
       </main>

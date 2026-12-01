@@ -321,6 +321,9 @@ def request(mix: Mix, c: int, priority: int) -> threading.Event:
     k = (mix.key, c)
     with _q_lock:
         ev = _pending.get(k)
+        if priority == 0 and ev is None:
+            import stats
+            stats.note_preview(mix.has(c))
         if mix.has(c):
             e = threading.Event()
             e.set()
