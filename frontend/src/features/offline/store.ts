@@ -26,7 +26,7 @@ interface OfflineState {
   byTrack: Record<number, TrackStatus>;
   usage: { kept: number; auto: number };
   /** Per kept item ("kind:key"): tracks stored, total, still waiting for space. */
-  kept: Record<string, { stored: number; total: number; waiting: number; bytes: number }>;
+  kept: Record<string, { stored: number; total: number; waiting: number; bytes: number; ids: number[] }>;
   /** Bytes the kept items need beyond the budget (0 when everything fits). */
   missingBytes: number;
   /** Bytes per track id (originals), from the server; for list headers and planning. */

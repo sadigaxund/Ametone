@@ -3,7 +3,7 @@ import { ArrowDownToLine, ChevronLeft, EllipsisVertical, Play, Shuffle } from "l
 import { AmbientBackdrop, Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ProgressRing, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { playList, playShuffled } from "@/features/player";
-import { toggleKeep, useIsKept, useKeepAvailable, useKeptProgress } from "@/features/offline/keep";
+import { toggleKeep, useIsKept, useKeepAvailable, useKeptFraction, useKeptProgress } from "@/features/offline/keep";
 import type { KeptItem } from "@/features/offline/prefs";
 
 interface Props {
@@ -116,9 +116,10 @@ function KeepSegment({ item }: { item: KeptItem }) {
   const available = useKeepAvailable();
   const kept = useIsKept(item.kind, item.key);
   const p = useKeptProgress(item.kind, item.key);
+  const fraction = useKeptFraction(item.kind, item.key);
   if (!available) return null;
   const done = kept && !!p && p.total > 0 && p.stored >= p.total;
-  const pct = kept && p && p.total ? Math.round((p.stored / p.total) * 100) : 0;
+  const pct = kept ? Math.min(99, Math.floor(fraction * 100)) : 0;
   const label = !kept ? "Keep offline" : done ? "Kept offline. Click to stop keeping it" : `Downloading for offline (${pct}%)`;
   const icon = <ArrowDownToLine aria-hidden className={`size-[1.0625rem] ${done ? "text-primary" : ""}`} />;
   return (

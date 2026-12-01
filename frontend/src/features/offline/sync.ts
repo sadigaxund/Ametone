@@ -29,10 +29,13 @@ export function startOffline() {
   worker.onmessage = (e: MessageEvent<FromWorker>) => onWorker(e.data);
 
   let release: ReturnType<typeof setTimeout> | null = null;
+  // Hold only while a track is starting to play: a paused, restored track can stay "loading" in Firefox (no
+  // canplay without playback) and must not stop downloads.
+  const starting = (s: { loading: boolean; playing: boolean }) => s.loading && s.playing;
   usePlayer.subscribe((s, prev) => {
-    if (s.loading === prev.loading && s.track?.id === prev.track?.id) return;
+    if (starting(s) === starting(prev) && s.track?.id === prev.track?.id) return;
     if (release) clearTimeout(release);
-    if (s.loading) send({ type: "hold", on: true });
+    if (starting(s)) send({ type: "hold", on: true });
     else release = setTimeout(() => send({ type: "hold", on: false }), PLAYBACK_GRACE_MS);
   });
   useOfflinePrefs.subscribe(() => scheduleSync(300));
@@ -125,9 +128,9 @@ function publish(have: Map<string, { have: number; complete: boolean }>) {
     if (complete) usage[e.origin] += e.size;
   }
   for (const id of plan.waiting) byTrack[id] ??= { state: "waiting", origin: "kept", progress: 0 };
-  const kept: Record<string, { stored: number; total: number; waiting: number; bytes: number }> = {};
+  const kept: Record<string, { stored: number; total: number; waiting: number; bytes: number; ids: number[] }> = {};
   for (const [key, st] of Object.entries(plan.keptStats)) {
-    kept[key] = { stored: st.ids.filter((id) => byTrack[id]?.state === "stored").length, total: st.ids.length, waiting: st.waiting, bytes: st.bytes };
+    kept[key] = { stored: st.ids.filter((id) => byTrack[id]?.state === "stored").length, total: st.ids.length, waiting: st.waiting, bytes: st.bytes, ids: st.ids };
   }
   useOffline.getState().patch({ byTrack, usage, kept, missingBytes: plan.missingBytes });
 }

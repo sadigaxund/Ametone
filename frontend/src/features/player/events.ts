@@ -51,6 +51,7 @@ export function initPlayer() {
   });
   el.addEventListener("canplay", () => patch({ loading: false }));
   el.addEventListener("loadedmetadata", () => {
+    if (el.paused) patch({ loading: false }); // a restored, paused track: Firefox fires no canplay until it plays
     usePlayerTime.setState({ duration: el.duration });
     updatePosition();
   });

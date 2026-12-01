@@ -19,6 +19,22 @@ export function useIsKept(kind: KeptItem["kind"], key: string): boolean {
 /** Per kept item: tracks stored / total, still waiting, bytes it needs. */
 export const useKeptProgress = (kind: KeptItem["kind"], key: string) => useOffline((s) => s.kept[keptKey({ kind, key })]);
 
+/** 0..1 of a kept item downloaded, by bytes (a one-track list moves as its track downloads, not 0% then done). */
+export const useKeptFraction = (kind: KeptItem["kind"], key: string) =>
+  useOffline((s) => {
+    const k = s.kept[keptKey({ kind, key })];
+    if (!k?.ids.length) return 0;
+    let have = 0;
+    let all = 0;
+    for (const id of k.ids) {
+      const w = s.sizes[id] || 1;
+      const t = s.byTrack[id];
+      all += w;
+      have += w * (t?.state === "stored" ? 1 : t?.state === "downloading" ? t.progress : 0);
+    }
+    return all ? have / all : 0;
+  });
+
 /** Add the item to this device's kept list, or remove it (asking first when that frees a lot). */
 export async function toggleKeep(item: KeptItem): Promise<void> {
   const prefs = useOfflinePrefs.getState();
