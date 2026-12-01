@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "my-you-eye";
 import type { Story } from "@/api";
 import { useIsMobile } from "@/util/useMediaQuery";
@@ -15,7 +15,14 @@ export function StoryGallery({ stories }: { stories: Story[] }) {
   const [round, setRound] = useState(storedRound);
   const [at, setAt] = useState(0);
   const row = useRef<HTMLDivElement>(null);
-  if (stories.length === 0) return null;
+  if (stories.length === 0) {
+    return (
+      <p className="m-0 flex items-center gap-2 text-sm text-muted">
+        <Sparkles aria-hidden className="size-4 shrink-0" />
+        Stories show up here after a few days of listening.
+      </p>
+    );
+  }
   const shown = todaysStories(stories, round);
   const more = () => {
     const next = round + 1;

@@ -1,5 +1,7 @@
 import type { Stats } from "@/api";
-import { Box, fmtGb, MonthBars, monthLetter, monthName, pct, SectionHead, Tile } from "./parts";
+import { Feather, Layers, Zap } from "lucide-react";
+import { StatTile, TileBar } from "@/components/local/StatTile";
+import { Box, fmtGb, MonthBars, monthLetter, monthName, pct, SectionHead } from "./parts";
 
 const SOURCES = [
   { id: "device", label: "On this device", tone: "bg-primary" },
@@ -56,9 +58,14 @@ export function StorageStats({ st }: { st: Stats["storage"] }) {
         <MonthBars values={st.streamed.map((s) => s.bytes)} labels={st.streamed.map((s) => monthLetter(s.month))} titles={st.streamed.map((s) => `${monthName(s.month)}: ${fmtGb(s.bytes)}`)} />
       </Box>
       <div className="grid gap-2.5 md:grid-cols-3">
-        <Tile label="Device cache hit rate" value={pct(st.device_hit_rate)} />
-        <Tile label="Saved by Compact copies" value={fmtGb(st.compact_saved)} />
-        <Tile label="Preview chunks reused" value={pct(st.preview_reuse)} />
+        <StatTile label="Device cache hit rate" value={pct(st.device_hit_rate)} icon={<Zap />}
+          detail={<><b>{st.sources.device.toLocaleString()}</b> of {plays.toLocaleString()} plays from this device</>}
+          footer={<TileBar parts={[{ value: st.device_hit_rate ?? 0, className: "bg-primary" }]} />} />
+        <StatTile label="Saved by Compact copies" value={fmtGb(st.compact_saved)} icon={<Feather />}
+          detail={<>Over <b>{st.sources.compact.toLocaleString()}</b> Compact play{st.sources.compact === 1 ? "" : "s"}</>} />
+        <StatTile label="Preview chunks reused" value={pct(st.preview_reuse)} icon={<Layers />}
+          detail={st.preview ? <><b>{st.preview.reused.toLocaleString()}</b> of {(st.preview.reused + st.preview.rendered).toLocaleString()} chunks</> : "Effects previews"}
+          footer={<TileBar parts={[{ value: st.preview_reuse ?? 0, className: "bg-primary" }]} />} />
       </div>
     </section>
   );

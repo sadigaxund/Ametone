@@ -43,6 +43,8 @@ export interface Stats {
     device_hit_rate: number | null;
     compact_saved: number;
     preview_reuse: number | null;
+    /** Preview chunks asked for: already rendered, or rendered then (absent on an older server). */
+    preview?: { reused: number; rendered: number };
   };
   stories: Story[];
 }

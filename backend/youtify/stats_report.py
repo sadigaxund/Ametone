@@ -194,6 +194,7 @@ def _storage(snap: dict) -> dict:
         "device_hit_rate": (c["sources"].get("device", 0) / plays) if plays else None,
         "compact_saved": c["compact_saved"],
         "preview_reuse": (pv["reused"] / (pv["reused"] + pv["rendered"])) if (pv["reused"] + pv["rendered"]) else None,
+        "preview": {"reused": pv["reused"], "rendered": pv["rendered"]},
     }
 
 

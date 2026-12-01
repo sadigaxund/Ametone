@@ -5,7 +5,9 @@ import { getStats, statsKey, type StatsRange } from "@/api";
 import { useLibrary } from "@/features/library/data";
 import { CalendarHeatmap, WeekHours } from "./Heatmaps";
 import { LibraryStats } from "./LibraryStats";
-import { fmtListen, SectionHead, Tile } from "./parts";
+import { Clock, Flame, Music, Play } from "lucide-react";
+import { StatTile, TileBar, type StatTileChange } from "@/components/local/StatTile";
+import { fmtListen, SectionHead } from "./parts";
 import { StorageStats } from "./StorageStats";
 import { StoryGallery } from "./stories/StoryGallery";
 import { ListsCard, TopCard } from "./TopAndLists";
@@ -16,12 +18,12 @@ const RANGES = [
   { value: "year" as const, label: "Year" },
   { value: "all" as const, label: "All" },
 ];
-const PREV = { week: "last week", month: "the month before", year: "last year", all: "" } as const;
+const PREV = { week: "vs last week", month: "vs last month", year: "vs last year", all: "" } as const;
 
-function delta(now: number, before: number | null, fmt: (n: number) => string, range: StatsRange) {
+function change(now: number, before: number | null, fmt: (n: number) => string, range: StatsRange): StatTileChange | null {
   if (before == null || range === "all") return null;
   const d = now - before;
-  return <><b>{d >= 0 ? "+" : "−"}{fmt(Math.abs(d))}</b> vs {PREV[range]}</>;
+  return { value: fmt(Math.abs(d)), direction: d > 0 ? "up" : d < 0 ? "down" : "flat", label: PREV[range] };
 }
 
 /** `#/stats`: today's stories, then Listening (by range), Library and Storage and speed. */
@@ -42,10 +44,16 @@ export function StatsView() {
         </div>
       </SectionHead>
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
-        <Tile label="Time listened" value={fmtListen(l.seconds)}>{delta(l.seconds, l.prev_seconds, (n) => fmtListen(n).replace(/ 00 m$/, ""), range)}</Tile>
-        <Tile label="Plays" value={String(l.plays)}>{delta(l.plays, l.prev_plays, String, range)}</Tile>
-        <Tile label="Streak" value={`${l.streak} day${l.streak === 1 ? "" : "s"}`}>Best: <b>{l.best_streak} day{l.best_streak === 1 ? "" : "s"}</b></Tile>
-        <Tile label="Different tracks" value={String(l.tracks)}>of <b>{playable.length}</b> in the library</Tile>
+        {/* Without a change to show (All, or nothing before), each still has a third line so the row lines up. */}
+        <StatTile label="Time listened" value={fmtListen(l.seconds)} icon={<Clock />}
+          change={change(l.seconds, l.prev_seconds, (n) => fmtListen(n).replace(/ 00 m$/, ""), range)}
+          detail={<>Over <b>{l.plays}</b> play{l.plays === 1 ? "" : "s"}</>} />
+        <StatTile label="Plays" value={String(l.plays)} icon={<Play />} change={change(l.plays, l.prev_plays, String, range)}
+          detail={<><b>{l.plays ? fmtListen(l.seconds / l.plays) : "0 m"}</b> a play on average</>} />
+        <StatTile label="Streak" value={`${l.streak} day${l.streak === 1 ? "" : "s"}`} icon={<Flame />}
+          detail={<>Best: <b>{l.best_streak} day{l.best_streak === 1 ? "" : "s"}</b></>} />
+        <StatTile label="Different tracks" value={String(l.tracks)} icon={<Music />} detail={<>of <b>{playable.length}</b> in the library</>}
+          footer={<TileBar parts={[{ value: playable.length ? l.tracks / playable.length : 0, className: "bg-primary" }]} />} />
       </div>
       <CalendarHeatmap calendar={data.calendar} />
       <WeekHours hours={data.hours} />

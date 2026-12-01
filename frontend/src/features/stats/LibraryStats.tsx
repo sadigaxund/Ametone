@@ -1,7 +1,8 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, HardDrive, ListMusic, Timer, User } from "lucide-react";
+import { StatTile, TileBar } from "@/components/local/StatTile";
 import type { LibraryItem, Stats } from "@/api";
 import { openStatsList } from "./statsList";
-import { BarRow, Box, fmtGb, MonthBars, monthLetter, monthName, SectionHead, Tile } from "./parts";
+import { BarRow, Box, fmtGb, MonthBars, monthLetter, monthName, SectionHead } from "./parts";
 
 const FORMAT_TONE = ["bg-primary", "bg-chart-7", "bg-muted"];
 
@@ -19,15 +20,13 @@ export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: Lib
     <section aria-label="Library" className="flex min-w-0 flex-col gap-3.5">
       <SectionHead title="Library" />
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
-        <Tile label="Tracks" value={String(lib.tracks)}><b>+{thisMonth}</b> this month</Tile>
-        <Tile label="Total length" value={lib.seconds >= 3600 ? `${Math.round(lib.seconds / 3600)} h` : `${Math.round(lib.seconds / 60)} min`}>Average <b>{avg} min</b></Tile>
-        <Tile label="On disk" value={fmtGb(lib.bytes)}>
-          <span className="my-2 mb-1 flex h-1.5 gap-0.5 overflow-hidden rounded-full" title={lib.formats.map((f) => `${f.name} ${Math.round((f.bytes / Math.max(1, lib.bytes)) * 100)}%`).join(" · ")}>
-            {lib.formats.slice(0, 3).map((f, i) => <i key={f.name} className={`block h-full ${FORMAT_TONE[i]}`} style={{ width: `${(f.bytes / Math.max(1, lib.bytes)) * 100}%` }} />)}
-          </span>
-          {top && <>Mostly <b>{top.name}</b> ({share}%)</>}
-        </Tile>
-        <Tile label="Artists" value={String(lib.artists)}><b>{albums}</b> albums · <b>{genres}</b> genres</Tile>
+        <StatTile label="Tracks" value={String(lib.tracks)} icon={<ListMusic />} detail={<><b>+{thisMonth}</b> this month</>} />
+        <StatTile label="Total length" value={lib.seconds >= 3600 ? `${Math.round(lib.seconds / 3600)} h` : `${Math.round(lib.seconds / 60)} min`}
+          icon={<Timer />} detail={<>Average <b>{avg} min</b></>} />
+        <StatTile label="On disk" value={fmtGb(lib.bytes)} icon={<HardDrive />} detail={top ? <>Mostly <b>{top.name}</b> {share}%</> : "Nothing yet"}
+          footer={<TileBar title={lib.formats.map((f) => `${f.name} ${Math.round((f.bytes / Math.max(1, lib.bytes)) * 100)}%`).join(" · ")}
+            parts={lib.formats.slice(0, 3).map((f, i) => ({ value: f.bytes / Math.max(1, lib.bytes), className: FORMAT_TONE[i]! }))} />} />
+        <StatTile label="Artists" value={String(lib.artists)} icon={<User />} detail={<><b>{albums}</b> albums · <b>{genres}</b> genres</>} />
       </div>
       <Box title="Added per month" note={`Last 12 months · ${thisMonth} this month`}>
         <MonthBars values={lib.added.map((a) => a.count)} labels={lib.added.map((a) => monthLetter(a.month))} titles={lib.added.map((a) => `${monthName(a.month)}: ${a.count}`)} />

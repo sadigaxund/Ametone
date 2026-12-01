@@ -116,6 +116,8 @@ Mock: https://claude.ai/artifact/PerGxr2WEFUZokv6A9dC7d (version 6).
   - A story's button opens a temporary list in the Library with the shared header: kind "From Your Stats", "‹ Stats" link above, round Play, bar [Shuffle | Save as Playlist | ⋮]. It is forgotten when left unless saved. The Lists and Missing metadata rows open the same kind of list.
 - **Library touches:** the list header's meta line adds "N plays · X listened"; the track tooltip adds time listened.
 
+- **Number cards, revised 2026-12-01 (mock https://claude.ai/artifact/7RwMH7x57Qwzn4bGeZ7QEc, design A):** all eleven cards have the same rows: label with an icon on the right, value, then a change (green badge) or a plain detail, and an optional bar pinned to the bottom, so a row of cards lines up. Built as `components/local/StatTile.tsx` until my-you-eye's StatCard has a detail line (#142) and a footer (#143). With no stories today, one muted line says they come after a few days of listening.
+
 ## Build order
 
 1. Measure the time to first sound on a throttled connection. Then fix the two bandwidth problems in `frontend/public/sw.js`:

@@ -19,19 +19,6 @@ export function fmtGb(bytes: number): string {
 
 export const pct = (x: number | null) => (x == null ? "–" : `${Math.round(x * 100)}%`);
 
-/** A number tile: label, big value, a muted line under it. */
-export function Tile({ label, value, children }: { label: string; value: string; children?: ReactNode }) {
-  return (
-    <Card className="min-w-0">
-      <CardContent size="sm" className="flex min-w-0 flex-col">
-        <span className="text-xs text-muted">{label}</span>
-        <span className="truncate text-2xl font-extrabold tracking-tight tabular-nums">{value}</span>
-        {children && <span className="truncate text-xs text-muted [&_b]:font-semibold [&_b]:text-fg">{children}</span>}
-      </CardContent>
-    </Card>
-  );
-}
-
 /** A card with a 28 px header row: bold title, a muted note, optional controls on the right. */
 export function Box({ title, note, right, children, className = "" }: { title: string; note?: string; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
