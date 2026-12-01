@@ -135,11 +135,11 @@ Each step needs proof (measurements or screenshots) and the user's go before the
 Tick an item (`[x]`) in the same commit that builds it. A session that starts after a compaction reads this list first.
 
 **1. Measure, then fix bandwidth**
-- [ ] Measure the time to first sound on a throttled connection, with and without the service worker (baseline numbers recorded here)
-- [ ] Cache-on-play no longer downloads the whole file while it streams
-- [ ] App start no longer prefetches the server's whole plan; it is sized by the device budget and resumable
-- [ ] Cached Range requests don't re-read the whole stored file for each seek
-- [ ] Measure again and record the after numbers
+- [x] Measure the time to first sound on a throttled connection, with and without the service worker. Baseline (3 × 74 MB FLAC, headless Chromium, throttling proxy): at 3 MB/s, no worker 574 / 581 ms, old worker 809 / 789 ms with the link saturated by its prefetch; at 0.5 MB/s, no worker 736 / 1024 ms, old worker 1301 / 2580 ms
+- [x] Cache-on-play no longer downloads the whole file while it streams (the worker never downloads; the page engine holds downloads while a track loads and for 15 s after it starts)
+- [x] App start no longer prefetches the server's whole plan; it is sized by the device budget and resumable
+- [x] Cached Range requests don't re-read the whole stored file for each seek (File.slice)
+- [x] Measure again: at 0.5 MB/s 705 / 1021 ms (same as no worker); idle link fully used for downloads (222 MB in 60 s at 4 MB/s); a stored track plays with no network bytes
 
 **2. Compact copies (server)**
 - [ ] Opus 160 kbps transcode on the cache SSD, made at save time
@@ -148,16 +148,16 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [ ] Removed when a track is deleted or re-saved
 
 **3. Offline engine (browser)**
-- [ ] OPFS store with resumable chunked downloads, served by the service worker with Range support
-- [ ] `navigator.storage.persist()` requested
-- [ ] Device budget; kept items first, never evicted automatically; overflow marked "waiting for space"
-- [ ] Automatic copies (favorites, most played, recent) fill only the leftover space; least played evicted first
+- [x] OPFS store with resumable chunked downloads (1 MB, a dedicated worker with sync access handles), served by the service worker with Range support
+- [x] `navigator.storage.persist()` requested
+- [x] Device budget; kept items first, never evicted automatically; overflow marked "waiting for space" (engine; UI comes with Settings)
+- [x] Automatic copies (favorites, most played, recent) fill only the leftover space; least played evicted first
 - [ ] Per-kept-item quality override; global Offline Quality default
 - [ ] Streaming Quality: Original / Compact on Data (default) / Compact; Wi-Fi detection on Android only
 - [ ] Download On: Wi-Fi Only / Any Network (phones)
 - [ ] Background Fetch for big batches (Chromium)
-- [ ] A kept playlist also keeps tracks added to it later
-- [ ] Move the existing `youtify-audio-v1` cache into the new store once
+- [x] A kept playlist also keeps tracks added to it later (resolved on every sync)
+- [x] Move the existing `youtify-audio-v1` cache into the new store once
 - [ ] Desktop app uses its on-disk offline copy with the same settings
 
 **4. Library**

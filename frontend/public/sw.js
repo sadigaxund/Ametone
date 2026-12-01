@@ -1,11 +1,12 @@
 /*
- * Youtify service worker: offline/instant audio cache + app shell.
+ * Youtify service worker: offline audio + app shell.
  *
- * Audio: cache-first for /library/{id}/audio. Cached tracks play from local
- * disk (Range requests answered by slicing the stored blob); uncached tracks
- * stream from the network while a full copy is fetched in the background
- * ("cache on play"). The page additionally prefetches the server's
- * /cache-plan (favorites / most played / recent) via postMessage.
+ * Audio: /library/{id}/audio is answered from the offline folder (OPFS `tracks/`) when a complete copy of that
+ * version is stored there; otherwise it goes to the network untouched. The page's offline engine
+ * (src/features/offline) decides what is stored and downloads it in the background; this worker never
+ * downloads anything itself, so it never competes with playback. File names must match
+ * src/features/offline/names.ts: `t<id>_<fnv(v)>_<quality>`, plus `<name>.ok` (JSON: type, size) once complete.
+ * Range requests slice the stored File, which reads only the bytes asked for.
  *
  * Shell: the document (/) is network-first, so a deploy is never masked by a
  * stale index.html; the cached copy only answers when the network fails.
@@ -14,59 +15,77 @@
  *
  * Only registered on HTTPS or localhost (browsers refuse SWs elsewhere).
  */
-const CACHE = 'youtify-audio-v1';
 const SHELL = 'youtify-shell-v1';
-const KEEP = [CACHE, SHELL];
-const AUDIO_RE = /^\/library\/\d+\/audio$/;
+// The old audio cache is left for the page to move into OPFS (src/features/offline/migrate.ts), then it deletes it.
+const KEEP = [SHELL, 'youtify-audio-v1'];
+const AUDIO_RE = /^\/library\/(\d+)\/audio$/;
 const ASSET_RE = /^\/assets\//;
 const ROOT = '/';
+const OFFLINE_DIR = 'tracks';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
-    // Evict caches from older worker versions.
     for (const key of await caches.keys()) {
         if (key.startsWith('youtify-') && !KEEP.includes(key)) await caches.delete(key);
     }
     await self.clients.claim();
 })()));
 
-async function cacheFull(url) {
-    const cache = await caches.open(CACHE);
-    if (await cache.match(url)) return;
-    // Plain fetch (no Range header) so we store the complete file.
-    const res = await fetch(url);
-    if (res.ok && res.status === 200) await cache.put(url, res);
+function fnv(s) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h.toString(36);
 }
 
-async function fromCache(req) {
-    const cache = await caches.open(CACHE);
-    const hit = await cache.match(req.url);
-    if (!hit) return null;
-    const range = req.headers.get('range');
-    if (!range) return hit.clone();
-    const m = /bytes=(\d+)-(\d*)/.exec(range);
-    if (!m) return hit.clone();
-    const blob = await hit.blob();
+/** The stored copy of this exact track version (any quality), or null. */
+async function stored(url) {
+    if (!self.navigator.storage || !self.navigator.storage.getDirectory) return null;
+    const id = AUDIO_RE.exec(url.pathname)[1];
+    const v = url.searchParams.get('v') || '';
+    const want = url.searchParams.get('q') === 'compact' ? ['compact', 'original'] : ['original', 'compact'];
+    let dir;
+    try {
+        dir = await (await self.navigator.storage.getDirectory()).getDirectoryHandle(OFFLINE_DIR);
+    } catch (err) {
+        return null;
+    }
+    for (const q of want) {
+        const base = `t${id}_${fnv(v)}_${q}`;
+        try {
+            const meta = JSON.parse(await (await (await dir.getFileHandle(base + '.ok')).getFile()).text());
+            const file = await (await dir.getFileHandle(base)).getFile();
+            if (file.size === meta.size) return { file, type: meta.type || 'audio/mpeg' };
+        } catch (err) { /* not stored in this quality */ }
+    }
+    return null;
+}
+
+async function audio(e) {
+    const url = new URL(e.request.url);
+    const hit = await stored(url);
+    if (!hit) return fetch(e.request);
+    const { file, type } = hit;
+    const m = /bytes=(\d+)-(\d*)/.exec(e.request.headers.get('range') || '');
+    if (!m) {
+        return new Response(file, { status: 200, headers: { 'Content-Type': type, 'Content-Length': String(file.size), 'Accept-Ranges': 'bytes' } });
+    }
     const start = +m[1];
-    const end = m[2] ? Math.min(+m[2], blob.size - 1) : blob.size - 1;
-    if (start >= blob.size) return hit.clone();
-    return new Response(blob.slice(start, end + 1), {
+    if (start >= file.size) {
+        return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${file.size}` } });
+    }
+    const end = m[2] ? Math.min(+m[2], file.size - 1) : file.size - 1;
+    return new Response(file.slice(start, end + 1), {
         status: 206,
         headers: {
-            'Content-Type': hit.headers.get('Content-Type') || 'audio/mpeg',
-            'Content-Range': `bytes ${start}-${end}/${blob.size}`,
+            'Content-Type': type,
+            'Content-Range': `bytes ${start}-${end}/${file.size}`,
             'Content-Length': String(end - start + 1),
             'Accept-Ranges': 'bytes',
         },
     });
-}
-
-async function audio(e) {
-    const cached = await fromCache(e.request);
-    if (cached) return cached;
-    // Cache-on-play: full copy fetched in the background, network serves now.
-    e.waitUntil(cacheFull(e.request.url).catch(() => { }));
-    return fetch(e.request);
 }
 
 // Keep only the assets the newest index.html references; warm them for offline.
@@ -118,26 +137,4 @@ self.addEventListener('fetch', e => {
     if (AUDIO_RE.test(u.pathname)) e.respondWith(audio(e));
     else if (ASSET_RE.test(u.pathname)) e.respondWith(asset(e));
     else if (e.request.mode === 'navigate' && u.pathname === ROOT) e.respondWith(document_(e));
-});
-
-self.addEventListener('message', e => {
-    const msg = e.data || {};
-    if (msg.type === 'prefetch' && Array.isArray(msg.urls)) {
-        e.waitUntil((async () => {
-            const cache = await caches.open(CACHE);
-            const wanted = new Set(msg.urls.map(u => new URL(u, self.location.origin).href));
-            const wantedBases = new Set([...wanted].map(u => u.split('?')[0]));
-            // Drop stale versions of planned tracks (updated_at changed).
-            for (const req of await cache.keys()) {
-                if (wantedBases.has(req.url.split('?')[0]) && !wanted.has(req.url)) {
-                    await cache.delete(req);
-                }
-            }
-            for (const url of wanted) {
-                try { await cacheFull(url); } catch (err) { /* keep going */ }
-            }
-        })());
-    } else if (msg.type === 'clear') {
-        e.waitUntil(caches.delete(CACHE));
-    }
 });

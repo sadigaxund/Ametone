@@ -1726,6 +1726,31 @@ def library_list():
     return {"items": db.get_library()}
 
 
+_size_cache: dict = {}
+
+
+@app.get("/library/sizes")
+def library_sizes():
+    """Bytes of every playable track, so a device can plan its offline budget before downloading.
+    Cached per path and updated_at: a re-save changes updated_at, so a stale size is never reused."""
+    _require_library()
+    out = {}
+    for it in db.get_library():
+        rel = it.get("rel_path")
+        if not rel or it.get("unresolved"):
+            continue
+        key = (rel, it.get("updated_at"))
+        size = _size_cache.get(key)
+        if size is None:
+            try:
+                size = os.path.getsize(_abs(rel))
+            except OSError:
+                continue
+            _size_cache[key] = size
+        out[it["id"]] = size
+    return {"sizes": out}
+
+
 @app.get("/library/{audio_id}")
 def library_detail(audio_id: int):
     _require_library()

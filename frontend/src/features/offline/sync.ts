@@ -1,0 +1,140 @@
+import { audioUrl, getCachePlan, getLibrarySizes, getPlaylist, listLibrary, type PlaylistDetail } from "@/api";
+import { desktop } from "@/app/desktop";
+import { queryClient } from "@/app/queryClient";
+import { usePlayer } from "@/stores/playerStore";
+import { migrateOldCache } from "./migrate";
+import { keptKey, makePlan, type Plan } from "./plan";
+import { useOfflinePrefs } from "./prefs";
+import { listStored, removeStored, useOffline, type TrackStatus } from "./store";
+import type { FromWorker, Job, ToWorker } from "./worker";
+
+/** After a track starts, downloads wait this long so the player fills its buffer first. */
+const PLAYBACK_GRACE_MS = 15000;
+
+let worker: Worker | null = null;
+let plan: Plan | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
+let running = false;
+let again = false;
+
+const send = (m: ToWorker) => worker?.postMessage(m);
+
+/**
+ * Start the offline engine (browser only; the desktop app keeps tracks through its own backend).
+ * Downloads only run while the app is open, and always yield to playback.
+ */
+export function startOffline() {
+  if (worker || desktop || !useOffline.getState().supported) return;
+  void navigator.storage.persist?.().catch(() => false);
+  worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+  worker.onmessage = (e: MessageEvent<FromWorker>) => onWorker(e.data);
+
+  let release: ReturnType<typeof setTimeout> | null = null;
+  usePlayer.subscribe((s, prev) => {
+    if (s.loading === prev.loading && s.track?.id === prev.track?.id) return;
+    if (release) clearTimeout(release);
+    if (s.loading) send({ type: "hold", on: true });
+    else release = setTimeout(() => send({ type: "hold", on: false }), PLAYBACK_GRACE_MS);
+  });
+  useOfflinePrefs.subscribe(() => scheduleSync(300));
+  queryClient.getQueryCache().subscribe((ev) => {
+    if (ev.type === "updated" && ev.action.type === "success" && ev.query.queryKey[0] === "library") scheduleSync(3000);
+  });
+  window.addEventListener("online", () => scheduleSync(1000));
+  (navigator as unknown as { connection?: EventTarget }).connection?.addEventListener?.("change", () => scheduleSync(1000));
+  setInterval(() => scheduleSync(0), 10 * 60 * 1000);
+  void migrateOldCache().finally(() => scheduleSync(0));
+}
+
+export function scheduleSync(delay: number) {
+  if (!worker) return;
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(() => void sync(), delay);
+}
+
+/** On mobile data with "Wi-Fi Only", nothing downloads (only Android tells the two apart). */
+function networkAllows(): boolean {
+  if (useOfflinePrefs.getState().downloadOn === "any") return true;
+  const type = (navigator as unknown as { connection?: { type?: string } }).connection?.type;
+  return type !== "cellular";
+}
+
+async function sync() {
+  if (running) {
+    again = true;
+    return;
+  }
+  running = true;
+  try {
+    const prefs = useOfflinePrefs.getState();
+    const [{ items }, { sizes }] = await Promise.all([listLibrary(), getLibrarySizes()]);
+    const playlists: Record<string, PlaylistDetail> = {};
+    for (const k of prefs.kept) {
+      if (k.kind !== "playlist") continue;
+      try {
+        playlists[k.key] = await getPlaylist(k.key);
+      } catch {
+        /* a deleted playlist keeps nothing */
+      }
+    }
+    const autoOrder = prefs.autoCopies && prefs.budgetGb > 0 ? (await getCachePlan(prefs.budgetGb)).tracks.map((t) => t.id) : [];
+    plan = makePlan({ items, playlists, sizes, autoOrder, prefs });
+
+    const wanted = new Map(plan.entries.map((e) => [e.base, e]));
+    const stored = await listStored();
+    for (const f of stored) if (!wanted.has(f.base)) await removeStored(f.base); // least wanted first is implicit: not in the plan
+    const have = new Map(stored.filter((f) => wanted.has(f.base)).map((f) => [f.base, f]));
+
+    const jobs: Job[] = plan.entries
+      .filter((e) => !have.get(e.base)?.complete)
+      .map((e) => ({ base: e.base, url: audioUrl(e.item.id, e.item.updated_at) + (e.quality === "compact" ? "&q=compact" : "") }));
+    send({ type: "queue", jobs: networkAllows() ? jobs : [] });
+    publish(have);
+  } catch {
+    /* offline or server down: keep what is stored, try again later */
+  } finally {
+    running = false;
+    if (again) {
+      again = false;
+      scheduleSync(0);
+    }
+  }
+}
+
+/** Rebuild the per-track and per-item status from the plan and what is on disk. */
+function publish(have: Map<string, { have: number; complete: boolean }>) {
+  if (!plan) return;
+  const byTrack: Record<number, TrackStatus> = {};
+  const usage = { kept: 0, auto: 0 };
+  for (const e of plan.entries) {
+    const f = have.get(e.base);
+    const complete = !!f?.complete;
+    byTrack[e.item.id] = { state: complete ? "stored" : "downloading", origin: e.origin, progress: e.size ? Math.min(1, (f?.have ?? 0) / e.size) : 0 };
+    if (complete) usage[e.origin] += e.size;
+  }
+  for (const id of plan.waiting) byTrack[id] ??= { state: "waiting", origin: "kept", progress: 0 };
+  const kept: Record<string, { stored: number; total: number; waiting: number; bytes: number }> = {};
+  for (const [key, st] of Object.entries(plan.keptStats)) {
+    kept[key] = { stored: st.ids.filter((id) => byTrack[id]?.state === "stored").length, total: st.ids.length, waiting: st.waiting, bytes: st.bytes };
+  }
+  useOffline.getState().patch({ byTrack, usage, kept, missingBytes: plan.missingBytes });
+}
+
+function onWorker(m: FromWorker) {
+  if (!plan) return;
+  const entry = plan.entries.find((e) => e.base === ("base" in m ? m.base : ""));
+  if (!entry) return;
+  const s = useOffline.getState();
+  if (m.type === "progress") {
+    s.patch({ byTrack: { ...s.byTrack, [entry.item.id]: { state: "downloading", origin: entry.origin, progress: m.size ? m.have / m.size : 0 } } });
+  } else if (m.type === "done") {
+    const usage = { ...s.usage, [entry.origin]: s.usage[entry.origin] + m.size };
+    const kept = { ...s.kept };
+    for (const [key, st] of Object.entries(plan.keptStats)) {
+      if (st.ids.includes(entry.item.id) && kept[key]) kept[key] = { ...kept[key], stored: kept[key].stored + 1 };
+    }
+    s.patch({ byTrack: { ...s.byTrack, [entry.item.id]: { state: "stored", origin: entry.origin, progress: 1 } }, usage, kept });
+  }
+}
+
+export { keptKey };

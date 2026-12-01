@@ -1,0 +1,89 @@
+import { create } from "zustand";
+import { OFFLINE_DIR, parseBase, type Quality } from "./names";
+
+/** One file in the offline folder: what is on disk, and whether it is complete. */
+export interface StoredFile {
+  base: string;
+  id: number;
+  quality: Quality;
+  have: number;
+  complete: boolean;
+}
+
+export type TrackState = "stored" | "downloading" | "waiting";
+
+/** Offline state of one track, for the S3 mark and the list headers. */
+export interface TrackStatus {
+  state: TrackState;
+  /** "kept": you chose it (pink); "auto": an automatic copy (grey). */
+  origin: "kept" | "auto";
+  /** 0..1 while downloading. */
+  progress: number;
+}
+
+interface OfflineState {
+  /** OPFS works here (HTTPS or localhost, a modern browser). */
+  supported: boolean;
+  byTrack: Record<number, TrackStatus>;
+  usage: { kept: number; auto: number };
+  /** Per kept item ("kind:key"): tracks stored, total, still waiting for space. */
+  kept: Record<string, { stored: number; total: number; waiting: number; bytes: number }>;
+  /** Bytes the kept items need beyond the budget (0 when everything fits). */
+  missingBytes: number;
+  patch: (p: Partial<OfflineState>) => void;
+}
+
+export const useOffline = create<OfflineState>((set) => ({
+  supported: typeof navigator !== "undefined" && !!navigator.storage?.getDirectory,
+  byTrack: {},
+  usage: { kept: 0, auto: 0 },
+  kept: {},
+  missingBytes: 0,
+  patch: (p) => set(p),
+}));
+
+export async function offlineDir(): Promise<FileSystemDirectoryHandle> {
+  return (await navigator.storage.getDirectory()).getDirectoryHandle(OFFLINE_DIR, { create: true });
+}
+
+/** Every track file in the folder, partial ones included. */
+export async function listStored(): Promise<StoredFile[]> {
+  const dir = await offlineDir();
+  const names = new Set<string>();
+  const files: { name: string; handle: FileSystemFileHandle }[] = [];
+  // `entries()` is in every OPFS browser; the DOM typings this project uses do not list it.
+  for await (const [name, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
+    names.add(name);
+    if (handle.kind === "file") files.push({ name, handle: handle as FileSystemFileHandle });
+  }
+  const out: StoredFile[] = [];
+  for (const { name, handle } of files) {
+    const parsed = parseBase(name);
+    if (!parsed) continue;
+    const have = (await handle.getFile()).size;
+    out.push({ base: name, ...parsed, have, complete: names.has(`${name}.ok`) });
+  }
+  return out;
+}
+
+/** Delete a track file and its completion mark. */
+export async function removeStored(base: string): Promise<void> {
+  const dir = await offlineDir();
+  for (const name of [`${base}.ok`, base]) {
+    try {
+      await dir.removeEntry(name);
+    } catch {
+      /* already gone, or the worker holds it open: the next sync retries */
+    }
+  }
+}
+
+/** Delete everything (Settings > Remove All). Kept items stay listed and download again. */
+export async function removeAllStored(): Promise<void> {
+  const root = await navigator.storage.getDirectory();
+  try {
+    await root.removeEntry(OFFLINE_DIR, { recursive: true });
+  } catch {
+    /* nothing stored */
+  }
+}

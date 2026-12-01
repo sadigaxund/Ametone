@@ -1,6 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AUDIO_CACHE } from "@/app/registerSw";
+import { removeAllStored } from "@/features/offline/store";
+import { scheduleSync } from "@/features/offline/sync";
 import { fmtBytes } from "./format";
 
 export interface DeviceCacheState {
@@ -46,6 +47,9 @@ export function useDeviceCache(): DeviceCacheState {
   return { active, stat: active ? (usage.data ?? "–") : "inactive", refresh };
 }
 
+/** Removes every stored track; the offline engine then downloads what this device keeps again. */
 export async function clearDeviceCache(): Promise<void> {
-  if (typeof caches !== "undefined") await caches.delete(AUDIO_CACHE);
+  await removeAllStored();
+  if (typeof caches !== "undefined") await caches.delete("youtify-audio-v1");
+  scheduleSync(0);
 }
