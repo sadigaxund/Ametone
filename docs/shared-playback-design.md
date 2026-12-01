@@ -1,4 +1,6 @@
-# Shared playback across devices (draft, not locked)
+# Shared playback across devices
+
+Locked 2026-12-02. Mock: https://claude.ai/artifact/QtwFnwGSu7vzVZctoTeE2R (picked: D1, handover as in section 2).
 
 What you hear is one playback, shared by every open Youtify (desktop app, phone, browser tabs). Any device shows
 what is playing and can control it; a device you press play on becomes the one that makes the sound. Like Spotify
@@ -53,9 +55,11 @@ Connect, without the cloud: the library server is the judge.
 
 ## UI
 
-- A device button in the player opens the device list: each device with its kind and a dot, "This device" marked,
-  the active one highlighted; choosing one moves the music there.
-- When another device plays, this device's player shows it (options in the mock).
+- **D1:** a device button (speaker) in the player's small row, beside Sleep and Up Next. It opens the device list:
+  each device with its kind icon and a dot (green: connected), "This device" marked, the playing one highlighted with
+  "Playing now" and a moving bars glyph; choosing one moves the music there.
+- When another device plays, the device button is pink and one pink line under the artist says "Playing on <name>"
+  with the device's icon. Nothing else in the player changes.
 - Settings › Display: This Device's Name (default from the browser or computer name).
 
 ## Build order (after the mock is picked)
@@ -65,3 +69,28 @@ Connect, without the cloud: the library server is the judge.
 3. UI: device button and list, remote view, device name setting.
 4. Proof: two browsers and the desktop app switching back and forth with a click track on a null sink: no silence
    over 50 ms, overlap under 300 ms, no device stuck as active.
+
+## Checklist
+
+**1. Server**
+- [ ] `playback.py`: session (track, list, order, queue, position + time, playing, shuffle, repeat, active, incoming, version) and devices
+- [ ] `GET /playback/events` (SSE, state on connect, ping 15 s, device gone after 20 s)
+- [ ] `POST /playback/report` (active device) and `POST /playback/command` (version check; take, started, play, pause, seek, next, previous, load, shuffle, repeat)
+- [ ] Handover: incoming mark, started makes it active, 8 s timeout keeps the old device
+- [ ] Remote mode passes `/playback/*` through (stream included)
+- [ ] Check script with two fake devices
+
+**2. Player**
+- [ ] Device id and name; events stream; remote state shown when another device is active
+- [ ] Controls on a remote device send commands (and take over)
+- [ ] Handover: load at the shared position, 150 ms fades, report started; old device fades out on the event
+- [ ] Active device reports every 5 s and on changes; listens only from the active device
+- [ ] Lost connection: keep playing; reconnect brings the server up to date unless another device took over
+
+**3. UI**
+- [ ] D1 device button and list; pink "Playing on" line
+- [ ] "Could not play here" and "<device> is not answering" states
+- [ ] Settings › Display: This Device's Name
+
+**4. Proof**
+- [ ] Two browsers + the desktop app switching with a click track on a null sink: no silence over 50 ms, overlap under 300 ms, never two active
