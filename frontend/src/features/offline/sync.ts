@@ -3,6 +3,7 @@ import { queryClient } from "@/app/queryClient";
 import { usePlayer } from "@/stores/playerStore";
 import { keptKey, makePlan, type Plan } from "./plan";
 import { useOfflinePrefs } from "./prefs";
+import { backgroundBatch } from "./background";
 import { listStored, removeStored, useOffline, type TrackStatus } from "./store";
 import type { FromWorker, Job, ToWorker } from "./worker";
 
@@ -42,6 +43,10 @@ export function startOffline() {
     if (ev.type === "updated" && ev.action.type === "success" && ev.query.queryKey[0] === "library") scheduleSync(3000);
   });
   window.addEventListener("online", () => scheduleSync(1000));
+  // A Background Fetch batch was stored (or gave up): pick up what is on disk now.
+  navigator.serviceWorker?.addEventListener("message", (e: MessageEvent<{ type?: string }>) => {
+    if (e.data?.type === "offline-bg") scheduleSync(0);
+  });
   (navigator as unknown as { connection?: EventTarget }).connection?.addEventListener?.("change", () => scheduleSync(1000));
   setInterval(() => scheduleSync(0), 10 * 60 * 1000);
   // The old worker's audio cache was keyed by numeric ids, which change when the index is rebuilt: drop it.
@@ -99,10 +104,15 @@ async function sync() {
     }
     const have = new Map(stored.filter((f) => wanted.has(f.base)).map((f) => [f.base, f]));
 
-    const jobs: Job[] = plan.entries
+    const todo = plan.entries
       .filter((e) => !have.get(e.base)?.complete)
-      .map((e) => ({ base: e.base, quality: e.quality, url: audioUrl(e.item) + (e.quality === "compact" ? "&q=compact" : "") }));
-    send({ type: "queue", jobs: networkAllows() ? jobs : [] });
+      .map((e) => ({ size: e.size, started: (have.get(e.base)?.have ?? 0) > 0, job: { base: e.base, quality: e.quality, url: audioUrl(e.item) + (e.quality === "compact" ? "&q=compact" : "") } as Job }));
+    const allowed = networkAllows();
+    // A big batch of new downloads goes to the browser (Background Fetch); the worker does the rest.
+    const viaBrowser = allowed ? await backgroundBatch(todo.filter((t) => !t.started)) : new Set<string>();
+    const jobs = todo.map((t) => t.job).filter((j) => !viaBrowser.has(new URL(j.url, location.origin).href));
+    send({ type: "queue", jobs: allowed ? jobs : [] });
+    if (viaBrowser.size) scheduleSync(30_000); // watch the browser's batch: a stalled one comes back to the worker
     publish(have);
   } catch {
     /* offline or server down: keep what is stored, try again later */

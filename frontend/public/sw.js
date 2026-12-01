@@ -3,8 +3,9 @@
  *
  * Audio: /library/{id}/audio is answered from the offline folder (OPFS `tracks/`) when a complete copy of that
  * version is stored there; otherwise it goes to the network untouched. The page's offline engine
- * (src/features/offline) decides what is stored and downloads it in the background; this worker never
- * downloads anything itself, so it never competes with playback. File names must match
+ * (src/features/offline) decides what is stored and downloads it in the background; this worker never starts a
+ * download itself, so it never competes with playback. The one exception it handles: a big batch the page handed to
+ * Background Fetch (Chromium; the browser finishes it even with the page closed) is written to the same folder here. File names must match
  * src/features/offline/names.ts: `k<fnv(t)>_<fnv(v)>_<quality>` (t = track_id, v = updated_at, both in the URL),
  * plus `<name>.ok` (JSON: type, size) once complete.
  * Range requests slice the stored File, which reads only the bytes asked for.
@@ -139,3 +140,48 @@ self.addEventListener('fetch', e => {
     else if (ASSET_RE.test(u.pathname)) e.respondWith(asset(e));
     else if (e.request.mode === 'navigate' && u.pathname === ROOT) e.respondWith(document_(e));
 });
+
+// ------------------------------------------------------------------------------------------- Background Fetch
+// The page (src/features/offline/background.ts) starts it for big batches on phones; full files, no ranges.
+const BG_ID = 'youtify-offline';
+
+async function tell(msg) {
+    for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage(msg);
+}
+
+async function storeBatch(e) {
+    let stored = 0;
+    try {
+        const dir = await (await self.navigator.storage.getDirectory()).getDirectoryHandle(OFFLINE_DIR, { create: true });
+        for (const rec of await e.registration.matchAll()) {
+            const res = await rec.responseReady.catch(() => null);
+            if (!res || !res.ok || !res.body) continue;
+            const url = new URL(rec.request.url);
+            const q = url.searchParams.get('q') === 'compact' ? 'compact' : 'original';
+            // Until the Compact copy is made the server answers with the original: the page asks again later.
+            if (q === 'compact' && res.headers.get('x-youtify-quality') !== 'compact') continue;
+            const base = `k${fnv(url.searchParams.get('t') || '')}_${fnv(url.searchParams.get('v') || '')}_${q}`;
+            try {
+                const fh = await dir.getFileHandle(base, { create: true });
+                await res.body.pipeTo(await fh.createWritable());
+                const size = (await fh.getFile()).size;
+                const ok = await (await dir.getFileHandle(base + '.ok', { create: true })).createWritable();
+                await ok.write(JSON.stringify({ type: (res.headers.get('content-type') || 'audio/mpeg').split(';')[0], size }));
+                await ok.close();
+                stored++;
+            } catch (err) { /* the page's own download finishes this one */ }
+        }
+    } finally {
+        await tell({ type: 'offline-bg', stored });
+    }
+    return stored;
+}
+
+self.addEventListener('backgroundfetchsuccess', e => e.waitUntil((async () => {
+    const n = await storeBatch(e);
+    await e.updateUI({ title: `${n} track${n === 1 ? '' : 's'} ready offline` }).catch(() => { });
+})()));
+// A failed batch keeps what did arrive; the page downloads the rest itself.
+self.addEventListener('backgroundfetchfail', e => e.waitUntil(storeBatch(e)));
+self.addEventListener('backgroundfetchabort', e => e.waitUntil(tell({ type: 'offline-bg', stored: 0 })));
+self.addEventListener('backgroundfetchclick', e => e.waitUntil(self.clients.openWindow('/#/settings')));
