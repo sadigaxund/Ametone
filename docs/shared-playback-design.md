@@ -28,7 +28,9 @@ Connect, without the cloud: the library server is the judge.
   A device that drops the connection is gone after 20 s.
 - `POST /playback/report` (active device only): position and playing every 5 s and on every change. The server
   takes it as fact (the active device knows best where it is), even after a network gap.
-- `POST /playback/take` `{device, version}`, `POST /playback/started` `{device, ...state}`, `POST /playback/cancel`.
+- `POST /playback/take` `{device, version}`, `POST /playback/started` `{device, ...state}`, `POST /playback/cancel`,
+  `POST /playback/transfer` `{device, target, version}` (the device list asks another device to take over; it shows as
+  `ask` in the state and the target does the handover itself, within 8 s).
   The server does not interpret player commands: a control used on a non-active device becomes a handover, and that
   device works out the new state itself (next track in the shared order, a seek, paused) and reports it with
   `started`. A take based on an old version is refused (409, with the current state), so two devices can never both

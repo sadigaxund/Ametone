@@ -2311,6 +2311,16 @@ async def playback_started(payload: dict = Body(...)):
         return _refused()
 
 
+@app.post("/playback/transfer")
+async def playback_transfer(payload: dict = Body(...)):
+    """Ask another device to take over (choosing it in the device list)."""
+    _require_library()
+    try:
+        return playback.transfer(str(payload.get("device") or ""), str(payload.get("target") or ""), int(payload.get("version", -1)))
+    except playback.Refused:
+        return _refused()
+
+
 @app.post("/playback/cancel")
 async def playback_cancel(payload: dict = Body(...)):
     """The incoming device could not play: the music stays where it was."""

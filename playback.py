@@ -26,7 +26,7 @@ PING_S = 15.0
 
 STATE_KEYS = ("track_id", "pos", "order", "queue", "playing", "shuffle", "repeat", "label", "duration", "position")
 
-_state: dict = {"version": 0, "active": None, "incoming": None, "at": 0.0, "position": 0.0, "playing": False,
+_state: dict = {"version": 0, "active": None, "incoming": None, "ask": None, "at": 0.0, "position": 0.0, "playing": False,
                 "track_id": None, "pos": 0, "order": [], "queue": [], "shuffle": False, "repeat": "off", "label": "",
                 "duration": 0.0, "list_version": 0}
 _list: list = []
@@ -113,6 +113,8 @@ def take(device: str, version: int) -> dict:
     if device == _state["active"]:
         return snapshot()
     _state["incoming"] = {"device": device, "since": _now()}
+    if (_state["ask"] or {}).get("device") == device:
+        _state["ask"] = None
     _bump()
     _broadcast()
     _ensure_watch()
@@ -130,6 +132,17 @@ def started(device: str, data: dict) -> dict:
     _devices[device]["reported"] = _now()
     _bump()
     _broadcast()
+    return snapshot()
+
+
+def transfer(device: str, target: str, version: int) -> dict:
+    """Ask another device to take over (the device list: "play on Desktop"). The target does the handover itself."""
+    _seen(device)
+    if version != _state["version"] or target not in _devices or target == _state["active"]:
+        raise Refused()
+    _state["ask"] = {"device": target, "since": _now(), "by": device}
+    _broadcast()
+    _ensure_watch()
     return snapshot()
 
 
@@ -159,6 +172,10 @@ async def _watchdog() -> None:
         if inc and _now() - inc["since"] > HANDOVER_S:
             _state["incoming"] = None
             _bump()
+            changed = True
+        ask = _state["ask"]
+        if ask and _now() - ask["since"] > HANDOVER_S:
+            _state["ask"] = None  # the asked device did not answer
             changed = True
         for k in [k for k, d in _devices.items() if d["streams"] <= 0 and _now() - d["seen"] > GONE_S * 3 and k != _state["active"]]:
             _devices.pop(k, None)

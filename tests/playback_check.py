@@ -100,6 +100,15 @@ r = A.post("take", version=A.state["version"])
 r = A.post("cancel")
 check("cancel clears the incoming mark", r.status_code == 200 and r.json()["incoming"] is None and r.json()["active"] == "check-b")
 
+# transfer: A asks B... B is active; B asks A to take over, A sees the request and takes
+r = B.post("transfer", target="check-a", version=B.state["version"])
+check("transfer marks the asked device", r.status_code == 200 and A.wait(lambda s: (s.get("ask") or {}).get("device") == "check-a"))
+r = A.post("take", version=A.state["version"])
+check("the asked device's take clears the request", r.status_code == 200 and r.json()["ask"] is None)
+r = A.post("started", playing=True, position=33.0)
+check("the music moved to the asked device", r.status_code == 200 and B.wait(lambda s: s["active"] == "check-a"))
+r = B.post("take", version=B.state["version"]); B.post("started", playing=True, position=34.0)
+
 # the active device stops reporting while it plays: shown as not answering
 B.post("report", playing=True, position=40.0)
 ok = A.wait(lambda s: not next(d for d in s["devices"] if d["id"] == "check-b")["online"], timeout=25)
