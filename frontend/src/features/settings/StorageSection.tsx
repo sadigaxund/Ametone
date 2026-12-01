@@ -73,7 +73,7 @@ export function StorageSection() {
       description={
         <span className="flex min-w-0 items-center gap-2">
           <span className="min-w-0 truncate">This device only.</span>
-          {/* Beside the description: SettingsSection has no header actions slot (see .dev/port/my-you-eye-notes.md). */}
+          {/* Beside the description: SettingsSection has no header actions slot (sadigaxund/my-you-eye#136). */}
           <Button variant="danger" size="sm" className="ms-auto shrink-0" disabled={used === 0} onClick={() => void removeAll()}>
             <Trash2 aria-hidden /> <span className="whitespace-nowrap">Remove All</span>
           </Button>

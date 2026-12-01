@@ -50,7 +50,7 @@ html[data-lib-locked] #app-main {
 
 /* Offline mark (S3) at the start of a track row's artist line: kept (pink), automatic (grey), waiting for space
    (amber dashed ring), downloading (a ring filling with --offline-p). MediaRow's subtitle takes text only, so the
-   mark is drawn here (sadigaxund/my-you-eye#MEDIAROW-SUBTITLE-LEAD). The row sets data-offline / --offline-p. */
+   mark is drawn here (sadigaxund/my-you-eye#135). The row sets data-offline / --offline-p. */
 [data-offline] > :first-child .flex-col > span + span::before {
   content: "";
   display: inline-block;

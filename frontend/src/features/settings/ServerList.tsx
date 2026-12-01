@@ -89,6 +89,7 @@ export function ServerList() {
         />
         {editing === "new" && editorFor(null)}
         {!locked && editing !== "new" && (
+          // Dashed "add another" look: no such Button variant yet (sadigaxund/my-you-eye#141).
           <button
             type="button" onClick={() => setEditing("new")}
             className="flex h-8 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-ui border border-dashed border-border text-sm text-muted hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"

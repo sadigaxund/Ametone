@@ -28,7 +28,7 @@ interface Props {
 }
 
 /** One segment of the action bar. A plain button: the library Button's backdrop blur shows as a dark square on the
- *  tinted header (sadigaxund/my-you-eye#131). */
+ *  tinted header (sadigaxund/my-you-eye#131); a joined group would replace the bar (#137). */
 export function BarButton({ label, onClick, children, pressed }: { label: string; onClick?: () => void; children: ReactNode; pressed?: boolean }) {
   return (
     <Tooltip content={label}>

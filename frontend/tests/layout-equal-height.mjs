@@ -17,6 +17,8 @@ const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gestur
 
 async function start(viewport) {
   const ctx = await browser.newContext({ viewport });
+  // The daily stories open full screen on the first visit of the day and would cover the page.
+  await ctx.addInitScript(() => localStorage.setItem("youtify.stories.seen", new Date().toLocaleDateString("en-CA")));
   const page = await ctx.newPage();
   await page.goto(`${BASE}/#/download`);
   await page.locator('input[type=file][accept^="audio/*"]').setInputFiles(TONE);
