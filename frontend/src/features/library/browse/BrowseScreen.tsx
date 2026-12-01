@@ -1,6 +1,5 @@
 import { useEffect } from "react";
-import { ArrowLeft } from "lucide-react";
-import { Button, Skeleton } from "my-you-eye";
+import { Skeleton } from "my-you-eye";
 import { useRoute } from "@/app/router";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { useLibrary, usePlaylists } from "../data";
@@ -13,7 +12,7 @@ import { facetsFor, itemsForFacet } from "./facets";
 import { FacetHero } from "./FacetHero";
 import { useFacetCovers } from "./useFacetCovers";
 
-/** Band under the title on All tracks: one sideways row; its last card, "See all", opens the full grid (`#/library/browse`). */
+/** Browse's cover row (opens into the full grid in place); the tracks follow below it in LibraryView. */
 export function BrowseBand({ items }: { items: ReturnType<typeof useLibrary>["items"] }) {
   const { go } = useRoute();
   const ui = useLibraryUi();
@@ -23,11 +22,9 @@ export function BrowseBand({ items }: { items: ReturnType<typeof useLibrary>["it
       items={items}
       field={ui.browseField}
       onField={(browseField) => ui.patch({ browseField })}
-      row={{ limit: 12, onSeeAll: () => go(paths.browseField(ui.browseField)) }}
-      onOpen={(f) => {
-        ui.patch({ browseFrom: "all" });
-        go(paths.facet(ui.browseField, f.value));
-      }}
+      open={ui.browseOpen}
+      onOpenChange={(browseOpen) => ui.patch({ browseOpen })}
+      onOpen={(f) => go(paths.facet(ui.browseField, f.value))}
     />
   );
 }
@@ -36,12 +33,11 @@ function FacetView({ field, value }: { field: string; value: string }) {
   const { go } = useRoute();
   const { items, status } = useLibrary();
   const { playlists } = usePlaylists();
-  const from = useLibraryUi((s) => s.browseFrom);
   const { has, cover } = useFacetCovers();
   const facetItems = itemsForFacet(items, field, value);
   const v = useVisible({ type: "all" }, facetItems);
   const facet = facetsFor(items, field).find((f) => f.value === value);
-  const back = () => go(from === "all" ? paths.all : paths.browseField(field));
+  const back = () => go(paths.all);
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {status === "pending" ? (
@@ -66,35 +62,18 @@ function FacetView({ field, value }: { field: string; value: string }) {
   );
 }
 
-/** `#/library/browse[/<field>[/<value>]]`: the full grid, or one group's hero + track list. */
+/**
+ * `#/library/browse/<field>/<value>`: one group's header + track list. The old full-grid routes
+ * (`#/library/browse[/<field>]`) land on Browse with that grid open.
+ */
 export function BrowseScreen({ field, value }: { field?: string; value?: string }) {
   const { go } = useRoute();
-  const ui = useLibraryUi();
-  const { items, status } = useLibrary();
-  const active = field ?? ui.browseField;
+  const patch = useLibraryUi((s) => s.patch);
   useEffect(() => {
-    if (field && field !== ui.browseField) ui.patch({ browseField: field });
-  }, [field, ui]);
-
+    if (field && value) return;
+    patch({ browseOpen: true, ...(field ? { browseField: field } : {}) });
+    go(paths.all);
+  }, [field, value, patch, go]);
   if (field && value) return <FacetView field={field} value={value} />;
-  if (status === "pending") return <TrackListSkeleton />;
-  return (
-    <BrowseGrid
-      items={items}
-      field={active}
-      onField={(f) => {
-        ui.patch({ browseField: f });
-        go(paths.browseField(f));
-      }}
-      onOpen={(f) => {
-        ui.patch({ browseFrom: "grid" });
-        go(paths.facet(active, f.value));
-      }}
-      headAction={() => (
-        <Button variant="ghost" size="sm" onClick={() => go(paths.all)}>
-          <ArrowLeft aria-hidden /> Back
-        </Button>
-      )}
-    />
-  );
+  return <TrackListSkeleton />;
 }

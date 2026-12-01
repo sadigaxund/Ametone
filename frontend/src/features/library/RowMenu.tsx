@@ -1,11 +1,13 @@
-import { Download, EllipsisVertical, ListEnd, ListPlus, ListStart, Pencil, Trash2, Heart, ListMinus } from "lucide-react";
+import { ArrowDownToLine, EllipsisVertical, FileDown, ListEnd, ListPlus, ListStart, Pencil, Trash2, Heart, ListMinus } from "lucide-react";
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
   DropdownSubmenu, DropdownSubmenuContent, DropdownSubmenuTrigger, Tooltip,
 } from "my-you-eye";
 import { trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
 import { useRoute } from "@/app/router";
+import { toggleKeep, useIsKept, useKeepAvailable } from "@/features/offline/keep";
 import { enqueue, playNext } from "@/features/player";
+import { trackKey } from "./filter";
 import { paths } from "./route";
 import { addItemToPlaylist, deleteItem, downloadItem, removeItemFromPlaylist, toggleFav } from "./trackActions";
 
@@ -24,6 +26,8 @@ interface Props {
 export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChange }: Props) {
   const { go } = useRoute();
   const name = trackTitle(item);
+  const canKeep = useKeepAvailable();
+  const kept = useIsKept("track", trackKey(item));
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <Tooltip content="More">
@@ -51,7 +55,12 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
           </DropdownSubmenuContent>
         </DropdownSubmenu>
         <DropdownMenuItem onSelect={() => go(paths.edit(item.id))}><Pencil aria-hidden /> Edit</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => downloadItem(item)}><Download aria-hidden /> Download</DropdownMenuItem>
+        {canKeep && (
+          <DropdownMenuItem onSelect={() => void toggleKeep({ kind: "track", key: trackKey(item), name })}>
+            <ArrowDownToLine aria-hidden /> {kept ? "Stop keeping offline" : "Keep offline"}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onSelect={() => downloadItem(item)}><FileDown aria-hidden /> Save file</DropdownMenuItem>
         <DropdownMenuSeparator />
         {inPlaylistId ? (
           <DropdownMenuItem destructive onSelect={() => void removeItemFromPlaylist(inPlaylistId, item)}>

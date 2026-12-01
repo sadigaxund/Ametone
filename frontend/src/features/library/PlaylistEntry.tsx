@@ -1,6 +1,7 @@
-import { EllipsisVertical, ListMusic, Pencil, Trash2 } from "lucide-react";
+import { ArrowDownToLine, EllipsisVertical, ListMusic, Pencil, Trash2 } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip, MediaRow, SortableHandle, type SortableHandleProps } from "my-you-eye";
 import { playlistCoverUrl, type PlaylistSummary } from "@/api";
+import { toggleKeep, useIsKept, useKeepAvailable } from "@/features/offline/keep";
 
 interface Props {
   playlist: PlaylistSummary;
@@ -18,6 +19,8 @@ interface Props {
  * until focused), so the count lines up with the fixed rows' counts. No text selection or callout on a long press.
  */
 export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen, onEdit, onDelete }: Props) {
+  const canKeep = useKeepAvailable();
+  const kept = useIsKept("playlist", p.id);
   return (
     <div className="min-w-0 select-none [-webkit-touch-callout:none]">
       <MediaRow
@@ -43,6 +46,11 @@ export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen,
               </Tooltip>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={onEdit}><Pencil aria-hidden /> Edit playlist</DropdownMenuItem>
+                {canKeep && (
+                  <DropdownMenuItem onSelect={() => void toggleKeep({ kind: "playlist", key: p.id, name: p.name })}>
+                    <ArrowDownToLine aria-hidden /> {kept ? "Stop keeping offline" : "Keep offline"}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem destructive onSelect={onDelete}><Trash2 aria-hidden /> Delete playlist</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

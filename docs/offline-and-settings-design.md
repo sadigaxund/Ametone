@@ -162,20 +162,20 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [ ] Desktop app uses its on-disk offline copy with the same settings
 
 **4. Library**
-- [ ] S3 mark at the start of the artist line: plain `arrow-down-to-line`; pink kept, grey automatic, amber dashed waiting, thin ring downloading, none streams
-- [ ] "Keep Offline" in the track ⋮ and playlist ⋮ menus
-- [ ] Track menu "Download" renamed "Save File"
-- [ ] F2: "On This Device" sidebar source with a count (phone: source picker)
-- [ ] F3: "Only on this device" switch in the Filter popover, shown as a chip
-- [ ] No new toolbar button
-- [ ] One header for artists, albums, genres, playlists, Favorites and On This Device (replaces FacetHero)
-- [ ] Header: blurred-cover hero, 140 px cover (112 px phone, round for artists), small kind label ("Built-in" for Favorites and On This Device), name, meta line (tracks · duration · size)
-- [ ] Header back: "‹ Browse" link above it, only when opened from Browse
-- [ ] Header actions: round pink Play, then a fixed 36 px translucent bar [Shuffle | Keep Offline | ⋮]
-- [ ] Keep Offline button: plain arrow like Sleep, pink when all stored; thin ProgressRing centred inside the bar while downloading; the bar never changes width or height
-- [ ] "182 of 230 offline" (pink) in the meta line while downloading, gone when done
-- [ ] On This Device header: Storage button to Settings instead of Keep Offline
-- [ ] Stopping Keep Offline on a large item asks first
+- [x] S3 mark at the start of the artist line: plain `arrow-down-to-line`; pink kept, grey automatic, amber dashed waiting, thin ring downloading, none streams
+- [x] "Keep Offline" in the track ⋮ and playlist ⋮ menus
+- [x] Track menu "Download" renamed "Save File"
+- [x] F2: "On This Device" sidebar source with a count (phone: source picker)
+- [x] F3: "Only on this device" switch in the Filter popover, shown as a chip
+- [x] No new toolbar button
+- [x] One header for artists, albums, genres, playlists, Favorites and On This Device (replaces FacetHero)
+- [x] Header: blurred-cover hero, 140 px cover (112 px phone, round for artists), small kind label ("Built-in" for Favorites and On This Device), name, meta line (tracks · duration · size)
+- [x] Header back: "‹ Browse" link above it, only when opened from Browse
+- [x] Header actions: round pink Play, then a fixed 36 px translucent bar [Shuffle | Keep Offline | ⋮]
+- [x] Keep Offline button: plain arrow like Sleep, pink when all stored; thin ProgressRing centred inside the bar while downloading; the bar never changes width or height
+- [x] "182 of 230 offline" (pink) in the meta line while downloading, gone when done
+- [x] On This Device header: Storage button to Settings instead of Keep Offline
+- [x] Stopping Keep Offline on a large item asks first
 
 **5. Settings**
 - [ ] One card per section; section index on the left (chips on a phone) that scrolls and marks the current section
@@ -197,20 +197,20 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [ ] "Offline Copy" text row and old Device Cache row removed (replaced by the meter)
 
 **6. Player**
-- [ ] P1 row: Shuffle · Previous · Play · Next · Repeat; Sleep and Up Next on a small row under it; mini bar unchanged
-- [ ] Shuffle on/off; Repeat off → list → one track
-- [ ] Repeat off stops at the end of the list (today it wraps)
-- [ ] Shuffle + Repeat: new shuffle each pass, never starting on the track that just played
-- [ ] Play order fixed at start, with a history; Previous retraces what was heard (queue and reshuffles included)
-- [ ] On-screen Previous restarts past 3 s; a second press goes back
-- [ ] Shuffle button in list headers plays the list shuffled
+- [x] P1 row: Shuffle · Previous · Play · Next · Repeat; Sleep and Up Next on a small row under it; mini bar unchanged
+- [x] Shuffle on/off; Repeat off → list → one track
+- [x] Repeat off stops at the end of the list (today it wraps)
+- [x] Shuffle + Repeat: new shuffle each pass, never starting on the track that just played
+- [x] Play order fixed at start, with a history; Previous retraces what was heard (queue and reshuffles included)
+- [x] On-screen Previous restarts past 3 s; a second press goes back
+- [x] Shuffle button in list headers plays the list shuffled
 
 **7. Browse**
-- [ ] All Tracks + Browse merged into "Browse", first in the sidebar
-- [ ] Cover row with "Show All N" ("All N" on a phone) opening the full grid in place; "Show Less" folds it
-- [ ] Same cover size in the row and the grid
-- [ ] Track list below the covers
-- [ ] Old `#/library/browse` links still land on Browse
+- [x] All Tracks + Browse merged into "Browse", first in the sidebar
+- [x] Cover row with "Show All N" ("All N" on a phone) opening the full grid in place; "Show Less" folds it
+- [x] Same cover size in the row and the grid
+- [x] Track list below the covers
+- [x] Old `#/library/browse` links still land on Browse
 
 **8. Header and start view**
 - [ ] Header tabs Download · Library · Stats · Settings: equal widths, an icon each

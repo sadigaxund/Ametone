@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, ListFilter, Pencil, Plus } from "lucide-react";
-import { Badge, Button, FormField, Popover, PopoverContent, PopoverTrigger, Tooltip, AutocompleteInput } from "my-you-eye";
+import { ArrowDownToLine, ChevronDown, ListFilter, Pencil, Plus } from "lucide-react";
+import { Badge, Button, FormField, Popover, PopoverContent, PopoverTrigger, Switch, Tooltip, AutocompleteInput } from "my-you-eye";
 import { GroupedPicker } from "@/components/local/GroupedPicker";
 import { fieldSuggest, type SuggestFn } from "@/features/metadata/suggest";
+import { useKeepAvailable } from "@/features/offline/keep";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { FILTER_OPTIONS, fieldGroups, fieldLabel } from "./filter";
 import type { LibraryItem } from "@/api";
@@ -21,7 +22,8 @@ export function FilterPopover({ items, onBatchEdit }: Props) {
   const [value, setValue] = useState("");
   const groups = useMemo(() => fieldGroups(FILTER_OPTIONS, items), [items]);
   const suggest: SuggestFn = useMemo(() => fieldSuggest(field), [field]);
-  const count = ui.filters.length;
+  const canKeep = useKeepAvailable();
+  const count = ui.filters.length + (ui.offlineOnly ? 1 : 0);
 
   const add = () => {
     const val = value.trim();
@@ -78,6 +80,13 @@ export function FilterPopover({ items, onBatchEdit }: Props) {
             <Button variant="secondary" size="sm" aria-label="Add filter" onClick={add}><Plus aria-hidden /> Add</Button>
           </div>
         </FormField>
+        {canKeep && (
+          <label className="flex min-w-0 cursor-pointer items-center gap-2 border-t border-border pt-3 text-sm">
+            <ArrowDownToLine aria-hidden className="size-4 shrink-0 text-muted" />
+            <span className="min-w-0 flex-1">Only on this device</span>
+            <Switch size="sm" aria-label="Only tracks on this device" checked={ui.offlineOnly} onCheckedChange={(on) => ui.patch({ offlineOnly: on })} />
+          </label>
+        )}
         {/* -mb-2: the ghost button's own padding would otherwise add ~10px under its text, so the bottom read deeper
             than the top (measured: text 25px from the bottom edge vs the first label 15px from the top). */}
         <div className="-mb-2 border-t border-border pt-3">

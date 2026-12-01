@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { Heart, LayoutGrid, ListMusic, Music, Plus, TriangleAlert } from "lucide-react";
+import { ArrowDownToLine, Heart, LayoutGrid, ListMusic, Plus, TriangleAlert } from "lucide-react";
 import { Button, MediaRow, Collapsible, SortableList, Separator } from "my-you-eye";
 import type { LibraryItem, PlaylistSummary } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { useRoute } from "@/app/router";
+import { useKeepAvailable } from "@/features/offline/keep";
+import { useStoredIds } from "@/features/offline/useStoredIds";
+import { useLibraryUi } from "@/stores/libraryUi";
 import { useIsMobile } from "@/util/useMediaQuery";
 import { playlistsKey } from "./data";
 import { passesChips } from "./filter";
@@ -26,13 +29,14 @@ type FormState = { open: false } | { open: true; playlist: PlaylistSummary | nul
 export function sourceLabel(screen: Screen, playlists: PlaylistSummary[]): string {
   if (screen.kind === "unresolved") return "Unresolved";
   if (screen.kind === "browse") return "Browse";
-  if (screen.kind !== "list") return "All Tracks";
+  if (screen.kind !== "list") return "Browse";
   if (screen.source.type === "favorites") return "Favorites";
+  if (screen.source.type === "offline") return "On This Device";
   if (screen.source.type === "playlist") {
     const id = screen.source.id;
     return playlists.find((p) => p.id === id)?.name ?? "Playlist";
   }
-  return "All Tracks";
+  return "Browse";
 }
 
 /** Empty slot as wide as a playlist row's ⋮ button, so every row's count sits in one column (mock R1). */
@@ -43,7 +47,19 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const mobile = useIsMobile();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [form, setForm] = useState<FormState>({ open: false });
+  // A list header's "Edit playlist" opens the same form the sidebar uses.
+  const editId = useLibraryUi((s) => s.editPlaylistId);
+  const patchUi = useLibraryUi((s) => s.patch);
+  const requested = editId ? (playlists.find((x) => x.id === editId) ?? null) : null;
+  const shown: FormState = requested ? { open: true, playlist: requested } : form;
+  const closeForm = () => {
+    setForm({ open: false });
+    if (editId) patchUi({ editPlaylistId: null });
+  };
   const favCount = items.reduce((n, it) => n + (it.favorite ? 1 : 0), 0);
+  const canKeep = useKeepAvailable();
+  const stored = useStoredIds();
+  const storedCount = items.reduce((n, it) => n + (stored.has(it.id) ? 1 : 0), 0);
   const activePlaylist = screen.kind === "list" && screen.source.type === "playlist" ? screen.source.id : null;
 
   const open = (path: string) => {
@@ -54,17 +70,19 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const list = (
     <nav aria-label="Library sources" className="flex min-w-0 flex-col gap-1">
       <MediaRow
-        size="sm" title="All Tracks" actions={ACTION_SLOT} fallbackIcon={<Music aria-hidden />} meta={items.length}
-        active={isListSource(screen, "all")} onSelect={() => open(paths.all)}
+        size="sm" title="Browse" actions={ACTION_SLOT} fallbackIcon={<LayoutGrid aria-hidden />} meta={items.length}
+        active={isListSource(screen, "all") || screen.kind === "browse"} onSelect={() => open(paths.all)}
       />
       <MediaRow
         size="sm" title="Favorites" actions={ACTION_SLOT} fallbackIcon={<Heart aria-hidden />} meta={favCount}
         active={isListSource(screen, "favorites")} onSelect={() => open(paths.favorites)}
       />
-      <MediaRow
-        size="sm" title="Browse By" actions={ACTION_SLOT} fallbackIcon={<LayoutGrid aria-hidden />}
-        active={screen.kind === "browse"} onSelect={() => open(paths.browse)}
-      />
+      {canKeep && (
+        <MediaRow
+          size="sm" title="On This Device" actions={ACTION_SLOT} fallbackIcon={<ArrowDownToLine aria-hidden />} meta={storedCount}
+          active={isListSource(screen, "offline")} onSelect={() => open(paths.offline)}
+        />
+      )}
       {(unresolvedCount > 0 || screen.kind === "unresolved") && (
         <MediaRow
           size="sm" title="Unresolved" actions={ACTION_SLOT} fallbackIcon={<TriangleAlert aria-hidden />} meta={unresolvedCount}
@@ -118,13 +136,13 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           <div className="pt-2">{list}</div>
         </Collapsible>
       ) : (
-        <aside className="w-52 shrink-0">{list}</aside>
+        <aside className="w-56 shrink-0">{list}</aside>
       )}
-      {form.open && (
+      {shown.open && (
         <PlaylistForm
           open
-          onOpenChange={(o) => !o && setForm({ open: false })}
-          playlist={form.playlist}
+          onOpenChange={(o) => !o && closeForm()}
+          playlist={shown.open ? shown.playlist : null}
           items={items}
           onSaved={(id) => {
             void queryClient.invalidateQueries({ queryKey: playlistsKey });

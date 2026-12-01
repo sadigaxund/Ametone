@@ -2,7 +2,8 @@
 import { setFavorite, type LibraryItem } from "@/api";
 import { toastError } from "@/app/toast";
 import { queryClient } from "@/app/queryClient";
-import { usePlayer, type PlayerState, type QueueEntry } from "@/stores/playerStore";
+import { saveModes, usePlayer, type PlayerState, type QueueEntry } from "@/stores/playerStore";
+import { HISTORY_MAX, identityOrder, shuffledOrder, startOrder } from "./order";
 import { getAudio, loadTrack, seekAudio } from "./engine";
 
 const state = () => usePlayer.getState();
@@ -13,12 +14,35 @@ export function playTrack(track: LibraryItem) {
   loadTrack(track, { autoplay: true });
 }
 
-/** Start a list (filtered list, playlist, hero "Play all") at `startIndex`; prev/next step through it. */
-export function playList(tracks: LibraryItem[], startIndex = 0, contextLabel = "") {
+/** Remember the current track before moving away from it (Previous walks back through these). */
+function pushHistory() {
+  const { track, history } = state();
+  if (track) patch({ history: [...history, track].slice(-HISTORY_MAX) });
+}
+
+const currentIndex = () => {
+  const { list, track } = state();
+  return list.findIndex((x) => x.id === track?.id);
+};
+
+/**
+ * Start a list (filtered list, playlist, header Play) at `startIndex`; prev/next step through it in the play order
+ * (the list's own order, or a shuffle fixed for this pass). `shuffle` switches Shuffle on or off for this start.
+ */
+export function playList(tracks: LibraryItem[], startIndex = 0, contextLabel = "", opts: { shuffle?: boolean } = {}) {
+  const shuffle = opts.shuffle ?? state().shuffle;
   const track = tracks[startIndex];
   if (!track) return;
-  patch({ list: tracks, contextLabel });
+  pushHistory();
+  if (opts.shuffle !== undefined) saveModes(shuffle, state().repeat);
+  patch({ list: tracks, contextLabel, shuffle, ...startOrder(tracks.length, startIndex, shuffle) });
   playTrack(track);
+}
+
+/** Header Shuffle: Shuffle on, starting at a random track of the list. */
+export function playShuffled(tracks: LibraryItem[], contextLabel = "") {
+  if (!tracks.length) return;
+  playList(tracks, Math.floor(Math.random() * tracks.length), contextLabel, { shuffle: true });
 }
 
 /** Row click (`libTogglePlay`): pause/resume the playing row, otherwise start it in its list. */
@@ -29,11 +53,11 @@ export function toggleTrack(tracks: LibraryItem[], index: number, contextLabel =
   else playList(tracks, index, contextLabel);
 }
 
-/** Transport play/pause. With nothing loaded it starts the first track of the current list. */
+/** Transport play/pause. With nothing loaded it starts the current list at its first track. */
 export function togglePlay() {
   const { track, list } = state();
   if (!track) {
-    if (list[0]) playTrack(list[0]);
+    if (list.length) playList(list, 0, state().contextLabel);
     return;
   }
   const el = getAudio();
@@ -41,27 +65,84 @@ export function togglePlay() {
   else el.pause();
 }
 
-/** Forward steps drain the queue first, then wrap within the list; backwards wraps to the end. */
-export function step(delta: 1 | -1) {
-  const { queue, list, track } = state();
-  if (delta > 0 && queue.length) {
-    const [next, ...rest] = queue;
-    patch({ queue: rest });
-    if (next) playTrack(next.track);
+/**
+ * Next (`delta` 1) drains the queue first, then follows the play order. At the end: Repeat starts a new pass (a
+ * fresh shuffle when Shuffle is on), otherwise playback stops. `auto` is the end of a track: Repeat One replays it.
+ * Previous (`delta` -1) walks back through what was heard, then through the order.
+ */
+export function step(delta: 1 | -1, auto = false) {
+  const { queue, list, order, pos, repeat, shuffle, history } = state();
+  if (delta > 0) {
+    if (auto && repeat === "one" && state().track) {
+      seekAudio(0);
+      void getAudio().play().catch(() => {});
+      return;
+    }
+    if (queue.length) {
+      const [next, ...rest] = queue;
+      pushHistory();
+      patch({ queue: rest });
+      if (next) playTrack(next.track);
+      return;
+    }
+    if (!list.length) return;
+    // The order can be stale (a queued track played, or the list changed): continue from the current track.
+    let at = order[pos] === currentIndex() ? pos : Math.max(0, order.indexOf(currentIndex()));
+    let nextOrder = order.length === list.length ? order : identityOrder(list.length);
+    if (at + 1 >= nextOrder.length) {
+      if (repeat === "off") {
+        if (auto) patch({ playing: false });
+        return;
+      }
+      nextOrder = shuffle ? shuffledOrder(list.length, null, currentIndex()) : identityOrder(list.length);
+      at = -1;
+    }
+    const next = list[nextOrder[at + 1]!];
+    if (!next) return;
+    pushHistory();
+    patch({ order: nextOrder, pos: at + 1 });
+    playTrack(next);
+    return;
+  }
+  if (history.length) {
+    const prev = history[history.length - 1]!;
+    const idx = list.findIndex((x) => x.id === prev.id);
+    patch({ history: history.slice(0, -1), ...(idx >= 0 && order.includes(idx) ? { pos: order.indexOf(idx) } : {}) });
+    playTrack(prev);
     return;
   }
   if (!list.length) return;
-  let i = list.findIndex((x) => x.id === track?.id);
-  if (i < 0) i = delta > 0 ? -1 : 0;
-  i = (i + delta + list.length) % list.length;
-  const next = list[i];
-  if (next) playTrack(next);
+  const at = Math.max(0, order.indexOf(currentIndex()));
+  const back = at > 0 ? at - 1 : repeat === "all" ? order.length - 1 : -1;
+  if (back < 0) {
+    seekAudio(0);
+    return;
+  }
+  patch({ pos: back });
+  const prev = list[order[back]!];
+  if (prev) playTrack(prev);
 }
 
-/** OS "previous track": restart when past 3 s, else step back. */
+/** Previous button and the OS "previous track": past 3 s, back to the start; a second press goes back a track. */
 export function previousOrRestart() {
   if (getAudio().currentTime > 3) seekAudio(0);
   else step(-1);
+}
+
+/** Shuffle on: the rest of the list is shuffled after the current track. Off: back to the list's own order. */
+export function setShuffle(on: boolean) {
+  const cur = currentIndex();
+  const n = state().list.length;
+  saveModes(on, state().repeat);
+  if (cur < 0) patch({ shuffle: on });
+  else patch({ shuffle: on, ...(on ? { order: shuffledOrder(n, cur), pos: 0 } : { order: identityOrder(n), pos: cur }) });
+}
+
+/** Repeat: off, then the whole list, then the current track. */
+export function cycleRepeat() {
+  const next = ({ off: "all", all: "one", one: "off" } as const)[state().repeat];
+  saveModes(state().shuffle, next);
+  patch({ repeat: next });
 }
 
 export const seek = seekAudio;
@@ -86,6 +167,7 @@ export function playFromQueue(index: number) {
   const queued = state().queue[index];
   if (!queued) return;
   removeFromQueue(index);
+  pushHistory();
   playTrack(queued.track);
 }
 

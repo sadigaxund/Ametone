@@ -1,7 +1,8 @@
-import { useRef, type ReactNode } from "react";
-import { ChevronRight, LayoutGrid, Music, User } from "lucide-react";
-import { EmptyState, MediaCard, MediaGrid, Badge, ScrollArea } from "my-you-eye";
+import { useRef } from "react";
+import { ChevronDown, ChevronUp, LayoutGrid, Music, User } from "lucide-react";
+import { Button, EmptyState, MediaCard, Badge, ScrollArea } from "my-you-eye";
 import { useDragScroll } from "@/util/useDragScroll";
+import { useIsMobile } from "@/util/useMediaQuery";
 import type { LibraryItem } from "@/api";
 import { BrowseTabs } from "./BrowseTabs";
 import { facetsFor, type Facet } from "./facets";
@@ -12,27 +13,30 @@ interface Props {
   field: string;
   onField: (field: string) => void;
   onOpen: (facet: Facet) => void;
-  /**
-   * The All-tracks band: one sideways-scrolling row of the first `limit` cards, ending with a "See all" card
-   * when there are more (mock B1). Without it, the full wrapping grid.
-   */
-  row?: { limit: number; onSeeAll: () => void };
-  /** Rendered at the end of the header row ("See all" / "Back"). */
-  headAction?: (total: number) => ReactNode;
+  /** The full grid (Show All) instead of one sideways row. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
-/** Tabs + cover-art cards of one grouping (artist cards are circular). */
-export function BrowseGrid({ items, field, onField, onOpen, row, headAction }: Props) {
+/** Cards in the row show this many before "Show All". */
+const ROW_LIMIT = 12;
+
+/**
+ * Browse's cover row (merged Browse, mock section 2): tabs, then one sideways row of artists / albums / genres.
+ * "Show All N" opens the full grid right here with the same card size; "Show Less" folds it back. Artist cards are round.
+ */
+export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }: Props) {
   const { cover } = useFacetCovers();
+  const mobile = useIsMobile();
   const rowRef = useRef<HTMLDivElement>(null);
   const all = facetsFor(items, field);
-  const shown = row ? all.slice(0, row.limit) : all;
-  useDragScroll(rowRef, !!row && shown.length > 0); // mouse: drag or wheel scrolls the card row sideways (mock M1)
+  const shown = open ? all : all.slice(0, ROW_LIMIT);
+  useDragScroll(rowRef, !open && shown.length > 0); // mouse: drag or wheel scrolls the card row sideways (mock M1)
   const circular = field === "artist";
   const cards = shown.map((f) => (
     <MediaCard
       key={f.value}
-      className={row ? CARD_W : undefined}
+      className={CARD_W}
       title={f.value}
       coverBadge={<CoverCount n={f.count} />}
       coverBadgePlacement={BADGE_PLACEMENT}
@@ -42,46 +46,40 @@ export function BrowseGrid({ items, field, onField, onOpen, row, headAction }: P
       onSelect={() => onOpen(f)}
     />
   ));
-  const empty = (
-    <EmptyState
-      icon={<LayoutGrid aria-hidden />}
-      title="Nothing to group yet"
-      description="No saved track has a value for this tag."
-    />
+  const more = all.length > ROW_LIMIT;
+  const toggle = more && (
+    <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => onOpenChange(!open)}>
+      {open ? (mobile ? "Less" : "Show Less") : mobile ? `All ${all.length}` : `Show All ${all.length}`}
+      {open ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+    </Button>
   );
   return (
-    <section aria-label="Browse By" className="flex min-w-0 flex-col gap-3">
+    <section aria-label="Browse" className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 items-center gap-3">
         <div className="min-w-0 flex-1">
           <BrowseTabs items={items} field={field} onField={onField} />
         </div>
-        {headAction && <div className="ml-auto shrink-0">{headAction(all.length)}</div>}
+        {toggle && <div className="ml-auto shrink-0">{toggle}</div>}
       </div>
-      {!row ? (
-        <MediaGrid empty={empty}>{cards}</MediaGrid>
-      ) : shown.length === 0 ? (
-        empty
+      {shown.length === 0 ? (
+        <EmptyState icon={<LayoutGrid aria-hidden />} title="Nothing to group yet" description="No saved track has a value for this tag." />
+      ) : open ? (
+        // Fixed card tracks (not 1fr), so the open grid keeps the row's card size.
+        <div className="grid grid-cols-[repeat(auto-fill,6rem)] justify-between gap-3 sm:grid-cols-[repeat(auto-fill,9rem)]">
+          {cards}
+        </div>
       ) : (
         // pb-3: the scrollbar gets its own lane under the titles (an overlay scrollbar would otherwise draw over them).
         // The fade marks the edge that has more cards past it.
         <ScrollArea ref={rowRef} orientation="horizontal" fade className="-mx-1 flex snap-x scroll-px-1 gap-3 px-1 pb-3">
           {cards}
-          {all.length > shown.length && (
-            <MediaCard
-              className={CARD_W}
-              title={`See all ${all.length}`}
-              shape="square"
-              fallbackIcon={<ChevronRight aria-hidden />}
-              onSelect={row.onSeeAll}
-            />
-          )}
         </ScrollArea>
       )}
     </section>
   );
 }
 
-/** Card width in the sideways row: about 3½ cards on a phone, so the cut-off one says "swipe". */
+/** Card width, the same in the row and the open grid: about 3½ cards on a phone, so the cut-off one says "swipe". */
 const CARD_W = "w-24 shrink-0 snap-start sm:w-36";
 
 /** Where the count sits on the cover: centred on the bottom edge, the same on square and round covers (user pick 2026-11-29). */

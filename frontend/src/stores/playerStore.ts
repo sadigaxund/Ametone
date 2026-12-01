@@ -4,6 +4,9 @@ import type { LibraryItem } from "@/api";
 /** `off`, a number of minutes, or `eot` (stop after the current track). */
 export type SleepMode = "off" | number | "eot";
 
+/** Repeat: stop at the end of the list, start it again, or repeat the current track. */
+export type RepeatMode = "off" | "all" | "one";
+
 /** A queued track; `qid` keeps duplicate queue entries distinct (reordering, React keys). */
 export interface QueueEntry {
   qid: number;
@@ -28,6 +31,32 @@ export interface PlayerState {
   showQueue: boolean;
   /** Mobile full-screen sheet open. */
   expanded: boolean;
+  shuffle: boolean;
+  repeat: RepeatMode;
+  /** Play order: indexes into `list`, fixed when the list starts (a shuffle is shuffled once per pass). */
+  order: number[];
+  /** Position in `order` of the current track. */
+  pos: number;
+  /** Tracks heard before the current one, newest last: Previous walks back through it. */
+  history: LibraryItem[];
+}
+
+const MODES_KEY = "youtify.player.modes";
+function readModes(): { shuffle: boolean; repeat: RepeatMode } {
+  try {
+    const m = JSON.parse(localStorage.getItem(MODES_KEY) || "{}") as { shuffle?: boolean; repeat?: RepeatMode };
+    return { shuffle: !!m.shuffle, repeat: m.repeat === "all" || m.repeat === "one" ? m.repeat : "off" };
+  } catch {
+    return { shuffle: false, repeat: "off" };
+  }
+}
+/** Shuffle and Repeat are remembered on this device. */
+export function saveModes(shuffle: boolean, repeat: RepeatMode) {
+  try {
+    localStorage.setItem(MODES_KEY, JSON.stringify({ shuffle, repeat }));
+  } catch {
+    /* private window */
+  }
 }
 
 interface PlayerActions {
@@ -45,6 +74,10 @@ export const usePlayer = create<PlayerState & PlayerActions>((set) => ({
   sleepEndsAt: null,
   showQueue: true,
   expanded: false,
+  ...readModes(),
+  order: [],
+  pos: 0,
+  history: [],
   patch: (p) => set(p),
 }));
 

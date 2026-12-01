@@ -59,17 +59,18 @@ export function initPlayer() {
     patch({ playing: false });
     // Sleep at end of track: stop here (the queue is kept).
     if (usePlayer.getState().sleep === "eot") setSleep("off");
-    else step(1);
+    else step(1, true);
   });
   el.addEventListener("timeupdate", () => {
     if (!el.duration) return;
     usePlayerTime.setState({ currentTime: el.currentTime, duration: el.duration });
     updatePosition();
-    const id = usePlayer.getState().track?.id;
-    if (id == null) return;
+    const cur = usePlayer.getState().track;
+    const id = cur?.id;
+    if (id == null || !cur) return;
     if (Date.now() - lastResumeSave > RESUME_SAVE_MS) {
       lastResumeSave = Date.now();
-      saveResume(id, el.currentTime);
+      saveResume(id, cur.track_id || cur.youtube_id, el.currentTime);
     }
     // Count a play past 30 s (or half of a short track), not on the first instant.
     if (getArmedStatId() === id && el.currentTime > Math.min(STAT_MAX_SECONDS, el.duration * 0.5)) countPlay(id);

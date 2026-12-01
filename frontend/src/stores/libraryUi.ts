@@ -13,12 +13,16 @@ interface LibraryUiState {
   /** -1 descending (legacy default), 1 ascending. */
   sortDir: 1 | -1;
   favOnly: boolean;
+  /** Filter popover's "Only on this device" (a chip while on). */
+  offlineOnly: boolean;
   /** Active Browse-by tab (album, artist, genre, year or a pinned custom key). */
   browseField: string;
-  /** Where an opened facet came from: the capped band on All tracks, or the full grid. */
-  browseFrom: "all" | "grid";
+  /** Browse's cover row opened into the full grid ("Show All"). */
+  browseOpen: boolean;
   /** Cache-buster of facet covers; bumped after an edit (legacy `facetCoverVer`). */
   facetVer: number;
+  /** A list header asked to edit this playlist (the sidebar owns the form). */
+  editPlaylistId: string | null;
   /** Batch Edit Metadata dialog open (opened from the Filter popover). */
   batchOpen: boolean;
   /** Library route the editor and batch edit return to (the last list, browse or unresolved screen). */
@@ -32,10 +36,12 @@ export const useLibraryUi = create<LibraryUiState>((set) => ({
   sortField: null,
   sortDir: -1,
   favOnly: false,
+  offlineOnly: false,
   browseField: "album",
-  browseFrom: "grid",
+  browseOpen: false,
   facetVer: 0,
   returnPath: "library",
   batchOpen: false,
+  editPlaylistId: null,
   patch: (p) => set(p),
 }));

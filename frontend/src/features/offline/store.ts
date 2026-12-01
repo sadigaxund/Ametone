@@ -29,6 +29,8 @@ interface OfflineState {
   kept: Record<string, { stored: number; total: number; waiting: number; bytes: number }>;
   /** Bytes the kept items need beyond the budget (0 when everything fits). */
   missingBytes: number;
+  /** Bytes per track id (originals), from the server; for list headers and planning. */
+  sizes: Record<number, number>;
   patch: (p: Partial<OfflineState>) => void;
 }
 
@@ -38,6 +40,7 @@ export const useOffline = create<OfflineState>((set) => ({
   usage: { kept: 0, auto: 0 },
   kept: {},
   missingBytes: 0,
+  sizes: {},
   patch: (p) => set(p),
 }));
 

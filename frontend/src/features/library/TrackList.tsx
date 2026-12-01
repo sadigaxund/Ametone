@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, EmptyState, Skeleton, SortableHandle, SortableList } from "my-you-eye";
-import { ListMusic, Music, SearchX } from "lucide-react";
+import { ArrowDownToLine, ListMusic, Music, SearchX } from "lucide-react";
 import { reorderPlaylistTracks, type LibraryItem, type PlaylistDetail, type PlaylistSummary } from "@/api";
 import { toastError } from "@/app/toast";
 import { useRoute } from "@/app/router";
@@ -49,6 +49,15 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
       />
     );
   }
+  if (v.offlineSource && v.sourceCount === 0) {
+    return (
+      <EmptyState
+        icon={<ArrowDownToLine aria-hidden />}
+        title="Nothing on this device yet"
+        description="Keep a track or playlist offline from its menu, or turn on Automatic Copies in Settings."
+      />
+    );
+  }
   if (v.narrowed) {
     return (
       <EmptyState
@@ -56,7 +65,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
         title="No tracks match."
         description="Try a different search or remove a filter."
         action={
-          <Button variant="secondary" onClick={() => { patch({ search: "", filters: [], favOnly: false }); if (v.favOnly) go("library"); }}>
+          <Button variant="secondary" onClick={() => { patch({ search: "", filters: [], favOnly: false, offlineOnly: false }); if (v.favOnly) go("library"); }}>
             Clear search and filters
           </Button>
         }

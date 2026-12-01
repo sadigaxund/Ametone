@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { Quality } from "./names";
 
-/** What the user chose to keep on this device. `key` is the track id, playlist id, or the album/artist name. */
+/** What the user chose to keep on this device. `key` is the track_id (stable), playlist id, or the album/artist name. */
 export interface KeptItem {
   kind: "track" | "playlist" | "album" | "artist" | "favorites";
   key: string;

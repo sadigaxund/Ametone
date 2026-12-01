@@ -1,0 +1,127 @@
+import type { ReactNode } from "react";
+import { ArrowDownToLine, ChevronLeft, EllipsisVertical, Play, Shuffle } from "lucide-react";
+import { AmbientBackdrop, Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ProgressRing, Tooltip } from "my-you-eye";
+import type { LibraryItem } from "@/api";
+import { playList, playShuffled } from "@/features/player";
+import { toggleKeep, useIsKept, useKeepAvailable, useKeptProgress } from "@/features/offline/keep";
+import type { KeptItem } from "@/features/offline/prefs";
+
+interface Props {
+  /** Small label above the name: Playlist, Artist, Album, Built-in, From Your Stats. */
+  kind: string;
+  title: string;
+  /** Meta line parts, joined with " · " (tracks, duration, size, plays). */
+  meta: string[];
+  cover: string | null;
+  round?: boolean;
+  fallbackIcon: ReactNode;
+  /** What Play and Shuffle play (the list as shown, after search and filters). */
+  tracks: LibraryItem[];
+  /** "‹ Browse" / "‹ Stats" above the header, only when the list was opened from there. */
+  back?: { label: string; onClick: () => void };
+  /** Keep Offline for this list; omitted where it makes no sense. */
+  keep?: KeptItem;
+  /** Replaces the Keep Offline segment (On This Device: a Storage button). */
+  middle?: ReactNode;
+  /** Items of the ⋮ menu; no ⋮ when absent. */
+  menu?: ReactNode;
+}
+
+/** One segment of the action bar. A plain button: the library Button's backdrop blur shows as a dark square on the
+ *  tinted header (sadigaxund/my-you-eye#131). */
+export function BarButton({ label, onClick, children, pressed }: { label: string; onClick?: () => void; children: ReactNode; pressed?: boolean }) {
+  return (
+    <Tooltip content={label}>
+      <button
+        type="button" aria-label={label} aria-pressed={pressed} onClick={onClick}
+        className="grid h-full w-10 cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&_svg]:size-[1.0625rem]"
+      >
+        {children}
+      </button>
+    </Tooltip>
+  );
+}
+
+/**
+ * Header of every list (mock H1 + A2): the blurred-cover hero with kind, name and a meta line, a round Play, and one
+ * fixed-size bar [Shuffle | Keep Offline | ⋮]. Download progress fills a thin ring inside the bar and its count goes
+ * to the meta line, so the bar never changes size.
+ */
+export function ListHeader({ kind, title, meta, cover, round, fallbackIcon, tracks, back, keep, middle, menu }: Props) {
+  const n = tracks.length;
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      {back && (
+        <button type="button" onClick={back.onClick} className="-ms-1 flex w-fit cursor-pointer items-center gap-1 rounded-ui-sm px-1 text-sm text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-ring">
+          <ChevronLeft aria-hidden className="size-4" /> {back.label}
+        </button>
+      )}
+      <header className="min-w-0 overflow-hidden rounded-ui border border-border">
+        <AmbientBackdrop src={cover ?? ""} className="flex min-w-0 flex-col items-center gap-4 p-4 sm:flex-row sm:items-end sm:p-5">
+          <Image
+            src={cover ?? ""} alt="" aspect="square" radius={round ? "full" : "sm"}
+            fallback={<span className="grid size-full place-items-center bg-primary-soft text-primary [&_svg]:size-1/3">{fallbackIcon}</span>}
+            className="size-28 shrink-0 sm:size-35"
+          />
+          <div className="relative flex min-w-0 flex-1 flex-col items-center gap-1 text-center sm:items-start sm:text-left">
+            <span className="text-xs font-semibold text-muted">{kind}</span>
+            <h1 className="m-0 max-w-full break-words font-display text-2xl font-extrabold sm:text-4xl" title={title}>{title}</h1>
+            <MetaLine meta={meta} keep={keep} />
+            <div className="mt-2 flex items-center gap-2">
+              <Tooltip content="Play">
+                <Button variant="primary" shape="round" size="icon-lg" aria-label={`Play ${title}`} disabled={n === 0} onClick={() => playList(tracks, 0, title, { shuffle: false })}>
+                  <Play aria-hidden className="fill-current" />
+                </Button>
+              </Tooltip>
+              <div className="flex h-9 items-stretch divide-x divide-fg/10 overflow-hidden rounded-ui border border-fg/10 bg-fg/5">
+                <BarButton label="Shuffle" onClick={() => playShuffled(tracks, title)}><Shuffle aria-hidden /></BarButton>
+                {middle ?? (keep && <KeepSegment item={keep} />)}
+                {menu && (
+                  <DropdownMenu>
+                    <Tooltip content="More">
+                      <DropdownMenuTrigger asChild>
+                        <button type="button" aria-label={`More actions for ${title}`} className="grid h-full w-10 cursor-pointer place-items-center hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&_svg]:size-[1.0625rem]">
+                          <EllipsisVertical aria-hidden />
+                        </button>
+                      </DropdownMenuTrigger>
+                    </Tooltip>
+                    <DropdownMenuContent align="start">{menu}</DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
+            </div>
+          </div>
+        </AmbientBackdrop>
+      </header>
+    </div>
+  );
+}
+
+function MetaLine({ meta, keep }: { meta: string[]; keep?: KeptItem }) {
+  const progress = useKeptProgress(keep?.kind ?? "track", keep?.key ?? "");
+  const kept = useIsKept(keep?.kind ?? "track", keep?.key ?? "");
+  const busy = keep && kept && progress && progress.total > 0 && progress.stored < progress.total;
+  return (
+    <span className="text-sm text-muted">
+      {meta.filter(Boolean).join(" · ")}
+      {busy && <span className="text-primary"> · {progress.stored} of {progress.total} offline</span>}
+    </span>
+  );
+}
+
+/** Keep Offline, like the Sleep button: a plain arrow, pink once everything is stored, a thin ring while it downloads. */
+function KeepSegment({ item }: { item: KeptItem }) {
+  const available = useKeepAvailable();
+  const kept = useIsKept(item.kind, item.key);
+  const p = useKeptProgress(item.kind, item.key);
+  if (!available) return null;
+  const done = kept && !!p && p.total > 0 && p.stored >= p.total;
+  const pct = kept && p && p.total ? Math.round((p.stored / p.total) * 100) : 0;
+  const label = !kept ? "Keep offline" : done ? "Kept offline. Click to stop keeping it" : `Downloading for offline (${pct}%)`;
+  const icon = <ArrowDownToLine aria-hidden className={done ? "text-primary" : undefined} />;
+  return (
+    <BarButton label={label} pressed={kept} onClick={() => void toggleKeep(item)}>
+      {kept && !done ? <ProgressRing value={pct} thickness="thin" size="sm" label={label}>{icon}</ProgressRing> : icon}
+    </BarButton>
+  );
+}

@@ -31,7 +31,7 @@ const byPlays = (a: LibraryItem, b: LibraryItem) =>
 export function resolveKept(k: KeptItem, items: LibraryItem[], playlists: Record<string, PlaylistDetail>): LibraryItem[] {
   const playable = items.filter((it) => it.rel_path && !it.unresolved);
   let list: LibraryItem[] = [];
-  if (k.kind === "track") list = playable.filter((it) => String(it.id) === k.key);
+  if (k.kind === "track") list = playable.filter((it) => trackKey(it) === k.key);
   else if (k.kind === "favorites") list = playable.filter((it) => it.favorite);
   else if (k.kind === "album") list = playable.filter((it) => (it.albums?.length ? it.albums : [it.album]).includes(k.key));
   else if (k.kind === "artist") list = playable.filter((it) => it.artists.includes(k.key));

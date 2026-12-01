@@ -84,6 +84,7 @@ async function sync() {
     }
     const autoOrder = prefs.autoCopies && prefs.budgetGb > 0 ? (await getCachePlan(prefs.budgetGb)).tracks.map((t) => t.id) : [];
     plan = makePlan({ items, playlists, sizes, compactSizes, autoOrder, prefs });
+    useOffline.getState().patch({ sizes });
 
     const wanted = new Map(plan.entries.map((e) => [e.base, e]));
     const stored = await listStored();

@@ -1,10 +1,11 @@
 // Hash sub-routes of `#/library` (back/forward and deep links).
 //   #/library                      all tracks
 //   #/library/favorites            favorites only
+//   #/library/offline              tracks stored on this device
 //   #/library/playlist/<id>        a playlist
 //   #/library/unresolved | browse[/<field>[/<value>]] | edit/<id> | batch     (step 5b screens)
 
-export type ListSource = { type: "all" } | { type: "favorites" } | { type: "playlist"; id: string };
+export type ListSource = { type: "all" } | { type: "favorites" } | { type: "offline" } | { type: "playlist"; id: string };
 
 export type Screen =
   | { kind: "list"; source: ListSource }
@@ -17,6 +18,7 @@ export function parseScreen(rest: string[]): Screen {
   const [head, a, b] = rest;
   switch (head) {
     case "favorites": return { kind: "list", source: { type: "favorites" } };
+    case "offline": return { kind: "list", source: { type: "offline" } };
     case "playlist": return a ? { kind: "list", source: { type: "playlist", id: a } } : { kind: "list", source: { type: "all" } };
     case "unresolved": return { kind: "unresolved" };
     case "browse": return { kind: "browse", field: a, value: b };
@@ -29,11 +31,12 @@ export function parseScreen(rest: string[]): Screen {
 const seg = encodeURIComponent;
 
 export const sourcePath = (s: ListSource): string =>
-  s.type === "all" ? "library" : s.type === "favorites" ? "library/favorites" : `library/playlist/${seg(s.id)}`;
+  s.type === "playlist" ? `library/playlist/${seg(s.id)}` : s.type === "all" ? "library" : `library/${s.type}`;
 
 export const paths = {
   all: "library",
   favorites: "library/favorites",
+  offline: "library/offline",
   unresolved: "library/unresolved",
   browse: "library/browse",
   batch: "library/batch",

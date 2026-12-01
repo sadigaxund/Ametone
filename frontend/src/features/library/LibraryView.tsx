@@ -11,6 +11,7 @@ import { LibraryToolbar } from "./LibraryToolbar";
 import { paths, parseScreen, type ListSource } from "./route";
 import { BrowseBand, BrowseScreen } from "./browse/BrowseScreen";
 import { UnresolvedScreen } from "./UnresolvedScreen";
+import { SourceHeader } from "./SourceHeader";
 import { SourcesSidebar } from "./SourcesSidebar";
 import { TrackList, TrackListSkeleton } from "./TrackList";
 import { useVisible } from "./useVisible";
@@ -30,7 +31,8 @@ function SourceList({ source, data, playlists }: ListProps) {
   useEffect(() => {
     if (playlistId) patch({ sortField: null });
   }, [playlistId, patch]);
-  const label = source.type === "all" ? "All Tracks" : source.type === "favorites" ? "Favorites" : (v.playlist?.name ?? "Playlist");
+  const label =
+    source.type === "all" ? "Browse" : source.type === "favorites" ? "Favorites" : source.type === "offline" ? "On This Device" : (v.playlist?.name ?? "Playlist");
   const manual = playlists.filter((p) => p.kind !== "dynamic");
 
   if (data.status === "error") {
@@ -49,15 +51,20 @@ function SourceList({ source, data, playlists }: ListProps) {
         icon={<ListX aria-hidden />}
         title="Playlist not found"
         description="It may have been deleted."
-        action={<Button variant="secondary" onClick={() => go(paths.all)}>Back to all tracks</Button>}
+        action={<Button variant="secondary" onClick={() => go(paths.all)}>Back to Browse</Button>}
       />
     );
   }
   const loading = data.status === "pending" || v.playlistStatus === "pending";
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {/* No source heading: the sidebar highlight (desktop) / picker button (phone) names the view. */}
-      {source.type === "all" && <BrowseBand items={data.items} />}
+      {/* Browse has its cover row; every other list has the shared header (mock H1 + A2). */}
+      {source.type === "all" ? <BrowseBand items={data.items} /> : !loading && <SourceHeader source={source} tracks={v.visible} playlist={v.playlist} />}
+      {source.type === "all" && data.items.length > 0 && (
+        <h2 className="m-0 mt-1 flex items-baseline gap-2 text-sm font-semibold">
+          Tracks <span className="font-normal text-muted">{data.items.length}</span>
+        </h2>
+      )}
       <LibraryToolbar items={data.items} v={v} manualPlaylist={v.playlist?.kind === "manual"} />
       {loading ? <TrackListSkeleton /> : <TrackList v={v} libraryCount={data.items.length} contextLabel={label} manualPlaylists={manual} />}
     </div>

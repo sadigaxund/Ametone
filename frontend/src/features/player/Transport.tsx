@@ -3,7 +3,8 @@ import { Heart, ListMusic, Pause, Play, SkipBack, SkipForward } from "lucide-rea
 import { Button, Tooltip } from "my-you-eye";
 import { usePlayer } from "@/stores/playerStore";
 import { SleepMenu } from "./SleepMenu";
-import { step, toggleFavorite, togglePlay } from "./playback";
+import { RepeatButton, ShuffleButton } from "./ModeButtons";
+import { previousOrRestart, step, toggleFavorite, togglePlay } from "./playback";
 
 /** `on` only once it has stayed true for `ms` (a quick seek on a cached file never flashes the spinner). */
 function useLingering(on: boolean, ms: number): boolean {
@@ -44,7 +45,7 @@ export function StepButtons({ children }: { children: React.ReactNode }) {
   return (
     <>
       <Tooltip content="Previous">
-        <Button type="button" variant="ghost-soft" shape="round" size="icon-sm" aria-label="Previous" onClick={() => step(-1)}>
+        <Button type="button" variant="ghost-soft" shape="round" size="icon-sm" aria-label="Previous" onClick={previousOrRestart}>
           <SkipBack aria-hidden />
         </Button>
       </Tooltip>
@@ -76,25 +77,34 @@ export function FavoriteButton() {
   );
 }
 
-/** Now Playing controls (mock P2a): one thumb row of five, sleep · previous · play · next · queue. */
+/**
+ * Now Playing controls (mock P1): shuffle · previous · play · next · repeat on the thumb row, and sleep and
+ * "Up next" on a small row under it.
+ */
 export function Transport() {
   const hasQueue = usePlayer((s) => s.queue.length > 0);
   const showQueue = usePlayer((s) => s.showQueue);
   const queueLabel = !hasQueue ? "Queue is empty" : showQueue ? "Hide up next" : "Show up next";
   return (
-    <div className="flex items-center justify-between">
-      <SleepMenu />
-      <StepButtons>
-        <PlayPauseButton round />
-      </StepButtons>
-      <Tooltip content={queueLabel}>
-        <Button
-          size="icon-sm" variant="ghost-soft" shape="round" disabled={!hasQueue} aria-pressed={hasQueue && showQueue} aria-label={queueLabel}
-          onClick={() => usePlayer.getState().patch({ showQueue: !showQueue })}
-        >
-          <ListMusic aria-hidden />
-        </Button>
-      </Tooltip>
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between">
+        <ShuffleButton />
+        <StepButtons>
+          <PlayPauseButton round />
+        </StepButtons>
+        <RepeatButton />
+      </div>
+      <div className="flex items-center justify-between">
+        <SleepMenu />
+        <Tooltip content={queueLabel}>
+          <Button
+            size="icon-sm" variant="ghost-soft" shape="round" disabled={!hasQueue} aria-pressed={hasQueue && showQueue} aria-label={queueLabel}
+            onClick={() => usePlayer.getState().patch({ showQueue: !showQueue })}
+          >
+            <ListMusic aria-hidden />
+          </Button>
+        </Tooltip>
+      </div>
     </div>
   );
 }

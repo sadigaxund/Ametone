@@ -1,0 +1,33 @@
+// Play order for a list: identity, or a shuffle fixed for one pass. Pure functions; playback.ts applies them.
+
+/** Fisher-Yates over `ids`. */
+function shuffleInPlace(ids: number[]): number[] {
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+  }
+  return ids;
+}
+
+export const identityOrder = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+/**
+ * A shuffled order of `n` indexes. `first` (the track playing now) leads it; for a new pass after the list ran out,
+ * `notFirst` (the track that just ended) is kept away from the front so it never plays twice in a row.
+ */
+export function shuffledOrder(n: number, first: number | null, notFirst: number | null = null): number[] {
+  const rest = shuffleInPlace(identityOrder(n).filter((i) => i !== first));
+  if (first == null && notFirst != null && rest.length > 1 && rest[0] === notFirst) {
+    const k = 1 + Math.floor(Math.random() * (rest.length - 1));
+    [rest[0], rest[k]] = [rest[k]!, rest[0]!];
+  }
+  return first == null ? rest : [first, ...rest];
+}
+
+/** Order for a list starting at `start`, given the shuffle setting. Returns the order and the start position. */
+export function startOrder(n: number, start: number, shuffle: boolean): { order: number[]; pos: number } {
+  return shuffle ? { order: shuffledOrder(n, start), pos: 0 } : { order: identityOrder(n), pos: start };
+}
+
+/** Keep history bounded: enough to walk back a long session, small enough to hold in memory. */
+export const HISTORY_MAX = 200;

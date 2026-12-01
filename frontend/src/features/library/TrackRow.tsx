@@ -4,6 +4,7 @@ import { Button, Tooltip, MediaRow } from "my-you-eye";
 import { coverUrl, trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
 import { navigate } from "@/app/router";
 import { toggleTrack, usePlayer } from "@/features/player";
+import { useTrackOffline } from "@/features/offline/useTrackOffline";
 import { fmtDuration, statsTooltip } from "./filter";
 import { RowMenu } from "./RowMenu";
 import { paths } from "./route";
@@ -31,6 +32,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   const playing = usePlayer((s) => s.track?.id === item.id && s.playing);
   const name = trackTitle(item);
   const subtitle = [item.artists.join(", "), item.genres.join(", ")].filter(Boolean).join("  ·  ");
+  const offline = useTrackOffline(item.id);
   // Right-click (desktop) and press-and-hold (touch) open the row's ⋮ menu; the visible button stays.
   // Not selectable, so a hold never selects a word or shows the browser's Copy / Select all bar.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -43,6 +45,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
     >
       {leading}
       <MediaRow
+        {...offline.rowProps}
         className="min-w-0 flex-1"
         title={name}
         subtitle={subtitle}
@@ -50,7 +53,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
         meta={fmtDuration(item.duration)}
         active={current}
         playing={playing ? true : current ? "paused" : false}
-        hint={statsTooltip(item)}
+        hint={[statsTooltip(item), offline.label].filter(Boolean).join("  ·  ")}
         onSelect={() => (editOnSelect ? navigate(paths.edit(item.id)) : toggleTrack(list, index, contextLabel))}
         actions={
           <>

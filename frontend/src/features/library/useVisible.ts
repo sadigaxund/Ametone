@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { LibraryItem, PlaylistDetail } from "@/api";
+import { useStoredIds } from "@/features/offline/useStoredIds";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { usePlaylistDetail } from "./data";
 import { applyFilters, applySort, DEFAULT_SORT, passesChips, PLAYLIST_ORDER, trackKey } from "./filter";
@@ -23,11 +24,15 @@ export interface Visible {
   /** Tracks of the open source before search, chips and the favorites toggle ("3 of <baseCount>"). */
   baseCount: number;
   favOnly: boolean;
+  /** The open source is On This Device. */
+  offlineSource: boolean;
 }
 
 /** Legacy `sourceItems()` -> `applyFilters` -> `applySort`. Dynamic playlists are evaluated client-side. */
 export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
   const ui = useLibraryUi();
+  const stored = useStoredIds();
+  const offlineOnly = source.type === "offline" || ui.offlineOnly;
   const pid = source.type === "playlist" ? source.id : null;
   const detail = usePlaylistDetail(pid);
   const playlist = detail.data;
@@ -37,6 +42,7 @@ export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
   const sortField = requested === PLAYLIST_ORDER && !manual ? DEFAULT_SORT : requested;
 
   const sourceItems = useMemo(() => {
+    if (source.type === "offline") return items.filter((it) => stored.has(it.id));
     if (source.type !== "playlist") return items;
     if (!playlist) return [];
     if (playlist.kind === "dynamic") return items.filter((it) => passesChips(it, playlist.filters));
@@ -45,12 +51,14 @@ export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
       const it = byKey.get(id);
       return it ? [it] : [];
     });
-  }, [source.type, items, playlist]);
+  }, [source.type, items, playlist, stored]);
 
   const visible = useMemo(() => {
-    const filtered = applyFilters(sourceItems, { search: ui.search, favOnly, filters: ui.filters });
+    const filtered = applyFilters(sourceItems, { search: ui.search, favOnly, filters: ui.filters }).filter(
+      (it) => !offlineOnly || stored.has(it.id),
+    );
     return sortField === PLAYLIST_ORDER ? filtered : applySort(filtered, sortField, ui.sortDir);
-  }, [sourceItems, ui.search, ui.filters, ui.sortDir, favOnly, sortField]);
+  }, [sourceItems, ui.search, ui.filters, ui.sortDir, favOnly, sortField, offlineOnly, stored]);
 
   return {
     visible,
@@ -59,9 +67,11 @@ export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
     playlistStatus: pid === null ? "idle" : detail.status,
     sortField,
     manualOrder: manual === true && sortField === PLAYLIST_ORDER,
-    narrowed: ui.search !== "" || ui.filters.length > 0 || favOnly,
-    hiding: ui.search !== "" || ui.filters.length > 0 || (ui.favOnly && source.type !== "favorites"),
+    narrowed: ui.search !== "" || ui.filters.length > 0 || favOnly || offlineOnly,
+    hiding:
+      ui.search !== "" || ui.filters.length > 0 || (ui.favOnly && source.type !== "favorites") || (ui.offlineOnly && source.type !== "offline"),
     baseCount: source.type === "favorites" ? sourceItems.filter((it) => it.favorite).length : sourceItems.length,
     favOnly,
+    offlineSource: source.type === "offline",
   };
 }
