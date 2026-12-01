@@ -6,15 +6,19 @@ import { startOffline } from "@/features/offline/sync";
  * and downloads it in the background without competing with playback.
  */
 export function registerServiceWorker() {
-  // Skipped in `vite dev`: a worker would sit between the dev server and the module graph.
-  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+  // No service worker in `vite dev` (it would sit between the dev server and the module graph), or where the browser
+  // has none: downloads for offline still run (the engine does not need it); only playing them offline does.
+  if (!import.meta.env.PROD || !("serviceWorker" in navigator)) {
+    startOffline();
+    return;
+  }
   void (async () => {
     try {
       await navigator.serviceWorker.register("/sw.js");
       await navigator.serviceWorker.ready;
       startOffline();
     } catch {
-      /* http origin: no offline playback */
+      startOffline(); // registration refused: keep downloading, stored copies play once a worker is allowed
     }
   })();
 }
