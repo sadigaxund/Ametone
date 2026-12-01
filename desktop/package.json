@@ -1,6 +1,6 @@
 {
   "name": "youtify-desktop",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "private": true,
   "description": "Youtify desktop app: a window around the Youtify backend",
   "main": "main.js",
