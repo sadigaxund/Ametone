@@ -153,8 +153,8 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [x] Device budget; kept items first, never evicted automatically; overflow marked "waiting for space" (engine; UI comes with Settings)
 - [x] Automatic copies (favorites, most played, recent) fill only the leftover space; least played evicted first
 - [ ] Per-kept-item quality override; global Offline Quality default
-- [ ] Streaming Quality: Original / Compact on Data (default) / Compact; Wi-Fi detection on Android only
-- [ ] Download On: Wi-Fi Only / Any Network (phones)
+- [x] Streaming Quality: Original / Compact on Data (default) / Compact; Wi-Fi detection on Android only (player logic; the setting itself comes with Settings)
+- [x] Download On: Wi-Fi Only / Any Network (phones) (engine logic; the setting comes with Settings)
 - [ ] Background Fetch for big batches (Chromium)
 - [x] A kept playlist also keeps tracks added to it later (resolved on every sync)
 - [x] Offline copies are keyed by track_id (URL `t=`), not the numeric id, and the index keeps the sidecar's `updated_at` on rebuild (it used to reset it on every restart, which re-fetched covers and would have invalidated every offline copy)
