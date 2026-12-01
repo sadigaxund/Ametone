@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useKeepAvailable } from "./keep";
 import { useOffline, type TrackStatus } from "./store";
 
 const LABEL: Record<string, string> = {
@@ -6,19 +6,21 @@ const LABEL: Record<string, string> = {
   auto: "On this device",
   waiting: "Waiting for space",
   downloading: "Downloading for offline",
+  stream: "Streams from the server",
 };
 
 /** `data-offline` value: kept / auto when stored, else the in-between state. */
 const markOf = (s: TrackStatus) => (s.state === "stored" ? s.origin : s.state);
 
 /** Props that draw the S3 offline mark on a MediaRow (see app.css), plus a words-only label for the row hint. */
-export function useTrackOffline(id: number): { rowProps: { "data-offline"?: string; style?: CSSProperties }; label: string | null } {
+export function useTrackOffline(id: number): { rowProps: { "data-offline"?: string }; label: string | null } {
   const s = useOffline((st) => st.byTrack[id]);
-  if (!s) return { rowProps: {}, label: null };
+  const engine = useKeepAvailable();
+  // Where this device can keep tracks, the rest are marked stream only (a grey cloud).
+  if (!s) return engine ? { rowProps: { "data-offline": "stream" }, label: LABEL.stream! } : { rowProps: {}, label: null };
   const mark = markOf(s);
-  const pct = Math.round(s.progress * 100);
   return {
-    rowProps: { "data-offline": mark, style: mark === "downloading" ? ({ "--offline-p": s.progress } as CSSProperties) : undefined },
-    label: mark === "downloading" ? `${LABEL[mark]} (${pct}%)` : LABEL[mark]!,
+    rowProps: { "data-offline": mark },
+    label: mark === "downloading" ? `${LABEL[mark]} (${Math.round(s.progress * 100)}%)` : LABEL[mark]!,
   };
 }

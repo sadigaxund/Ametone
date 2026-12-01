@@ -50,6 +50,8 @@ Goal: tracks play instantly and offline on phones and desktops. A first play ove
   - **Count:** "182 of 230 offline" (pink) moves into the meta line. The bar never changes width or height.
   - **On This Device:** has a Storage button that opens Settings, instead of Keep Offline.
 
+- **Progress, revised 2026-12-02 (mock https://claude.ai/artifact/QtwFnwGSu7vzVZctoTeE2R, R3 Quiet):** no rings anywhere. Every copy on this device is an arrow (pink kept, grey automatic, amber waiting for space, pink softly pulsing while downloading); a track that only streams gets a grey cloud. The list header's Keep Offline arrow pulses pink while downloading; progress is in the tooltip and the meta line only.
+
 ## Player
 
 - **P1:** Shuffle · Previous · Play · Next · Repeat, with Sleep and Up Next on a small row underneath. The mini bar is unchanged (Previous · Play · Next).

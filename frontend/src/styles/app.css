@@ -48,9 +48,9 @@ html[data-lib-locked] #app-main {
 [data-fade] { mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent); }
 
 
-/* Offline mark (S3) at the start of a track row's artist line: kept (pink), automatic (grey), waiting for space
-   (amber dashed ring), downloading (a ring filling with --offline-p). MediaRow's subtitle takes text only, so the
-   mark is drawn here (sadigaxund/my-you-eye#135). The row sets data-offline / --offline-p. */
+/* Offline mark (S3) at the start of a track row's artist line: an arrow for every copy on this device (pink kept,
+   grey automatic, amber waiting for space, pink pulsing while downloading), a grey cloud for stream only. MediaRow's
+   subtitle takes text only, so the mark is drawn here (sadigaxund/my-you-eye#135). The row sets data-offline. */
 [data-offline] > :first-child .flex-col > span + span::before {
   content: "";
   display: inline-block;
@@ -63,13 +63,15 @@ html[data-lib-locked] #app-main {
   --offline-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17V3'/%3E%3Cpath d='m6 11 6 6 6-6'/%3E%3Cpath d='M19 21H5'/%3E%3C/svg%3E");
 }
 [data-offline="auto"] > :first-child .flex-col > span + span::before { background-color: var(--color-muted); }
-[data-offline="waiting"] > :first-child .flex-col > span + span::before {
-  background-color: var(--color-warning);
-  --offline-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9' stroke-dasharray='3.5 3.5'/%3E%3C/svg%3E");
-}
-[data-offline="downloading"] > :first-child .flex-col > span + span::before {
-  background: conic-gradient(var(--color-primary) calc(var(--offline-p, 0) * 1turn), var(--color-border) 0);
-  mask: radial-gradient(circle closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+[data-offline="waiting"] > :first-child .flex-col > span + span::before { background-color: var(--color-warning); }
+/* Downloading (R3 Quiet): the kept arrow fades softly in and out; the percentage is in the tooltip. */
+[data-offline="downloading"] > :first-child .flex-col > span + span::before { animation: offline-pulse 1.6s ease-in-out infinite; }
+@keyframes offline-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { [data-offline="downloading"] > :first-child .flex-col > span + span::before { animation: none; } }
+/* Stream only (not on this device): a grey cloud, so automatic copies (grey arrow) stay distinct. */
+[data-offline="stream"] > :first-child .flex-col > span + span::before {
+  background-color: var(--color-muted);
+  --offline-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/%3E%3C/svg%3E");
 }
 
 /* Stats stories: deep colour fields from the chart tokens (one per rule), white text. */
@@ -84,3 +86,5 @@ html[data-lib-locked] #app-main {
 .story-field[data-tone="8"] { --tone: var(--color-chart-8); }
 .story-field .story-rest { color: oklch(from var(--color-primary-fg) l c h / 0.72); }
 .story-field .story-big { text-wrap: balance; }
+.offline-pulse { animation: offline-pulse 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .offline-pulse { animation: none; } }

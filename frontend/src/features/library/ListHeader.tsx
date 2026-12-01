@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowDownToLine, ChevronLeft, EllipsisVertical, Play, Shuffle } from "lucide-react";
-import { AmbientBackdrop, Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ProgressRing, Tooltip } from "my-you-eye";
+import { AmbientBackdrop, Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { playList, playShuffled } from "@/features/player";
 import { toggleKeep, useIsKept, useKeepAvailable, useKeptFraction, useKeptProgress } from "@/features/offline/keep";
@@ -111,7 +111,8 @@ function MetaLine({ meta, keep }: { meta: string[]; keep?: KeptItem }) {
   );
 }
 
-/** Keep Offline, like the Sleep button: a plain arrow, pink once everything is stored, a thin ring while it downloads. */
+/** Keep Offline (R3 Quiet): a plain arrow; pink and softly pulsing while it downloads, pink once everything is
+ *  stored. Progress is in the tooltip and the meta line ("182 of 230 offline"), never drawn on the button. */
 function KeepSegment({ item }: { item: KeptItem }) {
   const available = useKeepAvailable();
   const kept = useIsKept(item.kind, item.key);
@@ -121,10 +122,9 @@ function KeepSegment({ item }: { item: KeptItem }) {
   const done = kept && !!p && p.total > 0 && p.stored >= p.total;
   const pct = kept ? Math.min(99, Math.floor(fraction * 100)) : 0;
   const label = !kept ? "Keep offline" : done ? "Kept offline. Click to stop keeping it" : `Downloading for offline (${pct}%)`;
-  const icon = <ArrowDownToLine aria-hidden className={`size-[1.0625rem] ${done ? "text-primary" : ""}`} />;
   return (
     <BarButton label={label} pressed={kept} onClick={() => void toggleKeep(item)}>
-      {kept && !done ? <ProgressRing value={pct} thickness="thin" label={label}>{icon}</ProgressRing> : icon}
+      <ArrowDownToLine aria-hidden className={kept ? `text-primary ${done ? "" : "offline-pulse"}` : undefined} />
     </BarButton>
   );
 }
