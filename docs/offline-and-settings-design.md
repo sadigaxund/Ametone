@@ -86,7 +86,7 @@ The page has one card per section. A section index on the left scrolls the page 
    - Three meters together: Hot Tier, Compact Copies, Preview Cache.
    - Then Hot Tier Size and Preview Cache Size.
    - No refresh button: the hot tier syncs every 30 minutes and when its size changes.
-4. **Display:** Interface Size.
+4. **Display:** Interface Size; Daily Stories (on by default: full screen on the first open of the day; the Stats tab always shows them). Added 2026-12-02.
 5. **Maintenance**
    - Find New Files: a Subfolders switch and a Scan button.
    - Rebuild Index.

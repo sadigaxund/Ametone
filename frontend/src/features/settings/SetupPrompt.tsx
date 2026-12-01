@@ -69,7 +69,7 @@ export function SetupDialog() {
 
 export function SetupBanner() {
   const needs = useNeedsSetup();
-  const [hidden, setHidden] = useState(() => store.get(sessionStorage, HIDDEN));
+  const [hidden, setHidden] = useState(() => store.get(localStorage, HIDDEN));
   if (!needs || hidden || !store.get(localStorage, ASKED)) return null;
   return (
     <div role="region" aria-label="Set up your library"
@@ -82,8 +82,9 @@ export function SetupBanner() {
       <div className="flex items-center gap-2">
         <Button size="sm" variant="secondary" onClick={() => void chooseFolder()}>Folder on this computer</Button>
         <Button size="sm" variant="secondary" onClick={toServer}>Youtify server</Button>
-        <Button size="icon-sm" variant="ghost" aria-label="Hide until next start"
-          onClick={() => { store.set(sessionStorage, HIDDEN); setHidden(true); }}>
+        {/* Hidden for good: Settings › Library is always there (it survives updates, like every choice here). */}
+        <Button size="icon-sm" variant="ghost" aria-label="Don't show again"
+          onClick={() => { store.set(localStorage, HIDDEN); setHidden(true); }}>
           <X aria-hidden />
         </Button>
       </div>

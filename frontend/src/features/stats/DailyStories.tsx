@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getStats, type Story } from "@/api";
 import { useServerSaveMode } from "@/app/configStore";
+import { dailyStoriesOn } from "./stories/prefs";
 import { markShown, shownToday, storedRound, todaysStories } from "./stories/daily";
 import { StoryViewer } from "./stories/StoryViewer";
 
@@ -9,7 +10,7 @@ export function DailyStories() {
   const library = useServerSaveMode();
   const [stories, setStories] = useState<Story[] | null>(null);
   useEffect(() => {
-    if (!library || shownToday()) return;
+    if (!library || shownToday() || !dailyStoriesOn()) return;
     let live = true;
     getStats("month")
       .then((s) => {
