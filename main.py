@@ -464,8 +464,9 @@ async def remote_library(request, call_next):
             return JSONResponse({"detail": f"Offline copy refresh failed: {e}"}, status_code=503)
     if path == "/cache-plan":
         return JSONResponse({"tracks": []})  # this backend's offline copy already holds the hot tracks
-    if path == "/remote/probe" and method == "POST":  # e.g. the desktop shell on a network change
+    if path == "/remote/probe" and method == "POST":  # e.g. the desktop shell on a network change, or Check Now
         await run_in_threadpool(remote.probe)
+        await run_in_threadpool(remote.check_all)
         return JSONResponse(remote.status())
     return await call_next(request)
 
@@ -2243,7 +2244,8 @@ def cache_status():
             count += 1
         except OSError:
             pass
-    return {"budget": hot_cache_bytes(), "used": used, "tracks": count}
+    return {"budget": hot_cache_bytes(), "used": used, "tracks": count, "compact": compact.status(),
+            "preview": {"used": preview_chunks.usage(), "budget": preview_chunks.cache_cap()}}
 
 
 @app.get("/fx-presets")
@@ -2284,6 +2286,51 @@ def patch_settings(changes: dict = Body(...)):
                 remote.sync_offline(hot_cache_bytes())
         threading.Thread(target=_resync, daemon=True).start()
     return {"settings": result}
+
+
+@app.get("/remote/servers")
+def remote_servers():
+    """Library server addresses in order, each with its own Access token (secret never sent back) and health."""
+    return {"servers": remote.servers(), "locked": settings.locked("remote_urls")}
+
+
+@app.put("/remote/servers")
+def remote_servers_put(payload: dict = Body(...)):
+    """Replace the address list (order, tokens). Re-probes and resyncs the offline copy in the background."""
+    try:
+        remote.set_servers(payload.get("servers") or [])
+    except settings.SettingError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    def _after():
+        remote.check_all()
+        if remote_mode() and remote.probe():
+            remote.sync_offline(hot_cache_bytes())
+    threading.Thread(target=_after, daemon=True).start()
+    return {"servers": remote.servers(), "locked": settings.locked("remote_urls")}
+
+
+@app.post("/remote/check")
+def remote_check():
+    """Check Now: test every address, and pick the server again in remote mode."""
+    if remote_mode():
+        remote.probe()
+    remote.check_all()
+    return {"servers": remote.servers(), "locked": settings.locked("remote_urls")}
+
+
+@app.post("/remote/test")
+def remote_test(payload: dict = Body(...)):
+    """Test one address with the token typed in the form (or the stored secret when none is typed)."""
+    url = str(payload.get("url") or "").strip().rstrip("/")
+    if not url.startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="Start the address with http:// or https://")
+    cid = str(payload.get("access_id") or "").strip()
+    secret = payload.get("access_secret")
+    if secret is None:
+        secret = (remote._tokens().get(url) or {}).get("secret", "")
+    headers = {"CF-Access-Client-Id": cid, "CF-Access-Client-Secret": secret} if cid and secret else {}
+    return remote.check(url, headers=headers)
 
 
 @app.post("/cache/refresh")

@@ -178,23 +178,23 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [x] Stopping Keep Offline on a large item asks first
 
 **5. Settings**
-- [ ] One card per section; section index on the left (chips on a phone) that scrolls and marks the current section
-- [ ] Every description one line at 12 px; sections that don't apply hidden
-- [ ] Library: Location segmented control
-- [ ] Servers list: grip, status dot (green answers, red down), address, key mark if a token is set, response time or "Down", chevron
-- [ ] Every address tested each minute and on Check Now (backend reports per-address results)
-- [ ] The server in use shown by a highlighted row, not a label
-- [ ] Inline editor: Address; Cloudflare Access ID + secret for that server only (secret placeholder "Saved"); test result, Remove, Cancel, Save & Test right under the fields
-- [ ] Add Server opens the same form, empty
-- [ ] Settings model: a list of servers with per-server tokens; the old global token copied onto every existing address once
-- [ ] Storage & Offline: red "Remove All" in the header, with a confirm dialog that states the space freed
-- [ ] Usage meter: kept / automatic / free, plus free space on the disk
-- [ ] Rows: Offline Budget, Offline Quality, Streaming Quality, Automatic Copies, Download On
-- [ ] Kept Offline list: icon, name, "182 of 230 · 19.4 GB" (+ "N waiting"), Original/Compact dropdown, ×; Add opens a picker; one line on a phone
-- [ ] Server Storage: three meters together (Hot Tier, Compact Copies, Preview Cache), then Hot Tier Size and Preview Cache Size; no refresh button
-- [ ] Display: Interface Size
-- [ ] Maintenance: Find New Files (Subfolders switch + Scan) and Rebuild Index
-- [ ] "Offline Copy" text row and old Device Cache row removed (replaced by the meter)
+- [x] One card per section; section index on the left (chips on a phone) that scrolls and marks the current section
+- [x] Every description one line at 12 px; sections that don't apply hidden
+- [x] Library: Location segmented control
+- [x] Servers list: grip, status dot (green answers, red down), address, key mark if a token is set, response time or "Down", chevron
+- [x] Every address tested each minute and on Check Now (backend reports per-address results)
+- [x] The server in use shown by a highlighted row, not a label
+- [x] Inline editor: Address; Cloudflare Access ID + secret for that server only (secret placeholder "Saved"); test result, Remove, Cancel, Save & Test right under the fields
+- [x] Add Server opens the same form, empty
+- [x] Settings model: a list of servers with per-server tokens; the old global token copied onto every existing address once
+- [x] Storage & Offline: red "Remove All" in the header, with a confirm dialog that states the space freed
+- [x] Usage meter: kept / automatic / free, plus free space on the disk
+- [x] Rows: Offline Budget, Offline Quality, Streaming Quality, Automatic Copies, Download On
+- [x] Kept Offline list: icon, name, "182 of 230 · 19.4 GB" (+ "N waiting"), Original/Compact dropdown, ×; Add opens a picker; one line on a phone
+- [x] Server Storage: three meters together (Hot Tier, Compact Copies, Preview Cache), then Hot Tier Size and Preview Cache Size; no refresh button
+- [x] Display: Interface Size
+- [x] Maintenance: Find New Files (Subfolders switch + Scan) and Rebuild Index
+- [x] "Offline Copy" text row and old Device Cache row removed (replaced by the meter)
 
 **6. Player**
 - [x] P1 row: Shuffle · Previous · Play · Next · Repeat; Sleep and Up Next on a small row under it; mini bar unchanged

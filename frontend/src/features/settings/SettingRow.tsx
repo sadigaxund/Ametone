@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input, SettingsRow } from "my-you-eye";
 import { getSettings, patchSettings, settingsKey } from "@/api";
 import { toastError, toastInfo } from "@/app/toast";
+import { Desc } from "./Desc";
 
 interface Props {
   /** Key in `GET /settings` (settings.py SPECS). */
@@ -12,13 +13,15 @@ interface Props {
   /** Overrides the backend's label and help, where the same setting means something more specific. */
   label?: string;
   help?: string;
+  /** One-line 12 px description (the reworked Settings page). */
+  short?: boolean;
 }
 
 /**
  * One numeric runtime setting as a Settings row: a number field that saves on Enter or when it loses focus, and a
  * reset to the default. A setting fixed by an environment variable is shown read-only with the variable's name.
  */
-export function SettingRow({ settingKey, onSaved, label: labelOverride, help: helpOverride }: Props) {
+export function SettingRow({ settingKey, onSaved, label: labelOverride, help: helpOverride, short }: Props) {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: settingsKey, queryFn: getSettings });
   const [draft, setDraft] = useState<string | null>(null);
@@ -53,7 +56,7 @@ export function SettingRow({ settingKey, onSaved, label: labelOverride, help: he
     ? `${s.help} Set by the ${s.env} environment variable.`
     : s.help;
   return (
-    <SettingsRow label={s.label} description={description}>
+    <SettingsRow label={s.label} description={short ? <Desc>{description}</Desc> : description}>
       <div className="flex w-full items-center gap-2 sm:justify-end">
         {s.source === "file" && (
           <Button

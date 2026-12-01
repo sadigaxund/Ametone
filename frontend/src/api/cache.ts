@@ -4,6 +4,10 @@ export interface HotCacheStatus {
   budget: number;
   used: number;
   tracks: number;
+  /** Compact (Opus) copies on the cache SSD: bytes, copies made, playable tracks. */
+  compact?: { used: number; tracks: number; total: number; available: boolean };
+  /** Rendered effect previews against their size limit. */
+  preview?: { used: number; budget: number };
 }
 
 export interface CachePlan {

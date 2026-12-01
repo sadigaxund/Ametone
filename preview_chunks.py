@@ -381,6 +381,23 @@ def cache_cap() -> int:
     return int(settings.get_number("preview_cache_gb") * 1024 ** 3)
 
 
+def usage() -> int:
+    """Bytes of rendered chunks and decoded sources on disk (Settings shows it against cache_cap)."""
+    total = 0
+    if not _ROOT:
+        return 0
+    for dp, _, names in os.walk(_ROOT):
+        if os.path.basename(dp) == "ir":
+            continue
+        for nm in names:
+            if nm.endswith(".pcm") or (nm.startswith("src_") and nm.endswith(".wav")):
+                try:
+                    total += os.path.getsize(os.path.join(dp, nm))
+                except OSError:
+                    pass
+    return total
+
+
 def prune_now() -> None:
     """Apply a changed cache size at once (the regular prune runs after renders)."""
     if _ROOT:

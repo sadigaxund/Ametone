@@ -1,22 +1,96 @@
-import { useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
-import { DeviceSection } from "./DeviceSection";
-import { HotTierSection } from "./HotTierSection";
+import { useEffect, useState, type ReactNode } from "react";
+import { HardDriveDownload, Library, Monitor, Server, Wrench } from "lucide-react";
+import { Card, CardContent, NavList, NavListItem, ScrollArea } from "my-you-eye";
+import { useConfig, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
+import { desktop } from "@/app/desktop";
+import { useIsMobile } from "@/util/useMediaQuery";
+import { DesktopOffline } from "./DesktopOffline";
+import { DisplaySection } from "./DisplaySection";
 import { LibrarySection } from "./LibrarySection";
 import { MaintenanceSection } from "./MaintenanceSection";
-import { PreviewSection } from "./PreviewSection";
+import { ServerStorageSection } from "./ServerStorageSection";
+import { StorageSection } from "./StorageSection";
 
-/** `#/settings` (server-save mode or the desktop app; the shell redirects otherwise). */
+interface Entry {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  body: ReactNode;
+}
+
+/**
+ * `#/settings` (Settings rework): one card per section; an index on the left that scrolls to a section and marks the
+ * one in view; on a phone the index is a row of chips. Sections that do not apply here are left out.
+ */
 export function SettingsView() {
   const library = useServerSaveMode();
   const remote = useRemoteLibrary();
+  const libMode = useConfig((s) => s.config?.library?.mode);
+  const mobile = useIsMobile();
+  const entries: Entry[] = [
+    ...(desktop || libMode === "remote" ? [{ id: "library", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <LibrarySection /> }] : []),
+    // The desktop app with its own music folder needs no offline storage; with a server, its backend keeps the copy.
+    ...(!desktop || remote
+      ? [{ id: "storage", label: "Storage & Offline", icon: <HardDriveDownload aria-hidden className="size-4" />, body: desktop ? <DesktopOffline /> : <StorageSection /> }]
+      : []),
+    ...(library && !remote ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
+    { id: "display", label: "Display", icon: <Monitor aria-hidden className="size-4" />, body: <DisplaySection /> },
+    ...(library && !remote ? [{ id: "maintenance", label: "Maintenance", icon: <Wrench aria-hidden className="size-4" />, body: <MaintenanceSection /> }] : []),
+  ];
+  const current = useSectionInView(entries.map((e) => e.id));
+  const go = (id: string) => document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const nav = (
+    <NavList aria-label="Settings sections" orientation={mobile ? "horizontal" : "vertical"}>
+      {entries.map((e) => (
+        <NavListItem key={e.id} icon={e.icon} current={current === e.id} currentType="true" onSelect={() => go(e.id)}>
+          <span className="whitespace-nowrap">{e.label}</span>
+        </NavListItem>
+      ))}
+    </NavList>
+  );
   return (
-    <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-6">
-      <h1 className="m-0 font-display text-xl font-bold">Settings</h1>
-      <LibrarySection />
-      {library && !remote && <HotTierSection />}
-      <PreviewSection />
-      <DeviceSection />
-      {library && <MaintenanceSection />}
+    <div className="mx-auto flex min-w-0 max-w-5xl flex-col gap-4 md:grid md:grid-cols-[11rem_minmax(0,1fr)] md:items-start md:gap-6">
+      {mobile ? (
+        <ScrollArea orientation="horizontal" fade className="-mx-1 px-1 pb-1">{nav}</ScrollArea>
+      ) : (
+        <aside className="sticky top-4">{nav}</aside>
+      )}
+      <div className="flex min-w-0 flex-col gap-4">
+        <h1 className="m-0 font-display text-xl font-bold">Settings</h1>
+        {entries.map((e) => (
+          <Card key={e.id} id={`settings-${e.id}`} className="min-w-0 scroll-mt-4">
+            <CardContent size="lg" className="min-w-0">{e.body}</CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   );
+}
+
+/** Which section the reader is at: the last one whose top has passed a line 30% down the window. */
+function useSectionInView(ids: string[]): string | null {
+  const [current, setCurrent] = useState<string | null>(ids[0] ?? null);
+  const key = ids.join(",");
+  useEffect(() => {
+    const list = key.split(",").filter(Boolean);
+    const onScroll = () => {
+      const line = window.innerHeight * 0.3;
+      let found = list[0] ?? null;
+      for (const id of list) {
+        const el = document.getElementById(`settings-${id}`);
+        if (el && el.getBoundingClientRect().top <= line) found = id;
+      }
+      // At the very bottom the last section counts, even when it is too short to reach the line.
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) found = list[list.length - 1] ?? found;
+      setCurrent(found);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [key]);
+  return current;
 }

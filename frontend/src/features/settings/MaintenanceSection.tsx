@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, SettingsRow, SettingsSection } from "my-you-eye";
+import { Button, SettingsRow, SettingsSection, Switch } from "my-you-eye";
 import { discoverLibrary, rebuildLibrary } from "@/api";
 import { confirm } from "@/app/confirm";
 import { toastError, toastInfo } from "@/app/toast";
 import { libraryKey } from "@/features/library/data";
+import { Desc } from "./Desc";
 import { plural } from "./format";
 
 type Job = "top" | "recursive" | "rebuild";
 
-/** Index repair and adoption of files added outside the app. Nothing here touches audio data. */
+/** Index repair and adoption of files added outside the app (Settings rework: one Scan row with a Subfolders switch). */
 export function MaintenanceSection() {
   const qc = useQueryClient();
   const [job, setJob] = useState<Job | null>(null);
+  const [deep, setDeep] = useState(false);
 
   async function run(which: Job, task: () => Promise<string>, failure: string) {
     setJob(which);
@@ -44,26 +46,20 @@ export function MaintenanceSection() {
   }
 
   return (
-    <SettingsSection
-      title="Library Maintenance"
-      description="Index repair and adoption of files added outside the app. Nothing here touches audio data."
-    >
-      <SettingsRow label="Scan for New Files" description="Adopt untracked audio files in the save folder (top level only) as unresolved tracks.">
-        <Button variant="secondary" loading={job === "top"} disabled={job !== null} onClick={() => void discover(false)}>
-          Scan for new files
-        </Button>
+    <SettingsSection title="Maintenance" description="Never touches audio files.">
+      <SettingsRow label="Find New Files" controlWidth="auto" description={<Desc>Adds untracked audio as unresolved tracks.</Desc>}>
+        <span className="flex items-center gap-3">
+          <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap text-xs text-muted">
+            <Switch size="sm" checked={deep} onCheckedChange={setDeep} aria-label="Include subfolders" /> Subfolders
+          </label>
+          <Button variant="secondary" size="sm" loading={job === "top" || job === "recursive"} disabled={job !== null} onClick={() => void discover(deep)}>
+            Scan
+          </Button>
+        </span>
       </SettingsRow>
-      <SettingsRow label="Scan incl. Subfolders" description="Same, but recursive: sweeps every folder under the save dir.">
-        <Button variant="secondary" loading={job === "recursive"} disabled={job !== null} onClick={() => void discover(true)}>
-          Scan incl. subfolders
-        </Button>
-      </SettingsRow>
-      <SettingsRow
-        label="Rebuild Index"
-        description="Re-derive the database from the metadata sidecars; purges stale entries. Also runs on every server start."
-      >
-        <Button variant="secondary" loading={job === "rebuild"} disabled={job !== null} onClick={() => void rebuild()}>
-          Rebuild index
+      <SettingsRow label="Rebuild Index" controlWidth="auto" description={<Desc>Rereads every track's metadata file.</Desc>}>
+        <Button variant="secondary" size="sm" loading={job === "rebuild"} disabled={job !== null} onClick={() => void rebuild()}>
+          Rebuild
         </Button>
       </SettingsRow>
     </SettingsSection>

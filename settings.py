@@ -43,7 +43,7 @@ SPECS: dict[str, Spec] = {
     ),
     "remote_access_id": Spec(
         env="REMOTE_ACCESS_ID", default="", kind="text", unit="", label="Access Client ID",
-        help="Cloudflare Access service token ID, sent with every request to the server.",
+        help="Cloudflare Access service token ID for every address (environment setups); the Settings page stores one per address.",
     ),
     "remote_access_secret": Spec(
         env="REMOTE_ACCESS_SECRET", default="", kind="secret", unit="", label="Access Client Secret",
@@ -98,6 +98,11 @@ def get(key: str) -> Value:
     if _valid(spec, value):
         return value.strip() if isinstance(value, str) else float(value)
     return spec.default
+
+
+def locked(key: str) -> bool:
+    """Set by its environment variable (the page cannot change it)."""
+    return _env(SPECS[key]) is not None
 
 
 def get_number(key: str) -> float:

@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button, SegmentedControl, SettingsRow, SettingsSection, StatusDot } from "my-you-eye";
-import { getConfig, getHotCacheStatus } from "@/api";
+import { Button, SegmentedControl, SettingsRow, SettingsSection } from "my-you-eye";
+import { getConfig } from "@/api";
 import { confirm } from "@/app/confirm";
 import { desktop } from "@/app/desktop";
 import { toastError } from "@/app/toast";
-import { fmtBytes, plural } from "./format";
-import { ServerFields } from "./ServerFields";
-import { SettingRow } from "./SettingRow";
+import { Desc } from "./Desc";
+import { ServerList } from "./ServerList";
 
 type Where = "computer" | "server";
 const WHERE = [
@@ -16,9 +15,9 @@ const WHERE = [
 ];
 
 /**
- * Where the library lives (mockup L1): a music folder on this computer, or a Youtify server reached over the local
- * network or the internet. The folder choice is the desktop shell's (it restarts the backend); the server fields
- * are backend settings. Outside the desktop app only the server status shows.
+ * Where the library lives: a music folder on this computer, or a Youtify server reached at one of several addresses
+ * (each with its own Access token, tested every minute). The folder choice is the desktop shell's (it restarts the
+ * backend); the server list is the backend's. Outside the desktop app only the server list shows (remote mode).
  */
 export function LibrarySection() {
   const lib = useQuery({ queryKey: ["desktop", "library"], queryFn: () => desktop!.getLibrary(), enabled: !!desktop });
@@ -60,53 +59,23 @@ export function LibrarySection() {
   }
 
   return (
-    <SettingsSection title="Library" controlWidth="lg" description="Where your tracks and playlists are stored.">
+    <SettingsSection title="Library" controlWidth="lg" description="Where your tracks and playlists live.">
       {/* controlWidth auto: segments spill past the border in a fixed column (sadigaxund/my-you-eye#115). */}
       {desktop && (
-        <SettingsRow label="Location" controlWidth="auto" description="Switching restarts the app.">
+        <SettingsRow label="Location" controlWidth="auto" description={<Desc>Switching restarts the app.</Desc>}>
           <SegmentedControl<Where> size="sm" aria-label="Library location" options={WHERE} value={where}
             onValueChange={(v) => void switchTo(v)} />
         </SettingsRow>
       )}
       {where === "computer" ? (
-        <SettingsRow label="Music Folder" description={dir ?? "No folder chosen yet."}>
-          <Button variant={dir ? "secondary" : "primary"} loading={busy} onClick={() => void choose()}>
-            {dir ? "Change folder…" : "Choose folder…"}
+        <SettingsRow label="Music Folder" description={<Desc>{dir ?? "No folder chosen yet."}</Desc>}>
+          <Button variant={dir ? "secondary" : "primary"} size="sm" loading={busy} onClick={() => void choose()}>
+            {dir ? "Change Folder…" : "Choose Folder…"}
           </Button>
         </SettingsRow>
       ) : (
-        <>
-          {desktop && <ServerFields active={remote?.server ?? null} />}
-          <ServerStatus remote={remote} />
-        </>
+        <ServerList />
       )}
     </SettingsSection>
-  );
-}
-
-type Remote = { server: string | null; online: boolean; addresses: string[] } | null;
-
-function ServerStatus({ remote }: { remote: Remote }) {
-  const hot = useQuery({ queryKey: ["cache", "status"], queryFn: getHotCacheStatus, enabled: !!remote });
-  if (!remote) return null;
-  const host = (u: string) => u.replace(/^https?:\/\//, "");
-  const [variant, text] = remote.online && remote.server
-    ? (["success", `Connected to ${host(remote.server)}`] as const)
-    : (["warning", "Offline: only the offline copy plays"] as const);
-  return (
-    <>
-      <SettingsRow label="Status" controlWidth="auto" description="Checked every minute and when the network changes.">
-        <span className="flex items-center gap-2 whitespace-nowrap text-sm">
-          <StatusDot variant={variant} />
-          {text}
-        </span>
-      </SettingsRow>
-      <SettingsRow label="Offline Copy" controlWidth="auto" description="Favorites, most played and recent tracks, kept on this computer.">
-        <span className="whitespace-nowrap text-sm tabular-nums">
-          {hot.data ? `${fmtBytes(hot.data.used)} of ${fmtBytes(hot.data.budget)} · ${plural(hot.data.tracks, "track")}` : "–"}
-        </span>
-      </SettingsRow>
-      <SettingRow settingKey="hot_cache_gb" label="Offline Copy Size" help="Space on this computer for the offline copy." />
-    </>
   );
 }

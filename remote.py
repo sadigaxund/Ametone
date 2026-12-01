@@ -48,6 +48,7 @@ _lock = threading.Lock()
 _state = {"active": None, "online": False, "checked": 0.0, "owner": None}
 _client: Optional[httpx.AsyncClient] = None
 _probing = threading.Lock()
+_health: dict = {}  # url -> {"ok", "ms", "error", "checked"}
 _writes = 0
 
 
@@ -63,10 +64,47 @@ def enabled(has_library: bool) -> bool:
     return not has_library and bool(urls())
 
 
+def _tokens_path() -> Optional[str]:
+    return os.path.join(_root, "servers.json") if _root else None
+
+
+def _tokens() -> dict:
+    """Per-address Cloudflare Access tokens: {url: {"id", "secret"}}. The first read after an upgrade copies the old
+    global token onto every address once, so nothing disconnects."""
+    path = _tokens_path()
+    if not path:
+        return {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except FileNotFoundError:
+        cid, secret = settings.get_text("remote_access_id"), settings.get_text("remote_access_secret")
+        data = {u: {"id": cid, "secret": secret} for u in urls()} if cid and secret else {}
+        _write_tokens(data)
+        return data
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_tokens(data: dict) -> None:
+    path = _tokens_path()
+    if not path:
+        return
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+
+
 def _auth(url: str) -> dict:
-    """Access headers, sent to every address: the list is ordered, not split into home and away, and a server
-    without Cloudflare Access in front simply ignores them."""
-    cid, secret = settings.get_text("remote_access_id"), settings.get_text("remote_access_secret")
+    """Access headers for one address: its own token, else the REMOTE_ACCESS_* environment token (Docker setups).
+    A server without Cloudflare Access in front simply ignores them."""
+    t = _tokens().get(url) or {}
+    cid, secret = t.get("id") or "", t.get("secret") or ""
+    if not (cid and secret) and settings.locked("remote_access_id"):
+        cid, secret = settings.get_text("remote_access_id"), settings.get_text("remote_access_secret")
     if not (cid and secret):
         return {}
     return {"CF-Access-Client-Id": cid, "CF-Access-Client-Secret": secret}
@@ -102,8 +140,7 @@ def probe() -> Optional[str]:
                 cfg = r.json() if r.status_code == 200 else None
             except (httpx.HTTPError, ValueError):
                 cfg = None
-            # An owner has a library; a Cloudflare login page or another remote backend does not count.
-            if isinstance(cfg, dict) and cfg.get("browser_download_mode") is False and cfg.get("library", {}).get("mode") != "remote":
+            if _is_owner(cfg):
                 found, owner = u, cfg
                 break
         with _lock:
@@ -114,6 +151,77 @@ def probe() -> Optional[str]:
         if changed:
             log.info("Library server: %s", found or "unreachable (offline)")
         return found
+
+
+def _is_owner(cfg) -> bool:
+    """An owner has a library; a Cloudflare login page or another remote backend does not count."""
+    return isinstance(cfg, dict) and cfg.get("browser_download_mode") is False and cfg.get("library", {}).get("mode") != "remote"
+
+
+def check(url: str, headers: Optional[dict] = None, timeout: float = 4.0) -> dict:
+    """Does this address answer as a library owner, and how fast (ms)."""
+    t0 = time.monotonic()
+    try:
+        r = httpx.get(url.rstrip("/") + "/config", headers=_auth(url) if headers is None else headers, timeout=timeout)
+        ms = round((time.monotonic() - t0) * 1000)
+        if r.status_code in (401, 403):
+            return {"ok": False, "ms": ms, "error": "Access denied: check the Access token"}
+        cfg = r.json() if r.status_code == 200 else None
+        if _is_owner(cfg):
+            return {"ok": True, "ms": ms, "error": None}
+        return {"ok": False, "ms": ms, "error": "Answers, but it is not a Youtify library server"}
+    except (httpx.HTTPError, ValueError) as e:
+        return {"ok": False, "ms": None, "error": "Not answering" if isinstance(e, httpx.HTTPError) else str(e)}
+
+
+def check_all() -> None:
+    """Test every address (Settings shows a dot and the time for each)."""
+    for u in urls():
+        res = check(u)
+        with _lock:
+            _health[u] = {**res, "checked": time.time()}
+
+
+def servers() -> list[dict]:
+    """The address list for Settings: order, token (secret never sent), health, and which one is in use."""
+    tokens = _tokens()
+    with _lock:
+        active, health = _state["active"], dict(_health)
+    out = []
+    for u in urls():
+        t = tokens.get(u) or {}
+        h = health.get(u) or {}
+        out.append({"url": u, "access_id": t.get("id") or "", "has_secret": bool(t.get("secret")), "in_use": u == active,
+                    "ok": h.get("ok"), "ms": h.get("ms"), "error": h.get("error"), "checked": h.get("checked")})
+    return out
+
+
+def set_servers(entries: list) -> None:
+    """Store the ordered address list and each one's token. `access_secret`: absent or null keeps the stored one,
+    "" clears it. Raises settings.SettingError on a bad list or when REMOTE_URLS locks it."""
+    seen, clean = set(), []
+    for e in entries:
+        u = str((e or {}).get("url") or "").strip().rstrip("/")
+        if not u.startswith(("http://", "https://")) or " " in u:
+            raise settings.SettingError(f"Not an address: {u or '(empty)'}. Start it with http:// or https://")
+        if u in seen:
+            raise settings.SettingError(f"{u} is listed twice")
+        seen.add(u)
+        clean.append((u, e))
+    settings.update({"remote_urls": ", ".join(u for u, _ in clean) or None})
+    old = _tokens()
+    new = {}
+    for u, e in clean:
+        cid = str(e.get("access_id") or "").strip()
+        secret = e.get("access_secret")
+        secret = (old.get(u) or {}).get("secret", "") if secret is None else str(secret).strip()
+        if cid or secret:
+            new[u] = {"id": cid, "secret": secret}
+    _write_tokens(new)
+    with _lock:
+        for u in list(_health):
+            if u not in seen:
+                _health.pop(u, None)
 
 
 def _active() -> Optional[str]:
@@ -131,6 +239,7 @@ def loop(budget_bytes) -> None:
                 a = _active()
                 if a != lst[0] or time.monotonic() - _state["checked"] > REPROBE_S * 5:
                     probe()
+                check_all()
                 if _active() and time.monotonic() - last_sync > 1800:
                     sync_offline(budget_bytes())
                     last_sync = time.monotonic()
