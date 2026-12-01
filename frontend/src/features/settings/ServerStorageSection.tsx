@@ -30,7 +30,7 @@ export function ServerStorageSection() {
               <span className="font-medium">{m.label}</span>
               <span className="truncate text-xs tabular-nums text-muted">{m.right}</span>
             </div>
-            <Progress size="sm" label={`${m.label} used`} value={m.budget > 0 ? Math.min(100, (m.used / m.budget) * 100) : 0} />
+            <Progress size="sm" showLabel={false} label={`${m.label} used`} value={m.budget > 0 ? Math.min(100, (m.used / m.budget) * 100) : 0} />
           </div>
         ))}
       </div>

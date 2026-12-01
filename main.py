@@ -2278,7 +2278,8 @@ def stats_listen(payload: dict = Body(...)):
     ttfs = payload.get("ttfs_ms")
     stats.record_listen(str(payload.get("track_id") or ""), float(payload.get("seconds") or 0), bool(payload.get("played")),
                         bool(payload.get("finished")), bool(payload.get("skipped")),
-                        src if src in ("device", "compact", "server") else "server", float(ttfs) if isinstance(ttfs, (int, float)) else None)
+                        src if src in ("device", "compact", "server") else "server", float(ttfs) if isinstance(ttfs, (int, float)) else None,
+                        str(payload.get("id") or "") or None, str(payload.get("at") or "") or None)
     return {"ok": True}
 
 

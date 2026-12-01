@@ -9,7 +9,7 @@ import { getMediaOwner } from "@/util/mediaOwner";
 import { disarmStat, getArmedStatId, getAudio } from "./engine";
 import { claimSession, markPaused, updateMetadata, updatePosition } from "./mediaSession";
 import { setSleep, step, updateTrack } from "./playback";
-import { endListen, listenCounted, listenFinished, listenPlaying, listenTime } from "./listen";
+import { endListen, flushListens, listenCounted, listenFinished, listenPlaying, listenTime } from "./listen";
 import { clearResume, saveResume } from "./resume";
 
 const RESUME_SAVE_MS = 3000;
@@ -90,7 +90,9 @@ export function initPlayer() {
     if (a && (a.id !== b?.id || a.updated_at !== b.updated_at) && getMediaOwner() === "library") updateMetadata(a);
   });
   // A closed page still reports the listen it was in.
-  window.addEventListener("pagehide", endListen);
+  window.addEventListener("pagehide", () => endListen(true));
+  window.addEventListener("online", () => void flushListens());
+  void flushListens(); // listens made while offline
   // The download preview starting pauses the library.
   usePreview.subscribe((s, prev) => {
     if (s.playing && !prev.playing) el.pause();

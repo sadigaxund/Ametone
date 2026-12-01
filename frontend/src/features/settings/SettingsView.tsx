@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HardDriveDownload, Library, Monitor, Server, Wrench } from "lucide-react";
 import { Card, CardContent, NavList, NavListItem, ScrollArea } from "my-you-eye";
 import { useConfig, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
@@ -37,8 +37,11 @@ export function SettingsView() {
     { id: "display", label: "Display", icon: <Monitor aria-hidden className="size-4" />, body: <DisplaySection /> },
     ...(library && !remote ? [{ id: "maintenance", label: "Maintenance", icon: <Wrench aria-hidden className="size-4" />, body: <MaintenanceSection /> }] : []),
   ];
-  const current = useSectionInView(entries.map((e) => e.id));
-  const go = (id: string) => document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const [current, pick] = useSectionInView(entries.map((e) => e.id));
+  const go = (id: string) => {
+    pick(id); // the clicked section stays marked while the page scrolls (and when it cannot scroll that far)
+    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const nav = (
     <NavList aria-label="Settings sections" orientation={mobile ? "horizontal" : "vertical"}>
       {entries.map((e) => (
@@ -51,14 +54,16 @@ export function SettingsView() {
   return (
     <div className="mx-auto flex min-w-0 max-w-5xl flex-col gap-4 md:grid md:grid-cols-[11rem_minmax(0,1fr)] md:items-start md:gap-6">
       {mobile ? (
-        <ScrollArea orientation="horizontal" fade className="-mx-1 px-1 pb-1">{nav}</ScrollArea>
+        <div className="sticky top-[var(--topbar-h)] z-[var(--z-sticky)] -mx-3 bg-bg px-3 py-1.5">
+          <ScrollArea orientation="horizontal" fade className="-mx-1 px-1 pb-1">{nav}</ScrollArea>
+        </div>
       ) : (
-        <aside className="sticky top-4">{nav}</aside>
+        <aside className="sticky top-[calc(var(--topbar-h)+1rem)]">{nav}</aside>
       )}
       <div className="flex min-w-0 flex-col gap-4">
         <h1 className="m-0 font-display text-xl font-bold">Settings</h1>
         {entries.map((e) => (
-          <Card key={e.id} id={`settings-${e.id}`} className="min-w-0 scroll-mt-4">
+          <Card key={e.id} id={`settings-${e.id}`} className="min-w-0 scroll-mt-[calc(var(--topbar-h)+1rem)] max-md:scroll-mt-[calc(var(--topbar-h)+4rem)]">
             <CardContent size="lg" className="min-w-0">{e.body}</CardContent>
           </Card>
         ))}
@@ -68,12 +73,17 @@ export function SettingsView() {
 }
 
 /** Which section the reader is at: the last one whose top has passed a line 30% down the window. */
-function useSectionInView(ids: string[]): string | null {
+function useSectionInView(ids: string[]): [string | null, (id: string) => void] {
   const [current, setCurrent] = useState<string | null>(ids[0] ?? null);
+  const picked = useRef<{ id: string; until: number } | null>(null);
   const key = ids.join(",");
   useEffect(() => {
     const list = key.split(",").filter(Boolean);
     const onScroll = () => {
+      // After a click the picked section wins until the user scrolls by hand (or 1.5 s of smooth scrolling pass).
+      const p = picked.current;
+      if (p && performance.now() < p.until) return setCurrent(p.id);
+      picked.current = null;
       const line = window.innerHeight * 0.3;
       let found = list[0] ?? null;
       for (const id of list) {
@@ -84,13 +94,22 @@ function useSectionInView(ids: string[]): string | null {
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) found = list[list.length - 1] ?? found;
       setCurrent(found);
     };
+    const byHand = () => (picked.current = null);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    window.addEventListener("wheel", byHand, { passive: true });
+    window.addEventListener("touchmove", byHand, { passive: true });
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener("wheel", byHand);
+      window.removeEventListener("touchmove", byHand);
     };
   }, [key]);
-  return current;
+  const pick = (id: string) => {
+    picked.current = { id, until: performance.now() + 1500 };
+    setCurrent(id);
+  };
+  return [current, pick];
 }

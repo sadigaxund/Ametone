@@ -52,18 +52,52 @@ export function listenFinished() {
   endListen();
 }
 
-/** Send the open listen (track change, stop, page closed). Left before half way counts as a skip. */
-export function endListen() {
+const QUEUE = "youtify.listens.v1";
+const QUEUE_MAX = 1000;
+let flushing = false;
+
+function readQueue(): string[] {
+  try {
+    const q: unknown = JSON.parse(localStorage.getItem(QUEUE) ?? "[]");
+    return Array.isArray(q) ? q.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+const writeQueue = (q: string[]) => localStorage.setItem(QUEUE, JSON.stringify(q.slice(-QUEUE_MAX)));
+
+/** Send queued listens in order; stops at the first failure (offline, server down) and keeps the rest for later. */
+export async function flushListens(beacon = false) {
+  if (flushing) return;
+  flushing = true;
+  try {
+    for (let q = readQueue(); q.length; q = readQueue()) {
+      const body = q[0]!;
+      const sent = beacon
+        ? navigator.sendBeacon?.("/stats/listen", new Blob([body], { type: "application/json" })) ?? false
+        : await fetch("/stats/listen", { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: true })
+            .then((r) => r.ok)
+            .catch(() => false);
+      if (!sent) break;
+      writeQueue(readQueue().slice(1));
+    }
+  } finally {
+    flushing = false;
+  }
+}
+
+/** Send the open listen (track change, stop, page closed). Left before half way counts as a skip. Listens made
+ *  offline wait on this device; each carries an id (the server counts it once) and the time it happened. */
+export function endListen(beacon = false) {
   const l = cur;
   cur = null;
   if (!l || l.seconds < 1) return;
   const skipped = !l.finished && l.duration > 0 && l.position < l.duration * 0.5;
   const body = JSON.stringify({
+    id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, at: new Date().toISOString(),
     track_id: l.trackId, seconds: Math.round(l.seconds), played: l.played, finished: l.finished, skipped,
     source: l.source, ttfs_ms: l.ttfs,
   });
-  const blob = new Blob([body], { type: "application/json" });
-  if (!navigator.sendBeacon?.("/stats/listen", blob)) {
-    void fetch("/stats/listen", { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: true }).catch(() => {});
-  }
+  writeQueue([...readQueue(), body]);
+  void flushListens(beacon);
 }

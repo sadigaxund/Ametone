@@ -88,7 +88,13 @@ async function sync() {
 
     const wanted = new Map(plan.entries.map((e) => [e.base, e]));
     const stored = await listStored();
-    for (const f of stored) if (!wanted.has(f.base)) await removeStored(f.base); // least wanted first is implicit: not in the plan
+    for (const f of stored) {
+      if (wanted.has(f.base)) continue; // least wanted first is implicit: not in the plan
+      // A quality change keeps the old copy (the service worker falls back to it) until the new one is complete.
+      const next = otherQuality(f.base);
+      if (f.complete && wanted.has(next) && !stored.some((s) => s.base === next && s.complete)) continue;
+      await removeStored(f.base);
+    }
     const have = new Map(stored.filter((f) => wanted.has(f.base)).map((f) => [f.base, f]));
 
     const jobs: Job[] = plan.entries
@@ -134,6 +140,7 @@ function onWorker(m: FromWorker) {
   if (m.type === "progress") {
     s.patch({ byTrack: { ...s.byTrack, [entry.item.id]: { state: "downloading", origin: entry.origin, progress: m.size ? m.have / m.size : 0 } } });
   } else if (m.type === "done") {
+    void removeStored(otherQuality(entry.base)).catch(() => {}); // the copy kept through a quality change
     const usage = { ...s.usage, [entry.origin]: s.usage[entry.origin] + m.size };
     const kept = { ...s.kept };
     for (const [key, st] of Object.entries(plan.keptStats)) {
@@ -144,3 +151,8 @@ function onWorker(m: FromWorker) {
 }
 
 export { keptKey };
+
+/** The same track and version in the other quality. */
+function otherQuality(base: string): string {
+  return base.replace(/_(original|compact)$/, (_, q: string) => (q === "original" ? "_compact" : "_original"));
+}

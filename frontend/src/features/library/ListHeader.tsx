@@ -34,7 +34,7 @@ export function BarButton({ label, onClick, children, pressed }: { label: string
     <Tooltip content={label}>
       <button
         type="button" aria-label={label} aria-pressed={pressed} onClick={onClick}
-        className="grid h-full w-10 cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&_svg]:size-[1.0625rem]"
+        className="grid h-full w-10 cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-[1.0625rem]"
       >
         {children}
       </button>
@@ -44,7 +44,8 @@ export function BarButton({ label, onClick, children, pressed }: { label: string
 
 /**
  * Header of every list (mock H1 + A2): the blurred-cover hero with kind, name and a meta line, a round Play, and one
- * fixed-size bar [Shuffle | Keep Offline | ⋮]. Download progress fills a thin ring inside the bar and its count goes
+ * fixed-size bar [Shuffle | Keep Offline | ⋮]. It stacks (phone layout) whenever its own width is under 32rem, e.g. in the
+ * middle column of a three-column window. Download progress fills a thin ring inside the bar and its count goes
  * to the meta line, so the bar never changes size.
  */
 export function ListHeader({ kind, title, meta, cover, round, fallbackIcon, tracks, back, keep, middle, menu }: Props) {
@@ -56,16 +57,16 @@ export function ListHeader({ kind, title, meta, cover, round, fallbackIcon, trac
           <ChevronLeft aria-hidden className="size-4" /> {back.label}
         </button>
       )}
-      <header className="min-w-0 overflow-hidden rounded-ui border border-border">
-        <AmbientBackdrop src={cover ?? ""} className="flex min-w-0 flex-col items-center gap-4 p-4 sm:flex-row sm:items-end sm:p-5">
+      <header className="@container min-w-0 overflow-hidden rounded-ui border border-border">
+        <AmbientBackdrop src={cover ?? ""} className="flex min-w-0 flex-col items-center gap-4 p-4 @lg:flex-row @lg:items-end @lg:p-5">
           <Image
             src={cover ?? ""} alt="" aspect="square" radius={round ? "full" : "sm"}
             fallback={<span className="grid size-full place-items-center bg-primary-soft text-primary [&_svg]:size-1/3">{fallbackIcon}</span>}
-            className="size-28 shrink-0 sm:size-35"
+            className="size-28 shrink-0 @lg:size-35"
           />
-          <div className="relative flex min-w-0 flex-1 flex-col items-center gap-1 text-center sm:items-start sm:text-left">
+          <div className="relative flex w-full min-w-0 flex-1 flex-col items-center gap-1 text-center @lg:w-auto @lg:items-start @lg:text-left">
             <span className="text-xs font-semibold text-muted">{kind}</span>
-            <h1 className="m-0 max-w-full break-words font-display text-2xl font-extrabold sm:text-4xl" title={title}>{title}</h1>
+            <h1 className="m-0 max-w-full break-words font-display text-2xl font-extrabold @lg:text-4xl" title={title}>{title}</h1>
             <MetaLine meta={meta} keep={keep} />
             <div className="mt-2 flex items-center gap-2">
               <Tooltip content="Play">
@@ -103,8 +104,9 @@ function MetaLine({ meta, keep }: { meta: string[]; keep?: KeptItem }) {
   const busy = keep && kept && progress && progress.total > 0 && progress.stored < progress.total;
   return (
     <span className="text-sm text-muted">
-      {meta.filter(Boolean).join(" · ")}
-      {busy && <span className="text-primary"> · {progress.stored} of {progress.total} offline</span>}
+      {/* Each part keeps its words together; lines break only between parts. */}
+      {meta.filter(Boolean).map((m, i) => <span key={i} className="whitespace-nowrap">{i ? " · " : ""}{m}</span>)}
+      {busy && <span className="whitespace-nowrap text-primary"> · {progress.stored} of {progress.total} offline</span>}
     </span>
   );
 }
@@ -118,10 +120,10 @@ function KeepSegment({ item }: { item: KeptItem }) {
   const done = kept && !!p && p.total > 0 && p.stored >= p.total;
   const pct = kept && p && p.total ? Math.round((p.stored / p.total) * 100) : 0;
   const label = !kept ? "Keep offline" : done ? "Kept offline. Click to stop keeping it" : `Downloading for offline (${pct}%)`;
-  const icon = <ArrowDownToLine aria-hidden className={done ? "text-primary" : undefined} />;
+  const icon = <ArrowDownToLine aria-hidden className={`size-[1.0625rem] ${done ? "text-primary" : ""}`} />;
   return (
     <BarButton label={label} pressed={kept} onClick={() => void toggleKeep(item)}>
-      {kept && !done ? <ProgressRing value={pct} thickness="thin" size="sm" label={label}>{icon}</ProgressRing> : icon}
+      {kept && !done ? <ProgressRing value={pct} thickness="thin" label={label}>{icon}</ProgressRing> : icon}
     </BarButton>
   );
 }

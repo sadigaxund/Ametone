@@ -52,13 +52,13 @@ export function MaintenanceSection() {
           <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap text-xs text-muted">
             <Switch size="sm" checked={deep} onCheckedChange={setDeep} aria-label="Include subfolders" /> Subfolders
           </label>
-          <Button variant="secondary" size="sm" loading={job === "top" || job === "recursive"} disabled={job !== null} onClick={() => void discover(deep)}>
+          <Button variant="secondary" size="sm" className="w-20" loading={job === "top" || job === "recursive"} disabled={job !== null} onClick={() => void discover(deep)}>
             Scan
           </Button>
         </span>
       </SettingsRow>
       <SettingsRow label="Rebuild Index" controlWidth="auto" description={<Desc>Rereads every track's metadata file.</Desc>}>
-        <Button variant="secondary" size="sm" loading={job === "rebuild"} disabled={job !== null} onClick={() => void rebuild()}>
+        <Button variant="secondary" size="sm" className="w-20" loading={job === "rebuild"} disabled={job !== null} onClick={() => void rebuild()}>
           Rebuild
         </Button>
       </SettingsRow>

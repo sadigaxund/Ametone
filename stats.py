@@ -15,7 +15,7 @@ import math
 import os
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Callable, Optional
 
 SOURCES = ("device", "ssd", "hdd", "compact")
@@ -114,17 +114,35 @@ def bucket_ms(i: float) -> float:
     return 10 ** (1 + 3 * i / TTFS_BUCKETS)
 
 
+SEEN_MAX = 5000            # listen ids remembered, so a report resent after a lost answer counts once
+BACKDATE_DAYS = 60         # a listen queued offline is filed under the day it happened, up to this old
+
+
 def record_listen(track_id: str, seconds: float, played: bool, finished: bool, skipped: bool,
-                  source: str, ttfs_ms: Optional[float]) -> None:
-    """One listen ended (track finished, changed or the page closed). `played`: it counted as a play."""
+                  source: str, ttfs_ms: Optional[float], listen_id: Optional[str] = None, at: Optional[str] = None) -> bool:
+    """One listen ended (track finished, changed or the page closed). `played`: it counted as a play.
+    Returns False for a listen already counted (same id)."""
     if not track_id or not _path:
-        return
+        return False
     seconds = max(0.0, min(float(seconds or 0), 4 * 3600.0))
     now = datetime.now()
+    if at:
+        try:
+            when = datetime.fromisoformat(at.replace("Z", "+00:00")).astimezone().replace(tzinfo=None)
+            if now - timedelta(days=BACKDATE_DAYS) <= when <= now:
+                now = when
+        except ValueError:
+            pass
     if source == "server":
         hit = _served.get(track_id)
         source = hit[0] if hit and time.monotonic() - hit[1] < SERVED_TTL_S else "ssd"
     with _lock:
+        if listen_id:
+            seen = _data.setdefault("seen", [])
+            if listen_id in seen:
+                return False
+            seen.append(listen_id)
+            del seen[:-SEEN_MAX]
         day = _data["days"].setdefault(now.strftime("%Y-%m-%d"), {"s": 0.0, "p": 0, "t": {}})
         day["s"] += seconds
         t = day["t"].setdefault(track_id, [0.0, 0])
@@ -144,6 +162,7 @@ def record_listen(track_id: str, seconds: float, played: bool, finished: bool, s
         if ttfs_ms is not None and source in SOURCES and 0 < ttfs_ms < 120_000:
             _data["counters"]["ttfs"][source][_bucket(ttfs_ms)] += 1
     _mark()
+    return True
 
 
 def note_served(track_id: str, source: str, nbytes: int, saved: int = 0) -> None:
