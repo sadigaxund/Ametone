@@ -14,6 +14,7 @@ export function DeviceIcon({ kind, className }: { kind: string; className?: stri
 }
 
 /** D1: the speaker button beside Sleep and Up Next; pink while another device plays. Its list moves the music. */
+// Item media and second line are hand-built until DropdownMenuItem has them (my-you-eye#144).
 export function DevicesMenu() {
   const { state, connected } = useShared();
   if (!connected || !state) return null;

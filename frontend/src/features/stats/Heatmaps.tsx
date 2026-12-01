@@ -22,6 +22,7 @@ function Legend({ steps }: { steps: { key: string; className?: string; style?: R
  * card's full width (square cells, fixed gaps) and every week has all 7 days, so the grid is a clean rectangle: the
  * days after today in the current week are drawn as empty days without a tooltip.
  */
+// Year of days drawn here until my-you-eye ships a calendar heatmap (my-you-eye#139).
 export function CalendarHeatmap({ calendar }: { calendar: [string, number][] }) {
   const mobile = useIsMobile();
   const weeks = mobile ? 26 : 53;

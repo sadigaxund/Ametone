@@ -80,6 +80,7 @@ export function ServerEditor({ entry, onSave, onRemove, onCancel, onDone }: Prop
             <span className="text-muted">{entry ? "" : "Not tested yet"}</span>
           )}
         </span>
+        {/* A red-text ghost button when my-you-eye has a ghost danger tone (my-you-eye#140). */}
         {onRemove && (
           <Button variant="ghost" size="sm" aria-label="Remove this server" onClick={onRemove}>
             <Trash2 aria-hidden /> <span className="max-sm:hidden">Remove</span>

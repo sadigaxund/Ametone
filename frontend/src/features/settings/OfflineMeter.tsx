@@ -9,6 +9,7 @@ interface Props {
 }
 
 /** Storage & Offline usage (Settings rework): one bar, kept (pink) then automatic (grey) against the budget. */
+// Proportional parts with a legend, drawn here until my-you-eye ships a Meter (my-you-eye#138).
 export function OfflineMeter({ kept, auto, budget, diskFree }: Props) {
   const pct = (n: number) => (budget > 0 ? Math.min(100, (n / budget) * 100) : 0);
   const free = Math.max(0, budget - kept - auto);

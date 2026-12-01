@@ -30,6 +30,7 @@ const THUMB = 12;
  * The bubble is app-side (the library Slider has no floating readout, sadigaxund/my-you-eye#127) and drawn like the
  * library's Tooltip: same surface, border, radius, text size and shadow.
  */
+// Kept on purpose: its own reset slot and value bubble (my-you-eye#112, #127); adopting the library slider changes the layout.
 export function FxSlider({ label, value, min, max, step, text, onChange, onCommit, resetTo, hint }: Props) {
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);

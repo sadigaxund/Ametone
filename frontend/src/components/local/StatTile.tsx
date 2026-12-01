@@ -55,6 +55,7 @@ export function StatTile({ label, value, icon, change, detail, footer, className
 }
 
 /** A thin proportional bar for a tile's footer: one share, or several parts. */
+// Replaced by my-you-eye Meter (my-you-eye#138) in the StatCard footer (#143).
 export function TileBar({ parts, title }: { parts: { value: number; className: string }[]; title?: string }) {
   return (
     <span className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-secondary" title={title}>
