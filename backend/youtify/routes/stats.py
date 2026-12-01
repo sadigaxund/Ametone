@@ -1,0 +1,30 @@
+"""Listening stats: listen reports and the Stats tab data."""
+from fastapi import APIRouter, Body, Query
+from .. import stats, stats_report
+from ..config import db
+from .library import library_sizes
+from ..store import _has_cover, _require_library
+
+router = APIRouter()
+
+
+@router.post("/stats/listen")
+def stats_listen(payload: dict = Body(...)):
+    """One listen ended: seconds heard, whether it counted as a play, finished or skipped, where it played from
+    (device / server / compact) and the time to first sound. Only running totals are kept."""
+    _require_library()
+    src = str(payload.get("source") or "server")
+    ttfs = payload.get("ttfs_ms")
+    stats.record_listen(str(payload.get("track_id") or ""), float(payload.get("seconds") or 0), bool(payload.get("played")),
+                        bool(payload.get("finished")), bool(payload.get("skipped")),
+                        src if src in ("device", "compact", "server") else "server", float(ttfs) if isinstance(ttfs, (int, float)) else None,
+                        str(payload.get("id") or "") or None, str(payload.get("at") or "") or None)
+    return {"ok": True}
+
+
+@router.get("/stats")
+def stats_get(range: str = Query("month")):
+    """Everything the Stats tab shows for a range (week / month / year / all), plus today's applicable stories."""
+    _require_library()
+    sizes = lambda: {int(k): v for k, v in library_sizes()["sizes"].items()}  # noqa: E731
+    return stats_report.build(range, db.get_library(), sizes, _has_cover)

@@ -1,0 +1,233 @@
+"""Configuration read at import: logging, the folders (library, archive, cache), the index DB, the startup banner."""
+import argparse
+import logging
+import os
+import tempfile
+import threading
+from . import fx_presets, remote, settings
+from .database import AudioMetadataDB
+
+
+# Match uvicorn's log line style AND colors so app + server logs are uniform
+# (e.g. a green "INFO:     Library index: ...").
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
+
+
+try:
+    from uvicorn.logging import DefaultFormatter
+    for _h in logging.getLogger().handlers:
+        _h.setFormatter(DefaultFormatter("%(levelprefix)s %(message)s"))
+except Exception:
+    for _h in logging.getLogger().handlers:
+        _h.setFormatter(logging.Formatter("%(levelname)s:     %(message)s"))
+
+
+log = logging.getLogger("youtify")
+
+
+class _QuietPolling(logging.Filter):
+    """Drop uvicorn access lines for the UI's polling endpoints; failed (>= 400) requests are still logged."""
+    _PATHS = ("/progress/", "/cache-status")
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        # uvicorn access args: (client, method, full_path, http_version, status_code)
+        if isinstance(args, tuple) and len(args) >= 5:
+            path, status = str(args[2]), args[4]
+            if path.startswith(self._PATHS) and isinstance(status, int) and status < 400:
+                return False
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_QuietPolling())
+
+
+YOUTIFY_BANNER = r"""
+██╗   ██╗ ██████╗ ██╗   ██╗████████╗██╗███████╗██╗   ██╗
+╚██╗ ██╔╝██╔═══██╗██║   ██║╚══██╔══╝██║██╔════╝╚██╗ ██╔╝
+ ╚████╔╝ ██║   ██║██║   ██║   ██║   ██║█████╗   ╚████╔╝
+  ╚██╔╝  ██║   ██║██║   ██║   ██║   ██║██╔══╝    ╚██╔╝
+   ██║   ╚██████╔╝╚██████╔╝   ██║   ██║██║        ██║
+   ╚═╝    ╚═════╝  ╚═════╝    ╚═╝   ╚═╝╚═╝        ╚═╝
+"""
+
+
+def print_startup_banner(*, mode, save_dir, originals_dir, cache_root, host_url, warning=None):
+    """One-time startup banner: ASCII logo + a colorized config summary."""
+    import sys
+    if sys.stdout.isatty():
+        MAG, DIM, CYAN, WHITE, RST = (
+            "\033[38;5;205m", "\033[2m", "\033[36m", "\033[97m", "\033[0m")
+    else:
+        MAG = DIM = CYAN = WHITE = RST = ""
+    rows = [
+        ("Mode", mode),
+        ("Save dir", save_dir or "— (temporary, streamed to browser)"),
+        ("Archive", originals_dir or "—"),
+        ("Cache + DB", cache_root),
+        ("Listening", host_url),
+    ]
+    label_w = max(len(l) for l, _ in rows)
+    # Widths computed on plain text (ANSI codes are zero-width on screen).
+    plain = [f"  {l.ljust(label_w)}   {v}" for l, v in rows]
+    inner = max(len(p) for p in plain) + 2
+    bar = "─" * inner
+
+    print(f"{MAG}{YOUTIFY_BANNER}{RST}")
+    print(f"{DIM}┌{bar}┐{RST}")
+    for (label, value), p in zip(rows, plain):
+        pad = " " * (inner - len(p))
+        print(f"{DIM}│{RST}  {CYAN}{label.ljust(label_w)}{RST}   {WHITE}{value}{RST}{pad}{DIM}│{RST}")
+    print(f"{DIM}└{bar}┘{RST}")
+    if warning:
+        log.warning(warning)
+
+
+# The UI is the built React app in frontend/dist (npm run build in frontend/).
+# The repo root is two levels above this package (backend/youtify/); YOUTIFY_UI_DIR overrides (packaged installs).
+_REPO_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+UI_DIR = os.path.abspath(os.environ.get("YOUTIFY_UI_DIR") or os.path.join(_REPO_DIR, "frontend", "dist"))
+
+
+DIST_DIR = UI_DIR
+
+
+# Root-level files shipped in frontend/public (manifest, icons) when serving the built UI.
+_ROOT_UI_FILES = ("manifest.json", "icon-192.png", "icon-512.png",
+                  "icon-rounded-192.png", "icon-rounded-512.png")
+
+
+def remote_mode() -> bool:
+    return remote.enabled(has_library=not BROWSER_DOWNLOAD_MODE)
+
+
+# Handle Configuration (CLI > ENV > DEFAULT)
+#   --save-dir  : permanent library on (typically) HDD. Holds the MP3s plus a
+#                 .youtify/ archive (originals + per-track metadata sidecars).
+#   --cache-dir : working + index store on (typically) SSD. Holds the preview/
+#                 download cache (work/) and the rebuildable metadata.db.
+def get_config():
+    parser = argparse.ArgumentParser(description="YT2MP3 Backend Server")
+    parser.add_argument("--save-dir", type=str, help="Directory to save MP3 files")
+    parser.add_argument("--cache-dir", type=str, help="Working cache + DB directory")
+    args, unknown = parser.parse_known_args()
+
+    save_dir = args.save_dir or os.getenv("SAVE_DIRECTORY")
+    cache_dir = (args.cache_dir or os.getenv("CACHE_DIRECTORY")
+                 or os.path.expanduser("~/.cache/youtify"))
+    return save_dir, cache_dir
+
+
+ENV_SAVE_DIR, ENV_CACHE_DIR = get_config()
+
+
+# Cache root (SSD): working files under work/, DB at the root so cleanup_cache
+# (which only scans work/) can never touch it.
+CACHE_ROOT = os.path.abspath(os.path.expanduser(ENV_CACHE_DIR))
+
+
+CACHE_DIR = os.path.join(CACHE_ROOT, "work")
+
+
+DB_PATH = os.path.join(CACHE_ROOT, "metadata.db")
+
+
+os.makedirs(CACHE_DIR, exist_ok=True)
+
+
+# SSD hot tier: copies of the most-listened tracks live under the cache root
+# so playback rarely touches the HDD save dir. Budget: hot_cache_bytes() (env, Settings page, default).
+HOT_DIR = os.path.join(CACHE_ROOT, "hot")
+
+
+os.makedirs(HOT_DIR, exist_ok=True)
+
+
+def ensure_cache_dirs():
+    """Recreate cache dirs if something external (a shared-volume cleaner) removed them."""
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    os.makedirs(HOT_DIR, exist_ok=True)
+
+
+settings.init(CACHE_ROOT)
+
+
+remote.init(CACHE_ROOT)
+
+
+def hot_cache_bytes() -> int:
+    """SSD hot tier budget: HOT_CACHE_GB env > Settings page > 2 GB (read on every use)."""
+    return int(settings.get_number("hot_cache_gb") * (1024 ** 3))
+
+
+HOT_LOCK = threading.Lock()
+
+
+db = AudioMetadataDB(DB_PATH)
+
+
+# If no save directory configured, we'll stream downloads directly to browser
+BROWSER_DOWNLOAD_MODE = ENV_SAVE_DIR is None
+
+
+DOWNLOAD_DIR = None
+
+
+ORIGINALS_DIR = None
+
+
+META_DIR = None
+
+
+PLAYLISTS_DIR = None
+
+
+FACETS_DIR = None
+
+
+_startup_warning = None
+
+
+if not BROWSER_DOWNLOAD_MODE:
+    # Expand user and resolve to absolute path for reliability
+    DOWNLOAD_DIR = os.path.abspath(os.path.expanduser(ENV_SAVE_DIR))
+
+    try:
+        os.makedirs(DOWNLOAD_DIR, exist_ok=True)
+    except Exception:
+        # Fallback to a safe temp directory if provided path is unwritable (common in Docker)
+        fallback = os.path.join(tempfile.gettempdir(), "yt2mp3_fallback")
+        os.makedirs(fallback, exist_ok=True)
+        _startup_warning = f"Could not use {ENV_SAVE_DIR}; falling back to {fallback}"
+        DOWNLOAD_DIR = fallback
+
+    # Archive lives with the library (HDD): originals for reprocessing +
+    # per-track JSON sidecars that can rebuild the DB if it's lost.
+    ORIGINALS_DIR = os.path.join(DOWNLOAD_DIR, ".youtify", "originals")
+    META_DIR = os.path.join(DOWNLOAD_DIR, ".youtify", "meta")
+    PLAYLISTS_DIR = os.path.join(DOWNLOAD_DIR, ".youtify", "playlists")
+    FACETS_DIR = os.path.join(DOWNLOAD_DIR, ".youtify", "facets")
+    os.makedirs(ORIGINALS_DIR, exist_ok=True)
+    os.makedirs(META_DIR, exist_ok=True)
+    os.makedirs(PLAYLISTS_DIR, exist_ok=True)
+    os.makedirs(FACETS_DIR, exist_ok=True)
+
+
+fx_presets.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT)
+
+
+print_startup_banner(
+    mode=("Demo (made-up library; history rebuilt each start)" if os.environ.get("YOUTIFY_DEMO") else "Server Save")
+    if not BROWSER_DOWNLOAD_MODE else "Browser Download (temporary)",
+    save_dir=DOWNLOAD_DIR,
+    originals_dir=ORIGINALS_DIR,
+    cache_root=CACHE_ROOT,
+    host_url="http://localhost:8000",
+    warning=_startup_warning,
+)
+
+
+if BROWSER_DOWNLOAD_MODE:
+    log.info("No save directory set. Use --save-dir or SAVE_DIRECTORY to keep files + build a library.")

@@ -1,0 +1,130 @@
+"""Server storage, settings, remote library servers, effect presets, the device cache plan."""
+import os
+import threading
+from fastapi import APIRouter, Body, HTTPException, Query
+from typing import Optional
+from .. import compact, fx_presets, preview_chunks, remote, settings
+from ..config import BROWSER_DOWNLOAD_MODE, HOT_DIR, hot_cache_bytes, remote_mode
+from ..hotcache import _js_encode_uri_component, compute_cache_plan, refresh_hot_cache
+from ..store import _require_library
+
+router = APIRouter()
+
+
+@router.get("/cache/status")
+def cache_status():
+    """Current on-disk state of the SSD hot tier."""
+    _require_library()
+    used = count = 0
+    for f in os.listdir(HOT_DIR):
+        try:
+            used += os.path.getsize(os.path.join(HOT_DIR, f))
+            count += 1
+        except OSError:
+            pass
+    return {"budget": hot_cache_bytes(), "used": used, "tracks": count, "compact": compact.status(),
+            "preview": {"used": preview_chunks.usage(), "budget": preview_chunks.cache_cap()}}
+
+
+@router.get("/fx-presets")
+def get_fx_presets():
+    """The user's EQ profiles and Looks, the Looks order and the hidden built-in Looks."""
+    return fx_presets.load()
+
+
+@router.put("/fx-presets")
+def put_fx_presets(doc: dict = Body(...)):
+    """Replace the whole presets document (the UI sends it back after each change)."""
+    try:
+        return fx_presets.save(doc)
+    except fx_presets.PresetError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/settings")
+def get_settings():
+    """Every runtime setting: value, source (env/file/default) and whether the page may change it."""
+    return {"settings": settings.describe()}
+
+
+@router.patch("/settings")
+def patch_settings(changes: dict = Body(...)):
+    """Change settings (all or none); `null` resets one to its default. Env-set settings are refused."""
+    try:
+        result = settings.update(changes)
+    except settings.SettingError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if "hot_cache_gb" in changes and not BROWSER_DOWNLOAD_MODE:
+        threading.Thread(target=refresh_hot_cache, daemon=True).start()  # the new budget takes effect now
+    if "preview_cache_gb" in changes:
+        threading.Thread(target=preview_chunks.prune_now, daemon=True).start()
+    if remote_mode() and changes.keys() & {"remote_urls", "remote_access_id", "remote_access_secret"}:
+        threading.Thread(target=remote.probe, daemon=True).start()
+    return {"settings": result}
+
+
+@router.get("/remote/servers")
+def remote_servers():
+    """Library server addresses in order, each with its own Access token (secret never sent back) and health."""
+    return {"servers": remote.servers(), "locked": settings.locked("remote_urls")}
+
+
+@router.put("/remote/servers")
+def remote_servers_put(payload: dict = Body(...)):
+    """Replace the address list (order, tokens). Tests and re-probes the addresses in the background."""
+    try:
+        remote.set_servers(payload.get("servers") or [])
+    except settings.SettingError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    def _after():
+        remote.check_all()
+        if remote_mode():
+            remote.probe()
+    threading.Thread(target=_after, daemon=True).start()
+    return {"servers": remote.servers(), "locked": settings.locked("remote_urls")}
+
+
+@router.post("/remote/check")
+def remote_check():
+    """Check Now: test every address, and pick the server again in remote mode."""
+    if remote_mode():
+        remote.probe()
+    remote.check_all()
+    return {"servers": remote.servers(), "locked": settings.locked("remote_urls")}
+
+
+@router.post("/remote/test")
+def remote_test(payload: dict = Body(...)):
+    """Test one address with the token typed in the form (or the stored secret when none is typed)."""
+    url = str(payload.get("url") or "").strip().rstrip("/")
+    if not url.startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="Start the address with http:// or https://")
+    cid = str(payload.get("access_id") or "").strip()
+    secret = payload.get("access_secret")
+    if secret is None:
+        secret = (remote._tokens().get(url) or {}).get("secret", "")
+    headers = {"CF-Access-Client-Id": cid, "CF-Access-Client-Secret": secret} if cid and secret else {}
+    return remote.check(url, headers=headers)
+
+
+@router.post("/cache/refresh")
+def cache_refresh():
+    """Recompute the plan and sync the SSD hot tier now."""
+    _require_library()
+    return refresh_hot_cache()
+
+
+@router.get("/cache-plan")
+def cache_plan(budget_gb: Optional[float] = Query(None, ge=0, le=1000)):
+    """
+    Tracks a client should keep cached locally (service worker prefetch);
+    same favorites/most-played/recent policy as the server hot tier. The v
+    param carries updated_at so re-processed tracks get re-fetched.
+    """
+    _require_library()
+    return {"tracks": [
+        {"id": p["id"],
+         "url": f"/library/{p['id']}/audio?v={_js_encode_uri_component(p['updated_at'] or '')}",
+         "size": p["size"]}
+        for p in compute_cache_plan(None if budget_gb is None else int(budget_gb * 1024 ** 3))]}

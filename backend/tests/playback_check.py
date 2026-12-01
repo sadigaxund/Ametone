@@ -99,10 +99,11 @@ check(f"no 'started' within 8 s: B keeps playing ({time.time() - t0:.1f} s)", ok
 r = A.post("take", version=A.state["version"])
 r = A.post("cancel")
 check("cancel clears the incoming mark", r.status_code == 200 and r.json()["incoming"] is None and r.json()["active"] == "check-b")
+B.wait(lambda s, v=r.json()["version"]: s["version"] == v)  # B acts on what it has seen: let the cancel reach it
 
 # transfer: A asks B... B is active; B asks A to take over, A sees the request and takes
 r = B.post("transfer", target="check-a", version=B.state["version"])
-check("transfer marks the asked device", r.status_code == 200 and A.wait(lambda s: (s.get("ask") or {}).get("device") == "check-a"))
+check("transfer marks the asked device", r.status_code == 200 and A.wait(lambda s: (s.get("ask") or {}).get("device") == "check-a"), f"{r.status_code}")
 r = A.post("take", version=A.state["version"])
 check("the asked device's take clears the request", r.status_code == 200 and r.json()["ask"] is None)
 r = A.post("started", playing=True, position=33.0)

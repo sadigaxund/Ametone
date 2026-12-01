@@ -1,0 +1,541 @@
+"""The Download view: config, YouTube info and search, upload, save (with peek) and browser download."""
+import base64
+import json
+import os
+import shutil
+import tempfile
+import uuid
+from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
+from typing import Optional
+from .. import compact, remote
+from ..downloader import archive_original, download_youtube_audio, find_cache_file, get_audio_duration, get_video_info, validate_youtube_url
+from ..fx_chain import Fx
+from ..config import BROWSER_DOWNLOAD_MODE, CACHE_DIR, DOWNLOAD_DIR, ORIGINALS_DIR, ensure_cache_dirs, log, remote_mode
+from ..hotcache import cleanup_cache, clear_other_video_cache
+from ..jobs import ALLOWED_UPLOAD_EXTS, cache_progress, download_progress, friendly_download_error, precache_with_progress, resolve_source, silence_cache
+from .facets import fetch_artist_pfp_task
+from ..store import get_unique_path, read_sidecar, record_saved_track, resolve_track_id, save_filename_base, split_multi
+
+router = APIRouter()
+
+
+@router.get("/config")
+async def get_config_endpoint():
+    """Get server configuration - tells frontend if browser download mode is enabled"""
+    if remote_mode():
+        owner = remote.owner_config() or {}
+        return {"browser_download_mode": False, "save_directory": owner.get("save_directory"),
+                "library": remote.status(), "compact": bool(owner.get("compact"))}
+    return {
+        "browser_download_mode": BROWSER_DOWNLOAD_MODE,
+        "save_directory": DOWNLOAD_DIR,
+        "library": {"mode": "none" if BROWSER_DOWNLOAD_MODE else "local"},
+        "compact": (not BROWSER_DOWNLOAD_MODE) and compact.available(),
+    }
+
+
+@router.get("/info")
+def video_info(url: str = Query(..., description="The YouTube URL")):
+    """Get metadata for a video"""
+    try:
+        info = get_video_info(url)
+        return info
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/yt-search")
+def yt_search(q: str = Query(..., description="Free-text search query")):
+    """Search YouTube and return up to 30 pickable results (for non-URL input)."""
+    from ..downloader import search_youtube
+    try:
+        return {"results": search_youtube(q, 30)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=friendly_download_error(e))
+
+
+@router.get("/progress/{session_id}")
+async def get_progress(session_id: str):
+    """Get progress for a specific session"""
+    return download_progress.get(session_id, {"status": "not_started", "progress": 0})
+
+
+@router.get("/search")
+def search_video(
+    background_tasks: BackgroundTasks,
+    url: str = Query(..., description="The YouTube URL to search")
+):
+    """
+    Validates URL, extracts info, and triggers pre-caching in the background.
+    """
+    try:
+        # 1. Validate
+        video_id = validate_youtube_url(url)
+
+        # 2. Get Info (Speedy metadata extraction)
+        info = get_video_info(url)
+
+        # 3. Any length previews: the preview renders lazily around the playhead (no length limit). Some videos
+        #    (live, premieres) report no duration at all; that must not break the search either.
+        info['can_preview'] = True
+        # Pre-cache in the background regardless of preview limit, so a later
+        # /save can reuse it (the only gate is whether we *stream* a preview).
+        background_tasks.add_task(precache_with_progress, url)
+
+        # New search -> drop other videos' preview chunks (keeps this video's).
+        background_tasks.add_task(clear_other_video_cache, video_id)
+        background_tasks.add_task(cleanup_cache)
+        
+        # Pass upload_date to frontend for year pre-population
+        if info.get('upload_date'):
+            info['upload_date'] = info['upload_date']  # YYYYMMDD format
+        
+        return info
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        # Provide meaningful error messages for search/cache failures
+        error_msg = str(e)
+        if "Invalid data found" in error_msg:
+            error_msg = "Corrupted audio data received from YouTube. Please try again."
+        elif "ffprobe" in error_msg.lower():
+            error_msg = "ffmpeg/ffprobe analysis failed. The video format might be unsupported."
+        else:
+            error_msg = friendly_download_error(e)
+        raise HTTPException(status_code=500, detail=error_msg)
+
+
+@router.post("/upload")
+async def upload_source(file: UploadFile = File(...)):
+    """
+    Ingest a manually-uploaded audio file as a generic source: save it into the
+    working cache under a non-YouTube id, probe it (duration + lossless), and
+    read its embedded tags + cover so the form can be pre-filled. The returned
+    shape mirrors /search so the frontend treats it like any other source.
+    """
+    import secrets
+    from ..downloader import probe_audio, get_audio_duration, read_audio_tags, normalize_cover
+
+    ext = os.path.splitext(file.filename or "")[1].lower().lstrip(".")
+    if ext not in ALLOWED_UPLOAD_EXTS:
+        raise HTTPException(status_code=400, detail=f"Unsupported file type '.{ext}'. Upload an audio file.")
+
+    source_id = "up" + secrets.token_hex(6)   # deliberately not an 11-char YT id
+    ensure_cache_dirs()
+    dest = os.path.join(CACHE_DIR, f"{source_id}.{ext}")
+    try:
+        with open(dest, "wb") as out:
+            shutil.copyfileobj(file.file, out)
+    finally:
+        await file.close()
+
+    duration = get_audio_duration(dest)
+    if not duration:
+        try: os.remove(dest)
+        except OSError: pass
+        raise HTTPException(status_code=400, detail="Could not read that file as audio.")
+
+    probe = probe_audio(dest)
+    tags = read_audio_tags(dest)
+
+    thumbnail = None
+    cover = tags.get("cover")
+    if cover:
+        try:
+            data, mime = normalize_cover(cover[0])
+            if data:
+                thumbnail = "data:%s;base64,%s" % (mime, base64.b64encode(data).decode())
+        except Exception:
+            thumbnail = None
+
+    clear_other_video_cache(source_id)   # a new source drops other sources' preview chunks
+    return {
+        "video_id": source_id,
+        "is_upload": True,
+        "title": tags.get("title") or os.path.splitext(file.filename or "")[0],
+        "author": tags.get("artist"),
+        "album": tags.get("album"),
+        "year": tags.get("year"),
+        "genre": tags.get("genre"),
+        "composer": tags.get("composer"),
+        "duration": duration,
+        "thumbnail": thumbnail,
+        "lossless": probe.get("lossless", False),
+        "src_ext": ext,
+    }
+
+
+@router.post("/save")
+def save_audio(
+    background_tasks: BackgroundTasks,
+    url: Optional[str] = Query(None, description="The YouTube URL to download audio from (or use source_id)"),
+    source_id: Optional[str] = Query(None, description="Id of an already-cached source (e.g. an upload) — use instead of url"),
+    output_format: str = Query("auto", description="Export format: auto|mp3|flac|wav"),
+    custom_filename: Optional[str] = Query(None, description="Override the auto-generated filename (no extension)"),
+    start_time: Optional[float] = Query(None, description="Start time in seconds"),
+    end_time: Optional[float] = Query(None, description="End time in seconds"),
+    trim_silence: bool = Query(True, description="Trim leading/trailing silence"),
+    silence_thresh: float = Query(-40.0, description="Silence threshold in dBFS (-60 to -20, higher = more aggressive)"),
+    eq_preset: Optional[str] = Query(None, description="Equalizer preset"),
+    mbc_preset: Optional[str] = Query(None, description="Multiband compressor preset"),
+    normalize: bool = Query(True, description="Apply loudness normalization"),
+    normalize_i: float = Query(-16.0, description="Target loudness in LUFS"),
+    enhance_mode: Optional[str] = Query(None, description="Enhancement mode: Restore/Vocal/Crisp/Warmth"),
+    enhance_intensity: float = Query(1.5, description="Enhancement intensity"),
+    original: bool = Query(False, description="Bypass all processing"),
+    fx: Optional[str] = Query(None, description="JSON of fx_chain.Fx: the full effect set (preferred over the single fields)"),
+    session_id: Optional[str] = Query(None, description="Optional session ID for progress tracking"),
+    meta_title: Optional[str] = Query(None, description="Title metadata tag"),
+    meta_artist: Optional[str] = Query(None, description="Artist metadata tag"),
+    meta_album: Optional[str] = Query(None, description="Album metadata tag"),
+    meta_genre: Optional[str] = Query(None, description="Genre metadata tag"),
+    meta_year: Optional[str] = Query(None, description="Year metadata tag"),
+    meta_composer: Optional[str] = Query(None, description="Composer metadata tag"),
+    delimiter: str = Query("|", description="Delimiter used between artist/genre tags"),
+    # Sent in the POST body (not the query string): a base64 cover image can be
+    # large and would blow past URL/header length limits if put in the URL.
+    metadata_json: Optional[str] = Body(None, embed=True, description="JSON string with custom_tags and thumbnail_base64")
+):
+    """
+    Downloads and saves audio directly to /mnt/Apps.
+    """
+    try:
+        # 1. Resolve the source: YouTube url OR an already-cached upload.
+        from ..downloader import resolve_output_format
+        video_id, source_path = resolve_source(url, source_id)
+        is_upload = source_path is not None
+        out_fmt = resolve_output_format(output_format, source_path) if is_upload \
+            else (output_format if output_format in ("mp3", "flac", "wav") else "mp3")
+
+        # 2. Setup session
+        if not session_id:
+            session_id = uuid.uuid4().hex[:8]
+        
+        download_progress[session_id] = {"status": "starting", "phase": "cache", "progress": 0}
+
+        # Unified progress: the downloader reports (phase, percent) for both the
+        # cache download and the single FFmpeg processing pass.
+        proc_log = {"step": 0, "span": None}
+
+        def on_progress(phase: str, percent: float):
+            download_progress[session_id] = {
+                "status": "caching" if phase == "cache" else "processing",
+                "phase": phase,
+                "progress": round(percent, 1),
+            }
+            # One INFO line per 10% of the processing phase.
+            step = int(percent // 10) * 10
+            if phase == "process" and 0 < step < 100 and step > proc_log["step"]:
+                proc_log["step"] = step
+                if proc_log["span"] is None:
+                    src = source_path or find_cache_file(CACHE_DIR, video_id)
+                    d = get_audio_duration(src) if src else None
+                    m, sec = divmod(int(d or 0), 60)
+                    h, m = divmod(m, 60)
+                    proc_log["span"] = (f" ({h}:{m:02d}:{sec:02d} source)" if h else f" ({m}:{sec:02d} source)") if d else ""
+                log.info("save %s: processing %d%%%s", session_id, step, proc_log["span"])
+
+        # 3. Parse extra metadata (custom tags + cover) once.
+        custom_tags = []
+        thumbnail_base64 = None
+        if metadata_json:
+            try:
+                extra = json.loads(metadata_json)
+                custom_tags = extra.get('custom_tags', []) or []
+                thumbnail_base64 = extra.get('thumbnail_base64')
+            except Exception as e:
+                log.warning("Failed to parse metadata_json: %s", e)
+
+        composer_from_json = next(
+            (t.get('value') for t in custom_tags
+             if t.get('key', '').lower() == 'composer'), None)
+        composer = meta_composer or composer_from_json
+
+        # Album is multi-value: the first one is canonical (filename, DB column,
+        # standard ALBUM tag — Jellyfin-compatible); the full list goes to the
+        # sidecar + an extra ALBUMS tag (handled by the embedders).
+        albums = split_multi(meta_album, delimiter)
+        meta_album_first = albums[0] if albums else None
+
+        # 4. Build filename "Title (Album) - Artist (Composer).<fmt>", or use the
+        #    user's custom override. The base doubles as the track-identity key.
+        filename_base = save_filename_base(video_id, is_upload, url, custom_filename,
+                                           meta_title, meta_album_first, meta_artist,
+                                           composer, delimiter)
+        filename_to_use = filename_base + "." + out_fmt
+
+        # 5. Determine output directory based on mode
+        if BROWSER_DOWNLOAD_MODE:
+            # Use temp directory for browser downloads
+            output_dir = tempfile.mkdtemp(prefix="yt2mp3_")
+            final_path = os.path.join(output_dir, filename_to_use)
+        else:
+            # Handle duplicates for server save mode
+            final_path = get_unique_path(DOWNLOAD_DIR, filename_to_use)
+            output_dir = DOWNLOAD_DIR
+
+        final_filename = os.path.basename(final_path)
+        output_filename_base = os.path.splitext(final_filename)[0]
+
+        # 6. Build user metadata dict for ID3 embedding
+        user_metadata = {'delimiter': delimiter}
+        if meta_title: user_metadata['title'] = meta_title
+        if meta_artist: user_metadata['artist'] = meta_artist
+        if meta_album: user_metadata['album'] = meta_album
+        if meta_genre: user_metadata['genre'] = meta_genre
+        if meta_year: user_metadata['year'] = meta_year
+        if meta_composer: user_metadata['composer'] = meta_composer
+        if custom_tags: user_metadata['custom_tags'] = custom_tags
+        if thumbnail_base64: user_metadata['thumbnail_base64'] = thumbnail_base64
+
+        # 7. Download (or use cached upload) and Process
+        ensure_cache_dirs()
+        try:
+            fx_obj = Fx.from_json(fx) if fx else None
+        except (ValueError, TypeError) as e:
+            raise HTTPException(status_code=400, detail=f"Bad effect settings: {e}")
+        output_path = download_youtube_audio(
+            url=url,
+            source_path=source_path,
+            output_format=out_fmt,
+            output_dir=output_dir,
+            filename=output_filename_base,
+            start_time=start_time,
+            end_time=end_time,
+            trim_silence_flag=False if original else trim_silence,
+            silence_thresh=silence_thresh,
+            eq_preset=None if original else eq_preset,
+            mbc_preset=None if original else mbc_preset,
+            enhance_mode=None if original else enhance_mode,
+            enhance_intensity=enhance_intensity,
+            normalize=False if original else normalize,
+            normalize_i=normalize_i,
+            original=original,
+            user_metadata=user_metadata if user_metadata else None,
+            cache_dir=CACHE_DIR,
+            on_progress=on_progress,
+            fx=fx_obj,
+        )
+        
+        # Archive + index (save-dir mode only): keep a permanent copy of the
+        # source audio, write a sidecar describing the effects/metadata, and
+        # upsert the DB index. The sidecar is the source of truth; the DB can
+        # be rebuilt from it. Remote-library mode uploads the result to the owner, which does the same.
+        effects = {
+            "start_time": start_time, "end_time": end_time,
+            "trim_silence": False if original else trim_silence,
+            "silence_thresh": silence_thresh,
+            "eq_preset": None if original else eq_preset,
+            "mbc_preset": None if original else mbc_preset,
+            "enhance_mode": None if original else enhance_mode,
+            "enhance_intensity": enhance_intensity,
+            "normalize": False if original else normalize,
+            "normalize_i": normalize_i,
+            "original": original,
+        }
+        if fx_obj is not None:   # additive sidecar key: the full effect set
+            effects["fx"] = {**fx_obj.render_dict(), "fade_in": fx_obj.fade_in, "fade_out": fx_obj.fade_out}
+        save_meta = {"title": meta_title, "artist": meta_artist, "album": meta_album, "genre": meta_genre,
+                     "year": meta_year, "composer": meta_composer, "delimiter": delimiter,
+                     "custom_tags": custom_tags}
+        uploaded = False
+        if not BROWSER_DOWNLOAD_MODE:
+            original_dest = archive_original(CACHE_DIR, video_id, ORIGINALS_DIR)
+            final_path, final_filename = record_saved_track(
+                video_id=video_id, url=url, start_time=start_time, end_time=end_time,
+                filename_base=filename_base, final_path=final_path, original_dest=original_dest,
+                effects=effects, meta=save_meta)
+            output_path = final_path
+            # Default artist image from the channel pfp (background, best-effort).
+            first_artist = (split_multi(meta_artist, delimiter) or [None])[0]
+            if url and first_artist:
+                background_tasks.add_task(fetch_artist_pfp_task, url, first_artist)
+
+        elif remote_mode():
+            def on_upload(pct: float):
+                download_progress[session_id] = {"status": "uploading", "phase": "upload", "progress": round(pct, 1)}
+            on_upload(0)
+            original_src = source_path or find_cache_file(CACHE_DIR, video_id)
+            res = remote.upload_track(
+                {"video_id": video_id, "url": url, "start_time": start_time, "end_time": end_time,
+                 "filename_base": filename_base, "effects": effects, "meta": save_meta},
+                output_path, original_src, on_upload)
+            shutil.rmtree(output_dir, ignore_errors=True)
+            output_path, final_filename, uploaded = res.get("path"), res.get("filename", final_filename), True
+
+        # 7. Final progress update
+        browser_download = BROWSER_DOWNLOAD_MODE and not uploaded
+        download_progress[session_id] = {
+            "status": "finished",
+            "progress": 100,
+            "path": output_path,
+            "filename": final_filename,
+            "browser_download": browser_download
+        }
+
+        if browser_download:
+            return {
+                "status": "success",
+                "message": "Ready for download",
+                "browser_download": True,
+                "download_path": output_path,
+                "filename": final_filename
+            }
+        else:
+            return {
+                "status": "success",
+                "message": f"Saved to {output_path}",
+                "browser_download": False,
+                "path": output_path,
+                "filename": final_filename
+            }
+
+
+    except Exception as e:
+        msg = friendly_download_error(e)
+        if session_id in download_progress:
+            download_progress[session_id] = {"status": "error", "message": msg}
+        raise HTTPException(status_code=500, detail=msg)
+
+    except ValueError as e:
+        if session_id in download_progress:
+            download_progress[session_id] = {"status": "error", "message": str(e)}
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/save/peek")
+def save_peek(
+    url: Optional[str] = Query(None),
+    source_id: Optional[str] = Query(None),
+    start_time: Optional[float] = Query(None),
+    end_time: Optional[float] = Query(None),
+    custom_filename: Optional[str] = Query(None),
+    meta_title: Optional[str] = Query(None),
+    meta_artist: Optional[str] = Query(None),
+    meta_album: Optional[str] = Query(None),
+    meta_composer: Optional[str] = Query(None),
+    delimiter: str = Query("|"),
+    metadata_json: Optional[str] = Body(None, embed=True),
+):
+    """
+    Dry-run of /save's identity resolution: reports whether this save would
+    update an existing track, so the UI can warn before overwriting. Mirrors
+    /save's filename/identity derivation exactly (same helpers).
+    """
+    if BROWSER_DOWNLOAD_MODE:
+        return {"exists": False}
+    try:
+        video_id, source_path = resolve_source(url, source_id)
+    except HTTPException:
+        return {"exists": False}
+    custom_tags = []
+    if metadata_json:
+        try:
+            custom_tags = json.loads(metadata_json).get("custom_tags") or []
+        except Exception:
+            pass
+    composer = meta_composer or next(
+        (t.get("value") for t in custom_tags
+         if t.get("key", "").lower() == "composer"), None)
+    albums = split_multi(meta_album, delimiter)
+    base = save_filename_base(video_id, source_path is not None, url,
+                              custom_filename, meta_title,
+                              albums[0] if albums else None, meta_artist,
+                              composer, delimiter)
+    track_id = resolve_track_id(video_id, start_time, end_time, base)
+    sc = read_sidecar(track_id)
+    return {"exists": sc is not None, "track_id": track_id,
+            "title": (sc or {}).get("metadata", {}).get("title"),
+            "filename": (sc or {}).get("filename")}
+
+
+@router.get("/download-file")
+async def download_file(
+    path: str = Query(..., description="Path to the file to download"),
+    filename: str = Query(..., description="Filename for the download"),
+    background_tasks: BackgroundTasks = None
+):
+    """
+    Stream a file to browser for download (used in browser download mode).
+    Cleans up temp file after download.
+    """
+    if not os.path.exists(path):
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    # Security check - only allow files from temp directory
+    if not path.startswith(tempfile.gettempdir()):
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    def cleanup_temp():
+        try:
+            parent_dir = os.path.dirname(path)
+            if parent_dir.startswith(tempfile.gettempdir()) and os.path.exists(parent_dir):
+                shutil.rmtree(parent_dir)
+        except Exception as e:
+            log.warning("Failed to cleanup temp dir: %s", e)
+    
+    # Schedule cleanup after response is sent
+    if background_tasks:
+        background_tasks.add_task(cleanup_temp)
+    
+    import urllib.parse
+    encoded_filename = urllib.parse.quote(filename)
+    mime = {"flac": "audio/flac", "wav": "audio/wav", "mp3": "audio/mpeg"}.get(
+        os.path.splitext(path)[1].lower().lstrip("."), "audio/mpeg")
+
+    return FileResponse(
+        path,
+        media_type=mime,
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}"}
+    )
+
+
+@router.get("/cache-status")
+async def cache_status(url: str = Query(..., description="The YouTube URL to check cache for")):
+    """Check if audio is cached for this URL, plus live download progress."""
+    try:
+        video_id = validate_youtube_url(url)
+        # A yt-dlp .part file is not a cache hit (it made the UI stop polling at ~2%).
+        cached = find_cache_file(CACHE_DIR, video_id) is not None
+        prog = cache_progress.get(video_id, {})
+        progress = 100.0 if cached else float(prog.get("progress", 0.0))
+        return {
+            "cached": cached,
+            "progress": progress,
+            "status": prog.get("status", "done" if cached else "idle"),
+            **({"message": prog["message"]} if prog.get("message") else {}),
+        }
+    except Exception:
+        return {"cached": False, "progress": 0.0, "status": "idle"}
+
+
+@router.get("/silence-info")
+def silence_info(
+    url: Optional[str] = Query(None, description="The YouTube URL to analyze (or use source_id)"),
+    source_id: Optional[str] = Query(None, description="Id of an already-cached source (upload)"),
+    silence_thresh: float = Query(-40.0)
+):
+    """
+    Returns leading and trailing silence offsets for the cached audio.
+    Returns defaults (0, 0) if analysis fails to avoid blocking playback.
+    """
+    from ..downloader import download_to_cache, get_silence_offsets
+    import traceback
+    try:
+        video_id, source_path = resolve_source(url, source_id)
+        ckey = f"{video_id}|{silence_thresh}"
+        if ckey in silence_cache:
+            return silence_cache[ckey]
+        ensure_cache_dirs()
+        cache_file = source_path or download_to_cache(url, CACHE_DIR)
+        start, end = get_silence_offsets(cache_file, silence_thresh=silence_thresh)
+        result = {"leading_silence": start, "trailing_silence": end}
+        silence_cache[ckey] = result
+        return result
+    except Exception as e:
+        # Log the error but return defaults so playback can continue
+        log.warning("silence-info failed for %s: %s", url, e)
+        traceback.print_exc()
+        return {"leading_silence": 0, "trailing_silence": 0, "error": friendly_download_error(e)}

@@ -76,6 +76,8 @@ The preview must sound like one continuous playback: no gap, no time slip, no au
 
 A Python package; module names below are files in it. `app.py` is the FastAPI app (`youtify.app:app`), `__main__.py` the command line (`python backend/main.py`, `python -m youtify` from `backend/`, or `youtify` after `pip install .`). Checks live in `backend/tests/`. The built UI is found at `<repo>/frontend/dist` (`YOUTIFY_UI_DIR` overrides; the Docker image sets it).
 
+Layout: `config.py` (folders, mode, index DB, read at import) · `store.py` (track identity, sidecars, playlists, facet covers, saving/editing, DB healing, discovery) · `hotcache.py` (SSD hot tier, cache plan, work-cache cleanup) · `jobs.py` (download sessions and progress) · `routes/` one router per area (`ui`, `download`, `library`, `preview`, `shared` = shared playback, `stats`, `system` = storage/settings/remote/fx-presets, `playlists`, `facets`), included by `app.py` (lifespan, middleware). Domain modules as listed below. Inside `routes/`, package modules are `..name`.
+
 
 - `GET /` serves `frontend/dist/index.html`
 - `GET /preview/info` (mix length, rate, `eff`, capabilities incl. headphone 3D), `POST /preview/focus` (the mix being heard: drops queued prefetch of other mixes), `GET /preview/segment` (2 s lossless FLAC/WAV of a mix, fades applied at serve time). The `fx` query param is the JSON of `fx_chain.Fx`; `/preview-cache/clear` calls `preview_chunks.clear`. A new search or upload drops other videos' chunks.

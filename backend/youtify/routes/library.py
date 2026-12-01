@@ -1,0 +1,480 @@
+"""Saved tracks: list, detail, edits, stats marks, reprocess, delete, cover and audio, import and upload."""
+import datetime
+import json
+import os
+import re
+import shutil
+from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi.responses import FileResponse
+from typing import Optional
+from .. import compact, stats
+from ..downloader import find_original, get_audio_duration, read_cover, reprocess_from_original
+from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
+from ..jobs import ALLOWED_UPLOAD_EXTS
+from .facets import fetch_artist_pfp_task
+from ..store import SIDECAR_LOCK, _abs, _note_served, _require_library, adopt_file, apply_metadata_edit, cleanup_stale_sidecars, discover_unindexed, get_unique_path, read_sidecar, record_saved_track, sanitize, sidecar_path_for, split_multi, write_sidecar
+
+router = APIRouter()
+
+
+@router.get("/library/originals/{video_id}")
+def library_original_exists(video_id: str):
+    """Whether the owner already archived this source (a remote backend then skips uploading it)."""
+    _require_library()
+    return {"exists": find_original(ORIGINALS_DIR, video_id) is not None}
+
+
+@router.post("/library/upload")
+def library_upload(
+    background_tasks: BackgroundTasks,
+    meta: str = Form(..., description="JSON: video_id, url, start_time, end_time, filename_base, effects, meta"),
+    audio: UploadFile = File(..., description="The finished, tagged audio file"),
+    original: Optional[UploadFile] = File(None, description="The source audio, when the owner has none yet"),
+):
+    """Save a track rendered elsewhere (a desktop in remote-library mode): same identity, sidecar and index as /save."""
+    _require_library()
+    try:
+        m = json.loads(meta)
+        video_id, filename_base = str(m["video_id"]), str(m["filename_base"])
+    except (ValueError, KeyError, TypeError) as e:
+        raise HTTPException(status_code=400, detail=f"Bad upload metadata: {e}")
+    if not video_id or "/" in video_id or "/" in filename_base or filename_base.startswith("."):
+        raise HTTPException(status_code=400, detail="Bad upload metadata")
+    ext = os.path.splitext(audio.filename or "")[1].lower()
+    if ext not in (".mp3", ".flac", ".wav"):
+        raise HTTPException(status_code=400, detail="Audio must be mp3, flac or wav")
+    final_path = get_unique_path(DOWNLOAD_DIR, filename_base + ext)
+    tmp = final_path + ".part"
+    with open(tmp, "wb") as f:
+        shutil.copyfileobj(audio.file, f, 1024 * 1024)
+    os.replace(tmp, final_path)
+    original_dest = find_original(ORIGINALS_DIR, video_id)
+    if original is not None and original_dest is None:
+        oext = os.path.splitext(original.filename or "")[1].lower() or ".audio"
+        os.makedirs(ORIGINALS_DIR, exist_ok=True)
+        original_dest = os.path.join(ORIGINALS_DIR, video_id + oext)
+        with open(original_dest + ".part", "wb") as f:
+            shutil.copyfileobj(original.file, f, 1024 * 1024)
+        os.replace(original_dest + ".part", original_dest)
+    meta_d = m.get("meta") or {}
+    final_path, final_filename = record_saved_track(
+        video_id=video_id, url=m.get("url"), start_time=m.get("start_time"), end_time=m.get("end_time"),
+        filename_base=filename_base, final_path=final_path, original_dest=original_dest,
+        effects=m.get("effects") or {}, meta=meta_d)
+    first_artist = (split_multi(meta_d.get("artist"), meta_d.get("delimiter") or "|") or [None])[0]
+    if m.get("url") and first_artist:
+        background_tasks.add_task(fetch_artist_pfp_task, m["url"], first_artist)
+    return {"status": "success", "message": f"Saved to {final_path}", "browser_download": False,
+            "path": final_path, "filename": final_filename}
+
+
+@router.get("/library")
+def library_list():
+    """List every saved track (newest first), each with the seconds listened to it (`listened`, from Stats)."""
+    _require_library()
+    items = db.get_library()
+    heard = stats.listened()
+    for it in items:
+        it["listened"] = round(heard.get(it.get("track_id") or "", 0))
+    return {"items": items}
+
+
+_size_cache: dict = {}
+
+
+@router.get("/library/sizes")
+def library_sizes():
+    """Bytes of every playable track, so a device can plan its offline budget before downloading.
+    Cached per path and updated_at: a re-save changes updated_at, so a stale size is never reused."""
+    _require_library()
+    out, small = {}, {}
+    for it in db.get_library():
+        rel = it.get("rel_path")
+        if not rel or it.get("unresolved"):
+            continue
+        key = (rel, it.get("updated_at"))
+        size = _size_cache.get(key)
+        if size is None:
+            try:
+                size = os.path.getsize(_abs(rel))
+            except OSError:
+                continue
+            _size_cache[key] = size
+        out[it["id"]] = size
+        c = compact.ready(it.get("track_id"), it.get("updated_at"))
+        if c:
+            try:
+                small[it["id"]] = os.path.getsize(c)
+            except OSError:
+                pass
+    return {"sizes": out, "compact": small}
+
+
+@router.get("/library/{audio_id}")
+def library_detail(audio_id: int):
+    _require_library()
+    detail = db.get_audio_detail(audio_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="Track not found")
+    return detail
+
+
+@router.post("/library/rebuild")
+def library_rebuild():
+    """Re-index the DB from the on-disk sidecars (stale entries are purged first)."""
+    _require_library()
+    cleanup_stale_sidecars()
+    n = db.rebuild_from_sidecars(META_DIR, DOWNLOAD_DIR)
+    db.rebuild_playlists_from_sidecars(PLAYLISTS_DIR)
+    return {"indexed": n}
+
+
+@router.post("/library/discover")
+def library_discover(recursive: bool = Query(False)):
+    """
+    Manually adopt unindexed audio files in the save dir as unresolved tracks.
+    Default looks only at the save dir's top level; recursive is opt-in so
+    nested folders aren't swept up unasked.
+    """
+    _require_library()
+    return {"discovered": discover_unindexed(recursive=recursive)}
+
+
+@router.post("/library/import")
+async def library_import(files: list[UploadFile] = File(...)):
+    """
+    Drop-zone ingest: save uploaded audio files straight into the library as
+    unresolved tracks (stub sidecar + index) for later manual resolution —
+    unlike /upload, which stages a single file for the download form.
+    """
+    _require_library()
+    imported, errors = [], []
+    for file in files:
+        name = os.path.basename(file.filename or "")
+        ext = os.path.splitext(name)[1].lower().lstrip(".")
+        if ext not in ALLOWED_UPLOAD_EXTS:
+            errors.append({"filename": name, "error": f"unsupported type '.{ext}'"})
+            continue
+        base = sanitize(os.path.splitext(name)[0]) or "import"
+        dest = get_unique_path(DOWNLOAD_DIR, f"{base}.{ext}")
+        try:
+            with open(dest, "wb") as out:
+                shutil.copyfileobj(file.file, out)
+        finally:
+            await file.close()
+        if not get_audio_duration(dest):
+            try:
+                os.remove(dest)
+            except OSError:
+                pass
+            errors.append({"filename": name, "error": "not readable as audio"})
+            continue
+        rel = os.path.normpath(os.path.relpath(dest, DOWNLOAD_DIR))
+        track_id = adopt_file(dest, rel)
+        audio_id = db.upsert_from_sidecar(read_sidecar(track_id), f"{track_id}.json")
+        imported.append({"filename": os.path.basename(dest), "track_id": track_id,
+                         "id": audio_id})
+    return {"imported": imported, "errors": errors}
+
+
+@router.patch("/library/{audio_id}")
+def library_patch(audio_id: int, payload: dict = Body(...)):
+    """
+    Edit metadata only: re-tag the MP3 in place (no re-download / no FFmpeg),
+    rename the file if the name-deriving fields changed, and update the sidecar
+    + DB index.
+    """
+    _require_library()
+    detail = db.get_audio_detail(audio_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="Track not found")
+    return apply_metadata_edit(detail, payload)
+
+
+@router.post("/library/batch-edit")
+def library_batch_edit(payload: dict = Body(...)):
+    """
+    Find-and-alter metadata across the whole library in one call.
+
+    Ops:
+      rename_key:    {op, key, new_key}          — rename a custom-tag key everywhere
+      delete_key:    {op, key}                   — drop a custom-tag key everywhere
+      replace_value: {op, field, match, replace} — swap one value for another on
+                     artist/genre/album/composer/<custom key>; an empty replace
+                     removes the value. Matching is exact per value/token,
+                     case-insensitive.
+
+    Each affected track runs through the same edit core as a manual PATCH
+    (re-tag + rename + sidecar + DB), so files and index never drift.
+    """
+    _require_library()
+    op = payload.get("op")
+    affected = []
+
+    def norm(s):
+        return str(s or "").strip().lower()
+
+    def key_of(cf, key):
+        return next((k for k in cf if norm(k) == norm(key)), None)
+
+    if op in ("rename_key", "delete_key"):
+        key = (payload.get("key") or "").strip()
+        new_key = (payload.get("new_key") or "").strip()
+        if not key or (op == "rename_key" and not new_key):
+            raise HTTPException(status_code=422, detail="key (and new_key) required")
+        for it in db.get_library():
+            if it.get("unresolved"):
+                continue   # limbo tracks wait for manual resolution
+            cf = it.get("custom_fields") or {}
+            hit = key_of(cf, key)
+            if hit is None:
+                continue
+            tags, seen = [], set()
+            for k, v in cf.items():
+                if k == hit:
+                    if op == "delete_key":
+                        continue
+                    k = new_key
+                if norm(k) in seen:   # rename collided with an existing key
+                    continue
+                seen.add(norm(k))
+                tags.append({"key": k, "value": v})
+            apply_metadata_edit(db.get_audio_detail(it["id"]), {"custom_tags": tags})
+            affected.append(it["id"])
+
+    elif op == "replace_value":
+        field = (payload.get("field") or "").strip()
+        match = (payload.get("match") or "").strip()
+        replace = (payload.get("replace") or "").strip()
+        if not field or not match:
+            raise HTTPException(status_code=422, detail="field and match required")
+        m = norm(match)
+        list_fields = {"artist": "artists", "genre": "genres", "album": "albums"}
+        for it in db.get_library():
+            if it.get("unresolved"):
+                continue   # limbo tracks wait for manual resolution
+            patch = None
+            if field in list_fields:
+                src = it.get(list_fields[field]) or []
+                if any(norm(v) == m for v in src):
+                    new_list = []
+                    for v in src:
+                        v2 = replace if norm(v) == m else v
+                        if v2 and norm(v2) not in {norm(x) for x in new_list}:
+                            new_list.append(v2)
+                    patch = {list_fields[field]: new_list}
+            else:
+                # Composer / custom keys store delimiter-joined tokens
+                # (e.g. "Sad|Angry") — replace at token level.
+                cf = it.get("custom_fields") or {}
+                hit = key_of(cf, "Composer" if field.lower() == "composer" else field)
+                if hit is not None:
+                    toks = [t.strip() for t in re.split(r"[|,;]", str(cf[hit] or "")) if t.strip()]
+                    if any(norm(t) == m for t in toks):
+                        new_toks = []
+                        for t in toks:
+                            t2 = replace if norm(t) == m else t
+                            if t2 and norm(t2) not in {norm(x) for x in new_toks}:
+                                new_toks.append(t2)
+                        tags = [{"key": k, "value": ("|".join(new_toks) if k == hit else v)}
+                                for k, v in cf.items()
+                                if not (k == hit and not new_toks)]
+                        patch = {"custom_tags": tags}
+            if patch is not None:
+                apply_metadata_edit(db.get_audio_detail(it["id"]), patch)
+                affected.append(it["id"])
+
+    else:
+        raise HTTPException(status_code=422,
+                            detail="op must be rename_key|delete_key|replace_value")
+    return {"affected": len(affected), "ids": affected}
+
+
+@router.post("/library/{audio_id}/played")
+def library_played(audio_id: int):
+    """
+    Record one play: bump the DB counters and mirror them into the sidecar
+    (the sidecar is the source of truth, so stats survive a DB rebuild).
+    Deliberately does NOT touch updated_at — that drives cover cache-busting.
+    """
+    _require_library()
+    stats = db.bump_play(audio_id)
+    if not stats:
+        raise HTTPException(status_code=404, detail="Track not found")
+    with SIDECAR_LOCK:
+        sidecar = read_sidecar(stats["track_id"])
+        if sidecar is not None:
+            sidecar["stats"] = {"play_count": stats["play_count"],
+                                "last_played": stats["last_played"]}
+            write_sidecar(stats["track_id"], sidecar)
+    return {"play_count": stats["play_count"], "last_played": stats["last_played"]}
+
+
+@router.patch("/library/{audio_id}/favorite")
+def library_favorite(audio_id: int, payload: dict = Body(...)):
+    """Set/unset favorite; mirrored into the sidecar like play stats."""
+    _require_library()
+    fav = bool(payload.get("favorite"))
+    track_id = db.set_favorite(audio_id, fav)
+    if not track_id:
+        raise HTTPException(status_code=404, detail="Track not found")
+    with SIDECAR_LOCK:
+        sidecar = read_sidecar(track_id)
+        if sidecar is not None:
+            sidecar["favorite"] = fav
+            write_sidecar(track_id, sidecar)
+    return {"favorite": fav}
+
+
+@router.post("/library/{audio_id}/reprocess")
+def library_reprocess(audio_id: int, payload: dict = Body(...)):
+    """
+    Rebuild the MP3 from the archived original with a new effect set, keeping
+    the existing metadata. Requires the archived original to exist.
+    """
+    _require_library()
+    detail = db.get_audio_detail(audio_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="Track not found")
+
+    video_id = detail["youtube_id"]
+    track_id = detail.get("track_id") or video_id
+    original_path = find_original(ORIGINALS_DIR, video_id)
+    if not original_path:
+        raise HTTPException(status_code=409,
+                            detail="No archived original — cannot reprocess this track.")
+
+    sidecar = read_sidecar(track_id) or {}
+    prev_eff = sidecar.get("effects", detail.get("effects", {})) or {}
+    # Merge incoming effect overrides over the stored set.
+    effects = {**prev_eff, **{k: v for k, v in payload.items() if k in (
+        "start_time", "end_time", "trim_silence", "silence_thresh", "eq_preset",
+        "mbc_preset", "enhance_mode", "enhance_intensity", "normalize",
+        "normalize_i", "original")}}
+
+    meta = sidecar.get("metadata", {})
+    delimiter = meta.get("delimiter", "|")
+    artists = meta.get("artists", detail.get("artists", []))
+    genres = meta.get("genres", detail.get("genres", []))
+    custom_tags = meta.get("custom_tags",
+                           [{"key": k, "value": v} for k, v in detail.get("custom_fields", {}).items()])
+    composer = next((t.get("value") for t in custom_tags
+                     if t.get("key", "").lower() == "composer"), meta.get("composer"))
+
+    user_metadata = {"delimiter": delimiter}
+    if meta.get("title") or detail.get("title"):
+        user_metadata["title"] = meta.get("title") or detail.get("title")
+    if artists: user_metadata["artist"] = delimiter.join(artists)
+    if meta.get("album") or detail.get("album"):
+        user_metadata["album"] = meta.get("album") or detail.get("album")
+    if genres: user_metadata["genre"] = delimiter.join(genres)
+    if meta.get("year") or detail.get("year"):
+        user_metadata["year"] = meta.get("year") or detail.get("year")
+    if composer: user_metadata["composer"] = composer
+    if custom_tags: user_metadata["custom_tags"] = custom_tags
+
+    target = _abs(detail["rel_path"])
+    try:
+        reprocess_from_original(
+            original_path, target, source_url=sidecar.get("source_url", ""),
+            effects=effects, user_metadata=user_metadata,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Reprocess failed: {e}")
+
+    sidecar["effects"] = effects
+    sidecar["updated_at"] = datetime.datetime.now().isoformat()
+    write_sidecar(track_id, sidecar)
+    db.upsert_audio(
+        updated_at=sidecar["updated_at"],
+        track_id=track_id,
+        youtube_id=video_id, title=detail.get("title"), album=detail.get("album"),
+        year=detail.get("year"), duration=detail.get("duration"),
+        rel_path=detail["rel_path"], filename=detail.get("filename"),
+        sidecar_path=f"{track_id}.json", effects=effects,
+        artists=artists, genres=genres,
+        albums=meta.get("albums", detail.get("albums")),
+        custom_fields={t["key"]: t.get("value") for t in custom_tags if t.get("key")},
+    )
+    return db.get_audio_detail(audio_id)
+
+
+@router.delete("/library/{audio_id}")
+def library_delete(audio_id: int, purge_original: bool = Query(False)):
+    """Delete a track: removes the MP3 + sidecar (+ original if purge_original)."""
+    _require_library()
+    row = db.delete_audio(audio_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Track not found")
+    video_id = row["youtube_id"]
+    track_id = row.get("track_id") or video_id
+    for path in filter(None, [
+        _abs(row["rel_path"]) if row.get("rel_path") else None,
+        sidecar_path_for(track_id),
+    ]):
+        try:
+            if os.path.exists(path):
+                os.remove(path)
+        except Exception as e:
+            log.warning("Failed to delete %s: %s", path, e)
+    # Only purge the shared original once no other segment of the video
+    # still references it.
+    if purge_original and db.count_tracks_for_video(video_id) == 0:
+        orig = find_original(ORIGINALS_DIR, video_id)
+        if orig and os.path.exists(orig):
+            try:
+                os.remove(orig)
+            except Exception as e:
+                log.warning("Failed to delete original %s: %s", orig, e)
+    return {"deleted": True}
+
+
+@router.get("/library/{audio_id}/cover")
+def library_cover(audio_id: int):
+    """Serve a track's embedded front cover (for the library list/editor)."""
+    _require_library()
+    detail = db.get_audio_detail(audio_id)
+    if not detail or not detail.get("rel_path"):
+        raise HTTPException(status_code=404, detail="Track not found")
+    cover = read_cover(_abs(detail["rel_path"]))
+    if not cover:
+        raise HTTPException(status_code=404, detail="No cover")
+    data, mime = cover
+    # URL is versioned with ?v=updated_at, so cache hard (avoids the Media
+    # Session artwork re-fetching the cover repeatedly during playback).
+    return Response(content=data, media_type=mime,
+                    headers={"Cache-Control": "public, max-age=604800"})
+
+
+@router.get("/library/{audio_id}/audio")
+def library_audio(audio_id: int, request: Request, q: Optional[str] = Query(None)):
+    """Stream a saved track for in-library playback (seekable). Library files may
+    be MP3/FLAC/WAV now, so pick the media type from the extension.
+    `q=compact` serves the Opus copy from the cache SSD when it is ready, else the original;
+    `X-Youtify-Quality` says which one this is (the offline engine stores only what it asked for)."""
+    _require_library()
+    detail = db.get_audio_detail(audio_id)
+    if not detail or not detail.get("rel_path"):
+        raise HTTPException(status_code=404, detail="Track not found")
+    if q == "compact":
+        small = compact.ready(detail.get("track_id"), detail.get("updated_at"))
+        if small:
+            _note_served(detail, "compact", small, request, original=_abs(detail["rel_path"]))
+            return FileResponse(small, media_type=compact.MIME, headers={"X-Youtify-Quality": "compact"})
+        compact.kick()
+    path = _abs(detail["rel_path"])
+    if not os.path.exists(path):
+        raise HTTPException(status_code=404, detail="File missing")
+    # Prefer a fresh SSD hot-tier copy so playback leaves the HDD idle.
+    hot = os.path.join(HOT_DIR, (detail.get("track_id") or "") + os.path.splitext(path)[1])
+    try:
+        if (detail.get("track_id") and os.path.exists(hot)
+                and os.path.getsize(hot) == os.path.getsize(path)
+                and os.path.getmtime(hot) >= os.path.getmtime(path)):
+            path = hot
+    except OSError:
+        pass
+    mime = {"flac": "audio/flac", "wav": "audio/wav", "mp3": "audio/mpeg"}.get(
+        os.path.splitext(path)[1].lower().lstrip("."), "audio/mpeg")
+    _note_served(detail, "ssd" if path.startswith(HOT_DIR) else "hdd", path, request)
+    return FileResponse(path, media_type=mime, headers={"X-Youtify-Quality": "original"})

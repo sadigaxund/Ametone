@@ -1,0 +1,152 @@
+"""Playlists."""
+import base64
+import os
+import uuid
+from fastapi import APIRouter, Body, HTTPException
+from fastapi.responses import FileResponse
+from ..downloader import normalize_cover
+from ..config import db, log
+from ..store import _require_library, _save_playlist, playlist_cover_path, playlist_sidecar_path
+
+router = APIRouter()
+
+
+@router.post("/playlists/reorder")
+def playlists_reorder(payload: dict = Body(...)):
+    _require_library()
+    ids = payload.get("ids") or []
+    for i, pid in enumerate(ids):
+        pl = db.get_playlist(pid)
+        if not pl:
+            continue
+        _save_playlist(pid, name=pl["name"], kind=pl["kind"], filters=pl["filters"],
+                       sort=pl["sort"], track_ids=pl["track_ids"], has_cover=pl["has_cover"],
+                       position=i)
+    return {"ok": True}
+
+
+@router.get("/playlists")
+def playlists_list():
+    _require_library()
+    return {"items": db.list_playlists()}
+
+
+@router.get("/playlists/{pid}")
+def playlist_detail(pid: str):
+    _require_library()
+    pl = db.get_playlist(pid)
+    if not pl:
+        raise HTTPException(status_code=404, detail="Playlist not found")
+    return pl
+
+
+@router.post("/playlists")
+def playlist_create(payload: dict = Body(...)):
+    _require_library()
+    pid = uuid.uuid4().hex[:12]
+    name = (payload.get("name") or "Untitled").strip() or "Untitled"
+    kind = "dynamic" if payload.get("kind") == "dynamic" else "manual"
+    filters = payload.get("filters") or []
+    sort = payload.get("sort") or {}
+    has_cover = False
+    if payload.get("cover_base64"):
+        try:
+            data, _ = normalize_cover(base64.b64decode(payload["cover_base64"]), max_side=600)
+            if data:
+                with open(playlist_cover_path(pid), "wb") as fh:
+                    fh.write(data)
+                has_cover = True
+        except Exception as e:
+            log.warning("playlist cover save failed: %s", e)
+    return _save_playlist(pid, name=name, kind=kind, filters=filters, sort=sort,
+                          track_ids=[], has_cover=has_cover)
+
+
+@router.patch("/playlists/{pid}")
+def playlist_update(pid: str, payload: dict = Body(...)):
+    _require_library()
+    pl = db.get_playlist(pid)
+    if not pl:
+        raise HTTPException(status_code=404, detail="Playlist not found")
+    name = (payload.get("name") if payload.get("name") is not None else pl["name"]).strip() or pl["name"]
+    kind = payload.get("kind") or pl["kind"]
+    filters = payload.get("filters") if payload.get("filters") is not None else pl["filters"]
+    sort = payload.get("sort") if payload.get("sort") is not None else pl["sort"]
+    has_cover = pl["has_cover"]
+    if "cover_base64" in payload and payload["cover_base64"] is None:
+        # Explicit null removes the cover (the playlist dialog's x on the cover tile).
+        try:
+            os.remove(playlist_cover_path(pid))
+        except FileNotFoundError:
+            pass
+        has_cover = False
+    elif payload.get("cover_base64"):
+        try:
+            data, _ = normalize_cover(base64.b64decode(payload["cover_base64"]), max_side=600)
+            if data:
+                with open(playlist_cover_path(pid), "wb") as fh:
+                    fh.write(data)
+                has_cover = True
+        except Exception as e:
+            log.warning("playlist cover save failed: %s", e)
+    track_ids = pl["track_ids"]
+    incoming = payload.get("track_ids")
+    if isinstance(incoming, list):
+        # Reorder: keep only ids already in the playlist, in the requested order
+        # (anything omitted stays, appended in its old order). Never adds tracks.
+        known = set(track_ids)
+        wanted = [t for t in dict.fromkeys(incoming) if t in known]
+        track_ids = wanted + [t for t in track_ids if t not in set(wanted)]
+    return _save_playlist(pid, name=name, kind=kind, filters=filters, sort=sort,
+                          track_ids=track_ids, has_cover=has_cover)
+
+
+@router.delete("/playlists/{pid}")
+def playlist_delete(pid: str):
+    _require_library()
+    if not db.delete_playlist(pid):
+        raise HTTPException(status_code=404, detail="Playlist not found")
+    for p in (playlist_sidecar_path(pid), playlist_cover_path(pid)):
+        try:
+            if os.path.exists(p):
+                os.remove(p)
+        except Exception as e:
+            log.warning("Failed to delete %s: %s", p, e)
+    return {"deleted": True}
+
+
+@router.post("/playlists/{pid}/tracks")
+def playlist_add_track(pid: str, payload: dict = Body(...)):
+    _require_library()
+    pl = db.get_playlist(pid)
+    if not pl:
+        raise HTTPException(status_code=404, detail="Playlist not found")
+    tid = payload.get("track_id") or payload.get("youtube_id")
+    if not tid:
+        raise HTTPException(status_code=422, detail="track_id required")
+    ids = pl["track_ids"]
+    if tid not in ids:
+        ids.append(tid)
+    return _save_playlist(pid, name=pl["name"], kind=pl["kind"], filters=pl["filters"],
+                          sort=pl["sort"], track_ids=ids, has_cover=pl["has_cover"])
+
+
+@router.delete("/playlists/{pid}/tracks/{track_id}")
+def playlist_remove_track(pid: str, track_id: str):
+    _require_library()
+    pl = db.get_playlist(pid)
+    if not pl:
+        raise HTTPException(status_code=404, detail="Playlist not found")
+    ids = [x for x in pl["track_ids"] if x != track_id]
+    return _save_playlist(pid, name=pl["name"], kind=pl["kind"], filters=pl["filters"],
+                          sort=pl["sort"], track_ids=ids, has_cover=pl["has_cover"])
+
+
+@router.get("/playlists/{pid}/cover")
+def playlist_cover(pid: str):
+    _require_library()
+    path = playlist_cover_path(pid)
+    if not os.path.exists(path):
+        raise HTTPException(status_code=404, detail="No cover")
+    return FileResponse(path, media_type="image/jpeg",
+                        headers={"Cache-Control": "public, max-age=604800"})

@@ -1,0 +1,116 @@
+"""Browse-by covers and suggestions (artist pictures)."""
+import base64
+import os
+from fastapi import APIRouter, Body, HTTPException, Query
+from fastapi.responses import FileResponse
+from typing import Optional
+from ..downloader import fetch_channel_avatar, get_video_info, normalize_cover
+from ..config import FACETS_DIR, db, log
+from ..store import FACET_FIELDS, _facet_dir, _facet_index_read, _facet_index_write, _facet_slug, _require_library, facet_cover_path, save_facet_cover
+
+router = APIRouter()
+
+
+@router.get("/facets")
+def facets_list():
+    """Which facet values have a custom cover: {field: [value, ...]}."""
+    _require_library()
+    fields = set(FACET_FIELDS)
+    if FACETS_DIR and os.path.isdir(FACETS_DIR):
+        fields.update(d for d in os.listdir(FACETS_DIR)
+                      if os.path.isdir(os.path.join(FACETS_DIR, d)))
+    return {f: sorted(_facet_index_read(f).values()) for f in sorted(fields)}
+
+
+@router.get("/facets/{field}/{value}/cover")
+def facet_cover(field: str, value: str):
+    _require_library()
+    path = facet_cover_path(field, value)
+    if not os.path.exists(path):
+        raise HTTPException(status_code=404, detail="No cover")
+    return FileResponse(path, media_type="image/jpeg",
+                        headers={"Cache-Control": "public, max-age=86400"})
+
+
+@router.put("/facets/{field}/{value}/cover")
+def facet_cover_put(field: str, value: str, payload: dict = Body(...)):
+    _require_library()
+    b64 = payload.get("cover_base64")
+    if not b64:
+        raise HTTPException(status_code=422, detail="cover_base64 required")
+    try:
+        raw = base64.b64decode(b64)
+    except Exception:
+        raise HTTPException(status_code=422, detail="Invalid base64 image")
+    data, _mime = normalize_cover(raw)
+    if not data:
+        raise HTTPException(status_code=422, detail="Could not decode image")
+    save_facet_cover(field, value, data)
+    return {"status": "ok"}
+
+
+@router.delete("/facets/{field}/{value}/cover")
+def facet_cover_delete(field: str, value: str):
+    _require_library()
+    slug = _facet_slug(value)
+    path = os.path.join(_facet_dir(field), f"{slug}.jpg")
+    if os.path.exists(path):
+        try:
+            os.remove(path)
+        except OSError as e:
+            raise HTTPException(status_code=500, detail=str(e))
+    idx = _facet_index_read(field)
+    if slug in idx:
+        idx.pop(slug)
+        _facet_index_write(field, idx)
+    return {"status": "ok"}
+
+
+def fetch_artist_pfp_task(url: str, artist: str):
+    """
+    Background task at save time: if the saved track's first artist IS the
+    YouTube channel uploader and that artist has no facet cover yet, pull the
+    channel avatar as the artist's default image. Best-effort — any failure
+    just means the facet keeps its track-cover fallback.
+    """
+    try:
+        if os.path.exists(facet_cover_path("artist", artist)):
+            return
+        info = get_video_info(url)
+        if (info.get("author") or "").strip().lower() != artist.strip().lower():
+            return  # saved artist isn't the channel — don't guess
+        data = fetch_channel_avatar(info.get("channel_id"), max_side=600)
+        if data:
+            save_facet_cover("artist", artist, data)
+            log.info("Saved channel avatar as default image for artist %r", artist)
+    except Exception as e:
+        log.warning("artist pfp fetch failed: %s", e)
+
+
+@router.get("/suggestions")
+def suggestions(kind: Optional[str] = Query(None), field: Optional[str] = Query(None),
+                q: str = Query(""), limit: int = Query(10, ge=1, le=500)):
+    """
+    Autocomplete sourced from the library.
+      kind=artist|genre              -> normalized tags
+      field=album|year|composer|<k>  -> distinct values for that field/custom key
+      field=__keys__                 -> distinct custom-tag key names
+    limit lets callers that need the full value space (e.g. batch edit)
+    request more than the dropdown default.
+    """
+    if kind in ("artist", "genre"):
+        return {"suggestions": db.suggest_tags(kind, q, limit)}
+    if field in ("artist", "genre"):
+        return {"suggestions": db.suggest_tags(field, q, limit)}
+    if field == "album":
+        # Union of multi-value album tags and the legacy single-album column.
+        out, seen = [], set()
+        for v in db.suggest_tags("album", q, limit) + db.suggest_values("album", q, limit):
+            if v.lower() not in seen:
+                seen.add(v.lower()); out.append(v)
+        return {"suggestions": out[:limit]}
+    if field == "__keys__":
+        return {"suggestions": db.suggest_custom_keys(q, max(limit, 20))}
+    if field:
+        return {"suggestions": db.suggest_values(field, q, limit)}
+    raise HTTPException(status_code=422, detail="provide kind=artist|genre or field=<name>")
