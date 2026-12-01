@@ -12,11 +12,19 @@ export const trackCover = (t: LibraryItem) => coverUrl(t.id, t.updated_at);
 
 /**
  * The cover, edge to edge and square, fading out at the bottom into whatever is behind it (mock P2): no frame.
- * `fade={false}` for a cover that stands on its own (the desktop full player's left column).
+ * `fade={false}` for a cover that stands on its own (the desktop full player's left column). `tall`: fills its
+ * parent's height instead of being square (the phone player), with a longer fade, top and bottom, so neither edge shows.
  */
-export function NowPlayingCover({ track, fade = true, className }: { track: LibraryItem; fade?: boolean; className?: string }) {
+export function NowPlayingCover({ track, fade = true, tall, className }: { track: LibraryItem; fade?: boolean; tall?: boolean; className?: string }) {
   return (
-    <div className={cn("relative aspect-square w-full", fade && "[mask-image:linear-gradient(to_bottom,#000_62%,transparent)]", className)}>
+    <div
+      className={cn(
+        "relative w-full",
+        tall ? "h-full max-h-[130vw] [mask-image:linear-gradient(to_bottom,transparent,#000_14%,#000_55%,transparent)]" : "aspect-square",
+        fade && !tall && "[mask-image:linear-gradient(to_bottom,#000_62%,transparent)]",
+        className,
+      )}
+    >
       <Image
         src={trackCover(track)}
         alt=""

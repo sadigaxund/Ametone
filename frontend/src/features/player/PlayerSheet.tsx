@@ -1,4 +1,4 @@
-import { AmbientBackdrop, Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "my-you-eye";
+import { AmbientBackdrop, Drawer, DrawerContent, DrawerHeader, DrawerTitle, cn } from "my-you-eye";
 import { usePlayer } from "@/stores/playerStore";
 import { useBackToClose } from "@/util/useBackToClose";
 import { useIsMobile } from "@/util/useMediaQuery";
@@ -24,7 +24,11 @@ export function PlayerSheet() {
           <AmbientBackdrop src={trackCover(track)} className="flex min-h-0 flex-1 flex-col">
             {/* The header is the drag area (my-you-eye drags a bottom sheet by its header); on a phone it holds the cover. */}
             {/* p-0: the cover reaches the sheet's edges. */}
-            <DrawerHeader className="relative gap-0 border-b-0 p-0">
+            {/* Phone: the header takes every bit of height the info and controls leave, so the cover reaches down to
+                the title (cropped at the sides when the screen is taller than square) instead of leaving a band of
+                plain blur between them. At most 1.3× as tall as wide (a quarter of the art cropped at most); on a very tall
+                screen the rest stays above it, under the handle. At least 12rem of it stays on a short screen. */}
+            <DrawerHeader className={cn("relative gap-0 border-b-0 p-0", mobile && "min-h-48 flex-1 basis-0 justify-end")}>
               <DrawerTitle className="sr-only">Now Playing</DrawerTitle>
               <button
                 type="button"
@@ -35,12 +39,12 @@ export function PlayerSheet() {
                 <span aria-hidden className="h-1 w-10 rounded-full bg-fg/50" />
               </button>
               {/* pointer-events-none: the drag lands on the header, not on the img, whose native drag eats it. */}
-              {mobile ? <NowPlayingCover track={track} className="pointer-events-none max-h-[52dvh]" /> : <div className="h-7" />}
+              {mobile ? <NowPlayingCover track={track} tall className="pointer-events-none" /> : <div className="h-7" />}
             </DrawerHeader>
             {mobile ? (
-              <div className="relative -mt-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 pb-5">
-                {/* mt-auto, not justify-end: pinned low while it fits, and scrolls from the top (title first) when not. */}
-                <div className="mt-auto flex flex-col gap-5">
+              // Natural height; it gives way (and scrolls, title first) only when the screen is too short for it.
+              <div className="relative -mt-6 flex min-h-0 shrink flex-col overflow-y-auto overscroll-contain px-5 pb-5">
+                <div className="flex flex-col gap-5">
                   <NowPlayingInfo track={track} large />
                   <NowPlayingControls />
                 </div>
