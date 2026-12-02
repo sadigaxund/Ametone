@@ -44,11 +44,10 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
       onSelect={() => onOpen(f)}
     />
   ));
-  const more = all.length > ROW_LIMIT;
   // Icon only, flipping down/up (user 2026-12-02: the "All 28" label was long and the number told nothing).
   const toggle = (
-    <Tooltip content={open ? "Show less" : "Show all"}>
-      <Button variant="ghost" size="sm" disabled={!more} aria-expanded={open} aria-label={open ? "Show less" : "Show all"} onClick={() => onOpenChange(!open)}>
+    <Tooltip content={open ? "Show as a row" : "Show as a grid"}>
+      <Button variant="ghost" size="sm" aria-expanded={open} aria-label={open ? "Show as a row" : "Show as a grid"} onClick={() => onOpenChange(!open)}>
         {open ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
       </Button>
     </Tooltip>
@@ -59,7 +58,8 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
         <div className="min-w-0 flex-1">
           <BrowseTabs items={items} field={field} onField={onField} />
         </div>
-        {/* Always shown, disabled when every group already fits (user 2026-12-02: nothing appears and disappears). */}
+        {/* Always there and always works: a row or a grid on every tab, whatever the count (user 2026-12-02; the open/closed
+            choice is shared by all tabs, so a tab under the row limit had no way back from a grid). */}
         <div className="ml-auto shrink-0">{toggle}</div>
       </div>
       {shown.length === 0 ? (
