@@ -47,8 +47,8 @@ export const MIXES: Mix[] = [
   { id: "highway", name: "Rainy Highway", tag: "Medium", line: "Cars hissing past on a wet road, far traffic and rain, thunder now and then.",
     beds: [["hum", 0.5], ["steady", 0.5]],
     events: [
-      { files: ["car1", "car2", "car3", "car4"], min: 3, max: 12, level: 0.7, moving: true },
-      { files: ["truck"], min: 40, max: 100, level: 0.6, moving: true },
+      { files: ["car1", "car2", "car3", "car4"], min: 7, max: 18, level: 0.7, moving: true },
+      { files: ["truck"], min: 50, max: 110, level: 0.6, moving: true },
       { files: THUNDER, min: 120, max: 240, level: 0.35 },
     ] },
 ];

@@ -15,4 +15,5 @@ Every recording here is CC0 (public domain) from OpenGameArt; attribution is not
 | fire.ogg | [Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop) |
 | gust.ogg | [Wind](https://opengameart.org/content/wind) |
 | soft.ogg, trees.ogg, brook.ogg | Generated for Ametone (filtered noise, soft drops, bubbles); CC0 |
-| hum.ogg, car1-4.ogg, truck.ogg | Generated for Ametone (far traffic; tyre spray on a wet road passing left to right or back, no engines or horns); CC0 |
+| car1-4.ogg, truck.ogg | [Passing Car on Wet Road](https://freesound.org/people/TSP-Talk/sounds/846301/) by TSP-Talk (CC0), made mono and panned across, mirrored, re-pitched and dulled for distance |
+| hum.ogg | Generated for Ametone (far traffic); CC0 |
