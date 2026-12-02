@@ -21,7 +21,7 @@ ENV PGID=568
 # Optional: Set to a path inside the container to save files server-side
 # If unset, files are streamed directly to the browser.
 # The library archive (originals + metadata sidecars) lives under
-# $SAVE_DIRECTORY/.youtify, so the same volume covers it.
+# $SAVE_DIRECTORY/.ametone, so the same volume covers it.
 # ENV SAVE_DIRECTORY=/music
 
 # Working cache + metadata.db (SSD-friendly). Kept separate from the media
@@ -70,5 +70,5 @@ ENTRYPOINT ["/entrypoint.sh"]
 
 # Command to run the application
 # The UI is in /app/frontend/dist (the installed package cannot find it next to itself).
-ENV YOUTIFY_UI_DIR=/app/frontend/dist
-CMD ["uvicorn", "youtify.app:app", "--host", "0.0.0.0", "--port", "8000"]
+ENV AMETONE_UI_DIR=/app/frontend/dist
+CMD ["uvicorn", "ametone.app:app", "--host", "0.0.0.0", "--port", "8000"]

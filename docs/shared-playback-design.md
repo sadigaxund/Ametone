@@ -2,7 +2,7 @@
 
 Locked 2026-12-02. Mock: https://claude.ai/artifact/QtwFnwGSu7vzVZctoTeE2R (picked: D1, handover as in section 2).
 
-What you hear is one playback, shared by every open Youtify (desktop app, phone, browser tabs). Any device shows
+What you hear is one playback, shared by every open Ametone (desktop app, phone, browser tabs). Any device shows
 what is playing and can control it; a device you press play on becomes the one that makes the sound. Like Spotify
 Connect, without the cloud: the library server is the judge.
 
@@ -96,7 +96,7 @@ Connect, without the cloud: the library server is the judge.
 - [x] "Could not play here" and "<device> is not answering" states
 - [x] Settings › Display: This Device's Name
 
-Two-browser UI check (scratch `p25/shared.mjs`, 14 checks): play, mirror, Next takes over, Pause elsewhere, the device list, closing the playing tab. `localStorage["youtify.shared"]="off"` keeps a device out of sharing (tests of the solo player use it).
+Two-browser UI check (scratch `p25/shared.mjs`, 14 checks): play, mirror, Next takes over, Pause elsewhere, the device list, closing the playing tab. `localStorage["ametone.shared"]="off"` keeps a device out of sharing (tests of the solo player use it).
 
 **4. Proof**
 - [ ] Two browsers + the desktop app switching with a click track on a null sink: no silence over 50 ms, overlap under 300 ms, never two active

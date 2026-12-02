@@ -18,6 +18,8 @@ import os
 import re
 import wave
 from dataclasses import asdict, dataclass, fields
+
+from . import legacy
 from typing import Optional
 
 from .downloader import EQ_PRESETS, MBC_PRESETS, build_enhance_filter
@@ -130,7 +132,7 @@ class Fx:
 
 
 def sofa_path() -> Optional[str]:
-    env = os.environ.get("YOUTIFY_SOFA")
+    env = legacy.env("SOFA")
     for p in ((env,) if env else ()) + SOFA_PATHS:
         if p and os.path.exists(p):
             return p
@@ -147,6 +149,7 @@ def ensure_impulses(ir_dir: str) -> dict:
         out[name] = path
         if os.path.exists(path):
             continue
+        # A fixed seed, not the app name: changing it would change how saved effects sound.
         rng = random.Random(f"youtify-{name}")
         n = int(length * SR)
         chans = []

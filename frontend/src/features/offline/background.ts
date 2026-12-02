@@ -3,10 +3,10 @@
 // Everything else (small batches, resumes of partly stored files, other browsers) stays with the page's worker.
 import type { Job } from "./worker";
 
-const BG_ID = "youtify-offline";
+const BG_ID = "ametone-offline";
 const MIN_BYTES = 200 * 1024 ** 2;
-/** `localStorage["youtify.offline.bgfetch"] = "force"` uses it on any device and batch size (tests). */
-const FORCE_KEY = "youtify.offline.bgfetch";
+/** `localStorage["ametone.offline.bgfetch"] = "force"` uses it on any device and batch size (tests). */
+const FORCE_KEY = "ametone.offline.bgfetch";
 
 interface BgRecord { request: Request }
 interface BgRegistration { matchAll(): Promise<BgRecord[]>; downloaded: number; abort(): Promise<boolean> }
@@ -39,7 +39,8 @@ export async function backgroundBatch(fresh: { job: Job; size: number }[]): Prom
   const bg = await manager();
   if (!bg) return new Set();
   try {
-    const running = await bg.get(BG_ID);
+    // A batch started before the rename runs under the old id (drop with legacyKeys.ts).
+    const running = (await bg.get(BG_ID)) ?? (await bg.get("youtify-offline"));
     if (running) {
       const now = performance.now();
       if (running.downloaded !== seen.downloaded) seen = { downloaded: running.downloaded, at: now };

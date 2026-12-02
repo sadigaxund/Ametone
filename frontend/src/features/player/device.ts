@@ -1,8 +1,8 @@
 // This device for shared playback: an id per browser tab (two tabs are two devices), a name and a kind.
 import { desktop } from "@/app/desktop";
 
-const NAME_KEY = "youtify.device.name";
-const TAB_KEY = "youtify.device.tab";
+const NAME_KEY = "ametone.device.name";
+const TAB_KEY = "ametone.device.tab";
 
 function makeId(): string {
   return crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;

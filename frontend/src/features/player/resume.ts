@@ -1,5 +1,5 @@
-// Resume across reloads (youtify_resume in localStorage): remember what was playing + where.
-const KEY = "youtify_resume";
+// Resume across reloads (ametone_resume in localStorage): remember what was playing + where.
+const KEY = "ametone_resume";
 
 export interface ResumeState {
   id: number;

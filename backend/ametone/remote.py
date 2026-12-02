@@ -1,6 +1,6 @@
 """Remote-library mode (docs/desktop-and-storage.md, build step 1).
 
-A backend without a music folder of its own can use the library of another Youtify server (the owner). The UI
+A backend without a music folder of its own can use the library of another Ametone server (the owner). The UI
 still talks only to this backend: library, playlist, facet and suggestion requests are passed through to the
 owner, while previews, downloads and rendering stay local.
 
@@ -9,7 +9,7 @@ owner, while previews, downloads and rendering stay local.
   right away when a request cannot connect, so the backend moves back to the first address on its own.
 - Sign-in: the Cloudflare Access service token (`remote_access_id` / `remote_access_secret`) is sent to every
   address. It never reaches the UI.
-- Offline: JSON and image answers of library GETs are kept on disk, and served (marked `X-Youtify-Offline: 1`)
+- Offline: JSON and image answers of library GETs are kept on disk, and served (marked `X-Ametone-Offline: 1`)
   when no address answers. Changes are refused while offline.
 - Offline tracks are the page's own business (the same browser offline engine as on a phone, `features/offline`),
   so this backend keeps no audio copy; `/cache-plan` passes through to the owner for its automatic copies.
@@ -31,7 +31,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import settings
 
-log = logging.getLogger("youtify.remote")
+log = logging.getLogger("ametone.remote")
 
 # Routes that belong to the library owner. Everything else (previews, search, downloads, settings) is local.
 PROXIED = ("/library", "/playlists", "/facets", "/suggestions", "/save/peek", "/fx-presets", "/stats", "/cache-plan", "/playback")
@@ -174,7 +174,7 @@ def check(url: str, headers: Optional[dict] = None, timeout: float = 4.0) -> dic
         cfg = r.json() if r.status_code == 200 else None
         if _is_owner(cfg):
             return {"ok": True, "ms": ms, "error": None}
-        return {"ok": False, "ms": ms, "error": "Answers, but it is not a Youtify library server"}
+        return {"ok": False, "ms": ms, "error": "Answers, but it is not an Ametone (or Youtify) library server"}
     except (httpx.HTTPError, ValueError) as e:
         return {"ok": False, "ms": None, "error": "Not answering" if isinstance(e, httpx.HTTPError) else str(e)}
 
@@ -309,7 +309,7 @@ def _stored(key: str) -> Optional[Response]:
             media_type = f.read()
     except OSError:
         return None
-    return Response(body, media_type=media_type, headers={"X-Youtify-Offline": "1"})
+    return Response(body, media_type=media_type, headers={"X-Ametone-Offline": "1"})
 
 
 def _offline(request: Request) -> Response:
@@ -318,9 +318,9 @@ def _offline(request: Request) -> Response:
         if hit:
             return hit
         return JSONResponse({"detail": "The library server can't be reached, and this isn't saved for offline use."},
-                            status_code=503, headers={"X-Youtify-Offline": "1"})
+                            status_code=503, headers={"X-Ametone-Offline": "1"})
     return JSONResponse({"detail": "The library server can't be reached, so changes can't be saved right now."},
-                        status_code=503, headers={"X-Youtify-Offline": "1"})
+                        status_code=503, headers={"X-Ametone-Offline": "1"})
 
 
 # -------------------------------------------------------------------------------------------------------- proxy

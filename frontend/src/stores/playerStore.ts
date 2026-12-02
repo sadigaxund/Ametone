@@ -41,7 +41,7 @@ export interface PlayerState {
   history: LibraryItem[];
 }
 
-const MODES_KEY = "youtify.player.modes";
+const MODES_KEY = "ametone.player.modes";
 function readModes(): { shuffle: boolean; repeat: RepeatMode } {
   try {
     const m = JSON.parse(localStorage.getItem(MODES_KEY) || "{}") as { shuffle?: boolean; repeat?: RepeatMode };

@@ -11,7 +11,7 @@ export function useBackToClose(open: boolean, close: () => void) {
   });
   useEffect(() => {
     if (!open) return;
-    const marker = { youtifyOverlay: Date.now() };
+    const marker = { ametoneOverlay: Date.now() };
     history.pushState(marker, "", location.href);
     let popped = false;
     const onPop = () => {
@@ -21,7 +21,7 @@ export function useBackToClose(open: boolean, close: () => void) {
     window.addEventListener("popstate", onPop);
     return () => {
       window.removeEventListener("popstate", onPop);
-      if (!popped && (history.state as typeof marker | null)?.youtifyOverlay === marker.youtifyOverlay) history.back();
+      if (!popped && (history.state as typeof marker | null)?.ametoneOverlay === marker.ametoneOverlay) history.back();
     };
   }, [open]);
 }

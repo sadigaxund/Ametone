@@ -7,8 +7,8 @@ import { toastError } from "@/app/toast";
 
 // Desktop app without a library (no folder, no server): a dialog on the very first start (F1), then a banner on the
 // Download view (F2) until a library is set. Both can be skipped; the banner's × hides it until the next start.
-const ASKED = "youtify.setupAsked";
-const HIDDEN = "youtify.setupBannerHidden";
+const ASKED = "ametone.setupAsked";
+const HIDDEN = "ametone.setupBannerHidden";
 
 const store = {
   get: (s: Storage, k: string) => { try { return s.getItem(k) === "1"; } catch { return false; } },
@@ -56,7 +56,7 @@ export function SetupDialog() {
         <div className="flex flex-col gap-3 sm:flex-row">
           <Choice icon={<FolderOpen aria-hidden className="size-4" />} title="This computer"
             text="Tracks and playlists are saved in a folder you choose." onClick={() => { close(); void chooseFolder(); }} />
-          <Choice icon={<Server aria-hidden className="size-4" />} title="Youtify server"
+          <Choice icon={<Server aria-hidden className="size-4" />} title="Ametone server"
             text="Use the library on your NAS. Saves are uploaded to it." onClick={() => { close(); toServer(); }} />
         </div>
         <DialogFooter>
@@ -81,7 +81,7 @@ export function SetupBanner() {
       </div>
       <div className="flex items-center gap-2">
         <Button size="sm" variant="secondary" onClick={() => void chooseFolder()}>Folder on this computer</Button>
-        <Button size="sm" variant="secondary" onClick={toServer}>Youtify server</Button>
+        <Button size="sm" variant="secondary" onClick={toServer}>Ametone server</Button>
         {/* Hidden for good: Settings › Library is always there (it survives updates, like every choice here). */}
         <Button size="icon-sm" variant="ghost" aria-label="Don't show again"
           onClick={() => { store.set(localStorage, HIDDEN); setHidden(true); }}>

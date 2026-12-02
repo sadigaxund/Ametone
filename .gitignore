@@ -3,10 +3,11 @@
 /backup
 ~/Downloads
 
-# Youtify runtime data (DB is a rebuildable index; archive lives in save-dir)
+# Ametone runtime data (DB is a rebuildable index; archive lives in save-dir)
 /metadata.db
 metadata.db
 .youtify/
+.ametone/
 
 
 # Byte-compiled / optimized / DLL files

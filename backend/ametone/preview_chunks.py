@@ -30,7 +30,7 @@ import numpy as np
 
 from .fx_chain import SR, Fx, ensure_impulses, graph, inputs_for, sofa_path
 
-log = logging.getLogger("youtify")
+log = logging.getLogger("ametone")
 
 CHUNK_S, PRE_S, SEG_S = 10, 5.0, 2
 C, P, SEG = CHUNK_S * SR, int(PRE_S * SR), SEG_S * SR

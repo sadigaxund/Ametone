@@ -4,7 +4,7 @@ import logging
 import os
 import tempfile
 import threading
-from . import __version__, fx_presets, remote, settings
+from . import __version__, fx_presets, legacy, remote, settings
 from .database import AudioMetadataDB
 
 
@@ -22,7 +22,7 @@ except Exception:
         _h.setFormatter(logging.Formatter("%(levelname)s:     %(message)s"))
 
 
-log = logging.getLogger("youtify")
+log = logging.getLogger("ametone")
 
 
 class _QuietPolling(logging.Filter):
@@ -42,13 +42,13 @@ class _QuietPolling(logging.Filter):
 logging.getLogger("uvicorn.access").addFilter(_QuietPolling())
 
 
-YOUTIFY_BANNER = r"""
-██╗   ██╗ ██████╗ ██╗   ██╗████████╗██╗███████╗██╗   ██╗
-╚██╗ ██╔╝██╔═══██╗██║   ██║╚══██╔══╝██║██╔════╝╚██╗ ██╔╝
- ╚████╔╝ ██║   ██║██║   ██║   ██║   ██║█████╗   ╚████╔╝
-  ╚██╔╝  ██║   ██║██║   ██║   ██║   ██║██╔══╝    ╚██╔╝
-   ██║   ╚██████╔╝╚██████╔╝   ██║   ██║██║        ██║
-   ╚═╝    ╚═════╝  ╚═════╝    ╚═╝   ╚═╝╚═╝        ╚═╝
+AMETONE_BANNER = r"""
+ █████╗ ███╗   ███╗███████╗████████╗ ██████╗ ███╗   ██╗███████╗
+██╔══██╗████╗ ████║██╔════╝╚══██╔══╝██╔═══██╗████╗  ██║██╔════╝
+███████║██╔████╔██║█████╗     ██║   ██║   ██║██╔██╗ ██║█████╗
+██╔══██║██║╚██╔╝██║██╔══╝     ██║   ██║   ██║██║╚██╗██║██╔══╝
+██║  ██║██║ ╚═╝ ██║███████╗   ██║   ╚██████╔╝██║ ╚████║███████╗
+╚═╝  ╚═╝╚═╝     ╚═╝╚══════╝   ╚═╝    ╚═════╝ ╚═╝  ╚═══╝╚══════╝
 """
 
 
@@ -57,7 +57,7 @@ def print_startup_banner(*, mode, save_dir, originals_dir, cache_root, host_url,
     import sys
     if sys.stdout.isatty():
         MAG, DIM, CYAN, WHITE, RST = (
-            "\033[38;5;205m", "\033[2m", "\033[36m", "\033[97m", "\033[0m")
+            "\033[38;5;117m", "\033[2m", "\033[36m", "\033[97m", "\033[0m")
     else:
         MAG = DIM = CYAN = WHITE = RST = ""
     rows = [
@@ -74,7 +74,7 @@ def print_startup_banner(*, mode, save_dir, originals_dir, cache_root, host_url,
     inner = max(len(p) for p in plain) + 2
     bar = "─" * inner
 
-    print(f"{MAG}{YOUTIFY_BANNER}{RST}")
+    print(f"{MAG}{AMETONE_BANNER}{RST}")
     print(f"{DIM}┌{bar}┐{RST}")
     for (label, value), p in zip(rows, plain):
         pad = " " * (inner - len(p))
@@ -85,11 +85,11 @@ def print_startup_banner(*, mode, save_dir, originals_dir, cache_root, host_url,
 
 
 # The UI is the built React app in frontend/dist (npm run build in frontend/).
-# The repo root is two levels above this package (backend/youtify/); YOUTIFY_UI_DIR overrides (packaged installs).
+# The repo root is two levels above this package (backend/ametone/); AMETONE_UI_DIR overrides (packaged installs).
 _REPO_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-UI_DIR = os.path.abspath(os.environ.get("YOUTIFY_UI_DIR") or os.path.join(_REPO_DIR, "frontend", "dist"))
+UI_DIR = os.path.abspath(legacy.env("UI_DIR") or os.path.join(_REPO_DIR, "frontend", "dist"))
 
 
 DIST_DIR = UI_DIR
@@ -106,7 +106,7 @@ def remote_mode() -> bool:
 
 # Handle Configuration (CLI > ENV > DEFAULT)
 #   --save-dir  : permanent library on (typically) HDD. Holds the MP3s plus a
-#                 .youtify/ archive (originals + per-track metadata sidecars).
+#                 .ametone/ archive (originals + per-track metadata sidecars).
 #   --cache-dir : working + index store on (typically) SSD. Holds the preview/
 #                 download cache (work/) and the rebuildable metadata.db.
 def get_config():
@@ -117,7 +117,7 @@ def get_config():
 
     save_dir = args.save_dir or os.getenv("SAVE_DIRECTORY")
     cache_dir = (args.cache_dir or os.getenv("CACHE_DIRECTORY")
-                 or os.path.expanduser("~/.cache/youtify"))
+                 or legacy.default_cache())
     return save_dir, cache_dir
 
 
@@ -206,10 +206,12 @@ if not BROWSER_DOWNLOAD_MODE:
 
     # Archive lives with the library (HDD): originals for reprocessing +
     # per-track JSON sidecars that can rebuild the DB if it's lost.
-    ORIGINALS_DIR = os.path.join(DOWNLOAD_DIR, ".youtify", "originals")
-    META_DIR = os.path.join(DOWNLOAD_DIR, ".youtify", "meta")
-    PLAYLISTS_DIR = os.path.join(DOWNLOAD_DIR, ".youtify", "playlists")
-    FACETS_DIR = os.path.join(DOWNLOAD_DIR, ".youtify", "facets")
+    # lib_data moves an old .youtify/ to .ametone/ first (legacy.py), before anything below creates folders.
+    LIB_DATA_DIR = legacy.lib_data(DOWNLOAD_DIR)
+    ORIGINALS_DIR = os.path.join(LIB_DATA_DIR, "originals")
+    META_DIR = os.path.join(LIB_DATA_DIR, "meta")
+    PLAYLISTS_DIR = os.path.join(LIB_DATA_DIR, "playlists")
+    FACETS_DIR = os.path.join(LIB_DATA_DIR, "facets")
     os.makedirs(ORIGINALS_DIR, exist_ok=True)
     os.makedirs(META_DIR, exist_ok=True)
     os.makedirs(PLAYLISTS_DIR, exist_ok=True)
@@ -220,7 +222,7 @@ fx_presets.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT
 
 
 print_startup_banner(
-    mode=("Demo (made-up library; history rebuilt each start)" if os.environ.get("YOUTIFY_DEMO") else "Server Save")
+    mode=("Demo (made-up library; history rebuilt each start)" if legacy.env("DEMO") else "Server Save")
     if not BROWSER_DOWNLOAD_MODE else "Browser Download (temporary)",
     save_dir=DOWNLOAD_DIR,
     originals_dir=ORIGINALS_DIR,

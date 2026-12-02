@@ -3,9 +3,9 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "youtify"
+name = "ametone"
 version = "3.3.0"
-description = "Pull, enhance, tag, and save high-quality audio from YouTube"
+description = "Your own music library: save, tag, play and keep music offline, on your own server"
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.11"
@@ -23,12 +23,14 @@ dependencies = [
 ]
 
 [project.scripts]
-youtify = "youtify.__main__:main"
+ametone = "ametone.__main__:main"
+# The old command, for the release that renames the app (drop with backend/ametone/legacy.py).
+youtify = "ametone.__main__:main"
 
 [tool.setuptools]
 package-dir = {"" = "backend"}
 
-# Every subpackage (youtify.routes, ...): a hand-written list missed routes/ in 3.2.0.
+# Every subpackage (ametone.routes, ...): a hand-written list missed routes/ in 3.2.0.
 [tool.setuptools.packages.find]
 where = ["backend"]
-include = ["youtify*"]
+include = ["ametone*"]

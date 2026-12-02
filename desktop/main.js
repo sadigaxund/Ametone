@@ -1,9 +1,9 @@
-// Youtify desktop: a window around the Youtify backend (docs/desktop-and-storage.md, step 3).
+// Ametone desktop: a window around the Ametone backend (docs/desktop-and-storage.md, step 3).
 // All logic stays in the Python backend. This file starts it on a remembered 127.0.0.1 port with a per-launch token,
 // waits for it, shows its UI, and stops it when the window closes.
 //
-// Backend command, in order: YOUTIFY_BACKEND (a launcher script, e.g. the Nix wrapper; gets the port as $1),
-// else `python3 -m uvicorn youtify.app:app --app-dir backend` in the repo (development).
+// Backend command, in order: AMETONE_BACKEND (or the old YOUTIFY_BACKEND; a launcher script, e.g. the Nix wrapper; gets the port as $1),
+// else `python3 -m uvicorn ametone.app:app --app-dir backend` in the repo (development).
 const { app, BrowserWindow, dialog, ipcMain, net, session, shell } = require("electron");
 const { spawn } = require("node:child_process");
 const crypto = require("node:crypto");
@@ -13,15 +13,48 @@ const netNode = require("node:net");
 const path = require("node:path");
 
 const REPO = path.resolve(__dirname, "..");
+
+// ---- One-time move from the Youtify names (3.4.0); delete in the release after, with backend/ametone/legacy.py ----
+/** AMETONE_<name>, else the old YOUTIFY_<name> (a launcher set up before the rename keeps working). */
+function envOld(name) {
+  return process.env[`AMETONE_${name}`] || process.env[`YOUTIFY_${name}`] || "";
+}
+
+/**
+ * The data folder (settings, this window's offline copies, logs, the music-folder choice) moves from youtify-desktop to
+ * ametone-desktop by one rename, never a copy; the old name stays as a link so an older app still finds it. Anything
+ * unexpected (no permission, both holding files) moves nothing and keeps using the folder that has the data.
+ */
+function moveDataFolder(appData) {
+  const old = path.join(appData, "youtify-desktop");
+  const next = path.join(appData, "ametone-desktop");
+  try {
+    if (fs.lstatSync(old).isSymbolicLink()) return next; // moved before
+  } catch {
+    return next; // nothing old
+  }
+  if (fs.existsSync(next)) {
+    if (fs.readdirSync(next).length) return next; // both exist: the new one wins, the old is left as it is
+    try { fs.rmdirSync(next); } catch { return old; }
+  }
+  try {
+    fs.renameSync(old, next);
+  } catch {
+    return old;
+  }
+  try { fs.symlinkSync("ametone-desktop", old); } catch { /* no link: an older app would start fresh, nothing lost */ }
+  return next;
+}
+// -------------------------------------------------------------------------------------------------------------------
 // The window/taskbar icon (the same file in the repo and in the Nix package: <app>/frontend/public).
 const ICON = path.join(__dirname, "..", "frontend", "public", "icon-rounded-512.png"); // rounded tile: a desktop has no mask of its own
 const TOKEN = crypto.randomBytes(24).toString("hex");
-const COOKIE = "youtify_launch";
-// Fixed data folder (~/.config/youtify-desktop): productName "Youtify" (window class, icon) would otherwise move it.
+const COOKIE = "ametone_launch";
+// Fixed data folder (~/.config/ametone-desktop): productName "Ametone" (window class, icon) would otherwise move it.
 // Overlay scrollbars: they float over the page and take no width, so the header and the player bar run the full
 // window width instead of being cut by a scrollbar gutter.
 app.commandLine.appendSwitch("enable-features", "OverlayScrollbar");
-if (!app.commandLine.hasSwitch("user-data-dir")) app.setPath("userData", path.join(app.getPath("appData"), "youtify-desktop"));
+if (!app.commandLine.hasSwitch("user-data-dir")) app.setPath("userData", moveDataFolder(app.getPath("appData")));
 const data = app.getPath("userData");
 const prefsFile = path.join(data, "desktop.json");
 
@@ -107,14 +140,14 @@ async function startBackend() {
   const env = {
     ...process.env,
     CACHE_DIRECTORY: cache,
-    YOUTIFY_LAUNCH_TOKEN: TOKEN,
+    AMETONE_LAUNCH_TOKEN: TOKEN,
     PYTHONPATH: [fs.existsSync(path.join(pylib, "yt_dlp")) ? pylib : null, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter),
   };
   delete env.SAVE_DIRECTORY;
   if (libraryDir) env.SAVE_DIRECTORY = libraryDir;
-  const cmd = process.env.YOUTIFY_BACKEND
-    ? [process.env.YOUTIFY_BACKEND, [String(port)], {}]
-    : [process.env.YOUTIFY_PYTHON || "python3", ["-m", "uvicorn", "youtify.app:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(port)], { cwd: REPO }];
+  const cmd = envOld("BACKEND")
+    ? [envOld("BACKEND"), [String(port)], {}]
+    : [envOld("PYTHON") || "python3", ["-m", "uvicorn", "ametone.app:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(port)], { cwd: REPO }];
   const log = fs.openSync(path.join(data, "backend.log"), "a");
   const child = spawn(cmd[0], cmd[1], { ...cmd[2], env, stdio: ["ignore", log, log] });
   backend = child;
@@ -122,7 +155,7 @@ async function startBackend() {
   child.on("exit", (code) => {
     if (backend === child) backend = null;
     if (!quitting && !child.stopping && win) {
-      dialog.showErrorBox("Youtify", `The Youtify backend stopped (exit code ${code}). See ${path.join(data, "backend.log")}.`);
+      dialog.showErrorBox("Ametone", `The Ametone backend stopped (exit code ${code}). See ${path.join(data, "backend.log")}.`);
       app.quit();
     }
   });
@@ -147,8 +180,8 @@ function stopBackend() {
 
 /** Keep yt-dlp current: install the latest stable release into app data, used from the next start on. */
 function updateYtDlp() {
-  if (process.env.YOUTIFY_NO_YTDLP_UPDATE) return;
-  const py = process.env.YOUTIFY_PYTHON || "python3";
+  if (envOld("NO_YTDLP_UPDATE")) return;
+  const py = envOld("PYTHON") || "python3";
   const target = path.join(data, "pylib.new");
   fs.rmSync(target, { recursive: true, force: true });
   const p = spawn(py, ["-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--upgrade", "--no-deps", "--target", target, "yt-dlp"], { stdio: "ignore" });
@@ -169,7 +202,7 @@ async function openWindow() {
   const url = `http://127.0.0.1:${port}/`;
   await session.defaultSession.cookies.set({ url, name: COOKIE, value: TOKEN, httpOnly: true, sameSite: "strict" });
   win = new BrowserWindow({
-    width: 1400, height: 900, minWidth: 360, minHeight: 400, backgroundColor: "#111318", title: "Youtify", show: false,
+    width: 1400, height: 900, minWidth: 360, minHeight: 400, backgroundColor: "#111318", title: "Ametone", show: false,
     icon: fs.existsSync(ICON) ? ICON : undefined,
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true },
   });
@@ -220,7 +253,7 @@ ipcMain.handle("library:choose", async () => {
   const r = await dialog.showOpenDialog(win, { title: "Music folder", properties: ["openDirectory", "createDirectory"] });
   return r.canceled ? null : r.filePaths[0];
 });
-/** null = use a Youtify server (remote mode, configured on the Settings page); a path = own this folder. */
+/** null = use an Ametone server (remote mode, configured on the Settings page); a path = own this folder. */
 ipcMain.handle("library:set", async (_e, dir) => {
   if (dir !== null && (typeof dir !== "string" || !path.isAbsolute(dir))) throw new Error("Choose a folder");
   savePrefs({ ...prefs(), libraryDir: dir });
@@ -248,7 +281,7 @@ if (!app.requestSingleInstanceLock()) {
       await openWindow();
       updateYtDlp();
     } catch (e) {
-      dialog.showErrorBox("Youtify", String(e.message || e));
+      dialog.showErrorBox("Ametone", String(e.message || e));
       app.quit();
     }
   });

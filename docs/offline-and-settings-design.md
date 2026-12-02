@@ -67,7 +67,7 @@ Goal: tracks play instantly and offline on phones and desktops. A first play ove
 The page has one card per section. A section index on the left scrolls the page and marks the current section; on a phone the index becomes a row of chips. Every description is one line at 12 px. Sections that don't apply are hidden.
 
 1. **Library**
-   - **Location:** This Computer / Youtify Server.
+   - **Location:** This Computer / Ametone Server.
    - **Servers:** a list where each row has a drag grip, a status dot, the address, a key mark if it has an Access token, the response time ("Down" in red if it doesn't answer), and a chevron.
      - Every address is tested each minute and on Check Now.
      - The server in use is shown by a highlighted row, not a text label.
@@ -100,7 +100,7 @@ The page has one card per section. A section index on the left scrolls the page 
 
 Mock: https://claude.ai/artifact/PerGxr2WEFUZokv6A9dC7d (version 6).
 
-- **Data, no history.** Three running totals, kept on the library owner (sidecar-style files in `.youtify/stats/` are the truth, the DB indexes them): per day (seconds listened, plays), per weekday-hour (seconds), per track (seconds listened, finishes, skips). Plus counters for storage and speed: plays by source (device / SSD / HDD / Compact stream), HDD wake-ups, time to first sound samples per source (kept as a small fixed-size histogram), bytes streamed per month, device-cache hits, preview chunk reuse. Existing `play_count` / `last_played` stay and seed the per-track totals. Nothing leaves the server.
+- **Data, no history.** Three running totals, kept on the library owner (sidecar-style files in `.ametone/stats/` are the truth, the DB indexes them): per day (seconds listened, plays), per weekday-hour (seconds), per track (seconds listened, finishes, skips). Plus counters for storage and speed: plays by source (device / SSD / HDD / Compact stream), HDD wake-ups, time to first sound samples per source (kept as a small fixed-size histogram), bytes streamed per month, device-cache hits, preview chunk reuse. Existing `play_count` / `last_played` stay and seed the per-track totals. Nothing leaves the server.
 - **Left out:** effects usage, per-device split, how playback was started (playlist vs shuffle).
 - **Tab layout** (range Week · Month · Year · All, equal-width segments):
   - Stories (below).
@@ -160,7 +160,7 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 **2. Compact copies (server)**
 - [x] Opus 160 kbps transcode (WebM) on the cache SSD (`compact.py`), made right after a save or edit
 - [x] Backfill pass for existing tracks; rebuilt when missing or stale (`updated_at`); one at a time at low priority
-- [x] Audio route takes `q=compact` (falls back to the original, `X-Youtify-Quality` says which); `/config` has `compact`
+- [x] Audio route takes `q=compact` (falls back to the original, `X-Ametone-Quality` says which); `/config` has `compact`
 - [x] Removed when a track is deleted or re-saved (swept every scan)
 
 **3. Offline engine (browser)**
@@ -174,7 +174,7 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [x] Background Fetch for big batches (Chromium phones; a stalled batch goes back to the page's downloader)
 - [x] A kept playlist also keeps tracks added to it later (resolved on every sync)
 - [x] Offline copies are keyed by track_id (URL `t=`), not the numeric id, and the index keeps the sidecar's `updated_at` on rebuild (it used to reset it on every restart, which re-fetched covers and would have invalidated every offline copy)
-- [x] Old `youtify-audio-v1` cache dropped instead of moved: it was keyed by numeric ids, which change when the index is rebuilt
+- [x] Old `ametone-audio-v1` cache dropped instead of moved: it was keyed by numeric ids, which change when the index is rebuilt
 - [x] Desktop app uses the same offline engine and settings as a browser (its backend's separate audio copy removed; the shell keeps one port so page storage survives restarts)
 
 **4. Library**
@@ -234,7 +234,7 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [x] App opens on the Library; the logo goes to the Library
 
 **9. Stats**
-- [x] Server: per-day, per-weekday-hour and per-track rollups (seconds, plays, finishes, skips) in `.youtify/stats/stats.json`, held in memory instead of a DB index (one small document), seeded from play_count / last_played
+- [x] Server: per-day, per-weekday-hour and per-track rollups (seconds, plays, finishes, skips) in `.ametone/stats/stats.json`, held in memory instead of a DB index (one small document), seeded from play_count / last_played
 - [x] Player reports seconds listened, finish and skip (no per-listen log kept)
 - [x] Storage/speed counters: plays by source, HDD wake-ups, first-sound histogram per source, bytes streamed per month, device-cache hits, preview chunk reuse
 - [x] `GET /stats?range=` with everything the tab shows

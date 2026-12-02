@@ -1,6 +1,6 @@
 @import "my-you-eye/styles.css";
 
-/* Youtify dark theme: overrides the library `.dark` palette. App is dark-only. */
+/* Ametone dark theme: overrides the library `.dark` palette. App is dark-only. */
 .dark {
   --color-bg: oklch(0.177 0.009 264);
   --color-fg: oklch(0.97 0 0);

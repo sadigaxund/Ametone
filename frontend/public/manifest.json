@@ -1,6 +1,6 @@
 {
-    "name": "Youtify",
-    "short_name": "Youtify",
+    "name": "Ametone",
+    "short_name": "Ametone",
     "description": "High-quality audio library with effects, tagging and offline cache",
     "start_url": "/",
     "scope": "/",

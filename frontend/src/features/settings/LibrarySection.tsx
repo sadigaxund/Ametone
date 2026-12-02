@@ -11,11 +11,11 @@ import { ServerList } from "./ServerList";
 type Where = "computer" | "server";
 const WHERE = [
   { value: "computer" as const, label: "This Computer" },
-  { value: "server" as const, label: "Youtify Server" },
+  { value: "server" as const, label: "Ametone Server" },
 ];
 
 /**
- * Where the library lives: a music folder on this computer, or a Youtify server reached at one of several addresses
+ * Where the library lives: a music folder on this computer, or an Ametone server reached at one of several addresses
  * (each with its own Access token, tested every minute). The folder choice is the desktop shell's (it restarts the
  * backend); the server list is the backend's. Outside the desktop app only the server list shows (remote mode).
  */
@@ -48,7 +48,7 @@ export function LibrarySection() {
     if (next === where) return;
     if (next === "server" && dir) {
       const ok = await confirm({
-        title: "Use a Youtify server?",
+        title: "Use an Ametone server?",
         description: "The app restarts and stops using this computer's music folder. The folder is not changed.",
         confirmLabel: "Switch",
       });

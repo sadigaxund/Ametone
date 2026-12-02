@@ -1,7 +1,7 @@
 """
 Shared playback across devices (docs/shared-playback-design.md), held by the library owner.
 
-One playback for every open Youtify: the active device makes the sound and reports what it plays; every other device
+One playback for every open Ametone: the active device makes the sound and reports what it plays; every other device
 shows the same player and takes over when one of its player controls is used. The server is the judge of who is
 active and runs the handover; it does not interpret player commands (the device that takes over works out the new
 state itself and reports it once it plays).

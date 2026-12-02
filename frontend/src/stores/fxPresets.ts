@@ -18,7 +18,7 @@ let loading = false;
 
 /** A 404 means the server predates /fx-presets (the page was updated, the server not restarted). */
 function reason(e: unknown): string {
-  if (e instanceof ApiError && e.status === 404) return "the server is older than this page. Restart Youtify.";
+  if (e instanceof ApiError && e.status === 404) return "the server is older than this page. Restart Ametone.";
   return e instanceof Error ? e.message : "unknown error";
 }
 

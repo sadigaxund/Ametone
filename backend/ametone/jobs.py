@@ -25,7 +25,7 @@ _YTDLP_PREFIX = re.compile(r"^(?:Failed to extract video info:\s*)?(?:ERROR:\s*)
 
 # (pattern in yt-dlp's message, what the user is told). First match wins.
 _YT_REASONS = [
-    ("confirm your age", "This video is age-restricted: YouTube only plays it to signed-in accounts, so Youtify can't fetch it."),
+    ("confirm your age", "This video is age-restricted: YouTube only plays it to signed-in accounts, so Ametone can't fetch it."),
     ("not a bot", "YouTube is asking this server to sign in to prove it isn't a bot. Try again later."),
     ("private video", "This video is private."),
     ("members-only", "This video is for channel members only."),

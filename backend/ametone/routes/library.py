@@ -455,7 +455,7 @@ def library_audio(audio_id: int, request: Request, q: Optional[str] = Query(None
     """Stream a saved track for in-library playback (seekable). Library files may
     be MP3/FLAC/WAV now, so pick the media type from the extension.
     `q=compact` serves the Opus copy from the cache SSD when it is ready, else the original;
-    `X-Youtify-Quality` says which one this is (the offline engine stores only what it asked for)."""
+    `X-Ametone-Quality` says which one this is (the offline engine stores only what it asked for)."""
     _require_library()
     detail = db.get_audio_detail(audio_id)
     if not detail or not detail.get("rel_path"):
@@ -464,7 +464,7 @@ def library_audio(audio_id: int, request: Request, q: Optional[str] = Query(None
         small = compact.ready(detail.get("track_id"), detail.get("updated_at"))
         if small:
             _note_served(detail, "compact", small, request, original=_abs(detail["rel_path"]))
-            return FileResponse(small, media_type=compact.MIME, headers={"X-Youtify-Quality": "compact"})
+            return FileResponse(small, media_type=compact.MIME, headers={"X-Ametone-Quality": "compact"})
         compact.kick()
     path = _abs(detail["rel_path"])
     if not os.path.exists(path):
@@ -481,4 +481,4 @@ def library_audio(audio_id: int, request: Request, q: Optional[str] = Query(None
     mime = {"flac": "audio/flac", "wav": "audio/wav", "mp3": "audio/mpeg"}.get(
         os.path.splitext(path)[1].lower().lstrip("."), "audio/mpeg")
     _note_served(detail, "ssd" if path.startswith(HOT_DIR) else "hdd", path, request)
-    return FileResponse(path, media_type=mime, headers={"X-Youtify-Quality": "original"})
+    return FileResponse(path, media_type=mime, headers={"X-Ametone-Quality": "original"})

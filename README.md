@@ -1,16 +1,16 @@
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/c454b82a-764f-4a34-bc12-95b2d42a25de" alt="Youtify banner" width="100%" />
+  <img src="https://github.com/user-attachments/assets/c454b82a-764f-4a34-bc12-95b2d42a25de" alt="Ametone banner" width="100%" />
 </p>
 
-<h1 align="center">Youtify</h1>
+<h1 align="center">Ametone</h1>
 
 <p align="center">
   Pull high-quality audio from YouTube, shape it with effects, tag it, and save it — to your device or straight into a self-hosted media library with playlists, smart caching, and offline playback.
 </p>
 
 <p align="center">
-  <a href="https://hub.docker.com/r/sakhund/youtify"><img src="https://img.shields.io/docker/pulls/sakhund/youtify?style=flat-square" /></a>
-  <a href="https://hub.docker.com/r/sakhund/youtify"><img src="https://img.shields.io/docker/v/sakhund/youtify?sort=semver&style=flat-square" /></a>
+  <a href="https://hub.docker.com/r/sakhund/ametone"><img src="https://img.shields.io/docker/pulls/sakhund/ametone?style=flat-square" /></a>
+  <a href="https://hub.docker.com/r/sakhund/ametone"><img src="https://img.shields.io/docker/v/sakhund/ametone?sort=semver&style=flat-square" /></a>
 </p>
 
 ---
@@ -75,20 +75,20 @@
 - Browse, **edit metadata** (re-tags the file in place), **reprocess effects** (rebuilds from the archived original), or delete.
 - **Built-in player** — now-playing panel with cover art, seek bar, prev/next through the current filtered list, an *Up next* queue and a sleep timer.
 - **OS media integration** — publishes title, artist, album, and cover art to the OS: MPRIS on Linux desktops, lock-screen / notification controls on Android (full controls require HTTPS).
-- **Playlists** — manual or dynamic (filter-defined) playlists with cover art and drag-to-reorder; stored as JSON sidecars under `.youtify/playlists/`.
+- **Playlists** — manual or dynamic (filter-defined) playlists with cover art and drag-to-reorder; stored as JSON sidecars under `.ametone/playlists/`.
 - **Browse by Album / Artist / Genre / Year** — cover-art card grid with a hero view and Play All for each group. Pin any **custom metadata key** (e.g. `Mood`) as an extra group via the **+** tab.
 - **Filter & sort** — `field=value` filter chips across any metadata field (including custom tags) with autocomplete, a sort selector, and full-text search.
 - **Batch edit** — find-match-alter across the whole library: rename or delete a custom key everywhere, or replace one value with another (per token, so `Sad` inside `Sad|Angry` works), with a live affected-count preview.
 - **Segment-aware tracks** — saving different cut ranges of one long video creates separate tracks that share a single archived original; re-saving the same range updates in place and keeps play stats.
 - **Discovery & unresolved drop-zone** — adopt audio files added to the save dir outside the app (Settings → *Scan for new files*), or drop files straight into the library. They wait in an **Unresolved** zone until you complete their metadata.
-- **Archive** — each save writes a source copy + JSON sidecar under `<save-dir>/.youtify/`, enabling re-render without re-download and index rebuild if the database is lost.
+- **Archive** — each save writes a source copy + JSON sidecar under `<save-dir>/.ametone/`, enabling re-render without re-download and index rebuild if the database is lost.
 - **SQLite index** — `metadata.db` lives in the cache directory and is rebuilt from sidecars on startup.
 - **Mobile-friendly** — Spotify-style layout: collapsible source picker, full-width track list, fixed bottom mini-bar that expands to a full sheet.
 
 ### Storage & caching *(Server Save mode)*
 
 - **SSD hot tier** — your most-listened tracks (favorites, most played, most recent) are mirrored from the HDD library into the cache directory; playback serves the SSD copy, so the HDD stays idle. Budget set by `HOT_CACHE_GB` (default 2), synced automatically and on demand from **Settings**.
-- **Offline device cache (PWA)** — when served over HTTPS (or localhost), a service worker caches every played track on the device and prefetches the hot set, enabling instant, offline playback. Install Youtify to the Android homescreen via the browser's *Add to Home screen*.
+- **Offline device cache (PWA)** — when served over HTTPS (or localhost), a service worker caches every played track on the device and prefetches the hot set, enabling instant, offline playback. Install Ametone to the Android homescreen via the browser's *Add to Home screen*.
 - **Settings view** — hot-tier usage & refresh, device cache usage & clear, plus library maintenance (scan for new files, rebuild index).
 
 ### Sources & export
@@ -123,27 +123,27 @@ Hitting **Search** caches the best available audio stream once. The preview play
 # Fedora:         sudo dnf install ffmpeg
 # macOS:          brew install ffmpeg
 
-git clone https://github.com/sadigaxund/youtify.git
-cd youtify
+git clone https://github.com/sadigaxund/Ametone.git
+cd Ametone
 pip install .
 
 # Browser download mode
 python backend/main.py
 
 # Server save mode
-python backend/main.py --save-dir ~/Music/Youtify
+python backend/main.py --save-dir ~/Music/Ametone
 
 # Split storage: library on HDD, cache + database on SSD
-python backend/main.py --save-dir /mnt/hdd/Music --cache-dir ~/.cache/youtify
+python backend/main.py --save-dir /mnt/hdd/Music --cache-dir ~/.cache/ametone
 
-# Remote library: use the library of another Youtify server (addresses tried in order)
-REMOTE_URLS=http://nas.lan:8000,https://youtify.example.com python backend/main.py
+# Remote library: use the library of another Ametone server (addresses tried in order)
+REMOTE_URLS=http://nas.lan:8000,https://ametone.example.com python backend/main.py
 
 # Demo: a made-up library with a year of listening stats (kept apart from your library)
 python backend/main.py --demo
 ```
 
-After `pip install .` the same commands work as `youtify ...` (for example `youtify --demo`).
+After `pip install .` the same commands work as `ametone ...` (for example `ametone --demo`).
 
 Server starts at `http://localhost:8000`.
 
@@ -151,8 +151,8 @@ Server starts at `http://localhost:8000`.
 
 | Flag | Env var | Default | Description |
 |------|---------|---------|-------------|
-| `--save-dir` | `SAVE_DIRECTORY` | *(unset — browser download)* | Media library root; `.youtify/` archive is written here |
-| `--cache-dir` | `CACHE_DIRECTORY` | `~/.cache/youtify` | Working cache (previews, downloads) + `metadata.db` |
+| `--save-dir` | `SAVE_DIRECTORY` | *(unset — browser download)* | Media library root; `.ametone/` archive is written here |
+| `--cache-dir` | `CACHE_DIRECTORY` | `~/.cache/ametone` | Working cache (previews, downloads) + `metadata.db` |
 | — | `PREVIEW_CACHE_GB` | `2` | Size cap of the preview chunk cache (also in **Settings**) |
 | — | `HOT_CACHE_GB` | `2` | SSD hot-tier budget for most-listened tracks (in the cache dir; also in **Settings**). In remote mode: the size of the offline copy |
 | — | `REMOTE_URLS` | *(unset)* | Remote-library mode, for a backend without `--save-dir`: the owner's addresses, tried in order, comma-separated |
@@ -165,41 +165,41 @@ Server starts at `http://localhost:8000`.
 ### Option 2: Docker Hub *(recommended)*
 
 ```bash
-docker pull sakhund/youtify:latest
+docker pull sakhund/ametone:latest
 
 # Browser download mode
-docker run -d --name youtify -p 8000:8000 sakhund/youtify:latest
+docker run -d --name ametone -p 8000:8000 sakhund/ametone:latest
 
 # Server save mode
-docker run -d --name youtify -p 8000:8000 \
+docker run -d --name ametone -p 8000:8000 \
   -v /path/to/music:/music \
   -e SAVE_DIRECTORY=/music \
   -e PUID=$(id -u) \
   -e PGID=$(id -g) \
-  sakhund/youtify:latest
+  sakhund/ametone:latest
 
 # With a separate cache volume (avoids re-downloading sources after container recreate)
-docker run -d --name youtify -p 8000:8000 \
+docker run -d --name ametone -p 8000:8000 \
   -v /path/to/music:/music \
   -v /path/to/cache:/cache \
   -e SAVE_DIRECTORY=/music \
   -e PUID=$(id -u) \
   -e PGID=$(id -g) \
-  sakhund/youtify:latest
+  sakhund/ametone:latest
 ```
 
 Or with Docker Compose: edit the paths and ids in [`docker-compose.yml`](docker-compose.yml), then run `docker compose up -d`.
 
-The container defaults `CACHE_DIRECTORY=/cache`. The `.youtify/` archive lives inside `/music`, so the media volume already protects it. Give `/cache` its own host folder. Never share it with another app's cache, because that app's cleanup can delete Youtify's index. Open the UI at `http://localhost:8000`.
+The container defaults `CACHE_DIRECTORY=/cache`. The `.ametone/` archive lives inside `/music`, so the media volume already protects it. Give `/cache` its own host folder. Never share it with another app's cache, because that app's cleanup can delete Ametone's index. Open the UI at `http://localhost:8000`.
 
 ---
 
 ### Option 3: Build from source
 
 ```bash
-git clone https://github.com/sadigaxund/youtify.git
-cd youtify
-docker build -t sakhund/youtify:latest .
+git clone https://github.com/sadigaxund/Ametone.git
+cd Ametone
+docker build -t sakhund/ametone:latest .
 # Then run with the Option 2 commands above
 ```
 
@@ -207,38 +207,38 @@ docker build -t sakhund/youtify:latest .
 
 ### Option 4: Desktop app *(Linux)*
 
-A window around the same backend, running on your computer: previews and exports use its CPU. Its library is a folder on your computer, or a Youtify server (your NAS) reached over the addresses you list, for example the local network first, then the internet through Cloudflare.
+A window around the same backend, running on your computer: previews and exports use its CPU. Its library is a folder on your computer, or a Ametone server (your NAS) reached over the addresses you list, for example the local network first, then the internet through Cloudflare.
 
-**Install with Nix** (adds Youtify to your app menu, with its own Python, ffmpeg, Deno and Electron):
+**Install with Nix** (adds Ametone to your app menu, with its own Python, ffmpeg, Deno and Electron):
 
 ```bash
-nix profile install github:sadigaxund/Youtify#youtify-desktop
+nix profile install github:sadigaxund/Ametone#ametone-desktop
 # try it without installing:
-nix run github:sadigaxund/Youtify#youtify-desktop
+nix run github:sadigaxund/Ametone#ametone-desktop
 # update / remove later:
-nix profile upgrade youtify-desktop
-nix profile remove youtify-desktop
+nix profile upgrade ametone-desktop
+nix profile remove ametone-desktop
 ```
 
 **Run from a checkout** (needs Node, ffmpeg, and a Python with the project installed: `pip install .`):
 
 ```bash
 cd desktop && npm install
-YOUTIFY_PYTHON=/path/to/python npm start
-YOUTIFY_PYTHON=/path/to/python npm run install-desktop-entry   # optional: app-menu launcher for this checkout
+AMETONE_PYTHON=/path/to/python npm start
+AMETONE_PYTHON=/path/to/python npm run install-desktop-entry   # optional: app-menu launcher for this checkout
 ```
 
-**Setting up.** On first start the app asks where your library is: **This computer** (pick a folder) or **Youtify server**. Everything can be changed later in **Settings › Library**: the server's addresses (tried from the top; the first that answers is used), the Cloudflare Access service token, and the size of the offline copy (favorites, most played and recent tracks kept on the computer).
+**Setting up.** On first start the app asks where your library is: **This computer** (pick a folder) or **Ametone server**. Everything can be changed later in **Settings › Library**: the server's addresses (tried from the top; the first that answers is used), the Cloudflare Access service token, and the size of the offline copy (favorites, most played and recent tracks kept on the computer).
 
-**Configuration files** (in `~/.config/youtify-desktop`; the Settings page writes them, and you can also edit them while the app is closed):
+**Configuration files** (in `~/.config/ametone-desktop`; the Settings page writes them, and you can also edit them while the app is closed):
 
 ```jsonc
-// desktop.json: a music folder on this computer, or null to use a Youtify server
-{ "libraryDir": "/home/me/Music/Youtify" }
+// desktop.json: a music folder on this computer, or null to use a Ametone server
+{ "libraryDir": "/home/me/Music/Ametone" }
 
 // cache/settings.json: backend settings
 {
-  "remote_urls": "http://nas.lan:8000,https://youtify.example.com",
+  "remote_urls": "http://nas.lan:8000,https://ametone.example.com",
   "remote_access_id": "<Cloudflare Access client ID>",
   "remote_access_secret": "<client secret>",
   "hot_cache_gb": 2,
@@ -252,12 +252,17 @@ YOUTIFY_PYTHON=/path/to/python npm run install-desktop-entry   # optional: app-m
 |----------|--------|
 | `REMOTE_URLS`, `REMOTE_ACCESS_ID`, `REMOTE_ACCESS_SECRET` | Library server addresses and Access token (see the table above) |
 | `HOT_CACHE_GB`, `PREVIEW_CACHE_GB` | Offline copy size, preview cache size |
-| `YOUTIFY_PYTHON` | Python for the backend (checkout only; the Nix package brings its own) |
-| `YOUTIFY_NO_YTDLP_UPDATE` | `1` skips the yt-dlp update on start (by default the newest stable yt-dlp is installed into `~/.config/youtify-desktop/pylib` and used from the next start) |
+| `AMETONE_PYTHON` | Python for the backend (checkout only; the Nix package brings its own) |
+| `AMETONE_NO_YTDLP_UPDATE` | `1` skips the yt-dlp update on start (by default the newest stable yt-dlp is installed into `~/.config/ametone-desktop/pylib` and used from the next start) |
 
 Saving into a server's library needs the server to run this version too (it adds `POST /library/upload`). The design is in [docs/desktop-and-storage.md](docs/desktop-and-storage.md).
 
 ---
+
+
+### Upgrading from Youtify
+
+Ametone was called Youtify until 3.4.0. Nothing needs to be done by hand: on first start the library's `.youtify/` folder becomes `.ametone/` (one rename on the same disk, nothing copied or deleted, the old name left as a link), and so do `~/.cache/youtify` and the desktop app's `~/.config/youtify-desktop`. Old `YOUTIFY_*` settings still work. The image is now `sakhund/ametone`; `sakhund/youtify` gets the same image for this release, so switch the image name at your convenience.
 
 ## Quick start
 
@@ -268,13 +273,13 @@ Saving into a server's library needs the server to run this version too (it adds
 5. In Server Save mode, open **Library** to play saved tracks (with OS lock-screen / desktop controls), organize playlists, browse by album/artist/genre/year or any pinned custom key, filter and sort, batch-edit metadata, reprocess effects, or delete.
 6. Open **Settings** for storage & cache (SSD hot tier, device cache) and library maintenance (scan for new files, rebuild index).
 
-> **Tip:** serve Youtify over HTTPS (e.g. `tailscale serve`, or a reverse proxy with a certificate) to unlock the full mobile experience — lock-screen media controls, offline device caching, and homescreen install.
+> **Tip:** serve Ametone over HTTPS (e.g. `tailscale serve`, or a reverse proxy with a certificate) to unlock the full mobile experience — lock-screen media controls, offline device caching, and homescreen install.
 
 ---
 
 ## Development
 
-Backend: `pip install .`, then `python backend/main.py --save-dir ~/Music/Youtify`. It serves on `:8000`.
+Backend: `pip install .`, then `python backend/main.py --save-dir ~/Music/Ametone`. It serves on `:8000`.
 
 Frontend: `cd frontend && npm ci && npm run dev`, then open `http://localhost:5173`. Vite proxies API calls to the backend on `:8000`.
 

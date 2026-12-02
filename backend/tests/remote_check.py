@@ -100,13 +100,13 @@ def main() -> int:
     home, public = Relay(free_port(), owner_port, False), Relay(free_port(), owner_port, True)
     home.up()
     public.up()
-    port, cache = free_port(), tempfile.mkdtemp(prefix="youtify-remote-")
+    port, cache = free_port(), tempfile.mkdtemp(prefix="ametone-remote-")
     R = f"http://127.0.0.1:{port}"
     env = {**os.environ, "CACHE_DIRECTORY": cache,
            "REMOTE_URLS": f"http://127.0.0.1:{home.port},http://127.0.0.1:{public.port}",
            "REMOTE_ACCESS_ID": TOKEN[0], "REMOTE_ACCESS_SECRET": TOKEN[1]}
     env.pop("SAVE_DIRECTORY", None)
-    proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "youtify.app:app", "--port", str(port), "--host", "127.0.0.1"],
+    proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "ametone.app:app", "--port", str(port), "--host", "127.0.0.1"],
                             cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(60):
@@ -182,7 +182,7 @@ def run(R: str, cache: str, home: Relay, public: Relay) -> None:
     public.down()
     r = g(R, "/library")
     check("library list served offline, marked", r.status_code == 200 and r.json() == g(OWNER, "/library").json()
-          and r.headers.get("x-youtify-offline") == "1", f"{r.status_code}")
+          and r.headers.get("x-ametone-offline") == "1", f"{r.status_code}")
     check("config says offline", lib()["online"] is False, json.dumps(lib()))
     r = g(R, f"/library/{first['id']}/audio")
     check("audio answers 503 offline (the page's own offline storage plays it)", r.status_code == 503, f"{r.status_code}")
@@ -193,7 +193,7 @@ def run(R: str, cache: str, home: Relay, public: Relay) -> None:
     home.up()
     public.up()
     r = g(R, "/library")
-    check("online again on the next request", r.status_code == 200 and "x-youtify-offline" not in r.headers
+    check("online again on the next request", r.status_code == 200 and "x-ametone-offline" not in r.headers
           and lib()["online"], f"{r.status_code}")
 
 
@@ -210,7 +210,7 @@ def tags(path: str) -> dict:
 
 def save(base: str, source_id: str, eq: str) -> dict:
     q = {"source_id": source_id, "output_format": "mp3", "trim_silence": "false", "meta_title": "Remote Check Tone",
-         "meta_artist": "Youtify Check", "meta_album": "Checks", "meta_genre": "Test", "meta_year": "2026",
+         "meta_artist": "Ametone Check", "meta_album": "Checks", "meta_genre": "Test", "meta_year": "2026",
          "fx": json.dumps({"eq_preset": eq})}
     body = {"metadata_json": json.dumps({"custom_tags": [{"key": "Mood", "value": "Calm"}]})}
     r = httpx.post(base + "/save", params=q, json=body, timeout=600)
@@ -220,7 +220,7 @@ def save(base: str, source_id: str, eq: str) -> dict:
 
 def save_checks(R: str) -> None:
     """Desktop step 2: a save through the remote backend matches a save on the owner; a re-save updates in place."""
-    tmp = tempfile.mkdtemp(prefix="youtify-tone-")
+    tmp = tempfile.mkdtemp(prefix="ametone-tone-")
     tone = os.path.join(tmp, "tone.mp3")
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=12", "-b:a", "192k", tone],
                    check=True)
@@ -228,7 +228,7 @@ def save_checks(R: str) -> None:
     lib_dir = httpx.get(OWNER + "/config", timeout=10).json()["save_directory"]
     items = lambda: httpx.get(OWNER + "/library", timeout=30).json()["items"]
     mine = lambda: [x for x in items() if x["title"] == "Remote Check Tone"]
-    side = lambda tid: json.load(open(os.path.join(lib_dir, ".youtify", "meta", f"{tid}.json")))
+    side = lambda tid: json.load(open(os.path.join(lib_dir, ".ametone", "meta", f"{tid}.json")))
     audio = lambda sc: open(os.path.join(lib_dir, sc["rel_path"]), "rb").read()
     for x in mine():  # leftovers of an interrupted run
         httpx.delete(f"{OWNER}/library/{x['id']}", timeout=30)

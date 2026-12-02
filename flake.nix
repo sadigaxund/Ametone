@@ -1,7 +1,7 @@
 {
-  # The Youtify desktop app (docs/desktop-and-storage.md). The NAS server runs in Docker, not from this flake.
-  #   nix run .#youtify-desktop      (or: nix build .#youtify-desktop && ./result/bin/youtify-desktop)
-  description = "Youtify desktop app: Electron around the Youtify backend";
+  # The Ametone desktop app (docs/desktop-and-storage.md). The NAS server runs in Docker, not from this flake.
+  #   nix run .#ametone-desktop      (or: nix build .#ametone-desktop && ./result/bin/ametone-desktop)
+  description = "Ametone desktop app: Electron around the Ametone backend";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -27,7 +27,7 @@
       };
 
       frontend = pkgs.buildNpmPackage {
-        pname = "youtify-frontend";
+        pname = "ametone-frontend";
         version = "3.3.0";
         src = "${src}/frontend";
         npmDepsHash = "sha256-nKYkOzdy/LLTogdQ1N9LD6iEH3FQKwIxTMpiWb3j/kQ=";
@@ -38,13 +38,13 @@
       runtime = [ pkgs.ffmpeg-full pkgs.deno ];
 
       desktop = pkgs.stdenvNoCC.mkDerivation {
-        pname = "youtify-desktop";
+        pname = "ametone-desktop";
         version = "3.3.0";
         inherit src;
         nativeBuildInputs = [ pkgs.makeWrapper ];
         dontBuild = true;
         installPhase = ''
-          app=$out/share/youtify
+          app=$out/share/ametone
           mkdir -p $app/frontend $app/desktop $out/bin $out/libexec
           cp -r backend $app/backend
           cp -r ${frontend} $app/frontend/dist
@@ -52,37 +52,39 @@
           cp desktop/main.js desktop/preload.js desktop/package.json $app/desktop/
 
           # The backend on 127.0.0.1:<port>; Electron passes the port.
-          makeWrapper ${python}/bin/python $out/libexec/youtify-backend \
-            --add-flags "-m uvicorn youtify.app:app --app-dir $app/backend --host 127.0.0.1" \
+          makeWrapper ${python}/bin/python $out/libexec/ametone-backend \
+            --add-flags "-m uvicorn ametone.app:app --app-dir $app/backend --host 127.0.0.1" \
             --run 'set -- --port "$1"' \
             --prefix PATH : ${lib.makeBinPath runtime}
 
-          makeWrapper ${pkgs.electron}/bin/electron $out/bin/youtify-desktop \
+          makeWrapper ${pkgs.electron}/bin/electron $out/bin/ametone-desktop \
             --add-flags $app/desktop \
-            --set YOUTIFY_BACKEND $out/libexec/youtify-backend \
-            --set YOUTIFY_PYTHON ${python}/bin/python \
+            --set AMETONE_BACKEND $out/libexec/ametone-backend \
+            --set AMETONE_PYTHON ${python}/bin/python \
             --prefix PATH : ${lib.makeBinPath runtime}
 
-          install -Dm644 frontend/public/icon-rounded-512.png $out/share/icons/hicolor/512x512/apps/youtify.png
+          install -Dm644 frontend/public/icon-rounded-512.png $out/share/icons/hicolor/512x512/apps/ametone.png
           mkdir -p $out/share/applications
-          cat > $out/share/applications/youtify.desktop <<EOF
+          cat > $out/share/applications/ametone.desktop <<EOF
           [Desktop Entry]
           Type=Application
-          Name=Youtify
+          Name=Ametone
           Comment=Music library and YouTube audio downloader
-          Exec=$out/bin/youtify-desktop
-          Icon=youtify
-          StartupWMClass=youtify
+          Exec=$out/bin/ametone-desktop
+          Icon=ametone
+          StartupWMClass=ametone
           Categories=AudioVideo;Audio;Player;
           EOF
         '';
-        meta.mainProgram = "youtify-desktop";
+        meta.mainProgram = "ametone-desktop";
       };
     in {
       packages.${system} = {
-        youtify-desktop = desktop;
+        ametone-desktop = desktop;
+        youtify-desktop = desktop; # the old name, so a flake input set up before the rename still builds
         default = desktop;
       };
-      apps.${system}.youtify-desktop = { type = "app"; program = "${desktop}/bin/youtify-desktop"; };
+      apps.${system}.ametone-desktop = { type = "app"; program = "${desktop}/bin/ametone-desktop"; };
+      apps.${system}.youtify-desktop = self.apps.${system}.ametone-desktop;
     };
 }

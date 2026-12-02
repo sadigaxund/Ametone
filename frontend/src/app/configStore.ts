@@ -33,5 +33,5 @@ export const useSettingsAvailable = () => {
   return serverSave || desktop !== undefined;
 };
 
-/** The backend uses another Youtify server's library (remote.py). */
+/** The backend uses another Ametone server's library (remote.py). */
 export const useRemoteLibrary = () => useConfig((s) => s.config?.library?.mode === "remote");

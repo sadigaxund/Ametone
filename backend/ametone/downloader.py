@@ -719,7 +719,7 @@ def get_silence_offsets(audio_path: str, silence_thresh: float = -40.0):
         # cache, never from the permanent originals archive.
         try:
             p = audio_path.lower()
-            in_cache = (("yt2mp3" in p or "youtify" in p or "cache" in p
+            in_cache = (("yt2mp3" in p or "youtify" in p or "ametone" in p or "cache" in p
                          or f"{os.sep}work{os.sep}" in audio_path)
                         and f"{os.sep}originals{os.sep}" not in audio_path)
             if in_cache and os.path.exists(audio_path):
@@ -1346,7 +1346,7 @@ if __name__ == "__main__":
     import sys
     
     if len(sys.argv) < 2:
-        print("Usage: python -m youtify.downloader <youtube_url> [output_dir] [filename]")
+        print("Usage: python -m ametone.downloader <youtube_url> [output_dir] [filename]")
         sys.exit(1)
     
     url = sys.argv[1]

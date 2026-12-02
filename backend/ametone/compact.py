@@ -15,7 +15,7 @@ import threading
 import time
 from typing import Callable, Optional
 
-log = logging.getLogger("youtify.compact")
+log = logging.getLogger("ametone.compact")
 
 BITRATE = "160k"
 MIME = "audio/webm"

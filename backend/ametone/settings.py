@@ -36,10 +36,10 @@ SPECS: dict[str, Spec] = {
         help="Space for rendered preview chunks; the oldest are removed beyond it.",
     ),
     # Remote-library mode (docs/desktop-and-storage.md): a backend without a music folder of its own uses the
-    # library of another Youtify server. Only read when this backend has no save directory.
+    # library of another Ametone server. Only read when this backend has no save directory.
     "remote_urls": Spec(
         env="REMOTE_URLS", default="", kind="text", unit="", label="Library Server",
-        help="Addresses of the Youtify server that owns the library, tried in order, separated by commas.",
+        help="Addresses of the Ametone server that owns the library, tried in order, separated by commas.",
     ),
     "remote_access_id": Spec(
         env="REMOTE_ACCESS_ID", default="", kind="text", unit="", label="Access Client ID",

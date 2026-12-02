@@ -21,7 +21,7 @@ export interface OfflinePrefs {
   kept: KeptItem[];
 }
 
-const KEY = "youtify.offline.v1";
+const KEY = "ametone.offline.v1";
 export const DEFAULT_PREFS: OfflinePrefs = {
   budgetGb: 10,
   offlineQuality: "original",

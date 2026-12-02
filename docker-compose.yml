@@ -1,14 +1,14 @@
-# Youtify with Docker Compose: `docker compose up -d`, then open http://localhost:8000.
+# Ametone with Docker Compose: `docker compose up -d`, then open http://localhost:8000.
 # Edit the two host paths (left of the colon) and the user/group ids, nothing else is required.
 services:
-  youtify:
-    image: sakhund/youtify:latest
-    container_name: youtify
+  ametone:
+    image: sakhund/ametone:latest
+    container_name: ametone
     restart: unless-stopped
     ports:
       - "8000:8000"
     volumes:
-      # Your music library. The `.youtify/` archive (sidecars, originals) lives inside it.
+      # Your music library. The `.ametone/` archive (sidecars, originals) lives inside it.
       - ./music:/music
       # Working cache + database index. Give it its own folder; never share it with another app.
       - ./cache:/cache

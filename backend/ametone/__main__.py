@@ -1,4 +1,4 @@
-"""`python -m youtify` (or `python backend/main.py`, or the `youtify` command after `pip install .`): start the server.
+"""`python -m ametone` (or `python backend/main.py`, or the `ametone` command after `pip install .`): start the server.
 
 The app reads --save-dir and --cache-dir itself (see app.get_config), so they pass straight through.
 """
@@ -6,11 +6,13 @@ import argparse
 import os
 import sys
 
+from . import legacy
+
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="youtify", description="Youtify server")
+    parser = argparse.ArgumentParser(prog="ametone", description="Ametone server")
     parser.add_argument("--save-dir", help="Music library folder (without it: browser download mode)")
-    parser.add_argument("--cache-dir", help="Working cache + index (default ~/.cache/youtify)")
+    parser.add_argument("--cache-dir", help="Working cache + index (default ~/.cache/ametone)")
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--demo", action="store_true",
@@ -24,10 +26,10 @@ def main() -> None:
         from . import demo
 
         print("Preparing the demo library (the first time makes its audio; this takes a minute)...", flush=True)
-        library, cache = demo.prepare(args.cache_dir or os.getenv("CACHE_DIRECTORY") or "~/.cache/youtify", args.demo_reset)
+        library, cache = demo.prepare(args.cache_dir or os.getenv("CACHE_DIRECTORY") or legacy.default_cache(), args.demo_reset)
         # The app reads its folders from the command line and the environment when it is imported.
         sys.argv = [sys.argv[0]]
-        os.environ.update(SAVE_DIRECTORY=library, CACHE_DIRECTORY=cache, YOUTIFY_DEMO="1")
+        os.environ.update(SAVE_DIRECTORY=library, CACHE_DIRECTORY=cache, AMETONE_DEMO="1")
 
     import uvicorn
 

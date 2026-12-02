@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-const KEY = "youtify.stories.daily";
+const KEY = "ametone.stories.daily";
 const listeners = new Set<() => void>();
 
 /** Daily stories open full screen on the first app open of the day (this device; on by default). */

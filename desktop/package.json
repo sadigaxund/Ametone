@@ -1,8 +1,8 @@
 {
-  "name": "youtify-desktop",
+  "name": "ametone-desktop",
   "version": "3.3.0",
   "private": true,
-  "description": "Youtify desktop app: a window around the Youtify backend",
+  "description": "Ametone desktop app: a window around the Ametone backend",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -11,6 +11,6 @@
   "devDependencies": {
     "electron": "45.5.0"
   },
-  "productName": "Youtify",
-  "desktopName": "youtify.desktop"
+  "productName": "Ametone",
+  "desktopName": "ametone.desktop"
 }

@@ -15,7 +15,7 @@ async def serve_ui():
         return FileResponse(index_path)
     from fastapi.responses import JSONResponse
     return JSONResponse({
-        "message": "Youtify API is running, but the web UI is not built.",
+        "message": "Ametone API is running, but the web UI is not built.",
         "ui_status": "frontend/dist/index.html not found. Run `npm ci && npm run build` in frontend/ and restart.",
     }, status_code=503)
 

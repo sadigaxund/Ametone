@@ -52,7 +52,7 @@ export function listenFinished() {
   endListen();
 }
 
-const QUEUE = "youtify.listens.v1";
+const QUEUE = "ametone.listens.v1";
 const QUEUE_MAX = 1000;
 let flushing = false;
 

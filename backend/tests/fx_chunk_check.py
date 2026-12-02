@@ -18,7 +18,7 @@ import tempfile
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from youtify.fx_chain import SR, Fx, ensure_impulses, graph, inputs_for, sofa_path  # noqa: E402
+from ametone.fx_chain import SR, Fx, ensure_impulses, graph, inputs_for, sofa_path  # noqa: E402
 
 PRE_S, CHUNK_S, SECONDS = 5.0, 10.0, 20.0
 CASES = {
@@ -79,7 +79,7 @@ def main():
     for name in which:
         fx = Fx.from_json(json.dumps(CASES[name]))
         if (fx.hp3d) and not sofa:
-            print(f"{name:9s} skipped (no SOFA file; set YOUTIFY_SOFA)")
+            print(f"{name:9s} skipped (no SOFA file; set AMETONE_SOFA)")
             continue
         gain = 0.0 if name == "loud" else None
         whole = render(src, fx, 0, n_total, 0, ir, sofa, gain)

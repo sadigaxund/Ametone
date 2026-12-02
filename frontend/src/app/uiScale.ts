@@ -6,7 +6,7 @@ import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
 export const UI_SCALES = ["auto", "100", "125", "150", "200"] as const;
 export type UiScale = (typeof UI_SCALES)[number];
 
-const KEY = "youtify.uiScale";
+const KEY = "ametone.uiScale";
 const listeners = new Set<() => void>();
 
 function read(): UiScale {

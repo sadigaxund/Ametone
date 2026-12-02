@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 export const RAIN_LEVELS = ["off", "drizzle", "steady"] as const;
 export type RainLevel = (typeof RAIN_LEVELS)[number];
 
-const KEY = "youtify.rain";
+const KEY = "ametone.rain";
 const listeners = new Set<() => void>();
 
 function read(): RainLevel {

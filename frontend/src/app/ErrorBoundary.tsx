@@ -15,7 +15,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 
   componentDidCatch(error: Error, info: { componentStack?: string | null }) {
     // Logged so the desktop app's renderer log keeps it (desktop/main.js).
-    console.error("Youtify UI error:", error, info.componentStack ?? "");
+    console.error("Ametone UI error:", error, info.componentStack ?? "");
   }
 
   render() {

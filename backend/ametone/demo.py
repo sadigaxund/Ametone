@@ -14,6 +14,7 @@ import random
 import shutil
 import subprocess
 from datetime import datetime, timedelta
+from . import legacy
 
 SEED = 11
 TRACKS = [
@@ -73,9 +74,10 @@ def prepare(cache_root: str, reset: bool = False) -> tuple:
     if reset:
         shutil.rmtree(os.path.dirname(library), ignore_errors=True)
     os.makedirs(cache, exist_ok=True)
-    meta = os.path.join(library, ".youtify", "meta")
-    playlists = os.path.join(library, ".youtify", "playlists")
-    stats_dir = os.path.join(library, ".youtify", "stats")
+    data = legacy.lib_data(library)
+    meta = os.path.join(data, "meta")
+    playlists = os.path.join(data, "playlists")
+    stats_dir = os.path.join(data, "stats")
     for d in (meta, playlists, stats_dir):
         os.makedirs(d, exist_ok=True)
     rng = random.Random(SEED)

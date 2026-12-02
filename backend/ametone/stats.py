@@ -1,7 +1,7 @@
 """
 Listening stats: running totals, never a per-listen log (docs/offline-and-settings-design.md, Stats).
 
-One JSON document in `<library>/.youtify/stats/stats.json` is the truth; it is small (a year of days plus one entry
+One JSON document in `<library>/.ametone/stats/stats.json` is the truth; it is small (a year of days plus one entry
 per track), so it is held in memory and written back a few seconds after a change. Nothing leaves the server.
 
 - days:     {"YYYY-MM-DD": {"s": seconds, "p": plays, "t": {track_id: [seconds, plays]}}}
@@ -17,6 +17,8 @@ import threading
 import time
 from datetime import datetime, timedelta
 from typing import Callable, Optional
+
+from . import legacy
 
 SOURCES = ("device", "ssd", "hdd", "compact")
 TTFS_BUCKETS = 24          # log-spaced from 10 ms to 10 s
@@ -41,7 +43,7 @@ def _empty() -> dict:
 def init(library_dir: str, seed: Callable[[], list]) -> None:
     """Load the stats file, or start one seeded from the library's play_count / last_played."""
     global _path, _data
-    folder = os.path.join(library_dir, ".youtify", "stats")
+    folder = os.path.join(legacy.lib_data(library_dir), "stats")
     os.makedirs(folder, exist_ok=True)
     _path = os.path.join(folder, "stats.json")
     base = _empty()

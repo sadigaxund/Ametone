@@ -1,7 +1,7 @@
 import type { Story } from "@/api";
 
-const SEEN = "youtify.stories.seen";
-const ROUND = "youtify.stories.round";
+const SEEN = "ametone.stories.seen";
+const ROUND = "ametone.stories.round";
 export const PER_DAY = 5;
 
 const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local

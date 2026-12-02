@@ -28,7 +28,7 @@ function VersionLine() {
   if (!version) return null;
   return (
     <p className="m-0 text-center text-xs text-muted tabular-nums">
-      Youtify {version}{owner && owner !== version ? ` · server ${owner}` : ""}
+      Ametone {version}{owner && owner !== version ? ` · server ${owner}` : ""}
     </p>
   );
 }

@@ -1,4 +1,4 @@
-# Youtify desktop and storage design
+# Ametone desktop and storage design
 
 Status: agreed 2026-11-29, not built. Working copy: https://claude.ai/artifact/5wnoUN45gGEr3aQmnem5Go
 
@@ -12,7 +12,7 @@ flowchart LR
     UI["Window with the UI<br/>talks only to its backend"] --> LB["Local backend<br/>renders previews, exports"]
   end
   subgraph NAS["NAS (Docker)"]
-    S["Youtify server<br/>library owner, only writer"] --> F["Music folder<br/>.youtify sidecars, originals"]
+    S["Ametone server<br/>library owner, only writer"] --> F["Music folder<br/>.ametone sidecars, originals"]
   end
   LB -- "1. home address first" --> S
   LB -- "2. away: service token" --> CF["Cloudflare Access<br/>public URL"]
@@ -42,16 +42,16 @@ One backend, three ways to run it. The mode is a setting, not a different build.
 | Mode | Where it runs | Library | Who uses it |
 | --- | --- | --- | --- |
 | Standalone (today) | NAS, Docker | Owns a local folder | Browsers, phones, and desktops in remote mode |
-| Remote library | Desktop app | Owned by another Youtify server; reached over its API | Laptop or desktop at home or away |
+| Remote library | Desktop app | Owned by another Ametone server; reached over its API | Laptop or desktop at home or away |
 | Fully local | Desktop app | Owns a folder on this computer | Offline use, or no server at all |
 
 In remote-library mode the desktop backend acts as a gateway. Library reads, playlists and stats go to the owner; streaming comes from the owner, or from the page's offline storage when the track is kept on this computer. Downloads, previews and effect rendering run locally, then the finished file is uploaded to the owner, at home and away alike (see Build order, step 2).
 
 ## Storage
 
-Each library has exactly one backend that writes to it. For the NAS that is the Youtify container; a desktop never writes there over Samba.
+Each library has exactly one backend that writes to it. For the NAS that is the Ametone container; a desktop never writes there over Samba.
 
-- **What the owner holds:** the music folder with its `.youtify/` archive (sidecars, originals, facet covers), and its own cache folder with `metadata.db`. Sidecars stay the source of truth; nothing about them changes.
+- **What the owner holds:** the music folder with its `.ametone/` archive (sidecars, originals, facet covers), and its own cache folder with `metadata.db`. Sidecars stay the source of truth; nothing about them changes.
 - **Where the folder lives:** anything the OS can mount. A local disk, an NFS or SMB mount, or an rclone mount (Google Drive, SFTP, S3). The backend sees a plain folder and needs no protocol code.
 - **Cloud mounts:** rclone with `--vfs-cache-mode full` for the library. The cache folder (database, preview chunks, hot tier) must stay on a local disk, never on a cloud mount.
 - **Reading from other devices:** browsers and desktops in remote mode go through the owner's API, so they never touch the files directly.
@@ -87,7 +87,7 @@ Electron is only a window around the existing app; all logic stays in the Python
 
 ## Nix
 
-Nix is for the desktop app only; the NAS server runs in Docker, as today. The flake has one output, `packages.youtify-desktop`: Electron around the backend and the built frontend, with ffmpeg, Rubber Band and Deno on its `PATH`.
+Nix is for the desktop app only; the NAS server runs in Docker, as today. The flake has one output, `packages.ametone-desktop`: Electron around the backend and the built frontend, with ffmpeg, Rubber Band and Deno on its `PATH`.
 
 `yt-dlp`: the app ships a known version and, on start, updates it to the latest stable release (never nightly) in its app-data folder. If that update fails, it keeps the shipped one. Updates are what keep downloads working when YouTube changes; a pinned `yt-dlp` stops working within weeks or months.
 
@@ -95,9 +95,9 @@ Nix is for the desktop app only; the NAS server runs in Docker, as today. The fl
 
 Each step ships on its own and is useful before the next one exists.
 
-1. **Remote-library mode in the backend.** *(Built: `remote.py`.)* A setting points a backend at another Youtify server; library, playlist, stats and streaming routes are passed through, with the address list and service token. Proof: a second backend on this machine browses and plays the NAS library, falls back to the public URL when the home address is blocked, and plays offline-copied tracks with the network cut.
+1. **Remote-library mode in the backend.** *(Built: `remote.py`.)* A setting points a backend at another Ametone server; library, playlist, stats and streaming routes are passed through, with the address list and service token. Proof: a second backend on this machine browses and plays the NAS library, falls back to the public URL when the home address is blocked, and plays offline-copied tracks with the network cut.
 2. **Save to the owner.** *(Built: `POST /library/upload`.)* A `POST /library/upload` on the owner takes a finished audio file plus its sidecar; the remote backend renders locally and uploads. This is the only way a desktop saves, at home (over the LAN) and away. Proof: a track saved on the desktop appears on the NAS with identical sidecar and audio, and a re-save updates it in place.
-3. **Electron shell and the Nix flake.** *(Built: `desktop/`, `flake.nix`, Settings > Library.)* The window, the bundled backend, the Library section in Settings, then the `youtify-desktop` flake output. Proof: the app starts on Fedora from the flake, works fully local and in remote mode, and the click-track probe passes inside it.
+3. **Electron shell and the Nix flake.** *(Built: `desktop/`, `flake.nix`, Settings > Library.)* The window, the bundled backend, the Library section in Settings, then the `ametone-desktop` flake output. Proof: the app starts on Fedora from the flake, works fully local and in remote mode, and the click-track probe passes inside it.
 
 ## Answered questions
 

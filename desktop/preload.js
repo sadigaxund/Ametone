@@ -2,8 +2,8 @@
 // Everything else goes through the backend's HTTP API, as in a browser.
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("youtifyDesktop", {
-  /** { libraryDir: string | null }: null means a Youtify server (or no library yet). */
+contextBridge.exposeInMainWorld("ametoneDesktop", {
+  /** { libraryDir: string | null }: null means an Ametone server (or no library yet). */
   getLibrary: () => ipcRenderer.invoke("library:get"),
   /** Opens a folder picker; resolves to the path or null. */
   chooseFolder: () => ipcRenderer.invoke("library:choose"),

@@ -20,7 +20,7 @@ function updateMetadata() {
   const m = useMeta.getState();
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: m.title || "Youtify preview",
+      title: m.title || "Ametone preview",
       artist: m.artists.join(", "),
       album: m.albums.join(m.delimiter || "|"),
       artwork: artwork(),

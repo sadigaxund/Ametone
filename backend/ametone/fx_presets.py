@@ -2,7 +2,7 @@
 Saved effect presets: the user's EQ profiles and Looks (whole effect combinations), plus the Looks row order and
 the built-in Looks the user hid. One small JSON document, replaced as a whole on every change (the UI holds it).
 
-Stored next to the library (`<save dir>/.youtify/fx_presets.json`) so it survives a wiped cache; a backend without
+Stored next to the library (`<save dir>/.ametone/fx_presets.json`) so it survives a wiped cache; a backend without
 a library keeps it in its cache root. A remote-library backend passes `/fx-presets` to the owner (remote.PROXIED).
 """
 from __future__ import annotations
@@ -11,6 +11,8 @@ import json
 import os
 import threading
 from typing import Optional
+
+from . import legacy
 
 MAX_ITEMS = 100
 MAX_NAME = 40
@@ -21,7 +23,7 @@ _path: Optional[str] = None
 
 def configure(library_dir: Optional[str], cache_root: str) -> None:
     global _path
-    base = os.path.join(library_dir, ".youtify") if library_dir else cache_root
+    base = legacy.lib_data(library_dir) if library_dir else cache_root
     _path = os.path.join(base, "fx_presets.json")
 
 

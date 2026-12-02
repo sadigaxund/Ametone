@@ -1,5 +1,5 @@
 /*
- * Youtify service worker: offline audio + app shell.
+ * Ametone service worker: offline audio + app shell.
  *
  * Audio: /library/{id}/audio is answered from the offline folder (OPFS `tracks/`) when a complete copy of that
  * version is stored there; otherwise it goes to the network untouched. The page's offline engine
@@ -17,7 +17,7 @@
  *
  * Only registered on HTTPS or localhost (browsers refuse SWs elsewhere).
  */
-const SHELL = 'youtify-shell-v1';
+const SHELL = 'ametone-shell-v1';
 const KEEP = [SHELL];
 const AUDIO_RE = /^\/library\/(\d+)\/audio$/;
 const ASSET_RE = /^\/assets\//;
@@ -27,7 +27,7 @@ const OFFLINE_DIR = 'tracks';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
     for (const key of await caches.keys()) {
-        if (key.startsWith('youtify-') && !KEEP.includes(key)) await caches.delete(key);
+        if ((key.startsWith('ametone-') || key.startsWith('youtify-')) && !KEEP.includes(key)) await caches.delete(key); // youtify-*: caches from before the rename
     }
     await self.clients.claim();
 })()));
@@ -143,7 +143,7 @@ self.addEventListener('fetch', e => {
 
 // ------------------------------------------------------------------------------------------- Background Fetch
 // The page (src/features/offline/background.ts) starts it for big batches on phones; full files, no ranges.
-const BG_ID = 'youtify-offline';
+const BG_ID = 'ametone-offline';
 
 async function tell(msg) {
     for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage(msg);
@@ -159,7 +159,7 @@ async function storeBatch(e) {
             const url = new URL(rec.request.url);
             const q = url.searchParams.get('q') === 'compact' ? 'compact' : 'original';
             // Until the Compact copy is made the server answers with the original: the page asks again later.
-            if (q === 'compact' && res.headers.get('x-youtify-quality') !== 'compact') continue;
+            if (q === 'compact' && (res.headers.get('x-ametone-quality') ?? res.headers.get('x-youtify-quality')) !== 'compact') continue;
             const base = `k${fnv(url.searchParams.get('t') || '')}_${fnv(url.searchParams.get('v') || '')}_${q}`;
             try {
                 const fh = await dir.getFileHandle(base, { create: true });

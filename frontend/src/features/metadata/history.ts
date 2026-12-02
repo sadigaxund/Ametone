@@ -1,5 +1,5 @@
-export const GENRES_KEY = "youtify_genres";
-export const ARTISTS_KEY = "youtify_artists";
+export const GENRES_KEY = "ametone_genres";
+export const ARTISTS_KEY = "ametone_artists";
 const CAP = 200;
 
 /** Previously entered artists / genres, most recent first (localStorage; the offline fallback). */

@@ -54,7 +54,7 @@ export function ServerEditor({ entry, onSave, onRemove, onCancel, onDone }: Prop
     >
       <label className="flex min-w-0 flex-col gap-1 text-xs text-muted">
         Address
-        <Input size="sm" autoFocus={!entry} value={url} placeholder="https://youtify.example.com" onChange={(e) => setUrl(e.target.value)} autoComplete="off" />
+        <Input size="sm" autoFocus={!entry} value={url} placeholder="https://ametone.example.com" onChange={(e) => setUrl(e.target.value)} autoComplete="off" />
       </label>
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs text-muted">

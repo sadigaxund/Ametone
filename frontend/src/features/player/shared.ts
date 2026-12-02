@@ -42,10 +42,10 @@ export function reconnectShared() {
   startShared();
 }
 
-/** `localStorage["youtify.shared"]="off"`: this device plays on its own (tests of the solo player use it). */
+/** `localStorage["ametone.shared"]="off"`: this device plays on its own (tests of the solo player use it). */
 function sharingOff(): boolean {
   try {
-    return localStorage.getItem("youtify.shared") === "off";
+    return localStorage.getItem("ametone.shared") === "off";
   } catch {
     return false;
   }

@@ -19,7 +19,7 @@ export function remPx(): number {
 }
 
 /** Fired after Interface Size changes the root font size (app/uiScale.ts). */
-export const UI_SCALE_EVENT = "youtify:uiscale";
+export const UI_SCALE_EVENT = "ametone:uiscale";
 
 /**
  * Whether the window is at least `rem` wide, in the UI's own rem. Media queries measure rem at the browser's base size,

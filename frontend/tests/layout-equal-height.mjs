@@ -8,7 +8,7 @@ import path from "node:path";
 const PW = process.env.PLAYWRIGHT ?? "/home/sakhund/Personal/Projects/Portfolio/node_modules/playwright/index.mjs";
 const { chromium } = await import(PW);
 const BASE = process.argv[2] ?? "http://localhost:8765";
-const TONE = path.join(os.tmpdir(), "youtify-guard-tone.mp3");
+const TONE = path.join(os.tmpdir(), "ametone-guard-tone.mp3");
 execSync(`ffmpeg -y -loglevel error -f lavfi -i "sine=frequency=330:duration=30" -b:a 64k "${TONE}"`);
 
 let failures = 0;
@@ -18,7 +18,7 @@ const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gestur
 async function start(viewport) {
   const ctx = await browser.newContext({ viewport });
   // The daily stories open full screen on the first visit of the day and would cover the page.
-  await ctx.addInitScript(() => localStorage.setItem("youtify.stories.seen", new Date().toLocaleDateString("en-CA")));
+  await ctx.addInitScript(() => localStorage.setItem("ametone.stories.seen", new Date().toLocaleDateString("en-CA")));
   const page = await ctx.newPage();
   await page.goto(`${BASE}/#/download`);
   await page.locator('input[type=file][accept^="audio/*"]').setInputFiles(TONE);

@@ -2,7 +2,7 @@
 Database module for caching audio metadata with SQLite.
 
 This DB is a *rebuildable index*: the source of truth lives on disk as the
-saved MP3s plus per-track sidecar JSON files under <save-dir>/.youtify/meta/.
+saved MP3s plus per-track sidecar JSON files under <save-dir>/.ametone/meta/.
 If the DB is deleted it is repopulated by scanning those sidecars
 (`rebuild_from_sidecars`).
 
