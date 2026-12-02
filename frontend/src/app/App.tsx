@@ -7,6 +7,7 @@ import { ConfirmHost } from "./confirm";
 import { useRoute } from "./router";
 import { useConfig, useServerSaveMode, useSettingsAvailable } from "./configStore";
 import { Topbar } from "./Topbar";
+import { RainBackdrop } from "./RainBackdrop";
 import { KitView } from "@/views/KitView";
 import { DownloadView } from "@/features/download";
 import { LibraryView } from "@/features/library";
@@ -34,7 +35,9 @@ function Shell() {
   }, [blocked, go]);
 
   return (
-    <div className="min-h-full bg-bg text-fg">
+    // isolate: the rain (z -1) paints above this background and below everything else.
+    <div className="relative isolate min-h-full bg-bg text-fg">
+      <RainBackdrop />
       <Topbar view={view} />
       <DailyStories />
       <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] sm:px-6">

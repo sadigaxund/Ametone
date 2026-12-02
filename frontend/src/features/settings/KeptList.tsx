@@ -28,7 +28,7 @@ export function KeptList({ compact }: { compact: boolean }) {
   return (
     <div className="flex min-w-0 flex-col py-2">
       <div className="flex min-w-0 items-center gap-2 py-1">
-        <span className="text-sm font-semibold">Kept Offline · {kept.length}</span>
+        <span className="text-sm font-semibold">Kept Offline</span>
         <Button variant="secondary" size="sm" className="ms-auto" onClick={() => setPicking(true)}>
           <Plus aria-hidden /> Add
         </Button>

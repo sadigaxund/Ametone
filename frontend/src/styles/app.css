@@ -90,3 +90,22 @@ html[data-lib-locked] #app-main {
 
 /* Open Browse grid: titles centred under their covers; MediaCard has no title alignment (my-you-eye#146). */
 [data-browse-grid] > * > :last-child > * { text-align: center; }
+
+/* Rain behind the page (app/RainBackdrop.tsx). Slow on purpose: the streak timings are the effect itself, not UI
+   motion, so they are not duration tokens. Browsers stop it for hidden pages; "reduce motion" removes it. */
+.rain-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.rain-drop {
+  position: absolute; top: -90px; width: 1.5px; border-radius: 2px;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, oklch(0.9 0.04 240) 16%, transparent));
+  animation: rain-fall linear infinite; will-change: transform;
+}
+@keyframes rain-fall { from { transform: translate(0, 0) rotate(8deg); } to { transform: translate(-12vh, 110vh) rotate(8deg); } }
+.rain-glow {
+  position: absolute; inset: -20%;
+  background:
+    radial-gradient(40% 35% at 70% 20%, color-mix(in oklab, var(--color-primary) 10%, transparent), transparent 70%),
+    radial-gradient(35% 30% at 15% 80%, color-mix(in oklab, oklch(0.6 0.2 275) 8%, transparent), transparent 70%);
+  animation: rain-drift 40s ease-in-out infinite alternate;
+}
+@keyframes rain-drift { from { transform: translate(-3%, -2%); } to { transform: translate(3%, 2%); } }
+@media (prefers-reduced-motion: reduce) { .rain-backdrop { display: none; } }
