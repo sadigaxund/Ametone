@@ -25,7 +25,7 @@ Rain and water while no music plays. Off by default.
 
 - Toolbar: Volume · Play (One Mix, All in Turn, Shuffle) · Change Every (3, 10, 30 min; off for One Mix) · Stop When Idle For (Never, 30 min, 1 hour, 2 hours; default 1 hour).
 - Nine mix cards in a 3 by 3 grid (2 columns on tablets, 1 on phones), each with a play button, name, a short line and a live level meter. The playing card is lit. No list of the single sounds.
-- Mixes: Rainy Night, By the Window, Shore, Rain at Sea, Night Storm, Forest Rain, Cabin, Brook, Windy Coast, After the Rain (added 2026-12-02, ten so the cards fill two columns). Every card is tagged Light, Medium or Heavy. Their layers and random events are in `frontend/src/features/ambient/mixes.ts`.
+- Mixes: Rainy Night, By the Window, Shore, Rain at Sea, Night Storm, Forest Rain, Cabin, Brook, Windy Coast, Rainy Highway (added 2026-12-02, ten so the cards fill two columns; cars hiss past, no horns or engines). Every card is tagged Light, Medium or Heavy. Their layers and random events are in `frontend/src/features/ambient/mixes.ts`.
 - Every loop crossfades its end into its start. Events (thunder, single waves, gusts) fire at random times and sides, so a mix never repeats exactly.
 - No high, ringing sounds (birdsong, crickets, chimes): the user dislikes them.
 - Mixes glide into each other over 10 s. Shuffle never repeats one before all have played.

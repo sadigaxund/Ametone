@@ -90,7 +90,7 @@ export async function startVoice(mix: Mix, fadeSeconds: number): Promise<Voice> 
         const src = ctx.createBufferSource(), g = ctx.createGain(), pan = ctx.createStereoPanner();
         src.buffer = b;
         g.gain.value = ev.level * (0.7 + Math.random() * 0.3);
-        pan.pan.value = Math.random() * 1.4 - 0.7;
+        pan.pan.value = ev.moving ? 0 : Math.random() * 1.4 - 0.7;
         src.connect(g).connect(pan).connect(gain);
         src.start();
         sources.push(src);
