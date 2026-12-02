@@ -15,12 +15,16 @@
  * Hashed /assets/* files are immutable, so they are cache-first. Entries not
  * referenced by the newest index.html are dropped.
  *
+ * Ambience: /ambient/*.ogg?v=N (Background Sound) is cache-first in its own cache and kept across deploys.
+ *
  * Only registered on HTTPS or localhost (browsers refuse SWs elsewhere).
  */
 const SHELL = 'ametone-shell-v1';
-const KEEP = [SHELL];
+const SOUNDS = 'ametone-ambient';
+const KEEP = [SHELL, SOUNDS];
 const AUDIO_RE = /^\/library\/(\d+)\/audio$/;
 const ASSET_RE = /^\/assets\//;
+const AMBIENT_RE = /^\/ambient\/[^/]+\.ogg$/;
 const ROOT = '/';
 const OFFLINE_DIR = 'tracks';
 
@@ -123,6 +127,20 @@ async function document_(e) {
     }
 }
 
+// Background Sound files, kept for good: loaded once, then offline too. The page asks with ?v=<AMBIENT_VERSION>
+// (src/features/ambient/mixes.ts), so a changed file has a new address; storing it drops the older copy.
+async function sound(e, u) {
+    const cache = await caches.open(SOUNDS);
+    const hit = await cache.match(e.request.url);
+    if (hit) return hit;
+    const res = await fetch(e.request);
+    if (res.ok) e.waitUntil((async () => {
+        for (const req of await cache.keys()) if (new URL(req.url).pathname === u.pathname) await cache.delete(req);
+        await cache.put(e.request.url, res.clone());
+    })().catch(() => { }));
+    return res;
+}
+
 // Cache-first: /assets/* are content-hashed, so a hit is never stale.
 async function asset(e) {
     const cache = await caches.open(SHELL);
@@ -138,6 +156,7 @@ self.addEventListener('fetch', e => {
     if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
     if (AUDIO_RE.test(u.pathname)) e.respondWith(audio(e));
     else if (ASSET_RE.test(u.pathname)) e.respondWith(asset(e));
+    else if (AMBIENT_RE.test(u.pathname) && u.searchParams.has('v')) e.respondWith(sound(e, u));
     else if (e.request.mode === 'navigate' && u.pathname === ROOT) e.respondWith(document_(e));
 });
 
