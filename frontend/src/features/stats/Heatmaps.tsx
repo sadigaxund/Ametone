@@ -57,13 +57,31 @@ export function CalendarHeatmap({ calendar }: { calendar: [string, number][] }) 
         {cells}
       </div>
       <div className={`mt-1.5 grid gap-x-1 text-[0.6875rem] text-muted`} style={cols}>
-        {months.filter((m, i) => (i === 0 || m.col - months[i - 1]!.col >= 3) && m.col <= weeks - 3).map((m) => (
-          <span key={m.col} className="whitespace-nowrap" style={{ gridColumn: `${m.col + 2} / span 3` }}>{m.label}</span>
+        {monthMarks(months, weeks).map((m) => (
+          <span key={m.col} className={`whitespace-nowrap ${m.end ? "text-end" : ""}`} style={{ gridColumn: `${m.col + 2} / span 3` }}>{m.label}</span>
         ))}
       </div>
       <Legend steps={LEVEL.map((c) => ({ key: c, className: c }))} />
     </Box>
   );
+}
+
+/**
+ * Month labels 3 weeks wide, none overlapping. A month starting in the last 3 weeks (the current one, usually) is
+ * pulled back to end on the last column, right-aligned, so the chart always names where it ends.
+ */
+function monthMarks(months: { col: number; label: string }[], weeks: number) {
+  const out: { col: number; label: string; end?: boolean }[] = [];
+  for (const m of months) {
+    const mark: { col: number; label: string; end?: boolean } = m.col > weeks - 3 ? { ...m, col: weeks - 3, end: true } : m;
+    const prev = out[out.length - 1];
+    if (prev && mark.col - prev.col < 3) {
+      if (!mark.end) continue;
+      out.pop(); // the end label wins over a crowded neighbour
+    }
+    out.push(mark);
+  }
+  return out;
 }
 
 const PART = (h: number) => (h >= 5 && h < 12 ? "mornings" : h >= 12 && h < 17 ? "afternoons" : h >= 17 && h < 22 ? "evenings" : "nights");
