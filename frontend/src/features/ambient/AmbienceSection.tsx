@@ -78,7 +78,7 @@ export function AmbienceSection() {
                   </span>
                 }
                 title={m.name}
-                badge={m.tag && <Badge size="sm" variant="primary" tone="soft">{m.tag}</Badge>}
+                badge={<Badge size="sm" variant="primary" tone="soft">{m.tag}</Badge>}
                 description={m.line}
                 footer={<LevelMeter live={on} />}
               />
