@@ -63,8 +63,8 @@ Status: **agreed and locked** (2026-12-03). Mocks: https://claude.ai/artifact/AS
 
 ## Order
 
-1. Quick fixes: Browse title alignment, group selector scrollbar.
-2. Small features: Ambience Listened, share target, Library start view, sized covers + caching.
+1. Quick fixes: Browse title alignment (done 9bc7bc0: centred in the row too), group selector scrollbar (not reproduced in Firefox; waiting for a screenshot).
+2. Small features, **done 2026-12-03**: Ambience Listened (44d9845), share target (ac84f18), Library Opens On (21e81e2), sized covers (de10c1f), Background Sound files kept by the service worker (5026d6e). Still open from the caching list: library list and stats fetched as changes only.
 3. Picks from the mocks: header animation, download sound; then build them.
 4. Plugin split (Import in core, `ametone-ytdlp` repo), so everything after builds on the clean core.
 5. Share links (work with one user).
