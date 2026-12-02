@@ -3,7 +3,7 @@ import { AudioLines, HardDriveDownload, Library, Monitor, Server, Wrench } from 
 import { Card, CardContent, NavList, NavListItem, ScrollArea } from "my-you-eye";
 import { useConfig, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
-import { useIsMobile } from "@/util/useMediaQuery";
+import { useCompactChrome } from "@/app/topbarFit";
 import { AmbienceSection } from "@/features/ambient/AmbienceSection";
 import { DisplaySection } from "./DisplaySection";
 import { LibrarySection } from "./LibrarySection";
@@ -38,7 +38,8 @@ export function SettingsView() {
   const library = useServerSaveMode();
   const remote = useRemoteLibrary();
   const libMode = useConfig((s) => s.config?.library?.mode);
-  const mobile = useIsMobile();
+  // Compact together with the header: a side index beside a narrow column leaves the sections cramped.
+  const mobile = useCompactChrome();
   const entries: Entry[] = [
     ...(desktop || libMode === "remote" ? [{ id: "library", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <LibrarySection /> }] : []),
     // The desktop app with its own music folder needs no offline storage (its tracks are already on this computer).
@@ -65,7 +66,7 @@ export function SettingsView() {
     </NavList>
   );
   return (
-    <div className="mx-auto flex min-w-0 max-w-5xl flex-col gap-4 md:grid md:grid-cols-[11rem_minmax(0,1fr)] md:items-start md:gap-6">
+    <div className={`mx-auto flex min-w-0 max-w-5xl flex-col gap-4 ${mobile ? "" : "grid grid-cols-[11rem_minmax(0,1fr)] items-start gap-6"}`}>
       {mobile ? (
         <div className="sticky top-[var(--topbar-h)] z-[var(--z-sticky)] -mx-3 bg-bg px-3 py-1.5">
           <ScrollArea orientation="horizontal" fade className="-mx-1 px-1 pb-1">{nav}</ScrollArea>
@@ -76,7 +77,7 @@ export function SettingsView() {
       <div className="flex min-w-0 flex-col gap-4">
         <h1 className="m-0 font-display text-xl font-bold">Settings</h1>
         {entries.map((e) => (
-          <Card key={e.id} id={`settings-${e.id}`} className="min-w-0 scroll-mt-[calc(var(--topbar-h)+1rem)] max-md:scroll-mt-[calc(var(--topbar-h)+4rem)]">
+          <Card key={e.id} id={`settings-${e.id}`} className={`min-w-0 ${mobile ? "scroll-mt-[calc(var(--topbar-h)+4rem)]" : "scroll-mt-[calc(var(--topbar-h)+1rem)]"}`}>
             <CardContent size="lg" className="min-w-0">{e.body}</CardContent>
           </Card>
         ))}

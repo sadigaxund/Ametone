@@ -5,6 +5,7 @@ import logoUrl from "@/assets/logo-mark.svg"; // the drop alone: the dark tile v
 import { useServerSaveMode, useSettingsAvailable } from "./configStore";
 import type { ViewId } from "./router";
 import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
+import { publishTopbarFit } from "./topbarFit";
 
 /** How much the bar shows, widest first: every label; only the active label; that without the wordmark; icons only. */
 const FITS = ["full", "active", "tight", "icons"] as const;
@@ -14,8 +15,9 @@ function fitBar(el: HTMLElement) {
   const nav = el.querySelector("nav");
   for (const f of FITS) {
     el.setAttribute("data-fit", f);
-    if (el.scrollWidth <= el.clientWidth + 1 && (!nav || nav.scrollWidth <= nav.clientWidth + 1)) return;
+    if (el.scrollWidth <= el.clientWidth + 1 && (!nav || nav.scrollWidth <= nav.clientWidth + 1)) return publishTopbarFit(f);
   }
+  publishTopbarFit("icons");
 }
 
 /**
