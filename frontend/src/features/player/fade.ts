@@ -1,4 +1,5 @@
 import { usePlayer } from "@/stores/playerStore";
+import { wakeOutput } from "./output";
 
 /**
  * Ramp an audio element's volume linearly; handovers fade over 150 ms, never cut. Timers, not animation frames:
@@ -57,7 +58,10 @@ export function softPlay(el: HTMLAudioElement) {
   } catch {
     /* read-only on iOS: plays at full volume at once */
   }
-  if (wasSilent) void el.play().catch(() => {});
+  if (wasSilent) {
+    wakeOutput();
+    void el.play().catch(() => {});
+  }
   else usePlayer.getState().patch({ playing: true }); // pressed again mid fade-out: it never paused, no play event comes
   void fadeTo(el, 1, 250, () => my === gen);
 }

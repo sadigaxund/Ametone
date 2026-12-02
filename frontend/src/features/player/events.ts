@@ -11,6 +11,7 @@ import { claimSession, markPaused, updateMetadata, updatePosition } from "./medi
 import { setSleep, step, updateTrack } from "./playback";
 import { endListen, flushListens, listenCounted, listenFinished, listenPlaying, listenTime } from "./listen";
 import { clearResume, saveResume } from "./resume";
+import { restOutput, routeOutput, wakeOutput } from "./output";
 
 const RESUME_SAVE_MS = 3000;
 const STAT_MAX_SECONDS = 30;
@@ -34,13 +35,23 @@ export function initPlayer() {
   started = true;
   const el = getAudio();
   const patch = usePlayer.getState().patch;
+  // The shared output (output.ts) opens on the first click or key anywhere, so its one-time cost never lands on Play.
+  const route = () => {
+    routeOutput(el);
+    window.removeEventListener("pointerdown", route, true);
+    window.removeEventListener("keydown", route, true);
+  };
+  window.addEventListener("pointerdown", route, true);
+  window.addEventListener("keydown", route, true);
 
   el.addEventListener("play", () => {
+    wakeOutput();
     patch({ playing: true });
     stopPreview(); // one player audible at a time
     claimSession();
   });
   el.addEventListener("pause", () => {
+    restOutput();
     patch({ playing: false });
     markPaused();
   });
