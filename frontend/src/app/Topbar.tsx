@@ -1,9 +1,50 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ChartColumn, Download, Library, Settings as SettingsIcon } from "lucide-react";
 import { NavList, NavListItem } from "my-you-eye";
 import logoUrl from "@/assets/logo-mark.svg"; // the drop alone: the dark tile vanishes on the dark bar
 import { useServerSaveMode, useSettingsAvailable } from "./configStore";
 import type { ViewId } from "./router";
+import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
+
+/** How much the bar shows, widest first: every label; only the active label; that without the wordmark; icons only. */
+const FITS = ["full", "active", "tight", "icons"] as const;
+
+/** Try each fit, widest first, and keep the first under which nothing overflows (each try is one layout read). */
+function fitBar(el: HTMLElement) {
+  const nav = el.querySelector("nav");
+  for (const f of FITS) {
+    el.setAttribute("data-fit", f);
+    if (el.scrollWidth <= el.clientWidth + 1 && (!nav || nav.scrollWidth <= nav.clientWidth + 1)) return;
+  }
+}
+
+/**
+ * Sets `data-fit` on the bar to the widest of FITS that fits, measured (not a breakpoint): the tabs must always be
+ * whole, whatever the window width, Interface Size or font. The classes below follow the attribute, so trying each
+ * fit is a synchronous layout read, no React render.
+ */
+function useFit(box: React.RefObject<HTMLDivElement | null>, key: string) {
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => fitBar(el);
+    fit();
+    let w = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth !== w) {
+        w = el.clientWidth;
+        fit();
+      }
+    });
+    ro.observe(el);
+    window.addEventListener(UI_SCALE_EVENT, fit);
+    void document.fonts?.ready.then(fit); // the display font arriving widens the wordmark
+    return () => {
+      ro.disconnect();
+      window.removeEventListener(UI_SCALE_EVENT, fit);
+    };
+  }, [box, key]);
+}
 
 interface Props {
   view: ViewId;
@@ -28,24 +69,27 @@ export function Topbar({ view }: Props) {
       : []),
     ...(settings ? [{ id: "settings" as const, label: "Settings", icon: <SettingsIcon aria-hidden className="size-4" /> }] : []),
   ];
+  const box = useRef<HTMLDivElement>(null);
+  useFit(box, `${view}:${tabs.length}`);
   return (
     <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
-      <div className="mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
+      <div ref={box} data-fit="full" className="group/bar mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
         <a href="#/library" aria-label="Ametone, go to the Library" className="flex shrink-0 items-center gap-2.5 text-fg no-underline">
           {/* 36 px, the drop alone: at 24 px in its tile the bars blurred together (user 2026-12-02). */}
           <img src={logoUrl} alt="" className="size-9" />
-          <span className="font-display text-lg font-extrabold">Ametone</span>
+          <span className="font-display text-lg font-extrabold group-data-[fit=icons]/bar:sr-only group-data-[fit=tight]/bar:sr-only">Ametone</span>
         </a>
         <NavList orientation="horizontal" aria-label="Main" className="min-w-0 flex-1">
           {tabs.map((t) => {
             const on = view === t.id;
             return (
-              // Equal widths; on a phone inactive tabs are icon-only and the active one takes the spare width.
+              // Equal widths when every label fits; otherwise inactive tabs are icon-only and the active one takes the
+              // spare width (its label goes too only when even that does not fit).
               <NavListItem
                 key={t.id} href={`#/${t.id}`} current={on} icon={t.icon} aria-label={t.label} title={t.label}
-                className={`justify-center sm:w-32 sm:flex-none ${on ? "max-sm:flex-1" : "max-sm:w-11 max-sm:flex-none"}`}
+                className={`justify-center group-data-[fit=full]/bar:w-32 group-data-[fit=full]/bar:flex-none ${on ? "flex-1" : "w-11 flex-none"}`}
               >
-                <span className={on ? "whitespace-nowrap" : "whitespace-nowrap max-sm:sr-only"}>{t.label}</span>
+                <span className={`whitespace-nowrap ${on ? "group-data-[fit=icons]/bar:sr-only" : "sr-only group-data-[fit=full]/bar:not-sr-only"}`}>{t.label}</span>
               </NavListItem>
             );
           })}
