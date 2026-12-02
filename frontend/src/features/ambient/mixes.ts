@@ -44,11 +44,10 @@ export const MIXES: Mix[] = [
   { id: "coast", name: "Windy Coast", tag: "Heavy", line: "Waves and wind on an open shore, rain coming in.",
     beds: [["waves", 0.7], ["trees", 0.55], ["steady", 0.35]],
     events: [{ files: ["gust"], min: 15, max: 35, level: 0.5 }, { files: SPLASH, min: 5, max: 12, level: 0.4 }, { files: THUNDER, min: 120, max: 200, level: 0.4 }] },
-  { id: "highway", name: "Rainy Highway", tag: "Medium", line: "Cars hissing past on a wet road, far traffic and rain, thunder now and then.",
+  { id: "highway", name: "Rainy Highway", tag: "Medium", line: "Tyres hissing past fast on wet asphalt, rain and far thunder.",
     beds: [["hum", 0.5], ["steady", 0.5]],
     events: [
-      { files: ["car1", "car2", "car3", "car4"], min: 7, max: 18, level: 0.7, moving: true },
-      { files: ["truck"], min: 50, max: 110, level: 0.6, moving: true },
+      { files: ["car1", "car2", "car3", "car4"], min: 4, max: 12, level: 0.7, moving: true },
       { files: THUNDER, min: 120, max: 240, level: 0.35 },
     ] },
 ];
