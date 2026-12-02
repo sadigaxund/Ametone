@@ -5,33 +5,22 @@ import logoUrl from "@/assets/logo-mark.svg"; // the drop alone: the dark tile v
 import { useServerSaveMode, useSettingsAvailable } from "./configStore";
 import type { ViewId } from "./router";
 import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
-import { publishTopbarFit } from "./topbarFit";
+import { layoutBar } from "./topbarGlide";
 import { startHash, useStartView } from "@/features/library/startView";
-
-/** How much the bar shows, widest first: every label; only the active label; that without the wordmark; icons only. */
-const FITS = ["full", "active", "tight", "icons"] as const;
-
-/** Try each fit, widest first, and keep the first under which nothing overflows (each try is one layout read). */
-function fitBar(el: HTMLElement) {
-  const nav = el.querySelector("nav");
-  for (const f of FITS) {
-    el.setAttribute("data-fit", f);
-    if (el.scrollWidth <= el.clientWidth + 1 && (!nav || nav.scrollWidth <= nav.clientWidth + 1)) return publishTopbarFit(f);
-  }
-  publishTopbarFit("icons");
-}
 
 /**
  * Sets `data-fit` on the bar to the widest of FITS that fits, measured (not a breakpoint): the tabs must always be
  * whole, whatever the window width, Interface Size or font. The classes below follow the attribute, so trying each
- * fit is a synchronous layout read, no React render.
+ * fit is a synchronous layout read, no React render. Changing tab animates (topbarGlide.ts).
  */
 function useFit(box: React.RefObject<HTMLDivElement | null>, key: string) {
+  const laid = useRef(false);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const fit = () => fitBar(el);
-    fit();
+    const fit = () => layoutBar(el, false);
+    layoutBar(el, laid.current); // a new tab or a new set of tabs animates; the first layout does not
+    laid.current = true;
     let w = el.clientWidth;
     const ro = new ResizeObserver(() => {
       if (el.clientWidth !== w) {
@@ -41,7 +30,9 @@ function useFit(box: React.RefObject<HTMLDivElement | null>, key: string) {
     });
     ro.observe(el);
     window.addEventListener(UI_SCALE_EVENT, fit);
-    void document.fonts?.ready.then(fit); // the display font arriving widens the wordmark
+    // The display font arriving widens the wordmark. Only while it is still loading: once ready, this would run
+    // straight after every tab change and cut its animation short.
+    if (document.fonts && document.fonts.status !== "loaded") void document.fonts.ready.then(fit);
     return () => {
       ro.disconnect();
       window.removeEventListener(UI_SCALE_EVENT, fit);
@@ -77,7 +68,7 @@ export function Topbar({ view }: Props) {
   useFit(box, `${view}:${tabs.length}`);
   return (
     <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
-      <div ref={box} data-fit="full" className="group/bar mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
+      <div ref={box} data-fit="full" data-topbar="" className="group/bar relative mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
         <a href={home} aria-label="Ametone, go to the Library" className="flex shrink-0 items-center gap-2.5 text-fg no-underline">
           {/* 36 px, the drop alone: at 24 px in its tile the bars blurred together (user 2026-12-02). */}
           <img src={logoUrl} alt="" className="size-9" />
@@ -92,13 +83,14 @@ export function Topbar({ view }: Props) {
               // label (that goes too only when even this does not fit).
               <NavListItem
                 key={t.id} href={`#/${t.id}`} current={on} icon={t.icon} aria-label={t.label} title={t.label}
-                className={`justify-center group-data-[fit=full]/bar:w-32 group-data-[fit=full]/bar:flex-none ${on ? "flex-none" : "w-11 flex-none"}`}
+                className={`flex-none overflow-hidden justify-start px-3.5 group-data-[fit=full]/bar:w-32 group-data-[fit=full]/bar:justify-center ${on ? "" : "w-11"}`}
               >
-                <span className={`whitespace-nowrap ${on ? "group-data-[fit=icons]/bar:sr-only" : "sr-only group-data-[fit=full]/bar:not-sr-only"}`}>{t.label}</span>
+                <span data-label="" className={`whitespace-nowrap ${on ? "group-data-[fit=icons]/bar:sr-only" : "sr-only group-data-[fit=full]/bar:not-sr-only"}`}>{t.label}</span>
               </NavListItem>
             );
           })}
         </NavList>
+        <span data-glide="" aria-hidden className="pointer-events-none absolute left-0 h-0.5 rounded-full bg-primary opacity-0" />
       </div>
     </header>
   );

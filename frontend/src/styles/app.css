@@ -90,6 +90,22 @@ html[data-lib-locked] #app-main {
 .offline-pulse { animation: offline-pulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .offline-pulse { animation: none; } }
 
+/* Header tabs, "Glide" (app/topbarGlide.ts): tabs animate their measured widths and one underline glides to the
+   current tab, on one curve. NavListItem draws a fixed underline inside each item and has no animated indicator,
+   so the app hides it here and draws its own (.dev/port/my-you-eye-notes.md, NavList indicator). */
+[data-topbar] [data-nav-list-item] > span.absolute { display: none; }
+[data-topbar] [data-nav-list-item] { transition: width var(--duration-slow) var(--ease-standard), color var(--duration-slow) var(--ease-standard); }
+[data-topbar] [data-glide] { transition: transform var(--duration-slow) var(--ease-standard), width var(--duration-slow) var(--ease-standard); }
+[data-topbar][data-fit="active"] [data-current] > [data-label], [data-topbar][data-fit="tight"] [data-current] > [data-label] {
+  animation: topbar-label-in var(--duration-slow) var(--ease-standard) var(--duration-fast) backwards;
+}
+@keyframes topbar-label-in { from { opacity: 0; } }
+[data-topbar][data-measure] [data-nav-list-item], [data-topbar] [data-glide][data-still] { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-topbar] [data-nav-list-item], [data-topbar] [data-glide] { transition: none; }
+  [data-topbar] [data-label] { animation: none !important; }
+}
+
 /* Browse cards, row and open grid alike: titles centred under their covers; MediaCard has no title alignment (my-you-eye#146). */
 [data-browse-cards] > * > :last-child > * { text-align: center; }
 
