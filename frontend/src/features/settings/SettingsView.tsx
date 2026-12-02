@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AudioLines, HardDriveDownload, Library, Monitor, Server, Wrench } from "lucide-react";
-import { Card, CardContent, NavList, NavListItem, ScrollArea } from "my-you-eye";
+import { Card, CardContent, NavList, NavListItem } from "my-you-eye";
 import { useConfig, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
 import { useCompactChrome } from "@/app/topbarFit";
@@ -41,14 +41,15 @@ export function SettingsView() {
   // Compact together with the header: a side index beside a narrow column leaves the sections cramped.
   const mobile = useCompactChrome();
   const entries: Entry[] = [
+    // Display and Ambience first: the ones changed most (user 2026-12-02).
+    { id: "display", label: "Display", icon: <Monitor aria-hidden className="size-4" />, body: <DisplaySection /> },
+    { id: "ambience", label: "Ambience", icon: <AudioLines aria-hidden className="size-4" />, body: <AmbienceSection /> },
     ...(desktop || libMode === "remote" ? [{ id: "library", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <LibrarySection /> }] : []),
     // The desktop app with its own music folder needs no offline storage (its tracks are already on this computer).
     ...(!desktop || remote
       ? [{ id: "storage", label: "Storage & Offline", icon: <HardDriveDownload aria-hidden className="size-4" />, body: <StorageSection /> }]
       : []),
     ...(library && !remote ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
-    { id: "display", label: "Display", icon: <Monitor aria-hidden className="size-4" />, body: <DisplaySection /> },
-    { id: "ambience", label: "Ambience", icon: <AudioLines aria-hidden className="size-4" />, body: <AmbienceSection /> },
     ...(library && !remote ? [{ id: "maintenance", label: "Maintenance", icon: <Wrench aria-hidden className="size-4" />, body: <MaintenanceSection /> }] : []),
   ];
   const [current, pick] = useSectionInView(entries.map((e) => e.id));
@@ -57,7 +58,7 @@ export function SettingsView() {
     document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   const nav = (
-    <NavList aria-label="Settings sections" orientation={mobile ? "horizontal" : "vertical"}>
+    <NavList aria-label="Settings sections" orientation="vertical">
       {entries.map((e) => (
         <NavListItem key={e.id} icon={e.icon} current={current === e.id} currentType="true" onSelect={() => go(e.id)}>
           <span className="whitespace-nowrap">{e.label}</span>
@@ -66,18 +67,15 @@ export function SettingsView() {
     </NavList>
   );
   return (
-    <div className={`mx-auto flex min-w-0 max-w-5xl flex-col gap-4 ${mobile ? "" : "grid grid-cols-[11rem_minmax(0,1fr)] items-start gap-6"}`}>
-      {mobile ? (
-        <div className="sticky top-[var(--topbar-h)] z-[var(--z-sticky)] -mx-3 bg-bg px-3 py-1.5">
-          <ScrollArea orientation="horizontal" fade className="-mx-1 px-1 pb-1">{nav}</ScrollArea>
-        </div>
-      ) : (
-        <aside className="sticky top-[calc(var(--topbar-h)+1rem)]">{nav}</aside>
-      )}
+    // The sections are centred on the page and the index hangs to their left, so the eye stays in the middle; when the
+    // window is too narrow for that, the index keeps its 11rem and the sections move right only as much as needed.
+    <div className={mobile ? "mx-auto flex min-w-0 max-w-3xl flex-col gap-4" : "grid grid-cols-[minmax(12.5rem,1fr)_minmax(0,44rem)_minmax(0,1fr)] items-start"}>
+      {/* The index only beside the sections; compact, the sections just follow one another (user 2026-12-02). */}
+      {!mobile && <aside className="sticky top-[calc(var(--topbar-h)+1rem)] mr-6 w-44 justify-self-end">{nav}</aside>}
       <div className="flex min-w-0 flex-col gap-4">
         <h1 className="m-0 font-display text-xl font-bold">Settings</h1>
         {entries.map((e) => (
-          <Card key={e.id} id={`settings-${e.id}`} className={`min-w-0 ${mobile ? "scroll-mt-[calc(var(--topbar-h)+4rem)]" : "scroll-mt-[calc(var(--topbar-h)+1rem)]"}`}>
+          <Card key={e.id} id={`settings-${e.id}`} className="min-w-0 scroll-mt-[calc(var(--topbar-h)+1rem)]">
             <CardContent size="lg" className="min-w-0">{e.body}</CardContent>
           </Card>
         ))}

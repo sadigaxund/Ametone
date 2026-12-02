@@ -81,15 +81,16 @@ export function Topbar({ view }: Props) {
           <img src={logoUrl} alt="" className="size-9" />
           <span className="font-display text-lg font-extrabold group-data-[fit=icons]/bar:sr-only group-data-[fit=tight]/bar:sr-only">Ametone</span>
         </a>
-        <NavList orientation="horizontal" aria-label="Main" className="min-w-0 flex-1">
+        {/* Right-aligned in the same centred column as the logo, so both sit the same distance from the edges. */}
+        <NavList orientation="horizontal" aria-label="Main" className="ml-auto min-w-0">
           {tabs.map((t) => {
             const on = view === t.id;
             return (
-              // Equal widths when every label fits; otherwise inactive tabs are icon-only and the active one takes the
-              // spare width (its label goes too only when even that does not fit).
+              // Equal widths when every label fits; otherwise inactive tabs are icon-only and the active one keeps its
+              // label (that goes too only when even this does not fit).
               <NavListItem
                 key={t.id} href={`#/${t.id}`} current={on} icon={t.icon} aria-label={t.label} title={t.label}
-                className={`justify-center group-data-[fit=full]/bar:w-32 group-data-[fit=full]/bar:flex-none ${on ? "flex-1" : "w-11 flex-none"}`}
+                className={`justify-center group-data-[fit=full]/bar:w-32 group-data-[fit=full]/bar:flex-none ${on ? "flex-none" : "w-11 flex-none"}`}
               >
                 <span className={`whitespace-nowrap ${on ? "group-data-[fit=icons]/bar:sr-only" : "sr-only group-data-[fit=full]/bar:not-sr-only"}`}>{t.label}</span>
               </NavListItem>
