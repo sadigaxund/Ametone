@@ -90,8 +90,8 @@ html[data-lib-locked] #app-main {
 .offline-pulse { animation: offline-pulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .offline-pulse { animation: none; } }
 
-/* Open Browse grid: titles centred under their covers; MediaCard has no title alignment (my-you-eye#146). */
-[data-browse-grid] > * > :last-child > * { text-align: center; }
+/* Browse cards, row and open grid alike: titles centred under their covers; MediaCard has no title alignment (my-you-eye#146). */
+[data-browse-cards] > * > :last-child > * { text-align: center; }
 
 /* The look behind the page (features/backdrop, docs/background-design.md): fog, grain, rain, ripples in one fixed
    layer under everything. Slow on purpose: these timings are the effect itself, not UI motion, so they are not

@@ -67,13 +67,13 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
       ) : open ? (
         // Fixed card tracks (not 1fr), so the open grid keeps the row's card size. No row gap: each card's own padding
         // already spaces a title from the next cover. Titles centred under their covers (my-you-eye#146).
-        <div data-browse-grid className="grid grid-cols-[repeat(auto-fill,6rem)] justify-between gap-x-3 sm:grid-cols-[repeat(auto-fill,9rem)]">
+        <div data-browse-cards className="grid grid-cols-[repeat(auto-fill,6rem)] justify-between gap-x-3 sm:grid-cols-[repeat(auto-fill,9rem)]">
           {cards}
         </div>
       ) : (
         // pb-3: the scrollbar gets its own lane under the titles (an overlay scrollbar would otherwise draw over them).
         // The fade marks the edge that has more cards past it.
-        <ScrollArea ref={rowRef} orientation="horizontal" fade className="-mx-1 flex snap-x scroll-px-1 gap-3 px-1 pb-3">
+        <ScrollArea ref={rowRef} data-browse-cards orientation="horizontal" fade className="-mx-1 flex snap-x scroll-px-1 gap-3 px-1 pb-3">
           {cards}
         </ScrollArea>
       )}
