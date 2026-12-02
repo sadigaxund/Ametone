@@ -44,8 +44,8 @@ export const MIXES: Mix[] = [
   { id: "coast", name: "Windy Coast", tag: "Heavy", line: "Waves and wind on an open shore, rain coming in.",
     beds: [["waves", 0.7], ["trees", 0.55], ["steady", 0.35]],
     events: [{ files: ["gust"], min: 15, max: 35, level: 0.5 }, { files: SPLASH, min: 5, max: 12, level: 0.4 }, { files: THUNDER, min: 120, max: 200, level: 0.4 }] },
-  { id: "highway", name: "Rainy Highway", tag: "Medium", line: "Tyres hissing past fast on wet asphalt, rain and far thunder.",
-    beds: [["hum", 0.5], ["steady", 0.5]],
+  { id: "highway", name: "Rainy Highway", tag: "Medium", line: "Tyres hissing past fast on wet asphalt, light rain and far thunder.",
+    beds: [["hum", 0.5], ["soft", 0.55]], // light rain: the tyres carry it (user 2026-12-02)
     events: [
       { files: ["car1", "car2", "car3", "car4", "car5", "car6"], min: 3, max: 10, level: 0.7, moving: true },
       { files: THUNDER, min: 120, max: 240, level: 0.35 },
