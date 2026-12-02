@@ -6,6 +6,7 @@ import { getMediaOwner, setMediaOwner } from "@/util/mediaOwner";
 import { usePlayer } from "@/stores/playerStore";
 import { getAudio, seekAudio } from "./engine";
 import { previousOrRestart, step } from "./playback";
+import { softPause, softPlay } from "./fade";
 
 const SEEK_DEFAULT = 10;
 const supported = () => "mediaSession" in navigator;
@@ -52,8 +53,8 @@ export function bindHandlers() {
       /* unsupported action */
     }
   };
-  set("play", () => void el.play());
-  set("pause", () => el.pause());
+  set("play", () => softPlay(el));
+  set("pause", () => softPause(el));
   set("previoustrack", previousOrRestart);
   set("nexttrack", () => step(1));
   set("seekto", (d) => {

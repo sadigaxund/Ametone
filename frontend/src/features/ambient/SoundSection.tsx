@@ -1,0 +1,91 @@
+import { Pause, Play } from "lucide-react";
+import { Badge, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch } from "my-you-eye";
+import { ChoiceCard } from "@/components/local/ChoiceCard";
+import { OptionSelect } from "@/features/download/effects/OptionSelect";
+import { Desc } from "@/features/settings/Desc";
+import { pickMix, setAmbientOn, useAmbient } from "./engine";
+import { LevelMeter } from "./LevelMeter";
+import { mixById, MIXES } from "./mixes";
+import { setAmbientPrefs, useAmbientPrefs, type PlayOrder } from "./prefs";
+
+const ORDER_OPTIONS = [{ value: "one", label: "One Mix" }, { value: "turn", label: "All in Turn" }, { value: "shuffle", label: "Shuffle" }] as const satisfies readonly { value: PlayOrder; label: string }[];
+const EVERY_OPTIONS = [{ value: "180", label: "3 min" }, { value: "600", label: "10 min" }, { value: "1800", label: "30 min" }];
+const IDLE_OPTIONS = [{ value: "0", label: "Never" }, { value: "1800", label: "30 min" }, { value: "3600", label: "1 hour" }, { value: "7200", label: "2 hours" }];
+
+/** One line under the toolbar: what plays, what waits and why. */
+function Status() {
+  const prefs = useAmbientPrefs();
+  const st = useAmbient();
+  const name = (id: string | null) => mixById(id)?.name ?? "";
+  let text: string;
+  if (!prefs.on) text = "Off. Pick a mix to turn it on.";
+  else if (st.waiting === "click") text = "Click anywhere on the page to start the sound (browsers ask for one click first).";
+  else if (st.waiting === "loading") text = `Loading ${name(st.current)}…`;
+  else if (st.idled) text = "Stopped after the idle time. Pick a mix, or play and pause music, to start again.";
+  else if (st.held) text = "Paused. Pick a mix to play it.";
+  else if (!st.playing) text = `${name(st.current)} waits while music plays.`;
+  else text = `Playing ${name(st.playing)}${prefs.order === "one" ? "" : `, ${prefs.order === "turn" ? "the next" : "a random one"} in ${EVERY_OPTIONS.find((o) => Number(o.value) === prefs.every)?.label ?? `${Math.round(prefs.every / 60)} min`}`}.`;
+  return <p className="m-0 text-sm text-muted" aria-live="polite">{text}</p>;
+}
+
+/**
+ * Settings › Sound (docs/background-design.md): Background Sound while no music plays, off by default. A toolbar
+ * (volume, play order, how often the mix changes, the idle limit), then the nine mixes as cards; the playing one is
+ * lit and its meter moves.
+ */
+export function SoundSection() {
+  const prefs = useAmbientPrefs();
+  const playing = useAmbient((s) => s.playing);
+  return (
+    <SettingsSection title="Sound" description="This device only.">
+      <SettingsRow label="Background Sound" controlWidth="auto" htmlFor="ambient-on" description={<Desc>Rain and water while no music plays. It gives way when a track starts and returns after you pause.</Desc>}>
+        <Switch id="ambient-on" size="sm" checked={prefs.on} onCheckedChange={setAmbientOn} />
+      </SettingsRow>
+      <div className={`flex flex-col gap-3 pt-2 ${prefs.on ? "" : "opacity-60"}`}>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-ui-lg border border-border p-3">
+          <label className="flex items-center gap-3 whitespace-nowrap text-sm text-muted">
+            Volume
+            <span className="w-36">
+              <Slider size="sm" aria-label="Volume" min={0} max={1} step={0.01} value={prefs.volume} onValueChange={(volume) => setAmbientPrefs({ volume })} />
+            </span>
+          </label>
+          <span className="flex items-center gap-3 whitespace-nowrap text-sm text-muted">
+            Play
+            <SegmentedControl<PlayOrder> size="sm" aria-label="Play order" options={ORDER_OPTIONS} value={prefs.order} onValueChange={(order) => setAmbientPrefs({ order })} />
+          </span>
+          <span className="flex items-center gap-3 whitespace-nowrap text-sm text-muted">
+            Change Every
+            <OptionSelect label="Change every" options={EVERY_OPTIONS} value={String(prefs.every)} disabled={prefs.order === "one"} onChange={(v) => setAmbientPrefs({ every: Number(v) })} />
+          </span>
+          <span className="flex items-center gap-3 whitespace-nowrap text-sm text-muted">
+            Stop When Idle For
+            <OptionSelect label="Stop when idle for" options={IDLE_OPTIONS} value={String(prefs.idle)} onChange={(v) => setAmbientPrefs({ idle: Number(v) })} />
+          </span>
+        </div>
+        <Status />
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
+          {MIXES.map((m) => {
+            const on = playing === m.id;
+            return (
+              <ChoiceCard
+                key={m.id}
+                selected={on}
+                onSelect={() => pickMix(m.id)}
+                aria-label={`${on ? "Pause" : "Play"} ${m.name}`}
+                leading={
+                  <span className={`grid size-10 shrink-0 place-items-center rounded-full ${on ? "bg-primary text-primary-fg" : "bg-fg/10"}`}>
+                    {on ? <Pause aria-hidden className="size-4" /> : <Play aria-hidden className="size-4" />}
+                  </span>
+                }
+                title={m.name}
+                badge={m.tag && <Badge size="sm" variant="primary" tone="soft">{m.tag}</Badge>}
+                description={m.line}
+                footer={<LevelMeter live={on} />}
+              />
+            );
+          })}
+        </div>
+      </div>
+    </SettingsSection>
+  );
+}

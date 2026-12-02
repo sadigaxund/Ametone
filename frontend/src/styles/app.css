@@ -93,21 +93,43 @@ html[data-lib-locked] #app-main {
 /* Open Browse grid: titles centred under their covers; MediaCard has no title alignment (my-you-eye#146). */
 [data-browse-grid] > * > :last-child > * { text-align: center; }
 
-/* Rain behind the page (app/RainBackdrop.tsx). Slow on purpose: the streak timings are the effect itself, not UI
-   motion, so they are not duration tokens. Browsers stop it for hidden pages; "reduce motion" removes it. */
-.rain-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+/* The look behind the page (features/backdrop, docs/background-design.md): fog, grain, rain, ripples in one fixed
+   layer under everything. Slow on purpose: these timings are the effect itself, not UI motion, so they are not
+   duration tokens. --fog-1..3 are the fog's colours, --pulse (0-1) the music's peaks. */
+.backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.backdrop > * { position: absolute; inset: 0; }
+.backdrop canvas { width: 100%; height: 100%; }
+.backdrop.is-resting * { animation-play-state: paused !important; }
+.fog-still {
+  inset: -20%;
+  background:
+    radial-gradient(40% 35% at 70% 20%, color-mix(in oklab, var(--fog-1) 10%, transparent), transparent 70%),
+    radial-gradient(35% 30% at 15% 80%, color-mix(in oklab, var(--fog-2) 8%, transparent), transparent 70%);
+}
+.fog-glow { opacity: calc(0.72 + var(--pulse, 0) * 0.28); }
+.fog-blob {
+  position: absolute; border-radius: 50%; will-change: transform;
+  animation: ease-in-out infinite alternate;
+  /* Eased stops: a straight fade from a faint colour shows rings on 8-bit screens. */
+  background: radial-gradient(closest-side,
+    color-mix(in oklab, var(--c) 28%, transparent) 0%, color-mix(in oklab, var(--c) 23%, transparent) 20%,
+    color-mix(in oklab, var(--c) 15%, transparent) 45%, color-mix(in oklab, var(--c) 7%, transparent) 68%,
+    color-mix(in oklab, var(--c) 2%, transparent) 86%, transparent 100%);
+}
+.fog-blob:nth-child(1) { --c: var(--fog-1); width: 85vw; height: 75vh; left: 35vw; top: -28vh; animation-name: fog-a; animation-duration: 70s; }
+.fog-blob:nth-child(2) { --c: var(--fog-2); width: 75vw; height: 65vh; left: -22vw; top: 48vh; animation-name: fog-b; animation-duration: 95s; }
+.fog-blob:nth-child(3) { --c: var(--fog-1); width: 60vw; height: 55vh; left: 20vw; top: 30vh; opacity: 0.6; animation-name: fog-c; animation-duration: 83s; }
+.fog-blob:nth-child(4) { --c: var(--fog-3); width: 55vw; height: 50vh; left: 60vw; top: 55vh; animation-name: fog-d; animation-duration: 110s; }
+@keyframes fog-a { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-18vw, 14vh) scale(1.2); } 100% { transform: translate(-6vw, 22vh) scale(0.92); } }
+@keyframes fog-b { 0% { transform: translate(0, 0) scale(1.1); } 50% { transform: translate(20vw, -12vh) scale(0.88); } 100% { transform: translate(32vw, -4vh) scale(1.15); } }
+@keyframes fog-c { 0% { transform: translate(0, 0) scale(0.9); } 50% { transform: translate(-22vw, -16vh) scale(1.15); } 100% { transform: translate(14vw, -24vh) scale(1); } }
+@keyframes fog-d { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-26vw, -10vh) scale(1.25); } 100% { transform: translate(-40vw, 6vh) scale(0.95); } }
+.fog-mist { opacity: calc(0.8 + var(--pulse, 0) * 0.2); }
+.fog-grain { opacity: 0.035; mix-blend-mode: overlay; background-size: 160px 160px; }
 .rain-drop {
   position: absolute; top: -90px; width: 1.5px; border-radius: 2px;
   background: linear-gradient(to bottom, transparent, color-mix(in oklab, oklch(0.9 0.04 240) 16%, transparent));
   animation: rain-fall linear infinite; will-change: transform;
 }
 @keyframes rain-fall { from { transform: translate(0, 0) rotate(8deg); } to { transform: translate(-12vh, 110vh) rotate(8deg); } }
-.rain-glow {
-  position: absolute; inset: -20%;
-  background:
-    radial-gradient(40% 35% at 70% 20%, color-mix(in oklab, var(--color-primary) 10%, transparent), transparent 70%),
-    radial-gradient(35% 30% at 15% 80%, color-mix(in oklab, oklch(0.6 0.2 275) 8%, transparent), transparent 70%);
-  animation: rain-drift 40s ease-in-out infinite alternate;
-}
-@keyframes rain-drift { from { transform: translate(-3%, -2%); } to { transform: translate(3%, 2%); } }
-@media (prefers-reduced-motion: reduce) { .rain-backdrop { display: none; } }
+@media (prefers-reduced-motion: reduce) { .rain-drop { display: none; } .fog-blob { animation: none; } }

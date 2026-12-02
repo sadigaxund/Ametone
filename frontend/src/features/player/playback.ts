@@ -6,6 +6,7 @@ import { saveModes, usePlayer, type PlayerState } from "@/stores/playerStore";
 import { HISTORY_MAX, identityOrder, shuffledOrder, startOrder } from "./order";
 import { getAudio, loadTrack, seekAudio } from "./engine";
 import { control, handoverBusy } from "./handover";
+import { softPause, softPlay } from "./fade";
 import { needsTakeover } from "./shared";
 
 const state = () => usePlayer.getState();
@@ -73,8 +74,8 @@ function togglePlayHere() {
     return;
   }
   const el = getAudio();
-  if (el.paused) void el.play().catch(() => {});
-  else el.pause();
+  if (el.paused) softPlay(el);
+  else softPause(el);
 }
 
 /**

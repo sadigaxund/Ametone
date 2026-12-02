@@ -7,7 +7,8 @@ import { ConfirmHost } from "./confirm";
 import { useRoute } from "./router";
 import { useConfig, useServerSaveMode, useSettingsAvailable } from "./configStore";
 import { Topbar } from "./Topbar";
-import { RainBackdrop } from "./RainBackdrop";
+import { Backdrop } from "@/features/backdrop/Backdrop";
+import { startAmbient } from "@/features/ambient/engine";
 import { KitView } from "@/views/KitView";
 import { DownloadView } from "@/features/download";
 import { LibraryView } from "@/features/library";
@@ -26,6 +27,7 @@ function Shell() {
   useEffect(() => {
     void load();
   }, [load]);
+  useEffect(startAmbient, []); // Background Sound follows the music from here on (it stays silent while off)
 
   // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.
   const known = status !== "idle" && status !== "loading";
@@ -37,7 +39,7 @@ function Shell() {
   return (
     // isolate: the rain (z -1) paints above this background and below everything else.
     <div className="relative isolate min-h-full bg-bg text-fg">
-      <RainBackdrop />
+      <Backdrop />
       <Topbar view={view} />
       <DailyStories />
       <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] sm:px-6">

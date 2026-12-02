@@ -1,12 +1,15 @@
+import { usePlayer } from "@/stores/playerStore";
+
 /**
  * Ramp an audio element's volume linearly; handovers fade over 150 ms, never cut. Timers, not animation frames:
  * a background tab gets no frames, and its fade must still finish (throttled timers just make it coarser).
  */
-export function fadeTo(el: HTMLAudioElement, target: number, ms: number): Promise<void> {
+export function fadeTo(el: HTMLAudioElement, target: number, ms: number, alive: () => boolean = () => true): Promise<void> {
   const from = el.volume;
   const t0 = performance.now();
   return new Promise((resolve) => {
     const step = () => {
+      if (!alive()) return resolve();
       const k = Math.min(1, (performance.now() - t0) / ms);
       try {
         el.volume = from + (target - from) * k;
@@ -18,4 +21,36 @@ export function fadeTo(el: HTMLAudioElement, target: number, ms: number): Promis
     };
     step();
   });
+}
+
+// Pause and play by hand fade (docs/background-design.md): out over 0.35 s, then pause; in over 0.25 s. A newer
+// press cancels a fade still running, so quick presses never fight over the volume.
+let gen = 0;
+
+export function softPause(el: HTMLAudioElement) {
+  const my = ++gen;
+  if (el.paused) return;
+  usePlayer.getState().patch({ playing: false }); // the button answers at the press, not after the fade
+  void fadeTo(el, 0, 350, () => my === gen).then(() => {
+    if (my !== gen) return;
+    el.pause();
+    try {
+      el.volume = 1;
+    } catch {
+      /* read-only on iOS */
+    }
+  });
+}
+
+export function softPlay(el: HTMLAudioElement) {
+  const my = ++gen;
+  const wasSilent = el.paused;
+  try {
+    if (wasSilent) el.volume = 0;
+  } catch {
+    /* read-only on iOS: plays at full volume at once */
+  }
+  if (wasSilent) void el.play().catch(() => {});
+  else usePlayer.getState().patch({ playing: true }); // pressed again mid fade-out: it never paused, no play event comes
+  void fadeTo(el, 1, 250, () => my === gen);
 }
