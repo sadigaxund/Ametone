@@ -61,6 +61,12 @@ Status: **agreed and locked** (2026-12-03). Mocks: https://claude.ai/artifact/AS
 - Browse: group titles left-aligned in both layouts; the group selector's scrollbar hides like the rows'.
 - Android stage: background headphone controls (native media service).
 
+## Ideas agreed for later (2026-12-03, not scheduled)
+
+- **Open with Ametone / default audio app.** Android native: an `ACTION_VIEW audio/*` intent filter (Android offers "Always"). Desktop app: file associations (Linux `.desktop` MimeType, Windows/Mac via the packager), double-click plays. Chrome-installed web app: manifest `file_handlers`, desktop Chromium only (Android web installs get only "Share to"). The file plays at once as a one-off queue item, never imported or uploaded silently; the player offers **Add to Library**.
+- **Folders as playlists.** A "Folders" section in the Library sidebar; each folder is a live playlist of its audio files (re-scanned on open, watched on desktop). The file's own tags are the truth; Ametone writes nothing into the folder. Ametone's extras (favourites, plays, playlist membership, fixes) live on the device, keyed by a fingerprint (size, duration, hash of the start) so renames and moves keep them. Edits stay in the app unless **Save Tags to File**. New files land in an Unresolved-like "Uncategorised" view. **Add to Library** uploads one to the server (deduplicated by fingerprint afterwards). Plays can report to Stats as device tracks. Platforms: desktop app (fs + watcher), Android native (folder picker with persisted permission), Chrome web install on desktop only (File System Access, permission each session); not Android web. In the desktop app's This Computer mode a folder can simply be part of the library.
+- When: after the native Android base; the desktop app can have both earlier.
+
 ## Order
 
 1. Quick fixes: Browse title alignment (done 9bc7bc0: centred in the row too), group selector scrollbar (not reproduced in Firefox; waiting for a screenshot).
