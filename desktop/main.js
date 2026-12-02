@@ -14,7 +14,7 @@ const path = require("node:path");
 
 const REPO = path.resolve(__dirname, "..");
 
-// ---- One-time move from the Youtify names (3.4.0); delete in the release after, with backend/ametone/legacy.py ----
+// ---- One-time move from the Youtify names (3.4.0); delete together with backend/ametone/legacy.py, once the user says ----
 /** AMETONE_<name>, else the old YOUTIFY_<name> (a launcher set up before the rename keeps working). */
 function envOld(name) {
   return process.env[`AMETONE_${name}`] || process.env[`YOUTIFY_${name}`] || "";

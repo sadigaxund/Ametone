@@ -7,7 +7,7 @@ on:
 
 env:
   IMAGE_NAME: sakhund/ametone
-  # The old name gets the same image for the release that renames the app, so a NAS still on sakhund/youtify updates.
+  # The old name gets the same image while the Youtify migration code stays, so a NAS still on sakhund/youtify updates.
   OLD_IMAGE_NAME: sakhund/youtify
 
 jobs:

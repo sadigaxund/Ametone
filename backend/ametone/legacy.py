@@ -1,4 +1,4 @@
-"""One-time moves from the old Youtify names to Ametone (3.4.0). Delete this module in the release after.
+"""One-time moves from the old Youtify names to Ametone (3.4.0). Keep until the user says to drop it.
 
 Safety rules, the library's folder above all (it holds the archived originals and every sidecar):
 - Never copy and never delete a file. A folder moves by one rename on the same disk, which happens whole or not at all.
