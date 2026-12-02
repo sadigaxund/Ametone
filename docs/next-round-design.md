@@ -67,6 +67,15 @@ Status: **agreed and locked** (2026-12-03). Mocks: https://claude.ai/artifact/AS
 - **Folders as playlists.** A "Folders" section in the Library sidebar; each folder is a live playlist of its audio files (re-scanned on open, watched on desktop). The file's own tags are the truth; Ametone writes nothing into the folder. Ametone's extras (favourites, plays, playlist membership, fixes) live on the device, keyed by a fingerprint (size, duration, hash of the start) so renames and moves keep them. Edits stay in the app unless **Save Tags to File**. New files land in an Unresolved-like "Uncategorised" view. **Add to Library** uploads one to the server (deduplicated by fingerprint afterwards). Plays can report to Stats as device tracks. Platforms: desktop app (fs + watcher), Android native (folder picker with persisted permission), Chrome web install on desktop only (File System Access, permission each session); not Android web. In the desktop app's This Computer mode a folder can simply be part of the library.
 - When: after the native Android base; the desktop app can have both earlier.
 
+## Decisions for the run (2026-12-03)
+
+- Release 3.6.0 (everything since 3.5.0) before the plugin split.
+- `ametone-ytdlp`: public GitHub repo `sadigaxund/ametone-ytdlp`, Apache-2.0, installed by pip from its Git address.
+- Docker: **core-only image**; the yt-dlp source comes in through `AMETONE_PLUGINS=ametone-ytdlp` in the compose file (README and the TrueNAS example say so).
+- Sign-in: off until the first admin is created in Settings; from then on required.
+- Android: private repo `sadigaxund/ametone-android`, app id `io.github.sadigaxund.ametone`; tested on Waydroid (adb at the Waydroid IP, port 5555).
+- Run order: 3.6.0, step 4 (plugin split), step 6 (accounts, direct clients), step 8 (Android base); steps 5 and 7 after. Push to feat/react-port and the new repos as work lands; no merge to main or release after 3.6.0 without the user; findings collected into one report at the end, stopping only for blockers.
+
 ## Order
 
 1. Quick fixes: Browse title alignment (done 9bc7bc0: centred in the row too), group selector scrollbar (not reproduced in Firefox; waiting for a screenshot).
