@@ -1,5 +1,4 @@
 import { StrictMode } from "react";
-import "./legacyKeys"; // first: copies saved settings to their new names before anything reads them
 import { createRoot } from "react-dom/client";
 import "./styles/theme.css";
 import "./styles/app.css";

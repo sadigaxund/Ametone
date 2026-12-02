@@ -7,8 +7,6 @@ on:
 
 env:
   IMAGE_NAME: sakhund/ametone
-  # The old name gets the same image while the Youtify migration code stays, so a NAS still on sakhund/youtify updates.
-  OLD_IMAGE_NAME: sakhund/youtify
 
 jobs:
   build-and-push:
@@ -45,8 +43,6 @@ jobs:
           tags: |
             ${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}
             ${{ env.IMAGE_NAME }}:latest
-            ${{ env.OLD_IMAGE_NAME }}:${{ steps.meta.outputs.version }}
-            ${{ env.OLD_IMAGE_NAME }}:latest
 
       - name: Sync README to Docker Hub overview
         uses: peter-evans/dockerhub-description@v4

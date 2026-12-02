@@ -14,7 +14,6 @@ import random
 import shutil
 import subprocess
 from datetime import datetime, timedelta
-from . import legacy
 
 SEED = 11
 TRACKS = [
@@ -74,7 +73,7 @@ def prepare(cache_root: str, reset: bool = False) -> tuple:
     if reset:
         shutil.rmtree(os.path.dirname(library), ignore_errors=True)
     os.makedirs(cache, exist_ok=True)
-    data = legacy.lib_data(library)
+    data = os.path.join(library, ".ametone")
     meta = os.path.join(data, "meta")
     playlists = os.path.join(data, "playlists")
     stats_dir = os.path.join(data, "stats")

@@ -81,10 +81,8 @@
     in {
       packages.${system} = {
         ametone-desktop = desktop;
-        youtify-desktop = desktop; # the old name, so a flake input set up before the rename still builds
         default = desktop;
       };
       apps.${system}.ametone-desktop = { type = "app"; program = "${desktop}/bin/ametone-desktop"; };
-      apps.${system}.youtify-desktop = self.apps.${system}.ametone-desktop;
     };
 }

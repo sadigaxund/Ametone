@@ -8,7 +8,7 @@ import re
 import threading
 from fastapi import HTTPException, Request
 from typing import Optional
-from . import compact, legacy, stats
+from . import compact, stats
 from .downloader import get_audio_duration, get_video_info, read_cover, retag_mp3_in_place
 from .config import BROWSER_DOWNLOAD_MODE, DB_PATH, DOWNLOAD_DIR, FACETS_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, ensure_cache_dirs, log
 from .jobs import ALLOWED_UPLOAD_EXTS
@@ -139,8 +139,8 @@ def discover_unindexed(recursive: bool = False) -> int:
             pass
     count = 0
     for root, dirs, files in os.walk(DOWNLOAD_DIR):
-        # The data folder (.ametone, or the old .youtify link) holds the archive/sidecars/covers, not library audio.
-        dirs[:] = [d for d in dirs if not legacy.is_lib_data_name(d)] if recursive else []
+        # Hidden folders (the .ametone data folder: archive, sidecars, covers) hold no library audio.
+        dirs[:] = [d for d in dirs if not d.startswith(".")] if recursive else []
         for fname in files:
             if os.path.splitext(fname)[1].lower().lstrip(".") not in ALLOWED_UPLOAD_EXTS:
                 continue

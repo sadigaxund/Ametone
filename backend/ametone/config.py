@@ -4,7 +4,7 @@ import logging
 import os
 import tempfile
 import threading
-from . import __version__, covers, envelope, fx_presets, legacy, remote, settings
+from . import __version__, covers, envelope, fx_presets, remote, settings
 from .database import AudioMetadataDB
 
 
@@ -89,7 +89,7 @@ def print_startup_banner(*, mode, save_dir, originals_dir, cache_root, host_url,
 _REPO_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-UI_DIR = os.path.abspath(legacy.env("UI_DIR") or os.path.join(_REPO_DIR, "frontend", "dist"))
+UI_DIR = os.path.abspath(os.environ.get("AMETONE_UI_DIR") or os.path.join(_REPO_DIR, "frontend", "dist"))
 
 
 DIST_DIR = UI_DIR
@@ -117,7 +117,7 @@ def get_config():
 
     save_dir = args.save_dir or os.getenv("SAVE_DIRECTORY")
     cache_dir = (args.cache_dir or os.getenv("CACHE_DIRECTORY")
-                 or legacy.default_cache())
+                 or os.path.expanduser("~/.cache/ametone"))
     return save_dir, cache_dir
 
 
@@ -208,8 +208,7 @@ if not BROWSER_DOWNLOAD_MODE:
 
     # Archive lives with the library (HDD): originals for reprocessing +
     # per-track JSON sidecars that can rebuild the DB if it's lost.
-    # lib_data moves an old .youtify/ to .ametone/ first (legacy.py), before anything below creates folders.
-    LIB_DATA_DIR = legacy.lib_data(DOWNLOAD_DIR)
+    LIB_DATA_DIR = os.path.join(DOWNLOAD_DIR, ".ametone")
     ORIGINALS_DIR = os.path.join(LIB_DATA_DIR, "originals")
     META_DIR = os.path.join(LIB_DATA_DIR, "meta")
     PLAYLISTS_DIR = os.path.join(LIB_DATA_DIR, "playlists")
@@ -224,7 +223,7 @@ fx_presets.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT
 
 
 print_startup_banner(
-    mode=("Demo (made-up library; history rebuilt each start)" if legacy.env("DEMO") else "Server Save")
+    mode=("Demo (made-up library; history rebuilt each start)" if os.environ.get("AMETONE_DEMO") else "Server Save")
     if not BROWSER_DOWNLOAD_MODE else "Browser Download (temporary)",
     save_dir=DOWNLOAD_DIR,
     originals_dir=ORIGINALS_DIR,

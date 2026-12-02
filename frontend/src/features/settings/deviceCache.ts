@@ -9,6 +9,5 @@ import { scheduleSync } from "@/features/offline/sync";
 export async function clearDeviceCache(): Promise<void> {
   useOfflinePrefs.getState().set({ kept: [], autoCopies: false, autoCopiesChosen: true });
   await removeAllStored();
-  if (typeof caches !== "undefined") await caches.delete("youtify-audio-v1");
   scheduleSync(0);
 }

@@ -2,7 +2,7 @@
 // All logic stays in the Python backend. This file starts it on a remembered 127.0.0.1 port with a per-launch token,
 // waits for it, shows its UI, and stops it when the window closes.
 //
-// Backend command, in order: AMETONE_BACKEND (or the old YOUTIFY_BACKEND; a launcher script, e.g. the Nix wrapper; gets the port as $1),
+// Backend command, in order: AMETONE_BACKEND (a launcher script, e.g. the Nix wrapper; gets the port as $1),
 // else `python3 -m uvicorn ametone.app:app --app-dir backend` in the repo (development).
 const { app, BrowserWindow, dialog, ipcMain, net, session, shell } = require("electron");
 const { spawn } = require("node:child_process");
@@ -14,36 +14,9 @@ const path = require("node:path");
 
 const REPO = path.resolve(__dirname, "..");
 
-// ---- One-time move from the Youtify names (3.4.0); delete together with backend/ametone/legacy.py, once the user says ----
-/** AMETONE_<name>, else the old YOUTIFY_<name> (a launcher set up before the rename keeps working). */
-function envOld(name) {
-  return process.env[`AMETONE_${name}`] || process.env[`YOUTIFY_${name}`] || "";
-}
-
-/**
- * The data folder (settings, this window's offline copies, logs, the music-folder choice) moves from youtify-desktop to
- * ametone-desktop by one rename, never a copy; the old name stays as a link so an older app still finds it. Anything
- * unexpected (no permission, both holding files) moves nothing and keeps using the folder that has the data.
- */
-function moveDataFolder(appData) {
-  const old = path.join(appData, "youtify-desktop");
-  const next = path.join(appData, "ametone-desktop");
-  try {
-    if (fs.lstatSync(old).isSymbolicLink()) return next; // moved before
-  } catch {
-    return next; // nothing old
-  }
-  if (fs.existsSync(next)) {
-    if (fs.readdirSync(next).length) return next; // both exist: the new one wins, the old is left as it is
-    try { fs.rmdirSync(next); } catch { return old; }
-  }
-  try {
-    fs.renameSync(old, next);
-  } catch {
-    return old;
-  }
-  try { fs.symlinkSync("ametone-desktop", old); } catch { /* no link: an older app would start fresh, nothing lost */ }
-  return next;
+/** AMETONE_<name> from the environment (a launcher such as the Nix wrapper sets them). */
+function env(name) {
+  return process.env[`AMETONE_${name}`] || "";
 }
 // -------------------------------------------------------------------------------------------------------------------
 // The window/taskbar icon (the same file in the repo and in the Nix package: <app>/frontend/public).
@@ -54,7 +27,7 @@ const COOKIE = "ametone_launch";
 // Overlay scrollbars: they float over the page and take no width, so the header and the player bar run the full
 // window width instead of being cut by a scrollbar gutter.
 app.commandLine.appendSwitch("enable-features", "OverlayScrollbar");
-if (!app.commandLine.hasSwitch("user-data-dir")) app.setPath("userData", moveDataFolder(app.getPath("appData")));
+if (!app.commandLine.hasSwitch("user-data-dir")) app.setPath("userData", path.join(app.getPath("appData"), "ametone-desktop"));
 const data = app.getPath("userData");
 const prefsFile = path.join(data, "desktop.json");
 
@@ -145,9 +118,9 @@ async function startBackend() {
   };
   delete env.SAVE_DIRECTORY;
   if (libraryDir) env.SAVE_DIRECTORY = libraryDir;
-  const cmd = envOld("BACKEND")
-    ? [envOld("BACKEND"), [String(port)], {}]
-    : [envOld("PYTHON") || "python3", ["-m", "uvicorn", "ametone.app:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(port)], { cwd: REPO }];
+  const cmd = env("BACKEND")
+    ? [env("BACKEND"), [String(port)], {}]
+    : [env("PYTHON") || "python3", ["-m", "uvicorn", "ametone.app:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(port)], { cwd: REPO }];
   const log = fs.openSync(path.join(data, "backend.log"), "a");
   const child = spawn(cmd[0], cmd[1], { ...cmd[2], env, stdio: ["ignore", log, log] });
   backend = child;
@@ -180,8 +153,8 @@ function stopBackend() {
 
 /** Keep yt-dlp current: install the latest stable release into app data, used from the next start on. */
 function updateYtDlp() {
-  if (envOld("NO_YTDLP_UPDATE")) return;
-  const py = envOld("PYTHON") || "python3";
+  if (env("NO_YTDLP_UPDATE")) return;
+  const py = env("PYTHON") || "python3";
   const target = path.join(data, "pylib.new");
   fs.rmSync(target, { recursive: true, force: true });
   const p = spawn(py, ["-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--upgrade", "--no-deps", "--target", target, "yt-dlp"], { stdio: "ignore" });

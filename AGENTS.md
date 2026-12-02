@@ -104,15 +104,12 @@ Layout: `config.py` (folders, mode, index DB, read at import) · `store.py` (tra
 - `GET|PUT|DELETE /facets/{field}/{value}/cover` — custom Browse-by thumbnails (`.ametone/facets/`)
 - `GET|PUT /fx-presets` — the user's EQ profiles and Looks, Looks order and hidden built-ins (`fx_presets.py`; one JSON document in `.ametone/`, or the cache root without a library; proxied in remote mode)
 
-## Rename from Youtify (3.4.0; keep until the user says to drop it: their own NAS has not run it yet)
-
-Temporary code moves the old names once, never copying or deleting a file: `backend/ametone/legacy.py` (library `.youtify/` -> `.ametone/` and `~/.cache/youtify` -> `~/.cache/ametone` by one rename each, the old name left as a link; `YOUTIFY_*` env vars still read), `frontend/src/legacyKeys.ts` (browser settings `youtify.*` copied to `ametone.*`, old kept), `moveDataFolder`/`envOld` in `desktop/main.js` (`~/.config/youtify-desktop` -> `ametone-desktop`), the `youtify` console script, the `youtify-desktop` flake aliases, the second Docker image name, and readers that accept `X-Youtify-*` headers, the `youtify_launch` cookie and the `youtify-offline` batch id. Guard: `python backend/tests/legacy_check.py`. The fixed seed `youtify-{name}` in `fx_chain.py` is not a name: keep it (changing it changes how saved effects sound).
-
 ## Compatibility policy
 
 - Sidecars (`.ametone/meta/*.json`) are the source of truth (their `updated_at` too: the index keeps it on rebuild, because covers and offline copies are versioned by it); `metadata.db` is a disposable index rebuilt from them on startup. Tracks are keyed by `track_id` = `youtube_id__<hash8(cut + filename-base)>` — identity is source video + cut range + name-deriving metadata, so a different title/artist/album/composer (or custom filename) makes a sibling track sharing one archived original, while a same-name re-save updates in place (and replaces the audio file). Legacy ids (`youtube_id` plain / `youtube_id__<hash8(cut)>`) remain valid via a read-time fallback in `resolve_track_id`; discovered/imported local files use `loc<hash12>`. `POST /save/peek` dry-runs the identity so the UI can warn before overwriting. Discovery of unindexed audio files is manual-only (`POST /library/discover`, top-level by default, `?recursive=true` opt-in) and adopts hits as `unresolved` stub sidecars.
 - New sidecar keys are **additive** and read with `.get(...)` defaults; DB migrations are additive `try: ALTER TABLE` statements. Updates must never require re-downloading tracks.
 - A breaking sidecar change bumps `schema_version` and ships a read-time migration.
+- The fixed seed `youtify-{name}` in `fx_chain.py` stays as it is: it predates the rename, and changing it changes how saved effects sound. The Youtify-to-Ametone move ran in 3.4-3.5 and is gone; upgrading from Youtify means a 3.5.x release first.
 
 ## Desktop (`desktop/`, `flake.nix`)
 

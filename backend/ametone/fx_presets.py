@@ -12,7 +12,6 @@ import os
 import threading
 from typing import Optional
 
-from . import legacy
 
 MAX_ITEMS = 100
 MAX_NAME = 40
@@ -23,7 +22,7 @@ _path: Optional[str] = None
 
 def configure(library_dir: Optional[str], cache_root: str) -> None:
     global _path
-    base = legacy.lib_data(library_dir) if library_dir else cache_root
+    base = os.path.join(library_dir, ".ametone") if library_dir else cache_root
     _path = os.path.join(base, "fx_presets.json")
 
 

@@ -14,6 +14,6 @@ export const useIsPlaying = () => usePlayer((s) => s.playing);
 
 // Dev/test only: lets browser tests start playback before the Library view exists.
 if (import.meta.env.DEV || import.meta.env.VITE_KIT) {
-  // Test handle; the old name too until the release after the rename.
-  (window as unknown as { __ametonePlayer: unknown; __youtifyPlayer: unknown }).__ametonePlayer = (window as unknown as { __youtifyPlayer: unknown }).__youtifyPlayer = { ...playback, store: usePlayer };
+  // Test handle.
+  (window as unknown as { __ametonePlayer: unknown }).__ametonePlayer = { ...playback, store: usePlayer };
 }

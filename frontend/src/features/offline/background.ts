@@ -40,7 +40,7 @@ export async function backgroundBatch(fresh: { job: Job; size: number }[]): Prom
   if (!bg) return new Set();
   try {
     // A batch started before the rename runs under the old id (drop with legacyKeys.ts).
-    const running = (await bg.get(BG_ID)) ?? (await bg.get("youtify-offline"));
+    const running = await bg.get(BG_ID);
     if (running) {
       const now = performance.now();
       if (running.downloaded !== seen.downloaded) seen = { downloaded: running.downloaded, at: now };

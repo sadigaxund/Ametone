@@ -10,7 +10,7 @@ const icon = path.join(share, "icons", "hicolor", "512x512", "apps", "ametone.pn
 const entry = path.join(share, "applications", "ametone.desktop");
 const electron = path.join(__dirname, "node_modules", "electron", "dist", "electron");
 // The backend's Python (needs the project's packages: pip install . in the repo). Default: python3 on PATH.
-const python = process.env.AMETONE_PYTHON || process.env.YOUTIFY_PYTHON || "python3";
+const python = process.env.AMETONE_PYTHON || "python3";
 fs.mkdirSync(path.dirname(icon), { recursive: true });
 fs.mkdirSync(path.dirname(entry), { recursive: true });
 fs.copyFileSync(path.join(__dirname, "..", "frontend", "public", "icon-rounded-512.png"), icon);

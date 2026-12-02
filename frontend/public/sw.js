@@ -31,7 +31,7 @@ const OFFLINE_DIR = 'tracks';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
     for (const key of await caches.keys()) {
-        if ((key.startsWith('ametone-') || key.startsWith('youtify-')) && !KEEP.includes(key)) await caches.delete(key); // youtify-*: caches from before the rename
+        if (key.startsWith('ametone-') && !KEEP.includes(key)) await caches.delete(key);
     }
     await self.clients.claim();
 })()));
@@ -178,7 +178,7 @@ async function storeBatch(e) {
             const url = new URL(rec.request.url);
             const q = url.searchParams.get('q') === 'compact' ? 'compact' : 'original';
             // Until the Compact copy is made the server answers with the original: the page asks again later.
-            if (q === 'compact' && (res.headers.get('x-ametone-quality') ?? res.headers.get('x-youtify-quality')) !== 'compact') continue;
+            if (q === 'compact' && res.headers.get('x-ametone-quality') !== 'compact') continue;
             const base = `k${fnv(url.searchParams.get('t') || '')}_${fnv(url.searchParams.get('v') || '')}_${q}`;
             try {
                 const fh = await dir.getFileHandle(base, { create: true });

@@ -98,7 +98,7 @@ async function fetchJob(job: Job): Promise<boolean> {
     if (res.status === 416) return finish(d, job, ah, have, res);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     // The server answers with the original until the Compact copy is made: wait for it instead of storing the wrong file.
-    if (job.quality === "compact" && (res.headers.get("x-ametone-quality") ?? res.headers.get("x-youtify-quality")) !== "compact") throw new Error("Compact copy not ready yet");
+    if (job.quality === "compact" && res.headers.get("x-ametone-quality") !== "compact") throw new Error("Compact copy not ready yet");
     const buf = new Uint8Array(await res.arrayBuffer());
     const total = res.status === 206 ? Number(/\/(\d+)$/.exec(res.headers.get("content-range") || "")?.[1]) : buf.length;
     if (res.status === 200) ah.truncate(0);

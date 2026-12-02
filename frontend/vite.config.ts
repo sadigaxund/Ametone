@@ -3,8 +3,8 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 
-// AMETONE_BACKEND_URL (or the old YOUTIFY_BACKEND_URL) points the dev proxy at another backend (default the usual :8000).
-const backend = process.env.AMETONE_BACKEND_URL || process.env.YOUTIFY_BACKEND_URL || "http://127.0.0.1:8000";
+// AMETONE_BACKEND_URL points the dev proxy at another backend (default the usual :8000).
+const backend = process.env.AMETONE_BACKEND_URL || "http://127.0.0.1:8000";
 const proxied = [
   "/config", "/search", "/yt-search", "/cache-status", "/progress", "/preview",
   "/save", "/upload", "/download-file", "/silence-info", "/library",

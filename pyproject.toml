@@ -24,8 +24,6 @@ dependencies = [
 
 [project.scripts]
 ametone = "ametone.__main__:main"
-# The old command, for the release that renames the app (drop with backend/ametone/legacy.py).
-youtify = "ametone.__main__:main"
 
 [tool.setuptools]
 package-dir = {"" = "backend"}

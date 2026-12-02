@@ -49,8 +49,6 @@ export function startOffline() {
   });
   (navigator as unknown as { connection?: EventTarget }).connection?.addEventListener?.("change", () => scheduleSync(1000));
   setInterval(() => scheduleSync(0), 10 * 60 * 1000);
-  // The old worker's audio cache was keyed by numeric ids, which change when the index is rebuilt: drop it.
-  if (typeof caches !== "undefined") void caches.delete("youtify-audio-v1").catch(() => false);
   scheduleSync(0);
 }
 

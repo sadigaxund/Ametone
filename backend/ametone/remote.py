@@ -174,7 +174,7 @@ def check(url: str, headers: Optional[dict] = None, timeout: float = 4.0) -> dic
         cfg = r.json() if r.status_code == 200 else None
         if _is_owner(cfg):
             return {"ok": True, "ms": ms, "error": None}
-        return {"ok": False, "ms": ms, "error": "Answers, but it is not an Ametone (or Youtify) library server"}
+        return {"ok": False, "ms": ms, "error": "Answers, but it is not an Ametone library server"}
     except (httpx.HTTPError, ValueError) as e:
         return {"ok": False, "ms": None, "error": "Not answering" if isinstance(e, httpx.HTTPError) else str(e)}
 

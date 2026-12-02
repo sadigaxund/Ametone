@@ -18,7 +18,6 @@ import time
 from datetime import datetime, timedelta
 from typing import Callable, Optional
 
-from . import legacy
 
 SOURCES = ("device", "ssd", "hdd", "compact")
 TTFS_BUCKETS = 24          # log-spaced from 10 ms to 10 s
@@ -43,7 +42,7 @@ def _empty() -> dict:
 def init(library_dir: str, seed: Callable[[], list]) -> None:
     """Load the stats file, or start one seeded from the library's play_count / last_played."""
     global _path, _data
-    folder = os.path.join(legacy.lib_data(library_dir), "stats")
+    folder = os.path.join(os.path.join(library_dir, ".ametone"), "stats")
     os.makedirs(folder, exist_ok=True)
     _path = os.path.join(folder, "stats.json")
     base = _empty()

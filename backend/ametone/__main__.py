@@ -6,7 +6,6 @@ import argparse
 import os
 import sys
 
-from . import legacy
 
 
 def main() -> None:
@@ -26,7 +25,7 @@ def main() -> None:
         from . import demo
 
         print("Preparing the demo library (the first time makes its audio; this takes a minute)...", flush=True)
-        library, cache = demo.prepare(args.cache_dir or os.getenv("CACHE_DIRECTORY") or legacy.default_cache(), args.demo_reset)
+        library, cache = demo.prepare(args.cache_dir or os.getenv("CACHE_DIRECTORY") or os.path.expanduser("~/.cache/ametone"), args.demo_reset)
         # The app reads its folders from the command line and the environment when it is imported.
         sys.argv = [sys.argv[0]]
         os.environ.update(SAVE_DIRECTORY=library, CACHE_DIRECTORY=cache, AMETONE_DEMO="1")

@@ -7,6 +7,4 @@ export interface DesktopBridge {
   setLibrary(dir: string | null): Promise<{ libraryDir: string | null }>;
 }
 
-// youtifyDesktop: the bridge's old name, for a desktop shell from before the rename (drop with legacyKeys.ts).
-const w = window as unknown as { ametoneDesktop?: DesktopBridge; youtifyDesktop?: DesktopBridge };
-export const desktop: DesktopBridge | undefined = w.ametoneDesktop ?? w.youtifyDesktop;
+export const desktop: DesktopBridge | undefined = (window as unknown as { ametoneDesktop?: DesktopBridge }).ametoneDesktop;

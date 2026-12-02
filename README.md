@@ -168,12 +168,7 @@ From a checkout: `cd desktop && npm install && AMETONE_PYTHON=$(which python) np
 <summary><b>Upgrading from Youtify</b></summary>
 <br>
 
-Ametone was called Youtify before 3.4.0. Nothing needs doing by hand.
-
-- On first start `.youtify/` in the library becomes `.ametone/`, by one rename on the same disk. Nothing is copied or deleted, and the old name stays as a link.
-- `~/.cache/youtify` and `~/.config/youtify-desktop` move the same way.
-- Browser settings carry over. `YOUTIFY_*` environment variables still work.
-- The image is `sakhund/ametone`. `sakhund/youtify` receives the same image for 3.4.0, so switch the name when convenient.
+Ametone was called Youtify before 3.4.0. Coming from Youtify 3.3 or older, run any 3.5.x release once first: it moves `.youtify/` in the library to `.ametone/` (one rename, nothing copied or deleted). Later releases no longer carry that move. The image is `sakhund/ametone`.
 
 </details>
 
