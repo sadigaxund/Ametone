@@ -23,9 +23,9 @@ $ docker run -d -p 8000:8000 -v ~/Music:/music -e SAVE_DIRECTORY=/music sakhund/
 ```
 
 <p align="center">
-  <img src="docs/screenshots/library.webp" alt="The Library: albums, the track list and the now-playing panel" width="100%" />
+  <img src="docs/screenshots/library-live.webp" alt="The Library with rain, ripples and mist moving behind it, a track playing in the panel" width="100%" />
   <br>
-  <em>Browse by album, artist, genre or year. The player follows you from page to page.</em>
+  <em>Browse by album, artist, genre or year. Rain, mist and optional background sound when the music stops.</em>
 </p>
 
 > [!TIP]
@@ -105,6 +105,12 @@ The UI is prebuilt into the Docker image and the Nix package. From a checkout, b
 - Each browser keeps the tracks you choose for offline play, downloaded in the background.
 - Favourite and recent tracks are mirrored to the SSD, so the music disk can sleep.
 - A desktop app or a second server can use the library of your main server, over the LAN first and the internet second.
+
+**Feel**
+
+- Fog behind the page, in Rain Blue or the playing cover's colours, that brightens on the loud moments of a track.
+- Rain and ripples, or none of it. Everything rests when the window is hidden.
+- Background sound while no music plays: nine mixes of rain, waves, wind and fire, fading out when a track starts.
 
 <details>
 <summary><b>Phone screenshots</b></summary>
