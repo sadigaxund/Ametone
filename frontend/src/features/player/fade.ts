@@ -26,13 +26,19 @@ export function fadeTo(el: HTMLAudioElement, target: number, ms: number, alive: 
 // Pause and play by hand fade (docs/background-design.md): out over 0.35 s, then pause; in over 0.25 s. A newer
 // press cancels a fade still running, so quick presses never fight over the volume.
 let gen = 0;
+let fadingOut = false;
+
+/** Playing as far as a press is concerned: a track fading out after Pause counts as paused. */
+export const audibleIntent = (el: HTMLAudioElement) => !el.paused && !fadingOut;
 
 export function softPause(el: HTMLAudioElement) {
   const my = ++gen;
   if (el.paused) return;
   usePlayer.getState().patch({ playing: false }); // the button answers at the press, not after the fade
+  fadingOut = true;
   void fadeTo(el, 0, 350, () => my === gen).then(() => {
     if (my !== gen) return;
+    fadingOut = false;
     el.pause();
     try {
       el.volume = 1;
@@ -44,6 +50,7 @@ export function softPause(el: HTMLAudioElement) {
 
 export function softPlay(el: HTMLAudioElement) {
   const my = ++gen;
+  fadingOut = false;
   const wasSilent = el.paused;
   try {
     if (wasSilent) el.volume = 0;
