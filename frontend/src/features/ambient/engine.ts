@@ -6,7 +6,7 @@ import { usePreview } from "@/stores/previewStore";
 import { onInput, startIdle } from "@/util/idle";
 import { mixById, MIXES } from "./mixes";
 import { setAmbientPrefs, useAmbientPrefs } from "./prefs";
-import { audio, keepOnly, setVolume, startVoice, type Voice } from "./voice";
+import { audio, keepOnly, restOutput, setVolume, startVoice, type Voice } from "./voice";
 
 const OUT_FOR_MUSIC = 1.2; // a track starts: the sound gives way
 const BACK_AFTER_MS = 1500; // then waits, so a quick pause and play never brings it back
@@ -37,6 +37,7 @@ let music = false;
 let backTimer: ReturnType<typeof setTimeout> | undefined;
 let nextTimer: ReturnType<typeof setTimeout> | undefined;
 let idleTimer: ReturnType<typeof setTimeout> | undefined;
+let restTimer: ReturnType<typeof setTimeout> | undefined;
 let shuffleBag: string[] = [];
 let seq = 0;
 
@@ -47,9 +48,12 @@ async function apply(fade: number) {
   if ((voice?.mix.id ?? null) === want) return;
   const my = ++seq;
   clearTimeout(nextTimer);
+  clearTimeout(restTimer);
   if (!want) {
-    voice?.stop(music ? OUT_FOR_MUSIC : fade);
+    const out = music ? OUT_FOR_MUSIC : fade;
+    voice?.stop(out);
     voice = null;
+    restTimer = setTimeout(() => !voice && restOutput(), (out + 0.5) * 1000);
     useAmbient.setState({ playing: null, waiting: "" });
     return;
   }
