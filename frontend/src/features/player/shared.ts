@@ -1,7 +1,7 @@
 // Shared playback across devices (docs/shared-playback-design.md): follow the server's state, show another device's
 // playback in this player (no sound here), and stop when another device takes over. Handover and reports: handover.ts.
 import { create } from "zustand";
-import { getSharedList, type LibraryItem, type SharedState } from "@/api";
+import { getSharedList, isSharedState, type LibraryItem, type SharedState } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { usePlayer, usePlayerTime, type QueueEntry } from "@/stores/playerStore";
 import { deviceId, deviceKind, deviceName } from "./device";
@@ -72,6 +72,7 @@ export const sharedPosition = (s: SharedState) => Math.max(0, s.position + (shar
 export const sharedListIds = () => sharedList;
 
 export async function onState(s: SharedState) {
+  if (!isSharedState(s)) return; // never let a stray body replace the state (it blanked the app: 2026-12-02)
   const prev = useShared.getState().state;
   offset = s.now - Date.now() / 1000;
   useShared.setState({ state: s, failed: false });

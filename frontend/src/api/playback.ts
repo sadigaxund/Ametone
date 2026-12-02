@@ -26,12 +26,18 @@ export interface SharedState {
 
 export const getSharedList = () => apiGet<{ list_version: number; list: string[] }>("/playback/list");
 
-/** POST that also returns the 409 body (the current state) instead of throwing. */
+/** A playback state as the server sends it (an error body, like the 503 while the library server is away, is not). */
+export function isSharedState(x: unknown): x is SharedState {
+  const s = x as Partial<SharedState> | null;
+  return !!s && typeof s === "object" && typeof s.version === "number" && Array.isArray(s.devices);
+}
+
+/** POST that also returns the 409 body (the current state) instead of throwing. Any other body is not a state. */
 export async function postShared(path: "report" | "take" | "started" | "cancel" | "transfer", body: object): Promise<{ ok: boolean; state: SharedState | null }> {
   try {
     const r = await fetch(`/playback/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    const state = (await r.json().catch(() => null)) as SharedState | null;
-    return { ok: r.ok, state };
+    const json: unknown = await r.json().catch(() => null);
+    return { ok: r.ok, state: isSharedState(json) ? json : null };
   } catch {
     return { ok: false, state: null };
   }

@@ -179,7 +179,28 @@ async function openWindow() {
   win.webContents.setWindowOpenHandler(({ url: u }) => { if (/^https?:/.test(u)) shell.openExternal(u); return { action: "deny" }; });
   win.webContents.on("will-navigate", (e, u) => { if (!u.startsWith(url)) { e.preventDefault(); if (/^https?:/.test(u)) shell.openExternal(u); } });
   win.on("closed", () => { win = null; });
+  watchRenderer(win);
   await win.loadURL(url);
+}
+
+// Page errors and crashes go to renderer.log beside backend.log (2026-12-02: a blank window left no trace). A page
+// whose process died is reloaded rather than left blank.
+function watchRenderer(w) {
+  const file = path.join(data, "renderer.log");
+  const note = (line) => { try { fs.appendFileSync(file, `${new Date().toISOString()} ${line}\n`); } catch { /* disk full: ignore */ } };
+  w.webContents.on("console-message", (e, level, message, line, source) => {
+    // Electron 35+ passes one event object; older versions pass the fields as arguments (level 3 = error).
+    const lvl = e && e.level !== undefined ? e.level : level;
+    if (lvl !== "error" && lvl !== 3) return;
+    const msg = e && e.message !== undefined ? e.message : message;
+    const where = e && e.sourceId !== undefined ? `${e.sourceId}:${e.lineNumber}` : `${source}:${line}`;
+    note(`console error: ${msg} (${where})`);
+  });
+  w.webContents.on("render-process-gone", (_e, details) => {
+    note(`page process gone: ${details.reason} (exit ${details.exitCode})`);
+    if (details.reason !== "clean-exit" && !w.isDestroyed()) w.webContents.reload();
+  });
+  w.webContents.on("unresponsive", () => note("page unresponsive"));
 }
 
 async function restart() {

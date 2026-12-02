@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./styles/theme.css";
 import "./styles/app.css";
 import { App } from "./app/App";
+import { ErrorBoundary } from "./app/ErrorBoundary";
 import { registerServiceWorker } from "./app/registerSw";
 import { applyUiScale } from "./app/uiScale";
 
@@ -12,7 +13,9 @@ const root = document.getElementById("root");
 if (!root) throw new Error("#root missing");
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );
 
