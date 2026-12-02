@@ -1,6 +1,6 @@
 # Next round: products, plugins, sharing, data (2026-12-03)
 
-Status: **agreed in direction, picks pending** where marked. Mocks: https://claude.ai/artifact/ASpcYUCrErKr4enzeW1URo (sections 1-9 below refer to them).
+Status: **agreed and locked** (2026-12-03). Mocks: https://claude.ai/artifact/ASpcYUCrErKr4enzeW1URo (sections 1-9 below refer to them).
 
 ## Products from one codebase
 
@@ -42,7 +42,7 @@ Status: **agreed in direction, picks pending** where marked. Mocks: https://clau
 - Guest view details (mock 6): logo header, no tabs; playlist read-only; track menu = Play Next, Add to Queue (+ Save File if allowed); player, fog, rain, ambience. Guest hearts count on the link, never the owner's Favorites. A single-track share opens the full-screen player.
 - Links are **live**: the share points at the playlist, so a dynamic or edited playlist shows its current tracks. **No server-side snapshot or cache**; guests get ordinary browser caching of covers and audio, nothing offline.
 - Where links are managed (mock 5): **both**. A "Shared Links" section in the Library sidebar like playlists, numbers on top (ends in, opens, distinct listeners, minutes listened, hearts, plays per track) with Copy, Extend, End Now; and a full "Shared Links" table in the Stats tab (room for more sharing numbers later).
-- Desktop full-screen player (mock 7): tapping the player opens a full-window Now Playing with Up Next beside the cover, replacing the slide-out panel; Esc or the ⌄ arrow goes back; the fog stays visible behind. No Details tab.
+- Desktop full-screen player (mock 7, **locked** 2026-12-03): tapping the player opens a full-window Now Playing, replacing the slide-out panel; the player uses the full width; **Up Next is hidden** until the queue button (bottom right, next to Devices) is pressed, then slides in over the right side; the same button, ✕ or a click outside closes it. Esc or the ⌄ arrow goes back; the fog stays visible behind.
 
 ## Covers and caching
 
@@ -52,8 +52,8 @@ Status: **agreed in direction, picks pending** where marked. Mocks: https://clau
 
 ## Smaller items
 
-- Header tab growing from icon to label animates (mock 1, v2): each tab animates its real measured width over 0.3 s on one curve (v1 animated max-width, which stalled and looked jerky). **Pick pending**: A Slide / B Fade / C Glide.
-- Download-finished sound (mock 2, v2): quiet (peaks -18 dB), trimmed only before the drop, tail kept. **Pick pending**: Off / Tap (166325) / Tap Soft / Single Drip (546279) / Slow Drop (792932) / Droplet (667386) / Drip with Tail (22438) / Splash (143257), all CC0 Freesound. v1 sounded lo-fi (previews over-processed, tails cut). Row in Settings › Ambience.
+- Header tab growing from icon to label animates (mock 1, v2): each tab animates its real measured width over 0.3 s on one curve (v1 animated max-width, which stalled and looked jerky). **Locked 2026-12-03: C Glide** (the underline glides to the new tab while it widens and its label fades in).
+- Download-finished sound (mock 2, v2): quiet (peaks -18 dB), trimmed only before the drop, tail kept. **Locked 2026-12-03: Tap** ("Water_drop_9", Freesound 166325, CC0, tail kept, peaks -18 dB); the setting is Off / Tap. v1 sounded lo-fi (previews over-processed, tails cut). Row in Settings › Ambience.
 - Stats: "Most skipped" replaced by **Ambience Listened** (Background Sound time per range; the client reports it like listens).
 - Share target: the installed web app registers in Android's share sheet; a shared link opens Import.
 - Library start view setting: All, Favorites, Browse or a chosen playlist, per device.
