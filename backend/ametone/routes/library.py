@@ -7,7 +7,7 @@ import shutil
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import compact, stats
+from .. import compact, envelope, stats
 from ..downloader import find_original, get_audio_duration, read_cover, reprocess_from_original
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
@@ -447,6 +447,24 @@ def library_cover(audio_id: int):
     # URL is versioned with ?v=updated_at, so cache hard (avoids the Media
     # Session artwork re-fetching the cover repeatedly during playback).
     return Response(content=data, media_type=mime,
+                    headers={"Cache-Control": "public, max-age=604800"})
+
+
+@router.get("/library/{audio_id}/envelope")
+def library_envelope(audio_id: int):
+    """Loudness 20 times a second (0-100), for the fog that breathes with the music. Versioned by updated_at,
+    read from the Compact or hot copy when there is one (the HDD stays asleep)."""
+    _require_library()
+    detail = db.get_audio_detail(audio_id)
+    if not detail or not detail.get("rel_path"):
+        raise HTTPException(status_code=404, detail="Track not found")
+    path = _abs(detail["rel_path"])
+    tid = detail.get("track_id") or ""
+    sources = [compact.ready(tid, detail.get("updated_at")), os.path.join(HOT_DIR, tid + os.path.splitext(path)[1]) if tid else None, path]
+    data = envelope.get(tid, detail.get("updated_at"), sources)
+    if data is None:
+        raise HTTPException(status_code=404, detail="No envelope")
+    return Response(content=json.dumps(data, separators=(",", ":")), media_type="application/json",
                     headers={"Cache-Control": "public, max-age=604800"})
 
 
