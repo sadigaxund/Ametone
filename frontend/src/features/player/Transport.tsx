@@ -80,12 +80,14 @@ export function FavoriteButton() {
 
 /**
  * Now Playing controls (mock P1): shuffle · previous · play · next · repeat on the thumb row, and sleep and
- * "Up next" on a small row under it.
+ * "Up next" on a small row under it. `queue`: the full player's own Up Next panel (open, toggle); without it the
+ * button shows or hides the queue under the controls.
  */
-export function Transport() {
+export function Transport({ queue }: { queue?: { open: boolean; toggle: () => void } }) {
   const hasQueue = usePlayer((s) => s.queue.length > 0);
   const showQueue = usePlayer((s) => s.showQueue);
-  const queueLabel = !hasQueue ? "Queue is empty" : showQueue ? "Hide up next" : "Show up next";
+  const shown = queue ? queue.open : hasQueue && showQueue;
+  const queueLabel = queue ? (queue.open ? "Hide up next" : "Show up next") : !hasQueue ? "Queue is empty" : showQueue ? "Hide up next" : "Show up next";
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between">
@@ -101,8 +103,9 @@ export function Transport() {
           <DevicesMenu />
           <Tooltip content={queueLabel}>
           <Button
-            size="icon-sm" variant="ghost-soft" shape="round" disabled={!hasQueue} aria-pressed={hasQueue && showQueue} aria-label={queueLabel}
-            onClick={() => usePlayer.getState().patch({ showQueue: !showQueue })}
+            size="icon-sm" variant="ghost-soft" shape="round" disabled={!queue && !hasQueue} aria-pressed={shown} aria-label={queueLabel}
+            data-queue-toggle=""
+            onClick={() => (queue ? queue.toggle() : usePlayer.getState().patch({ showQueue: !showQueue }))}
           >
             <ListMusic aria-hidden />
           </Button>

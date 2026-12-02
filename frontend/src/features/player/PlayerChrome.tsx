@@ -12,6 +12,7 @@ import { restoreResume } from "./restore";
 import { MiniBar } from "./MiniBar";
 import { NowPlayingPanel } from "./NowPlayingPanel";
 import { PlayerSheet } from "./PlayerSheet";
+import { FullPlayer } from "./FullPlayer";
 
 const set = (name: string, value: string | null) => {
   const root = document.documentElement;
@@ -22,8 +23,8 @@ const set = (name: string, value: string | null) => {
 /**
  * App-level player UI, mounted once in the shell (the audio itself lives in `engine.ts`, so it keeps
  * playing across views). Mobile: mini-bar + sheet on every view. Desktop: the panel on the library
- * view (as in the old layout, which always shows it, empty or not), a docked bar elsewhere whose cover and title open
- * the same expanded player.
+ * view (as in the old layout, which always shows it, empty or not), a docked bar elsewhere; the panel's cover and the
+ * bar's cover and title open the full-window player (FullPlayer).
  */
 export function PlayerChrome() {
   const { view } = useRoute();
@@ -61,22 +62,23 @@ export function PlayerChrome() {
     if (expanded && !hasTrack) patch({ expanded: false });
   }, [expanded, hasTrack, patch]);
 
-  if (showPanel) {
+  if (!mobile) {
     return (
-      <div className="fixed top-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] right-[var(--np-panel-right)] z-[var(--z-base)] max-h-[calc(100dvh-var(--topbar-h)-var(--spacing-safe-top)-3rem)] w-[var(--np-panel-w)] flex flex-col overflow-y-auto">
-        <NowPlayingPanel />
-      </div>
+      <>
+        {showPanel && (
+          <div data-np-panel="" className="fixed top-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] right-[var(--np-panel-right)] z-[var(--z-base)] max-h-[calc(100dvh-var(--topbar-h)-var(--spacing-safe-top)-3rem)] w-[var(--np-panel-w)] flex flex-col overflow-y-auto">
+            <NowPlayingPanel onOpen={() => patch({ expanded: true })} />
+          </div>
+        )}
+        {showBar && <MiniBar variant="dock" onOpen={() => patch({ expanded: true })} />}
+        <FullPlayer />
+      </>
     );
   }
   if (!showBar) return null;
-  return mobile ? (
+  return (
     <>
       <MiniBar variant="sheet" onOpen={() => patch({ expanded: true })} />
-      <PlayerSheet />
-    </>
-  ) : (
-    <>
-      <MiniBar variant="dock" onOpen={() => patch({ expanded: true })} />
       <PlayerSheet />
     </>
   );

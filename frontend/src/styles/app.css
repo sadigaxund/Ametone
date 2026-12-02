@@ -106,6 +106,15 @@ html[data-lib-locked] #app-main {
   [data-topbar] [data-label] { animation: none !important; }
 }
 
+/* The full-window player (features/player/FullPlayer.tsx): the page steps aside, so only the fog stays behind it.
+   Up Next slides in from the right. */
+[data-full-player] #app-main, [data-full-player] body header, [data-full-player] [data-player-bar], [data-full-player] [data-np-panel] { visibility: hidden; }
+.full-player { animation: full-player-in var(--duration-slow) var(--ease-out); }
+@keyframes full-player-in { from { opacity: 0; transform: translateY(1.5rem); } }
+.full-player-queue { transform: translateX(100%); transition: transform var(--duration-slow) var(--ease-standard); }
+.full-player-queue[data-open] { transform: none; }
+@media (prefers-reduced-motion: reduce) { .full-player { animation: none; } .full-player-queue { transition: none; } }
+
 /* Browse cards, row and open grid alike: titles centred under their covers; MediaCard has no title alignment (my-you-eye#146). */
 [data-browse-cards] > * > :last-child > * { text-align: center; }
 
