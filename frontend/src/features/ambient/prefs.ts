@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { MIXES } from "./mixes";
 
 export type PlayOrder = "one" | "turn" | "shuffle";
+export type DoneSound = "off" | "tap";
 
 export interface AmbientPrefs {
   on: boolean;
@@ -13,10 +14,12 @@ export interface AmbientPrefs {
   every: number;
   /** Seconds without input before the sound fades out; 0 = never. */
   idle: number;
+  /** The sound when a download finishes (done.ts). */
+  doneSound: DoneSound;
 }
 
 const KEY = "ametone.ambient";
-const DEFAULTS: AmbientPrefs = { on: false, volume: 0.6, mix: "night", order: "one", every: 600, idle: 3600 };
+const DEFAULTS: AmbientPrefs = { on: false, volume: 0.6, mix: "night", order: "one", every: 600, idle: 3600, doneSound: "tap" };
 
 function read(): AmbientPrefs {
   try {
@@ -29,6 +32,7 @@ function read(): AmbientPrefs {
       order: v.order === "turn" || v.order === "shuffle" ? v.order : "one",
       every: num(v.every, DEFAULTS.every) || DEFAULTS.every,
       idle: num(v.idle, DEFAULTS.idle),
+      doneSound: v.doneSound === "off" ? "off" : "tap",
     };
   } catch {
     return DEFAULTS;

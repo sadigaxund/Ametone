@@ -3,13 +3,15 @@ import { Badge, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch }
 import { ChoiceCard } from "@/components/local/ChoiceCard";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { Desc } from "@/features/settings/Desc";
+import { playDoneSound } from "./done";
 import { pickMix, setAmbientOn, useAmbient } from "./engine";
 import { LevelMeter } from "./LevelMeter";
 import { mixById, MIXES } from "./mixes";
-import { setAmbientPrefs, useAmbientPrefs, type PlayOrder } from "./prefs";
+import { setAmbientPrefs, useAmbientPrefs, type DoneSound, type PlayOrder } from "./prefs";
 
 const ORDER_OPTIONS = [{ value: "one", label: "One Mix" }, { value: "turn", label: "All in Turn" }, { value: "shuffle", label: "Shuffle" }] as const satisfies readonly { value: PlayOrder; label: string }[];
 const EVERY_OPTIONS = [{ value: "180", label: "3 min" }, { value: "600", label: "10 min" }, { value: "1800", label: "30 min" }];
+const DONE_OPTIONS = [{ value: "off", label: "Off" }, { value: "tap", label: "Tap" }] as const satisfies readonly { value: DoneSound; label: string }[];
 const IDLE_OPTIONS = [{ value: "0", label: "Never" }, { value: "1800", label: "30 min" }, { value: "3600", label: "1 hour" }, { value: "7200", label: "2 hours" }];
 
 /** One line under the toolbar: what plays, what waits and why. */
@@ -31,7 +33,7 @@ function Status() {
 /**
  * Settings › Ambience (docs/background-design.md): Background Sound while no music plays, off by default. A toolbar
  * (volume, play order, how often the mix changes, the idle limit), then the nine mixes as cards; the playing one is
- * lit and its meter moves.
+ * lit and its meter moves. Last, the download-finished sound, which plays through the same audio.
  */
 export function AmbienceSection() {
   const prefs = useAmbientPrefs();
@@ -86,6 +88,15 @@ export function AmbienceSection() {
           })}
         </div>
       </div>
+      <SettingsRow label="Download Finished Sound" controlWidth="auto" description={<Desc>A single water drop when a download finishes, at the volume above. Only while no music plays.</Desc>}>
+        <SegmentedControl<DoneSound>
+          size="sm" aria-label="Download finished sound" options={DONE_OPTIONS} value={prefs.doneSound}
+          onValueChange={(doneSound) => {
+            setAmbientPrefs({ doneSound });
+            if (doneSound !== "off") void playDoneSound(); // let the choice be heard
+          }}
+        />
+      </SettingsRow>
     </SettingsSection>
   );
 }

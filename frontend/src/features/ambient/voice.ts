@@ -25,7 +25,7 @@ if (import.meta.hot) import.meta.hot.dispose(() => void ctx?.close().catch(() =>
 
 // Decoded loops of the mixes in use; the rest are let go (a 90 s stereo loop is about 23 MB decoded).
 const buffers = new Map<string, Promise<AudioBuffer>>();
-function buffer(file: string): Promise<AudioBuffer> {
+export function buffer(file: string): Promise<AudioBuffer> {
   let p = buffers.get(file);
   if (!p) {
     p = fetch(`/ambient/${file}.ogg?v=${AMBIENT_VERSION}`)

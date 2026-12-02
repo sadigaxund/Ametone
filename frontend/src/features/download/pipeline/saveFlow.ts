@@ -1,5 +1,6 @@
 import { downloadFileUrl, getProgress, save, savePeek } from "@/api";
 import { confirm } from "@/app/confirm";
+import { playDoneSound } from "@/features/ambient/done";
 import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
 import { useSource } from "@/stores/downloadSource";
@@ -103,6 +104,7 @@ export async function startSave() {
           stopSavePoll();
           p.patch({ saving: false, cache: "done", process: "done", connectorDone: true });
           p.progress(100, "Done");
+          void playDoneSound();
           if (data.browser_download && data.path) {
             const name = data.filename ?? "";
             triggerBrowserDownload(data.path, name);

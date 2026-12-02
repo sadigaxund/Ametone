@@ -18,3 +18,4 @@ Every recording here is CC0 (public domain) from OpenGameArt; attribution is not
 | car1.ogg, car2.ogg | [Passing Car (Wet road)](https://freesound.org/people/Breviceps/sounds/462862/) by Breviceps (CC0); car2 mirrored |
 | car3-6.ogg | [cars passing close by wet road](https://freesound.org/people/goose278/sounds/174820/) by goose278 (CC0), four single passes, wind buffeting on the microphone filtered out |
 | hum.ogg | Generated for Ametone (far traffic); CC0 |
+| tap.ogg | [Water_drop_9](https://freesound.org/people/deleted_user_2104797/sounds/166325/) (CC0, author's account deleted); the download-finished sound, trimmed before the drop, peaks at -18 dB |
