@@ -4,10 +4,8 @@
 cache SSD as `<cache>/envelopes/<track_id>__<hash of updated_at>.json`; read from the Compact or hot copy when there
 is one, so the music disk stays asleep.
 """
-import array
 import hashlib
 import json
-import math
 import os
 import shutil
 import subprocess
@@ -31,16 +29,18 @@ def _path(track_id: str, updated_at: Optional[str]) -> str:
 
 
 def _measure(source: str) -> list:
-    """Decode to 4 kHz mono, take the RMS of every 50 ms, and scale so the loud parts (95th percentile) sit at 90."""
-    out = subprocess.run(["ffmpeg", "-v", "error", "-i", source, "-ac", "1", "-ar", str(_RATE), "-f", "s16le", "-"],
-                         capture_output=True, timeout=120, check=True).stdout
-    pcm = array.array("h"); pcm.frombytes(out[: len(out) // 2 * 2])
-    step = _RATE // HZ
+    """RMS of every 50 ms at 4 kHz mono, measured inside ffmpeg (a Python loop over the samples would hold the GIL
+    and stall the whole server for most of a second), scaled so the loud parts (95th percentile) sit at 90."""
+    graph = (f"pan=mono|c0=0.5*c0+0.5*c1,aresample={_RATE},asetnsamples=n={_RATE // HZ}:p=0,"
+             "astats=metadata=1:reset=1:measure_overall=RMS_level:measure_perchannel=none,"
+             "ametadata=mode=print:key=lavfi.astats.Overall.RMS_level:file=-")
+    out = subprocess.run(["ffmpeg", "-v", "error", "-i", source, "-af", graph, "-f", "null", "-"],
+                         capture_output=True, text=True, timeout=120, check=True).stdout
     db = []
-    for i in range(0, len(pcm) - step + 1, step):
-        chunk = pcm[i:i + step]
-        rms = math.sqrt(sum(v * v for v in chunk) / step) or 1.0
-        db.append(20 * math.log10(rms / 32768))
+    for line in out.splitlines():
+        if line.startswith("lavfi.astats.Overall.RMS_level="):
+            v = line.split("=", 1)[1]
+            db.append(-120.0 if v in ("-inf", "nan") else float(v))
     if not db:
         return []
     loud = sorted(db)[int(len(db) * 0.95)]
