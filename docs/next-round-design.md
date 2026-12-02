@@ -53,7 +53,7 @@ Status: **agreed and locked** (2026-12-03). Mocks: https://claude.ai/artifact/AS
 ## Smaller items
 
 - Header tab growing from icon to label animates (mock 1, v2): each tab animates its real measured width over 0.3 s on one curve (v1 animated max-width, which stalled and looked jerky). **Locked 2026-12-03: C Glide** (the underline glides to the new tab while it widens and its label fades in).
-- Download-finished sound (mock 2, v2): quiet (peaks -18 dB), trimmed only before the drop, tail kept. **Locked 2026-12-03: Tap** ("Water_drop_9", Freesound 166325, CC0, tail kept, peaks -18 dB); the setting is Off / Tap. v1 sounded lo-fi (previews over-processed, tails cut). Row in Settings › Ambience.
+- Download-finished sound (mock 2, v2): quiet (peaks -18 dB), trimmed only before the drop, tail kept. **Locked 2026-12-03: Tap** ("Water_drop_9", Freesound 166325, CC0, tail kept, peaks -18 dB); the setting is Off / Tap. It is ambience, not music: it plays through the Background Sound audio at its volume, and only while no music or preview plays (it never sounds over a track, never touches the player or the system media controls). v1 sounded lo-fi (previews over-processed, tails cut). Row in Settings › Ambience.
 - Stats: "Most skipped" replaced by **Ambience Listened** (Background Sound time per range; the client reports it like listens).
 - Share target: the installed web app registers in Android's share sheet; a shared link opens Import.
 - Library start view setting: All, Favorites, Browse or a chosen playlist, per device.
