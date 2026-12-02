@@ -20,6 +20,9 @@ export function audio() {
 }
 export const analyserNode = () => analyser;
 
+// Dev server only: when this file is swapped in place, close the old graph, or its sound would play on unreachable.
+if (import.meta.hot) import.meta.hot.dispose(() => void ctx?.close().catch(() => {}));
+
 /** Let the output go while nothing plays: an idle running context kept a second audio stream open beside the music
  *  (in Firefox that made every track start stall longer). The next start resumes it. */
 export function restOutput() {

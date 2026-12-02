@@ -138,6 +138,13 @@ export function setAmbientOn(on: boolean) {
   void apply(PICK_FADE);
 }
 
+// Dev server only: when this file is swapped in place, stop the mix it started (the new copy cannot see it).
+if (import.meta.hot)
+  import.meta.hot.dispose(() => {
+    [backTimer, nextTimer, idleTimer, restTimer].forEach(clearTimeout);
+    voice?.stop(0.2);
+  });
+
 let started = false;
 /** Start following the music, the settings and the input. Called once from the app shell. */
 export function startAmbient() {
