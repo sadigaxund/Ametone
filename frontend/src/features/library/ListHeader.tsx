@@ -102,12 +102,15 @@ function MetaLine({ meta, keep }: { meta: string[]; keep?: KeptItem }) {
   const progress = useKeptProgress(keep?.kind ?? "track", keep?.key ?? "");
   const kept = useIsKept(keep?.kind ?? "track", keep?.key ?? "");
   const busy = keep && kept && progress && progress.total > 0 && progress.stored < progress.total;
+  const parts = meta.filter(Boolean);
+  const all = [parts[0], ...(busy ? [`${progress.stored} of ${progress.total} offline`] : []), ...parts.slice(1)].filter(Boolean) as string[];
+  // One line, always: the row is one line tall and clips, and each part brings its own " · ", so the parts that don't
+  // fit drop off the end whole (user 2026-12-02: wrapping grew the header). The full line is in the tooltip.
   return (
-    <span className="text-sm text-muted">
-      {/* Each part keeps its words together; lines break only between parts. */}
-      {/* The separator sits outside the unbreakable parts: a line may break before " · ", never inside a part. */}
-      {meta.filter(Boolean).map((m, i) => <span key={i}>{i ? " · " : ""}<span className="whitespace-nowrap">{m}</span></span>)}
-      {busy && <span className="text-primary"> · <span className="whitespace-nowrap">{progress.stored} of {progress.total} offline</span></span>}
+    <span className="flex h-[1lh] flex-wrap justify-center overflow-hidden text-sm text-muted @lg:justify-start" title={all.join(" · ")}>
+      {all.map((m, i) => (
+        <span key={i} className={`whitespace-nowrap ${busy && i === 1 ? "text-primary" : ""}`}>{i ? "\u00a0· " : ""}{m}</span>
+      ))}
     </span>
   );
 }

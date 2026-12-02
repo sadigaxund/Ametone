@@ -48,7 +48,7 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
   // Icon only, flipping down/up (user 2026-12-02: the "All 28" label was long and the number told nothing).
   const toggle = (
     <Tooltip content={open ? "Show less" : "Show all"}>
-      <Button variant="ghost" size="sm" aria-expanded={open} aria-label={open ? "Show less" : "Show all"} onClick={() => onOpenChange(!open)}>
+      <Button variant="ghost" size="sm" disabled={!more} aria-expanded={open} aria-label={open ? "Show less" : "Show all"} onClick={() => onOpenChange(!open)}>
         {open ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
       </Button>
     </Tooltip>
@@ -59,8 +59,8 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
         <div className="min-w-0 flex-1">
           <BrowseTabs items={items} field={field} onField={onField} />
         </div>
-        {/* Always in the row, hidden when every group already shows: the tabs keep one width on every tab. */}
-        <div className={`ml-auto shrink-0 ${more ? "" : "invisible"}`} aria-hidden={!more} inert={!more}>{toggle}</div>
+        {/* Always shown, disabled when every group already fits (user 2026-12-02: nothing appears and disappears). */}
+        <div className="ml-auto shrink-0">{toggle}</div>
       </div>
       {shown.length === 0 ? (
         <EmptyState icon={<LayoutGrid aria-hidden />} title="Nothing to group yet" description="No saved track has a value for this tag." />

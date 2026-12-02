@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ChartColumn, Download, Library, Settings as SettingsIcon } from "lucide-react";
 import { NavList, NavListItem } from "my-you-eye";
-import logoUrl from "@/assets/logo.svg";
+import logoUrl from "@/assets/logo-mark.svg"; // the drop alone: the dark tile vanishes on the dark bar
 import { useServerSaveMode, useSettingsAvailable } from "./configStore";
 import type { ViewId } from "./router";
 
@@ -31,8 +31,9 @@ export function Topbar({ view }: Props) {
   return (
     <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
       <div className="mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
-        <a href="#/library" aria-label="Youtify, go to the Library" className="flex shrink-0 items-center gap-2 text-fg no-underline">
-          <img src={logoUrl} alt="" className="size-6" />
+        <a href="#/library" aria-label="Youtify, go to the Library" className="flex shrink-0 items-center gap-2.5 text-fg no-underline">
+          {/* 36 px, the drop alone: at 24 px in its tile the bars blurred together (user 2026-12-02). */}
+          <img src={logoUrl} alt="" className="size-9" />
           <span className="font-display text-lg font-extrabold">Youtify</span>
         </a>
         <NavList orientation="horizontal" aria-label="Main" className="min-w-0 flex-1">
