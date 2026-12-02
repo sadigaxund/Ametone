@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships LevelMeter.
-// Upstream: sadigaxund/my-you-eye#<not filed> (see .dev/port/my-you-eye-notes.md, "Level meter")
+// Upstream: sadigaxund/my-you-eye#148
 import { useEffect, useRef } from "react";
 import { analyserNode } from "./voice";
 

@@ -1,4 +1,4 @@
-// Background Sound settings (Settings › Sound; this device). Off by default.
+// Background Sound settings (Settings › Ambience; this device). Off by default.
 import { create } from "zustand";
 import { MIXES } from "./mixes";
 

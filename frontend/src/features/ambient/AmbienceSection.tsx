@@ -29,15 +29,15 @@ function Status() {
 }
 
 /**
- * Settings › Sound (docs/background-design.md): Background Sound while no music plays, off by default. A toolbar
+ * Settings › Ambience (docs/background-design.md): Background Sound while no music plays, off by default. A toolbar
  * (volume, play order, how often the mix changes, the idle limit), then the nine mixes as cards; the playing one is
  * lit and its meter moves.
  */
-export function SoundSection() {
+export function AmbienceSection() {
   const prefs = useAmbientPrefs();
   const playing = useAmbient((s) => s.playing);
   return (
-    <SettingsSection title="Sound" description="This device only.">
+    <SettingsSection title="Ambience" description="This device only.">
       <SettingsRow label="Background Sound" controlWidth="auto" htmlFor="ambient-on" description={<Desc>Rain and water while no music plays. It gives way when a track starts and returns after you pause.</Desc>}>
         <Switch id="ambient-on" size="sm" checked={prefs.on} onCheckedChange={setAmbientOn} />
       </SettingsRow>

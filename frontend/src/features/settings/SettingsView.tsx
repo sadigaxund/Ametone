@@ -4,7 +4,7 @@ import { Card, CardContent, NavList, NavListItem, ScrollArea } from "my-you-eye"
 import { useConfig, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
 import { useIsMobile } from "@/util/useMediaQuery";
-import { SoundSection } from "@/features/ambient/SoundSection";
+import { AmbienceSection } from "@/features/ambient/AmbienceSection";
 import { DisplaySection } from "./DisplaySection";
 import { LibrarySection } from "./LibrarySection";
 import { MaintenanceSection } from "./MaintenanceSection";
@@ -47,7 +47,7 @@ export function SettingsView() {
       : []),
     ...(library && !remote ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
     { id: "display", label: "Display", icon: <Monitor aria-hidden className="size-4" />, body: <DisplaySection /> },
-    { id: "sound", label: "Sound", icon: <AudioLines aria-hidden className="size-4" />, body: <SoundSection /> },
+    { id: "ambience", label: "Ambience", icon: <AudioLines aria-hidden className="size-4" />, body: <AmbienceSection /> },
     ...(library && !remote ? [{ id: "maintenance", label: "Maintenance", icon: <Wrench aria-hidden className="size-4" />, body: <MaintenanceSection /> }] : []),
   ];
   const [current, pick] = useSectionInView(entries.map((e) => e.id));

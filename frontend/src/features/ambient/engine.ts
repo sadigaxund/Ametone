@@ -113,7 +113,7 @@ function setMusic(on: boolean) {
   }
 }
 
-// ---- Actions (Settings › Sound) ----
+// ---- Actions (Settings › Ambience) ----
 
 /** Play this mix (from a card); pressing the playing one holds the sound until the next pick. */
 export function pickMix(id: string) {

@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships ChoiceCard.
-// Upstream: sadigaxund/my-you-eye#<not filed> (see .dev/port/my-you-eye-notes.md, "Selectable card")
+// Upstream: sadigaxund/my-you-eye#147
 // A card that is one big button: a leading slot, a title with an optional badge, a description and a footer pinned to
 // the bottom, so a grid of them shares its lines. The selected card takes the accent border and a soft accent tint.
 import type { ReactNode } from "react";

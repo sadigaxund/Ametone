@@ -10,17 +10,13 @@
 [![Docker pulls](https://img.shields.io/docker/pulls/sakhund/ametone?style=flat-square&color=38bdf8)](https://hub.docker.com/r/sakhund/ametone)
 [![Build](https://img.shields.io/github/actions/workflow/status/sadigaxund/Ametone/docker-image.yml?style=flat-square&label=build)](https://github.com/sadigaxund/Ametone/actions/workflows/docker-image.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg?style=flat-square)](LICENSE)
-![Platform](https://img.shields.io/badge/platform-web%20%7C%20linux%20%7C%20android-lightgrey.svg?style=flat-square)
+<!-- ![Platform](https://img.shields.io/badge/platform-web%20%7C%20linux%20%7C%20android-lightgrey.svg?style=flat-square) -->
 
 [Install](#install) • [What it does](#what-it-does) • [How it works](#how-it-works) • [Configuration](#configuration)
 
 </div>
 
 Ametone keeps your music in plain files on your own disk and plays it everywhere. Bring in a track from a link or a file, shape its sound, tag it, and save it. Then play it from any phone, tablet or computer, online or off.
-
-```console
-$ docker run -d -p 8000:8000 -v ~/Music:/music -e SAVE_DIRECTORY=/music sakhund/ametone
-```
 
 <p align="center">
   <img src="docs/screenshots/library-live.webp" alt="The Library with rain, ripples and mist moving behind it, a track playing in the panel" width="100%" />

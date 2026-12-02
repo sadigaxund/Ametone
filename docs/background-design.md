@@ -19,7 +19,7 @@ Locked 2026-12-02 from the mocks "Ametone Fog Mock" and "Ametone Background Soun
 - Ripples: drops landing along the bottom edge leave small rings. Only with Rain on.
 - The fog is never brighter than the Glow mock's B level. Nothing animates under "reduce motion".
 
-## Background Sound (Settings › Sound, this device)
+## Background Sound (Settings › Ambience, this device)
 
 Rain and water while no music plays. Off by default.
 
