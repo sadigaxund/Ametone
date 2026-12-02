@@ -7,6 +7,9 @@ import { setDailyStories, useDailyStories } from "@/features/stats/stories/prefs
 import { setUiScale, UI_SCALES, useUiScale, type UiScale } from "@/app/uiScale";
 import { setRain, useRain, type RainLevel } from "@/app/rain";
 import { setBackdrop, useBackdrop, type FogColours, type FogMode } from "@/features/backdrop/prefs";
+import { OptionSelect } from "@/features/download/effects/OptionSelect";
+import { usePlaylists } from "@/features/library/data";
+import { setStartView, useStartView } from "@/features/library/startView";
 import { Desc } from "./Desc";
 
 const RAIN_OPTIONS = [{ value: "off", label: "Off" }, { value: "drizzle", label: "Drizzle" }, { value: "steady", label: "Steady" }] as const satisfies readonly { value: RainLevel; label: string }[];
@@ -22,6 +25,7 @@ export function DisplaySection() {
   const rain = useRain();
   const look = useBackdrop();
   const [name, setName] = useState(() => (deviceName() === defaultName() ? "" : deviceName()));
+  const start = useStartView((s) => s.view);
   return (
     <SettingsSection title="Display" description="This device only.">
       {/* controlWidth auto: segments spill past the border in a fixed column (sadigaxund/my-you-eye#115). */}
@@ -44,6 +48,11 @@ export function DisplaySection() {
         <Switch id="rain-ripples" size="sm" checked={look.ripples} disabled={rain === "off"} onCheckedChange={(ripples) => setBackdrop({ ripples })} />
       </SettingsRow>
       {library && (
+        <SettingsRow label="Library Opens On" controlWidth="auto" description={<Desc>Where the Library starts when the app opens, and where the logo goes.</Desc>}>
+          <StartViewSelect value={start} />
+        </SettingsRow>
+      )}
+      {library && (
         <SettingsRow label="This Device's Name" description={<Desc>Shown in the device list of every player.</Desc>}>
           <Input
             size="sm" aria-label="This device's name" placeholder={defaultName()} value={name}
@@ -60,4 +69,17 @@ export function DisplaySection() {
       )}
     </SettingsSection>
   );
+}
+
+/** All Tracks, Favorites, Browse, then every playlist; a deleted playlist reads as All Tracks. */
+function StartViewSelect({ value }: { value: string }) {
+  const { playlists } = usePlaylists();
+  const options = [
+    { value: "all", label: "All Tracks" },
+    { value: "favorites", label: "Favorites" },
+    { value: "browse", label: "Browse" },
+    ...playlists.map((p) => ({ value: `playlist:${p.id}`, label: p.name })),
+  ];
+  const shown = options.some((o) => o.value === value) ? value : "all";
+  return <OptionSelect label="Library opens on" options={options} value={shown} onChange={setStartView} />;
 }

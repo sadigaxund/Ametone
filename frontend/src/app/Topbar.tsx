@@ -6,6 +6,7 @@ import { useServerSaveMode, useSettingsAvailable } from "./configStore";
 import type { ViewId } from "./router";
 import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
 import { publishTopbarFit } from "./topbarFit";
+import { startHash, useStartView } from "@/features/library/startView";
 
 /** How much the bar shows, widest first: every label; only the active label; that without the wordmark; icons only. */
 const FITS = ["full", "active", "tight", "icons"] as const;
@@ -71,12 +72,13 @@ export function Topbar({ view }: Props) {
       : []),
     ...(settings ? [{ id: "settings" as const, label: "Settings", icon: <SettingsIcon aria-hidden className="size-4" /> }] : []),
   ];
+  const home = startHash(useStartView((s) => s.view));
   const box = useRef<HTMLDivElement>(null);
   useFit(box, `${view}:${tabs.length}`);
   return (
     <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
       <div ref={box} data-fit="full" className="group/bar mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
-        <a href="#/library" aria-label="Ametone, go to the Library" className="flex shrink-0 items-center gap-2.5 text-fg no-underline">
+        <a href={home} aria-label="Ametone, go to the Library" className="flex shrink-0 items-center gap-2.5 text-fg no-underline">
           {/* 36 px, the drop alone: at 24 px in its tile the bars blurred together (user 2026-12-02). */}
           <img src={logoUrl} alt="" className="size-9" />
           <span className="font-display text-lg font-extrabold group-data-[fit=icons]/bar:sr-only group-data-[fit=tight]/bar:sr-only">Ametone</span>
