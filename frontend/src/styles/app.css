@@ -133,3 +133,11 @@ html[data-lib-locked] #app-main {
 }
 @keyframes rain-fall { from { transform: translate(0, 0) rotate(8deg); } to { transform: translate(-12vh, 110vh) rotate(8deg); } }
 @media (prefers-reduced-motion: reduce) { .rain-drop { display: none; } .fog-blob { animation: none; } }
+
+/* Touch screens: no scrollbar on sideways scrollers (Browse tabs and cards, chip rows). The library styles every
+   scrollbar (thin, coloured), and on Android Chrome a styled scrollbar stays drawn instead of fading like the
+   system's own; you swipe these anyway, and the edge fade shows there is more (sadigaxund/my-you-eye notes). */
+@media (pointer: coarse) {
+  .overflow-x-auto { scrollbar-width: none; }
+  .overflow-x-auto::-webkit-scrollbar { display: none; }
+}
