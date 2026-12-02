@@ -74,7 +74,9 @@ html[data-lib-locked] #app-main {
 }
 
 /* Stats stories: deep colour fields from the chart tokens (one per rule), white text. */
-.story-field { --tone: var(--color-primary); background: linear-gradient(150deg, var(--tone), oklch(from var(--tone) calc(l * 0.42) c h)); color: var(--color-primary-fg); }
+/* Stories sit on a deep gradient (the tone into 42% of its lightness), so their text is always white. They had borrowed
+   the accent's text colour, which turned near-black with Rain Blue (2026-12-02); "on primary" inside a story is white. */
+.story-field { --color-primary-fg: oklch(1 0 0); --tone: var(--color-primary); background: linear-gradient(150deg, var(--tone), oklch(from var(--tone) calc(l * 0.42) c h)); color: var(--color-primary-fg); }
 .story-field[data-tone="1"] { --tone: var(--color-chart-1); }
 .story-field[data-tone="2"] { --tone: var(--color-chart-2); }
 .story-field[data-tone="3"] { --tone: var(--color-chart-6); }
