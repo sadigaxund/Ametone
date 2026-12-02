@@ -17,7 +17,10 @@ Status: **agreed in direction, picks pending** where marked. Mocks: https://clau
 ## Plugins (Download leaves the core)
 
 - The core is a music library and player. The **Download** tab becomes **Import**: drop files, metadata, effects. Mock 8.
+- Import always shows the file drop zone; a source plugin adds a link/search box above it, with one chip per source only when there are two or more.
 - A **source plugin** is a Python package installed on the server, found through an entry point (`ametone.sources`). It implements a small interface in the core: `search(query)`, `resolve(url)`, `fetch(item) -> audio file + metadata`. The core keeps all the UI (search box, results, metadata and effects cards, preview), so plugins ship no UI code and clients need none.
+- Packaging: each plugin repo has a `pyproject.toml` declaring `[project.entry-points."ametone.sources"] ytdlp = "ametone_ytdlp:Source"` and `dependencies = ["ametone>=3.6", "yt-dlp"]`; `pip install <name or git URL>` is the whole install; the core lists them with `importlib.metadata.entry_points(group="ametone.sources")` and checks the plugin API version each declares.
+- Spotify: yt-dlp cannot download Spotify (DRM). spotdl reads track/album/playlist metadata and covers from Spotify, then finds the audio on YouTube through yt-dlp. So `ametone-spotdl` is a metadata and listing source on top of `ametone-ytdlp`; a Spotify link goes to it, everything else to ytdlp. Not needed now: ytdlp alone covers today.
 - One repo per source: `ametone-ytdlp`, later `ametone-spotdl` (which depends on ametone-ytdlp, since spotdl matches through YouTube). Each registers a source id and its URL patterns; a second plugin claiming the same id is refused; when two claim a URL, the user picks the source chip. Plugin routes live under `/plugins/<id>/`, on the same server address, so clients never visit a plugin's own URL.
 - Install: Settings › Plugins (admins only; mock 9): list, version, enable switch, Update, Remove, Add by package name or Git address with a warning (plugins run with full server access), "Update Plugins on Start" like yt-dlp. Docker also takes `AMETONE_PLUGINS="ametone-ytdlp ..."` installed at start.
 - Dev: clone the plugin beside this repo, `pip install -e ../ametone-ytdlp` into the dev venv; the core finds it.
@@ -35,10 +38,11 @@ Status: **agreed in direction, picks pending** where marked. Mocks: https://clau
 - Buttons (mock 3): playlist header ⋮ becomes a pencil (its menu is editing only); row = Shuffle · Download · Share · Edit; Favorites = Shuffle · Download · Share; track ⋮ gains "Share…".
 - Dialog (mock 4): works for Once (one visit) / 15 min / 1 hour / 24 hours / 7 days / Forever; when it ends a listener mid-song hears the song out. Optional custom ending, else random. "Let Listeners Save Files" off by default (sharing files is the legally risky part). "Show Hearts" on.
 - Everything a guest loads lives under `/share/<token>/…` (page, API, audio, covers, app files, ambience) so one Cloudflare exception `/share/*` covers it and nothing else is exposed. The token scopes the API to that share's tracks only.
-- Guest view (mock 6): logo header, no tabs; playlist read-only; track menu = Play Next, Add to Queue (+ Save File if allowed); player, fog, rain, ambience. Guest hearts count on the link, never the owner's Favorites. A single-track share opens the full-screen player.
+- Guest view (mock 6) is the **existing playlist view in a guest mode**, not a new view: same header, track list and player components, fed by the share API; hidden: tabs, sidebar, edit buttons, editing menu items; hearts go to the link.
+- Guest view details (mock 6): logo header, no tabs; playlist read-only; track menu = Play Next, Add to Queue (+ Save File if allowed); player, fog, rain, ambience. Guest hearts count on the link, never the owner's Favorites. A single-track share opens the full-screen player.
 - Links are **live**: the share points at the playlist, so a dynamic or edited playlist shows its current tracks. **No server-side snapshot or cache**; guests get ordinary browser caching of covers and audio, nothing offline.
-- Where links are managed: **pick pending** (mock 5): A = a "Shared Links" section in the Library sidebar like playlists, numbers on top (ends in, opens, distinct listeners, minutes listened, hearts, plays per track) with Copy, Extend, End Now; plus a "Shared" totals card in Stats (recommended). B = a table in the Stats tab.
-- Desktop full-screen player (mock 7): tapping the player opens a full-window Now Playing with the queue beside the cover, replacing the slide-out panel; Esc closes.
+- Where links are managed (mock 5): **both**. A "Shared Links" section in the Library sidebar like playlists, numbers on top (ends in, opens, distinct listeners, minutes listened, hearts, plays per track) with Copy, Extend, End Now; and a full "Shared Links" table in the Stats tab (room for more sharing numbers later).
+- Desktop full-screen player (mock 7): tapping the player opens a full-window Now Playing with Up Next beside the cover, replacing the slide-out panel; Esc or the ⌄ arrow goes back; the fog stays visible behind. No Details tab.
 
 ## Covers and caching
 
@@ -48,8 +52,8 @@ Status: **agreed in direction, picks pending** where marked. Mocks: https://clau
 
 ## Smaller items
 
-- Header tab growing from icon to label animates (mock 1): **pick pending** A Slide (recommended) / B Fade / C Glide.
-- Download-finished sound (mock 2): **pick pending** Off / Pebble / Tap / Drip / Stone (CC0, Freesound 273870, 166325, 842164, 420227). Row in Settings › Ambience.
+- Header tab growing from icon to label animates (mock 1, v2): each tab animates its real measured width over 0.3 s on one curve (v1 animated max-width, which stalled and looked jerky). **Pick pending**: A Slide / B Fade / C Glide.
+- Download-finished sound (mock 2, v2): quiet (peaks -18 dB), trimmed only before the drop, tail kept. **Pick pending**: Off / Tap (166325) / Tap Soft / Single Drip (546279) / Slow Drop (792932) / Droplet (667386) / Drip with Tail (22438) / Splash (143257), all CC0 Freesound. v1 sounded lo-fi (previews over-processed, tails cut). Row in Settings › Ambience.
 - Stats: "Most skipped" replaced by **Ambience Listened** (Background Sound time per range; the client reports it like listens).
 - Share target: the installed web app registers in Android's share sheet; a shared link opens Import.
 - Library start view setting: All, Favorites, Browse or a chosen playlist, per device.
