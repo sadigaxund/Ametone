@@ -47,7 +47,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
       kind={playlist.kind === "dynamic" ? "Dynamic playlist" : "Playlist"}
       title={playlist.name}
       meta={meta}
-      cover={playlist.has_cover ? playlistCoverUrl(playlist.id, playlist.updated_at) : null}
+      cover={playlist.has_cover ? playlistCoverUrl(playlist.id, playlist.updated_at, 300) : null}
       fallbackIcon={<ListMusic aria-hidden />}
       tracks={tracks}
       keep={{ kind: "playlist", key: playlist.id, name: playlist.name }}

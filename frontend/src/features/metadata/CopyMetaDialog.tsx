@@ -56,7 +56,7 @@ export function CopyMetaDialog({ open, onOpenChange, onPick, excludeId }: Props)
               size="sm"
               title={it.title || it.filename || String(it.id)}
               subtitle={(it.artists || []).join(", ")}
-              cover={coverUrl(it.id, it.updated_at || "")}
+              cover={coverUrl(it.id, it.updated_at || "", 96)}
               onSelect={() => void pick(it.id)}
             />
           ))}

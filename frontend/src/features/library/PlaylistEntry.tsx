@@ -28,7 +28,7 @@ export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen,
         size="sm"
         title={p.name}
         subtitle={p.kind === "dynamic" ? "Dynamic" : undefined}
-        cover={p.has_cover ? playlistCoverUrl(p.id, p.updated_at) : null}
+        cover={p.has_cover ? playlistCoverUrl(p.id, p.updated_at, 96) : null}
         fallbackIcon={<ListMusic aria-hidden />}
         meta={count}
         active={active}

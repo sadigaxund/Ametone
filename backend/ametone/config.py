@@ -4,7 +4,7 @@ import logging
 import os
 import tempfile
 import threading
-from . import __version__, envelope, fx_presets, legacy, remote, settings
+from . import __version__, covers, envelope, fx_presets, legacy, remote, settings
 from .database import AudioMetadataDB
 
 
@@ -157,6 +157,7 @@ settings.init(CACHE_ROOT)
 
 remote.init(CACHE_ROOT)
 envelope.init(CACHE_ROOT)
+covers.init(CACHE_ROOT)
 
 
 def hot_cache_bytes() -> int:

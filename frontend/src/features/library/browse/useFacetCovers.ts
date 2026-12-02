@@ -18,7 +18,7 @@ export function useFacetCovers() {
   /** Custom cover when one is listed, else the cover of the group's first track. */
   const cover = useCallback(
     (field: string, f: Pick<Facet, "value" | "coverId" | "updated">) =>
-      has(field, f.value) ? facetCoverUrl(field, f.value, ver) : coverUrl(f.coverId, f.updated),
+      has(field, f.value) ? facetCoverUrl(field, f.value, ver, 300) : coverUrl(f.coverId, f.updated, 300),
     [has, ver],
   );
   return { has, cover };

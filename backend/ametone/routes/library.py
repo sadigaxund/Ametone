@@ -7,7 +7,7 @@ import shutil
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import compact, envelope, stats
+from .. import compact, covers, envelope, stats
 from ..downloader import find_original, get_audio_duration, read_cover, reprocess_from_original
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
@@ -434,12 +434,20 @@ def library_delete(audio_id: int, purge_original: bool = Query(False)):
 
 
 @router.get("/library/{audio_id}/cover")
-def library_cover(audio_id: int):
-    """Serve a track's embedded front cover (for the library list/editor)."""
+def library_cover(audio_id: int, s: Optional[int] = Query(None)):
+    """Serve a track's embedded front cover (for the library list/editor). `s`: a small copy at about that size,
+    made once and kept on the cache SSD (lists and cards; the music disk is read only the first time)."""
     _require_library()
     detail = db.get_audio_detail(audio_id)
     if not detail or not detail.get("rel_path"):
         raise HTTPException(status_code=404, detail="Track not found")
+    size = covers.snap(s)
+    if size:
+        data = covers.sized(detail.get("track_id") or str(audio_id), detail.get("updated_at") or "", size,
+                            lambda: (read_cover(_abs(detail["rel_path"])) or (None,))[0])
+        if not data:
+            raise HTTPException(status_code=404, detail="No cover")
+        return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"})
     cover = read_cover(_abs(detail["rel_path"]))
     if not cover:
         raise HTTPException(status_code=404, detail="No cover")

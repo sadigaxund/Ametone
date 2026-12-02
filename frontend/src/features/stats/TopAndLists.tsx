@@ -33,7 +33,7 @@ export function TopCard({ top, items, range }: { top: Stats["top"]; items: Libra
   let art: string | null = null;
   if (first && kind === "tracks") {
     const it = items.find((x) => x.id === first.id);
-    art = it ? coverUrl(it.id, it.updated_at) : null;
+    art = it ? coverUrl(it.id, it.updated_at, 96) : null;
   } else if (first) {
     const it = items.find((x) => valuesOf(x, FIELD[kind]).includes(first.name));
     art = it ? cover(FIELD[kind], { value: first.name, coverId: it.id, updated: it.updated_at }) : null;

@@ -29,7 +29,7 @@ export function QueuePanel() {
               size="sm"
               title={trackTitle(e.track)}
               subtitle={e.track.artists.join(", ")}
-              cover={coverUrl(e.track.id, e.track.updated_at)}
+              cover={coverUrl(e.track.id, e.track.updated_at, 96)}
               hint="Play now"
               onSelect={() => playFromQueue(state.index)}
               actions={

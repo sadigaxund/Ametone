@@ -25,7 +25,7 @@ const cache = new Map<string, Promise<Rgb[] | null>>();
 
 /** Three colours from a cover: the strongest hue groups, made vivid and mid-light. Null for a grey cover or none. */
 export function coverColours(id: number, updatedAt: string): Promise<Rgb[] | null> {
-  const url = coverUrl(id, updatedAt);
+  const url = coverUrl(id, updatedAt, 96); // sampled on a 24 px canvas: the small copy is plenty
   let p = cache.get(url);
   if (!p) {
     p = new Promise((resolve) => {

@@ -2,8 +2,10 @@
 import base64
 import os
 import uuid
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, HTTPException, Query, Response
+from typing import Optional
 from fastapi.responses import FileResponse
+from .. import covers
 from ..downloader import normalize_cover
 from ..config import db, log
 from ..store import _require_library, _save_playlist, playlist_cover_path, playlist_sidecar_path
@@ -143,10 +145,15 @@ def playlist_remove_track(pid: str, track_id: str):
 
 
 @router.get("/playlists/{pid}/cover")
-def playlist_cover(pid: str):
+def playlist_cover(pid: str, s: Optional[int] = Query(None)):
     _require_library()
     path = playlist_cover_path(pid)
     if not os.path.exists(path):
         raise HTTPException(status_code=404, detail="No cover")
+    size = covers.snap(s)
+    if size:
+        data = covers.sized("pl-" + pid, str(os.path.getmtime(path)), size, lambda: open(path, "rb").read())
+        if data:
+            return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"})
     return FileResponse(path, media_type="image/jpeg",
                         headers={"Cache-Control": "public, max-age=604800"})

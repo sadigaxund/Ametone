@@ -1,9 +1,10 @@
 """Browse-by covers and suggestions (artist pictures)."""
 import base64
 import os
-from fastapi import APIRouter, Body, HTTPException, Query
+from fastapi import APIRouter, Body, HTTPException, Query, Response
 from fastapi.responses import FileResponse
 from typing import Optional
+from .. import covers
 from ..downloader import fetch_channel_avatar, get_video_info, normalize_cover
 from ..config import FACETS_DIR, db, log
 from ..store import FACET_FIELDS, _facet_dir, _facet_index_read, _facet_index_write, _facet_slug, _require_library, facet_cover_path, save_facet_cover
@@ -23,11 +24,16 @@ def facets_list():
 
 
 @router.get("/facets/{field}/{value}/cover")
-def facet_cover(field: str, value: str):
+def facet_cover(field: str, value: str, s: Optional[int] = Query(None)):
     _require_library()
     path = facet_cover_path(field, value)
     if not os.path.exists(path):
         raise HTTPException(status_code=404, detail="No cover")
+    size = covers.snap(s)
+    if size:
+        data = covers.sized("fc-" + os.path.basename(path), str(os.path.getmtime(path)), size, lambda: open(path, "rb").read())
+        if data:
+            return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
     return FileResponse(path, media_type="image/jpeg",
                         headers={"Cache-Control": "public, max-age=86400"})
 
