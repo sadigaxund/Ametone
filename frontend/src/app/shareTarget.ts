@@ -1,0 +1,19 @@
+// Links shared to the installed app (Android share sheet; manifest.json `share_target`): the system opens
+// `/?url=…&text=…&title=…`. The first web link found opens the Download tab and resolves there, as if pasted.
+// YouTube's share puts the link inside `text`, so every field is searched.
+import { runSearch } from "@/features/download/source/actions";
+import { useSource } from "@/stores/downloadSource";
+
+const LINK = /https?:\/\/[^\s<>"']+/i;
+
+export function takeSharedLink() {
+  const q = new URLSearchParams(window.location.search);
+  if (!q.has("url") && !q.has("text") && !q.has("title")) return;
+  const link = ["url", "text", "title"].map((k) => q.get(k)?.match(LINK)?.[0]).find(Boolean);
+  // Drop the query either way, so a reload does not take the same share again.
+  history.replaceState(null, "", window.location.pathname + (link ? "#/download" : window.location.hash));
+  if (!link) return;
+  useSource.getState().patch({ urlText: link });
+  // After the first render: the Download view and its server config are up by then.
+  setTimeout(() => void runSearch(link), 0);
+}

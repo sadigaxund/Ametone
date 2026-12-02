@@ -6,9 +6,11 @@ import "./styles/app.css";
 import { App } from "./app/App";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 import { registerServiceWorker } from "./app/registerSw";
+import { takeSharedLink } from "./app/shareTarget";
 import { applyUiScale } from "./app/uiScale";
 
 applyUiScale(); // before the first paint, so the UI never jumps size
+takeSharedLink(); // a link shared to the installed app opens the Download tab (before the router reads the hash)
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root missing");
