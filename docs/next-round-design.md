@@ -1,0 +1,69 @@
+# Next round: products, plugins, sharing, data (2026-12-03)
+
+Status: **agreed in direction, picks pending** where marked. Mocks: https://claude.ai/artifact/ASpcYUCrErKr4enzeW1URo (sections 1-9 below refer to them).
+
+## Products from one codebase
+
+| Product | What it is | Repo |
+|---|---|---|
+| **Ametone Server** (Docker, TrueNAS) | The library, its storage, users, plugins. Serves the web app too; `SERVE_UI=0` turns that off. | this repo, Apache-2.0 |
+| **Ametone Desktop** (Electron) | Two modes, chosen at first start and switchable in Settings: **This Computer** (runs its own server inside) or **Connect to a Server** (pure client, no server inside). | this repo |
+| **Ametone Android** (Capacitor) | Pure client. Consumes the built web app from this repo as a package; adds native media service, share target, offline storage. Paid (about $5 a year), closed. | separate **private** repo |
+
+- Apache-2.0 allows a closed, paid app built on this code; keep the licence and NOTICE in the app. Outside contributions to this repo stay usable under Apache too.
+- **Clients talk to the server directly.** Desktop in Connect mode stops running a hidden local server that forwards (today's `remote.py`); the offline library answers move into the client (needed for Android anyway). `remote.py` is retired once clients cover it.
+- **Settings are split by owner:** "This Device" sections (Display, Ambience, Storage & Offline) everywhere; "Server" sections (Server Storage, Maintenance, Keep Originals, Plugins, Users) to whoever is **signed in as an admin**, from any client, phone included. Until sign-in exists, today's rule stays.
+
+## Plugins (Download leaves the core)
+
+- The core is a music library and player. The **Download** tab becomes **Import**: drop files, metadata, effects. Mock 8.
+- A **source plugin** is a Python package installed on the server, found through an entry point (`ametone.sources`). It implements a small interface in the core: `search(query)`, `resolve(url)`, `fetch(item) -> audio file + metadata`. The core keeps all the UI (search box, results, metadata and effects cards, preview), so plugins ship no UI code and clients need none.
+- One repo per source: `ametone-ytdlp`, later `ametone-spotdl` (which depends on ametone-ytdlp, since spotdl matches through YouTube). Each registers a source id and its URL patterns; a second plugin claiming the same id is refused; when two claim a URL, the user picks the source chip. Plugin routes live under `/plugins/<id>/`, on the same server address, so clients never visit a plugin's own URL.
+- Install: Settings › Plugins (admins only; mock 9): list, version, enable switch, Update, Remove, Add by package name or Git address with a warning (plugins run with full server access), "Update Plugins on Start" like yt-dlp. Docker also takes `AMETONE_PLUGINS="ametone-ytdlp ..."` installed at start.
+- Dev: clone the plugin beside this repo, `pip install -e ../ametone-ytdlp` into the dev venv; the core finds it.
+- A server with a source plugin and no library folder = today's Browser Download mode.
+- **The Play Store app never shows plugin sources** (build flag): Import there is files only. Store policy and legal exposure are judged on the app; it must not be a YouTube downloader front-end. Authorship is not hidden by the split; the point is that the core and the store app are honestly not downloaders, and the plugin is never sold or advertised.
+
+## Users, auth, sharing
+
+- Accounts per server: passwords + sessions, long-lived tokens for apps, invite links later. Roles: admin, member.
+- Each user's library holds the tracks they saved; the audio is stored once even if two users save the same track. A built-in **Shared** collection: anything put there is visible and playable to every user, who can add it to their own library without a copy.
+- One server process is the design (household scale). Multiple processes or a load balancer would split in-memory state (download progress, shared playback, stats totals, workers) and SQLite writes; not planned. Scale = one server per household.
+
+### Share links
+
+- Buttons (mock 3): playlist header ⋮ becomes a pencil (its menu is editing only); row = Shuffle · Download · Share · Edit; Favorites = Shuffle · Download · Share; track ⋮ gains "Share…".
+- Dialog (mock 4): works for Once (one visit) / 15 min / 1 hour / 24 hours / 7 days / Forever; when it ends a listener mid-song hears the song out. Optional custom ending, else random. "Let Listeners Save Files" off by default (sharing files is the legally risky part). "Show Hearts" on.
+- Everything a guest loads lives under `/share/<token>/…` (page, API, audio, covers, app files, ambience) so one Cloudflare exception `/share/*` covers it and nothing else is exposed. The token scopes the API to that share's tracks only.
+- Guest view (mock 6): logo header, no tabs; playlist read-only; track menu = Play Next, Add to Queue (+ Save File if allowed); player, fog, rain, ambience. Guest hearts count on the link, never the owner's Favorites. A single-track share opens the full-screen player.
+- Links are **live**: the share points at the playlist, so a dynamic or edited playlist shows its current tracks. **No server-side snapshot or cache**; guests get ordinary browser caching of covers and audio, nothing offline.
+- Where links are managed: **pick pending** (mock 5): A = a "Shared Links" section in the Library sidebar like playlists, numbers on top (ends in, opens, distinct listeners, minutes listened, hearts, plays per track) with Copy, Extend, End Now; plus a "Shared" totals card in Stats (recommended). B = a table in the Stats tab.
+- Desktop full-screen player (mock 7): tapping the player opens a full-window Now Playing with the queue beside the cover, replacing the slide-out panel; Esc closes.
+
+## Covers and caching
+
+- Embedded covers today: capped at 1000 px on the longest side, JPEG quality 88, no crop (a 1280x720 thumbnail becomes 1000x563, roughly 80-200 KB). Not 2K. Proposal: cap embeds at 800 px (still sharp on a lock screen) and keep them in the files (file managers, other players, offline copies carry them).
+- The server makes **sized copies** for the app (about 96 px lists, 300 px grids, full for the player), cached on the SSD and versioned by `updated_at`; lists download 20-50x less. Same for playlist and Browse covers. The file is never rewritten for this.
+- Ambience sounds cached for good by the service worker (load once, work offline); the fog's loudness data cached by the client; library list and stats fetched as changes since last time.
+
+## Smaller items
+
+- Header tab growing from icon to label animates (mock 1): **pick pending** A Slide (recommended) / B Fade / C Glide.
+- Download-finished sound (mock 2): **pick pending** Off / Pebble / Tap / Drip / Stone (CC0, Freesound 273870, 166325, 842164, 420227). Row in Settings › Ambience.
+- Stats: "Most skipped" replaced by **Ambience Listened** (Background Sound time per range; the client reports it like listens).
+- Share target: the installed web app registers in Android's share sheet; a shared link opens Import.
+- Library start view setting: All, Favorites, Browse or a chosen playlist, per device.
+- Keep Originals (server setting, on by default; off = effects editing re-fetches from `source_url`; uploads and imports always keep theirs) + Maintenance "Remove Originals" for tracks whose source is still online.
+- Browse: group titles left-aligned in both layouts; the group selector's scrollbar hides like the rows'.
+- Android stage: background headphone controls (native media service).
+
+## Order
+
+1. Quick fixes: Browse title alignment, group selector scrollbar.
+2. Small features: Ambience Listened, share target, Library start view, sized covers + caching.
+3. Picks from the mocks: header animation, download sound; then build them.
+4. Plugin split (Import in core, `ametone-ytdlp` repo), so everything after builds on the clean core.
+5. Share links (work with one user).
+6. Accounts and sign-in, Shared collection, admin settings from any client, clients talking directly (retire `remote.py`).
+7. Desktop modes cleanup; `SERVE_UI`.
+8. Android repo (private).
