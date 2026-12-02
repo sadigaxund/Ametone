@@ -88,12 +88,19 @@ def build(rng: str, items: list, sizes: Callable[[], dict], has_cover: Callable[
         "streak": cur, "best_streak": best,
         "tracks": sum(1 for tid, (s, _) in per_track.items() if s >= 30),
     }
+    mixes = Counter()
+    for v in days.values():
+        for m, sec in (v.get("am") or {}).items():
+            mixes[m] += sec
+    ambience = {"seconds": sum(v.get("a", 0) for v in days.values()),
+                "prev_seconds": sum(v.get("a", 0) for v in prev.values()) if n is not None and prev else None,
+                "top_mix": mixes.most_common(1)[0][0] if mixes else None}
     cal_start = date.today() - timedelta(days=370)
     calendar = [[d, round(v.get("s", 0) / 60)] for d, v in sorted(snap["days"].items()) if d >= cal_start.isoformat()]
     hours = [[round(s / 60) for s in row] for row in snap["hours"]]
     return {
         "range": rng if rng in RANGES else "month",
-        "listening": listening, "calendar": calendar, "hours": hours,
+        "listening": listening, "ambience": ambience, "calendar": calendar, "hours": hours,
         "top": _top(per_track, by_tid),
         "lists": _lists(snap, playable),
         "library": _library(playable, items, sizes, has_cover),
@@ -132,7 +139,6 @@ def _lists(snap: dict, playable: list) -> list:
     rows = [
         ("forgotten", "Forgotten favourites", [it for it in playable if it.get("favorite") and (t(it).get("last") or it.get("last_played") or "") < cutoff]),
         ("never", "Never played", [it for it in playable if not t(it).get("p") and not it.get("play_count")]),
-        ("skipped", "Most skipped", [it for it in playable if t(it).get("k", 0) >= 3 and t(it).get("k", 0) > t(it).get("f", 0)]),
         ("finished", "Always finished", [it for it in playable if t(it).get("f", 0) >= 3 and not t(it).get("k")]),
         ("repeat", "On repeat", [it for it in playable if week_plays[it["track_id"]] >= 5]),
     ]

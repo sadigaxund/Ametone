@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { ChevronRight, Music } from "lucide-react";
+import { AudioLines, ChevronRight, Music } from "lucide-react";
 import { Image } from "my-you-eye";
 import { coverUrl, type IdList, type LibraryItem, type Stats, type StatsRange, type TopRow } from "@/api";
 import { useFacetCovers } from "@/features/library/browse/useFacetCovers";
+import { mixById } from "@/features/ambient/mixes";
 import { useIsMobile } from "@/util/useMediaQuery";
 import { StoryIcon } from "./stories/look";
 import { openStatsList } from "./statsList";
@@ -78,7 +79,7 @@ export function TopCard({ top, items, range }: { top: Stats["top"]; items: Libra
 }
 
 /** Lists that open in the Library: icon, number, label in fixed columns. */
-export function ListsCard({ lists }: { lists: IdList[] }) {
+export function ListsCard({ lists, ambience }: { lists: IdList[]; ambience?: Stats["ambience"] }) {
   return (
     <Box title="Lists">
       <div className="flex flex-col">
@@ -98,6 +99,18 @@ export function ListsCard({ lists }: { lists: IdList[] }) {
             </div>
           );
         })}
+        {/* Background Sound heard in this range, in the row "Most skipped" had (user 2026-12-02). Not a list: no button. */}
+        {ambience && (
+          <div className={`flex ${ROW} items-center`}>
+            <div className="grid h-11 w-full grid-cols-[1.375rem_minmax(0,auto)_minmax(0,1fr)] items-center gap-2.5 rounded-ui bg-secondary px-2.5 text-[0.8125rem]">
+              <AudioLines aria-hidden className="size-4 justify-self-center text-muted" />
+              <span className="whitespace-nowrap text-lg/none font-extrabold tabular-nums">{fmtLong(ambience.seconds)}</span>
+              <span className="truncate">
+                Ambience listened{ambience.top_mix && mixById(ambience.top_mix) ? <span className="text-muted"> · mostly {mixById(ambience.top_mix)!.name}</span> : null}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </Box>
   );

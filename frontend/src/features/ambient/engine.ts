@@ -1,6 +1,7 @@
 // Background Sound (docs/background-design.md): plays the chosen mix while no music plays on this device, hands
 // over to the music and back, changes mixes in turn or shuffled, and fades out after the idle limit.
 import { create } from "zustand";
+import { useConfig } from "@/app/configStore";
 import { usePlayer } from "@/stores/playerStore";
 import { usePreview } from "@/stores/previewStore";
 import { onInput, startIdle } from "@/util/idle";
@@ -38,6 +39,28 @@ let backTimer: ReturnType<typeof setTimeout> | undefined;
 let nextTimer: ReturnType<typeof setTimeout> | undefined;
 let idleTimer: ReturnType<typeof setTimeout> | undefined;
 let shuffleBag: string[] = [];
+
+// ---- Stats: time heard per mix (Stats › Ambience Listened), sent per stretch and every few minutes while it plays ----
+const REPORT_EVERY_MS = 5 * 60 * 1000;
+let heard: { mix: string; since: number } | null = null;
+
+function report(beacon = false) {
+  if (!heard) return;
+  const seconds = (performance.now() - heard.since) / 1000;
+  heard.since = performance.now();
+  const cfg = useConfig.getState().config;
+  if (seconds < 5 || !cfg || cfg.browser_download_mode) return; // no library, no stats
+  const body = JSON.stringify({ seconds: Math.round(seconds), mix: heard.mix });
+  if (beacon && navigator.sendBeacon?.("/stats/ambience", new Blob([body], { type: "application/json" }))) return;
+  void fetch("/stats/ambience", { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: true }).catch(() => {});
+}
+
+/** The audible mix changed (or went silent): close the old stretch, open the new one. */
+function heardNow(mix: string | null) {
+  if ((heard?.mix ?? null) === mix) return;
+  report();
+  heard = mix ? { mix, since: performance.now() } : null;
+}
 let seq = 0;
 
 /** Make what plays match what should: the current mix, or silence. */
@@ -51,6 +74,7 @@ async function apply(fade: number) {
     // The output stays open while silent: in Firefox, closing and reopening it froze the whole browser for seconds.
     voice?.stop(music ? OUT_FOR_MUSIC : fade);
     voice = null;
+    heardNow(null);
     useAmbient.setState({ playing: null, waiting: "" });
     return;
   }
@@ -69,6 +93,7 @@ async function apply(fade: number) {
   voice = next;
   keepOnly([mix, mixById(st.current)]);
   useAmbient.setState({ playing: next ? want : null, waiting: "" });
+  heardNow(next ? want : null);
   scheduleNext();
   armIdle();
 }
@@ -161,6 +186,8 @@ export function startAmbient() {
   const click = () => useAmbient.getState().waiting === "click" && void apply(PICK_FADE);
   window.addEventListener("pointerdown", click, true);
   window.addEventListener("keydown", click, true);
+  setInterval(() => report(), REPORT_EVERY_MS);
+  window.addEventListener("pagehide", () => report(true));
   // Browsers allow sound only after a click or key on the page: try now, and again on the first input.
   void apply(BACK_FADE);
 }

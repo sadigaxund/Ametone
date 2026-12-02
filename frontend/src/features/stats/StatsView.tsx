@@ -59,7 +59,7 @@ export function StatsView() {
       <WeekHours hours={data.hours} />
       <div className="grid gap-3.5 md:grid-cols-2">
         <TopCard top={data.top} items={playable} range={range} />
-        <ListsCard lists={data.lists} />
+        <ListsCard lists={data.lists} ambience={data.ambience} />
       </div>
       <div className="mt-2" />
       <LibraryStats lib={data.library} items={playable} />

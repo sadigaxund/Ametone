@@ -184,6 +184,23 @@ def record_listen(track_id: str, seconds: float, played: bool, finished: bool, s
     return True
 
 
+def record_ambience(seconds: float, mix: str) -> None:
+    """Background Sound was heard for `seconds` (one report per stretch, or every few minutes while it plays).
+    Kept per day (`a`) and per mix, as running totals like listens."""
+    if not _path:
+        return
+    seconds = max(0.0, min(float(seconds or 0), 3600.0))
+    if seconds <= 0:
+        return
+    mix = str(mix or "")[:40] or "unknown"
+    with _lock:
+        day = _data["days"].setdefault(datetime.now().strftime("%Y-%m-%d"), {"s": 0.0, "p": 0, "t": {}})
+        day["a"] = day.get("a", 0.0) + seconds
+        mixes = day.setdefault("am", {})
+        mixes[mix] = mixes.get(mix, 0.0) + seconds
+    _mark()
+
+
 def note_served(track_id: str, source: str, nbytes: int, saved: int = 0) -> None:
     """The audio route served part of a track from `source` (ssd / hdd / compact)."""
     global _last_hdd

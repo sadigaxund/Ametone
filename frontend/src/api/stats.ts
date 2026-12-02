@@ -21,6 +21,8 @@ export interface FirstSound { median: number | null; slow: number | null; n: num
 export interface Stats {
   range: StatsRange;
   listening: { seconds: number; plays: number; streak: number; best_streak: number; tracks: number; prev_seconds: number | null; prev_plays: number | null };
+  /** Background Sound heard in the range; its most heard mix id. */
+  ambience?: { seconds: number; prev_seconds: number | null; top_mix: string | null };
   /** [YYYY-MM-DD, minutes] for the last year (days without listening are left out). */
   calendar: [string, number][];
   /** 7 x 24 minutes, Monday first. */

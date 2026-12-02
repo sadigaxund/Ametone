@@ -22,6 +22,14 @@ def stats_listen(payload: dict = Body(...)):
     return {"ok": True}
 
 
+@router.post("/stats/ambience")
+def stats_ambience(payload: dict = Body(...)):
+    """Background Sound heard: seconds and which mix (Stats › Ambience Listened)."""
+    _require_library()
+    stats.record_ambience(float(payload.get("seconds") or 0), str(payload.get("mix") or ""))
+    return {"ok": True}
+
+
 @router.get("/stats")
 def stats_get(range: str = Query("month")):
     """Everything the Stats tab shows for a range (week / month / year / all), plus today's applicable stories."""

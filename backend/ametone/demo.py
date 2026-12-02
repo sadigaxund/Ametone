@@ -229,6 +229,11 @@ def _stats(tracks: list, now: datetime, r: random.Random) -> dict:
             p["last"] = datetime(d.year, d.month, d.day, hour, r.randint(0, 59)).isoformat(timespec="seconds")
         if day["p"]:
             day["s"] = round(day["s"], 1)
+            # Background Sound on some evenings (Stats › Ambience Listened).
+            if r.random() < 0.45:
+                mix = r.choice(["night", "window", "cabin", "highway", "shore"])
+                day["a"] = float(r.randint(10, 90) * 60)
+                day["am"] = {mix: day["a"]}
             days[d.isoformat()] = day
     plays = sum(v["p"] for v in days.values())
     share = {"device": 0.31, "ssd": 0.5, "hdd": 0.06, "compact": 0.13}
