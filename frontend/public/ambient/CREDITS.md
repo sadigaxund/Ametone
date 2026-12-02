@@ -16,5 +16,5 @@ Every recording here is CC0 (public domain) from OpenGameArt; attribution is not
 | gust.ogg | [Wind](https://opengameart.org/content/wind) |
 | soft.ogg, trees.ogg, brook.ogg | Generated for Ametone (filtered noise, soft drops, bubbles); CC0 |
 | car1.ogg, car2.ogg | [Passing Car (Wet road)](https://freesound.org/people/Breviceps/sounds/462862/) by Breviceps (CC0); car2 mirrored |
-| car3-6.ogg | [cars passing close by wet road](https://freesound.org/people/goose278/sounds/174820/) by goose278 (CC0), four single passes |
+| car3-6.ogg | [cars passing close by wet road](https://freesound.org/people/goose278/sounds/174820/) by goose278 (CC0), four single passes, wind buffeting on the microphone filtered out |
 | hum.ogg | Generated for Ametone (far traffic); CC0 |
