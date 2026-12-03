@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AudioLines, HardDriveDownload, Library, Monitor, Puzzle, Server, Wrench } from "lucide-react";
+import { AudioLines, HardDriveDownload, Library, Monitor, Puzzle, Server, UserRound, Wrench } from "lucide-react";
 import { Card, CardContent, NavList, NavListItem } from "my-you-eye";
 import { useConfig, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
@@ -9,6 +9,7 @@ import { DisplaySection } from "./DisplaySection";
 import { LibrarySection } from "./LibrarySection";
 import { MaintenanceSection } from "./MaintenanceSection";
 import { PluginsSection } from "./PluginsSection";
+import { AccountSection } from "./AccountSection";
 import { ServerStorageSection } from "./ServerStorageSection";
 import { StorageSection } from "./StorageSection";
 
@@ -53,6 +54,8 @@ export function SettingsView() {
     ...(library && !remote ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
     ...(library && !remote ? [{ id: "maintenance", label: "Maintenance", icon: <Wrench aria-hidden className="size-4" />, body: <MaintenanceSection /> }] : []),
     { id: "plugins", label: "Plugins", icon: <Puzzle aria-hidden className="size-4" />, body: <PluginsSection /> },
+    // The desktop app talks to its own local server (closed to all but its window); sign-in does not apply there yet.
+    ...(!desktop ? [{ id: "account", label: "Account", icon: <UserRound aria-hidden className="size-4" />, body: <AccountSection /> }] : []),
   ];
   const [current, pick] = useSectionInView(entries.map((e) => e.id));
   const go = (id: string) => {

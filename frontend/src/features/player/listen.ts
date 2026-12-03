@@ -1,3 +1,4 @@
+import { serverFetch, serverLink } from "@/api/server";
 // Listening stats (Stats tab): one report per listen with the seconds actually heard, whether it counted as a play,
 // finished or was skipped, where it played from and the time to first sound. The server keeps only running totals.
 import type { LibraryItem } from "@/api";
@@ -73,9 +74,9 @@ export async function flushListens(beacon = false) {
   try {
     for (let q = readQueue(); q.length; q = readQueue()) {
       const body = q[0]!;
-      const sent = beacon
+      const sent = beacon && !serverLink().base && !serverLink().token
         ? navigator.sendBeacon?.("/stats/listen", new Blob([body], { type: "application/json" })) ?? false
-        : await fetch("/stats/listen", { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: true })
+        : await serverFetch("/stats/listen", { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: true })
             .then((r) => r.ok)
             .catch(() => false);
       if (!sent) break;

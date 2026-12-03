@@ -1,7 +1,7 @@
 """Settings › Plugins: installed source plugins, turning sources on and off, adding, updating, removing, restarting.
 
-Adding, updating and removing run pip on the server, which is the same as running code there. Until sign-in exists
-(docs/next-round-design.md, step 6; then: admins only) they are allowed from this machine (the desktop app, a dev
+Adding, updating and removing run pip on the server, which is the same as running code there. With sign-in on they
+are for admins; before that they are allowed from this machine (the desktop app, a dev
 setup) or when the server sets AMETONE_ALLOW_PLUGIN_INSTALL=1. AMETONE_PLUGINS in the server's environment always
 works. Turning a source on or off is allowed to anyone who can open Settings.
 """
@@ -14,6 +14,10 @@ router = APIRouter()
 
 
 def may_install(request: Request) -> bool:
+    from .. import auth
+    if auth.enabled():  # sign-in is on: admins, from anywhere
+        u = getattr(request.state, "user", None)
+        return bool(u and u["role"] == "admin")
     if os.environ.get("AMETONE_ALLOW_PLUGIN_INSTALL", "").strip().lower() in ("1", "true", "yes"):
         return True
     host = request.client.host if request.client else ""

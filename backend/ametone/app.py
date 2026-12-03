@@ -1,5 +1,6 @@
 """The FastAPI app: lifespan, middleware, routers."""
 import os
+import re
 import secrets
 import sqlite3
 import threading
@@ -90,6 +91,7 @@ async def static_revalidate(request, call_next):
     return response
 
 
+_LAUNCH_TOKEN = os.environ.get("AMETONE_LAUNCH_TOKEN", "")
 _HEAL_PREFIXES = ("/library", "/playlists", "/facets", "/suggestions", "/cache", "/save")
 
 
@@ -109,6 +111,43 @@ async def heal_db_middleware(request, call_next):
         await run_in_threadpool(heal_db_if_needed, True)
         from fastapi.responses import JSONResponse
         return JSONResponse({"detail": "Library index was rebuilt. Please retry."}, status_code=503)
+
+
+# Sign-in (auth.py): off until the first admin exists. Then every request needs a session (cookie, Bearer token, or a
+# media key on media GETs), except the app's own files and /auth. The desktop app's local server is already closed to
+# everyone but its window (launch_token), so it skips this. Defined before remote_library and launch_token, so it runs
+# after them.
+_PUBLIC_PREFIXES = ("/assets/", "/ambient/", "/auth/")
+_MEDIA_GET = re.compile(r"^/(library/[^/]+/(audio|cover)|playlists/[^/]+/cover|facets/.+/cover|playback/events)$")
+# Only admins change the server, once sign-in is on.
+_ADMIN_WRITES = ("/settings", "/plugins", "/remote", "/library/discover", "/library/rebuild")
+
+
+@app.middleware("http")
+async def auth_gate(request, call_next):
+    from . import auth
+    request.state.user = None
+    if _LAUNCH_TOKEN:
+        return await call_next(request)
+    token = request.cookies.get("ametone_session") or ""
+    authz = request.headers.get("authorization", "")
+    if authz.lower().startswith("bearer "):
+        token = authz[7:].strip()
+    path, method = request.url.path, request.method
+    user = auth.session_user(token=token) if token else None
+    if not user and method in ("GET", "HEAD") and request.query_params.get("key") and _MEDIA_GET.match(path):
+        user = auth.session_user(media_key=request.query_params["key"])
+    request.state.user = user
+    if not auth.enabled() or method == "OPTIONS":
+        return await call_next(request)
+    from fastapi.responses import JSONResponse
+    public = (path in ("/", "/sw.js", "/config") or path.lstrip("/") in _ROOT_UI_FILES
+              or path.startswith(_PUBLIC_PREFIXES))
+    if not user and not public:
+        return JSONResponse({"detail": "Sign in to use this server."}, status_code=401)
+    if user and user["role"] != "admin" and method not in ("GET", "HEAD") and path.startswith(_ADMIN_WRITES):
+        return JSONResponse({"detail": "Only an admin can change the server."}, status_code=403)
+    return await call_next(request)
 
 
 # Remote-library mode (remote.py): library routes go to the owner; the offline copy answers the hot-tier routes.
@@ -131,9 +170,6 @@ async def remote_library(request, call_next):
 # Desktop app (desktop/main.js): the backend listens on 127.0.0.1 and only answers its own window, which carries the
 # per-launch token as a cookie, so other local programs can't drive it. Unset (server, Docker): no check.
 # Added after remote_library, so it runs before it.
-_LAUNCH_TOKEN = os.environ.get("AMETONE_LAUNCH_TOKEN", "")
-
-
 @app.middleware("http")
 async def launch_token(request, call_next):
     if _LAUNCH_TOKEN:
@@ -145,8 +181,8 @@ async def launch_token(request, call_next):
 
 
 # Routes, one module per area (routes/). The order is the old single file's.
-from .routes import ui, download, library, preview, shared, system, playlists, facets, plugins as plugin_routes  # noqa: E402
+from .routes import ui, download, library, preview, shared, system, playlists, facets, plugins as plugin_routes, auth as auth_routes  # noqa: E402
 from .routes import stats as stats_routes  # noqa: E402
 
-for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes):
+for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes, auth_routes):
     app.include_router(_r.router)

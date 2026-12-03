@@ -1,0 +1,248 @@
+"""Accounts and sign-in (docs/next-round-design.md, "Users, auth, sharing"; step 6).
+
+Off until the first admin account exists: until then every request is let through, as before. From then on every
+request needs a signed-in session, except the app's own files and /auth (the gate is in app.py).
+
+- Passwords: scrypt (stdlib), never stored or logged in clear.
+- Sessions: a random token; only its SHA-256 is stored. Browsers get it as an HttpOnly cookie; apps (the Android
+  app, scripts) send `Authorization: Bearer <token>`. Browser sessions last 90 days from their last use, app
+  sessions a year.
+- Media key: a second random value per session, accepted only on GET of audio, covers and the playback stream, as
+  `?key=`. <audio>, <img> and EventSource cannot send headers, and an app page is on another origin than the server,
+  so its cookies would not travel. A leaked media key can play and show, never change anything. Same-origin browser
+  pages need none: their cookie travels with <audio> and <img>.
+- Roles: admin (everything, including server settings and plugins) and member.
+
+Stored next to the library (`<save dir>/.ametone/auth.json`, mode 600) so it survives a wiped cache; a server
+without a library keeps it in its cache root.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import threading
+import time
+import uuid
+from typing import Optional
+
+BROWSER_DAYS = 90
+APP_DAYS = 365
+_lock = threading.Lock()
+_path: Optional[str] = None
+_doc: Optional[dict] = None
+_fail_at: dict = {}  # name -> last failed sign-in time (a short pause after each failure)
+
+
+class AuthError(ValueError):
+    pass
+
+
+def configure(library_dir: Optional[str], cache_root: str) -> None:
+    global _path, _doc
+    base = os.path.join(library_dir, ".ametone") if library_dir else cache_root
+    _path = os.path.join(base, "auth.json")
+    _doc = None
+
+
+def _load() -> dict:
+    global _doc
+    if _doc is None:
+        try:
+            with open(_path, encoding="utf-8") as fh:
+                _doc = json.load(fh)
+        except (OSError, ValueError, TypeError):
+            _doc = {}
+        _doc.setdefault("users", [])
+        _doc.setdefault("sessions", [])
+    return _doc
+
+
+def _save() -> None:
+    os.makedirs(os.path.dirname(_path), exist_ok=True)
+    tmp = _path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(_doc, fh, indent=1)
+    os.replace(tmp, _path)
+
+
+def _hash_pw(pw: str) -> str:
+    salt = secrets.token_bytes(16)
+    h = hashlib.scrypt(pw.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32)
+    return f"scrypt$16384$8$1${salt.hex()}${h.hex()}"
+
+
+def _check_pw(pw: str, stored: str) -> bool:
+    try:
+        _, n, r, p, salt, h = stored.split("$")
+        got = hashlib.scrypt(pw.encode(), salt=bytes.fromhex(salt), n=int(n), r=int(r), p=int(p), dklen=len(h) // 2)
+        return hmac.compare_digest(got.hex(), h)
+    except (ValueError, TypeError):
+        return False
+
+
+def _sha(v: str) -> str:
+    return hashlib.sha256(v.encode()).hexdigest()
+
+
+def _public(u: dict) -> dict:
+    return {"id": u["id"], "name": u["name"], "role": u["role"], "created": u.get("created")}
+
+
+def enabled() -> bool:
+    with _lock:
+        return any(u["role"] == "admin" for u in _load()["users"])
+
+
+def _valid_name(name: str) -> str:
+    name = " ".join(str(name or "").split())
+    if not name or len(name) > 40:
+        raise AuthError("A name has 1 to 40 characters.")
+    return name
+
+
+def _valid_pw(pw: str) -> str:
+    if not isinstance(pw, str) or len(pw) < 8:
+        raise AuthError("A password has at least 8 characters.")
+    return pw
+
+
+def create_user(name: str, password: str, role: str = "member") -> dict:
+    name, password = _valid_name(name), _valid_pw(password)
+    if role not in ("admin", "member"):
+        raise AuthError("The role is admin or member.")
+    with _lock:
+        doc = _load()
+        if any(u["name"].lower() == name.lower() for u in doc["users"]):
+            raise AuthError(f"There is already an account named {name}.")
+        if not any(u["role"] == "admin" for u in doc["users"]) and role != "admin":
+            raise AuthError("The first account is an admin.")
+        u = {"id": uuid.uuid4().hex[:12], "name": name, "role": role, "pw": _hash_pw(password), "created": int(time.time())}
+        doc["users"].append(u)
+        _save()
+        return _public(u)
+
+
+def users() -> list:
+    with _lock:
+        return [_public(u) for u in _load()["users"]]
+
+
+def user(uid: str) -> Optional[dict]:
+    with _lock:
+        u = next((u for u in _load()["users"] if u["id"] == uid), None)
+        return _public(u) if u else None
+
+
+def update_user(uid: str, *, role: Optional[str] = None, password: Optional[str] = None) -> dict:
+    with _lock:
+        doc = _load()
+        u = next((u for u in doc["users"] if u["id"] == uid), None)
+        if not u:
+            raise AuthError("No such account.")
+        if role is not None:
+            if role not in ("admin", "member"):
+                raise AuthError("The role is admin or member.")
+            if u["role"] == "admin" and role != "admin" and sum(x["role"] == "admin" for x in doc["users"]) == 1:
+                raise AuthError("The last admin stays an admin.")
+            u["role"] = role
+        if password is not None:
+            u["pw"] = _hash_pw(_valid_pw(password))
+            doc["sessions"] = [s for s in doc["sessions"] if s["user"] != uid]  # sign out everywhere
+        _save()
+        return _public(u)
+
+
+def delete_user(uid: str) -> None:
+    with _lock:
+        doc = _load()
+        u = next((u for u in doc["users"] if u["id"] == uid), None)
+        if not u:
+            raise AuthError("No such account.")
+        if u["role"] == "admin" and sum(x["role"] == "admin" for x in doc["users"]) == 1:
+            raise AuthError("The last admin cannot be removed.")
+        doc["users"].remove(u)
+        doc["sessions"] = [s for s in doc["sessions"] if s["user"] != uid]
+        _save()
+
+
+def check_password(uid: str, password: str) -> bool:
+    with _lock:
+        u = next((u for u in _load()["users"] if u["id"] == uid), None)
+        return bool(u) and _check_pw(password, u["pw"])
+
+
+def sign_in(name: str, password: str, app: bool = False, label: str = "") -> dict:
+    """A new session: {token, media_key, user, expires}. Wrong name or password: AuthError after a short pause."""
+    key = str(name or "").strip().lower()
+    last = _fail_at.get(key, 0)
+    if time.time() - last < 1:
+        time.sleep(1)
+    with _lock:
+        doc = _load()
+        u = next((u for u in doc["users"] if u["name"].lower() == key), None)
+        ok = bool(u) and _check_pw(str(password or ""), u["pw"])
+    if not ok:
+        _fail_at[key] = time.time()
+        time.sleep(0.5)
+        raise AuthError("Wrong name or password.")
+    return _new_session(u, app, label)
+
+
+def _new_session(u: dict, app: bool, label: str) -> dict:
+    token, mk = secrets.token_urlsafe(32), secrets.token_urlsafe(24)
+    now = int(time.time())
+    days = APP_DAYS if app else BROWSER_DAYS
+    s = {"id": uuid.uuid4().hex[:12], "h": _sha(token), "mk": _sha(mk), "user": u["id"], "kind": "app" if app else "browser",
+         "label": str(label or "")[:80], "created": now, "last": now, "expires": now + days * 86400}
+    with _lock:
+        doc = _load()
+        doc["sessions"] = [x for x in doc["sessions"] if x["expires"] > now]
+        doc["sessions"].append(s)
+        _save()
+    return {"token": token, "media_key": mk, "user": _public(u), "expires": s["expires"], "session": s["id"]}
+
+
+def session_user(token: Optional[str] = None, media_key: Optional[str] = None) -> Optional[dict]:
+    """The signed-in user for a session token (or a media key), or None. Slides a browser session's end forward."""
+    if not token and not media_key:
+        return None
+    field, val = ("h", _sha(token)) if token else ("mk", _sha(media_key))
+    now = int(time.time())
+    with _lock:
+        doc = _load()
+        s = next((s for s in doc["sessions"] if hmac.compare_digest(s.get(field, ""), val)), None)
+        if not s or s["expires"] <= now:
+            return None
+        u = next((u for u in doc["users"] if u["id"] == s["user"]), None)
+        if not u:
+            return None
+        if now - s["last"] > 3600:  # write at most once an hour per session
+            s["last"] = now
+            if s["kind"] == "browser":
+                s["expires"] = now + BROWSER_DAYS * 86400
+            _save()
+        return {**_public(u), "session": s["id"]}
+
+
+def sign_out(session_id: str) -> None:
+    with _lock:
+        doc = _load()
+        doc["sessions"] = [s for s in doc["sessions"] if s["id"] != session_id]
+        _save()
+
+
+def sessions(uid: str) -> list:
+    with _lock:
+        return [{k: s[k] for k in ("id", "kind", "label", "created", "last", "expires")}
+                for s in _load()["sessions"] if s["user"] == uid and s["expires"] > time.time()]
+
+
+def revoke(uid: str, session_id: str) -> None:
+    with _lock:
+        doc = _load()
+        doc["sessions"] = [s for s in doc["sessions"] if not (s["id"] == session_id and s["user"] == uid)]
+        _save()

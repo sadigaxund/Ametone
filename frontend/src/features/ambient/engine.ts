@@ -1,5 +1,6 @@
 // Background Sound (docs/background-design.md): plays the chosen mix while no music plays on this device, hands
 // over to the music and back, changes mixes in turn or shuffled, and fades out after the idle limit.
+import { sendReport } from "@/api/server";
 import { create } from "zustand";
 import { useConfig } from "@/app/configStore";
 import { usePlayer } from "@/stores/playerStore";
@@ -50,9 +51,7 @@ function report(beacon = false) {
   heard.since = performance.now();
   const cfg = useConfig.getState().config;
   if (seconds < 5 || !cfg || cfg.browser_download_mode) return; // no library, no stats
-  const body = JSON.stringify({ seconds: Math.round(seconds), mix: heard.mix });
-  if (beacon && navigator.sendBeacon?.("/stats/ambience", new Blob([body], { type: "application/json" }))) return;
-  void fetch("/stats/ambience", { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: true }).catch(() => {});
+  sendReport("/stats/ambience", { seconds: Math.round(seconds), mix: heard.mix }, beacon);
 }
 
 /** The audible mix changed (or went silent): close the old stretch, open the new one. */

@@ -5,10 +5,10 @@ import os
 import shutil
 import tempfile
 import uuid
-from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import __version__, compact, remote, sources
+from .. import __version__, auth, compact, remote, sources
 from ..downloader import archive_original, download_youtube_audio, find_cache_file, get_audio_duration
 from ..fx_chain import Fx
 from ..config import BROWSER_DOWNLOAD_MODE, CACHE_DIR, DOWNLOAD_DIR, ORIGINALS_DIR, ensure_cache_dirs, log, remote_mode
@@ -21,13 +21,18 @@ router = APIRouter()
 
 
 @router.get("/config")
-async def get_config_endpoint():
-    """Server configuration: mode, library, Compact, and the version (plus the library owner's, in remote mode)."""
+async def get_config_endpoint(request: Request):
+    """Server configuration: mode, library, Compact, sources, sign-in, and the version (plus the library owner's, in
+    remote mode). Signed out on a server with sign-in on: only the version and that sign-in is needed."""
+    u = getattr(request.state, "user", None)
+    sign_in = {"enabled": auth.enabled(), "user": u and {k: u[k] for k in ("id", "name", "role")}}
+    if sign_in["enabled"] and not u:
+        return {"version": __version__, "auth": sign_in, "browser_download_mode": False, "save_directory": None}
     if remote_mode():
         owner = remote.owner_config() or {}
         return {"browser_download_mode": False, "save_directory": owner.get("save_directory"),
                 "library": remote.status(), "compact": bool(owner.get("compact")),
-                "version": __version__, "owner_version": owner.get("version"), "sources": sources.describe()}
+                "version": __version__, "owner_version": owner.get("version"), "sources": sources.describe(), "auth": sign_in}
     return {
         "version": __version__,
         "browser_download_mode": BROWSER_DOWNLOAD_MODE,
@@ -35,6 +40,7 @@ async def get_config_endpoint():
         "library": {"mode": "none" if BROWSER_DOWNLOAD_MODE else "local"},
         "compact": (not BROWSER_DOWNLOAD_MODE) and compact.available(),
         "sources": sources.describe(),
+        "auth": sign_in,
     }
 
 

@@ -1,0 +1,69 @@
+import { useState } from "react";
+import { Button, Card, CardContent, FormField, Input } from "my-you-eye";
+import { serverLink, setServerLink, signIn } from "@/api";
+import logoUrl from "@/assets/logo-mark.svg";
+import { useConfig } from "./configStore";
+
+/** True in an app whose page is bundled on the device (the Android app): it asks for the server's address too. */
+export const isAppShell = () => !!(globalThis as { __AMETONE_APP__?: boolean }).__AMETONE_APP__;
+
+/**
+ * The sign-in page (auth.py): shown instead of the app while the server has sign-in on and this device is signed
+ * out. In the Android app it also asks for the server's address, and keeps a year-long session as a token.
+ */
+export function SignIn() {
+  const app = isAppShell();
+  const load = useConfig((s) => s.load);
+  const [server, setServer] = useState(serverLink().base);
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      if (app) setServerLink({ base: server.trim(), token: "", mediaKey: "" });
+      const s = await signIn(name.trim(), password, app, app ? "Ametone for Android" : "");
+      if (app) setServerLink({ token: s.token, mediaKey: s.media_key });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="grid min-h-dvh place-items-center px-4 py-10">
+      <Card className="w-full max-w-sm">
+        <CardContent className="flex flex-col gap-5 pt-panel">
+          <div className="flex items-center gap-3">
+            <img src={logoUrl} alt="" className="size-10" />
+            <div className="flex flex-col">
+              <span className="font-display text-xl font-extrabold">Ametone</span>
+              <span className="text-sm text-muted">Sign in to your library</span>
+            </div>
+          </div>
+          <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
+            {app && (
+              <FormField label="Server Address">
+                <Input type="url" inputMode="url" autoComplete="url" placeholder="https://music.example.com" value={server} onChange={(e) => setServer(e.target.value)} required />
+              </FormField>
+            )}
+            <FormField label="Name">
+              <Input autoComplete="username" value={name} onChange={(e) => setName(e.target.value)} required />
+            </FormField>
+            <FormField label="Password">
+              <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </FormField>
+            {error && <p role="alert" className="m-0 text-sm text-danger">{error}</p>}
+            <Button type="submit" variant="primary" loading={busy}>Sign In</Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

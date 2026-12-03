@@ -1,3 +1,4 @@
+import { serverFetch } from "@/api/server";
 // Fetching and decoding preview segments (2 s of one mix), with a small in-flight limit and an LRU of decoded
 // buffers. A segment is identified by `<mix id>#<index>`.
 import { segmentUrl, type Fx, type MixInfo, type PreviewSource } from "@/api/preview";
@@ -51,7 +52,7 @@ export class SegmentStore {
     const promise = new Promise<AudioBuffer | null>((resolve) => {
       const run = async () => {
         try {
-          const res = await fetch(segmentUrl(mix.src, mix.fx, i, this.range(), !urgent));
+          const res = await serverFetch(segmentUrl(mix.src, mix.fx, i, this.range(), !urgent));
           if (res.status === 416) return resolve(null);
           if (!res.ok) throw new Error((await res.text()) || `${res.status}`);
           const buf = await this.ctx().decodeAudioData(await res.arrayBuffer());

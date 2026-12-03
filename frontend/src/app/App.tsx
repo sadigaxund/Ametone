@@ -16,6 +16,8 @@ import { PlayerChrome } from "@/features/player";
 import { SettingsView } from "@/features/settings";
 import { DailyStories, StatsView } from "@/features/stats";
 import { SetupDialog } from "@/features/settings/SetupPrompt";
+import { SIGNED_OUT_EVENT } from "@/api";
+import { SignIn } from "./SignIn";
 
 function Shell() {
   const { view, go } = useRoute();
@@ -26,7 +28,12 @@ function Shell() {
 
   useEffect(() => {
     void load();
+    // A 401 anywhere (the session ended or was revoked): ask the server again, which brings up the sign-in page.
+    const out = () => void load();
+    window.addEventListener(SIGNED_OUT_EVENT, out);
+    return () => window.removeEventListener(SIGNED_OUT_EVENT, out);
   }, [load]);
+  const signedOut = useConfig((s) => !!s.config?.auth?.enabled && !s.config.auth.user);
   useEffect(startAmbient, []); // Background Sound follows the music from here on (it stays silent while off)
 
   // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.
@@ -36,6 +43,13 @@ function Shell() {
     if (blocked) go("import");
   }, [blocked, go]);
 
+  if (signedOut)
+    return (
+      <div className="relative isolate min-h-full bg-bg text-fg">
+        <Backdrop />
+        <SignIn />
+      </div>
+    );
   return (
     // isolate: the rain (z -1) paints above this background and below everything else.
     <div className="relative isolate min-h-full bg-bg text-fg">

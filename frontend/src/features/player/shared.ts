@@ -1,3 +1,4 @@
+import { mediaUrl } from "@/api/server";
 // Shared playback across devices (docs/shared-playback-design.md): follow the server's state, show another device's
 // playback in this player (no sound here), and stop when another device takes over. Handover and reports: handover.ts.
 import { create } from "zustand";
@@ -29,7 +30,7 @@ const askHandlers: ((s: SharedState) => void)[] = [];
 export function startShared() {
   if (es || typeof EventSource === "undefined" || sharingOff()) return;
   const q = new URLSearchParams({ device: me, name: deviceName(), kind: deviceKind() });
-  es = new EventSource(`/playback/events?${q}`);
+  es = new EventSource(mediaUrl(`/playback/events?${q}`));
   es.addEventListener("state", (e) => void onState(JSON.parse((e as MessageEvent<string>).data) as SharedState));
   es.onopen = () => useShared.setState({ connected: true });
   es.onerror = () => useShared.setState({ connected: false });

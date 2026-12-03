@@ -1,4 +1,5 @@
 /** Thin typed fetch client. Errors carry the backend `detail` when present. */
+import { apiUrl, authHeaders, SIGNED_OUT_EVENT } from "./server";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -47,14 +48,15 @@ async function request<T>(
   body: unknown,
   opts: RequestOptions = {},
 ): Promise<T> {
-  const init: RequestInit = { method, signal: opts.signal };
+  const init: RequestInit = { method, signal: opts.signal, headers: authHeaders() };
   if (body instanceof FormData) {
     init.body = body;
   } else if (body !== undefined) {
-    init.headers = { "Content-Type": "application/json" };
+    init.headers = { ...authHeaders(), "Content-Type": "application/json" };
     init.body = JSON.stringify(body);
   }
-  const res = await fetch(withQuery(path, opts.query), init);
+  const res = await fetch(apiUrl(withQuery(path, opts.query)), init);
+  if (res.status === 401 && !path.startsWith("/auth/")) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
   if (!res.ok) throw new ApiError(res.status, await errorMessage(res));
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;

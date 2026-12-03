@@ -1,3 +1,4 @@
+import { mediaUrl } from "./server";
 import { apiDelete, apiGet, apiPatch, apiPost, enc } from "./client";
 
 export interface PlaylistFilter {
@@ -58,6 +59,6 @@ export const removeFromPlaylist = (pid: string, trackId: string) =>
   apiDelete<PlaylistDetail>(`/playlists/${enc(pid)}/tracks/${enc(trackId)}`);
 // `?v=` is `encodeURIComponent(updated_at)` like the legacy UI (URLSearchParams would write spaces as "+").
 export const playlistCoverUrl = (pid: string, updatedAt: string, size?: number) =>
-  `/playlists/${enc(pid)}/cover?v=${enc(updatedAt || "")}${size ? `&s=${size}` : ""}`;
+  mediaUrl(`/playlists/${enc(pid)}/cover?v=${enc(updatedAt || "")}${size ? `&s=${size}` : ""}`);
 export const reorderPlaylistTracks = (pid: string, trackIds: string[]) =>
   apiPatch<PlaylistSummary>(`/playlists/${enc(pid)}`, { track_ids: trackIds });

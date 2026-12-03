@@ -1,11 +1,12 @@
 import { apiDelete, apiGet, apiPut, enc, withQuery } from "./client";
+import { mediaUrl } from "./server";
 
 /** `{field: [values that have a custom cover]}` */
 export type FacetCovers = Record<string, string[]>;
 
 export const getFacets = () => apiGet<FacetCovers>("/facets");
 export const facetCoverUrl = (field: string, value: string, version: string | number, size?: number) =>
-  withQuery(`/facets/${enc(field)}/${enc(value)}/cover`, size ? { v: version, s: size } : { v: version });
+  mediaUrl(withQuery(`/facets/${enc(field)}/${enc(value)}/cover`, size ? { v: version, s: size } : { v: version }));
 export const putFacetCover = (field: string, value: string, coverBase64: string) =>
   apiPut<{ status: string }>(`/facets/${enc(field)}/${enc(value)}/cover`, {
     cover_base64: coverBase64,

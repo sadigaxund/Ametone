@@ -1,3 +1,4 @@
+import { serverFetch } from "./server";
 import { apiGet } from "./client";
 
 /** Shared playback across devices (docs/shared-playback-design.md); the server's view, as every device sees it. */
@@ -35,7 +36,7 @@ export function isSharedState(x: unknown): x is SharedState {
 /** POST that also returns the 409 body (the current state) instead of throwing. Any other body is not a state. */
 export async function postShared(path: "report" | "take" | "started" | "cancel" | "transfer", body: object): Promise<{ ok: boolean; state: SharedState | null }> {
   try {
-    const r = await fetch(`/playback/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const r = await serverFetch(`/playback/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const json: unknown = await r.json().catch(() => null);
     return { ok: r.ok, state: isSharedState(json) ? json : null };
   } catch {

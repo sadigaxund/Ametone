@@ -4,7 +4,7 @@ import logging
 import os
 import tempfile
 import threading
-from . import __version__, covers, envelope, fx_presets, plugins, remote, settings, sources
+from . import __version__, auth, covers, envelope, fx_presets, plugins, remote, settings, sources
 from .database import AudioMetadataDB
 
 
@@ -222,6 +222,7 @@ if not BROWSER_DOWNLOAD_MODE:
 
 
 fx_presets.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT)
+auth.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT)
 
 
 print_startup_banner(

@@ -13,3 +13,5 @@ export * from "./servers";
 export * from "./stats";
 export * from "./playback";
 export * from "./plugins";
+export * from "./server";
+export * from "./auth";
