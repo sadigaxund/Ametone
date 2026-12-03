@@ -123,7 +123,9 @@ def _build(specs: list, quiet: bool = False) -> None:
     if specs:
         cmd = [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--no-input",
                "--upgrade", "--target", tmp, *specs]
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+        # pip's own download cache in the cache folder: the server's user may have no home folder (Docker PUID).
+        env = {**os.environ, "PIP_CACHE_DIR": os.path.join(_root, "pip-cache")}
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=900, env=env)
         if p.returncode != 0:
             shutil.rmtree(tmp, ignore_errors=True)
             lines = [ln for ln in (p.stderr or p.stdout or "").strip().splitlines() if ln.strip()]
