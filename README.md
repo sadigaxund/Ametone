@@ -42,7 +42,7 @@ docker run -d --name ametone -p 8000:8000 \
 
 Open `http://localhost:8000`. With Compose, edit the paths in [`docker-compose.yml`](docker-compose.yml) and run `docker compose up -d`.
 
-**Links and search** come from source plugins. Ametone itself imports audio files; add `-e AMETONE_PLUGINS=ametone-ytdlp` to fetch from YouTube links and search through [ametone-ytdlp](https://github.com/sadigaxund/ametone-ytdlp). Plugins install themselves on start and are listed in **Settings › Plugins**.
+**Links and search** come from source plugins. Ametone itself imports audio files; add `-e AMETONE_PLUGINS=https://github.com/sadigaxund/ametone-ytdlp` to fetch from YouTube links and search through [ametone-ytdlp](https://github.com/sadigaxund/ametone-ytdlp). Plugins install themselves on start and are listed in **Settings › Plugins**.
 
 **Desktop app** (Linux, with Nix)
 
@@ -141,7 +141,7 @@ Settings come from the command line, then environment variables, then the **Sett
 | | `REMOTE_URLS` | none | Use another Ametone server's library: its addresses, tried in order, comma-separated. |
 | | `REMOTE_ACCESS_ID`, `REMOTE_ACCESS_SECRET` | none | A Cloudflare Access service token for those addresses. |
 | | `PUID`, `PGID` | `568` | Docker only. The user and group that own written files. |
-| | `AMETONE_PLUGINS` | none | Source plugins to install, space-separated, e.g. `ametone-ytdlp`. They live in the cache folder. |
+| | `AMETONE_PLUGINS` | none | Source plugins to install, space-separated, as package names (from PyPI), Git or zip links, e.g. `https://github.com/sadigaxund/ametone-ytdlp`. They live in the cache folder. |
 | | `AMETONE_ALLOW_PLUGIN_INSTALL` | `0` | `1` lets **Settings › Plugins** add, update and remove plugins from any device (that runs code on the server; until sign-in exists it is allowed only from the server's own machine). |
 | | `YTDLP_AUTO_UPDATE` | `1` | Docker only. `0` skips updating plugins on start. |
 | | `LIBRARY_WRITE_DELAY` | `15` | Minutes small edits (titles, plays, playlists) wait on the cache disk before they are written to the music disk together; sooner when it is awake anyway. `0` writes each at once. |

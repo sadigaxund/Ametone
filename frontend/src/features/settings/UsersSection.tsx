@@ -10,6 +10,9 @@ const ROLES = [{ value: "member", label: "Member" }, { value: "admin", label: "A
 const KEY = ["auth-users"] as const;
 
 /** Settings › Users (admins): everyone with an account, their role, a new password for them, removing; adding one. */
+/** One column grid for every row, so roles, inputs and buttons line up from row to row. */
+const GRID = "grid grid-cols-[10.5rem_8.5rem_5.5rem] items-center gap-2";
+
 export function UsersSection({ meId }: { meId: string }) {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: KEY, queryFn: listUsers });
@@ -34,13 +37,13 @@ export function UsersSection({ meId }: { meId: string }) {
     <SettingsSection title="Users" description="People who can sign in to this server.">
       {(data?.users ?? []).map((u) => (
         <SettingsRow key={u.id} label={u.id === meId ? `${u.name} (You)` : u.name} controlWidth="auto" description={<Desc>{u.role === "admin" ? "Can change the server." : "Can listen, save and edit tracks."}</Desc>}>
-          <span className="flex flex-wrap items-center gap-2">
-            <SegmentedControl<AuthUser["role"]> size="sm" aria-label={`Role of ${u.name}`} options={ROLES} value={u.role} onValueChange={(role) => void run(() => editUser(u.id, { role }))} />
+          <span className={GRID}>
+            <SegmentedControl<AuthUser["role"]> size="sm" fullWidth aria-label={`Role of ${u.name}`} options={ROLES} value={u.role} onValueChange={(role) => void run(() => editUser(u.id, { role }))} />
             {u.id !== meId && (
               <>
-                <Button variant="secondary" size="sm" onClick={() => void resetPassword(u)}>New Password</Button>
+                <Button variant="secondary" size="sm" className="w-full" onClick={() => void resetPassword(u)}>New Password</Button>
                 <Button
-                  variant="secondary" size="sm"
+                  variant="secondary" size="sm" className="w-full"
                   onClick={() => void confirm({ title: `Remove ${u.name}?`, description: "Their account and sessions go; the library stays.", confirmLabel: "Remove" }).then(async (ok) => { if (ok) await run(() => removeUser(u.id)); })}
                 >
                   Remove
@@ -51,11 +54,11 @@ export function UsersSection({ meId }: { meId: string }) {
         </SettingsRow>
       ))}
       <SettingsRow label="Add Person" controlWidth="auto" description={<Desc>They sign in with this name and password, and can change the password.</Desc>}>
-        <span className="flex flex-wrap items-center gap-2">
-          <Input size="sm" className="w-32" aria-label="Name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-          <Input size="sm" type="password" className="w-36" aria-label="Password" placeholder="Password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <span className={GRID}>
+          <Input size="sm" className="w-full" aria-label="Name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
+          <Input size="sm" type="password" className="w-full" aria-label="Password" placeholder="Password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
           <Button
-            variant="primary" size="sm" disabled={!name.trim() || pw.length < 8}
+            variant="primary" size="sm" className="w-full" disabled={!name.trim() || pw.length < 8}
             onClick={() => void run(async () => { await addUser(name.trim(), pw, "member"); setName(""); setPw(""); }, "Added.")}
           >
             Add

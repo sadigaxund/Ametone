@@ -117,7 +117,7 @@ async function startBackend() {
   if (libraryDir) childEnv.SAVE_DIRECTORY = libraryDir;
   const cmd = env("BACKEND")
     ? [env("BACKEND"), [String(port)], {}]
-    : [env("PYTHON") || "python3", ["-m", "uvicorn", "ametone.app:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(port)], { cwd: REPO }];
+    : [env("PYTHON") || "python3", ["-m", "uvicorn", "ametone.app:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(port), "--timeout-graceful-shutdown", "2"], { cwd: REPO }];
   const log = fs.openSync(path.join(data, "backend.log"), "a");
   const child = spawn(cmd[0], cmd[1], { ...cmd[2], env: childEnv, stdio: ["ignore", log, log] });
   backend = child;
@@ -194,7 +194,9 @@ async function restart() {
   await startBackend();
   if (old) {
     await session.defaultSession.cookies.set({ url: `http://127.0.0.1:${port}/`, name: COOKIE, value: TOKEN, httpOnly: true, sameSite: "strict" });
-    await old.loadURL(`http://127.0.0.1:${port}/#/settings`);
+    // A fresh address: loading the same one (same port, only the #hash) would be a jump inside the page, not a
+    // reload, and the page would keep the state of the library mode it just left (endless loading).
+    await old.loadURL(`http://127.0.0.1:${port}/?started=${Date.now()}#/settings`);
   }
 }
 

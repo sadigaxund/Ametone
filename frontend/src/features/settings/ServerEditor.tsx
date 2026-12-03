@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { addressNote, resolveAddress } from "@/util/address";
 import { Trash2 } from "lucide-react";
 import { Button, Input, StatusDot } from "my-you-eye";
 import { testServer, type ServerCheck, type ServerEntry, type ServerInput } from "@/api";
@@ -26,7 +27,7 @@ export function ServerEditor({ entry, onSave, onRemove, onCancel, onDone }: Prop
   const [result, setResult] = useState<ServerCheck | null>(null);
 
   const input = (): ServerInput => ({
-    url: url.trim().replace(/\/+$/, ""),
+    url: resolveAddress(url),
     access_id: id.trim(),
     // Nothing typed keeps the stored secret; clearing the ID clears both.
     access_secret: secret ? secret : id.trim() ? undefined : "",
@@ -54,7 +55,8 @@ export function ServerEditor({ entry, onSave, onRemove, onCancel, onDone }: Prop
     >
       <label className="flex min-w-0 flex-col gap-1 text-xs text-muted">
         Address
-        <Input size="sm" autoFocus={!entry} value={url} placeholder="https://ametone.example.com" onChange={(e) => setUrl(e.target.value)} autoComplete="off" />
+        <Input size="sm" autoFocus={!entry} value={url} placeholder="e.g. music.example.com" onChange={(e) => setUrl(e.target.value)} autoComplete="off" />
+        {addressNote(url) && <span>{addressNote(url)}</span>}
       </label>
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs text-muted">

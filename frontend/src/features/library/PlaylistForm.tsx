@@ -141,9 +141,7 @@ export function PlaylistForm({ open, onOpenChange, playlist, items, onSaved }: P
             <SegmentedControl aria-label="Playlist kind" size="lg" fullWidth options={[...KINDS]} value={kind} onValueChange={setKind} />
           </div>
           {nameError && <p className="m-0 text-xs text-danger" role="alert">{nameError}</p>}
-          {kind === "manual" ? (
-            <p className="m-0 flex min-h-10 items-center text-sm text-muted">Add tracks from any track's ⋮ menu.</p>
-          ) : (
+          {kind !== "manual" && (
             <DynamicRules items={items} filters={filters} onFilters={setFilters} sort={sort} onSort={setSort} onPreset={usePreset} />
           )}
           <input

@@ -478,34 +478,37 @@ def download_youtube_audio(
     return output_path
 
 
-def detect_leading_silence(audio, silence_threshold=-40.0, chunk_size=1):
-    """
-    Detect leading silence in milliseconds with finer granularity.
-    Used only for silence ANALYSIS (drawing the UI overlay / snapping the
-    range slider) — never for re-encoding the audio.
-    """
-    trim_ms = 0
-    # Process in chunks of 1ms for max precision
-    while trim_ms < len(audio) and audio[trim_ms:trim_ms+chunk_size].dBFS < silence_threshold:
-        trim_ms += chunk_size
-    return trim_ms
-
-
 def get_silence_offsets(audio_path: str, silence_thresh: float = -40.0):
     """
-    Analyzes an audio file and returns leading and trailing silence in seconds.
+    Leading and trailing silence of an audio file, in seconds (ffmpeg's silencedetect, one pass).
+    Used only for silence ANALYSIS (drawing the UI overlay / snapping the range slider) — never for re-encoding.
     """
-    from pydub import AudioSegment
+    import subprocess
     try:
-        audio = AudioSegment.from_file(audio_path)
-        start_ms = detect_leading_silence(audio, silence_threshold=silence_thresh)
-        end_ms = detect_leading_silence(audio.reverse(), silence_threshold=silence_thresh)
-        
+        duration = get_audio_duration(audio_path)
+        if not duration:
+            raise ValueError("no duration")
+        p = subprocess.run(
+            ['ffmpeg', '-hide_banner', '-nostats', '-i', audio_path,
+             '-af', f'silencedetect=noise={float(silence_thresh)}dB:d=0.001', '-f', 'null', '-'],
+            capture_output=True, text=True, timeout=120)
+        if p.returncode != 0:
+            raise ValueError((p.stderr or "ffmpeg failed").strip().splitlines()[-1])
+        spans = []  # [start, end or None]
+        for line in p.stderr.splitlines():
+            if 'silence_start:' in line:
+                spans.append([float(line.split('silence_start:')[1].split()[0]), None])
+            elif 'silence_end:' in line and spans:
+                spans[-1][1] = float(line.split('silence_end:')[1].split('|')[0].strip())
+        lead = trail = 0.0
+        if spans and spans[0][0] <= 0.005 and spans[0][1] is not None:
+            lead = spans[0][1]
+        if spans and (spans[-1][1] is None or spans[-1][1] >= duration - 0.005):
+            trail = duration - spans[-1][0]
         # Prevent everything being marked as silence
-        if start_ms + end_ms >= len(audio):
+        if lead + trail >= duration:
             return 0.0, 0.0
-            
-        return start_ms / 1000.0, end_ms / 1000.0
+        return round(lead, 3), round(max(0.0, trail), 3)
     except Exception as e:
         print(f"Error getting silence offsets for {audio_path}: {e}")
         # If file is corrupted, try to remove it — but only from the working

@@ -11,11 +11,10 @@
       pkgs = nixpkgs.legacyPackages.${system};
       lib = pkgs.lib;
 
-      # nixpkgs' default Python, whose packages come prebuilt from the binary cache. audioop-lts: pydub needs
-      # audioop, which Python 3.13 removed (as in pyproject.toml).
+      # nixpkgs' default Python, whose packages come prebuilt from the binary cache.
       python = pkgs.python3.withPackages (ps: with ps; [
-        fastapi uvicorn pydub audioop-lts mutagen pillow python-multipart numpy httpx
-        pip # Settings › Plugins installs source plugins (ametone-ytdlp) with pip into the cache folder
+        fastapi uvicorn mutagen pillow python-multipart numpy httpx
+        pip # Settings › Plugins installs source plugins with pip into the cache folder
       ]);
 
       src = lib.cleanSourceWith {
@@ -53,7 +52,7 @@
 
           # The backend on 127.0.0.1:<port>; Electron passes the port.
           makeWrapper ${python}/bin/python $out/libexec/ametone-backend \
-            --add-flags "-m uvicorn ametone.app:app --app-dir $app/backend --host 127.0.0.1" \
+            --add-flags "-m uvicorn ametone.app:app --app-dir $app/backend --host 127.0.0.1 --timeout-graceful-shutdown 2" \
             --run 'set -- --port "$1"' \
             --prefix PATH : ${lib.makeBinPath runtime}
 

@@ -3,16 +3,17 @@
 Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https://claude.ai/artifact/XCWx68YJe82VuoUPtDKLoG (v1 had sections 1-10; v2/v3 have the reworked ones). Each phase ends with `npm run validate`, the suites, screenshots and a commit. Nothing is merged to main or released without the owner.
 
 ## 1. Bugs and Small Fixes
-- [ ] Desktop app: switching library mode (own folder / server) hung on endless loading; the app must restart its server and reload itself. Same for the Android app after changing server.
-- [ ] Sidebar: Pinned rows cannot be dragged (playlists use the same code); fix, keep reordering.
-- [ ] Playlist track drag: on release the old track flashes back in the drop spot for a moment before the new order shows.
-- [ ] Plugins: a failed install (e.g. a name that doesn't exist) must not add the plugin to the list.
-- [ ] Plugins: remove the built-in name list (`plugins.KNOWN`, which names the YouTube plugin); neither the server nor the app names any plugin, placeholders included.
-- [ ] Users: vertically align the Add row (name, password, Add).
-- [ ] Edit Playlist dialog: remove "Add tracks from any track's ⋮ menu."
-- [ ] Silence detection: drop pydub and use ffmpeg's `silencedetect` (one dependency less, works on any Python). Then time the 5-10 s wait before the first play of a new link.
-- [ ] Address fields (sign-in, servers, Public Address): a missing scheme means `https://`, except a bare IP or `localhost`, which get `http://`; show the address that will be used.
-- [ ] Download Finished Sound: a small play button beside it, so the Tap can be heard while Tap is already chosen.
+- [x] Desktop app: switching library mode (own folder / server) hung on endless loading; the app must restart its server and reload itself. Same for the Android app after changing server.
+- [x] Sidebar: Pinned rows cannot be dragged (playlists use the same code); fix, keep reordering.
+- [x] Playlist track drag: on release the old track flashes back in the drop spot for a moment before the new order shows.
+- [x] Plugins: a failed install (e.g. a name that doesn't exist) must not add the plugin to the list.
+- [x] Plugins: remove the built-in name list (`plugins.KNOWN`, which names the YouTube plugin); neither the server nor the app names any plugin, placeholders included.
+- [x] Users: vertically align the Add row (name, password, Add).
+- [x] Edit Playlist dialog: remove "Add tracks from any track's ⋮ menu."
+- [x] Silence detection: drop pydub and use ffmpeg's `silencedetect` (one dependency less, works on any Python). (done; the old check was not the 5-10 s wait: it took 0.04 s plus loading. Timing that wait is still open, below.)
+- [ ] Time the 5-10 s wait before the first play of a new link (needs the YouTube plugin and a real link).
+- [x] Address fields (sign-in, servers, Public Address): a missing scheme means `https://`, except a bare IP or `localhost`, which get `http://`; show the address that will be used.
+- [x] Download Finished Sound: a small play button beside it, so the Tap can be heard while Tap is already chosen.
 
 ## 2. Settings
 - [ ] Descriptions (D2): one short line, written to fit one line on a computer; on a phone it may wrap to two, never cut. Details go behind an (i).

@@ -1,5 +1,5 @@
 import { Pause, Play } from "lucide-react";
-import { Badge, SegmentedControl, Separator, SettingsRow, SettingsSection, Slider, Switch } from "my-you-eye";
+import { Badge, Button, SegmentedControl, Separator, SettingsRow, SettingsSection, Slider, Switch, Tooltip } from "my-you-eye";
 import { ChoiceCard } from "@/components/local/ChoiceCard";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { Desc } from "@/features/settings/Desc";
@@ -90,6 +90,12 @@ export function AmbienceSection() {
       </div>
       <Separator className="my-2" />
       <SettingsRow label="Download Finished Sound" controlWidth="auto" description={<Desc>A single water drop when a download finishes, at full volume. Only while no music plays.</Desc>}>
+        <span className="flex items-center gap-2">
+        <Tooltip content="Play It">
+          <Button variant="ghost" size="icon-sm" aria-label="Play the download finished sound" disabled={prefs.doneSound === "off"} onClick={() => void playDoneSound(true)}>
+            <Play aria-hidden className="fill-current" />
+          </Button>
+        </Tooltip>
         <SegmentedControl<DoneSound>
           size="sm" aria-label="Download finished sound" options={DONE_OPTIONS} value={prefs.doneSound}
           onValueChange={(doneSound) => {
@@ -97,6 +103,7 @@ export function AmbienceSection() {
             if (doneSound !== "off") void playDoneSound(true); // let the choice be heard, even over music
           }}
         />
+        </span>
       </SettingsRow>
     </SettingsSection>
   );

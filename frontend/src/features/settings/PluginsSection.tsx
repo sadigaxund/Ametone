@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Button, Input, SettingsRow, SettingsSection, Switch } from "my-you-eye";
-import { addPlugin, getPlugins, patchPlugins, pluginsKey, removePlugin, restartServer, updatePlugins, type PluginsStatus } from "@/api";
+import { Button, Input, SettingsRow, SettingsSection, Switch } from "my-you-eye";
+import { addPlugin, dismissPlugin, getPlugins, patchPlugins, pluginsKey, removePlugin, restartServer, updatePlugins, type PluginsStatus } from "@/api";
 import { confirm } from "@/app/confirm";
 import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
 import { Desc } from "./Desc";
+import { InfoLabel } from "./InfoLabel";
+import { PluginLogDialog } from "./PluginLogDialog";
+import { PluginRows } from "./PluginRows";
 
-const MANAGED = { env: "From AMETONE_PLUGINS", added: "Added here", server: "Installed with the server" } as const;
+const ADD_INFO =
+  "A plugin is a Python package. Type its package name to install it from PyPI (the public Python package index), or paste a Git or zip link to install it from there. It is added to your plugins only when the install works; Ametone itself lists or recommends none.";
 
 /** Wait for the server to answer again after Restart Now, then reload the page. */
 async function waitForServer() {
@@ -33,6 +37,7 @@ export function PluginsSection() {
   const qc = useQueryClient();
   const reloadConfig = useConfig((s) => s.load);
   const [spec, setSpec] = useState("");
+  const [details, setDetails] = useState<string | null>(null);
   const { data, error } = useQuery({
     queryKey: pluginsKey,
     queryFn: getPlugins,
@@ -87,34 +92,16 @@ export function PluginsSection() {
           <Button variant="primary" size="sm" disabled={!data.can_install} onClick={() => void restart()}>Restart Now</Button>
         </SettingsRow>
       )}
-      {data.plugins.length === 0 && (
+      {data.plugins.length === 0 && data.failures.length === 0 && data.job.state !== "running" && (
         <p className="m-0 text-sm text-muted">No plugins. Import takes audio files; a source plugin adds links and search.</p>
       )}
-      {data.plugins.map((p) => (
-        <SettingsRow
-          key={p.package}
-          label={<span>{p.package} {p.version && <span className="text-muted">{p.version}</span>}</span>}
-          controlWidth="auto"
-          description={<Desc>{`${p.sources.length ? `Source: ${p.sources.map((s) => s.name).join(", ")}.` : "Not loaded yet (restart)."} ${MANAGED[p.managed]}.`}</Desc>}
-        >
-          <span className="flex items-center gap-3">
-            {p.managed === "added" && (
-              <Button variant="secondary" size="sm" disabled={busy || !data.can_install} onClick={() => void remove(p.package)}>Remove</Button>
-            )}
-            {p.sources.map((s) => (
-              <Switch
-                key={s.id} size="sm" aria-label={`Use ${s.name}`} checked={s.enabled}
-                onCheckedChange={(on) => void act(async () => { const d = await patchPlugins({ sources: { [s.id]: on } }); void reloadConfig(); return d; })}
-              />
-            ))}
-          </span>
-        </SettingsRow>
-      ))}
-      {data.problems.map((p) => (
-        <SettingsRow key={`${p.package}-problem`} label={p.package} controlWidth="auto" description={<Desc>{p.message}</Desc>}>
-          <Badge size="sm" variant="danger" tone="soft">Not Loaded</Badge>
-        </SettingsRow>
-      ))}
+      <PluginRows
+        data={data}
+        onRemove={(pkg) => void remove(pkg)}
+        onDismiss={(pkg) => void act(() => dismissPlugin(pkg))}
+        onDetails={setDetails}
+        onSource={(id, on) => void act(async () => { const d = await patchPlugins({ sources: { [id]: on } }); void reloadConfig(); return d; })}
+      />
       <SettingsRow label="Update Plugins" controlWidth="auto" description={<Desc>Fetches the newest versions; they apply after a restart.</Desc>}>
         <Button variant="secondary" size="sm" loading={busy} disabled={busy || !data.can_install || !data.plugins.length} onClick={() => void act(updatePlugins)}>Update</Button>
       </SettingsRow>
@@ -122,13 +109,13 @@ export function PluginsSection() {
         <Switch id="plugins-auto" size="sm" checked={data.update_on_start} onCheckedChange={(on) => void act(() => patchPlugins({ update_on_start: on }))} />
       </SettingsRow>
       <SettingsRow
-        label="Add Plugin"
+        label={<InfoLabel info={ADD_INFO}>Add Plugin</InfoLabel>}
         controlWidth="auto"
         description={<Desc>{data.can_install ? "Plugins run on the server with full access. Install only ones you trust." : "Turned off on this server: set AMETONE_PLUGINS in its environment."}</Desc>}
       >
         <span className="flex items-center gap-2">
           <Input
-            size="sm" className="w-40" placeholder={data.known[0] ?? "Package name or Git address"} aria-label="Package name or Git address"
+            size="sm" className="w-52" placeholder="Package name or link" aria-label="Package name or link"
             value={spec} disabled={!data.can_install} onChange={(e) => setSpec(e.target.value)}
           />
           <Button
@@ -139,7 +126,7 @@ export function PluginsSection() {
           </Button>
         </span>
       </SettingsRow>
-      {(busy || data.job.state === "error") && <p className="m-0 text-sm text-muted" aria-live="polite">{data.job.message}</p>}
+      <PluginLogDialog pkg={details} onClose={() => setDetails(null)} />
     </SettingsSection>
   );
 }

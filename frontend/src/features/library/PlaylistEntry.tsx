@@ -2,6 +2,7 @@ import { ArrowDownToLine, EllipsisVertical, ListMusic, Pencil, Trash2 } from "lu
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip, MediaRow, SortableHandle, type SortableHandleProps } from "my-you-eye";
 import { playlistCoverUrl, type PlaylistSummary } from "@/api";
 import { toggleKeep, useIsKept, useKeepAvailable } from "@/features/offline/keep";
+import { RowLink, stopRow } from "./RowLink";
 
 interface Props {
   playlist: PlaylistSummary;
@@ -22,7 +23,7 @@ export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen,
   const canKeep = useKeepAvailable();
   const kept = useIsKept("playlist", p.id);
   return (
-    <div className="min-w-0 select-none [-webkit-touch-callout:none]">
+    <RowLink label={p.name} active={active} onOpen={onOpen}>
       <MediaRow
         className="min-w-0"
         size="sm"
@@ -32,9 +33,8 @@ export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen,
         fallbackIcon={<ListMusic aria-hidden />}
         meta={count}
         active={active}
-        onSelect={onOpen}
         actions={
-          <span data-no-row-drag className="flex items-center">
+          <span data-no-row-drag className="flex items-center" onClick={stopRow} onKeyDown={stopRow}>
             <SortableHandle handleProps={handleProps} />
             <DropdownMenu>
               <Tooltip content="Playlist actions">
@@ -57,6 +57,6 @@ export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen,
           </span>
         }
       />
-    </div>
+    </RowLink>
   );
 }

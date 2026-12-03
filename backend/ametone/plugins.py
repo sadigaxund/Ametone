@@ -6,8 +6,12 @@ start: pip replacing a package the running server has imported (yt-dlp loads its
 old, half new. The one exception: while no plugin is loaded at all, a finished build is swapped in and loaded at once.
 "Restart Now" re-runs the server process in place.
 
-`AMETONE_PLUGINS` (space-separated) lists plugins to have; they are installed at start when missing. A short name
-from KNOWN, a pip requirement (`name @ url`), a Git/zip address or a package name all work.
+`AMETONE_PLUGINS` (space-separated) lists plugins to have; they are installed at start when missing. A pip
+requirement (`name @ url`), a Git/zip address or a package name (looked up on PyPI) all work. The core names no
+plugin anywhere: what to install is the user's choice.
+
+A plugin is remembered only once its install worked; a failed one is listed under `failures` (with pip's log) until
+dismissed, and is never added to the plugins to have.
 """
 import json
 import os
@@ -19,13 +23,10 @@ import threading
 import time
 from typing import Optional
 
-KNOWN = {
-    "ametone-ytdlp": "ametone-ytdlp @ https://github.com/sadigaxund/ametone-ytdlp/archive/refs/heads/main.zip",
-}
-
 _root = ""
 _lock = threading.Lock()
-job: dict = {"state": "idle", "message": "", "at": 0.0}  # the running/last pip build, for Settings › Plugins
+job: dict = {"state": "idle", "message": "", "at": 0.0, "package": ""}  # the running/last pip build, for Settings › Plugins
+failures: dict = {}  # normalised name -> {package, kind ("not_found" | "failed"), message, log, at}: installs that did not work
 restart_needed = False
 
 
@@ -68,8 +69,6 @@ def save_state(st: dict) -> None:
 def parse(text: str) -> tuple:
     """(package name, pip requirement) for what a user typed."""
     t = text.strip()
-    if t in KNOWN:
-        return t, KNOWN[t]
     m = re.match(r"^([A-Za-z0-9._-]+)\s*@\s*(\S+)$", t)
     if m:
         return m.group(1), t
@@ -128,8 +127,9 @@ def _build(specs: list, quiet: bool = False) -> None:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=900, env=env)
         if p.returncode != 0:
             shutil.rmtree(tmp, ignore_errors=True)
-            lines = [ln for ln in (p.stderr or p.stdout or "").strip().splitlines() if ln.strip()]
-            raise RuntimeError(lines[-1] if lines else "pip failed")
+            out = "\n".join(x for x in (p.stdout, p.stderr) if x).strip()
+            lines = [ln for ln in out.splitlines() if ln.strip()]
+            raise PipError(lines[-1] if lines else "pip failed", out[-20000:])
     open(os.path.join(tmp, ".complete"), "w").close()
     shutil.rmtree(nxt, ignore_errors=True)
     os.replace(tmp, nxt)
@@ -145,19 +145,42 @@ def _build(specs: list, quiet: bool = False) -> None:
         restart_needed = True
 
 
-def _run(what: str, specs: list, quiet: bool = False) -> bool:
+class PipError(RuntimeError):
+    def __init__(self, message: str, log: str = ""):
+        super().__init__(message)
+        self.log = log
+
+
+def _failed(names: list, e: Exception) -> None:
+    """Remember why installing `names` did not work (shown on their rows until dismissed)."""
+    log_text = getattr(e, "log", "") or str(e)
+    missing = "No matching distribution" in log_text or "404" in log_text or "Could not find a version" in log_text
+    for n in names:
+        failures[_norm(n)] = {"package": n, "kind": "not_found" if missing else "failed",
+                              "message": str(e), "log": log_text, "at": time.time()}
+
+
+def dismiss(name: str) -> None:
+    failures.pop(_norm(name), None)
+
+
+def _run(what: str, specs: list, quiet: bool = False, package: str = "", on_ok=None, on_fail=None) -> bool:
     with _lock:
         if job["state"] == "running":
             return False
-        job.update(state="running", message=what, at=time.time())
+        job.update(state="running", message=what, at=time.time(), package=package)
 
     def go():
         from .config import log
         try:
             _build(specs, quiet)
+            if on_ok:
+                on_ok()
             job.update(state="done", message=f"{what}: done." + (" Restart to use it." if restart_needed else ""), at=time.time())
             log.info("Plugins: %s done.", what)
         except Exception as e:
+            if on_fail:
+                on_fail(e)
             job.update(state="error", message=f"{what} failed: {e}", at=time.time())
             log.warning("Plugins: %s failed: %s", what, e)
     threading.Thread(target=go, daemon=True).start()
@@ -169,11 +192,18 @@ def _all_specs(st: dict) -> list:
 
 
 def add(text: str) -> bool:
+    """Install a plugin with the ones already had; it is remembered only when that worked."""
     name, spec = parse(text)
     st = state()
-    st["specs"][name] = spec
-    save_state(st)
-    return _run(f"Installing {name}", _all_specs(st))
+    specs = list({**st["specs"], **env_specs(), name: spec}.values())
+
+    def ok():
+        cur = state()
+        cur["specs"][name] = spec
+        save_state(cur)
+        failures.pop(_norm(name), None)
+
+    return _run(f"Installing {name}", specs, package=name, on_ok=ok, on_fail=lambda e: _failed([name], e))
 
 
 def remove(name: str) -> bool:
@@ -213,7 +243,7 @@ def startup() -> None:
     have = {_norm(p["package"]) for p in installed()}
     missing = [n for n in specs if _norm(n) not in have]
     if missing:
-        _run("Installing " + ", ".join(missing), list(specs.values()))
+        _run("Installing " + ", ".join(missing), list(specs.values()), on_fail=lambda e: _failed(missing, e))
     elif st["update_on_start"] and not os.environ.get("AMETONE_NO_PLUGIN_UPDATE"):
         _run("Updating plugins (used from the next start)", list(specs.values()), quiet=True)
 
@@ -251,5 +281,16 @@ def status() -> dict:
         "update_on_start": st["update_on_start"],
         "job": dict(job),
         "restart_needed": restart_needed,
-        "known": sorted(KNOWN),
+        "failures": [{k: v for k, v in f.items() if k != "log"} for f in failures.values()],
     }
+
+
+def failure_log(name: str) -> str:
+    f = failures.get(_norm(name))
+    if f:
+        return f["log"]
+    from . import sources
+    for p in sources.problems():
+        if _norm(p["package"]) == _norm(name):
+            return p["message"]
+    return ""

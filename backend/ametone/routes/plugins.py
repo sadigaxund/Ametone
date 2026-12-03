@@ -62,6 +62,21 @@ def remove_plugin(request: Request, body: dict = Body(...)):
     return plugins.status()
 
 
+@router.post("/plugins/dismiss")
+def dismiss_plugin(request: Request, body: dict = Body(...)):
+    """Forget a failed install (its row goes away)."""
+    _guard(request)
+    plugins.dismiss(str(body.get("package") or ""))
+    return plugins.status()
+
+
+@router.get("/plugins/log")
+def plugin_log(request: Request, package: str):
+    """The full pip or load log behind a failed row (Details)."""
+    _guard(request)
+    return {"package": package, "log": plugins.failure_log(package)}
+
+
 @router.post("/plugins/update")
 def update_plugins(request: Request):
     _guard(request)

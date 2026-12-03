@@ -46,7 +46,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Deno: the JavaScript runtime yt-dlp needs for YouTube. The core downloads nothing itself; the ametone-ytdlp
-# source plugin (AMETONE_PLUGINS="ametone-ytdlp") brings yt-dlp and uses this.
+# source plugin (AMETONE_PLUGINS="https://github.com/sadigaxund/ametone-ytdlp") brings yt-dlp and uses this.
 COPY --from=docker.io/denoland/deno:bin /deno /usr/local/bin/deno
 
 # Copy entrypoint script and set permissions
@@ -71,4 +71,4 @@ ENTRYPOINT ["/entrypoint.sh"]
 # Command to run the application
 # The UI is in /app/frontend/dist (the installed package cannot find it next to itself).
 ENV AMETONE_UI_DIR=/app/frontend/dist
-CMD ["uvicorn", "ametone.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "ametone.app:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "2"]

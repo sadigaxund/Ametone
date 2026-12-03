@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Card, CardContent, FormField, Input } from "my-you-eye";
 import { authStatus, serverLink, setServerLink, signIn } from "@/api";
+import { addressNote, resolveAddress } from "@/util/address";
 import logoUrl from "@/assets/logo-mark.svg";
 import { useConfig } from "./configStore";
 
@@ -24,19 +25,23 @@ export function SignIn() {
     e.preventDefault();
     setBusy(true);
     setError("");
+    // A different server than this page last used: start the page over once connected, so nothing cached from the
+    // old one (library, playlists, settings) lingers.
+    const before = serverLink().base;
+    const done = async () => (app && serverLink().base !== before ? window.location.reload() : await load());
     try {
       if (app) {
-        const base = /^https?:\/\//i.test(server.trim()) ? server.trim() : `http://${server.trim()}`;
+        const base = resolveAddress(server);
         setServerLink({ base, token: "", mediaKey: "" });
         // A server without sign-in needs no name: connect and go.
         const st = await authStatus().catch(() => {
           throw new Error("No Ametone server answers at this address.");
         });
-        if (!st.enabled) return void (await load());
+        if (!st.enabled) return void (await done());
       }
       const s = await signIn(name.trim(), password, app, app ? "Ametone for Android" : "");
       if (app) setServerLink({ token: s.token, mediaKey: s.media_key });
-      await load();
+      await done();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -57,8 +62,8 @@ export function SignIn() {
           </div>
           <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
             {app && (
-              <FormField label="Server Address">
-                <Input inputMode="url" autoComplete="url" placeholder="https://music.example.com or 192.168.1.10:8000" value={server} onChange={(e) => setServer(e.target.value)} required />
+              <FormField label="Server Address" hint={addressNote(server) || undefined}>
+                <Input inputMode="url" autoComplete="url" placeholder="e.g. music.example.com or 192.168.1.10:8000" value={server} onChange={(e) => setServer(e.target.value)} required />
               </FormField>
             )}
             <FormField label="Name">

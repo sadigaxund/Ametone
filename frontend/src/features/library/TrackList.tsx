@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, EmptyState, Skeleton, SortableHandle, SortableList } from "my-you-eye";
 import { ArrowDownToLine, ListMusic, Music, SearchX } from "lucide-react";
@@ -110,7 +111,9 @@ export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, edit
     // Ids of tracks missing from the library keep their relative place after the visible ones.
     const hidden = playlist.track_ids.filter((id) => !ids.includes(id));
     const next = [...ids, ...hidden];
-    qc.setQueryData<PlaylistDetail>(playlistKey(playlist.id), { ...playlist, track_ids: next });
+    // Drawn in the same task as the drop: the list clears its drag offsets at once, so a later render would show
+    // the old order for a moment (the old track flashing in the drop spot).
+    flushSync(() => qc.setQueryData<PlaylistDetail>(playlistKey(playlist.id), { ...playlist, track_ids: next }));
     try {
       await reorderPlaylistTracks(playlist.id, next);
     } catch {

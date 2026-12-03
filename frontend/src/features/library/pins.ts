@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { getPins, pinsKey, putPins, type Pin } from "@/api";
 import { queryClient } from "@/app/queryClient";
@@ -17,7 +18,7 @@ export function useIsPinned(field: string, value: string): boolean {
 /** Save a new pin list (shown at once, put back if the server refuses). */
 export async function savePins(next: Pin[]) {
   const before = queryClient.getQueryData<{ items: Pin[] }>(pinsKey);
-  queryClient.setQueryData(pinsKey, { items: next });
+  flushSync(() => queryClient.setQueryData(pinsKey, { items: next })); // same task as a drop: no flash of the old order
   try {
     queryClient.setQueryData(pinsKey, await putPins(next));
   } catch (e) {

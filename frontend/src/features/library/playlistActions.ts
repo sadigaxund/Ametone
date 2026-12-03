@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { deletePlaylist, reorderPlaylists, type PlaylistSummary } from "@/api";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
@@ -29,7 +30,7 @@ export async function moveEntry(playlists: PlaylistSummary[], from: number, to: 
   const [moved] = next.splice(from, 1);
   if (!moved) return;
   next.splice(to, 0, moved);
-  queryClient.setQueryData(playlistsKey, { items: next });
+  flushSync(() => queryClient.setQueryData(playlistsKey, { items: next })); // same task as the drop: no flash of the old order
   try {
     await reorderPlaylists(next.map((p) => p.id));
   } catch {

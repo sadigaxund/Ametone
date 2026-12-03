@@ -5,6 +5,7 @@ import { itemsForFacet, kindLabel } from "./browse/facets";
 // kindLabel names the group in the row's tooltip; the row itself is one line, like a playlist.
 import { useFacetCovers } from "./browse/useFacetCovers";
 import { togglePin } from "./pins";
+import { RowLink, stopRow } from "./RowLink";
 
 interface Props {
   pin: Pin;
@@ -24,7 +25,7 @@ export function PinnedEntry({ pin, items, active, handleProps, onOpen }: Props) 
   const first = tracks[0];
   const artist = pin.field === "artist";
   return (
-    <div className="min-w-0 select-none [-webkit-touch-callout:none]">
+    <RowLink label={pin.value} active={active} onOpen={onOpen}>
       <MediaRow
         className="min-w-0"
         size="sm"
@@ -35,9 +36,8 @@ export function PinnedEntry({ pin, items, active, handleProps, onOpen }: Props) 
         meta={tracks.length}
         hint={`${kindLabel(pin.field)}: ${pin.value}`}
         active={active}
-        onSelect={onOpen}
         actions={
-          <span data-no-row-drag className="flex items-center">
+          <span data-no-row-drag className="flex items-center" onClick={stopRow} onKeyDown={stopRow}>
             <SortableHandle handleProps={handleProps} />
             <DropdownMenu>
               <Tooltip content="Pinned group actions">
@@ -54,6 +54,6 @@ export function PinnedEntry({ pin, items, active, handleProps, onOpen }: Props) 
           </span>
         }
       />
-    </div>
+    </RowLink>
   );
 }
