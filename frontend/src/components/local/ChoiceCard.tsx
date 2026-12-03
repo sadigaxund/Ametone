@@ -14,13 +14,15 @@ export interface ChoiceCardProps {
   leading?: ReactNode;
   /** Pinned to the bottom of the card. */
   footer?: ReactNode;
+  /** Above everything, edge to edge: a picture or a small preview. */
+  media?: ReactNode;
   selected?: boolean;
   onSelect?: () => void;
   "aria-label"?: string;
   className?: string;
 }
 
-export function ChoiceCard({ title, badge, description, leading, footer, selected, onSelect, className, ...rest }: ChoiceCardProps) {
+export function ChoiceCard({ title, badge, description, leading, footer, media, selected, onSelect, className, ...rest }: ChoiceCardProps) {
   return (
     <button
       type="button"
@@ -34,6 +36,7 @@ export function ChoiceCard({ title, badge, description, leading, footer, selecte
         className,
       )}
     >
+      {media && <span className="-mx-3.5 -mt-3.5 mb-1 block overflow-hidden rounded-t-ui-lg">{media}</span>}
       <span className="flex min-w-0 items-center gap-3">
         {leading}
         <span className="flex min-w-0 items-center gap-2">

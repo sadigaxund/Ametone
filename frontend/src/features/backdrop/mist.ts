@@ -31,8 +31,11 @@ const sm = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** One frame at time `t` seconds, in colours `c`, brightened by `pulse` (0-1). */
-export function drawMist(ctx: CanvasRenderingContext2D, img: ImageData, t: number, c: Rgb[], pulse: number) {
+/**
+ * One frame at time `t` seconds, in colours `c`, brightened by `pulse` (0-1); with `bands` (lows, mids, highs) each
+ * colour's part of the mist brightens with its own band instead.
+ */
+export function drawMist(ctx: CanvasRenderingContext2D, img: ImageData, t: number, c: Rgb[], pulse: number, bands?: [number, number, number]) {
   const T = t * 0.012, d = img.data, gain = 1 + pulse * 0.6;
   const [c0, c1, c2] = c as [Rgb, Rgb, Rgb];
   for (let y = 0; y < MIST_H; y++) {
@@ -41,8 +44,9 @@ export function drawMist(ctx: CanvasRenderingContext2D, img: ImageData, t: numbe
       const nx = x / 52, ny = y / 52;
       const wx = fbm(nx + T * 0.7, ny - T * 0.3), wy = fbm(nx - T * 0.4 + 3.1, ny + T * 0.5 + 8.4);
       const n = fbm(nx + wx * 1.6 + T, ny + wy * 1.6 - T * 0.5);
-      const a = (0.25 + 0.75 * sm(0.3, 0.85, n)) * 0.15 * edge * gain; // times the layer's 0.8 opacity: the mock's 0.12
       const m = sm(0.3, 0.7, wx), q = sm(0.4, 0.8, wy);
+      const g = bands ? 1 + 0.7 * (bands[0] * (1 - m) + bands[1] * m * (1 - q) + bands[2] * m * q) : gain;
+      const a = (0.25 + 0.75 * sm(0.3, 0.85, n)) * 0.15 * edge * g; // times the layer's 0.8 opacity: the mock's 0.12
       const i = (y * MIST_W + x) * 4;
       for (let k = 0; k < 3; k++) d[i + k] = c0[k]! * (1 - m) + c1[k]! * m * (1 - q) + c2[k]! * m * q;
       d[i + 3] = Math.min(255, a * 255);

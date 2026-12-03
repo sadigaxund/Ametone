@@ -1,5 +1,7 @@
 # Background: Fog, Rain and Background Sound
 
+> **Changed 2026-12-04 (docs/plan.md phase 4):** a background look is picked from cards: Fog (Still / Glow / Mist), Aurora, Motes (one soft beam wandering and changing angle), Waves or None. "Breathes with the Music" became Reacts To Music: Off / Gently (the whole look brightens on loud moments) / Bands (lows, mids and highs each move their own part, from three band curves the server measures once per track: `/library/{id}/envelope` `bands`). Rain and ripples are drawn in one canvas, Glow and the new looks in a quarter- or half-size canvas; the loop draws at most 30 frames a second, 15 while you scroll, drag or type, 10 with the window in the background, and halves the rain and mist if the browser falls behind (`features/backdrop/pace.ts`).
+
 Locked 2026-12-02 from the mocks "Ametone Fog Mock" and "Ametone Background Sound". Build from this; change it only with the user.
 
 ## Look (Settings › Display, this device)

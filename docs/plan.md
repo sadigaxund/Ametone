@@ -29,10 +29,10 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [x] Bars in one colour: no colouring by which effects were heard, no dotted line for unrendered parts. After keeps updating as pieces are measured, as today. Before / After stays as the sound switch.
 
 ## 4. Background
-- [ ] Performance: rain drawn in one canvas (with the ripples) instead of 44 animated elements; the background at 30 frames per second; paused while scrolling, dragging or typing and while the window is not focused; rain density lowers itself if frames drop. The look stays the same. Report what changed and the measured difference (Zen/Firefox, Chrome, Electron, Android).
-- [ ] Fog reacts to music: setting Off · Gently (F1, today's breathing) · Bands (F2, a cloud each for lows, mids and highs).
-- [ ] Background picker (mock 12): small live picture cards: Fog, Aurora, Motes, Waves, None; below it only the options for the chosen look (Fog: Still / Glow / Mist). Colours (Rain Blue / From the Cover) and Reacts To Music (Off / Gently / Bands, replacing "Breathes with the Music") apply to every look.
-- [ ] New patterns beside Fog: Aurora, Motes (beam B2: one soft beam wandering and changing angle), Waves. Settings › Display › Background: Fog · Aurora · Motes · Waves · Off; rain and ripples stay separate switches. Each reacts like the fog (Gently / Bands).
+- [x] Performance: rain drawn in one canvas (with the ripples) instead of 44 animated elements; the background at 30 frames per second; paused while scrolling, dragging or typing and while the window is not focused; rain density lowers itself if frames drop. The look stays the same. Report what changed and the measured difference (Zen/Firefox, Chrome, Electron, Android). Measured in headless Chromium (software drawing, 1600x900): mist + steady rain + ripples 35 -> 60 fps (main thread 155 -> 130 ms/s); rain + ripples alone 168 -> 80 ms/s; Glow 29 -> 48 fps. Still to check by the owner in Zen and on Android.
+- [x] Fog reacts to music: setting Off · Gently (F1, today's breathing) · Bands (F2, a cloud each for lows, mids and highs).
+- [x] Background picker (mock 12): small live picture cards: Fog, Aurora, Motes, Waves, None; below it only the options for the chosen look (Fog: Still / Glow / Mist). Colours (Rain Blue / From the Cover) and Reacts To Music (Off / Gently / Bands, replacing "Breathes with the Music") apply to every look.
+- [x] New patterns beside Fog: Aurora, Motes (beam B2: one soft beam wandering and changing angle), Waves. Settings › Display › Background: Fog · Aurora · Motes · Waves · Off; rain and ripples stay separate switches. Each reacts like the fog (Gently / Bands).
 
 ## 5. Lists, Shared and Pins
 - [ ] One list page (U1) for playlists, Favorites and Shared: image, kind, title, icon-only action group, stat cards, tracks. Phones: cards in a 3-wide grid (C1) or one sideways row (C2); try both, keep one.

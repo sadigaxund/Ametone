@@ -3,7 +3,8 @@ import { useServerSaveMode } from "@/app/configStore";
 import { setDailyStories, useDailyStories } from "@/features/stats/stories/prefs";
 import { setUiScale, UI_SCALES, useUiScale, type UiScale } from "@/app/uiScale";
 import { setRain, useRain, type RainLevel } from "@/app/rain";
-import { setBackdrop, useBackdrop, type FogColours, type FogMode } from "@/features/backdrop/prefs";
+import { setBackdrop, useBackdrop, type FogColours, type FogMode, type ReactMode } from "@/features/backdrop/prefs";
+import { LookPicker } from "./LookPicker";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { usePlaylists } from "@/features/library/data";
 import { setStartView, useStartView } from "@/features/library/startView";
@@ -12,7 +13,8 @@ import { InfoLabel } from "./InfoLabel";
 import { DeviceNameRow, useDeviceNameInAccount } from "./DeviceNameRow";
 
 const RAIN_OPTIONS = [{ value: "off", label: "Off" }, { value: "drizzle", label: "Drizzle" }, { value: "steady", label: "Steady" }] as const satisfies readonly { value: RainLevel; label: string }[];
-const FOG_OPTIONS = [{ value: "off", label: "Off" }, { value: "still", label: "Still" }, { value: "glow", label: "Glow" }, { value: "mist", label: "Mist" }] as const satisfies readonly { value: FogMode; label: string }[];
+const FOG_OPTIONS = [{ value: "still", label: "Still" }, { value: "glow", label: "Glow" }, { value: "mist", label: "Mist" }] as const satisfies readonly { value: FogMode; label: string }[];
+const REACT_OPTIONS = [{ value: "off", label: "Off" }, { value: "gently", label: "Gently" }, { value: "bands", label: "Bands" }] as const satisfies readonly { value: ReactMode; label: string }[];
 const COLOUR_OPTIONS = [{ value: "rain", label: "Rain Blue" }, { value: "cover", label: "From the Cover" }] as const satisfies readonly { value: FogColours; label: string }[];
 const SCALE_OPTIONS = UI_SCALES.map((v) => ({ value: v, label: v === "auto" ? "Auto" : `${v}%` }));
 
@@ -31,15 +33,25 @@ export function DisplaySection() {
       <SettingsRow label="Interface Size" controlWidth="auto" description={<Desc>Auto is larger on wide screens.</Desc>}>
         <SegmentedControl<UiScale> size="sm" scrollable aria-label="Interface size" options={SCALE_OPTIONS} value={scale} onValueChange={setUiScale} />
       </SettingsRow>
-      <SettingsRow label={<InfoLabel info="Still stays put, Glow drifts slowly, Mist flows. Off when your system asks for less motion.">Fog</InfoLabel>} controlWidth="auto" description={<Desc>Behind the page.</Desc>}>
-        <SegmentedControl<FogMode> size="sm" aria-label="Fog" options={FOG_OPTIONS} value={look.fog} onValueChange={(fog) => setBackdrop({ fog })} />
+      <SettingsRow label={<InfoLabel info="Off when your system asks for less motion. Cards stay solid, so text reads the same on every look.">Background</InfoLabel>} controlWidth="auto" description={<Desc>Behind the page.</Desc>}>
+        <span />
       </SettingsRow>
-      <SettingsRow label="Fog Colours" controlWidth="auto" description={<Desc>Rain Blue, or the playing track&apos;s cover.</Desc>}>
-        <SegmentedControl<FogColours> size="sm" aria-label="Fog colours" options={COLOUR_OPTIONS} value={look.colours} onValueChange={(colours) => setBackdrop({ colours })} />
-      </SettingsRow>
-      <SettingsRow label="Breathes with the Music" controlWidth="auto" htmlFor="fog-breathe" description={<Desc>Brightens on loud moments.</Desc>}>
-        <Switch id="fog-breathe" size="sm" checked={look.breathe} disabled={look.fog === "off" || look.fog === "still"} onCheckedChange={(breathe) => setBackdrop({ breathe })} />
-      </SettingsRow>
+      <LookPicker value={look.look} />
+      {look.look === "fog" && (
+        <SettingsRow label={<InfoLabel info="Still stays put, Glow drifts slowly, Mist flows.">Fog Style</InfoLabel>} controlWidth="auto" description={<Desc>How the fog moves.</Desc>}>
+          <SegmentedControl<FogMode> size="sm" aria-label="Fog style" options={FOG_OPTIONS} value={look.fog} onValueChange={(fog) => setBackdrop({ fog })} />
+        </SettingsRow>
+      )}
+      {look.look !== "none" && (
+        <>
+          <SettingsRow label="Colours" controlWidth="auto" description={<Desc>Rain Blue, or the playing track&apos;s cover.</Desc>}>
+            <SegmentedControl<FogColours> size="sm" aria-label="Background colours" options={COLOUR_OPTIONS} value={look.colours} onValueChange={(colours) => setBackdrop({ colours })} />
+          </SettingsRow>
+          <SettingsRow label={<InfoLabel info="Gently: the whole look brightens on loud moments. Bands: lows, mids and highs each move their own part (the deep, middle and bright clouds, ribbons or lines).">Reacts To Music</InfoLabel>} controlWidth="auto" description={<Desc>While a track plays.</Desc>}>
+            <SegmentedControl<ReactMode> size="sm" aria-label="Reacts to music" options={REACT_OPTIONS} value={look.react} onValueChange={(react) => setBackdrop({ react })} />
+          </SettingsRow>
+        </>
+      )}
       <SettingsRow label={<InfoLabel info="Off when your system asks for less motion.">Rain</InfoLabel>} controlWidth="auto" description={<Desc>Falls behind the page.</Desc>}>
         <SegmentedControl<RainLevel> size="sm" aria-label="Rain" options={RAIN_OPTIONS} value={rain} onValueChange={setRain} />
       </SettingsRow>

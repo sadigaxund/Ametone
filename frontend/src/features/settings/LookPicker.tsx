@@ -1,0 +1,39 @@
+import type { CSSProperties } from "react";
+import { ChoiceCard } from "@/components/local/ChoiceCard";
+import { setBackdrop, type Look } from "@/features/backdrop/prefs";
+
+/** A still sketch of each look, in theme colours (the real one moves behind the page). */
+const P = (pct: number) => `color-mix(in oklab, var(--color-primary) ${pct}%, transparent)`;
+const SKETCH: Record<Look, CSSProperties> = {
+  fog: { background: `radial-gradient(60% 70% at 25% 60%, ${P(45)}, transparent 70%), radial-gradient(50% 60% at 80% 25%, ${P(25)}, transparent 70%), var(--color-bg)` },
+  aurora: { background: `linear-gradient(172deg, transparent 30%, ${P(45)} 38%, transparent 46%), linear-gradient(176deg, transparent 50%, ${P(22)} 56%, transparent 63%), var(--color-bg)` },
+  motes: { background: `radial-gradient(circle at 18% 30%, color-mix(in oklab, var(--color-fg) 55%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 34% 70%, color-mix(in oklab, var(--color-fg) 40%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 52% 22%, color-mix(in oklab, var(--color-fg) 70%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 61% 55%, color-mix(in oklab, var(--color-fg) 80%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 70% 80%, color-mix(in oklab, var(--color-fg) 45%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 84% 35%, color-mix(in oklab, var(--color-fg) 50%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 44% 48%, color-mix(in oklab, var(--color-fg) 75%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 90% 68%, color-mix(in oklab, var(--color-fg) 35%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 8% 62%, color-mix(in oklab, var(--color-fg) 40%, transparent) 0 1.5px, transparent 2px), linear-gradient(115deg, transparent 35%, ${P(22)} 50%, transparent 65%), var(--color-bg)` },
+  waves: { background: `repeating-linear-gradient(176deg, transparent 0 9px, ${P(30)} 9px 10px), var(--color-bg)` },
+  none: { background: "var(--color-bg)" },
+};
+
+const LOOKS: { id: Look; name: string; line: string }[] = [
+  { id: "fog", name: "Fog", line: "Still, Glow or Mist" },
+  { id: "aurora", name: "Aurora", line: "Ribbons of light" },
+  { id: "motes", name: "Motes", line: "Dust in a moving beam" },
+  { id: "waves", name: "Waves", line: "Water lines" },
+  { id: "none", name: "None", line: "Plain" },
+];
+
+/** Settings › Display › Background: the looks as small picture cards (mock 12). */
+export function LookPicker({ value }: { value: Look }) {
+  return (
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.75rem),1fr))] gap-3 pb-2 pt-3" role="group" aria-label="Background">
+      {LOOKS.map((l) => (
+        <ChoiceCard
+          key={l.id}
+          selected={value === l.id}
+          onSelect={() => setBackdrop({ look: l.id })}
+          media={<span className="block h-16" style={SKETCH[l.id]} />}
+          title={l.name}
+          description={l.line}
+        />
+      ))}
+    </div>
+  );
+}

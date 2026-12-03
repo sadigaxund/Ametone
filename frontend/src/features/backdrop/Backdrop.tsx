@@ -9,9 +9,6 @@ import { useBackdropLoop } from "./useBackdropLoop";
 const COUNT = { off: 0, drizzle: 22, steady: 44 } as const;
 const RIPPLES_PER_SECOND = { off: 0, drizzle: 2, steady: 4 } as const;
 
-/** A fixed, repeatable spread (not Math.random: the same rain on every render and reload). */
-const rnd = (i: number, k: number) => ((((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1) + 1) % 1);
-
 let grainUrl = "";
 /** One still tile of fine noise: laid over the fog it hides the colour steps of faint gradients. */
 function grain(): string {
@@ -38,10 +35,11 @@ const useMotion = () =>
   );
 
 /**
- * The look behind the page (docs/background-design.md): fog (Still, Glow or Mist, in Rain Blue or the cover's
- * colours, brightening on the music's peaks), a fine grain, rain streaks and ripples along the bottom. One fixed layer
- * under everything; cards and panels are opaque, so text contrast stays as it is. Rests while the page is hidden or
- * idle without focus (util/idle.ts); nothing moves under "reduce motion".
+ * The look behind the page (docs/background-design.md; looks since 2026-12-04): fog (Still, Glow or Mist), Aurora,
+ * Motes or Waves, in Rain Blue or the cover's colours, reacting to the music (gently, or by lows, mids and highs);
+ * a fine grain; rain streaks and ripples in one canvas. One fixed layer under everything; cards and panels are
+ * opaque, so text contrast stays as it is. Rests while the page is hidden or idle without focus (util/idle.ts);
+ * nothing moves under "reduce motion".
  */
 export function Backdrop() {
   const prefs = useBackdrop();
@@ -50,34 +48,24 @@ export function Backdrop() {
   const awake = useIdle((s) => s.awake);
   const root = useRef<HTMLDivElement>(null);
   const mist = useRef<HTMLCanvasElement>(null);
-  const ripples = useRef<HTMLCanvasElement>(null);
+  const pattern = useRef<HTMLCanvasElement>(null);
+  const weather = useRef<HTMLCanvasElement>(null);
   useEffect(startIdle, []);
-  const drops = useMemo(
-    () =>
-      Array.from({ length: COUNT[rain] }, (_, i) => ({
-        left: `${(rnd(i, 1) * 110).toFixed(1)}%`,
-        height: `${Math.round(40 + rnd(i, 2) * 50)}px`,
-        animationDuration: `${(6 + rnd(i, 3) * 5).toFixed(2)}s`,
-        animationDelay: `${(-rnd(i, 4) * 11).toFixed(2)}s`,
-        opacity: 0.5 + rnd(i, 5) * 0.5,
-      })),
-    [rain],
-  );
-  const showRipples = prefs.ripples && rain !== "off" && motion;
-  useBackdropLoop({ root, mist, ripples }, prefs, showRipples ? RIPPLES_PER_SECOND[rain] : 0, motion);
-  if (prefs.fog === "off" && rain === "off") return null;
+  const rings = prefs.ripples && rain !== "off" && motion ? RIPPLES_PER_SECOND[rain] : 0;
+  const streaks = motion ? COUNT[rain] : 0;
+  const drops = useMemo(() => ({ streaks, rings }), [streaks, rings]);
+  useBackdropLoop({ root, mist, pattern, weather }, prefs, drops, motion);
+  const look = prefs.look;
+  if (look === "none" && rain === "off") return null;
   return (
     <div ref={root} aria-hidden className={`backdrop${awake ? "" : " is-resting"}`}>
-      {prefs.fog === "still" && <div className="fog-still" />}
-      {prefs.fog === "glow" && (
-        <div className="fog-glow">
-          <i className="fog-blob" /><i className="fog-blob" /><i className="fog-blob" /><i className="fog-blob" />
-        </div>
+      {look === "fog" && prefs.fog === "still" && <div className="fog-still" />}
+      {look === "fog" && prefs.fog === "mist" && <canvas ref={mist} className="fog-mist" width={MIST_W} height={MIST_H} />}
+      {(look === "aurora" || look === "motes" || look === "waves" || (look === "fog" && prefs.fog === "glow")) && (
+        <canvas ref={pattern} key={look === "fog" ? "glow" : look} className="backdrop-pattern" />
       )}
-      {prefs.fog === "mist" && <canvas ref={mist} className="fog-mist" width={MIST_W} height={MIST_H} />}
-      {prefs.fog !== "off" && <div className="fog-grain" style={{ backgroundImage: `url(${grain()})` }} />}
-      {drops.map((style, i) => <i key={i} className="rain-drop" style={style} />)}
-      {showRipples && <canvas ref={ripples} />}
+      {look !== "none" && <div className="fog-grain" style={{ backgroundImage: `url(${grain()})` }} />}
+      {(streaks > 0 || rings > 0) && <canvas ref={weather} />}
     </div>
   );
 }
