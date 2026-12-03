@@ -1,3 +1,4 @@
+import { SharedLinks } from "@/features/share/SharedLinks";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SegmentedControl, Skeleton } from "my-you-eye";
@@ -65,6 +66,7 @@ export function StatsView() {
       <LibraryStats lib={data.library} items={playable} />
       <div className="mt-2" />
       <StorageStats st={data.storage} />
+      <SharedLinks />
     </div>
   );
 }

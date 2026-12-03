@@ -6,6 +6,7 @@ import { useOffline } from "@/features/offline/store";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { BarButton, ListHeader } from "./ListHeader";
 import { StatsHeader } from "./StatsHeader";
+import { useShareAvailable } from "@/features/share/available";
 import { fmtSize, useListMeta } from "./listMeta";
 import { removePlaylist } from "./playlistActions";
 import { paths, type ListSource } from "./route";
@@ -23,11 +24,13 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
   const meta = useListMeta(tracks);
   const usage = useOffline((s) => s.usage);
   const editPlaylist = useLibraryUi((s) => s.patch);
+  const canShare = useShareAvailable();
   if (source.type === "favorites") {
     return (
       <ListHeader
         kind="Built-in" title="Favorites" meta={meta} cover={null} fallbackIcon={<Heart aria-hidden />} tracks={tracks}
         keep={{ kind: "favorites", key: "favorites", name: "Favorites" }}
+        share={canShare ? { kind: "favorites", ref: "", title: "Favorites" } : undefined}
       />
     );
   }
@@ -51,6 +54,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
       fallbackIcon={<ListMusic aria-hidden />}
       tracks={tracks}
       keep={{ kind: "playlist", key: playlist.id, name: playlist.name }}
+      share={canShare ? { kind: "playlist", ref: playlist.id, title: playlist.name } : undefined}
       menu={
         <>
           <DropdownMenuItem onSelect={() => editPlaylist({ editPlaylistId: playlist.id })}><Pencil aria-hidden /> Edit playlist</DropdownMenuItem>

@@ -4,6 +4,8 @@ import { APP_BUILD } from "./app/appBuild"; // first: marks the page as the app 
 import "./styles/theme.css";
 import "./styles/app.css";
 import { App } from "./app/App";
+import { GUEST } from "./app/guest";
+import { GuestApp } from "./features/guest/GuestApp";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 import { registerServiceWorker } from "./app/registerSw";
 import { takeSharedLink } from "./app/shareTarget";
@@ -11,17 +13,17 @@ import { applyStartView } from "./features/library/startView";
 import { applyUiScale } from "./app/uiScale";
 
 applyUiScale(); // before the first paint, so the UI never jumps size
-if (!APP_BUILD) takeSharedLink(); // a link shared to the installed app opens the Import tab (before the router reads the hash)
-applyStartView(); // the Library view chosen in Settings › Display
+if (!APP_BUILD && !GUEST) takeSharedLink(); // a link shared to the installed app opens the Import tab (before the router reads the hash)
+if (!GUEST) applyStartView(); // the Library view chosen in Settings › Display
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root missing");
 createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
-      <App />
+      {GUEST ? <GuestApp /> : <App />}
     </ErrorBoundary>
   </StrictMode>,
 );
 
-if (!APP_BUILD) registerServiceWorker(); // the app keeps its files itself
+if (!APP_BUILD && !GUEST) registerServiceWorker(); // the app keeps its files itself

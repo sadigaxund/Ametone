@@ -1,3 +1,4 @@
+import { GUEST, guestPath } from "@/app/guest";
 import { mediaUrl } from "./server";
 import { apiDelete, apiGet, apiPatch, apiPost, enc } from "./client";
 
@@ -120,13 +121,13 @@ export const reprocessTrack = (id: number, body: ReprocessBody) =>
 // /cache-plan), so service-worker cache keys line up. URLSearchParams would write spaces as "+".
 /** A track's cover. `size`: a small copy about that many pixels across (lists 96, cards 300); omit for the original. */
 export const coverUrl = (id: number, updatedAt: string, size?: number) =>
-  mediaUrl(`/library/${id}/cover?v=${enc(updatedAt || "")}${size ? `&s=${size}` : ""}`);
+  mediaUrl(`${GUEST ? guestPath("/api") : "/library"}/${GUEST ? "cover/" : ""}${id}${GUEST ? "" : "/cover"}?v=${enc(updatedAt || "")}${size ? `&s=${size}` : ""}`);
 /**
  * `t` (the stable track_id; numeric ids are renumbered when the index is rebuilt) and `v` name the offline copy the
  * service worker may answer with (features/offline/names.ts). The server ignores `t`.
  */
 export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "track_id" | "youtube_id">) =>
-  mediaUrl(`/library/${it.id}/audio?v=${enc(it.updated_at || "")}&t=${enc(it.track_id || it.youtube_id || "")}`);
+  mediaUrl(`${GUEST ? guestPath(`/api/audio/${it.id}`) : `/library/${it.id}/audio`}?v=${enc(it.updated_at || "")}&t=${enc(it.track_id || it.youtube_id || "")}`);
 
 /** Display title with the legacy fallbacks (title, then filename, then YouTube id). */
 export const trackTitle = (t: Pick<LibraryItem, "title" | "filename" | "youtube_id">) =>

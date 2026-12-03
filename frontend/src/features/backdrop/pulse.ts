@@ -1,4 +1,5 @@
 import { serverFetch } from "@/api/server";
+import { GUEST, guestPath } from "@/app/guest";
 // "Breathes with the music": the playing track's loudness envelope (GET /library/{id}/envelope), read at the
 // player's position. Never touches the audio itself. 0 when nothing plays or the envelope is missing.
 import { getAudio } from "@/features/player/engine";
@@ -15,7 +16,7 @@ function envelope(id: number, updatedAt: string): Promise<Envelope | null> {
   const key = `${id}@${updatedAt}`;
   let p = envelopes.get(key);
   if (!p) {
-    p = serverFetch(`/library/${id}/envelope?v=${encodeURIComponent(updatedAt || "")}`)
+    p = serverFetch(`${GUEST ? guestPath(`/api/envelope/${id}`) : `/library/${id}/envelope`}?v=${encodeURIComponent(updatedAt || "")}`)
       .then((r) => (r.ok ? (r.json() as Promise<Envelope>) : null))
       .catch(() => null);
     envelopes.set(key, p);

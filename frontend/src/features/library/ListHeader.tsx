@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { ArrowDownToLine, ChevronLeft, EllipsisVertical, Play, Shuffle } from "lucide-react";
+import { ArrowDownToLine, ChevronLeft, Pencil, Play, Share2, Shuffle } from "lucide-react";
+import { openShare, type ShareTarget } from "@/features/share/ShareDialog";
 import { AmbientBackdrop, Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { playList, playShuffled } from "@/features/player";
@@ -23,8 +24,10 @@ interface Props {
   keep?: KeptItem;
   /** Replaces the Keep Offline segment (On This Device: a Storage button). */
   middle?: ReactNode;
-  /** Items of the ⋮ menu; no ⋮ when absent. */
+  /** Items of the editing menu (behind a pencil, mock 3); no pencil when absent. */
   menu?: ReactNode;
+  /** What Share shares (third in the bar, mock 3); no Share when absent. */
+  share?: ShareTarget;
 }
 
 /** One segment of the action bar. A plain button: the library Button's backdrop blur shows as a dark square on the
@@ -48,7 +51,7 @@ export function BarButton({ label, onClick, children, pressed }: { label: string
  * middle column of a three-column window. Download progress fills a thin ring inside the bar and its count goes
  * to the meta line, so the bar never changes size.
  */
-export function ListHeader({ kind, title, meta, cover, round, fallbackIcon, tracks, back, keep, middle, menu }: Props) {
+export function ListHeader({ kind, title, meta, cover, round, fallbackIcon, tracks, back, keep, middle, menu, share }: Props) {
   const n = tracks.length;
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -77,12 +80,13 @@ export function ListHeader({ kind, title, meta, cover, round, fallbackIcon, trac
               <div className="flex h-9 items-stretch divide-x divide-fg/10 overflow-hidden rounded-ui border border-fg/10 bg-fg/5">
                 <BarButton label="Shuffle" onClick={() => playShuffled(tracks, title)}><Shuffle aria-hidden /></BarButton>
                 {middle ?? (keep && <KeepSegment item={keep} />)}
+                {share && <BarButton label="Share" onClick={() => openShare(share)}><Share2 aria-hidden /></BarButton>}
                 {menu && (
                   <DropdownMenu>
-                    <Tooltip content="More">
+                    <Tooltip content="Edit">
                       <DropdownMenuTrigger asChild>
-                        <button type="button" aria-label={`More actions for ${title}`} className="grid h-full w-10 cursor-pointer place-items-center hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&_svg]:size-[1.0625rem]">
-                          <EllipsisVertical aria-hidden />
+                        <button type="button" aria-label={`Edit ${title}`} className="grid h-full w-10 cursor-pointer place-items-center hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&_svg]:size-[1.0625rem]">
+                          <Pencil aria-hidden />
                         </button>
                       </DropdownMenuTrigger>
                     </Tooltip>

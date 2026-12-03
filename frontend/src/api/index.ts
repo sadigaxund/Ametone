@@ -15,3 +15,4 @@ export * from "./playback";
 export * from "./plugins";
 export * from "./server";
 export * from "./auth";
+export * from "./shares";

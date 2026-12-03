@@ -1,4 +1,6 @@
-import { ArrowDownToLine, EllipsisVertical, FileDown, ListEnd, ListPlus, ListStart, Pencil, Trash2, Heart, ListMinus } from "lucide-react";
+import { ArrowDownToLine, EllipsisVertical, FileDown, ListEnd, ListPlus, ListStart, Pencil, Share2, Trash2, Heart, ListMinus } from "lucide-react";
+import { openShare } from "@/features/share/ShareDialog";
+import { useShareAvailable } from "@/features/share/available";
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
   DropdownSubmenu, DropdownSubmenuContent, DropdownSubmenuTrigger, Tooltip,
@@ -28,6 +30,7 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
   const name = trackTitle(item);
   const canKeep = useKeepAvailable();
   const kept = useIsKept("track", trackKey(item));
+  const canShare = useShareAvailable();
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <Tooltip content="More">
@@ -54,6 +57,7 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
             ))}
           </DropdownSubmenuContent>
         </DropdownSubmenu>
+        {canShare && <DropdownMenuItem onSelect={() => openShare({ kind: "track", ref: trackKey(item), title: trackTitle(item) })}><Share2 aria-hidden /> Share…</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => go(paths.edit(item.id))}><Pencil aria-hidden /> Edit</DropdownMenuItem>
         {canKeep && (
           <DropdownMenuItem onSelect={() => void toggleKeep({ kind: "track", key: trackKey(item), name })}>

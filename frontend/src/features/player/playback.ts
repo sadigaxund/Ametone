@@ -1,3 +1,5 @@
+import { GUEST } from "@/app/guest";
+import { guestHeart } from "@/features/guest/hearts";
 // Player actions (the public surface for the Library view). State lives in `usePlayer`.
 import { setFavorite, type LibraryItem } from "@/api";
 import { toastError } from "@/app/toast";
@@ -222,6 +224,7 @@ export function syncLibrary(items: LibraryItem[]) {
 /** Optimistic favorite toggle with rollback (`toggleFavorite`). Defaults to the playing track. */
 export async function toggleFavorite(track: LibraryItem | null = state().track) {
   if (!track) return;
+  if (GUEST) return void guestHeart(track); // a guest's heart counts on the link, never on the owner's Favorites
   const next = !track.favorite;
   updateTrack(track.id, (t) => ({ ...t, favorite: next }));
   try {

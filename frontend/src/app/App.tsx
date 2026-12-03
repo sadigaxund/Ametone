@@ -18,6 +18,7 @@ import { DailyStories, StatsView } from "@/features/stats";
 import { SetupDialog } from "@/features/settings/SetupPrompt";
 import { SIGNED_OUT_EVENT } from "@/api";
 import { SignIn } from "./SignIn";
+import { ShareDialog } from "@/features/share/ShareDialog";
 import { APP_BUILD } from "./appBuild";
 import { serverLink } from "@/api";
 
@@ -69,6 +70,7 @@ function Shell() {
       </main>
       <PlayerChrome />
       <SetupDialog />
+      <ShareDialog />
     </div>
   );
 }

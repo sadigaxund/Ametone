@@ -2,6 +2,7 @@
 // loops take a third less memory), a master gain (the volume) and an analyser for the cards' meters. A voice is one
 // playing mix: its beds looping and its events firing, all through one gain so mixes can crossfade.
 import { AMBIENT_VERSION, type Mix } from "./mixes";
+import { GUEST, guestPath } from "@/app/guest";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -28,7 +29,7 @@ const buffers = new Map<string, Promise<AudioBuffer>>();
 export function buffer(file: string): Promise<AudioBuffer> {
   let p = buffers.get(file);
   if (!p) {
-    p = fetch(`/ambient/${file}.ogg?v=${AMBIENT_VERSION}`)
+    p = fetch(`${GUEST ? guestPath("/ambient") : "/ambient"}/${file}.ogg?v=${AMBIENT_VERSION}`)
       .then((r) => {
         if (!r.ok) throw new Error(`${file}: ${r.status}`);
         return r.arrayBuffer();

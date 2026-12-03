@@ -1,4 +1,5 @@
 import { serverFetch, serverLink } from "@/api/server";
+import { GUEST, guestPath } from "@/app/guest";
 // Listening stats (Stats tab): one report per listen with the seconds actually heard, whether it counted as a play,
 // finished or was skipped, where it played from and the time to first sound. The server keeps only running totals.
 import type { LibraryItem } from "@/api";
@@ -53,7 +54,9 @@ export function listenFinished() {
   endListen();
 }
 
-const QUEUE = "ametone.listens.v1";
+// A guest's listens go to the share (they count on the link), in their own queue.
+const QUEUE = GUEST ? `ametone.guest-listens.${GUEST}` : "ametone.listens.v1";
+const LISTEN_PATH = GUEST ? guestPath("/api/listen") : "/stats/listen";
 const QUEUE_MAX = 1000;
 let flushing = false;
 
@@ -75,8 +78,8 @@ export async function flushListens(beacon = false) {
     for (let q = readQueue(); q.length; q = readQueue()) {
       const body = q[0]!;
       const sent = beacon && !serverLink().base && !serverLink().token
-        ? navigator.sendBeacon?.("/stats/listen", new Blob([body], { type: "application/json" })) ?? false
-        : await serverFetch("/stats/listen", { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: true })
+        ? navigator.sendBeacon?.(LISTEN_PATH, new Blob([body], { type: "application/json" })) ?? false
+        : await serverFetch(LISTEN_PATH, { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: true })
             .then((r) => r.ok)
             .catch(() => false);
       if (!sent) break;
