@@ -7,13 +7,16 @@ import { usePlayer } from "@/stores/playerStore";
 import { getAudio, seekAudio } from "./engine";
 import { previousOrRestart, step } from "./playback";
 import { softPause, softPlay } from "./fade";
+import { bindNative, nativeUpdate } from "./nativePlayback";
 
 const SEEK_DEFAULT = 10;
 const supported = () => "mediaSession" in navigator;
 
 export function updateMetadata(track: LibraryItem | null = usePlayer.getState().track) {
-  if (!supported() || !track) return;
-  const src = `${window.location.origin}${coverUrl(track.id, track.updated_at)}`;
+  if (!track) return;
+  const src = new URL(coverUrl(track.id, track.updated_at, 600), window.location.href).href; // absolute; the app's page is elsewhere
+  nativeUpdate({ title: trackTitle(track), artist: track.artists.join(", "), album: track.album || "", artwork: src });
+  if (!supported()) return;
   // Firefox can throw on artwork shapes it dislikes; never let that break playback.
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
@@ -28,9 +31,10 @@ export function updateMetadata(track: LibraryItem | null = usePlayer.getState().
 }
 
 export function updatePosition() {
-  if (!supported() || !navigator.mediaSession.setPositionState) return;
   const el = getAudio();
   if (!el.duration || !Number.isFinite(el.duration)) return;
+  nativeUpdate({ position: el.currentTime, duration: el.duration });
+  if (!supported() || !navigator.mediaSession.setPositionState) return;
   try {
     navigator.mediaSession.setPositionState({
       duration: el.duration,
@@ -43,9 +47,20 @@ export function updatePosition() {
 }
 
 export function bindHandlers() {
+  const el = getAudio();
+  bindNative({
+    play: () => softPlay(el),
+    pause: () => softPause(el),
+    stop: () => softPause(el),
+    previous: previousOrRestart,
+    next: () => step(1),
+    seekto: (t) => {
+      if (t != null) seekAudio(t);
+      updatePosition();
+    },
+  });
   if (!supported()) return;
   const ms = navigator.mediaSession;
-  const el = getAudio();
   const set = (a: MediaSessionAction, fn: MediaSessionActionHandler | null) => {
     try {
       ms.setActionHandler(a, fn);
@@ -69,7 +84,12 @@ export function bindHandlers() {
 
 /** Library `play`: take the session (Firefox/Zen only pick metadata + handlers up after a play). */
 export function claimSession() {
-  if (!supported()) return;
+  nativeUpdate({ playing: true });
+  if (!supported()) {
+    updateMetadata();
+    bindHandlers();
+    return;
+  }
   setMediaOwner("library");
   navigator.mediaSession.playbackState = "playing";
   updateMetadata();
@@ -77,5 +97,6 @@ export function claimSession() {
 }
 
 export function markPaused() {
+  nativeUpdate({ playing: false, position: getAudio().currentTime });
   if (supported() && getMediaOwner() === "library") navigator.mediaSession.playbackState = "paused";
 }
