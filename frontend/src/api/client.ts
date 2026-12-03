@@ -1,5 +1,5 @@
 /** Thin typed fetch client. Errors carry the backend `detail` when present. */
-import { apiUrl, authHeaders, SIGNED_OUT_EVENT } from "./server";
+import { serverLink, apiUrl, authHeaders, SIGNED_OUT_EVENT } from "./server";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -48,14 +48,23 @@ async function request<T>(
   body: unknown,
   opts: RequestOptions = {},
 ): Promise<T> {
-  const init: RequestInit = { method, signal: opts.signal, headers: authHeaders() };
+  // A page talking to another address (the app): a wrong or unreachable address must fail in seconds, not hang until
+  // the system gives up (minutes). Reads only: uploads and saves may take long.
+  const signal = opts.signal ?? (serverLink().base && method === "GET" ? AbortSignal.timeout(path.startsWith("/auth/") || path.startsWith("/config") ? 6000 : 15000) : undefined);
+  const init: RequestInit = { method, signal, headers: authHeaders() };
   if (body instanceof FormData) {
     init.body = body;
   } else if (body !== undefined) {
     init.headers = { ...authHeaders(), "Content-Type": "application/json" };
     init.body = JSON.stringify(body);
   }
-  const res = await fetch(apiUrl(withQuery(path, opts.query)), init);
+  let res: Response;
+  try {
+    res = await fetch(apiUrl(withQuery(path, opts.query)), init);
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "TimeoutError") throw new ApiError(0, `No answer from ${serverLink().base || "the server"}.`);
+    throw e;
+  }
   if (res.status === 401 && !path.startsWith("/auth/")) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
   if (!res.ok) throw new ApiError(res.status, await errorMessage(res));
   if (res.status === 204) return undefined as T;

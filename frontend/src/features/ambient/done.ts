@@ -6,10 +6,12 @@ import { usePreview } from "@/stores/previewStore";
 import { useAmbientPrefs } from "./prefs";
 import { audio, buffer, setVolume } from "./voice";
 
-export async function playDoneSound(force = false) {
+/** `sample`: picked in Settings, so it plays even over music (a real download never interrupts music). */
+export async function playDoneSound(sample = false) {
   const prefs = useAmbientPrefs.getState();
-  if (prefs.doneSound === "off" && !force) return;
-  if (usePlayer.getState().playing || usePreview.getState().playing) return;
+  if (prefs.doneSound === "off" && !sample) return;
+  const busy = () => !sample && (usePlayer.getState().playing || usePreview.getState().playing);
+  if (busy()) return;
   const { ctx, master } = audio();
   if (ctx.state !== "running") {
     // Never sounded yet on this page: a recent click lets it start; without one, stay silent.
@@ -17,7 +19,7 @@ export async function playDoneSound(force = false) {
     if ((ctx.state as AudioContextState) !== "running") return;
   }
   const b = await buffer("tap").catch(() => null);
-  if (!b || usePlayer.getState().playing || usePreview.getState().playing) return;
+  if (!b || busy()) return;
   setVolume(prefs.volume);
   const src = ctx.createBufferSource();
   src.buffer = b;

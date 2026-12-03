@@ -93,7 +93,7 @@ export function AmbienceSection() {
           size="sm" aria-label="Download finished sound" options={DONE_OPTIONS} value={prefs.doneSound}
           onValueChange={(doneSound) => {
             setAmbientPrefs({ doneSound });
-            if (doneSound !== "off") void playDoneSound(); // let the choice be heard
+            if (doneSound !== "off") void playDoneSound(true); // let the choice be heard, even over music
           }}
         />
       </SettingsRow>
