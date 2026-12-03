@@ -3,6 +3,7 @@ import { Progress, SettingsSection, Skeleton } from "my-you-eye";
 import { getHotCacheStatus } from "@/api";
 import { fmtBytes, plural } from "./format";
 import { SettingRow } from "./SettingRow";
+import { MaintenanceRows } from "./MaintenanceRows";
 
 const statusKey = ["cache", "status"] as const;
 
@@ -34,9 +35,10 @@ export function ServerStorageSection() {
           </div>
         ))}
       </div>
-      <SettingRow settingKey="hot_cache_gb" label="Hot Tier Size" help="SSD copies, so the HDD stays idle." onSaved={refresh} short />
+      <SettingRow settingKey="hot_cache_gb" label="Hot Tier Size" help="SSD copies, so the HDD can sleep." onSaved={refresh} short />
       <SettingRow settingKey="preview_cache_gb" label="Preview Cache Size" help="Oldest previews go first." onSaved={refresh} short />
-      <SettingRow settingKey="library_write_delay" label="Library Write Delay" help="Minutes small edits wait on the SSD before reaching the HDD together. 0 writes at once." onSaved={refresh} short />
+      <SettingRow settingKey="library_write_delay" label="Library Write Delay" help="Lets the music disk sleep." info="Edits (titles, covers, playlists, plays) wait on the cache disk and reach the music disk together: after this many minutes, when 50 are waiting, when the music disk wakes up to play anyway, or when the server stops. 0 writes each one at once." onSaved={refresh} short />
+      <MaintenanceRows />
     </SettingsSection>
   );
 }

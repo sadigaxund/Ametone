@@ -53,7 +53,7 @@ export function UsersSection({ meId }: { meId: string }) {
           </span>
         </SettingsRow>
       ))}
-      <SettingsRow label="Add Person" controlWidth="auto" description={<Desc>They sign in with this name and password, and can change the password.</Desc>}>
+      <SettingsRow label="Add Person" controlWidth="auto" description={<Desc>They can change the password later.</Desc>}>
         <span className={GRID}>
           <Input size="sm" className="w-full" aria-label="Name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
           <Input size="sm" type="password" className="w-full" aria-label="Password" placeholder="Password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />

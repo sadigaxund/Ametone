@@ -22,7 +22,7 @@ export interface PluginsStatus {
   job: { state: "idle" | "running" | "done" | "error"; message: string; at: number; package?: string };
   restart_needed: boolean;
   /** Installs that did not work, until dismissed (never added to the plugins to have). */
-  failures: { package: string; kind: "not_found" | "failed"; message: string; at: number }[];
+  failures?: { package: string; kind: "not_found" | "failed"; message: string; at: number }[];
   /** Adding, updating, removing and restarting are allowed for this client. */
   can_install: boolean;
 }

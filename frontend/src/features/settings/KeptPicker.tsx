@@ -39,7 +39,7 @@ export function KeptPicker({ open, onOpenChange }: { open: boolean; onOpenChange
         </DialogHeader>
         <div className="flex min-w-0 flex-col gap-3">
           <SegmentedControl<Kind> size="sm" aria-label="What to keep" options={KINDS} value={kind} onValueChange={setKind} />
-          <Input size="sm" type="search" aria-label="Find" placeholder="Find…" value={q} onChange={(e) => setQ(e.target.value)} leading={<Search aria-hidden className="relative z-[1] size-4" />} />
+          <Input size="sm" type="search" aria-label="Find" placeholder="Find a track" value={q} onChange={(e) => setQ(e.target.value)} leading={<Search aria-hidden className="relative z-[1] size-4" />} />
           <div className="flex max-h-[min(22rem,55dvh)] min-w-0 flex-col overflow-y-auto">
             {shown.length === 0 && <p className="m-0 py-3 text-sm text-muted">Nothing here.</p>}
             {shown.map((o) => {

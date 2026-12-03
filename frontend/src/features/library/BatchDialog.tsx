@@ -113,16 +113,16 @@ export function BatchDialog({ open, onOpenChange }: { open: boolean; onOpenChang
           {op === "replace_value" ? (
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
               <FormField label="Find">
-                <AutocompleteInput size="sm" placeholder="value to find…" value={match} onValueChange={setMatch} suggest={suggest} maxSuggestions={500} />
+                <AutocompleteInput size="sm" placeholder="Text to find" value={match} onValueChange={setMatch} suggest={suggest} maxSuggestions={500} />
               </FormField>
               <ArrowRight aria-hidden className="mb-2 size-4 text-muted" />
               <FormField label="Replace With">
-                <Input size="sm" autoComplete="off" placeholder="empty = remove" value={replace} onChange={(e) => setReplace(e.target.value)} />
+                <Input size="sm" autoComplete="off" placeholder="Leave empty to remove" value={replace} onChange={(e) => setReplace(e.target.value)} />
               </FormField>
             </div>
           ) : op === "rename_key" ? (
             <FormField label="New Key Name">
-              <Input size="sm" autoComplete="off" placeholder="new key name…" value={replace} onChange={(e) => setReplace(e.target.value)} />
+              <Input size="sm" autoComplete="off" placeholder="New name" value={replace} onChange={(e) => setReplace(e.target.value)} />
             </FormField>
           ) : (
             <FormField label="Effect">

@@ -8,6 +8,7 @@ import { pickMix, setAmbientOn, useAmbient } from "./engine";
 import { LevelMeter } from "./LevelMeter";
 import { mixById, MIXES } from "./mixes";
 import { setAmbientPrefs, useAmbientPrefs, type DoneSound, type PlayOrder } from "./prefs";
+import { InfoLabel } from "@/features/settings/InfoLabel";
 
 const ORDER_OPTIONS = [{ value: "one", label: "One Mix" }, { value: "turn", label: "All in Turn" }, { value: "shuffle", label: "Shuffle" }] as const satisfies readonly { value: PlayOrder; label: string }[];
 const EVERY_OPTIONS = [{ value: "180", label: "3 min" }, { value: "600", label: "10 min" }, { value: "1800", label: "30 min" }];
@@ -40,7 +41,7 @@ export function AmbienceSection() {
   const playing = useAmbient((s) => s.playing);
   return (
     <SettingsSection title="Ambience" description="This device only.">
-      <SettingsRow label="Background Sound" controlWidth="auto" htmlFor="ambient-on" description={<Desc>Rain and water while no music plays. It gives way when a track starts and returns after you pause.</Desc>}>
+      <SettingsRow label={<InfoLabel info="It gives way when a track starts and comes back after you pause.">Background Sound</InfoLabel>} controlWidth="auto" htmlFor="ambient-on" description={<Desc>Rain and water while no music plays.</Desc>}>
         <Switch id="ambient-on" size="sm" checked={prefs.on} onCheckedChange={setAmbientOn} />
       </SettingsRow>
       <div className={`flex flex-col gap-3 pt-2 ${prefs.on ? "" : "opacity-60"}`}>
@@ -89,7 +90,7 @@ export function AmbienceSection() {
         </div>
       </div>
       <Separator className="my-2" />
-      <SettingsRow label="Download Finished Sound" controlWidth="auto" description={<Desc>A single water drop when a download finishes, at full volume. Only while no music plays.</Desc>}>
+      <SettingsRow label={<InfoLabel info="At full volume, whatever the volume above. Only while no music plays.">Download Finished Sound</InfoLabel>} controlWidth="auto" description={<Desc>A water drop when a download finishes.</Desc>}>
         <span className="flex items-center gap-2">
         <Tooltip content="Play It">
           <Button variant="ghost" size="icon-sm" aria-label="Play the download finished sound" disabled={prefs.doneSound === "off"} onClick={() => void playDoneSound(true)}>

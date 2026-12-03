@@ -54,7 +54,7 @@ export function RuleEditor({ items, onAdd, initialField = "genre" }: { items: Li
   };
   const valueInput =
     kind === "text" ? (
-      <AutocompleteInput size="sm" aria-label={`Value for ${fieldLabel(field)}`} placeholder="contains…" value={value} onValueChange={setValue} suggest={suggest} />
+      <AutocompleteInput size="sm" aria-label={`Value for ${fieldLabel(field)}`} placeholder="Text" value={value} onValueChange={setValue} suggest={suggest} />
     ) : (
       <Input
         size="sm" aria-label={`Value for ${fieldLabel(field)}`} inputMode={kind === "duration" ? "text" : "numeric"} invalid={!!error}

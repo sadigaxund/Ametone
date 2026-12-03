@@ -88,11 +88,11 @@ export function PluginsSection() {
   return (
     <SettingsSection title="Plugins" description="On the server. Sources add links and search to Import.">
       {data.restart_needed && (
-        <SettingsRow label="Restart Needed" controlWidth="auto" description={<Desc>Plugin changes are ready and apply when the server restarts.</Desc>}>
+        <SettingsRow label="Restart Needed" controlWidth="auto" description={<Desc>Plugin changes apply after a restart.</Desc>}>
           <Button variant="primary" size="sm" disabled={!data.can_install} onClick={() => void restart()}>Restart Now</Button>
         </SettingsRow>
       )}
-      {data.plugins.length === 0 && data.failures.length === 0 && data.job.state !== "running" && (
+      {data.plugins.length === 0 && !data.failures?.length && data.job.state !== "running" && (
         <p className="m-0 text-sm text-muted">No plugins. Import takes audio files; a source plugin adds links and search.</p>
       )}
       <PluginRows
@@ -102,16 +102,16 @@ export function PluginsSection() {
         onDetails={setDetails}
         onSource={(id, on) => void act(async () => { const d = await patchPlugins({ sources: { [id]: on } }); void reloadConfig(); return d; })}
       />
-      <SettingsRow label="Update Plugins" controlWidth="auto" description={<Desc>Fetches the newest versions; they apply after a restart.</Desc>}>
+      <SettingsRow label="Update Plugins" controlWidth="auto" description={<Desc>Newest versions, used after a restart.</Desc>}>
         <Button variant="secondary" size="sm" loading={busy} disabled={busy || !data.can_install || !data.plugins.length} onClick={() => void act(updatePlugins)}>Update</Button>
       </SettingsRow>
-      <SettingsRow label="Update Plugins on Start" controlWidth="auto" htmlFor="plugins-auto" description={<Desc>Sources break when sites change, so keep them current.</Desc>}>
+      <SettingsRow label="Update Plugins on Start" controlWidth="auto" htmlFor="plugins-auto" description={<Desc>Keeps sources working when sites change.</Desc>}>
         <Switch id="plugins-auto" size="sm" checked={data.update_on_start} onCheckedChange={(on) => void act(() => patchPlugins({ update_on_start: on }))} />
       </SettingsRow>
       <SettingsRow
         label={<InfoLabel info={ADD_INFO}>Add Plugin</InfoLabel>}
         controlWidth="auto"
-        description={<Desc>{data.can_install ? "Plugins run on the server with full access. Install only ones you trust." : "Turned off on this server: set AMETONE_PLUGINS in its environment."}</Desc>}
+        description={<Desc>{data.can_install ? "Runs on the server with full access." : "Turned off here: set AMETONE_PLUGINS."}</Desc>}
       >
         <span className="flex items-center gap-2">
           <Input

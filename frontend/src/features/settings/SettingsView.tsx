@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AudioLines, HardDriveDownload, Library, Monitor, Puzzle, Server, UserRound, Wrench, Share2 } from "lucide-react";
+import { AudioLines, HardDriveDownload, Library, Monitor, Puzzle, Server, UserRound, Share2 } from "lucide-react";
 import { Card, CardContent, NavList, NavListItem } from "my-you-eye";
 import { useConfig, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
@@ -7,7 +7,6 @@ import { useCompactChrome } from "@/app/topbarFit";
 import { AmbienceSection } from "@/features/ambient/AmbienceSection";
 import { DisplaySection } from "./DisplaySection";
 import { LibrarySection } from "./LibrarySection";
-import { MaintenanceSection } from "./MaintenanceSection";
 import { PluginsSection } from "./PluginsSection";
 import { AccountSection } from "./AccountSection";
 import { SharingSection } from "./SharingSection";
@@ -55,7 +54,6 @@ export function SettingsView() {
       ? [{ id: "storage", label: "Storage & Offline", icon: <HardDriveDownload aria-hidden className="size-4" />, body: <StorageSection /> }]
       : []),
     ...(library && !remote ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
-    ...(library && !remote ? [{ id: "maintenance", label: "Maintenance", icon: <Wrench aria-hidden className="size-4" />, body: <MaintenanceSection /> }] : []),
     ...(library && !remote ? [{ id: "sharing", label: "Sharing", icon: <Share2 aria-hidden className="size-4" />, body: <SharingSection /> }] : []),
     ...(!APP_BUILD ? [{ id: "plugins", label: "Plugins", icon: <Puzzle aria-hidden className="size-4" />, body: <PluginsSection /> }] : []),
     // The desktop app talks to its own local server (closed to all but its window); sign-in does not apply there yet.

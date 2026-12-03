@@ -16,11 +16,11 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [x] Download Finished Sound: a small play button beside it, so the Tap can be heard while Tap is already chosen.
 
 ## 2. Settings
-- [ ] Descriptions (D2): one short line, written to fit one line on a computer; on a phone it may wrap to two, never cut. Details go behind an (i).
-- [ ] Merge Maintenance into Server Storage (Rebuild Index, Find Unindexed Files, Library Write Delay).
-- [ ] Plugins rows (mock 8): name, version, state badge (Active, Installing, Not Found, Failed to Load); a spinner in the switch slot while installing; failures stay on their row with Details (the full log in a dialog, with Copy); no loose log under the field. Add Plugin's (i) explains where names are looked up (PyPI, Git or zip links).
-- [ ] This Device's Name moves to Account (next to the signed-in devices) when sign-in is on; stays in Display otherwise.
-- [ ] Placeholders: no label repeats, no "…"; example values where they help ("e.g. Beethoven", "e.g. Moonlight Sonata", "e.g. 1801"); Artist shows a small ↵ hint while typing instead of "(Enter to add)"; the other fields as listed in the review (Text to find, Leave empty to remove, Name / Value, Current password / New password, Find a track).
+- [x] Descriptions (D2): one short line, written to fit one line on a computer; on a phone it may wrap to two, never cut. Details go behind an (i).
+- [x] Merge Maintenance into Server Storage (Rebuild Index, Find Unindexed Files, Library Write Delay).
+- [x] Plugins rows (mock 8): name, version, state badge (Active, Installing, Not Found, Failed to Load); a spinner in the switch slot while installing; failures stay on their row with Details (the full log in a dialog, with Copy); no loose log under the field. Add Plugin's (i) explains where names are looked up (PyPI, Git or zip links).
+- [x] This Device's Name moves to Account (next to the signed-in devices) when sign-in is on; stays in Display otherwise.
+- [x] Placeholders: no label repeats, no "…"; example values where they help ("e.g. Beethoven", "e.g. Moonlight Sonata", "e.g. 1801"); "(Enter to add)" dropped (a ↵ hint needs TagInput support: noted for my-you-eye); the other fields as listed in the review (Text to find, Leave empty to remove, Name / Value, Current password / New password, Find a track).
 
 ## 3. Preview Card
 - [ ] Alignment: bars start and end on the card's content edges; the play button lines up with the start handle, Before / After with the end handle.

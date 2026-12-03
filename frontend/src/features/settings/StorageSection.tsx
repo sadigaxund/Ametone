@@ -14,6 +14,7 @@ import { Desc } from "./Desc";
 import { fmtBytes } from "./format";
 import { KeptList } from "./KeptList";
 import { OfflineMeter } from "./OfflineMeter";
+import { InfoLabel } from "./InfoLabel";
 
 const QUALITY = [
   { value: "original" as const, label: "Original" },
@@ -45,7 +46,7 @@ export function StorageSection() {
   if (!available) {
     return (
       <SettingsSection title="Storage & Offline" description="This device only.">
-        <SettingsRow label="Offline Playback" description={<Desc>Needs HTTPS (e.g. tailscale serve) or localhost.</Desc>}>
+        <SettingsRow label={<InfoLabel info="Browsers keep files only for secure pages: open Ametone over HTTPS (for example with tailscale serve) or at localhost.">Offline Playback</InfoLabel>} description={<Desc>Needs HTTPS or localhost.</Desc>}>
           <span className="text-sm text-muted">Off</span>
         </SettingsRow>
       </SettingsSection>
@@ -88,7 +89,7 @@ export function StorageSection() {
           </Alert>
         )}
       </div>
-      <SettingsRow label="Offline Budget" controlWidth="auto" description={<Desc>Kept items first; automatic copies use the rest.</Desc>}>
+      <SettingsRow label="Offline Budget" controlWidth="auto" description={<Desc>Kept items first, then automatic copies.</Desc>}>
         <BudgetInput value={prefs.budgetGb} onChange={(budgetGb) => prefs.set({ budgetGb })} />
       </SettingsRow>
       <SettingsRow label="Offline Quality" controlWidth="auto" description={<Desc>{compact ? "Default for new kept items." : "Compact needs ffmpeg with Opus on the server."}</Desc>}>

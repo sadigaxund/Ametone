@@ -1,7 +1,4 @@
-import { useState } from "react";
-import { Input, SegmentedControl, SettingsRow, SettingsSection, Switch } from "my-you-eye";
-import { defaultName, deviceName, setDeviceName } from "@/features/player/device";
-import { reconnectShared } from "@/features/player/shared";
+import { SegmentedControl, SettingsRow, SettingsSection, Switch } from "my-you-eye";
 import { useServerSaveMode } from "@/app/configStore";
 import { setDailyStories, useDailyStories } from "@/features/stats/stories/prefs";
 import { setUiScale, UI_SCALES, useUiScale, type UiScale } from "@/app/uiScale";
@@ -11,6 +8,8 @@ import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { usePlaylists } from "@/features/library/data";
 import { setStartView, useStartView } from "@/features/library/startView";
 import { Desc } from "./Desc";
+import { InfoLabel } from "./InfoLabel";
+import { DeviceNameRow, useDeviceNameInAccount } from "./DeviceNameRow";
 
 const RAIN_OPTIONS = [{ value: "off", label: "Off" }, { value: "drizzle", label: "Drizzle" }, { value: "steady", label: "Steady" }] as const satisfies readonly { value: RainLevel; label: string }[];
 const FOG_OPTIONS = [{ value: "off", label: "Off" }, { value: "still", label: "Still" }, { value: "glow", label: "Glow" }, { value: "mist", label: "Mist" }] as const satisfies readonly { value: FogMode; label: string }[];
@@ -24,7 +23,7 @@ export function DisplaySection() {
   const stories = useDailyStories();
   const rain = useRain();
   const look = useBackdrop();
-  const [name, setName] = useState(() => (deviceName() === defaultName() ? "" : deviceName()));
+  const nameInAccount = useDeviceNameInAccount();
   const start = useStartView((s) => s.view);
   return (
     <SettingsSection title="Display" description="This device only.">
@@ -32,38 +31,29 @@ export function DisplaySection() {
       <SettingsRow label="Interface Size" controlWidth="auto" description={<Desc>Auto is larger on wide screens.</Desc>}>
         <SegmentedControl<UiScale> size="sm" scrollable aria-label="Interface size" options={SCALE_OPTIONS} value={scale} onValueChange={setUiScale} />
       </SettingsRow>
-      <SettingsRow label="Fog" controlWidth="auto" description={<Desc>Behind the page. Glow drifts, Mist flows.</Desc>}>
+      <SettingsRow label={<InfoLabel info="Still stays put, Glow drifts slowly, Mist flows. Off when your system asks for less motion.">Fog</InfoLabel>} controlWidth="auto" description={<Desc>Behind the page.</Desc>}>
         <SegmentedControl<FogMode> size="sm" aria-label="Fog" options={FOG_OPTIONS} value={look.fog} onValueChange={(fog) => setBackdrop({ fog })} />
       </SettingsRow>
-      <SettingsRow label="Fog Colours" controlWidth="auto" description={<Desc>From the Cover takes them from what is playing.</Desc>}>
+      <SettingsRow label="Fog Colours" controlWidth="auto" description={<Desc>Rain Blue, or the playing track&apos;s cover.</Desc>}>
         <SegmentedControl<FogColours> size="sm" aria-label="Fog colours" options={COLOUR_OPTIONS} value={look.colours} onValueChange={(colours) => setBackdrop({ colours })} />
       </SettingsRow>
-      <SettingsRow label="Breathes with the Music" controlWidth="auto" htmlFor="fog-breathe" description={<Desc>Brightens on the loud moments of a track.</Desc>}>
+      <SettingsRow label="Breathes with the Music" controlWidth="auto" htmlFor="fog-breathe" description={<Desc>Brightens on loud moments.</Desc>}>
         <Switch id="fog-breathe" size="sm" checked={look.breathe} disabled={look.fog === "off" || look.fog === "still"} onCheckedChange={(breathe) => setBackdrop({ breathe })} />
       </SettingsRow>
-      <SettingsRow label="Rain" controlWidth="auto" description={<Desc>Falls behind the page. Off when your system asks for less motion.</Desc>}>
+      <SettingsRow label={<InfoLabel info="Off when your system asks for less motion.">Rain</InfoLabel>} controlWidth="auto" description={<Desc>Falls behind the page.</Desc>}>
         <SegmentedControl<RainLevel> size="sm" aria-label="Rain" options={RAIN_OPTIONS} value={rain} onValueChange={setRain} />
       </SettingsRow>
-      <SettingsRow label="Ripples" controlWidth="auto" htmlFor="rain-ripples" description={<Desc>Drops landing along the bottom of the page.</Desc>}>
+      <SettingsRow label="Ripples" controlWidth="auto" htmlFor="rain-ripples" description={<Desc>Drops landing along the bottom.</Desc>}>
         <Switch id="rain-ripples" size="sm" checked={look.ripples} disabled={rain === "off"} onCheckedChange={(ripples) => setBackdrop({ ripples })} />
       </SettingsRow>
       {library && (
-        <SettingsRow label="Library Opens On" controlWidth="auto" description={<Desc>Where the Library starts when the app opens, and where the logo goes.</Desc>}>
+        <SettingsRow label="Library Opens On" controlWidth="auto" description={<Desc>Also where the logo takes you.</Desc>}>
           <StartViewSelect value={start} />
         </SettingsRow>
       )}
+      {library && !nameInAccount && <DeviceNameRow />}
       {library && (
-        <SettingsRow label="This Device's Name" description={<Desc>Shown in the device list of every player.</Desc>}>
-          <Input
-            size="sm" aria-label="This device's name" placeholder={defaultName()} value={name}
-            onChange={(e) => setName(e.target.value)}
-            onBlur={() => { setDeviceName(name); reconnectShared(); }}
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-          />
-        </SettingsRow>
-      )}
-      {library && (
-        <SettingsRow label="Daily Stories" controlWidth="auto" htmlFor="daily-stories" description={<Desc>Full screen on the first open of the day. Always in Stats.</Desc>}>
+        <SettingsRow label={<InfoLabel info="Full screen, on the first open of the day. They are always in Stats too.">Daily Stories</InfoLabel>} controlWidth="auto" htmlFor="daily-stories" description={<Desc>On the first open of the day.</Desc>}>
           <Switch id="daily-stories" size="sm" checked={stories} onCheckedChange={setDailyStories} />
         </SettingsRow>
       )}

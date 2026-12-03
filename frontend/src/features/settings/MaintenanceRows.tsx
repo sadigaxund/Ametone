@@ -1,17 +1,21 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, SettingsRow, SettingsSection, Switch } from "my-you-eye";
+import { Button, SettingsRow, Switch } from "my-you-eye";
 import { discoverLibrary, rebuildLibrary } from "@/api";
 import { confirm } from "@/app/confirm";
 import { toastError, toastInfo } from "@/app/toast";
 import { libraryKey } from "@/features/library/data";
 import { Desc } from "./Desc";
 import { plural } from "./format";
+import { InfoLabel } from "./InfoLabel";
 
 type Job = "top" | "recursive" | "rebuild";
 
-/** Index repair and adoption of files added outside the app (Settings rework: one Scan row with a Subfolders switch). */
-export function MaintenanceSection() {
+/**
+ * Index repair and adoption of files added outside the app (one Scan row with a Subfolders switch). Part of Server
+ * Storage since 2026-12-04 (Maintenance merged in); neither touches audio files.
+ */
+export function MaintenanceRows() {
   const qc = useQueryClient();
   const [job, setJob] = useState<Job | null>(null);
   const [deep, setDeep] = useState(false);
@@ -46,7 +50,7 @@ export function MaintenanceSection() {
   }
 
   return (
-    <SettingsSection title="Maintenance" description="Never touches audio files.">
+    <>
       <SettingsRow label="Find New Files" controlWidth="auto" description={<Desc>Adds untracked audio as unresolved tracks.</Desc>}>
         <span className="flex items-center gap-3">
           <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap text-xs text-muted">
@@ -57,11 +61,11 @@ export function MaintenanceSection() {
           </Button>
         </span>
       </SettingsRow>
-      <SettingsRow label="Rebuild Index" controlWidth="auto" description={<Desc>Rereads every track's metadata file.</Desc>}>
+      <SettingsRow label={<InfoLabel info="Rebuilds the search index from each track's metadata file. Audio files are never touched.">Rebuild Index</InfoLabel>} controlWidth="auto" description={<Desc>Rereads every track&apos;s metadata file.</Desc>}>
         <Button variant="secondary" size="sm" className="w-20" loading={job === "rebuild"} disabled={job !== null} onClick={() => void rebuild()}>
           Rebuild
         </Button>
       </SettingsRow>
-    </SettingsSection>
+    </>
   );
 }

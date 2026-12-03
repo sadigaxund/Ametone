@@ -18,13 +18,13 @@ export function Row({ row, onUpdate, onRemove }: RowProps) {
     <li className="flex min-w-0 items-start gap-2">
       <div className="w-[33%] min-w-0 shrink-0">
         <AutocompleteInput
-          size="sm" aria-label="Tag key" placeholder="Key" value={row.key}
+          size="sm" aria-label="Tag key" placeholder="Name" value={row.key}
           onValueChange={(v) => onUpdate(row.id, { key: v })} suggest={tagKeySuggest}
         />
       </div>
       <div className="min-w-0 flex-1">
         <TagInput
-          size="sm" aria-label={`Values for ${key || "tag"}`} placeholder="value…" value={row.values}
+          size="sm" aria-label={`Values for ${key || "tag"}`} placeholder="Value" value={row.values}
           onChange={(values) => onUpdate(row.id, { values })} suggest={suggest}
         />
       </div>

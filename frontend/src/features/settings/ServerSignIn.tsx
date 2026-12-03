@@ -4,6 +4,7 @@ import { apiPost } from "@/api";
 import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
 import { Desc } from "./Desc";
+import { InfoLabel } from "./InfoLabel";
 
 /**
  * The library server has sign-in on (remote.py): sign this app in to it once (a year-long app session, kept by this
@@ -36,7 +37,7 @@ export function ServerSignIn() {
       </SettingsRow>
     );
   return (
-    <SettingsRow label="Sign In to the Server" controlWidth="auto" description={<Desc>The library server has sign-in on. Sign in once; this computer keeps it.</Desc>}>
+    <SettingsRow label={<InfoLabel info="Sign in once; this computer keeps the session.">Sign In to the Server</InfoLabel>} controlWidth="auto" description={<Desc>The library server has sign-in on.</Desc>}>
       <span className="flex flex-wrap items-center gap-2">
         <Input size="sm" className="w-32" aria-label="Name" placeholder="Name" autoComplete="username" value={name} onChange={(e) => setName(e.target.value)} />
         <Input size="sm" type="password" className="w-36" aria-label="Password" placeholder="Password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />

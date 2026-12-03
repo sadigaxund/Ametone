@@ -36,7 +36,7 @@ export function LibraryToolbar({ items, v, playlistOrder }: Props) {
             size="sm"
             type="search"
             aria-label="Search the library"
-            placeholder="Search title, artist, genre…"
+            placeholder="Search your library"
             leading={<Search aria-hidden className="relative z-[1] size-4" />}
             value={ui.search}
             onChange={(e) => ui.patch({ search: e.target.value })}

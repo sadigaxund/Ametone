@@ -4,6 +4,7 @@ import { Button, Input, SettingsRow } from "my-you-eye";
 import { getSettings, patchSettings, settingsKey } from "@/api";
 import { toastError, toastInfo } from "@/app/toast";
 import { Desc } from "./Desc";
+import { InfoLabel } from "./InfoLabel";
 
 interface Props {
   /** Key in `GET /settings` (settings.py SPECS). */
@@ -15,13 +16,15 @@ interface Props {
   help?: string;
   /** One-line 12 px description (the reworked Settings page). */
   short?: boolean;
+  /** The longer explanation, behind an (i) by the label (settings rule D2). */
+  info?: string;
 }
 
 /**
  * One numeric runtime setting as a Settings row: a number field that saves on Enter or when it loses focus, and a
  * reset to the default. A setting fixed by an environment variable is shown read-only with the variable's name.
  */
-export function SettingRow({ settingKey, onSaved, label: labelOverride, help: helpOverride, short }: Props) {
+export function SettingRow({ settingKey, onSaved, label: labelOverride, help: helpOverride, short, info }: Props) {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: settingsKey, queryFn: getSettings });
   const [draft, setDraft] = useState<string | null>(null);
@@ -52,11 +55,14 @@ export function SettingRow({ settingKey, onSaved, label: labelOverride, help: he
     void save(v);
   };
 
-  const description = s.locked
-    ? `${s.help} Set by the ${s.env} environment variable.`
-    : s.help;
+  const locked = s.locked ? `Set by the ${s.env} environment variable.` : "";
+  const more = [info, locked].filter(Boolean).join(" ");
+  const description = short ? s.help : [s.help, locked].filter(Boolean).join(" ");
   return (
-    <SettingsRow label={s.label} description={short ? <Desc>{description}</Desc> : description}>
+    <SettingsRow
+      label={short && more ? <InfoLabel info={more}>{s.label}</InfoLabel> : s.label}
+      description={short ? <Desc>{description}</Desc> : description}
+    >
       <div className="flex w-full items-center gap-2 sm:justify-end">
         {s.source === "file" && (
           <Button

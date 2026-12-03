@@ -38,7 +38,7 @@ export function PluginRows({ data, onRemove, onDismiss, onDetails, onSource }: P
   const can = data.can_install;
   const broken = new Map(data.problems.map((p) => [norm(p.package), p]));
   const installing = busy && data.job.package && !data.plugins.some((p) => norm(p.package) === norm(data.job.package!)) ? data.job.package : "";
-  const failed = data.failures.filter((f) => norm(f.package) !== norm(installing));
+  const failed = (data.failures ?? []).filter((f) => norm(f.package) !== norm(installing));
   return (
     <>
       {data.plugins.map((p) => {
