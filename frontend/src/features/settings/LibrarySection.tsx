@@ -7,6 +7,7 @@ import { desktop } from "@/app/desktop";
 import { toastError } from "@/app/toast";
 import { Desc } from "./Desc";
 import { ServerList } from "./ServerList";
+import { ServerSignIn } from "./ServerSignIn";
 
 type Where = "computer" | "server";
 const WHERE = [
@@ -74,7 +75,10 @@ export function LibrarySection() {
           </Button>
         </SettingsRow>
       ) : (
-        <ServerList />
+        <>
+          <ServerList />
+          <ServerSignIn />
+        </>
       )}
     </SettingsSection>
   );

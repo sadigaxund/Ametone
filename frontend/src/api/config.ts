@@ -14,6 +14,8 @@ export interface AppConfig {
   sources?: SourceDesc[];
   /** Sign-in: on once the first admin exists. Signed out, the rest of this config is left out. */
   auth?: { enabled: boolean; user: { id: string; name: string; role: "admin" | "member" } | null };
+  /** Remote library mode: the library server's sign-in, as this app sees it (remote.py). */
+  owner_auth?: { enabled: boolean; user: { id: string; name: string; role: "admin" | "member" } | null } | null;
 }
 
 export interface SourceDesc {

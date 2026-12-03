@@ -85,6 +85,21 @@ def remote_servers_put(payload: dict = Body(...)):
     return {"servers": remote.servers(), "locked": settings.locked("remote_urls")}
 
 
+@router.post("/remote/signin")
+def remote_signin(body: dict = Body(...)):
+    """Sign this app in to the library server, when that server has sign-in on (remote.py)."""
+    try:
+        return {"user": remote.sign_in(str(body.get("name") or ""), str(body.get("password") or ""))}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/remote/signout")
+def remote_signout():
+    remote.sign_out()
+    return {"ok": True}
+
+
 @router.post("/remote/check")
 def remote_check():
     """Check Now: test every address, and pick the server again in remote mode."""

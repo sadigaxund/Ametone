@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from . import compact, preview_chunks, remote, stats
 from . import __version__
-from .config import BROWSER_DOWNLOAD_MODE, CACHE_ROOT, DIST_DIR, DOWNLOAD_DIR, META_DIR, PLAYLISTS_DIR, _ROOT_UI_FILES, db, log, remote_mode
+from .config import BROWSER_DOWNLOAD_MODE, CACHE_ROOT, DIST_DIR, SERVE_UI, DOWNLOAD_DIR, META_DIR, PLAYLISTS_DIR, _ROOT_UI_FILES, db, log, remote_mode
 from .hotcache import _hot_cache_loop, refresh_hot_cache
 from .store import _abs, cleanup_stale_sidecars, heal_db_if_needed, remember_db_ident
 
@@ -71,10 +71,10 @@ app.add_middleware(
 )
 
 
-if os.path.isdir(os.path.join(DIST_DIR, "assets")):
+if SERVE_UI and os.path.isdir(os.path.join(DIST_DIR, "assets")):
     app.mount("/assets", StaticFiles(directory=os.path.join(DIST_DIR, "assets")), name="assets")
 # Background Sound loops (frontend/public/ambient, docs/background-design.md), fetched only when it is on.
-if os.path.isdir(os.path.join(DIST_DIR, "ambient")):
+if SERVE_UI and os.path.isdir(os.path.join(DIST_DIR, "ambient")):
     app.mount("/ambient", StaticFiles(directory=os.path.join(DIST_DIR, "ambient")), name="ambient")
 
 

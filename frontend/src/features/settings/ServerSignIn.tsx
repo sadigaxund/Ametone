@@ -1,0 +1,47 @@
+import { useState } from "react";
+import { Button, Input, SettingsRow } from "my-you-eye";
+import { apiPost } from "@/api";
+import { useConfig } from "@/app/configStore";
+import { toastError, toastInfo } from "@/app/toast";
+import { Desc } from "./Desc";
+
+/**
+ * The library server has sign-in on (remote.py): sign this app in to it once (a year-long app session, kept by this
+ * computer's Ametone), or sign out. Shown only when that server asks for it.
+ */
+export function ServerSignIn() {
+  const ownerAuth = useConfig((s) => s.config?.owner_auth);
+  const load = useConfig((s) => s.load);
+  const [name, setName] = useState("");
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!ownerAuth?.enabled) return null;
+  const run = async (fn: () => Promise<unknown>, done: string) => {
+    setBusy(true);
+    try {
+      await fn();
+      toastInfo(done);
+      setPw("");
+      await load();
+    } catch (e) {
+      toastError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (ownerAuth.user)
+    return (
+      <SettingsRow label="Signed In to the Server" controlWidth="auto" description={<Desc>{`As ${ownerAuth.user.name}.`}</Desc>}>
+        <Button variant="secondary" size="sm" loading={busy} onClick={() => void run(() => apiPost("/remote/signout"), "Signed out of the server")}>Sign Out</Button>
+      </SettingsRow>
+    );
+  return (
+    <SettingsRow label="Sign In to the Server" controlWidth="auto" description={<Desc>The library server has sign-in on. Sign in once; this computer keeps it.</Desc>}>
+      <span className="flex flex-wrap items-center gap-2">
+        <Input size="sm" className="w-32" aria-label="Name" placeholder="Name" autoComplete="username" value={name} onChange={(e) => setName(e.target.value)} />
+        <Input size="sm" type="password" className="w-36" aria-label="Password" placeholder="Password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <Button variant="primary" size="sm" loading={busy} disabled={!name.trim() || !pw} onClick={() => void run(() => apiPost("/remote/signin", { name: name.trim(), password: pw }), "Signed in to the server")}>Sign In</Button>
+      </span>
+    </SettingsRow>
+  );
+}

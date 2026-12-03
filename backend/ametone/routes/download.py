@@ -32,7 +32,8 @@ async def get_config_endpoint(request: Request):
         owner = remote.owner_config() or {}
         return {"browser_download_mode": False, "save_directory": owner.get("save_directory"),
                 "library": remote.status(), "compact": bool(owner.get("compact")),
-                "version": __version__, "owner_version": owner.get("version"), "sources": sources.describe(), "auth": sign_in}
+                "version": __version__, "owner_version": owner.get("version"), "sources": sources.describe(), "auth": sign_in,
+                "owner_auth": owner.get("auth")}
     return {
         "version": __version__,
         "browser_download_mode": BROWSER_DOWNLOAD_MODE,

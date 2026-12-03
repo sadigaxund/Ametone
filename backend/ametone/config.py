@@ -93,6 +93,9 @@ UI_DIR = os.path.abspath(os.environ.get("AMETONE_UI_DIR") or os.path.join(_REPO_
 
 
 DIST_DIR = UI_DIR
+# SERVE_UI=0: an API-only server for the apps (desktop, Android); the web app is not served at "/". Share pages
+# (/share/*) still work: they carry their own files.
+SERVE_UI = os.environ.get("SERVE_UI", "1").strip().lower() not in ("0", "false", "no")
 
 
 # Root-level files shipped in frontend/public (manifest, icons) when serving the built UI.

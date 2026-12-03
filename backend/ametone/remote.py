@@ -98,7 +98,81 @@ def _write_tokens(data: dict) -> None:
     os.replace(tmp, path)
 
 
+def _session() -> dict:
+    """This app's sign-in on the owner (when the owner has sign-in on): {"token", "user"}; one for all its addresses."""
+    try:
+        with open(os.path.join(_root, "session.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def _write_session(data: Optional[dict]) -> None:
+    path = os.path.join(_root, "session.json")
+    if not data:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        return
+    os.makedirs(_root, exist_ok=True)
+    tmp = path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    os.replace(tmp, path)
+
+
+def sign_in(name: str, password: str) -> dict:
+    """Sign in to the owner as an app (a year-long token), trying its addresses in order. Raises ValueError."""
+    last = "No library server answers."
+    for u in urls():
+        try:
+            r = httpx.post(u + "/auth/login", json={"name": name, "password": password, "app": True, "label": "Ametone Desktop"},
+                           headers=_access(u), timeout=8.0)
+        except httpx.HTTPError:
+            continue
+        if r.status_code == 200:
+            d = r.json()
+            _write_session({"token": d["token"], "user": d.get("user")})
+            probe()
+            return d.get("user") or {}
+        try:
+            last = r.json().get("detail") or last
+        except ValueError:
+            last = f"The server answered {r.status_code}."
+        break
+    raise ValueError(last)
+
+
+def sign_out() -> None:
+    s = _session()
+    if s.get("token"):
+        for u in urls():
+            try:
+                httpx.post(u + "/auth/logout", headers=_auth(u), timeout=4.0)
+                break
+            except httpx.HTTPError:
+                continue
+    _write_session(None)
+    probe()
+
+
+def signed_in_user() -> Optional[dict]:
+    return _session().get("user")
+
+
 def _auth(url: str) -> dict:
+    """Headers for one address: Cloudflare Access (_access) plus this app's Ametone sign-in, when there is one."""
+    h = _access(url)
+    tok = _session().get("token")
+    if tok:
+        h["Authorization"] = f"Bearer {tok}"
+    return h
+
+
+def _access(url: str) -> dict:
     """Access headers for one address: its own token, else the REMOTE_ACCESS_* environment token (Docker setups).
     A server without Cloudflare Access in front simply ignores them."""
     t = _tokens().get(url) or {}

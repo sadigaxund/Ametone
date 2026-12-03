@@ -144,6 +144,7 @@ Settings come from the command line, then environment variables, then the **Sett
 | | `AMETONE_PLUGINS` | none | Source plugins to install, space-separated, e.g. `ametone-ytdlp`. They live in the cache folder. |
 | | `AMETONE_ALLOW_PLUGIN_INSTALL` | `0` | `1` lets **Settings › Plugins** add, update and remove plugins from any device (that runs code on the server; until sign-in exists it is allowed only from the server's own machine). |
 | | `YTDLP_AUTO_UPDATE` | `1` | Docker only. `0` skips updating plugins on start. |
+| | `SERVE_UI` | `1` | `0` runs the server for the apps only: no web app at its address (share links still work). |
 | | `LOG_LEVEL` | `INFO` | Log detail. |
 
 <details>
