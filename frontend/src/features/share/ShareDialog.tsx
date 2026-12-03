@@ -2,7 +2,7 @@ import { useState } from "react";
 import { create } from "zustand";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, FormField, Input, SegmentedControl, Switch } from "my-you-eye";
-import { createShare, shareUrl, sharesKey, type ShareDuration, type ShareKind, type ShareLink } from "@/api";
+import { createShare, shareIsLocal, shareUrl, sharesKey, type ShareDuration, type ShareKind, type ShareLink } from "@/api";
 import { toastError, toastInfo } from "@/app/toast";
 
 export interface ShareTarget {
@@ -76,12 +76,15 @@ export function ShareDialog() {
               <Input readOnly value={shareUrl(made.token)} aria-label="Link" onFocus={(e) => e.currentTarget.select()} />
               <Button variant="primary" onClick={() => void copyLink(made.token)}>Copy</Button>
             </div>
-            <p className="m-0 text-sm text-muted">{worksFor(made.duration)} The link uses this page's address; open Ametone at its public address to share outside your network.</p>
+            <p className="m-0 text-sm text-muted">
+              {worksFor(made.duration)}
+              {shareIsLocal() && " This address only works inside your network: set a Public Address in Settings › Sharing."}
+            </p>
           </div>
         ) : (
           <div className="flex flex-col gap-4">
             <FormField label="Link Works For" hint="When it ends, anyone mid-song still hears that song out.">
-              <SegmentedControl<ShareDuration> size="sm" aria-label="Link works for" options={DURATIONS} value={duration} onValueChange={setDuration} />
+              <SegmentedControl<ShareDuration> size="sm" fullWidth aria-label="Link works for" options={DURATIONS} value={duration} onValueChange={setDuration} />
             </FormField>
             <FormField label="Link Ending" hint="Leave empty for a random one.">
               <div className="flex items-center gap-1 text-sm text-muted">

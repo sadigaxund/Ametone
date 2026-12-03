@@ -33,7 +33,7 @@ export function PluginsSection() {
   const qc = useQueryClient();
   const reloadConfig = useConfig((s) => s.load);
   const [spec, setSpec] = useState("");
-  const { data } = useQuery({
+  const { data, error } = useQuery({
     queryKey: pluginsKey,
     queryFn: getPlugins,
     refetchInterval: (q) => (q.state.data?.job.state === "running" ? 1500 : false),
@@ -50,7 +50,14 @@ export function PluginsSection() {
     void reloadConfig();
   }, [data?.job, reloadConfig]);
 
-  if (!data) return null;
+  if (!data)
+    return (
+      <SettingsSection title="Plugins" description="On the server. Sources add links and search to Import.">
+        <p className="m-0 text-sm text-muted">
+          {error ? `Could not load the plugins (${error instanceof Error ? error.message : String(error)}). A server older than this page has no plugins yet: restart it after updating.` : "Loading…"}
+        </p>
+      </SettingsSection>
+    );
   const busy = data.job.state === "running";
   const act = async (fn: () => Promise<PluginsStatus>) => {
     try {

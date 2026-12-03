@@ -1,3 +1,4 @@
+import { ApiError } from "@/api/client";
 import { audioUrl, getCachePlan, getConfig, getLibrarySizes, getPlaylist, listLibrary, type PlaylistDetail } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { usePlayer } from "@/stores/playerStore";
@@ -83,8 +84,13 @@ async function sync() {
       if (k.kind !== "playlist") continue;
       try {
         playlists[k.key] = await getPlaylist(k.key);
-      } catch {
-        /* a deleted playlist keeps nothing */
+      } catch (e) {
+        // A deleted playlist (or one from another library seen at this address) keeps nothing: forget it, so the
+        // next sync does not ask again.
+        if (e instanceof ApiError && e.status === 404) {
+          const prefs = useOfflinePrefs.getState();
+          prefs.set({ kept: prefs.kept.filter((x) => !(x.kind === "playlist" && x.key === k.key)) });
+        }
       }
     }
     const autoOrder = prefs.autoCopies && prefs.budgetGb > 0 ? (await getCachePlan(prefs.budgetGb)).tracks.map((t) => t.id) : [];

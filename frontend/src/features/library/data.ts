@@ -1,3 +1,4 @@
+import { ApiError } from "@/api/client";
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getPlaylist, listLibrary, listPlaylists, type LibraryItem, type PlaylistDetail } from "@/api";
@@ -34,5 +35,6 @@ export function usePlaylistDetail(id: string | null) {
     queryKey: playlistKey(id ?? ""),
     queryFn: () => getPlaylist(id ?? ""),
     enabled: id !== null,
+    retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 3, // gone is gone: no retries
   });
 }

@@ -1,3 +1,4 @@
+import { setStartView, useStartView } from "./startView";
 import { SharedLinkView } from "@/features/share/SharedLinkView";
 import { useEffect } from "react";
 import { Button, EmptyState } from "my-you-eye";
@@ -35,6 +36,11 @@ function SourceList({ source, data, playlists }: ListProps) {
   const label =
     source.type === "all" ? "Browse" : source.type === "favorites" ? "Favorites" : source.type === "offline" ? "On This Device" : source.type === "stats" ? "From Your Stats" : (v.playlist?.name ?? "Playlist");
   const manual = playlists.filter((p) => p.kind !== "dynamic");
+  const gone = source.type === "playlist" && v.playlistStatus === "error";
+  useEffect(() => {
+    // The Library opened on a playlist that is not there (deleted, or from another library at this address).
+    if (gone && playlistId && useStartView.getState().view === `playlist:${playlistId}`) setStartView("all");
+  }, [gone, playlistId]);
 
   if (data.status === "error") {
     return (

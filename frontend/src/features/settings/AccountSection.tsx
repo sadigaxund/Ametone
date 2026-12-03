@@ -23,7 +23,7 @@ function NewAccountForm({ submitLabel, onSubmit }: { submitLabel: string; onSubm
   const mismatch = pw2 !== "" && pw !== pw2;
   return (
     <form
-      className="grid gap-3 sm:grid-cols-3 sm:items-end"
+      className="grid gap-3 sm:grid-cols-3 sm:items-start"
       onSubmit={(e) => {
         e.preventDefault();
         if (mismatch) return;
@@ -56,8 +56,10 @@ export function AccountSection() {
 
   if (!auth.enabled)
     return (
-      <SettingsSection title="Sign-In" description="Off: anyone who can reach this server can use it.">
-        <p className="m-0 text-sm text-muted">Create the first account to turn sign-in on. It is an admin: it can change the server, add people and plugins. From then on, every device signs in.</p>
+      <SettingsSection
+        title="Sign-In"
+        description="Off: anyone who can reach this server can use it. The first account you create turns it on and is an admin (it changes the server, adds people and plugins); from then on every device signs in."
+      >
         <NewAccountForm
           submitLabel="Turn On Sign-In"
           onSubmit={async (name, pw) => {

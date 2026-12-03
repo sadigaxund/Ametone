@@ -12,6 +12,8 @@ export interface AppConfig {
   owner_version?: string | null;
   /** Source plugins on the server that the Import box offers (links, and search where `search`). Empty: files only. */
   sources?: SourceDesc[];
+  /** Settings › Sharing › Public Address: the base of every share link (null: the address this page uses). */
+  public_url?: string | null;
   /** Sign-in: on once the first admin exists. Signed out, the rest of this config is left out. */
   auth?: { enabled: boolean; user: { id: string; name: string; role: "admin" | "member" } | null };
   /** Remote library mode: the library server's sign-in, as this app sees it (remote.py). */

@@ -8,7 +8,7 @@ import uuid
 from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import __version__, auth, compact, remote, sources
+from .. import settings, __version__, auth, compact, remote, sources
 from ..downloader import archive_original, download_youtube_audio, find_cache_file, get_audio_duration
 from ..fx_chain import Fx
 from ..config import BROWSER_DOWNLOAD_MODE, CACHE_DIR, DOWNLOAD_DIR, ORIGINALS_DIR, ensure_cache_dirs, log, remote_mode
@@ -42,6 +42,7 @@ async def get_config_endpoint(request: Request):
         "compact": (not BROWSER_DOWNLOAD_MODE) and compact.available(),
         "sources": sources.describe(),
         "auth": sign_in,
+        "public_url": settings.get_text("public_url").strip().rstrip("/") or None,
     }
 
 

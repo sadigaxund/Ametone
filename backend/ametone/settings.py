@@ -35,6 +35,11 @@ SPECS: dict[str, Spec] = {
         env="PREVIEW_CACHE_GB", default=2.0, min=0.5, max=1000.0, label="Preview Cache Size",
         help="Space for rendered preview chunks; the oldest are removed beyond it.",
     ),
+    "public_url": Spec(
+        env="PUBLIC_URL", default="", kind="text", unit="", label="Public Address",
+        help="The address people outside your home use to reach this server (e.g. https://music.example.com). "
+             "Share links always use it, whichever address you opened Ametone at.",
+    ),
     "library_write_delay": Spec(
         env="LIBRARY_WRITE_DELAY", default=15.0, min=0.0, max=1440.0, unit="min", label="Library Write Delay",
         help="Small edits (titles, plays, playlists) wait on the cache disk up to this long and reach the music disk "
