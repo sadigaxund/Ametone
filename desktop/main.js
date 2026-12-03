@@ -108,18 +108,18 @@ async function startBackend() {
   const cache = path.join(data, "cache");
   fs.mkdirSync(cache, { recursive: true });
   const { libraryDir } = prefs();
-  const env = {
+  const childEnv = {
     ...process.env,
     CACHE_DIRECTORY: cache,
     AMETONE_LAUNCH_TOKEN: TOKEN,
   };
-  delete env.SAVE_DIRECTORY;
-  if (libraryDir) env.SAVE_DIRECTORY = libraryDir;
+  delete childEnv.SAVE_DIRECTORY;
+  if (libraryDir) childEnv.SAVE_DIRECTORY = libraryDir;
   const cmd = env("BACKEND")
     ? [env("BACKEND"), [String(port)], {}]
     : [env("PYTHON") || "python3", ["-m", "uvicorn", "ametone.app:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(port)], { cwd: REPO }];
   const log = fs.openSync(path.join(data, "backend.log"), "a");
-  const child = spawn(cmd[0], cmd[1], { ...cmd[2], env, stdio: ["ignore", log, log] });
+  const child = spawn(cmd[0], cmd[1], { ...cmd[2], env: childEnv, stdio: ["ignore", log, log] });
   backend = child;
   child.on("error", () => {});
   child.on("exit", (code) => {
