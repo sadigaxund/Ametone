@@ -131,3 +131,6 @@ function stopTicker() {
   if (ticker) clearInterval(ticker);
   ticker = null;
 }
+
+// Starts timers and listeners once per page: a hot update would add a second set, so reload instead (dev only).
+if (import.meta.hot) import.meta.hot.dispose(() => location.reload());

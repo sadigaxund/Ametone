@@ -172,3 +172,6 @@ export { keptKey };
 function otherQuality(base: string): string {
   return base.replace(/_(original|compact)$/, (_, q: string) => (q === "original" ? "_compact" : "_original"));
 }
+
+// Starts timers and listeners once per page: a hot update would add a second set, so reload instead (dev only).
+if (import.meta.hot) import.meta.hot.dispose(() => location.reload());

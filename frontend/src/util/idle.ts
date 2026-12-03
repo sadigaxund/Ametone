@@ -46,3 +46,6 @@ export function startIdle() {
   document.addEventListener("visibilitychange", check);
   setInterval(check, 15000);
 }
+
+// Starts timers and listeners once per page: a hot update would add a second set, so reload instead (dev only).
+if (import.meta.hot) import.meta.hot.dispose(() => location.reload());

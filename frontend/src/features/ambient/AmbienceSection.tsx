@@ -1,5 +1,5 @@
 import { Pause, Play } from "lucide-react";
-import { Badge, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch } from "my-you-eye";
+import { Badge, SegmentedControl, Separator, SettingsRow, SettingsSection, Slider, Switch } from "my-you-eye";
 import { ChoiceCard } from "@/components/local/ChoiceCard";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { Desc } from "@/features/settings/Desc";
@@ -88,7 +88,8 @@ export function AmbienceSection() {
           })}
         </div>
       </div>
-      <SettingsRow label="Download Finished Sound" controlWidth="auto" description={<Desc>A single water drop when a download finishes, at the volume above. Only while no music plays.</Desc>}>
+      <Separator className="my-2" />
+      <SettingsRow label="Download Finished Sound" controlWidth="auto" description={<Desc>A single water drop when a download finishes, at full volume. Only while no music plays.</Desc>}>
         <SegmentedControl<DoneSound>
           size="sm" aria-label="Download finished sound" options={DONE_OPTIONS} value={prefs.doneSound}
           onValueChange={(doneSound) => {
