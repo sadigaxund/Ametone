@@ -30,8 +30,7 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 ## 4. Background
 - [ ] Performance: rain drawn in one canvas (with the ripples) instead of 44 animated elements; the background at 30 frames per second; paused while scrolling, dragging or typing and while the window is not focused; rain density lowers itself if frames drop. The look stays the same. Report what changed and the measured difference (Zen/Firefox, Chrome, Electron, Android).
 - [ ] Fog reacts to music: setting Off · Gently (F1, today's breathing) · Bands (F2, a cloud each for lows, mids and highs).
-- [ ] (Proposed, mock 12, awaiting OK) Background picker as small live picture cards: Fog, Aurora, Motes, Waves, Your Image, None; below it only the options for the chosen look (Fog: Still / Glow / Mist). Colours (Rain Blue / From the Cover) and Reacts To Music (Off / Gently / Bands, replacing "Breathes with the Music") apply to every look.
-- [ ] (Proposed, mock 12, awaiting OK) Your Image: stored per account on the server, resized to the largest screen; Fit (Fill with a chosen focus point / Fit / Centre); Dim and Blur (blur made once, not live); a minimum dim measured from the image's brightness so light effects stay visible; the sidebar and track list get a dark panel (W1) or a dark band under the content column (W2), mock 13 with real screenshots, because they have no surface of their own; Colours From the Image.
+- [ ] Background picker (mock 12): small live picture cards: Fog, Aurora, Motes, Waves, None; below it only the options for the chosen look (Fog: Still / Glow / Mist). Colours (Rain Blue / From the Cover) and Reacts To Music (Off / Gently / Bands, replacing "Breathes with the Music") apply to every look.
 - [ ] New patterns beside Fog: Aurora, Motes (beam B2: one soft beam wandering and changing angle), Waves. Settings › Display › Background: Fog · Aurora · Motes · Waves · Off; rain and ripples stay separate switches. Each reacts like the fog (Gently / Bands).
 
 ## 5. Lists, Shared and Pins
@@ -65,6 +64,12 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 
 ## 10. Plugins Outside the Core
 - [ ] A new `ametone-spotdl` plugin repository (Spotify links matched to audio from the user's other sources), like ametone-ytdlp.
+
+## 11. Your Own Background Image and Colour Scheme (last; the owner decides whether to start it)
+- [ ] "Your Image" as one more card in the background picker: stored per account on the server, resized to the largest screen; Fit (Fill with a chosen focus point / Fit / Centre); Blur (made once, not live); a minimum dim measured from the image's brightness so light effects stay visible.
+- [ ] Readability band (W2, mock 13): dark behind the content, symmetric about the screen's centre (player included), image vivid at the sides. Controls: where the fade starts (distance from centre), how eased the fade is, corner radius (from a straight band to the oval of W2c). Auto: the darkness follows the actual content outlines (only behind the components), alone or combined with the band.
+- [ ] Colour scheme from the image: hue from the image, lightness and saturation fixed by us so contrast always holds (accent, text on accent, effects); surfaces stay dark; computed once per image; colourless images fall back to Rain Blue.
+- [ ] Open: whether "From the Cover" still tints the effects per track when the image sets the accent (suggestion: yes; the accent stays from the image).
 
 ## Later
 - Effect preview inside the library editor.
