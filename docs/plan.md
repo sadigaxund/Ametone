@@ -1,0 +1,72 @@
+# Plan: Round 6 and After
+
+Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https://claude.ai/artifact/XCWx68YJe82VuoUPtDKLoG (v1 had sections 1-10; v2/v3 have the reworked ones). Each phase ends with `npm run validate`, the suites, screenshots and a commit. Nothing is merged to main or released without the owner.
+
+## 1. Bugs and Small Fixes
+- [ ] Desktop app: switching library mode (own folder / server) hung on endless loading; the app must restart its server and reload itself. Same for the Android app after changing server.
+- [ ] Sidebar: Pinned rows cannot be dragged (playlists use the same code); fix, keep reordering.
+- [ ] Playlist track drag: on release the old track flashes back in the drop spot for a moment before the new order shows.
+- [ ] Plugins: a failed install (e.g. a name that doesn't exist) must not add the plugin to the list.
+- [ ] Plugins: remove the built-in name list (`plugins.KNOWN`, which names the YouTube plugin); neither the server nor the app names any plugin, placeholders included.
+- [ ] Users: vertically align the Add row (name, password, Add).
+- [ ] Edit Playlist dialog: remove "Add tracks from any track's ⋮ menu."
+- [ ] Silence detection: drop pydub and use ffmpeg's `silencedetect` (one dependency less, works on any Python). Then time the 5-10 s wait before the first play of a new link.
+- [ ] Address fields (sign-in, servers, Public Address): a missing scheme means `https://`, except a bare IP or `localhost`, which get `http://`; show the address that will be used.
+- [ ] Download Finished Sound: a small play button beside it, so the Tap can be heard while Tap is already chosen.
+
+## 2. Settings
+- [ ] Descriptions (D2): one short line, written to fit one line on a computer; on a phone it may wrap to two, never cut. Details go behind an (i).
+- [ ] Merge Maintenance into Server Storage (Rebuild Index, Find Unindexed Files, Library Write Delay).
+- [ ] Plugins rows (mock 8): name, version, state badge (Active, Installing, Not Found, Failed to Load); a spinner in the switch slot while installing; failures stay on their row with Details (the full log in a dialog, with Copy); no loose log under the field. Add Plugin's (i) explains where names are looked up (PyPI, Git or zip links).
+- [ ] This Device's Name moves to Account (next to the signed-in devices) when sign-in is on; stays in Display otherwise.
+- [ ] Placeholders: no label repeats, no "…"; example values where they help ("e.g. Beethoven", "e.g. Moonlight Sonata", "e.g. 1801"); Artist shows a small ↵ hint while typing instead of "(Enter to add)"; the other fields as listed in the review (Text to find, Leave empty to remove, Name / Value, Current password / New password, Find a track).
+
+## 3. Preview Card
+- [ ] Alignment: bars start and end on the card's content edges; the play button lines up with the start handle, Before / After with the end handle.
+- [ ] Trim times (T2): "Trim 0:00–2:07" in the bottom row; nothing under the bars. Times in the app font with fixed-width digits (no monospace).
+- [ ] Typing a time: editable in place, same font, size and position; only an underline shows hover, typing and invalid. Enter or clicking away applies, Escape restores.
+- [ ] Bars in one colour: no colouring by which effects were heard, no dotted line for unrendered parts. After keeps updating as pieces are measured, as today. Before / After stays as the sound switch.
+
+## 4. Background
+- [ ] Performance: rain drawn in one canvas (with the ripples) instead of 44 animated elements; the background at 30 frames per second; paused while scrolling, dragging or typing and while the window is not focused; rain density lowers itself if frames drop. The look stays the same. Report what changed and the measured difference (Zen/Firefox, Chrome, Electron, Android).
+- [ ] Fog reacts to music: setting Off · Gently (F1, today's breathing) · Bands (F2, a cloud each for lows, mids and highs).
+- [ ] New patterns beside Fog: Aurora, Motes (beam B2: one soft beam wandering and changing angle), Waves. Settings › Display › Background: Fog · Aurora · Motes · Waves · Off; rain and ripples stay separate switches. Each reacts like the fog (Gently / Bands).
+
+## 5. Lists, Shared and Pins
+- [ ] One list page (U1) for playlists, Favorites and Shared: image, kind, title, icon-only action group, stat cards, tracks. Phones: cards in a 3-wide grid (C1) or one sideways row (C2); try both, keep one.
+- [ ] "Shared Link" is called "Shared" everywhere.
+- [ ] A Shared list is its own list: filled from Favorites, a playlist or one track when created, then it has its own title, image and tracks (add with ＋, remove from rows); no "Shared Favorites" origin label. It no longer follows its source. Shared lists appear in "Add to…" beside playlists.
+- [ ] Shared actions: Copy Link, Add Tracks, Extend, Edit (name, image, options), End Now; the same in the sidebar row's ⋮ and on right-click.
+- [ ] Shared image: by default the playlist's image, the Favorites heart tile, or for one track the artist's Browse image; a custom image per Shared list; the same image in the sidebar.
+- [ ] Stat cards replace "Ends i…": Tracks, Length, Ends In, Opens, Listeners, Listened, Hearts (Size and Plays for playlists and Favorites).
+- [ ] Copy Link on phones (K1) opens the system share sheet.
+- [ ] Guests: audio and cover answers cacheable for good (their URLs change when the track does), so browsers and Cloudflare keep them. Document the Cloudflare cache rule. No rate limit for now. No ambience on shared pages.
+- [ ] Pins: on a computer a pin appears on a Browse card on hover, 34 px round (H1); pinned cards show a filled pin always (H2, also on phones, where long-press pins).
+
+## 6. Header and Account
+- [ ] N1: today's bar plus, when sign-in is on, a divider and your picture at the right; its menu shows name and role, Account, Sign Out.
+- [ ] Picture: your initial on a colour by default; Settings › Account › Picture sets a photo any time.
+
+## 7. Accounts with Their Own Data
+- [ ] Music files stay shared by all accounts (Jellyfin-style). Per account: playlists, Favorites, stats, pins, Shared lists, Looks and EQ profiles, display settings.
+- [ ] Every route takes the user from the session; data access filters by owner (additive owner fields; existing data goes to the first admin).
+- [ ] A check that signs in as two accounts and tries every route against the other's data.
+
+## 8. Library Files
+- [ ] Folder import: Choose Folder button, dropping a whole folder on Import, subfolders included.
+- [ ] Jellyfin compatibility: complete tags (album artist, track number, a `cover.jpg` beside the files); artists also written as separate tag values, keeping the user's separator for display; pointing Ametone at an existing tagged folder reads it fully, subfolders included; a check against a real Jellyfin. No folder layout change.
+
+## 9. Android Without a Server
+- [ ] Mockups first.
+- [ ] The app opens on its own library on the phone; folders are added from the phone and files stay where they are (optional copy per folder). Playback, tags, playlists, Favorites, pins and stats work without a server.
+- [ ] Connecting to a server is a choice in Settings and an invitation on the empty library, never the first screen. Features that need a server (effects, importing from links, Shared) say so instead of failing.
+
+## 10. Plugins Outside the Core
+- [ ] A new `ametone-spotdl` plugin repository (Spotify links matched to audio from the user's other sources), like ametone-ytdlp.
+
+## Later
+- Effect preview inside the library editor.
+- The desktop page with the server address list ("use first").
+- my-you-eye requests for the owner to file (`.dev/port/my-you-eye-notes.md`): a drop line in SortableList; a muted title suffix in MediaRow (subtitle).
+- TODO.md: sized cover copies, ambience cached offline, Android lock-screen controls (native media service), Play Store, widget, other sites, metadata search.
+- Merge to main and release when the owner says.
