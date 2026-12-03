@@ -36,6 +36,7 @@ export function ServerStorageSection() {
       </div>
       <SettingRow settingKey="hot_cache_gb" label="Hot Tier Size" help="SSD copies, so the HDD stays idle." onSaved={refresh} short />
       <SettingRow settingKey="preview_cache_gb" label="Preview Cache Size" help="Oldest previews go first." onSaved={refresh} short />
+      <SettingRow settingKey="library_write_delay" label="Library Write Delay" help="Minutes small edits wait on the SSD before reaching the HDD together. 0 writes at once." onSaved={refresh} short />
     </SettingsSection>
   );
 }

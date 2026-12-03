@@ -7,6 +7,7 @@ from typing import Optional
 from fastapi.responses import FileResponse
 from .. import covers
 from ..downloader import normalize_cover
+from .. import writeback
 from ..config import db, log
 from ..store import _require_library, _save_playlist, playlist_cover_path, playlist_sidecar_path
 
@@ -108,7 +109,8 @@ def playlist_delete(pid: str):
     _require_library()
     if not db.delete_playlist(pid):
         raise HTTPException(status_code=404, detail="Playlist not found")
-    for p in (playlist_sidecar_path(pid), playlist_cover_path(pid)):
+    writeback.remove(playlist_sidecar_path(pid))
+    for p in (playlist_cover_path(pid),):
         try:
             if os.path.exists(p):
                 os.remove(p)

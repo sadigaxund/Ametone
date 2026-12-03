@@ -35,6 +35,15 @@ SPECS: dict[str, Spec] = {
         env="PREVIEW_CACHE_GB", default=2.0, min=0.5, max=1000.0, label="Preview Cache Size",
         help="Space for rendered preview chunks; the oldest are removed beyond it.",
     ),
+    "library_write_delay": Spec(
+        env="LIBRARY_WRITE_DELAY", default=15.0, min=0.0, max=1440.0, unit="min", label="Library Write Delay",
+        help="Small edits (titles, plays, playlists) wait on the cache disk up to this long and reach the music disk "
+             "together, or sooner when it is awake anyway. 0 writes each one at once.",
+    ),
+    "library_write_batch": Spec(
+        env="LIBRARY_WRITE_BATCH", default=50.0, min=1.0, max=10000.0, unit="changes", label="Library Write Batch",
+        help="Write the waiting edits as soon as this many have collected.",
+    ),
     # Remote-library mode (docs/desktop-and-storage.md): a backend without a music folder of its own uses the
     # library of another Ametone server. Only read when this backend has no save directory.
     "remote_urls": Spec(

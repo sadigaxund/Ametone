@@ -51,8 +51,8 @@ def _load() -> dict:
     global _doc
     if _doc is None:
         try:
-            with open(_path, encoding="utf-8") as fh:
-                _doc = json.load(fh)
+            from . import writeback
+            _doc = json.loads(writeback.read_text(_path) or "")
         except (OSError, ValueError, TypeError):
             _doc = {}
         _doc.setdefault("users", [])
@@ -61,12 +61,8 @@ def _load() -> dict:
 
 
 def _save() -> None:
-    os.makedirs(os.path.dirname(_path), exist_ok=True)
-    tmp = _path + ".tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        json.dump(_doc, fh, indent=1)
-    os.replace(tmp, _path)
+    from . import writeback  # batched with the other library files; mode 600 kept (and in the journal)
+    writeback.write_json(_path, _doc, indent=1, mode=0o600)
 
 
 def _hash_pw(pw: str) -> str:

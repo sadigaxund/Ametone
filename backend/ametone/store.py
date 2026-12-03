@@ -8,6 +8,7 @@ import re
 import threading
 from fastapi import HTTPException, Request
 from typing import Optional
+from . import writeback
 from . import compact, stats
 from . import sources
 from .downloader import get_audio_duration, read_cover, retag_mp3_in_place
@@ -19,6 +20,7 @@ def cleanup_stale_sidecars():
     """Remove sidecars/playlists/originals whose MP3 file no longer exists."""
     if BROWSER_DOWNLOAD_MODE:
         return
+    writeback.flush()  # it reads and rewrites the folder directly
     # 1. Remove stale meta sidecars. Collect the youtube_ids still referenced
     #    by live sidecars — needed in step 3 because sidecar filenames are
     #    track_ids, which no longer always equal the video id.
@@ -121,12 +123,13 @@ def adopt_file(abs_path: str, rel_path: str) -> str:
 
 def discover_unindexed(recursive: bool = False) -> int:
     """
-    Adopt audio files in the save dir that no sidecar references. Manual-only
+    Adopt audio files in the save dir that no sidecar references (waiting writes are written first). Manual-only
     (triggered by the Discover button, never by rebuild/startup) so stray
     files in nested folders aren't pulled in unasked: default scans only the
     save dir's top level; recursive scanning is opt-in. Each hit becomes an
     unresolved stub track; nothing is moved or modified on disk.
     """
+    writeback.flush()
     if BROWSER_DOWNLOAD_MODE:
         return 0
     referenced = set()
@@ -192,6 +195,7 @@ def heal_db_if_needed(force: bool = False):
             return  # another thread already healed
         ensure_cache_dirs()
         db.init_db()
+        writeback.flush()
         n = db.rebuild_from_sidecars(META_DIR, DOWNLOAD_DIR)
         db.rebuild_playlists_from_sidecars(PLAYLISTS_DIR)
         _db_ident = _db_stat_ident()
@@ -317,21 +321,15 @@ def sidecar_path_for(track_id: str) -> str:
 
 
 def write_sidecar(track_id: str, data: dict):
-    """Atomically write the per-track sidecar JSON."""
-    path = sidecar_path_for(track_id)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2, ensure_ascii=False)
-    os.replace(tmp, path)
+    """Write the per-track sidecar JSON (batched: writeback.py)."""
+    writeback.write_json(sidecar_path_for(track_id), data)
 
 
 def read_sidecar(track_id: str) -> Optional[dict]:
     path = sidecar_path_for(track_id)
-    if not os.path.exists(path):
-        return None
     try:
-        with open(path, "r", encoding="utf-8") as fh:
-            return json.load(fh)
+        text = writeback.read_text(path)
+        return json.loads(text) if text is not None else None
     except Exception as e:
         log.warning("Failed to read sidecar %s: %s", path, e)
         return None
@@ -364,20 +362,14 @@ def _facet_dir(field: str) -> str:
 
 
 def _facet_index_read(field: str) -> dict:
-    path = os.path.join(_facet_dir(field), "index.json")
     try:
-        with open(path, "r", encoding="utf-8") as fh:
-            return json.load(fh)
+        return json.loads(writeback.read_text(os.path.join(_facet_dir(field), "index.json")) or "{}")
     except Exception:
         return {}
 
 
 def _facet_index_write(field: str, index: dict):
-    path = os.path.join(_facet_dir(field), "index.json")
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(index, fh, indent=2, ensure_ascii=False)
-    os.replace(tmp, path)
+    writeback.write_json(os.path.join(_facet_dir(field), "index.json"), index)
 
 
 def save_facet_cover(field: str, value: str, jpeg_bytes: bytes):
@@ -399,20 +391,14 @@ def playlist_cover_path(pid: str) -> str:
 
 
 def write_playlist_sidecar(pid: str, data: dict):
-    path = playlist_sidecar_path(pid)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2, ensure_ascii=False)
-    os.replace(tmp, path)
+    writeback.write_json(playlist_sidecar_path(pid), data)
 
 
 def read_playlist_sidecar(pid: str) -> Optional[dict]:
     path = playlist_sidecar_path(pid)
-    if not os.path.exists(path):
-        return None
     try:
-        with open(path, "r", encoding="utf-8") as fh:
-            return json.load(fh)
+        text = writeback.read_text(path)
+        return json.loads(text) if text is not None else None
     except Exception as e:
         log.warning("Failed to read playlist sidecar %s: %s", path, e)
         return None
@@ -551,12 +537,57 @@ def apply_metadata_edit(detail: dict, payload: dict) -> dict:
     genre_str = delimiter.join(genres) if genres else None
 
     old_rel = detail.get("rel_path")
-    old_abs = _abs(old_rel) if old_rel else None
+    meta = {"title": title, "album": album, "albums": albums, "year": year, "composer": composer,
+            "artists": artists, "genres": genres, "delimiter": delimiter, "custom_tags": custom_tags}
+    eff = sidecar.get("effects", detail.get("effects", {})) or {}
+    # A new cover is written at once (covers are read from the file); everything else waits for the next batch of
+    # library writes (writeback.py), so a title change does not wake the music disk.
+    later = not payload.get("thumbnail_base64") and writeback.delay_s() > 0 and bool(old_rel)
+    if later:
+        new_rel, new_filename = old_rel, os.path.basename(old_rel)
+        sidecar["file_pending"] = True
+    else:
+        new_rel, new_filename = _sync_file(old_rel, meta, eff, sidecar.get("source_url", ""), payload.get("thumbnail_base64"))
+        sidecar.pop("file_pending", None)
 
-    # Rename if the filename-deriving fields changed. Keep the file's real
-    # extension — build_filename defaults to .mp3, which would mislabel
-    # FLAC/WAV/imported files.
-    new_filename = build_filename(title, album, artist_str, composer, delimiter,
+    # Persist sidecar + DB.
+    sidecar.setdefault("youtube_id", video_id)
+    sidecar.setdefault("track_id", track_id)
+    sidecar["rel_path"] = new_rel
+    sidecar["filename"] = new_filename
+    sidecar["metadata"] = meta
+    # The audio is unchanged: copies made from it (Compact, envelope, hot tier) keep their version (audio_at).
+    sidecar.setdefault("audio_at", sidecar.get("updated_at") or detail.get("updated_at"))
+    sidecar["updated_at"] = datetime.datetime.now().isoformat()
+    # Saving metadata is what "resolving" a discovered/imported track means.
+    sidecar.pop("unresolved", None)
+    write_sidecar(track_id, sidecar)
+
+    db.upsert_audio(
+        updated_at=sidecar["updated_at"], audio_at=sidecar.get("audio_at"),
+        track_id=track_id,
+        youtube_id=video_id, title=title, album=album, year=year,
+        duration=sidecar.get("duration", detail.get("duration")),
+        rel_path=new_rel, filename=new_filename, sidecar_path=f"{track_id}.json",
+        effects=eff, artists=artists, genres=genres, albums=albums,
+        custom_fields={t["key"]: t.get("value") for t in custom_tags if t.get("key")},
+        unresolved=False,
+    )
+    if later:
+        writeback.defer_job(track_id)
+    else:
+        compact.kick()
+    return db.get_audio_detail(audio_id)
+
+
+def _sync_file(old_rel: Optional[str], meta: dict, eff: dict, source_url: str, thumbnail: Optional[str] = None) -> tuple:
+    """Make the audio file match its metadata: rename it if the name-deriving fields changed (keeping its real
+    extension), then rewrite its tags (the cover only when one is given). Returns (rel_path, filename)."""
+    delimiter = meta.get("delimiter") or "|"
+    artists, genres, albums = meta.get("artists") or [], meta.get("genres") or [], meta.get("albums") or []
+    artist_str = delimiter.join(artists) if artists else None
+    old_abs = _abs(old_rel) if old_rel else None
+    new_filename = build_filename(meta.get("title"), meta.get("album"), artist_str, meta.get("composer"), delimiter,
                                   ext=os.path.splitext(old_rel or "")[1].lstrip(".") or "mp3")
     new_abs = old_abs
     if old_abs and os.path.basename(old_abs) != new_filename:
@@ -567,25 +598,19 @@ def apply_metadata_edit(detail: dict, payload: dict) -> dict:
             raise HTTPException(status_code=500, detail=f"Rename failed: {e}")
     new_filename = os.path.basename(new_abs) if new_abs else new_filename
     new_rel = os.path.relpath(new_abs, DOWNLOAD_DIR) if new_abs else old_rel
-
-    # Re-tag in place. Cover: only supply a new one if the client sent it;
-    # otherwise the existing embedded cover is preserved.
-    user_metadata = {"delimiter": delimiter}
-    if title: user_metadata["title"] = title
-    if artist_str: user_metadata["artist"] = artist_str
-    if albums: user_metadata["album"] = delimiter.join(albums)   # embedders split: first -> ALBUM, all -> ALBUMS
-    if genre_str: user_metadata["genre"] = genre_str
-    if year: user_metadata["year"] = year
-    if composer: user_metadata["composer"] = composer
-    if custom_tags: user_metadata["custom_tags"] = custom_tags
-    if payload.get("thumbnail_base64"): user_metadata["thumbnail_base64"] = payload["thumbnail_base64"]
-
-    eff = sidecar.get("effects", detail.get("effects", {})) or {}
+    um = {"delimiter": delimiter}
+    if meta.get("title"): um["title"] = meta["title"]
+    if artist_str: um["artist"] = artist_str
+    if albums: um["album"] = delimiter.join(albums)   # embedders split: first -> ALBUM, all -> ALBUMS
+    if genres: um["genre"] = delimiter.join(genres)
+    if meta.get("year"): um["year"] = meta["year"]
+    if meta.get("composer"): um["composer"] = meta["composer"]
+    if meta.get("custom_tags"): um["custom_tags"] = meta["custom_tags"]
+    if thumbnail: um["thumbnail_base64"] = thumbnail
     if new_abs and os.path.exists(new_abs):
         try:
             retag_mp3_in_place(
-                new_abs, source_url=sidecar.get("source_url", ""),
-                user_metadata=user_metadata,
+                new_abs, source_url=source_url, user_metadata=um,
                 eq_preset=eff.get("eq_preset"), mbc_preset=eff.get("mbc_preset"),
                 normalize=eff.get("normalize", False), normalize_i=eff.get("normalize_i", -16.0),
                 enhance_mode=eff.get("enhance_mode"), trim_silence=eff.get("trim_silence", False),
@@ -593,35 +618,21 @@ def apply_metadata_edit(detail: dict, payload: dict) -> dict:
             )
         except Exception as e:
             log.warning("re-tag failed: %s", e)
+    return new_rel, new_filename
 
-    # Persist sidecar + DB.
-    sidecar.setdefault("youtube_id", video_id)
-    sidecar.setdefault("track_id", track_id)
-    sidecar["rel_path"] = new_rel
-    sidecar["filename"] = new_filename
-    sidecar["metadata"] = {
-        "title": title, "album": album, "albums": albums, "year": year,
-        "composer": composer,
-        "artists": artists, "genres": genres, "delimiter": delimiter,
-        "custom_tags": custom_tags,
-    }
-    sidecar["updated_at"] = datetime.datetime.now().isoformat()
-    # Saving metadata is what "resolving" a discovered/imported track means.
-    sidecar.pop("unresolved", None)
-    write_sidecar(track_id, sidecar)
 
-    db.upsert_audio(
-        updated_at=sidecar["updated_at"],
-        track_id=track_id,
-        youtube_id=video_id, title=title, album=album, year=year,
-        duration=sidecar.get("duration", detail.get("duration")),
-        rel_path=new_rel, filename=new_filename, sidecar_path=f"{track_id}.json",
-        effects=eff, artists=artists, genres=genres, albums=albums,
-        custom_fields={t["key"]: t.get("value") for t in custom_tags if t.get("key")},
-        unresolved=False,
-    )
+def sync_pending_file(track_id: str) -> None:
+    """writeback job: bring one edited track's file in line with its sidecar (rename, tags), then the index."""
+    with SIDECAR_LOCK:
+        sc = read_sidecar(track_id)
+        if not sc or not sc.pop("file_pending", None):
+            return
+        new_rel, new_filename = _sync_file(sc.get("rel_path"), sc.get("metadata") or {}, sc.get("effects") or {},
+                                           sc.get("source_url", ""))
+        sc["rel_path"], sc["filename"] = new_rel, new_filename
+        write_sidecar(track_id, sc)
+        db.upsert_from_sidecar(sc, f"{track_id}.json")
     compact.kick()
-    return db.get_audio_detail(audio_id)
 
 
 def _note_served(detail: dict, source: str, path: str, request: Request, original: Optional[str] = None) -> None:
@@ -633,6 +644,8 @@ def _note_served(detail: dict, source: str, path: str, request: Request, origina
         if original and size:
             saved = int(sent * max(0.0, os.path.getsize(original) / size - 1))
         stats.note_served(detail.get("track_id") or "", source, sent, saved)
+        if source == "hdd":
+            writeback.disk_awake()  # the disk spins anyway: write what is waiting
     except OSError:
         pass
 
@@ -668,3 +681,6 @@ def _save_playlist(pid, *, name, kind, filters, sort, track_ids, has_cover, posi
     db.upsert_playlist(id=pid, name=name, kind=kind, filters=filters, sort=sort,
                        has_cover=has_cover, track_ids=track_ids, position=position)
     return data
+
+
+writeback.set_job_runner(sync_pending_file)

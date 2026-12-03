@@ -7,7 +7,7 @@ import shutil
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import compact, covers, envelope, stats
+from .. import compact, covers, envelope, stats, writeback
 from ..downloader import find_original, get_audio_duration, read_cover, reprocess_from_original
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
@@ -105,7 +105,7 @@ def library_sizes():
                 continue
             _size_cache[key] = size
         out[it["id"]] = size
-        c = compact.ready(it.get("track_id"), it.get("updated_at"))
+        c = compact.ready(it.get("track_id"), compact.version(it))
         if c:
             try:
                 small[it["id"]] = os.path.getsize(c)
@@ -128,6 +128,7 @@ def library_rebuild():
     """Re-index the DB from the on-disk sidecars (stale entries are purged first)."""
     _require_library()
     cleanup_stale_sidecars()
+    writeback.flush()  # the rebuild reads the folder itself
     n = db.rebuild_from_sidecars(META_DIR, DOWNLOAD_DIR)
     db.rebuild_playlists_from_sidecars(PLAYLISTS_DIR)
     return {"indexed": n}
@@ -387,6 +388,7 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
         raise HTTPException(status_code=500, detail=f"Reprocess failed: {e}")
 
     sidecar["effects"] = effects
+    sidecar.pop("audio_at", None)  # new audio: its copies are remade
     sidecar["updated_at"] = datetime.datetime.now().isoformat()
     write_sidecar(track_id, sidecar)
     db.upsert_audio(
@@ -403,6 +405,13 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
     return db.get_audio_detail(audio_id)
 
 
+@router.post("/library/write-now")
+def library_write_now():
+    """Write every waiting library change to the music disk now (writeback.py)."""
+    _require_library()
+    return {"written": writeback.flush(), "waiting": writeback.waiting()}
+
+
 @router.delete("/library/{audio_id}")
 def library_delete(audio_id: int, purge_original: bool = Query(False)):
     """Delete a track: removes the MP3 + sidecar (+ original if purge_original)."""
@@ -412,10 +421,8 @@ def library_delete(audio_id: int, purge_original: bool = Query(False)):
         raise HTTPException(status_code=404, detail="Track not found")
     video_id = row["youtube_id"]
     track_id = row.get("track_id") or video_id
-    for path in filter(None, [
-        _abs(row["rel_path"]) if row.get("rel_path") else None,
-        sidecar_path_for(track_id),
-    ]):
+    writeback.remove(sidecar_path_for(track_id))
+    for path in filter(None, [_abs(row["rel_path"]) if row.get("rel_path") else None]):
         try:
             if os.path.exists(path):
                 os.remove(path)
@@ -468,8 +475,8 @@ def library_envelope(audio_id: int):
         raise HTTPException(status_code=404, detail="Track not found")
     path = _abs(detail["rel_path"])
     tid = detail.get("track_id") or ""
-    sources = [compact.ready(tid, detail.get("updated_at")), os.path.join(HOT_DIR, tid + os.path.splitext(path)[1]) if tid else None, path]
-    data = envelope.get(tid, detail.get("updated_at"), sources)
+    sources = [compact.ready(tid, compact.version(detail)), os.path.join(HOT_DIR, tid + os.path.splitext(path)[1]) if tid else None, path]
+    data = envelope.get(tid, compact.version(detail), sources)
     if data is None:
         raise HTTPException(status_code=404, detail="No envelope")
     return Response(content=json.dumps(data, separators=(",", ":")), media_type="application/json",
@@ -487,7 +494,7 @@ def library_audio(audio_id: int, request: Request, q: Optional[str] = Query(None
     if not detail or not detail.get("rel_path"):
         raise HTTPException(status_code=404, detail="Track not found")
     if q == "compact":
-        small = compact.ready(detail.get("track_id"), detail.get("updated_at"))
+        small = compact.ready(detail.get("track_id"), compact.version(detail))
         if small:
             _note_served(detail, "compact", small, request, original=_abs(detail["rel_path"]))
             return FileResponse(small, media_type=compact.MIME, headers={"X-Ametone-Quality": "compact"})

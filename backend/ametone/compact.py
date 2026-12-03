@@ -45,6 +45,11 @@ def available() -> bool:
     return _available
 
 
+def version(it: dict) -> Optional[str]:
+    """The version of a track's audio: `audio_at` when only its metadata changed since, else `updated_at`."""
+    return it.get("audio_at") or it.get("updated_at")
+
+
 def _name(track_id: str, updated_at: Optional[str]) -> str:
     return f"{track_id}__{hashlib.sha1((updated_at or '').encode()).hexdigest()[:10]}.webm"
 
@@ -114,7 +119,7 @@ def run_once() -> int:
         return 0
     with _lock:
         items = _playable()
-        wanted = {_name(it["track_id"], it.get("updated_at")): it for it in items}
+        wanted = {_name(it["track_id"], version(it)): it for it in items}
         made = 0
         for name, it in wanted.items():
             dest = os.path.join(_dir, name)

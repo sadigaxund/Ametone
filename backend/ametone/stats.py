@@ -47,8 +47,11 @@ def init(library_dir: str, seed: Callable[[], list]) -> None:
     _path = os.path.join(folder, "stats.json")
     base = _empty()
     try:
-        with open(_path, encoding="utf-8") as f:
-            loaded = json.load(f)
+        from . import writeback
+        text = writeback.read_text(_path)
+        if text is None:
+            raise FileNotFoundError(_path)
+        loaded = json.loads(text)
         for k, v in loaded.items():          # additive: keys added later keep their defaults
             if isinstance(v, dict) and isinstance(base.get(k), dict):
                 base[k].update(v)
@@ -84,11 +87,9 @@ def _writer() -> None:
         with _lock:
             text = json.dumps(_data, separators=(",", ":"))
             _dirty = False
-        tmp = _path + ".tmp"
         try:
-            with open(tmp, "w", encoding="utf-8") as f:
-                f.write(text)
-            os.replace(tmp, _path)
+            from . import writeback  # batched: a play must not wake the library disk
+            writeback.write_text(_path, text)
         except OSError:
             _mark()
 

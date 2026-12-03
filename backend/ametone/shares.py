@@ -42,8 +42,8 @@ def _load() -> dict:
     global _doc
     if _doc is None:
         try:
-            with open(_path, encoding="utf-8") as fh:
-                _doc = json.load(fh)
+            from . import writeback
+            _doc = json.loads(writeback.read_text(_path) or "")
         except (OSError, ValueError, TypeError):
             _doc = {}
         _doc.setdefault("shares", [])
@@ -53,11 +53,8 @@ def _load() -> dict:
 def _save() -> None:
     if not _path:
         raise ShareError("Share links need a library.")
-    os.makedirs(os.path.dirname(_path), exist_ok=True)
-    tmp = _path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(_doc, fh, indent=1)
-    os.replace(tmp, _path)
+    from . import writeback
+    writeback.write_json(_path, _doc, indent=1)
 
 
 def _public(s: dict) -> dict:

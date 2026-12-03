@@ -222,6 +222,8 @@ def restart(delay: float = 0.5) -> None:
     """Re-run this server process in place (same command line, same environment) a moment from now."""
     def go():
         time.sleep(delay)
+        from . import writeback
+        writeback.flush()
         os.execv(sys.executable, list(getattr(sys, "orig_argv", None) or [sys.executable, *sys.argv]))
     threading.Thread(target=go, daemon=True).start()
 

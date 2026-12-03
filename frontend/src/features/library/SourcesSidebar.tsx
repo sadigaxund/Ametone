@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ArrowDownToLine, Heart, LayoutGrid, ListMusic, Plus, TriangleAlert } from "lucide-react";
+import { ArrowDownToLine, Heart, LayoutGrid, Link2, ListMusic, Plus, TriangleAlert } from "lucide-react";
+import { timeLeft, useShareLinks } from "@/features/share/links";
 import { Button, MediaRow, Collapsible, SortableList, Separator } from "my-you-eye";
 import type { LibraryItem, PlaylistSummary } from "@/api";
 import { queryClient } from "@/app/queryClient";
@@ -29,6 +30,7 @@ type FormState = { open: false } | { open: true; playlist: PlaylistSummary | nul
 export function sourceLabel(screen: Screen, playlists: PlaylistSummary[]): string {
   if (screen.kind === "unresolved") return "Unresolved";
   if (screen.kind === "browse") return "Browse";
+  if (screen.kind === "shared") return "Shared Link";
   if (screen.kind !== "list") return "Browse";
   if (screen.source.type === "favorites") return "Favorites";
   if (screen.source.type === "offline") return "On This Device";
@@ -61,6 +63,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const stored = useStoredIds();
   const storedCount = items.reduce((n, it) => n + (stored.has(it.id) ? 1 : 0), 0);
   const activePlaylist = screen.kind === "list" && screen.source.type === "playlist" ? screen.source.id : null;
+  const links = useShareLinks();
 
   const open = (path: string) => {
     setPickerOpen(false); // selecting a source collapses the mobile picker
@@ -126,6 +129,20 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
       <Button variant="secondary" size="sm" onClick={() => setForm({ open: true, playlist: null })}>
         <Plus aria-hidden /> New playlist
       </Button>
+      {links.length > 0 && (
+        <>
+          {/* Mock 5 A: your links under your playlists, each with how long it has left. */}
+          <Separator className="my-1" />
+          <h2 className="m-0 px-3 pt-1 text-xs font-medium uppercase tracking-wider text-muted">Shared Links</h2>
+          {links.map((s) => (
+            <MediaRow
+              key={s.token} size="sm" title={s.title} actions={ACTION_SLOT} fallbackIcon={<Link2 aria-hidden />} meta={timeLeft(s)}
+              className={s.state === "ended" ? "opacity-60" : undefined}
+              active={screen.kind === "shared" && screen.token === s.token} onSelect={() => open(paths.shared(s.token))}
+            />
+          ))}
+        </>
+      )}
     </nav>
   );
 

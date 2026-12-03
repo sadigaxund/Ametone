@@ -31,11 +31,12 @@ def empty() -> dict:
 
 
 def load() -> dict:
-    if not _path or not os.path.exists(_path):
+    from . import writeback
+    text = writeback.read_text(_path) if _path else None
+    if text is None:
         return empty()
     try:
-        with open(_path, encoding="utf-8") as f:
-            return clean(json.load(f))
+        return clean(json.loads(text))
     except (OSError, ValueError, PresetError):
         return empty()
 
@@ -109,10 +110,7 @@ def save(doc) -> dict:
     data = clean(doc)
     if not _path:
         raise PresetError("Presets are not available here.")
+    from . import writeback
     with _lock:
-        os.makedirs(os.path.dirname(_path), exist_ok=True)
-        tmp = f"{_path}.tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, _path)
+        writeback.write_json(_path, data, indent=1)
     return data

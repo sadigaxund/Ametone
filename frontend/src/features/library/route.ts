@@ -4,6 +4,7 @@
 //   #/library/offline              tracks stored on this device
 //   #/library/stats                a temporary list opened from the Stats tab
 //   #/library/playlist/<id>        a playlist
+//   #/library/shared/<token>       one share link's numbers (mock 5 A)
 //   #/library/unresolved | browse[/<field>[/<value>]] | edit/<id> | batch     (step 5b screens)
 
 export type ListSource = { type: "all" } | { type: "favorites" } | { type: "offline" } | { type: "stats" } | { type: "playlist"; id: string };
@@ -13,7 +14,8 @@ export type Screen =
   | { kind: "unresolved" }
   | { kind: "browse"; field?: string; value?: string }
   | { kind: "edit"; id: number }
-  | { kind: "batch" };
+  | { kind: "batch" }
+  | { kind: "shared"; token: string };
 
 export function parseScreen(rest: string[]): Screen {
   const [head, a, b] = rest;
@@ -26,6 +28,7 @@ export function parseScreen(rest: string[]): Screen {
     case "browse": return { kind: "browse", field: a, value: b };
     case "edit": return Number.isFinite(Number(a)) && a ? { kind: "edit", id: Number(a) } : { kind: "list", source: { type: "all" } };
     case "batch": return { kind: "batch" };
+    case "shared": return a ? { kind: "shared", token: a } : { kind: "list", source: { type: "all" } };
     default: return { kind: "list", source: { type: "all" } };
   }
 }
@@ -47,6 +50,7 @@ export const paths = {
   facet: (field: string, value: string) => `library/browse/${seg(field)}/${seg(value)}`,
   playlist: (id: string) => `library/playlist/${seg(id)}`,
   edit: (id: number) => `library/edit/${id}`,
+  shared: (token: string) => `library/shared/${seg(token)}`,
 };
 
 /** Is `s` the entry highlighted for this screen? */

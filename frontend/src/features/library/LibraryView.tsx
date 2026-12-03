@@ -1,3 +1,4 @@
+import { SharedLinkView } from "@/features/share/SharedLinkView";
 import { useEffect } from "react";
 import { Button, EmptyState } from "my-you-eye";
 import { CircleAlert, ListX } from "lucide-react";
@@ -113,6 +114,7 @@ export function LibraryView() {
     case "browse": body = <BrowseScreen key={key} field={screen.field} value={screen.value} />; break;
     case "edit": body = <EditScreen key={key} id={screen.id} />; break;
     case "batch": body = null; break; // redirects (above)
+    case "shared": body = <SharedLinkView key={key} token={screen.token} items={data.items} />; break;
   }
 
   return (

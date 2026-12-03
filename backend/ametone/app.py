@@ -52,6 +52,8 @@ async def lifespan(app: FastAPI):
         threading.Thread(target=_remote_start, daemon=True).start()
     preview_chunks.init(CACHE_ROOT)
     yield
+    from . import writeback
+    writeback.flush()  # stopping: everything waiting reaches the library disk
 
 
 app = FastAPI(
