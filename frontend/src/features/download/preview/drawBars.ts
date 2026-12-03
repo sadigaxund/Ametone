@@ -1,11 +1,11 @@
 // Painting the preview bars: one bar every STEP px, its height the loudness there (Before: the source; After: the
-// mix as rendered, the source where not rendered yet), its colour how that part was heard.
+// mix as rendered, the source where not rendered yet). One colour (2026-12-04): the part already heard is brighter,
+// the trimmed-away part is the border colour; no colour per mix (that was too busy).
 import { HZ, heardAt, type Heard } from "./bars";
 import { tokenColor } from "./tokens";
 
 const STEP = 4;
 const BAR = 2.5;
-const EARLIER = ["--color-chart-2", "--color-chart-3", "--color-chart-4", "--color-chart-5"];
 
 export interface DrawInput {
   width: number;
@@ -18,11 +18,9 @@ export interface DrawInput {
   ref: number;
   heard: Heard[];
   order: string[];
-  /** The mix playing now (or next): its heard parts are the primary colour. */
+  /** The mix playing now (or next). Kept for callers; the bars no longer colour by mix. */
   current: string | null;
 }
-
-const isOriginal = (mix: string) => mix.includes('"original":true');
 
 export function drawBars(cv: HTMLCanvasElement, d: DrawInput) {
   const dpr = window.devicePixelRatio || 1;
@@ -36,14 +34,7 @@ export function drawBars(cv: HTMLCanvasElement, d: DrawInput) {
   g.clearRect(0, 0, d.width, d.height);
   if (!d.duration || d.width <= 0) return;
   const n = Math.max(1, Math.floor(d.width / STEP));
-  const earlier = d.order.filter((m) => m !== d.current && !isOriginal(m));
-  const colourOf = (mix: string | null, inside: boolean) => {
-    if (!inside) return tokenColor("--color-border");
-    if (!mix) return tokenColor("--color-muted");
-    if (isOriginal(mix)) return tokenColor("--color-fg");
-    if (mix === d.current) return tokenColor("--color-primary");
-    return tokenColor(EARLIER[Math.max(0, earlier.indexOf(mix)) % EARLIER.length]!);
-  };
+  const fg = tokenColor("--color-fg"), cut = tokenColor("--color-border");
   const levelAt = (k: number) => {
     const a = d.curve?.[k];
     if (a !== undefined && !Number.isNaN(a)) return a;
@@ -61,8 +52,8 @@ export function drawBars(cv: HTMLCanvasElement, d: DrawInput) {
     const h = Math.max(2, level * (d.height - 2));
     const mid = (t0 + t1) / 2;
     const mix = heardAt(d.heard, mid), inside = mid >= d.start && mid <= d.end;
-    g.fillStyle = colourOf(mix, inside);
-    g.globalAlpha = inside && !mix ? 0.4 : 1; // not heard yet: quiet, so the heard part stands out
+    g.fillStyle = inside ? fg : cut;
+    g.globalAlpha = !inside ? 1 : mix ? 0.85 : 0.35; // heard: brighter; not heard yet: quiet
     const x = b * STEP + (STEP - BAR) / 2;
     g.beginPath();
     g.roundRect(x, (d.height - h) / 2, BAR, h, BAR / 2);

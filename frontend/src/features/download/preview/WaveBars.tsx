@@ -5,15 +5,14 @@ import { formatTime } from "../format";
 import { useBars } from "./bars";
 import { applyRange, commitRangeKnob, getPlayer, seekTo } from "./controller";
 import { drawBars } from "./drawBars";
-import { HandleTime } from "./HandleTime";
 import { currentFx, mixId, sourceParam } from "./mixFx";
 
 const H = 56; // bar area height (px)
-const LABEL_GAP = 64; // min px between the two handle times before they are pushed apart
 
 /**
- * The preview's track (layout A): loudness bars, two trim handles with their times under them (click a time to type
- * it), the playhead, click or drag on the bars to seek.
+ * The preview's track (layout A): loudness bars, two trim handles, the playhead; click or drag on the bars to seek.
+ * The bars sit inset by half a handle line (2 px), so the visible handle lines meet the card's content edges (where the play
+ * button and Before / After line up). The trim times are typed in the row below (T2, PreviewPanel).
  */
 export function WaveBars() {
   const wrap = useRef<HTMLDivElement>(null);
@@ -76,14 +75,6 @@ export function WaveBars() {
     commitRangeKnob(which);
   };
 
-  // The two times sit under their handles, pushed apart when the handles are close, kept inside the card.
-  let sx = x(start), ex = x(end);
-  if (ex - sx < LABEL_GAP) {
-    const mid = (sx + ex) / 2;
-    sx = mid - LABEL_GAP / 2;
-    ex = mid + LABEL_GAP / 2;
-  }
-  const clampX = (p: number) => Math.max(28, Math.min(width - 28, p));
   const handle = (which: 0 | 1, t: number) => (
     <div
       role="slider"
@@ -106,7 +97,7 @@ export function WaveBars() {
   );
 
   return (
-    <div className="relative pb-9" aria-label="Preview track">
+    <div className="relative px-0.5" aria-label="Preview track">
       <div ref={wrap} className="relative cursor-pointer touch-none select-none" style={{ height: H }} data-drag="seek" onPointerDown={down} onPointerMove={move} onPointerUp={up}>
         <canvas ref={cv} className="block size-full" aria-hidden />
         {duration > 0 && (
@@ -137,16 +128,6 @@ export function WaveBars() {
         {duration > 0 && handle(0, start)}
         {duration > 0 && handle(1, end)}
       </div>
-      {duration > 0 && (
-        <>
-          <div className="absolute bottom-0 -translate-x-1/2" style={{ left: clampX(sx) }}>
-            <HandleTime label="Start" value={start} onCommit={(s) => applyRange(Math.min(Math.max(0, Math.min(duration, s)), end - 1), end)} />
-          </div>
-          <div className="absolute bottom-0 -translate-x-1/2" style={{ left: clampX(ex) }}>
-            <HandleTime label="End" value={end} onCommit={(s) => applyRange(start, Math.max(Math.max(0, Math.min(duration, s)), start + 1))} />
-          </div>
-        </>
-      )}
     </div>
   );
 }

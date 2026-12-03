@@ -23,10 +23,10 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [x] Placeholders: no label repeats, no "…"; example values where they help ("e.g. Beethoven", "e.g. Moonlight Sonata", "e.g. 1801"); "(Enter to add)" dropped (a ↵ hint needs TagInput support: noted for my-you-eye); the other fields as listed in the review (Text to find, Leave empty to remove, Name / Value, Current password / New password, Find a track).
 
 ## 3. Preview Card
-- [ ] Alignment: bars start and end on the card's content edges; the play button lines up with the start handle, Before / After with the end handle.
-- [ ] Trim times (T2): "Trim 0:00–2:07" in the bottom row; nothing under the bars. Times in the app font with fixed-width digits (no monospace).
-- [ ] Typing a time: editable in place, same font, size and position; only an underline shows hover, typing and invalid. Enter or clicking away applies, Escape restores.
-- [ ] Bars in one colour: no colouring by which effects were heard, no dotted line for unrendered parts. After keeps updating as pieces are measured, as today. Before / After stays as the sound switch.
+- [x] Alignment: bars start and end on the card's content edges; the play button lines up with the start handle, Before / After with the end handle.
+- [x] Trim times (T2): "Trim 0:00–2:07" in the bottom row; nothing under the bars. Times in the app font with fixed-width digits (no monospace).
+- [x] Typing a time: editable in place, same font, size and position; only an underline shows hover, typing and invalid. Enter or clicking away applies, Escape restores.
+- [x] Bars in one colour: no colouring by which effects were heard, no dotted line for unrendered parts. After keeps updating as pieces are measured, as today. Before / After stays as the sound switch.
 
 ## 4. Background
 - [ ] Performance: rain drawn in one canvas (with the ripples) instead of 44 animated elements; the background at 30 frames per second; paused while scrolling, dragging or typing and while the window is not focused; rain density lowers itself if frames drop. The look stays the same. Report what changed and the measured difference (Zen/Firefox, Chrome, Electron, Android).
