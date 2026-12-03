@@ -1,4 +1,4 @@
-"""The Download view: config, YouTube info and search, upload, save (with peek) and browser download."""
+"""The Import view: config, link info and search (through source plugins), upload, save (with peek) and browser download."""
 import base64
 import json
 import os
@@ -8,8 +8,8 @@ import uuid
 from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import __version__, compact, remote
-from ..downloader import archive_original, download_youtube_audio, find_cache_file, get_audio_duration, get_video_info, validate_youtube_url
+from .. import __version__, compact, remote, sources
+from ..downloader import archive_original, download_youtube_audio, find_cache_file, get_audio_duration
 from ..fx_chain import Fx
 from ..config import BROWSER_DOWNLOAD_MODE, CACHE_DIR, DOWNLOAD_DIR, ORIGINALS_DIR, ensure_cache_dirs, log, remote_mode
 from ..hotcache import cleanup_cache, clear_other_video_cache
@@ -27,32 +27,35 @@ async def get_config_endpoint():
         owner = remote.owner_config() or {}
         return {"browser_download_mode": False, "save_directory": owner.get("save_directory"),
                 "library": remote.status(), "compact": bool(owner.get("compact")),
-                "version": __version__, "owner_version": owner.get("version")}
+                "version": __version__, "owner_version": owner.get("version"), "sources": sources.describe()}
     return {
         "version": __version__,
         "browser_download_mode": BROWSER_DOWNLOAD_MODE,
         "save_directory": DOWNLOAD_DIR,
         "library": {"mode": "none" if BROWSER_DOWNLOAD_MODE else "local"},
         "compact": (not BROWSER_DOWNLOAD_MODE) and compact.available(),
+        "sources": sources.describe(),
     }
 
 
 @router.get("/info")
-def video_info(url: str = Query(..., description="The YouTube URL")):
-    """Get metadata for a video"""
+def video_info(url: str = Query(..., description="A link a source plugin handles")):
+    """Metadata for a link, from its source plugin."""
     try:
-        info = get_video_info(url)
-        return info
+        return sources.info(url)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=friendly_download_error(e))
 
 
-@router.get("/yt-search")
-def yt_search(q: str = Query(..., description="Free-text search query")):
-    """Search YouTube and return up to 30 pickable results (for non-URL input)."""
-    from ..downloader import search_youtube
+@router.get("/source-search")
+@router.get("/yt-search", include_in_schema=False)  # the pre-plugin name
+def source_search(q: str = Query(..., description="Free-text search query"),
+                  source: Optional[str] = Query(None, description="Source id; the first one with search by default")):
+    """Search a source and return up to 30 pickable results (for input that is not a link)."""
     try:
-        return {"results": search_youtube(q, 30)}
+        return {"results": sources.search(q, 30, source)}
+    except sources.NoSource as e:
+        raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=friendly_download_error(e))
 
@@ -66,17 +69,17 @@ async def get_progress(session_id: str):
 @router.get("/search")
 def search_video(
     background_tasks: BackgroundTasks,
-    url: str = Query(..., description="The YouTube URL to search")
+    url: str = Query(..., description="A link a source plugin handles")
 ):
     """
     Validates URL, extracts info, and triggers pre-caching in the background.
     """
     try:
-        # 1. Validate
-        video_id = validate_youtube_url(url)
+        # 1. Which source, and its item id
+        video_id = sources.item_id(url)
 
-        # 2. Get Info (Speedy metadata extraction)
-        info = get_video_info(url)
+        # 2. Its metadata (quick, no download)
+        info = sources.info(url)
 
         # 3. Any length previews: the preview renders lazily around the playhead (no length limit). Some videos
         #    (live, premieres) report no duration at all; that must not break the search either.
@@ -95,13 +98,15 @@ def search_video(
         
         return info
 
+    except sources.NoSource as e:
+        raise HTTPException(status_code=404, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         # Provide meaningful error messages for search/cache failures
         error_msg = str(e)
         if "Invalid data found" in error_msg:
-            error_msg = "Corrupted audio data received from YouTube. Please try again."
+            error_msg = "Corrupted audio data received from the source. Please try again."
         elif "ffprobe" in error_msg.lower():
             error_msg = "ffmpeg/ffprobe analysis failed. The video format might be unsupported."
         else:
@@ -172,7 +177,7 @@ async def upload_source(file: UploadFile = File(...)):
 @router.post("/save")
 def save_audio(
     background_tasks: BackgroundTasks,
-    url: Optional[str] = Query(None, description="The YouTube URL to download audio from (or use source_id)"),
+    url: Optional[str] = Query(None, description="A link a source plugin handles (or use source_id)"),
     source_id: Optional[str] = Query(None, description="Id of an already-cached source (e.g. an upload) — use instead of url"),
     output_format: str = Query("auto", description="Export format: auto|mp3|flac|wav"),
     custom_filename: Optional[str] = Query(None, description="Override the auto-generated filename (no extension)"),
@@ -495,11 +500,11 @@ async def download_file(
 
 
 @router.get("/cache-status")
-async def cache_status(url: str = Query(..., description="The YouTube URL to check cache for")):
+async def cache_status(url: str = Query(..., description="The link to check the cache for")):
     """Check if audio is cached for this URL, plus live download progress."""
     try:
-        video_id = validate_youtube_url(url)
-        # A yt-dlp .part file is not a cache hit (it made the UI stop polling at ~2%).
+        video_id = sources.item_id(url)
+        # A partial download (.part) is not a cache hit (it made the UI stop polling at ~2%).
         cached = find_cache_file(CACHE_DIR, video_id) is not None
         prog = cache_progress.get(video_id, {})
         progress = 100.0 if cached else float(prog.get("progress", 0.0))
@@ -515,7 +520,7 @@ async def cache_status(url: str = Query(..., description="The YouTube URL to che
 
 @router.get("/silence-info")
 def silence_info(
-    url: Optional[str] = Query(None, description="The YouTube URL to analyze (or use source_id)"),
+    url: Optional[str] = Query(None, description="The link to analyze (or use source_id)"),
     source_id: Optional[str] = Query(None, description="Id of an already-cached source (upload)"),
     silence_thresh: float = Query(-40.0)
 ):
@@ -523,7 +528,7 @@ def silence_info(
     Returns leading and trailing silence offsets for the cached audio.
     Returns defaults (0, 0) if analysis fails to avoid blocking playback.
     """
-    from ..downloader import download_to_cache, get_silence_offsets
+    from ..downloader import get_silence_offsets
     import traceback
     try:
         video_id, source_path = resolve_source(url, source_id)
@@ -531,7 +536,7 @@ def silence_info(
         if ckey in silence_cache:
             return silence_cache[ckey]
         ensure_cache_dirs()
-        cache_file = source_path or download_to_cache(url, CACHE_DIR)
+        cache_file = source_path or sources.fetch_to_cache(url, CACHE_DIR)
         start, end = get_silence_offsets(cache_file, silence_thresh=silence_thresh)
         result = {"leading_silence": start, "trailing_silence": end}
         silence_cache[ckey] = result

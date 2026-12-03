@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AudioLines, HardDriveDownload, Library, Monitor, Server, Wrench } from "lucide-react";
+import { AudioLines, HardDriveDownload, Library, Monitor, Puzzle, Server, Wrench } from "lucide-react";
 import { Card, CardContent, NavList, NavListItem } from "my-you-eye";
 import { useConfig, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
@@ -8,6 +8,7 @@ import { AmbienceSection } from "@/features/ambient/AmbienceSection";
 import { DisplaySection } from "./DisplaySection";
 import { LibrarySection } from "./LibrarySection";
 import { MaintenanceSection } from "./MaintenanceSection";
+import { PluginsSection } from "./PluginsSection";
 import { ServerStorageSection } from "./ServerStorageSection";
 import { StorageSection } from "./StorageSection";
 
@@ -51,6 +52,7 @@ export function SettingsView() {
       : []),
     ...(library && !remote ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
     ...(library && !remote ? [{ id: "maintenance", label: "Maintenance", icon: <Wrench aria-hidden className="size-4" />, body: <MaintenanceSection /> }] : []),
+    { id: "plugins", label: "Plugins", icon: <Puzzle aria-hidden className="size-4" />, body: <PluginsSection /> },
   ];
   const [current, pick] = useSectionInView(entries.map((e) => e.id));
   const go = (id: string) => {

@@ -4,7 +4,7 @@ import logging
 import os
 import tempfile
 import threading
-from . import __version__, covers, envelope, fx_presets, remote, settings
+from . import __version__, covers, envelope, fx_presets, plugins, remote, settings, sources
 from .database import AudioMetadataDB
 
 
@@ -158,6 +158,8 @@ settings.init(CACHE_ROOT)
 remote.init(CACHE_ROOT)
 envelope.init(CACHE_ROOT)
 covers.init(CACHE_ROOT)
+plugins.init(CACHE_ROOT)  # before sources.load: puts the plugin folder on sys.path
+sources.load()
 
 
 def hot_cache_bytes() -> int:

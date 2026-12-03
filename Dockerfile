@@ -45,8 +45,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Deno: external JavaScript runtime yt-dlp needs for YouTube (with yt-dlp-ejs,
-# pulled in by yt-dlp[default]).
+# Deno: the JavaScript runtime yt-dlp needs for YouTube. The core downloads nothing itself; the ametone-ytdlp
+# source plugin (AMETONE_PLUGINS="ametone-ytdlp") brings yt-dlp and uses this.
 COPY --from=docker.io/denoland/deno:bin /deno /usr/local/bin/deno
 
 # Copy entrypoint script and set permissions

@@ -10,7 +10,7 @@ export function friendlyError(raw: unknown): string {
   if (
     /non-empty string|Invalid domain|Could not extract video ID|Invalid video ID|Could not parse hostname|Failed to parse URL|not a recognized YouTube/i.test(msg)
   ) {
-    return "Please enter a valid YouTube URL";
+    return "That link doesn't look right. Check it and try again.";
   }
   const stripped = msg.replace(/^\s*\{?"?detail"?:?\s*"?/i, "").replace(/"?\}?\s*$/, "").trim() || msg;
   return stripped.length > MAX_LEN ? `${stripped.slice(0, MAX_LEN - 3)}…` : stripped;

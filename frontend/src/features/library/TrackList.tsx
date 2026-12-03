@@ -45,7 +45,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
         icon={<Music aria-hidden />}
         title="Your library is empty"
         description="Download a track and it will show up here."
-        action={<Button variant="primary" onClick={() => go("download")}>Go to Download</Button>}
+        action={<Button variant="primary" onClick={() => go("import")}>Go to Import</Button>}
       />
     );
   }

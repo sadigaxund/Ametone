@@ -42,6 +42,8 @@ docker run -d --name ametone -p 8000:8000 \
 
 Open `http://localhost:8000`. With Compose, edit the paths in [`docker-compose.yml`](docker-compose.yml) and run `docker compose up -d`.
 
+**Links and search** come from source plugins. Ametone itself imports audio files; add `-e AMETONE_PLUGINS=ametone-ytdlp` to fetch from YouTube links and search through [ametone-ytdlp](https://github.com/sadigaxund/ametone-ytdlp). Plugins install themselves on start and are listed in **Settings › Plugins**.
+
 **Desktop app** (Linux, with Nix)
 
 ```console
@@ -139,7 +141,9 @@ Settings come from the command line, then environment variables, then the **Sett
 | | `REMOTE_URLS` | none | Use another Ametone server's library: its addresses, tried in order, comma-separated. |
 | | `REMOTE_ACCESS_ID`, `REMOTE_ACCESS_SECRET` | none | A Cloudflare Access service token for those addresses. |
 | | `PUID`, `PGID` | `568` | Docker only. The user and group that own written files. |
-| | `YTDLP_AUTO_UPDATE` | `1` | Docker only. `0` skips the update of the downloader on start. |
+| | `AMETONE_PLUGINS` | none | Source plugins to install, space-separated, e.g. `ametone-ytdlp`. They live in the cache folder. |
+| | `AMETONE_ALLOW_PLUGIN_INSTALL` | `0` | `1` lets **Settings › Plugins** add, update and remove plugins from any device (that runs code on the server; until sign-in exists it is allowed only from the server's own machine). |
+| | `YTDLP_AUTO_UPDATE` | `1` | Docker only. `0` skips updating plugins on start. |
 | | `LOG_LEVEL` | `INFO` | Log detail. |
 
 <details>
@@ -158,7 +162,7 @@ Its files live in `~/.config/ametone-desktop`. You can edit them while the app i
 | Environment | Effect |
 |---|---|
 | `AMETONE_PYTHON` | The Python that runs the server, from a checkout. The Nix package brings its own. |
-| `AMETONE_NO_YTDLP_UPDATE` | `1` skips the downloader update on start. |
+| `AMETONE_NO_PLUGIN_UPDATE` | `1` skips updating plugins on start. Add plugins in **Settings › Plugins**. |
 
 From a checkout: `cd desktop && npm install && AMETONE_PYTHON=$(which python) npm start`.
 

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { YtSearchResult } from "@/api";
+import type { SourceSearchResult } from "@/api";
 
 export interface SourceState {
   /** A source is hydrated: preview, options and action bar are shown. */
@@ -7,9 +7,9 @@ export interface SourceState {
   /** URL / search-terms field: input text only, never read by downstream requests (they use `url` / `sourceId`). */
   urlText: string;
   videoId: string;
-  /** Set for uploads; null for YouTube. */
+  /** Set for uploads; null for a link.  */
   sourceId: string | null;
-  /** YouTube URL the current source was resolved from. */
+  /** The link the current source was resolved from. */
   url: string;
   lossless: boolean;
   srcLabel: string;
@@ -19,7 +19,9 @@ export interface SourceState {
   originalThumb: string;
   /** Search button spinner (search / upload in flight). */
   busy: boolean;
-  results: YtSearchResult[];
+  results: SourceSearchResult[];
+  /** The source chip picked for search (only shown with two or more sources); "" = the first with search. */
+  searchSource: string;
   /** Hidden once a keyword search starts, until New. */
   dropHidden: boolean;
   isCached: boolean;
@@ -34,13 +36,14 @@ const initial: SourceState = {
   sourceId: null,
   url: "",
   lossless: false,
-  srcLabel: "YouTube",
+  srcLabel: "",
   duration: 0,
   canPreview: true,
   limitReason: "",
   originalThumb: "",
   busy: false,
   results: [],
+  searchSource: "",
   dropHidden: false,
   isCached: false,
   focusRequest: false,

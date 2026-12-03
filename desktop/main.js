@@ -108,13 +108,10 @@ async function startBackend() {
   const cache = path.join(data, "cache");
   fs.mkdirSync(cache, { recursive: true });
   const { libraryDir } = prefs();
-  // yt-dlp updated at the last start (see updateYtDlp) shadows the shipped one; without it, the shipped one runs.
-  const pylib = path.join(data, "pylib");
   const env = {
     ...process.env,
     CACHE_DIRECTORY: cache,
     AMETONE_LAUNCH_TOKEN: TOKEN,
-    PYTHONPATH: [fs.existsSync(path.join(pylib, "yt_dlp")) ? pylib : null, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter),
   };
   delete env.SAVE_DIRECTORY;
   if (libraryDir) env.SAVE_DIRECTORY = libraryDir;
@@ -148,24 +145,6 @@ function stopBackend() {
     const kill = setTimeout(() => b.kill("SIGKILL"), 5000);
     b.once("exit", () => { clearTimeout(kill); resolve(); });
     b.kill("SIGTERM");
-  });
-}
-
-/** Keep yt-dlp current: install the latest stable release into app data, used from the next start on. */
-function updateYtDlp() {
-  if (env("NO_YTDLP_UPDATE")) return;
-  const py = env("PYTHON") || "python3";
-  const target = path.join(data, "pylib.new");
-  fs.rmSync(target, { recursive: true, force: true });
-  const p = spawn(py, ["-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--upgrade", "--no-deps", "--target", target, "yt-dlp"], { stdio: "ignore" });
-  p.on("error", () => {});
-  p.on("exit", (code) => {
-    if (code !== 0 || !fs.existsSync(path.join(target, "yt_dlp"))) return fs.rmSync(target, { recursive: true, force: true });
-    const dest = path.join(data, "pylib");
-    fs.rmSync(dest + ".old", { recursive: true, force: true });
-    if (fs.existsSync(dest)) fs.renameSync(dest, dest + ".old");
-    fs.renameSync(target, dest);
-    fs.rmSync(dest + ".old", { recursive: true, force: true });
   });
 }
 
@@ -252,7 +231,6 @@ if (!app.requestSingleInstanceLock()) {
     try {
       await startBackend();
       await openWindow();
-      updateYtDlp();
     } catch (e) {
       dialog.showErrorBox("Ametone", String(e.message || e));
       app.quit();

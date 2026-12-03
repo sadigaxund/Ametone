@@ -34,7 +34,7 @@ const randomSession = () => Math.random().toString(36).substring(7);
 export async function startSave() {
   const src = useSource.getState();
   if (!src.sourceId && !src.url) {
-    toastError("Please enter a YouTube URL or upload a file");
+    toastError("Paste a link or drop an audio file first");
     return;
   }
   stopPlayback();

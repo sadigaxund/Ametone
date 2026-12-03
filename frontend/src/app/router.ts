@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-export type ViewId = "download" | "library" | "stats" | "settings" | "kit";
+export type ViewId = "import" | "library" | "stats" | "settings" | "kit";
 
 export interface Route {
   view: ViewId;
@@ -8,11 +8,12 @@ export interface Route {
   rest: string[];
 }
 
-const KNOWN: ViewId[] = ["download", "library", "stats", "settings", ...(import.meta.env.DEV || import.meta.env.VITE_KIT ? (["kit"] as const) : [])];
+const KNOWN: ViewId[] = ["import", "library", "stats", "settings", ...(import.meta.env.DEV || import.meta.env.VITE_KIT ? (["kit"] as const) : [])];
 
 function parse(hash: string): Route {
-  const [first = "", ...rest] = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-  // The app opens on the Library (App falls back to Download where there is no library).
+  const [given = "", ...rest] = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  const first = given === "download" ? "import" : given; // the tab's name before source plugins
+  // The app opens on the Library (App falls back to Import where there is no library).
   const view = KNOWN.find((v) => v === first) ?? "library";
   return { view, rest: KNOWN.includes(first as ViewId) ? rest.map(decodeURIComponent) : [] };
 }

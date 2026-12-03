@@ -1,8 +1,6 @@
-"""
-YouTube Audio Downloader Module
+"""Audio processing: the effects chain, export, tags and covers, the source cache and originals.
 
-Provides functionality to validate YouTube URLs and download audio as high-quality MP3.
-"""
+Where audio comes from is not decided here: links and search belong to source plugins (sources.py)."""
 
 import re
 import os
@@ -10,9 +8,7 @@ import glob
 import json
 import shutil
 from io import BytesIO
-from urllib.parse import urlparse, parse_qs
 from typing import Optional
-import yt_dlp
 import threading
 from weakref import WeakValueDictionary
 
@@ -351,207 +347,6 @@ def _fx_export_cmd(input_path: str, fx, kw: dict) -> list:
             '-filter_complex', g, '-map', '[out]']
 
 
-def validate_youtube_url(url: str) -> Optional[str]:
-    """
-    Validates that a URL is a legitimate YouTube URL and extracts the video ID.
-    
-    Args:
-        url: The URL to validate
-        
-    Returns:
-        The video ID if valid, None otherwise
-        
-    Raises:
-        ValueError: If the URL is not a valid YouTube URL
-    """
-    if not url or not isinstance(url, str):
-        raise ValueError("URL must be a non-empty string")
-    
-    # Clean the URL
-    url = url.strip()
-    
-    # List of valid YouTube domains
-    valid_domains = [
-        'youtube.com',
-        'www.youtube.com',
-        'm.youtube.com',
-        'youtu.be',
-        'www.youtu.be',
-        'music.youtube.com',
-    ]
-    
-    try:
-        parsed = urlparse(url)
-        
-        # Ensure scheme is http or https (or empty for shorthand)
-        if parsed.scheme and parsed.scheme not in ('http', 'https'):
-            raise ValueError(f"Invalid URL scheme: {parsed.scheme}. Only http/https allowed.")
-        
-        # Check if the domain is valid
-        hostname = parsed.hostname
-        if not hostname:
-            raise ValueError("Could not parse hostname from URL")
-            
-        hostname = hostname.lower()
-        
-        if hostname not in valid_domains:
-            raise ValueError(f"Invalid domain: {hostname}. Not a recognized YouTube domain.")
-        
-        # Extract video ID based on URL format
-        video_id = None
-        
-        # Format: youtu.be/VIDEO_ID
-        if hostname in ('youtu.be', 'www.youtu.be'):
-            path = parsed.path.strip('/')
-            if path:
-                video_id = path.split('/')[0].split('?')[0]
-        
-        # Format: youtube.com/watch?v=VIDEO_ID
-        elif 'watch' in parsed.path:
-            query_params = parse_qs(parsed.query)
-            if 'v' in query_params:
-                video_id = query_params['v'][0]
-        
-        # Format: youtube.com/embed/VIDEO_ID or youtube.com/v/VIDEO_ID
-        elif '/embed/' in parsed.path or '/v/' in parsed.path:
-            path_parts = parsed.path.split('/')
-            for i, part in enumerate(path_parts):
-                if part in ('embed', 'v') and i + 1 < len(path_parts):
-                    video_id = path_parts[i + 1]
-                    break
-        
-        # Format: youtube.com/shorts/VIDEO_ID
-        elif '/shorts/' in parsed.path:
-            path_parts = parsed.path.split('/')
-            for i, part in enumerate(path_parts):
-                if part == 'shorts' and i + 1 < len(path_parts):
-                    video_id = path_parts[i + 1]
-                    break
-        
-        if not video_id:
-            raise ValueError("Could not extract video ID from URL")
-        
-        # Validate video ID format (YouTube IDs are 11 characters, alphanumeric with - and _)
-        video_id_pattern = re.compile(r'^[a-zA-Z0-9_-]{11}$')
-        if not video_id_pattern.match(video_id):
-            raise ValueError(f"Invalid video ID format: {video_id}")
-        
-        return video_id
-        
-    except ValueError:
-        raise
-    except Exception as e:
-        raise ValueError(f"Failed to parse URL: {str(e)}")
-
-
-def get_video_info(url: str) -> dict:
-    """
-    Extracts metadata from a YouTube video.
-    
-    Args:
-        url: The YouTube video URL
-        
-    Returns:
-        Dictionary containing title, thumbnail, and duration
-    """
-    validate_youtube_url(url)
-    
-    ydl_opts = {
-        'quiet': True,
-        'no_warnings': True,
-        'noplaylist': True,
-    }
-    
-    try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=False)
-            return {
-                "title": info.get("title"),
-                "thumbnail": info.get("thumbnail"),
-                "duration": info.get("duration"),
-                "author": info.get("uploader"),
-                "view_count": info.get("view_count"),
-                "video_id": info.get("id"),
-                "upload_date": info.get("upload_date"),  # YYYYMMDD format
-                "channel_id": info.get("channel_id"),
-            }
-    except Exception as e:
-        raise RuntimeError(f"Failed to extract video info: {str(e)}")
-
-
-def fetch_channel_avatar(channel_id: str, max_side: int = 600) -> Optional[bytes]:
-    """
-    Fetch a channel's profile picture and return it normalized to JPEG bytes,
-    or None on any failure. One extra yt-dlp network call — run in background.
-    """
-    if not channel_id:
-        return None
-    try:
-        opts = {
-            'quiet': True,
-            'no_warnings': True,
-            'extract_flat': True,
-            'skip_download': True,
-            'playlist_items': '0',
-        }
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(f"https://www.youtube.com/channel/{channel_id}",
-                                    download=False, process=False)
-        thumbs = info.get('thumbnails') or []
-        # Prefer the uncropped avatar; otherwise the largest square-ish thumb.
-        avatar = next((t for t in thumbs if t.get('id') == 'avatar_uncropped'), None)
-        if avatar is None:
-            squares = [t for t in thumbs
-                       if t.get('width') and t.get('height')
-                       and 0.9 <= t['width'] / t['height'] <= 1.1]
-            squares.sort(key=lambda t: t['width'], reverse=True)
-            avatar = squares[0] if squares else None
-        if not avatar or not avatar.get('url'):
-            return None
-        import urllib.request
-        with urllib.request.urlopen(avatar['url'], timeout=15) as resp:
-            raw = resp.read()
-        data, _ = normalize_cover(raw, max_side=max_side)
-        return data
-    except Exception as e:
-        print(f"Warning: channel avatar fetch failed for {channel_id}: {e}")
-        return None
-
-
-def search_youtube(query: str, limit: int = 30) -> list:
-    """
-    Search YouTube for a free-text query and return up to `limit` lightweight
-    results (flat extraction — no per-video network calls, so it's fast).
-    """
-    opts = {
-        'quiet': True,
-        'no_warnings': True,
-        'extract_flat': True,
-        'skip_download': True,
-        'noplaylist': True,
-    }
-    results = []
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(f"ytsearch{int(limit)}:{query}", download=False)
-        for e in (info.get('entries') or []):
-            if not e:
-                continue
-            vid = e.get('id')
-            if not vid:
-                continue
-            thumbs = e.get('thumbnails') or []
-            thumb = thumbs[-1].get('url') if thumbs else f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
-            results.append({
-                'video_id': vid,
-                'url': f"https://www.youtube.com/watch?v={vid}",
-                'title': e.get('title'),
-                'author': e.get('uploader') or e.get('channel'),
-                'duration': e.get('duration'),
-                'thumbnail': thumb,
-            })
-    return results
-
-
 def download_youtube_audio(
     url: str,
     output_dir: str = ".",
@@ -608,11 +403,8 @@ def download_youtube_audio(
         if _phase('cache'):
             _phase('cache')(100.0)
     else:
-        validate_youtube_url(url)
-        try:
-            cache_file = download_to_cache(url, cache_dir, progress_cb=_phase('cache'))
-        except yt_dlp.DownloadError as e:
-            raise RuntimeError(f"Failed to download audio: {str(e)}")
+        from . import sources
+        cache_file = sources.fetch_to_cache(url, cache_dir, progress_cb=_phase('cache'))
         if _phase('cache'):
             _phase('cache')(100.0)
 
@@ -653,10 +445,11 @@ def download_youtube_audio(
 
     # 3. Metadata + cover art.
     if os.path.exists(output_path):
-        # Fetch the YouTube thumbnail only for YT sources without a custom cover.
+        # Fetch the source's thumbnail only for linked sources without a custom cover.
         if not is_upload and not user_metadata.get('thumbnail_base64'):
             try:
-                info = get_video_info(url)
+                from . import sources
+                info = sources.info(url)
                 if info.get('thumbnail'):
                     import urllib.request
                     with urllib.request.urlopen(info['thumbnail'], timeout=10) as response:
@@ -1217,87 +1010,6 @@ def reprocess_from_original(original_path: str, output_path: str, *, source_url:
     return output_path
 
 
-def download_to_cache(url: str, cache_dir: str, progress_cb: Optional[callable] = None) -> str:
-    """
-    Downloads raw bestaudio to a cache directory for quick previewing and reuse.
-    Returns the path to the cached file.
-    Optimized: extracts video ID from URL to check cache without API calls.
-
-    progress_cb: optional callback(percent 0-100) for real-time download progress.
-    """
-    import glob
-    import re
-    os.makedirs(cache_dir, exist_ok=True)
-    
-    # Extract video ID from URL without making API call
-    video_id = None
-    patterns = [
-        r'(?:v=|/v/|youtu\.be/)([a-zA-Z0-9_-]{11})',
-        r'(?:embed/|shorts/)([a-zA-Z0-9_-]{11})',
-    ]
-    for pattern in patterns:
-        match = re.search(pattern, url)
-        if match:
-            video_id = match.group(1)
-            break
-            
-    # Default lock if ID not found (fallback)
-    lock_id = video_id if video_id else "unknown_video"
-    lock = get_video_lock(lock_id)
-    
-    with lock:
-        # Check if already cached (any extension)
-        # We check INSIDE the lock to ensure we don't start downloading if someone else just finished
-        if video_id:
-            existing = [f for f in glob.glob(os.path.join(cache_dir, f"{video_id}.*"))
-                        if not is_partial_download(f)]
-            if existing:
-                cache_file = existing[0]
-                # Validate existing cache file - ensure it's not an empty or tiny stub (corrupted download)
-                if os.path.exists(cache_file) and os.path.getsize(cache_file) > 1024: # > 1KB
-                    if progress_cb:
-                        progress_cb(100.0)
-                    return cache_file
-                else:
-                    print(f"Cache file {cache_file} is corrupted or empty. Removing.")
-                    try:
-                        os.remove(cache_file)
-                    except:
-                        pass
-
-        # Translate yt-dlp progress dicts into a simple 0-100 callback.
-        def _hook(d):
-            if not progress_cb:
-                return
-            if d['status'] == 'downloading':
-                total = d.get('total_bytes') or d.get('total_bytes_estimate')
-                got = d.get('downloaded_bytes', 0)
-                if total:
-                    progress_cb(min(99.0, got / total * 100.0))
-            elif d['status'] == 'finished':
-                progress_cb(100.0)
-
-        # Grab the highest-bitrate AUDIO-ONLY stream (usually ~160 kbps Opus/webm,
-        # which beats the ~129 kbps AAC/m4a). FFmpeg reads any of these, and we
-        # re-encode to MP3 once anyway, so don't lock the container/codec — let
-        # yt-dlp sort by bitrate. 'bestaudio*' is audio-only; the muxed 'best'
-        # fallback is last-resort only (videos with no audio-only format) — when
-        # it fires we still only read the audio stream during encode.
-        ydl_opts = {
-            'format': 'bestaudio/bestaudio*/best',
-            'format_sort': ['abr', 'asr'],
-            'outtmpl': os.path.join(cache_dir, '%(id)s.%(ext)s'),
-            'quiet': True,
-            'no_warnings': True,
-            'noplaylist': True,
-            'progress_hooks': [_hook] if progress_cb else [],
-        }
-
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            return ydl.prepare_filename(info)
-
-
 def get_ffmpeg_stream_args(
     input_path: str,
     start_time: Optional[float] = None,
@@ -1339,32 +1051,3 @@ def get_ffmpeg_stream_args(
     # Output to stdout as MP3 for browser playback.
     args.extend(['-f', 'mp3', '-acodec', 'libmp3lame', '-ab', '320k', 'pipe:1'])
     return args
-
-
-# Example usage
-if __name__ == "__main__":
-    import sys
-    
-    if len(sys.argv) < 2:
-        print("Usage: python -m ametone.downloader <youtube_url> [output_dir] [filename]")
-        sys.exit(1)
-    
-    url = sys.argv[1]
-    output_dir = sys.argv[2] if len(sys.argv) > 2 else "."
-    filename = sys.argv[3] if len(sys.argv) > 3 else None
-    
-    try:
-        print(f"Validating URL: {url}")
-        video_id = validate_youtube_url(url)
-        print(f"Valid YouTube video ID: {video_id}")
-        
-        print(f"Downloading audio to: {output_dir}")
-        output_path = download_youtube_audio(url, output_dir, filename)
-        print(f"Successfully downloaded: {output_path}")
-        
-    except ValueError as e:
-        print(f"Validation error: {e}")
-        sys.exit(1)
-    except RuntimeError as e:
-        print(f"Download error: {e}")
-        sys.exit(1)

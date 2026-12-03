@@ -3,7 +3,7 @@ import { useSource } from "@/stores/downloadSource";
 import { formatResultDuration } from "../format";
 import { runSearch } from "./actions";
 
-/** YouTube keyword-search results; a row resolves that video like a pasted URL. */
+/** Search results from a source plugin; a row resolves that item like a pasted link. */
 export function SearchResults() {
   const results = useSource((s) => s.results);
   if (results.length === 0) return null;
@@ -11,7 +11,7 @@ export function SearchResults() {
     <ScrollArea className="max-h-[60vh] min-w-0">
       <ul aria-label="Search results" className="flex min-w-0 flex-col gap-1">
         {results.map((r) => (
-          <li key={r.video_id} className="min-w-0">
+          <li key={`${r.source ?? ""}:${r.video_id}`} className="min-w-0">
             <MediaRow
               title={r.title || r.video_id}
               subtitle={[r.author, formatResultDuration(r.duration)].filter(Boolean).join("  ·  ")}

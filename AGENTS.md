@@ -2,7 +2,7 @@
 
 ## Architecture
 
-FastAPI app serving the React single-page frontend built into `frontend/dist`. Two modes: **Browser Download** (streams to browser) and **Server Save** (writes to disk with SQLite index).
+FastAPI app serving the React single-page frontend built into `frontend/dist`. Two modes: **Browser Download** (streams to browser) and **Server Save** (writes to disk with SQLite index). The Download tab is called **Import** (`#/import`, `#/download` still works); links and search there come from source plugins.
 
 ## Frontend (`frontend/`)
 
@@ -85,6 +85,7 @@ Layout: `config.py` (folders, mode, index DB, read at import) · `store.py` (tra
 - `GET /preview/info` (mix length, rate, `eff`, capabilities incl. headphone 3D), `POST /preview/focus` (the mix being heard: drops queued prefetch of other mixes), `GET /preview/segment` (2 s lossless FLAC/WAV of a mix, fades applied at serve time). The `fx` query param is the JSON of `fx_chain.Fx`; `/preview-cache/clear` calls `preview_chunks.clear`. A new search or upload drops other videos' chunks.
 - `preview_chunks.py`: lazy 10 s chunks of a mix, rendered with 5 s pre-roll from a decoded lossless source, 2 workers (audible beats prefetch), prefetch of the next chunk, LRU chunk cache capped by `PREVIEW_CACHE_GB` (default 2). Rubber Band joins are aligned by cross-correlation.
 - `settings.py`: runtime settings (cache sizes, remote library), env var > `<cache root>/settings.json` > default, read on every use; `GET/PATCH /settings` (env-set ones are refused and shown read-only). Kinds: number, text, secret (never sent back, only whether it is set). Add new settings to its `SPECS`.
+- `sources.py` / `plugins.py`: source plugins (docs/next-round-design.md, "Plugins"). The core fetches nothing from the internet; links and search go through plugins registered under the entry point group `ametone.sources` (interface in `sources.py`'s docstring, plugin API 1). `plugins.py` installs them with pip into `<cache root>/plugins/site` (on sys.path, after the core's packages), builds every change in `plugins/next` and swaps it in at the next start (a first plugin loads at once); `AMETONE_PLUGINS` lists ones to have; `routes/plugins.py` is Settings › Plugins (`GET/PATCH /plugins`, `POST /plugins/add|remove|update|restart`; installs only from loopback or with `AMETONE_ALLOW_PLUGIN_INSTALL=1` until sign-in). The YouTube source is the separate repo `sadigaxund/ametone-ytdlp`; for dev, `pip install -e ../ametone-ytdlp` into the dev environment. Item ids from sources are track identity (`youtube_id` in sidecars, kept for compatibility).
 - `remote.py`: remote-library mode (`docs/desktop-and-storage.md`). A backend without a save dir and with `remote_urls` set passes `/library`, `/playlists`, `/facets`, `/suggestions`, `/save/peek`, `/fx-presets`, `/stats`, `/cache-plan` to the owner (middleware `remote_library` in `main.py`, runs first). First answering address wins (first 1 s, others 4 s); re-probed every 60 s while not on the first and on connect errors; `POST /remote/probe` forces it. Addresses each carry their own Cloudflare Access token (`<cache>/remote/servers.json`, mode 600; the old global `remote_access_*` setting is copied onto every address once; `REMOTE_ACCESS_*` env still applies to all): `GET/PUT /remote/servers`, `POST /remote/check` (Check Now), `POST /remote/test` (one address with a typed token); every address is tested each minute. Offline: stored JSON/cover answers (`X-Ametone-Offline: 1`), writes 503. It keeps no audio: offline tracks are the page's (`features/offline/`); the old `<cache>/remote/offline` copy is deleted once at start. `/config` has `library.mode` (`local` / `remote` / `none`) and, in remote mode, the owner's `compact`. `POST /save` renders locally into a temp dir, then uploads to the owner's `POST /library/upload` (finished file + save details; the original only when `GET /library/originals/{video_id}` says the owner lacks it); progress status `uploading`. Guard: with an owner running (2+ tracks), `python backend/tests/remote_check.py <owner url>` (project venv, ffmpeg; starts its own relays and remote backend; covers browse, play, save, re-save, fallback, plan pass-through, offline answers).
 - `GET /cache/status` also reports `compact` (bytes, copies, playable tracks) and `preview` (bytes, cap) for the Server Storage meters.
 - `playback.py`: shared playback across devices (`docs/shared-playback-design.md`), in memory on the library owner: `GET /playback/events` (SSE), `GET /playback/list`, `POST /playback/report|take|started|cancel|transfer`; proxied in remote mode. Client: `features/player/shared.ts` (follows the stream, mirrors another device), `handover.ts` (`control()` wraps every player control; reports while active), `DevicesMenu.tsx`; `localStorage["ametone.shared"]="off"` keeps a device out (solo-player tests). Guard: `python backend/tests/playback_check.py <url>`.
@@ -115,14 +116,14 @@ Layout: `config.py` (folders, mode, index DB, read at import) · `store.py` (tra
 
 - `desktop/main.js`: Electron main. Picks a free `127.0.0.1` port, starts the backend (`AMETONE_BACKEND` launcher, else `python3 -m uvicorn` in the repo) with `CACHE_DIRECTORY` under app data and `AMETONE_LAUNCH_TOKEN`, sets that token as the `ametone_launch` cookie, loads the UI, stops the backend on quit. The backend's `launch_token` middleware refuses requests without it.
 - `desktop/preload.js`: `window.ametoneDesktop` (`getLibrary`, `chooseFolder`, `setLibrary(dir|null)`): the local music folder lives in `desktop.json` (app data), because a save dir needs a backend restart. Remote addresses and the Access token are ordinary backend settings.
-- yt-dlp: updated with pip into `<app data>/pylib` after start, used from the next start via `PYTHONPATH`; on failure the shipped one stays.
+- Source plugins (ametone-ytdlp) are installed by the backend itself (Settings › Plugins, which allows installs from 127.0.0.1), into its cache folder; there is no separate yt-dlp updater any more.
 - `flake.nix`: `packages.x86_64-linux.ametone-desktop` (nixpkgs default Python + audioop-lts, whose packages are binary-cached; built frontend; ffmpeg-full for rubberband/sofalizer; Deno; nixpkgs Electron). After changing `frontend/package-lock.json`, update `npmDepsHash` (`nix run nixpkgs#prefetch-npm-deps -- frontend/package-lock.json`).
 
 ## Docker / CI
 
-- `Dockerfile` — multi-stage: a `node:22-slim` stage runs `npm ci && npm run build`, then `python:3.13-slim` copies `frontend/dist` and installs via `pip install .` (pyproject.toml)
-- Deno is copied into the image because yt-dlp needs a JavaScript runtime for YouTube.
-- `YTDLP_AUTO_UPDATE` (default `1`) updates yt-dlp on container start; `0` skips it.
+- `Dockerfile` — multi-stage: a `node:22-slim` stage runs `npm ci && npm run build`, then `python:3.13-slim` copies `frontend/dist` and installs via `pip install .` (pyproject.toml). The image is core-only: no yt-dlp; `AMETONE_PLUGINS=ametone-ytdlp` adds it at start.
+- Deno is copied into the image because the ametone-ytdlp plugin's yt-dlp needs a JavaScript runtime for YouTube.
+- `YTDLP_AUTO_UPDATE=0` (older setting) skips plugin updates on start (`AMETONE_NO_PLUGIN_UPDATE`).
 - A wiped cache directory or DB heals itself: the next library request rebuilds the DB from sidecars.
 - `.github/workflows/docker-image.yml` — builds on `v*.*.*` tag push
 - Entrypoint (`entrypoint.sh`) handles UID/GID mapping for volume permissions
@@ -130,4 +131,4 @@ Layout: `config.py` (folders, mode, index DB, read at import) · `store.py` (tra
 ## Dependency management
 
 - `pyproject.toml` (PEP 621) — single source of truth. `pip install .` to install.
-- Key deps: `fastapi`, `yt-dlp`, `pydub`, `mutagen`, `Pillow`, `python-multipart`
+- Key deps: `fastapi`, `pydub`, `mutagen`, `Pillow`, `python-multipart` (yt-dlp belongs to the ametone-ytdlp plugin)

@@ -3,7 +3,7 @@ import asyncio
 from fastapi import APIRouter, HTTPException, Query, Response
 from typing import Optional
 from .. import preview_chunks
-from ..downloader import validate_youtube_url
+from .. import sources
 from ..fx_chain import Fx
 from ..config import CACHE_DIR, ensure_cache_dirs
 from ..jobs import friendly_download_error, resolve_source
@@ -12,7 +12,6 @@ router = APIRouter()
 
 
 def _preview_mix(url: Optional[str], source_id: Optional[str], fx_json: Optional[str]) -> "preview_chunks.Mix":
-    from ..downloader import download_to_cache
     try:
         fx = Fx.from_json(fx_json)
     except (ValueError, TypeError) as e:
@@ -20,7 +19,7 @@ def _preview_mix(url: Optional[str], source_id: Optional[str], fx_json: Optional
     ensure_cache_dirs()
     video_id, source_path = resolve_source(url, source_id)
     try:
-        cached = source_path or download_to_cache(url, CACHE_DIR)
+        cached = source_path or sources.fetch_to_cache(url, CACHE_DIR)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Could not cache audio. {friendly_download_error(e)}")
     mix = preview_chunks.Mix(video_id, cached, fx)
@@ -79,7 +78,7 @@ def clear_preview_cache(url: Optional[str] = Query(None)):
     try:
         if url:
             try:
-                vid = validate_youtube_url(url)
+                vid = sources.item_id(url)
             except Exception:
                 return {"removed": 0}
             return {"removed": preview_chunks.clear(vid)}

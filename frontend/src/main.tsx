@@ -10,7 +10,7 @@ import { applyStartView } from "./features/library/startView";
 import { applyUiScale } from "./app/uiScale";
 
 applyUiScale(); // before the first paint, so the UI never jumps size
-takeSharedLink(); // a link shared to the installed app opens the Download tab (before the router reads the hash)
+takeSharedLink(); // a link shared to the installed app opens the Import tab (before the router reads the hash)
 applyStartView(); // the Library view chosen in Settings › Display
 
 const root = document.getElementById("root");

@@ -1,21 +1,29 @@
 import { SetupBanner } from "@/features/settings/SetupPrompt";
 import { useEffect, useRef } from "react";
-import { Button, FileDrop, FormField, Input } from "my-you-eye";
+import { Button, FileDrop, FormField, Input, SegmentedControl } from "my-you-eye";
 import { Search } from "lucide-react";
 import { toastError } from "@/app/toast";
+import { useConfig } from "@/app/configStore";
 import { AUDIO_ACCEPT, rejectMessage } from "@/util/audioAccept";
 import { useSource } from "@/stores/downloadSource";
 import { submitSearch, uploadLocalFile } from "./actions";
 import { SearchResults } from "./SearchResults";
 
-/** URL / search-terms input, local-file drop zone and keyword-search results. */
+/**
+ * Import (docs/next-round-design.md, mock 8): the file drop zone always; a link and search box above it only when
+ * the server has a source plugin, with one chip per source when there are two or more.
+ */
 export function SourcePanel() {
   const urlText = useSource((s) => s.urlText);
   const busy = useSource((s) => s.busy);
   const dropHidden = useSource((s) => s.dropHidden);
   const focusRequest = useSource((s) => s.focusRequest);
+  const picked = useSource((s) => s.searchSource);
   const patch = useSource((s) => s.patch);
+  const sources = useConfig((s) => s.config?.sources) ?? [];
   const input = useRef<HTMLInputElement>(null);
+  const current = sources.find((s) => s.id === picked) ?? sources[0];
+  const canSearch = sources.some((s) => s.search);
 
   // New: bring the focus back to the entry field.
   useEffect(() => {
@@ -27,24 +35,34 @@ export function SourcePanel() {
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
       <SetupBanner />
-      <FormField label="YouTube URL or Search Terms">
-        <Input
-          ref={input}
-          placeholder="Paste YouTube URL here..."
-          autoComplete="off"
-          value={urlText}
-          onChange={(e) => patch({ urlText: e.target.value })}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              submitSearch();
-            }
-          }}
-        />
-      </FormField>
-      <Button type="button" loading={busy} onClick={submitSearch}>
-        <Search aria-hidden /> Search
-      </Button>
+      {current && (
+        <>
+          <FormField label={canSearch ? "Link or Search Terms" : "Link"}>
+            <Input
+              ref={input}
+              placeholder={current.hint || "Paste a link"}
+              autoComplete="off"
+              value={urlText}
+              onChange={(e) => patch({ urlText: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  submitSearch();
+                }
+              }}
+            />
+          </FormField>
+          {sources.length > 1 && (
+            <SegmentedControl
+              size="sm" aria-label="Source" value={current.id} onValueChange={(searchSource) => patch({ searchSource })}
+              options={sources.map((s) => ({ value: s.id, label: s.name }))}
+            />
+          )}
+          <Button type="button" loading={busy} onClick={submitSearch}>
+            <Search aria-hidden /> {canSearch ? "Find" : "Open Link"}
+          </Button>
+        </>
+      )}
       {!dropHidden && (
         <FileDrop
           size="sm"
@@ -54,7 +72,7 @@ export function SourcePanel() {
           busy={busy}
           busyLabel="Uploading…"
           aria-label="Drop an audio file here, or browse"
-          hint="Use a local audio file instead of YouTube. Lossless sources stay lossless."
+          hint={current ? "Or use an audio file from this device. Lossless files stay lossless." : "Drop an audio file to tag it, add effects and save it to your library. Lossless files stay lossless."}
           onDrop={(files) => void uploadLocalFile(files[0])}
           onReject={(r) => toastError(rejectMessage(r))}
         />

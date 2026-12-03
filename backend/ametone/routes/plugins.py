@@ -1,0 +1,82 @@
+"""Settings › Plugins: installed source plugins, turning sources on and off, adding, updating, removing, restarting.
+
+Adding, updating and removing run pip on the server, which is the same as running code there. Until sign-in exists
+(docs/next-round-design.md, step 6; then: admins only) they are allowed from this machine (the desktop app, a dev
+setup) or when the server sets AMETONE_ALLOW_PLUGIN_INSTALL=1. AMETONE_PLUGINS in the server's environment always
+works. Turning a source on or off is allowed to anyone who can open Settings.
+"""
+import ipaddress
+import os
+from fastapi import APIRouter, Body, HTTPException, Request
+from .. import plugins
+
+router = APIRouter()
+
+
+def may_install(request: Request) -> bool:
+    if os.environ.get("AMETONE_ALLOW_PLUGIN_INSTALL", "").strip().lower() in ("1", "true", "yes"):
+        return True
+    host = request.client.host if request.client else ""
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return host in ("localhost", "testclient")
+
+
+def _guard(request: Request):
+    if not may_install(request):
+        raise HTTPException(status_code=403, detail="Adding, updating and removing plugins is turned off on this server. "
+                            "Set AMETONE_PLUGINS (or AMETONE_ALLOW_PLUGIN_INSTALL=1) in its environment.")
+
+
+@router.get("/plugins")
+def get_plugins(request: Request):
+    return {**plugins.status(), "can_install": may_install(request)}
+
+
+@router.post("/plugins/add")
+def add_plugin(request: Request, body: dict = Body(...)):
+    _guard(request)
+    try:
+        started = plugins.add(str(body.get("spec") or ""))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not started:
+        raise HTTPException(status_code=409, detail="Another plugin change is still running.")
+    return plugins.status()
+
+
+@router.post("/plugins/remove")
+def remove_plugin(request: Request, body: dict = Body(...)):
+    _guard(request)
+    try:
+        started = plugins.remove(str(body.get("package") or ""))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not started:
+        raise HTTPException(status_code=409, detail="Another plugin change is still running.")
+    return plugins.status()
+
+
+@router.post("/plugins/update")
+def update_plugins(request: Request):
+    _guard(request)
+    if not plugins.update():
+        raise HTTPException(status_code=409, detail="Another plugin change is still running.")
+    return plugins.status()
+
+
+@router.patch("/plugins")
+def patch_plugins(body: dict = Body(...)):
+    if "update_on_start" in body:
+        plugins.set_update_on_start(bool(body["update_on_start"]))
+    for sid, on in (body.get("sources") or {}).items():
+        plugins.set_enabled(str(sid), bool(on))
+    return plugins.status()
+
+
+@router.post("/plugins/restart")
+def restart(request: Request):
+    _guard(request)
+    plugins.restart()
+    return {"restarting": True}

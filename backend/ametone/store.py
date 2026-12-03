@@ -9,7 +9,8 @@ import threading
 from fastapi import HTTPException, Request
 from typing import Optional
 from . import compact, stats
-from .downloader import get_audio_duration, get_video_info, read_cover, retag_mp3_in_place
+from . import sources
+from .downloader import get_audio_duration, read_cover, retag_mp3_in_place
 from .config import BROWSER_DOWNLOAD_MODE, DB_PATH, DOWNLOAD_DIR, FACETS_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, ensure_cache_dirs, log
 from .jobs import ALLOWED_UPLOAD_EXTS
 
@@ -256,7 +257,7 @@ def save_filename_base(video_id: str, is_upload: bool, url: Optional[str],
         return sanitize(custom_filename) or "audio"
     title_for_name = meta_title
     if not title_for_name:
-        title_for_name = get_video_info(url).get('title', video_id) if not is_upload else video_id
+        title_for_name = sources.info(url).get('title', video_id) if not is_upload else video_id
     return os.path.splitext(build_filename(title_for_name, meta_album_first,
                                            meta_artist, composer, delimiter))[0]
 

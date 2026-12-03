@@ -17,6 +17,8 @@ from .store import _abs, cleanup_stale_sidecars, heal_db_if_needed, remember_db_
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from . import plugins
+    plugins.startup()  # AMETONE_PLUGINS / added plugins: install missing ones, or stage updates for the next start
     # Rebuild the DB index from the on-disk sidecars so the DB is fully
     # disposable. Globals below are defined later at module load but resolved
     # here at startup time.
@@ -143,8 +145,8 @@ async def launch_token(request, call_next):
 
 
 # Routes, one module per area (routes/). The order is the old single file's.
-from .routes import ui, download, library, preview, shared, system, playlists, facets  # noqa: E402
+from .routes import ui, download, library, preview, shared, system, playlists, facets, plugins as plugin_routes  # noqa: E402
 from .routes import stats as stats_routes  # noqa: E402
 
-for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets):
+for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes):
     app.include_router(_r.router)

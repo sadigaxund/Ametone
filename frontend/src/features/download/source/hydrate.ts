@@ -1,4 +1,5 @@
 import type { SourceInfo, UploadInfo } from "@/api";
+import { useConfig } from "@/app/configStore";
 import { useMeta, newTagRow } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
 import { usePreview } from "@/stores/previewStore";
@@ -9,7 +10,7 @@ const GENRE_SPLIT = /[|,;]/;
 
 /**
  * `onSourceReady`: hydrate the editor and reveal preview/options for a resolved source,
- * either a YouTube video (`/search`) or an uploaded file (`/upload`).
+ * either a link resolved by a source plugin (`/search`) or an uploaded file (`/upload`).
  */
 export function onSourceReady(data: SourceInfo | UploadInfo, opts: { url?: string; isUpload?: boolean } = {}) {
   const upload = "is_upload" in data && data.is_upload ? (data as UploadInfo) : null;
@@ -27,7 +28,9 @@ export function onSourceReady(data: SourceInfo | UploadInfo, opts: { url?: strin
     sourceId: isUpload ? data.video_id : null,
     url: opts.url ?? "",
     lossless: !!(upload && upload.lossless),
-    srcLabel: isUpload ? String((upload?.src_ext ?? "file")).toUpperCase() : "YouTube",
+    srcLabel: isUpload
+      ? String((upload?.src_ext ?? "file")).toUpperCase()
+      : useConfig.getState().config?.sources?.find((s) => s.id === (data as SourceInfo).source)?.name ?? "Link",
     originalThumb: thumb,
     dropHidden: true,
     results: [],

@@ -14,8 +14,8 @@
       # nixpkgs' default Python, whose packages come prebuilt from the binary cache. audioop-lts: pydub needs
       # audioop, which Python 3.13 removed (as in pyproject.toml).
       python = pkgs.python3.withPackages (ps: with ps; [
-        fastapi uvicorn pydub audioop-lts mutagen pillow python-multipart numpy httpx yt-dlp
-        pip # the app updates yt-dlp into its data folder on start (desktop/main.js)
+        fastapi uvicorn pydub audioop-lts mutagen pillow python-multipart numpy httpx
+        pip # Settings › Plugins installs source plugins (ametone-ytdlp) with pip into the cache folder
       ]);
 
       src = lib.cleanSourceWith {

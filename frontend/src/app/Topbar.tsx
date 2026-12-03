@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { ChartColumn, Download, Library, Settings as SettingsIcon } from "lucide-react";
+import { ChartColumn, Import, Library, Settings as SettingsIcon } from "lucide-react";
 import { NavList, NavListItem } from "my-you-eye";
 import logoUrl from "@/assets/logo-mark.svg"; // the drop alone: the dark tile vanishes on the dark bar
 import { useServerSaveMode, useSettingsAvailable } from "./configStore";
@@ -54,7 +54,7 @@ export function Topbar({ view }: Props) {
   const serverSave = useServerSaveMode();
   const settings = useSettingsAvailable();
   const tabs: Tab[] = [
-    { id: "download", label: "Download", icon: <Download aria-hidden className="size-4" /> },
+    { id: "import", label: "Import", icon: <Import aria-hidden className="size-4" /> },
     ...(serverSave
       ? [
           { id: "library" as const, label: "Library", icon: <Library aria-hidden className="size-4" /> },

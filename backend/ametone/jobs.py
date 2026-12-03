@@ -1,9 +1,9 @@
-"""Download sessions: progress state, friendly yt-dlp errors, source resolution and pre-caching."""
+"""Download sessions: progress state, friendly source errors, source resolution and pre-caching."""
 import re
 from fastapi import HTTPException
 from typing import Dict, Optional
 from . import remote
-from .downloader import validate_youtube_url
+from . import sources
 from .config import CACHE_DIR, ensure_cache_dirs, log
 
 
@@ -20,42 +20,16 @@ cache_progress: Dict[str, dict] = {}
 _ANSI = re.compile(r"\x1b\[[0-9;]*m|\[[0-9;]*m")
 
 
-_YTDLP_PREFIX = re.compile(r"^(?:Failed to extract video info:\s*)?(?:ERROR:\s*)?(?:\[[\w:]+\]\s*)?(?:[\w-]{11}:\s*)?")
-
-
-# (pattern in yt-dlp's message, what the user is told). First match wins.
-_YT_REASONS = [
-    ("confirm your age", "This video is age-restricted: YouTube only plays it to signed-in accounts, so Ametone can't fetch it."),
-    ("not a bot", "YouTube is asking this server to sign in to prove it isn't a bot. Try again later."),
-    ("private video", "This video is private."),
-    ("members-only", "This video is for channel members only."),
-    ("join this channel", "This video is for channel members only."),
-    ("in your country", "This video is blocked in the server's country."),
-    ("premieres in", "This video hasn't premiered yet."),
-    ("live event will begin", "This live stream hasn't started yet."),
-    ("video unavailable", "This video is unavailable (removed, or blocked by its owner)."),
-    ("requested format is not available", "YouTube offers no audio format for this video."),
-    ("unable to download webpage", "Couldn't reach YouTube. Check the server's internet connection."),
-    ("timed out", "YouTube took too long to answer. Try again."),
-]
-
-
 def friendly_download_error(e) -> str:
-    """A yt-dlp/YouTube failure as one plain sentence: known reasons are translated, anything else is shown
-    without terminal colour codes and yt-dlp's `ERROR: [youtube] <id>:` prefix, and cut at the first sentence
-    that points to command-line flags."""
+    """A failure as one plain sentence: the source plugin that knows it words it (see sources.py); anything else is
+    shown without terminal colour codes."""
     if isinstance(e, remote.UploadError):
         return str(e)
+    msg = sources.friendly_error(e)
+    if msg:
+        return msg
     msg = _ANSI.sub("", str(e)).strip()
-    low = msg.lower()
-    if "403" in msg and "forbidden" in low:
-        return "YouTube refused the download (HTTP 403). yt-dlp may be outdated."
-    for needle, text in _YT_REASONS:
-        if needle in low:
-            return text
-    msg = _YTDLP_PREFIX.sub("", msg)
-    msg = re.split(r"\s+(?:Use|See|Please report)\s+--?|\s+Use --", msg)[0].strip()
-    return msg[:300] or "Something went wrong talking to YouTube."
+    return msg[:300] or "Something went wrong fetching the audio."
 
 
 def cleanup_session(session_id: str):
@@ -75,8 +49,8 @@ silence_cache: Dict[str, dict] = {}
 def resolve_source(url: Optional[str], source_id: Optional[str]):
     """
     Resolve an input to (video_id, source_path). For an upload/cached source
-    (source_id set) returns the cached file path; for a YouTube url returns
-    (video_id, None) and the caller downloads as usual.
+    (source_id set) returns the cached file path; for a link returns
+    (item id, None) and the caller fetches it through its source plugin.
     """
     from .downloader import find_cache_file
     if source_id:
@@ -85,20 +59,22 @@ def resolve_source(url: Optional[str], source_id: Optional[str]):
             raise HTTPException(status_code=404, detail="Uploaded source not found (cache may have been cleared — re-upload).")
         return source_id, path
     if not url:
-        raise HTTPException(status_code=400, detail="Provide a YouTube url or a source_id.")
-    return validate_youtube_url(url), None
+        raise HTTPException(status_code=400, detail="Provide a link or a source_id.")
+    try:
+        return sources.item_id(url), None
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 def precache_with_progress(url: str):
     """
-    Background task launched by /search: downloads bestaudio into the cache
+    Background task launched by /search: fetches the audio into the cache
     while recording real-time progress in cache_progress[video_id], so the UI
     can show a live caching bar instead of a binary 'cached / not cached'.
     """
-    from .downloader import download_to_cache
     ensure_cache_dirs()
     try:
-        video_id = validate_youtube_url(url)
+        video_id = sources.item_id(url)
     except Exception:
         return
     cache_progress[video_id] = {"status": "caching", "progress": 0.0}
@@ -110,7 +86,7 @@ def precache_with_progress(url: str):
         }
 
     try:
-        download_to_cache(url, CACHE_DIR, progress_cb=cb)
+        sources.fetch_to_cache(url, CACHE_DIR, progress_cb=cb)
         cache_progress[video_id] = {"status": "done", "progress": 100.0}
     except Exception as e:
         cache_progress[video_id] = {"status": "error", "progress": 0.0,

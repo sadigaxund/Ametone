@@ -1,4 +1,5 @@
-import { searchSource, uploadSource, ytSearch } from "@/api";
+import { searchSource, sourceSearch, uploadSource } from "@/api";
+import { useConfig } from "@/app/configStore";
 import { toastError } from "@/app/toast";
 import { useMeta } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
@@ -9,10 +10,11 @@ import { stopSavePoll } from "../pipeline/saveFlow";
 import { invalidateSilence, resetPreviewSession, stopPlayback } from "../preview/controller";
 import { onSourceReady } from "./hydrate";
 
-const looksLikeYouTube = (s: string) => /(?:youtube\.com|youtu\.be)/i.test(s);
+/** A link (to hand to the source plugins) rather than search terms: a scheme, or a host with a path. */
+const looksLikeLink = (s: string) => /^[a-z][\w+.-]*:\/\//i.test(s) || /^[\w-]+(\.[\w-]+)+\/\S*$/.test(s);
 const busy = (b: boolean) => useSource.getState().patch({ busy: b });
 
-/** Resolve a YouTube URL; `/search` also starts the background pre-cache server-side. */
+/** Resolve a link through its source plugin; `/search` also starts the background pre-cache server-side. */
 export async function runSearch(url: string) {
   useSource.getState().patch({ urlText: url, results: [] }); // the field only; downstream reads `url` (set by onSourceReady)
   busy(true);
@@ -30,7 +32,7 @@ async function keywordSearch(q: string) {
   useSource.getState().patch({ results: [], dropHidden: true });
   busy(true);
   try {
-    const data = await ytSearch(q);
+    const data = await sourceSearch(q, useSource.getState().searchSource || undefined);
     const results = data.results || [];
     if (!results.length) toastError("No results");
     useSource.getState().patch({ results });
@@ -41,18 +43,22 @@ async function keywordSearch(q: string) {
   }
 }
 
-/** The Search button / Enter: a YouTube URL resolves, anything else is a keyword search. */
+/** The Find button / Enter: a link resolves, anything else is a search (when a source can search). */
 export function submitSearch() {
   const q = useSource.getState().urlText.trim();
   if (!q) {
-    toastError("Enter a YouTube URL or search terms");
+    toastError("Paste a link or type search terms");
     return;
   }
-  if (looksLikeYouTube(q)) void runSearch(q);
-  else void keywordSearch(q);
+  if (looksLikeLink(q)) return void runSearch(q);
+  if (!(useConfig.getState().config?.sources ?? []).some((s) => s.search)) {
+    toastError("No installed source can search. Paste a link instead.");
+    return;
+  }
+  void keywordSearch(q);
 }
 
-/** Use a local audio file instead of YouTube. */
+/** Use a local audio file. */
 export async function uploadLocalFile(file: File | undefined) {
   if (!file) return;
   useSource.getState().patch({ results: [] });

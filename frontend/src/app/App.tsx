@@ -33,7 +33,7 @@ function Shell() {
   const known = status !== "idle" && status !== "loading";
   const blocked = known && (((view === "library" || view === "stats") && !serverSave) || (view === "settings" && !settings));
   useEffect(() => {
-    if (blocked) go("download");
+    if (blocked) go("import");
   }, [blocked, go]);
 
   return (
@@ -43,7 +43,7 @@ function Shell() {
       <Topbar view={view} />
       <DailyStories />
       <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] sm:px-6">
-        {view === "download" && <DownloadView />}
+        {view === "import" && <DownloadView />}
         {view === "library" && <LibraryView />}
         {view === "stats" && <StatsView />}
         {view === "settings" && <SettingsView />}

@@ -5,7 +5,8 @@ from fastapi import APIRouter, Body, HTTPException, Query, Response
 from fastapi.responses import FileResponse
 from typing import Optional
 from .. import covers
-from ..downloader import fetch_channel_avatar, get_video_info, normalize_cover
+from .. import sources
+from ..downloader import normalize_cover
 from ..config import FACETS_DIR, db, log
 from ..store import FACET_FIELDS, _facet_dir, _facet_index_read, _facet_index_write, _facet_slug, _require_library, facet_cover_path, save_facet_cover
 
@@ -75,17 +76,18 @@ def facet_cover_delete(field: str, value: str):
 def fetch_artist_pfp_task(url: str, artist: str):
     """
     Background task at save time: if the saved track's first artist IS the
-    YouTube channel uploader and that artist has no facet cover yet, pull the
-    channel avatar as the artist's default image. Best-effort — any failure
+    uploader on the source (a YouTube channel, say) and that artist has no facet cover yet, ask the source plugin
+    for the artist's picture as their default image. Best-effort — any failure
     just means the facet keeps its track-cover fallback.
     """
     try:
         if os.path.exists(facet_cover_path("artist", artist)):
             return
-        info = get_video_info(url)
+        info = sources.info(url)
         if (info.get("author") or "").strip().lower() != artist.strip().lower():
             return  # saved artist isn't the channel — don't guess
-        data = fetch_channel_avatar(info.get("channel_id"), max_side=600)
+        raw = sources.artist_image(info.get("source"), info.get("artist_ref"))
+        data = normalize_cover(raw, max_side=600)[0] if raw else None
         if data:
             save_facet_cover("artist", artist, data)
             log.info("Saved channel avatar as default image for artist %r", artist)

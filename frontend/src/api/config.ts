@@ -10,6 +10,15 @@ export interface AppConfig {
   /** This server's version; `owner_version` is the library owner's in remote mode (null while unreachable). */
   version?: string;
   owner_version?: string | null;
+  /** Source plugins on the server that the Import box offers (links, and search where `search`). Empty: files only. */
+  sources?: SourceDesc[];
+}
+
+export interface SourceDesc {
+  id: string;
+  name: string;
+  hint: string;
+  search: boolean;
 }
 
 export const getConfig = () => apiGet<AppConfig>("/config");

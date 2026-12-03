@@ -1,7 +1,8 @@
 import { apiGet, apiPost } from "./client";
 
-export interface YtSearchResult {
+export interface SourceSearchResult {
   video_id: string;
+  source?: string;
   url: string;
   title: string;
   author: string;
@@ -18,6 +19,8 @@ export interface SourceInfo {
   upload_date?: string;
   view_count?: number;
   channel_id?: string;
+  /** Id of the source plugin that resolved the link. */
+  source?: string;
   can_preview: boolean;
   limit_reason?: string;
 }
@@ -50,8 +53,8 @@ export interface SilenceInfo {
   error?: string;
 }
 
-export const ytSearch = (q: string) =>
-  apiGet<{ results: YtSearchResult[] }>("/yt-search", { query: { q } });
+export const sourceSearch = (q: string, source?: string) =>
+  apiGet<{ results: SourceSearchResult[] }>("/source-search", { query: { q, ...(source ? { source } : {}) } });
 export const searchSource = (url: string) => apiGet<SourceInfo>("/search", { query: { url } });
 export const getCacheStatus = (url: string) =>
   apiGet<CacheStatus>("/cache-status", { query: { url } });
