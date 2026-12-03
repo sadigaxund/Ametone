@@ -146,6 +146,10 @@ class AudioMetadataDB:
                 conn.execute("ALTER TABLE audio_files ADD COLUMN audio_at TEXT")
             except sqlite3.OperationalError:
                 pass
+            try:  # additive: the track's subtitle (ID3 TIT3 / Vorbis SUBTITLE)
+                conn.execute("ALTER TABLE audio_files ADD COLUMN subtitle TEXT")
+            except sqlite3.OperationalError:
+                pass
             conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
 
     # ------------------------------------------------------------------ writes
@@ -160,7 +164,7 @@ class AudioMetadataDB:
                      play_count: Optional[int] = None, last_played: Optional[str] = None,
                      favorite: Optional[bool] = None, created_at: Optional[str] = None,
                      unresolved: Optional[bool] = None, updated_at: Optional[str] = None,
-                     audio_at: Optional[str] = None) -> int:
+                     audio_at: Optional[str] = None, subtitle: Optional[str] = None) -> int:
         """
         Insert or update a track by track_id (id is preserved on update).
         Tags and custom fields are fully replaced to mirror the current state.
@@ -195,9 +199,9 @@ class AudioMetadataDB:
                 INSERT INTO audio_files
                     (track_id, youtube_id, title, album, year, duration, rel_path, filename,
                      sidecar_path, effects_json, play_count, last_played, favorite,
-                     unresolved, created_at, updated_at, audio_at)
+                     unresolved, created_at, updated_at, audio_at, subtitle)
                 VALUES (?,?,?,?,?,?,?,?,?,?, COALESCE(?, 0), ?, COALESCE(?, 0),
-                        COALESCE(?, 0), COALESCE(?, CURRENT_TIMESTAMP), COALESCE(?, CURRENT_TIMESTAMP), ?)
+                        COALESCE(?, 0), COALESCE(?, CURRENT_TIMESTAMP), COALESCE(?, CURRENT_TIMESTAMP), ?, ?)
                 ON CONFLICT(track_id) DO UPDATE SET
                     youtube_id=excluded.youtube_id,
                     title=excluded.title, album=excluded.album, year=excluded.year,
@@ -210,10 +214,10 @@ class AudioMetadataDB:
                     unresolved=COALESCE(?, audio_files.unresolved),
                     created_at=COALESCE(?, audio_files.created_at),
                     updated_at=COALESCE(?, CURRENT_TIMESTAMP),
-                    audio_at=excluded.audio_at
+                    audio_at=excluded.audio_at, subtitle=excluded.subtitle
             ''', (track_id, youtube_id, title, album, year_val, dur_val, rel_path, filename,
                   sidecar_path, effects_json, play_count, last_played, fav_val, unres_val,
-                  created_at, updated_at, audio_at,
+                  created_at, updated_at, audio_at, subtitle,
                   play_count, last_played, fav_val, unres_val, created_at, updated_at))
 
             # lastrowid is unreliable on the DO UPDATE branch — re-select.
@@ -498,6 +502,7 @@ class AudioMetadataDB:
             created_at=(sc.get("created_at") or "").replace("T", " ")[:19] or None,
             updated_at=sc.get("updated_at") or sc.get("created_at"),
             audio_at=sc.get("audio_at"),
+            subtitle=meta.get("subtitle"),
         )
 
     def rebuild_from_sidecars(self, meta_dir: str, save_dir: str) -> int:

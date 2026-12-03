@@ -28,6 +28,7 @@ const customValue = (it: LibraryItem, key: string): string => {
 export function fieldText(it: LibraryItem, field: string): string {
   switch (field) {
     case "title": return it.title || "";
+    case "subtitle": return it.subtitle || "";
     case "artist": return (it.artists || []).join(" ");
     case "genre": return (it.genres || []).join(" ");
     case "album": return (it.albums?.length ? it.albums : [it.album || ""]).join(" ");
@@ -45,7 +46,7 @@ export function fieldText(it: LibraryItem, field: string): string {
   }
 }
 
-const BASE_FIELDS = ["title", "artist", "genre", "album", "year", "composer", "created_at", "favorite"];
+const BASE_FIELDS = ["title", "subtitle", "artist", "genre", "album", "year", "composer", "created_at", "favorite"];
 
 /** Built-in filter fields plus every custom key in the library (case-insensitive de-dupe). */
 export function fieldOptions(items: LibraryItem[]): string[] {
@@ -106,7 +107,7 @@ export function applyFilters(items: LibraryItem[], q: { search: string; favOnly:
   return items.filter((it) => {
     if (q.favOnly && !it.favorite) return false;
     if (needle) {
-      const hay = [it.title, (it.artists || []).join(" "), (it.genres || []).join(" "), it.album].join(" ").toLowerCase();
+      const hay = [it.title, it.subtitle ?? "", (it.artists || []).join(" "), (it.genres || []).join(" "), it.album].join(" ").toLowerCase();
       if (!hay.includes(needle)) return false;
     }
     return passesChips(it, q.filters);

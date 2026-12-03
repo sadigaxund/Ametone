@@ -1,0 +1,41 @@
+import { useQuery } from "@tanstack/react-query";
+import { getPins, pinsKey, putPins, type Pin } from "@/api";
+import { queryClient } from "@/app/queryClient";
+import { toastError } from "@/app/toast";
+
+export const samePin = (a: Pin, b: Pin) => a.field === b.field && a.value === b.value;
+
+/** The pinned Browse groups (server-side, the same on every device). */
+export function usePins(): Pin[] {
+  return useQuery({ queryKey: pinsKey, queryFn: getPins }).data?.items ?? [];
+}
+
+export function useIsPinned(field: string, value: string): boolean {
+  return usePins().some((p) => samePin(p, { field, value }));
+}
+
+/** Save a new pin list (shown at once, put back if the server refuses). */
+export async function savePins(next: Pin[]) {
+  const before = queryClient.getQueryData<{ items: Pin[] }>(pinsKey);
+  queryClient.setQueryData(pinsKey, { items: next });
+  try {
+    queryClient.setQueryData(pinsKey, await putPins(next));
+  } catch (e) {
+    queryClient.setQueryData(pinsKey, before);
+    toastError(e instanceof Error ? e.message : String(e));
+  }
+}
+
+const current = () => queryClient.getQueryData<{ items: Pin[] }>(pinsKey)?.items ?? [];
+
+export function togglePin(pin: Pin) {
+  const items = current();
+  void savePins(items.some((p) => samePin(p, pin)) ? items.filter((p) => !samePin(p, pin)) : [...items, pin]);
+}
+
+export function movePin(from: number, to: number) {
+  const items = [...current()];
+  const [moved] = items.splice(from, 1);
+  if (moved) items.splice(to, 0, moved);
+  void savePins(items);
+}

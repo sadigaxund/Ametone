@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { create } from "zustand";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, FormField, Input, SegmentedControl, Switch } from "my-you-eye";
-import { createShare, shareIsLocal, shareUrl, sharesKey, type ShareDuration, type ShareKind, type ShareLink } from "@/api";
+import { Info } from "lucide-react";
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, SegmentedControl, Switch, Tooltip } from "my-you-eye";
+import { createShare, shareBase, shareIsLocal, shareUrl, sharesKey, type ShareDuration, type ShareKind, type ShareLink } from "@/api";
 import { toastError, toastInfo } from "@/app/toast";
 
 export interface ShareTarget {
@@ -65,10 +66,10 @@ export function ShareDialog() {
 
   return (
     <Dialog open={!!target} onOpenChange={(o) => !o && close()}>
-      <DialogContent size="md">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>Share “{target?.title}”</DialogTitle>
-          <DialogDescription>Anyone with the link can listen, without an account.</DialogDescription>
+          <DialogDescription className="sr-only">Anyone with the link can listen, without an account. When it ends, anyone mid-song hears that song out.</DialogDescription>
         </DialogHeader>
         {made ? (
           <div className="flex flex-col gap-3">
@@ -83,23 +84,16 @@ export function ShareDialog() {
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            <FormField label="Link Works For" hint="When it ends, anyone mid-song still hears that song out.">
-              <SegmentedControl<ShareDuration> size="sm" fullWidth aria-label="Link works for" options={DURATIONS} value={duration} onValueChange={setDuration} />
-            </FormField>
-            <FormField label="Link Ending" hint="Leave empty for a random one.">
-              <div className="flex items-center gap-1 text-sm text-muted">
-                <span className="whitespace-nowrap">/share/</span>
-                <Input value={slug} placeholder="late-night" aria-label="Link ending" onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} />
-              </div>
-            </FormField>
-            <label className="flex items-start justify-between gap-4 text-sm">
-              <span className="flex flex-col"><span className="font-medium">Let Listeners Save Files</span><span className="text-muted">Off keeps it to listening. Sharing files is the legally risky part.</span></span>
-              <Switch size="sm" checked={allowSave} onCheckedChange={setAllowSave} aria-label="Let listeners save files" />
-            </label>
-            <label className="flex items-start justify-between gap-4 text-sm">
-              <span className="flex flex-col"><span className="font-medium">Show Hearts</span><span className="text-muted">Listeners can heart tracks; you see the count.</span></span>
-              <Switch size="sm" checked={hearts} onCheckedChange={setHearts} aria-label="Show hearts" />
-            </label>
+            <SegmentedControl<ShareDuration> size="sm" fullWidth aria-label="How long the link works" options={DURATIONS} value={duration} onValueChange={setDuration} />
+            <Input
+              aria-label="Link ending (empty: random)"
+              leading={<span aria-hidden className="whitespace-nowrap text-sm text-muted">{shareBase().replace(/^https?:\/\//, "")}/share/</span>}
+              placeholder="random"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+            />
+            <SwitchLine label="Listeners can save files" hint="Off keeps it to listening; sharing files is the legally risky part." checked={allowSave} onChange={setAllowSave} />
+            <SwitchLine label="Show hearts" hint="Listeners can heart tracks; you see the count." checked={hearts} onChange={setHearts} />
           </div>
         )}
         <DialogFooter>
@@ -112,5 +106,20 @@ export function ShareDialog() {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** A switch with its label and an (i) hint (S1: no help text in view). */
+function SwitchLine({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-4 text-sm">
+      <span className="flex items-center gap-1.5">
+        {label}
+        <Tooltip content={hint}>
+          <span tabIndex={0} role="img" aria-label={hint} className="inline-flex text-muted"><Info aria-hidden className="size-3.5" /></span>
+        </Tooltip>
+      </span>
+      <Switch size="sm" checked={checked} onCheckedChange={onChange} aria-label={label} />
+    </div>
   );
 }

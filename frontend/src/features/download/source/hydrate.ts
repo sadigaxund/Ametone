@@ -52,6 +52,7 @@ export function onSourceReady(data: SourceInfo | UploadInfo, opts: { url?: strin
     // An uploaded embedded cover (data: URL) is re-embedded on save.
     thumbBase64: dataThumb ? thumb.split(",")[1] ?? null : null,
     title: data.title || "",
+    subtitle: upload?.subtitle || "",
     artists: data.author ? [data.author] : [],
     albums: upload?.album ? [upload.album] : [],
     genres: genre,

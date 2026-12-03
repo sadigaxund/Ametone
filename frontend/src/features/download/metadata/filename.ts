@@ -7,9 +7,10 @@ export function resolvedExt(format: MetaState["format"], lossless: SourceState["
   return format === "auto" ? (lossless ? "flac" : "mp3") : format;
 }
 
-/** `Title (FirstAlbum) - Artist1, Artist2 (Composer)`; the right part is omitted when empty. */
-export function autoFilenameBase(m: Pick<MetaState, "title" | "artists" | "albums" | "tags" | "delimiter">): string {
-  const title = m.title.trim() || "Title";
+/** `Title - Subtitle (FirstAlbum) - Artist1, Artist2 (Composer)`; empty parts are omitted. */
+export function autoFilenameBase(m: Pick<MetaState, "title" | "subtitle" | "artists" | "albums" | "tags" | "delimiter">): string {
+  const sub = m.subtitle.trim();
+  const title = (m.title.trim() || "Title") + (sub ? ` - ${sub}` : ""); // mirrors store.build_filename
   const artist = m.artists.length > 0 ? m.artists.join(", ") : "";
   const album = (m.albums[0] ?? "").trim();
   const composer = getCustomTags(m).find((t) => t.key.toLowerCase() === "composer")?.value ?? "";

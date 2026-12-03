@@ -106,6 +106,7 @@ def adopt_file(abs_path: str, rel_path: str) -> str:
             "albums": [tags["album"]] if tags.get("album") else [],
             "year": tags.get("year"),
             "composer": tags.get("composer"),
+            "subtitle": tags.get("subtitle"),
             "artists": split_multi(tags.get("artist")),
             "genres": split_multi(tags.get("genre")),
             "delimiter": "|",
@@ -227,15 +228,19 @@ def split_multi(value: Optional[str], delimiter: str = "|") -> list:
     return [v.strip() for v in value.split(delimiter) if v.strip()]
 
 
-def build_filename(title, album, artist, composer, delimiter="|", ext="mp3") -> str:
+def build_filename(title, album, artist, composer, delimiter="|", ext="mp3", subtitle=None) -> str:
     """
-    Build the library filename: "Title (Album) - Artist (Composer).<ext>".
+    Build the library filename: "Title - Subtitle (Album) - Artist (Composer).<ext>" (subtitle only when set, so
+    names without one are unchanged).
     Shared by /save and the library metadata editor so renames stay consistent.
     """
     title = sanitize(title) or "audio"
     artist = sanitize(artist.replace(delimiter, ', ')) if artist else None
     album = sanitize(album) if album else None
     composer = sanitize(composer) if composer else None
+    subtitle = sanitize(subtitle) if subtitle else None
+    if subtitle:
+        title = f"{title} - {subtitle}"
 
     parts = [title]
     if album:
@@ -251,7 +256,7 @@ def build_filename(title, album, artist, composer, delimiter="|", ext="mp3") -> 
 def save_filename_base(video_id: str, is_upload: bool, url: Optional[str],
                        custom_filename: Optional[str], meta_title: Optional[str],
                        meta_album_first: Optional[str], meta_artist: Optional[str],
-                       composer: Optional[str], delimiter: str) -> str:
+                       composer: Optional[str], delimiter: str, subtitle: Optional[str] = None) -> str:
     """
     Filename base (no extension) a save will produce — shared by /save and
     /save/peek so the pre-save overwrite warning matches reality, and used
@@ -263,7 +268,7 @@ def save_filename_base(video_id: str, is_upload: bool, url: Optional[str],
     if not title_for_name:
         title_for_name = sources.info(url).get('title', video_id) if not is_upload else video_id
     return os.path.splitext(build_filename(title_for_name, meta_album_first,
-                                           meta_artist, composer, delimiter))[0]
+                                           meta_artist, composer, delimiter, subtitle=subtitle))[0]
 
 
 def _segment_key(start_time: Optional[float], end_time: Optional[float]) -> str:
@@ -465,7 +470,8 @@ def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_tim
             "duration": duration,
             "effects": effects,
             "metadata": {
-                "title": meta.get("title"), "album": meta_album_first, "albums": albums,
+                "title": meta.get("title"), "subtitle": meta.get("subtitle") or None,
+                "album": meta_album_first, "albums": albums,
                 "year": meta.get("year"),
                 "composer": meta.get("composer"), "artists": artists, "genres": genres,
                 "delimiter": delimiter, "custom_tags": custom_tags,
@@ -480,8 +486,8 @@ def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_tim
         db.upsert_audio(
             updated_at=sidecar["updated_at"],
             track_id=track_id,
-            youtube_id=video_id, title=meta.get("title"), album=meta_album_first,
-            year=meta.get("year"), duration=duration,
+            youtube_id=video_id, title=meta.get("title"), subtitle=meta.get("subtitle") or None,
+            album=meta_album_first, year=meta.get("year"), duration=duration,
             rel_path=sidecar["rel_path"], filename=final_filename,
             sidecar_path=f"{track_id}.json", effects=effects,
             artists=artists, genres=genres, albums=albums,
@@ -517,6 +523,7 @@ def apply_metadata_edit(detail: dict, payload: dict) -> dict:
     delimiter = payload.get("delimiter") or sidecar.get("metadata", {}).get("delimiter", "|")
 
     title = payload.get("title", detail.get("title"))
+    subtitle = (payload.get("subtitle", detail.get("subtitle")) or "").strip() or None
     # Albums: prefer the multi-value list; fall back to the single `album`.
     albums = payload.get("albums")
     if albums is None:
@@ -537,7 +544,7 @@ def apply_metadata_edit(detail: dict, payload: dict) -> dict:
     genre_str = delimiter.join(genres) if genres else None
 
     old_rel = detail.get("rel_path")
-    meta = {"title": title, "album": album, "albums": albums, "year": year, "composer": composer,
+    meta = {"title": title, "subtitle": subtitle, "album": album, "albums": albums, "year": year, "composer": composer,
             "artists": artists, "genres": genres, "delimiter": delimiter, "custom_tags": custom_tags}
     eff = sidecar.get("effects", detail.get("effects", {})) or {}
     # A new cover is written at once (covers are read from the file); everything else waits for the next batch of
@@ -566,7 +573,7 @@ def apply_metadata_edit(detail: dict, payload: dict) -> dict:
     db.upsert_audio(
         updated_at=sidecar["updated_at"], audio_at=sidecar.get("audio_at"),
         track_id=track_id,
-        youtube_id=video_id, title=title, album=album, year=year,
+        youtube_id=video_id, title=title, subtitle=subtitle, album=album, year=year,
         duration=sidecar.get("duration", detail.get("duration")),
         rel_path=new_rel, filename=new_filename, sidecar_path=f"{track_id}.json",
         effects=eff, artists=artists, genres=genres, albums=albums,
@@ -588,7 +595,7 @@ def _sync_file(old_rel: Optional[str], meta: dict, eff: dict, source_url: str, t
     artist_str = delimiter.join(artists) if artists else None
     old_abs = _abs(old_rel) if old_rel else None
     new_filename = build_filename(meta.get("title"), meta.get("album"), artist_str, meta.get("composer"), delimiter,
-                                  ext=os.path.splitext(old_rel or "")[1].lstrip(".") or "mp3")
+                                  ext=os.path.splitext(old_rel or "")[1].lstrip(".") or "mp3", subtitle=meta.get("subtitle"))
     new_abs = old_abs
     if old_abs and os.path.basename(old_abs) != new_filename:
         new_abs = get_unique_path(DOWNLOAD_DIR, new_filename)
@@ -600,6 +607,7 @@ def _sync_file(old_rel: Optional[str], meta: dict, eff: dict, source_url: str, t
     new_rel = os.path.relpath(new_abs, DOWNLOAD_DIR) if new_abs else old_rel
     um = {"delimiter": delimiter}
     if meta.get("title"): um["title"] = meta["title"]
+    if meta.get("subtitle"): um["subtitle"] = meta["subtitle"]
     if artist_str: um["artist"] = artist_str
     if albums: um["album"] = delimiter.join(albums)   # embedders split: first -> ALBUM, all -> ALBUMS
     if genres: um["genre"] = delimiter.join(genres)

@@ -39,6 +39,7 @@ export function buildSaveParams(sessionId: string): SaveParams {
   if (src.sourceId) p.source_id = src.sourceId;
   else p.url = src.url;
   if (m.title.trim()) p.meta_title = m.title.trim();
+  if (m.subtitle.trim()) p.meta_subtitle = m.subtitle.trim();
   if (m.artists.join(delim).trim()) p.meta_artist = m.artists.join(delim).trim();
   if (m.albums.join(delim).trim()) p.meta_album = m.albums.join(delim).trim();
   if (m.genres.join(delim).trim()) p.meta_genre = m.genres.join(delim).trim();

@@ -376,13 +376,26 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
     if meta.get("year") or detail.get("year"):
         user_metadata["year"] = meta.get("year") or detail.get("year")
     if composer: user_metadata["composer"] = composer
+    if meta.get("subtitle") or detail.get("subtitle"): user_metadata["subtitle"] = meta.get("subtitle") or detail.get("subtitle")
     if custom_tags: user_metadata["custom_tags"] = custom_tags
+
+    # The effects card's full set (the same Fx JSON as /save): stored like /save stores it.
+    fx_obj = None
+    if payload.get("fx") is not None:
+        from ..fx_chain import Fx
+        try:
+            raw = payload["fx"]
+            fx_obj = Fx.from_json(raw if isinstance(raw, str) else json.dumps(raw))
+        except (ValueError, TypeError) as e:
+            raise HTTPException(status_code=400, detail=f"Bad effect settings: {e}")
+        effects["fx"] = {**fx_obj.render_dict(), "fade_in": fx_obj.fade_in, "fade_out": fx_obj.fade_out}
+        effects["original"] = fx_obj.original
 
     target = _abs(detail["rel_path"])
     try:
         reprocess_from_original(
             original_path, target, source_url=sidecar.get("source_url", ""),
-            effects=effects, user_metadata=user_metadata,
+            effects=effects, user_metadata=user_metadata, fx=fx_obj,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Reprocess failed: {e}")
@@ -394,7 +407,7 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
     db.upsert_audio(
         updated_at=sidecar["updated_at"],
         track_id=track_id,
-        youtube_id=video_id, title=detail.get("title"), album=detail.get("album"),
+        youtube_id=video_id, title=detail.get("title"), subtitle=detail.get("subtitle"), album=detail.get("album"),
         year=detail.get("year"), duration=detail.get("duration"),
         rel_path=detail["rel_path"], filename=detail.get("filename"),
         sidecar_path=f"{track_id}.json", effects=effects,

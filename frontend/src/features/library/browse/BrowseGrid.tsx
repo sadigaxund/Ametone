@@ -1,9 +1,10 @@
 import { useRef } from "react";
 import { ChevronDown, ChevronUp, LayoutGrid, Music, User } from "lucide-react";
-import { Button, EmptyState, MediaCard, Badge, ScrollArea, Tooltip } from "my-you-eye";
+import { Button, EmptyState, Badge, ScrollArea, Tooltip } from "my-you-eye";
 import { useDragScroll } from "@/util/useDragScroll";
 import type { LibraryItem } from "@/api";
 import { BrowseTabs } from "./BrowseTabs";
+import { FacetCard } from "./FacetCard";
 import { facetsFor, type Facet } from "./facets";
 import { useFacetCovers } from "./useFacetCovers";
 
@@ -32,16 +33,17 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
   useDragScroll(rowRef, !open && shown.length > 0); // mouse: drag or wheel scrolls the card row sideways (mock M1)
   const circular = field === "artist";
   const cards = shown.map((f) => (
-    <MediaCard
+    <FacetCard
       key={f.value}
+      field={field}
+      value={f.value}
       className={CARD_W}
-      title={f.value}
-      coverBadge={<CoverCount n={f.count} />}
-      coverBadgePlacement={BADGE_PLACEMENT}
+      badge={<CoverCount n={f.count} />}
+      badgePlacement={BADGE_PLACEMENT}
       cover={cover(field, f)}
-      shape={circular ? "circle" : "square"}
+      circular={circular}
       fallbackIcon={circular ? <User aria-hidden /> : <Music aria-hidden />}
-      onSelect={() => onOpen(f)}
+      onOpen={() => onOpen(f)}
     />
   ));
   // Icon only, flipping down/up (user 2026-12-02: the "All 28" label was long and the number told nothing).

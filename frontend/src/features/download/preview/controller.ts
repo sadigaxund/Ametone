@@ -121,10 +121,18 @@ export function togglePreview() {
 }
 
 let fxTimer: ReturnType<typeof setTimeout> | undefined;
+let hold = false;
+
+/** The effects card is editing something else (a library track): its changes must not switch Import's preview. */
+export function setPreviewHold(on: boolean) {
+  hold = on;
+  if (on) clearTimeout(fxTimer);
+}
 
 /** An effect changed: switch to that mix at the playhead (blended). Rapid changes settle first. */
 export function onEffectChange() {
   clearTimeout(fxTimer);
+  if (hold) return;
   fxTimer = setTimeout(() => {
     const pl = getPlayer();
     const src = sourceParam();

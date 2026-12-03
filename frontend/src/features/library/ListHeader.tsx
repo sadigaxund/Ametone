@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowDownToLine, ChevronLeft, Pencil, Play, Share2, Shuffle } from "lucide-react";
+import { ArrowDownToLine, ChevronLeft, Pencil, Pin, Play, Share2, Shuffle } from "lucide-react";
 import { openShare, type ShareTarget } from "@/features/share/ShareDialog";
 import { AmbientBackdrop, Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
@@ -28,6 +28,8 @@ interface Props {
   menu?: ReactNode;
   /** What Share shares (third in the bar, mock 3); no Share when absent. */
   share?: ShareTarget;
+  /** A Browse group's pin to the Library sidebar (P1, 2026-12-03): filled while pinned. */
+  pin?: { pinned: boolean; onToggle: () => void };
 }
 
 /** One segment of the action bar. A plain button: the library Button's backdrop blur shows as a dark square on the
@@ -51,7 +53,7 @@ export function BarButton({ label, onClick, children, pressed }: { label: string
  * middle column of a three-column window. Download progress fills a thin ring inside the bar and its count goes
  * to the meta line, so the bar never changes size.
  */
-export function ListHeader({ kind, title, meta, cover, round, fallbackIcon, tracks, back, keep, middle, menu, share }: Props) {
+export function ListHeader({ kind, title, meta, cover, round, fallbackIcon, tracks, back, keep, middle, menu, share, pin }: Props) {
   const n = tracks.length;
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -80,6 +82,11 @@ export function ListHeader({ kind, title, meta, cover, round, fallbackIcon, trac
               <div className="flex h-9 items-stretch divide-x divide-fg/10 overflow-hidden rounded-ui border border-fg/10 bg-fg/5">
                 <BarButton label="Shuffle" onClick={() => playShuffled(tracks, title)}><Shuffle aria-hidden /></BarButton>
                 {middle ?? (keep && <KeepSegment item={keep} />)}
+                {pin && (
+                  <BarButton label={pin.pinned ? "Unpin from Sidebar" : "Pin to Sidebar"} pressed={pin.pinned} onClick={pin.onToggle}>
+                    <Pin aria-hidden className={pin.pinned ? "fill-current" : undefined} />
+                  </BarButton>
+                )}
                 {share && <BarButton label="Share" onClick={() => openShare(share)}><Share2 aria-hidden /></BarButton>}
                 {menu && (
                   <DropdownMenu>

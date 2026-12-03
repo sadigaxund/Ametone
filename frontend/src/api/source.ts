@@ -34,6 +34,7 @@ export interface UploadInfo {
   year: string;
   genre: string;
   composer: string;
+  subtitle?: string | null;
   duration: number;
   thumbnail: string | null;
   lossless: boolean;

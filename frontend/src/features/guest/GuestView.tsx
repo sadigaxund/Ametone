@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { MoreVertical, Music, Play } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, Image, MediaRow, Spinner } from "my-you-eye";
-import { coverUrl, trackTitle, type LibraryItem } from "@/api";
+import { coverUrl, rowTitle, trackTitle, type LibraryItem } from "@/api";
 import { serverFetch } from "@/api/server";
 import { guestPath } from "@/app/guest";
 import { HeartIcon } from "@/features/player/Transport";
@@ -88,7 +88,7 @@ export function GuestView() {
         {items.map((t, i) => (
           <li key={heartKey(t)} className="min-w-0">
             <MediaRow
-              title={trackTitle(t)}
+              title={rowTitle(t)}
               subtitle={t.artists.join(", ")}
               cover={coverUrl(t.id, t.updated_at, 96)}
               active={t.id === playingId}

@@ -210,6 +210,8 @@ def _text(it: dict, field: str) -> str:
     """filter.ts fieldText."""
     if field == "title":
         return it.get("title") or ""
+    if field == "subtitle":
+        return it.get("subtitle") or ""
     if field == "artist":
         return " ".join(it.get("artists") or [])
     if field == "genre":

@@ -624,7 +624,7 @@ def embed_custom_metadata(
     """
     import base64
     from mutagen.mp3 import MP3
-    from mutagen.id3 import ID3, TIT2, TPE1, TALB, TCON, TDRC, TPE3, COMM, TXXX, APIC, ID3NoHeaderError
+    from mutagen.id3 import ID3, TIT2, TIT3, TPE1, TALB, TCON, TDRC, TPE3, COMM, TXXX, APIC, ID3NoHeaderError
 
     user_metadata = user_metadata or {}
 
@@ -690,6 +690,9 @@ def embed_custom_metadata(
             tags.add(TDRC(encoding=3, text=user_metadata['year']))
         if user_metadata.get('composer'):
             tags.add(TPE3(encoding=3, text=user_metadata['composer']))
+        tags.delall('TIT3')
+        if user_metadata.get('subtitle'):   # ID3's subtitle frame ("Subtitle/Description refinement")
+            tags.add(TIT3(encoding=3, text=user_metadata['subtitle']))
         
         # Build processing description for comment
         processing_info = _processing_summary(eq_preset, mbc_preset, normalize,
@@ -788,6 +791,7 @@ def embed_flac_metadata(
                     audio['ALBUMS'] = album_list
         setc('DATE', user_metadata.get('year'))
         setc('COMPOSER', user_metadata.get('composer'))
+        setc('SUBTITLE', user_metadata.get('subtitle'))
         if user_metadata.get('genre'):
             delim = user_metadata.get('delimiter', '|')
             audio['GENRE'] = delim.join(g.strip().title()
@@ -884,7 +888,7 @@ def read_audio_tags(path: str) -> dict:
     """
     from mutagen import File as MFile
     out = {"title": None, "artist": None, "album": None, "year": None,
-           "genre": None, "composer": None, "cover": None}
+           "genre": None, "composer": None, "subtitle": None, "cover": None}
     # Text fields via the "easy" interface (uniform keys across ID3/Vorbis/MP4).
     try:
         easy = MFile(path, easy=True)
@@ -905,6 +909,12 @@ def read_audio_tags(path: str) -> dict:
         raw = MFile(path)
         cover = None
         tags = getattr(raw, "tags", None)
+        if tags is not None and hasattr(tags, "getall") and tags.getall("TIT3"):
+            out["subtitle"] = str(tags.getall("TIT3")[0].text[0])
+        elif tags is not None and hasattr(tags, "get") and not hasattr(tags, "getall"):
+            v = tags.get("SUBTITLE") or tags.get("subtitle")    # Vorbis comments (FLAC/Ogg)
+            if v:
+                out["subtitle"] = v[0] if isinstance(v, list) else str(v)
         if tags is not None and hasattr(tags, "getall"):      # ID3 (mp3/wav)
             apic = tags.getall("APIC")
             if apic:
@@ -955,7 +965,7 @@ def retag_mp3_in_place(mp3_path: str, source_url: str, user_metadata: dict, *,
 
 def reprocess_from_original(original_path: str, output_path: str, *, source_url: str,
                             effects: dict, user_metadata: dict,
-                            progress_cb: Optional[callable] = None) -> str:
+                            progress_cb: Optional[callable] = None, fx=None) -> str:
     """
     Rebuild a processed MP3 from an archived original with a new effect set,
     then embed metadata. Writes to a temp file and atomically replaces
@@ -969,10 +979,9 @@ def reprocess_from_original(original_path: str, output_path: str, *, source_url:
     if not (user_metadata.get('thumbnail_base64') or
             user_metadata.get('youtube_thumbnail_data')) and os.path.exists(output_path):
         try:
-            from mutagen.id3 import ID3
-            apics = ID3(output_path).getall('APIC')
-            if apics:
-                user_metadata['youtube_thumbnail_data'] = apics[0].data
+            cover = read_audio_tags(output_path).get("cover")   # any format (ID3, FLAC pictures, MP4)
+            if cover:
+                user_metadata['youtube_thumbnail_data'] = cover[0]
         except Exception as e:
             print(f"Warning: could not read existing cover for reprocess: {e}")
 
@@ -984,6 +993,18 @@ def reprocess_from_original(original_path: str, output_path: str, *, source_url:
         total_duration = max(0.0, clip_end - (start_time or 0)) or None
     else:
         total_duration = src_duration
+
+    if fx is not None:
+        # The new effect chain (fx_chain.Fx, the same one Import previews and saves with); the file keeps its format.
+        ext = os.path.splitext(output_path)[1].lstrip('.').lower() or 'mp3'
+        tmp_out = f"{output_path}.tmp.{ext}"
+        process_audio(original_path, tmp_out, total_duration=total_duration, progress_cb=progress_cb,
+                      start_time=start_time, end_time=end_time, trim_silence=eff.get('trim_silence', False),
+                      silence_thresh=eff.get('silence_thresh', -40.0), output_format=ext, fx=fx)
+        embed_metadata(tmp_out, output_format=ext, source_url=source_url, original=fx.original,
+                       user_metadata=user_metadata, replace=True)
+        os.replace(tmp_out, output_path)
+        return output_path
 
     tmp_out = output_path + ".tmp.mp3"
     process_audio(

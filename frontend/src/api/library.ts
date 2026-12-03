@@ -1,3 +1,4 @@
+import type { Fx } from "./preview";
 import { GUEST, guestPath } from "@/app/guest";
 import { mediaUrl } from "./server";
 import { apiDelete, apiGet, apiPatch, apiPost, enc } from "./client";
@@ -12,6 +13,8 @@ export interface LibraryItem {
   track_id: string;
   youtube_id: string;
   title: string;
+  /** ID3 TIT3 / Vorbis SUBTITLE, e.g. the work a movement belongs to. */
+  subtitle?: string | null;
   album: string;
   albums: string[];
   artists: string[];
@@ -52,6 +55,7 @@ export interface LibraryItemDetail extends LibraryItem {
 
 export interface LibraryPatch {
   title?: string;
+  subtitle?: string;
   artists?: string[];
   genres?: string[];
   albums?: string[];
@@ -114,7 +118,7 @@ export const markPlayed = (id: number) =>
   apiPost<{ play_count: number; last_played: string }>(`/library/${id}/played`);
 export const setFavorite = (id: number, favorite: boolean) =>
   apiPatch<{ favorite: boolean }>(`/library/${id}/favorite`, { favorite });
-export const reprocessTrack = (id: number, body: ReprocessBody) =>
+export const reprocessTrack = (id: number, body: ReprocessBody | { fx: Fx }) =>
   apiPost<LibraryItemDetail>(`/library/${id}/reprocess`, body);
 
 // `?v=` is `encodeURIComponent(updated_at)` exactly like the legacy UI (and the backend's
@@ -132,6 +136,10 @@ export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "track_id" 
 /** Display title with the legacy fallbacks (title, then filename, then YouTube id). */
 export const trackTitle = (t: Pick<LibraryItem, "title" | "filename" | "youtube_id">) =>
   t.title || t.filename || t.youtube_id;
+
+/** A list row's title: "Title · Subtitle" (just the title without one). */
+export const rowTitle = (t: Pick<LibraryItem, "title" | "filename" | "youtube_id" | "subtitle">) =>
+  t.subtitle ? `${trackTitle(t)} · ${t.subtitle}` : trackTitle(t);
 
 export const getSuggestions = (
   q: { field?: SuggestField; kind?: "artist" | "genre"; q: string; limit?: number },

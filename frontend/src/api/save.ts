@@ -15,6 +15,7 @@ export interface SaveParams extends PreviewSource {
   meta_artist?: string;
   meta_album?: string;
   meta_composer?: string;
+  meta_subtitle?: string;
   delimiter?: string;
   [key: string]: string | number | boolean | undefined;
 }

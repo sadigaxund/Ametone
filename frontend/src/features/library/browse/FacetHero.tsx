@@ -5,6 +5,7 @@ import type { LibraryItem } from "@/api";
 import type { KeptItem } from "@/features/offline/prefs";
 import { ListHeader } from "../ListHeader";
 import { useListMeta } from "../listMeta";
+import { togglePin, useIsPinned } from "../pins";
 import { kindLabel } from "./facets";
 import { useFacetCoverEdit } from "./useFacetCoverEdit";
 
@@ -24,6 +25,7 @@ export function FacetHero({ field, value, cover, hasCustomCover, visible, onBack
   const edit = useFacetCoverEdit(field, value);
   const input = useRef<HTMLInputElement>(null);
   const meta = useListMeta(visible);
+  const pinned = useIsPinned(field, value);
   const keep: KeptItem | undefined = field === "artist" || field === "album" ? { kind: field, key: value, name: value } : undefined;
   return (
     <>
@@ -37,6 +39,7 @@ export function FacetHero({ field, value, cover, hasCustomCover, visible, onBack
         tracks={visible}
         back={{ label: "Browse", onClick: onBack }}
         keep={keep}
+        pin={{ pinned, onToggle: () => togglePin({ field, value }) }}
         menu={
           <>
             <DropdownMenuItem onSelect={() => input.current?.click()}><Upload aria-hidden /> Upload cover image…</DropdownMenuItem>

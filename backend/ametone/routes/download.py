@@ -175,6 +175,7 @@ async def upload_source(file: UploadFile = File(...)):
         "year": tags.get("year"),
         "genre": tags.get("genre"),
         "composer": tags.get("composer"),
+        "subtitle": tags.get("subtitle"),
         "duration": duration,
         "thumbnail": thumbnail,
         "lossless": probe.get("lossless", False),
@@ -208,6 +209,7 @@ def save_audio(
     meta_genre: Optional[str] = Query(None, description="Genre metadata tag"),
     meta_year: Optional[str] = Query(None, description="Year metadata tag"),
     meta_composer: Optional[str] = Query(None, description="Composer metadata tag"),
+    meta_subtitle: Optional[str] = Query(None, description="Subtitle metadata tag (ID3 TIT3, Vorbis SUBTITLE)"),
     delimiter: str = Query("|", description="Delimiter used between artist/genre tags"),
     # Sent in the POST body (not the query string): a base64 cover image can be
     # large and would blow past URL/header length limits if put in the URL.
@@ -278,7 +280,7 @@ def save_audio(
         #    user's custom override. The base doubles as the track-identity key.
         filename_base = save_filename_base(video_id, is_upload, url, custom_filename,
                                            meta_title, meta_album_first, meta_artist,
-                                           composer, delimiter)
+                                           composer, delimiter, subtitle=meta_subtitle)
         filename_to_use = filename_base + "." + out_fmt
 
         # 5. Determine output directory based on mode
@@ -302,6 +304,7 @@ def save_audio(
         if meta_genre: user_metadata['genre'] = meta_genre
         if meta_year: user_metadata['year'] = meta_year
         if meta_composer: user_metadata['composer'] = meta_composer
+        if meta_subtitle: user_metadata['subtitle'] = meta_subtitle
         if custom_tags: user_metadata['custom_tags'] = custom_tags
         if thumbnail_base64: user_metadata['thumbnail_base64'] = thumbnail_base64
 
@@ -353,7 +356,7 @@ def save_audio(
         if fx_obj is not None:   # additive sidecar key: the full effect set
             effects["fx"] = {**fx_obj.render_dict(), "fade_in": fx_obj.fade_in, "fade_out": fx_obj.fade_out}
         save_meta = {"title": meta_title, "artist": meta_artist, "album": meta_album, "genre": meta_genre,
-                     "year": meta_year, "composer": meta_composer, "delimiter": delimiter,
+                     "year": meta_year, "composer": meta_composer, "subtitle": meta_subtitle, "delimiter": delimiter,
                      "custom_tags": custom_tags}
         uploaded = False
         if not BROWSER_DOWNLOAD_MODE:
@@ -431,6 +434,7 @@ def save_peek(
     meta_artist: Optional[str] = Query(None),
     meta_album: Optional[str] = Query(None),
     meta_composer: Optional[str] = Query(None),
+    meta_subtitle: Optional[str] = Query(None),
     delimiter: str = Query("|"),
     metadata_json: Optional[str] = Body(None, embed=True),
 ):
@@ -458,7 +462,7 @@ def save_peek(
     base = save_filename_base(video_id, source_path is not None, url,
                               custom_filename, meta_title,
                               albums[0] if albums else None, meta_artist,
-                              composer, delimiter)
+                              composer, delimiter, subtitle=meta_subtitle)
     track_id = resolve_track_id(video_id, start_time, end_time, base)
     sc = read_sidecar(track_id)
     return {"exists": sc is not None, "track_id": track_id,

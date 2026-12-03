@@ -1,46 +1,36 @@
+import { useEffect } from "react";
 import { Alert, Button } from "my-you-eye";
 import { Hammer } from "lucide-react";
-import { EffectRows } from "@/features/download/effects/EffectRows";
-import { LabeledSwitch } from "@/features/download/effects/LabeledSwitch";
-import type { FxDraft } from "./draft";
-
-const TRIM_ON = [{ value: "on", label: "On" }];
+import { EffectsPanel } from "@/features/download/effects/EffectsPanel";
+import type { EffectsState } from "@/stores/downloadEffects";
+import { borrowEffects, returnEffects } from "./fxSwap";
 
 interface Props {
-  fx: FxDraft;
-  onChange: (p: Partial<FxDraft>) => void;
+  /** The editor's effect settings (the track's saved set until changed here). */
+  draft: EffectsState;
+  /** The tab closes: its settings as left, so reopening it shows them again. */
+  onLeave: (draft: EffectsState) => void;
   rebuilding: boolean;
   /** The server refused: there is no archived original to rebuild from. */
   noOriginal: boolean;
   onRebuild: () => void;
 }
 
-/** Effects pane: rebuild the file from its archived original with a new effect set. */
-export function FxTab({ fx, onChange, rebuilding, noOriginal, onRebuild }: Props) {
+/**
+ * Effects pane: Import's effects card (Looks, active effects, Tone · Enhance · Space · Speed · Output) holding this
+ * track's effects, and Rebuild, which remakes the file from its archived original with them (the same chain Import
+ * saves with). No preview here.
+ */
+export function FxTab({ draft, onLeave, rebuilding, noOriginal, onRebuild }: Props) {
+  useEffect(() => {
+    borrowEffects(draft);
+    return () => onLeave(returnEffects());
+    // Borrow once per opening of the tab; the draft comes back through onLeave.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <EffectRows
-        disabled={fx.original}
-        trimOptions={TRIM_ON}
-        value={{
-          loudness: fx.normalize ? fx.normalizeI : "",
-          eq: fx.eqPreset,
-          enhance: fx.enhanceMode,
-          intensity: fx.enhanceIntensity,
-          trim: fx.trimSilence ? "on" : "",
-        }}
-        onChange={(key, v) => {
-          if (key === "loudness") onChange(v ? { normalize: true, normalizeI: v } : { normalize: false });
-          else if (key === "eq") onChange({ eqPreset: v });
-          else if (key === "enhance") onChange({ enhanceMode: v });
-          else if (key === "intensity") onChange({ enhanceIntensity: v });
-          else onChange({ trimSilence: v === "on" });
-        }}
-      />
-      <LabeledSwitch
-        label="Original" checked={fx.original} onChange={(original) => onChange({ original })}
-        hint="Rebuild from the untouched original."
-      />
+      <EffectsPanel />
       {noOriginal && (
         <Alert variant="warning" title="No archived original">
           This track has no archived original, so it cannot be rebuilt. Tracks added by importing or scanning files have none.
@@ -48,7 +38,7 @@ export function FxTab({ fx, onChange, rebuilding, noOriginal, onRebuild }: Props
       )}
       <div className="flex justify-end">
         <Button variant="primary" loading={rebuilding} onClick={onRebuild}>
-          <Hammer aria-hidden /> Rebuild file with these effects
+          <Hammer aria-hidden /> Rebuild File
         </Button>
       </div>
     </div>

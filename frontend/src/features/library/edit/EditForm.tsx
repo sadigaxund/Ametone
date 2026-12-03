@@ -8,7 +8,10 @@ import { updateTrack } from "@/features/player";
 import { useMeta } from "@/stores/downloadMeta";
 import { libraryKey } from "../data";
 import { deleteItem } from "../trackActions";
-import { fxFrom, metaFrom, toPatch, toReprocess, type FxDraft, type MetaDraft } from "./draft";
+import { metaFrom, toPatch, type MetaDraft } from "./draft";
+import { stateFromTrack } from "./fxSwap";
+import { currentFx } from "@/features/download/preview/mixFx";
+import type { EffectsState } from "@/stores/downloadEffects";
 import { FxTab } from "./FxTab";
 import { MetaTab } from "./MetaTab";
 
@@ -27,7 +30,7 @@ function syncPlayer(d: LibraryItemDetail) {
 export function EditForm({ detail, onClose }: Props) {
   const ownCover = coverUrl(detail.id, detail.updated_at);
   const [meta, setMeta] = useState<MetaDraft>(() => metaFrom(detail, ownCover));
-  const [fx, setFx] = useState<FxDraft>(() => fxFrom(detail.effects));
+  const [fx, setFx] = useState<EffectsState>(() => stateFromTrack(detail.effects));
   const [saving, setSaving] = useState(false);
   const [rebuilding, setRebuilding] = useState(false);
   const [noOriginal, setNoOriginal] = useState(false);
@@ -56,7 +59,8 @@ export function EditForm({ detail, onClose }: Props) {
     setRebuilding(true);
     setNoOriginal(false);
     try {
-      await done(await reprocessTrack(detail.id, toReprocess(fx)));
+      // The card is open while Rebuild is clicked: the store holds this track's settings.
+      await done(await reprocessTrack(detail.id, { fx: currentFx() }));
       toastInfo("File rebuilt");
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) setNoOriginal(true);
@@ -91,7 +95,7 @@ export function EditForm({ detail, onClose }: Props) {
           />
         </TabsContent>
         <TabsContent variant="pills" value="fx" className="mt-4">
-          <FxTab fx={fx} onChange={(p) => setFx((f) => ({ ...f, ...p }))} rebuilding={rebuilding} noOriginal={noOriginal} onRebuild={() => void rebuild()} />
+          <FxTab draft={fx} onLeave={setFx} rebuilding={rebuilding} noOriginal={noOriginal} onRebuild={() => void rebuild()} />
         </TabsContent>
       </Tabs>
     </div>

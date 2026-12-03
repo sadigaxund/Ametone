@@ -6,6 +6,7 @@ export { newTagRow, type TagRow };
 
 export interface MetaState {
   title: string;
+  subtitle: string;
   artists: string[];
   albums: string[];
   genres: string[];
@@ -25,6 +26,7 @@ export interface MetaState {
 
 const initial: MetaState = {
   title: "",
+  subtitle: "",
   artists: [],
   albums: [],
   genres: [],
@@ -58,7 +60,7 @@ export const useMeta = create<MetaState & MetaActions>((set) => ({
   resetFilename: () => set({ fnameCustomOn: false, fnameCustom: "" }),
   resetFields: () =>
     set({
-      title: "", artists: [], albums: [], genres: [], year: "", tags: [], thumbSrc: "", thumbBase64: null,
+      title: "", subtitle: "", artists: [], albums: [], genres: [], year: "", tags: [], thumbSrc: "", thumbBase64: null,
       fnameCustomOn: false, fnameCustom: "",
     }),
 }));

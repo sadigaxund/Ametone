@@ -11,7 +11,7 @@ const proxied = [
   "/playlists", "/facets", "/suggestions", "/cache", "/cache-plan",
   "/stats", "/playback", "/settings", "/remote", "/fx-presets",
   "/sw.js", "/info", // "/preview" also covers /preview-cache (prefix match)
-  "/auth", "/shares", "/share/", "/plugins", "/source-search",
+  "/auth", "/shares", "/share/", "/plugins", "/source-search", "/pins",
   // Every backend route must be listed: a missing one gets the app's index.html instead of JSON.
 ];
 

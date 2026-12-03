@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { ArrowDownToLine, Heart, LayoutGrid, Link2, ListMusic, Plus, TriangleAlert } from "lucide-react";
 import { timeLeft, useShareLinks } from "@/features/share/links";
-import { Button, MediaRow, Collapsible, SortableList, Separator } from "my-you-eye";
+import { Button, MediaRow, Collapsible, SortableList, Separator, Tooltip } from "my-you-eye";
+import { PinnedEntry } from "./PinnedEntry";
+import { movePin, usePins } from "./pins";
 import type { LibraryItem, PlaylistSummary } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { useRoute } from "@/app/router";
@@ -41,6 +43,16 @@ export function sourceLabel(screen: Screen, playlists: PlaylistSummary[]): strin
   return "Browse";
 }
 
+/** A sidebar group's small heading, with an optional button at its end (New Playlist). */
+function GroupHeading({ title, action }: { title: string; action?: React.ReactNode }) {
+  return (
+    <div className="flex min-h-7 items-center justify-between gap-2 pl-3">
+      <h2 className="m-0 text-xs font-medium uppercase tracking-wider text-muted">{title}</h2>
+      {action}
+    </div>
+  );
+}
+
 /** Empty slot as wide as a playlist row's ⋮ button, so every row's count sits in one column (mock R1). */
 const ACTION_SLOT = <span aria-hidden className="block size-6 shrink-0" />;
 
@@ -64,6 +76,9 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const storedCount = items.reduce((n, it) => n + (stored.has(it.id) ? 1 : 0), 0);
   const activePlaylist = screen.kind === "list" && screen.source.type === "playlist" ? screen.source.id : null;
   const links = useShareLinks();
+  const pins = usePins();
+  // A pinned group's page lights up its own row, not Browse.
+  const pinnedOpen = screen.kind === "browse" && pins.some((p) => p.field === screen.field && p.value === screen.value);
 
   const open = (path: string) => {
     setPickerOpen(false); // selecting a source collapses the mobile picker
@@ -74,7 +89,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
     <nav aria-label="Library sources" className="flex min-w-0 flex-col gap-1">
       <MediaRow
         size="sm" title="Browse" actions={ACTION_SLOT} fallbackIcon={<LayoutGrid aria-hidden />} meta={items.length}
-        active={isListSource(screen, "all") || screen.kind === "browse"} onSelect={() => open(paths.all)}
+        active={isListSource(screen, "all") || (screen.kind === "browse" && !pinnedOpen)} onSelect={() => open(paths.all)}
       />
       <MediaRow
         size="sm" title="Favorites" actions={ACTION_SLOT} fallbackIcon={<Heart aria-hidden />} meta={favCount}
@@ -92,8 +107,19 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           active={screen.kind === "unresolved"} onSelect={() => open(paths.unresolved)}
         />
       )}
-      {/* A thin line between the built-in sources and the playlists. */}
+      {/* A thin line between the built-in sources and the playlists; each group below has a small heading, and New
+          Playlist sits on the Playlists heading so the groups follow each other without a button between them. */}
       <Separator className="my-1" />
+      <GroupHeading
+        title="Playlists"
+        action={
+          <Tooltip content="New Playlist">
+            <Button variant="ghost" size="icon-sm" aria-label="New Playlist" onClick={() => setForm({ open: true, playlist: null })}>
+              <Plus aria-hidden />
+            </Button>
+          </Tooltip>
+        }
+      />
       <SortableList
         label="Playlists"
         dragFrom="row"
@@ -126,14 +152,33 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           />
         )}
       />
-      <Button variant="secondary" size="sm" onClick={() => setForm({ open: true, playlist: null })}>
-        <Plus aria-hidden /> New playlist
-      </Button>
+      {pins.length > 0 && (
+        <>
+          <Separator className="my-1" />
+          <GroupHeading title="Pinned" />
+          <SortableList
+            label="Pinned groups"
+            dragFrom="row"
+            items={pins}
+            getKey={(p) => `${p.field}\u0000${p.value}`}
+            getLabel={(p) => p.value}
+            onReorder={movePin}
+            className="gap-1"
+            renderItem={(p, { handleProps }) => (
+              <PinnedEntry
+                pin={p} items={items} handleProps={handleProps}
+                active={screen.kind === "browse" && screen.field === p.field && screen.value === p.value}
+                onOpen={() => open(paths.facet(p.field, p.value))}
+              />
+            )}
+          />
+        </>
+      )}
       {links.length > 0 && (
         <>
           {/* Mock 5 A: your links under your playlists, each with how long it has left. */}
           <Separator className="my-1" />
-          <h2 className="m-0 px-3 pt-1 text-xs font-medium uppercase tracking-wider text-muted">Shared Links</h2>
+          <GroupHeading title="Shared Links" />
           {links.map((s) => (
             <MediaRow
               key={s.token} size="sm" title={s.title} actions={ACTION_SLOT} fallbackIcon={<Link2 aria-hidden />} meta={timeLeft(s)}

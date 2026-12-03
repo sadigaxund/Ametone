@@ -122,3 +122,19 @@ def suggestions(kind: Optional[str] = Query(None), field: Optional[str] = Query(
     if field:
         return {"suggestions": db.suggest_values(field, q, limit)}
     raise HTTPException(status_code=422, detail="provide kind=artist|genre or field=<name>")
+
+
+@router.get("/pins")
+def get_pins():
+    """Browse groups pinned to the Library sidebar (pins.py)."""
+    from .. import pins
+    return {"items": pins.load()}
+
+
+@router.put("/pins")
+def put_pins(body: dict = Body(...)):
+    from .. import pins
+    try:
+        return {"items": pins.save(body.get("items") or [])}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))

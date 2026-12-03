@@ -133,7 +133,7 @@ def guest_ambient(token: str, name: str, request: Request):
     return FileResponse(path, headers={"Cache-Control": "public, max-age=31536000"})
 
 
-_FIELDS = ("id", "track_id", "youtube_id", "title", "filename", "artists", "album", "albums", "genres", "year",
+_FIELDS = ("id", "track_id", "youtube_id", "title", "subtitle", "filename", "artists", "album", "albums", "genres", "year",
            "duration", "updated_at", "created_at")
 
 

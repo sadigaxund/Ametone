@@ -27,6 +27,7 @@ export const albumsOf = (d: Pick<LibraryItemDetail, "albums" | "album">): string
 
 export const metaFrom = (d: LibraryItemDetail, coverSrc: string): MetaDraft => ({
   title: d.title || "",
+  subtitle: d.subtitle || "",
   artists: [...(d.artists ?? [])],
   genres: [...(d.genres ?? [])],
   albums: albumsOf(d),
@@ -40,6 +41,7 @@ export const metaFrom = (d: LibraryItemDetail, coverSrc: string): MetaDraft => (
 export function toPatch(m: MetaDraft, delimiter: string): LibraryPatch {
   const body: LibraryPatch = {
     title: m.title.trim(),
+    subtitle: m.subtitle.trim(),
     artists: m.artists,
     genres: m.genres,
     albums: m.albums,

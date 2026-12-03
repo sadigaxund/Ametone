@@ -34,7 +34,7 @@ from . import settings
 log = logging.getLogger("ametone.remote")
 
 # Routes that belong to the library owner. Everything else (previews, search, downloads, settings) is local.
-PROXIED = ("/library", "/playlists", "/facets", "/suggestions", "/save/peek", "/fx-presets", "/stats", "/cache-plan", "/playback")
+PROXIED = ("/library", "/playlists", "/facets", "/pins", "/suggestions", "/save/peek", "/fx-presets", "/stats", "/cache-plan", "/playback")
 REPROBE_S = 60
 STORE_CAP = 256 * 1024 ** 2  # offline answers (JSON, covers) kept on disk
 STORE_MAX_ITEM = 8 * 1024 ** 2

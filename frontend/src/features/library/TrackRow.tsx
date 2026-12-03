@@ -1,7 +1,7 @@
 import { memo, useState, type ReactNode } from "react";
 import { HeartIcon } from "@/features/player/Transport";
 import { Button, Tooltip, MediaRow } from "my-you-eye";
-import { coverUrl, trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
+import { coverUrl, rowTitle, type LibraryItem, type PlaylistSummary } from "@/api";
 import { navigate } from "@/app/router";
 import { toggleTrack, usePlayer } from "@/features/player";
 import { useTrackOffline } from "@/features/offline/useTrackOffline";
@@ -30,7 +30,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   // Per-row selectors: a track change re-renders only the rows whose state flips.
   const current = usePlayer((s) => s.track?.id === item.id);
   const playing = usePlayer((s) => s.track?.id === item.id && s.playing);
-  const name = trackTitle(item);
+  const name = rowTitle(item);
   const subtitle = [item.artists.join(", "), item.genres.join(", ")].filter(Boolean).join("  ·  ");
   const offline = useTrackOffline(item.id);
   // Right-click (desktop) and press-and-hold (touch) open the row's ⋮ menu; the visible button stays.
