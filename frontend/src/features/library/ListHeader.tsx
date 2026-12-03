@@ -73,7 +73,7 @@ export function ListHeader({ kind, title, meta, cover, round, fallbackIcon, trac
             <MetaLine meta={meta} keep={keep} />
             <div className="mt-2 flex items-center gap-2">
               <Tooltip content="Play">
-                <Button variant="primary" shape="round" size="icon-lg" aria-label={`Play ${title}`} disabled={n === 0} onClick={() => playList(tracks, 0, title, { shuffle: false })}>
+                <Button variant="secondary" shape="round" size="icon-lg" aria-label={`Play ${title}`} disabled={n === 0} onClick={() => playList(tracks, 0, title, { shuffle: false })}>
                   <Play aria-hidden className="fill-current" />
                 </Button>
               </Tooltip>

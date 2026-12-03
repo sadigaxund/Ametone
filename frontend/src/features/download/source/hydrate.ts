@@ -4,7 +4,7 @@ import { useMeta, newTagRow } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
 import { usePreview } from "@/stores/previewStore";
 import { startCachePoll } from "../pipeline/cachePoll";
-import { invalidateSilence, initRange, resetPreviewSession, updateSilenceVisualization } from "../preview/controller";
+import { invalidateSilence, initRange, loadBars, resetPreviewSession, updateSilenceVisualization } from "../preview/controller";
 
 const GENRE_SPLIT = /[|,;]/;
 
@@ -63,6 +63,7 @@ export function onSourceReady(data: SourceInfo | UploadInfo, opts: { url?: strin
 
   resetPreviewSession();
   initRange(data.duration);
+  void loadBars();
   void updateSilenceVisualization();
 
   if (!isUpload && opts.url) startCachePoll(opts.url);

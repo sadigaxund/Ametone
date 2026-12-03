@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MoreVertical, Music } from "lucide-react";
+import { MoreVertical, Music, Play } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, Image, MediaRow, Spinner } from "my-you-eye";
 import { coverUrl, trackTitle, type LibraryItem } from "@/api";
 import { serverFetch } from "@/api/server";
@@ -78,7 +78,9 @@ export function GuestView() {
           {info.description && <p className="m-0 text-sm text-muted">{info.description}</p>}
           <p className="m-0 text-sm text-muted">{[`${items.length} ${items.length === 1 ? "track" : "tracks"}`, fmtTotal(total), endsIn(info.expires)].filter(Boolean).join(" · ")}</p>
           <div className="pt-2">
-            <Button variant="primary" disabled={!items.length} onClick={() => play(0)}>Play</Button>
+            <Button variant="secondary" shape="round" size="icon-lg" aria-label={`Play ${info.title}`} disabled={!items.length} onClick={() => play(0)}>
+              <Play aria-hidden className="fill-current" />
+            </Button>
           </div>
         </div>
       </header>

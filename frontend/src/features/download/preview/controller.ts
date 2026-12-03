@@ -9,6 +9,8 @@ import { currentFx, mixId, sourceParam } from "./mixFx";
 import { normalizeRange, MIN_WINDOW, sanitizeSecond } from "./range";
 import { SegmentPlayer } from "./player";
 import { attachMediaSession } from "./mediaSession";
+import { noteHeard, setSource } from "./bars";
+import { getSourceEnvelope } from "@/api/preview";
 
 const rangeStart = () => usePreview.getState().start || 0;
 const rangeEnd = () => usePreview.getState().end || usePreview.getState().duration;
@@ -22,7 +24,10 @@ export function getPlayer(): SegmentPlayer {
   if (player) return player;
   player = new SegmentPlayer({
     range: () => ({ start: rangeStart(), end: rangeEnd() }),
-    onTime: (t) => patch({ currentTime: t, readyUntil: player?.readyUntil() ?? 0 }),
+    onTime: (t) => {
+      patch({ currentTime: t, readyUntil: player?.readyUntil() ?? 0 });
+      if (player) noteHeard(t, player.mixId, !player.paused);
+    },
     onPlaying: (playing) => {
       patch({ playing, loading: false, pointer: true });
       if (playing) activateSession();
@@ -134,6 +139,18 @@ export function resetPreviewSession() {
   clearTimeout(fxTimer);
   player?.stop();
   patch({ waiting: false, readyUntil: 0 });
+  setSource(null);
+}
+
+/** The source's Before bars (after a source loads). */
+export async function loadBars() {
+  const src = sourceParam();
+  try {
+    const env = await getSourceEnvelope(src);
+    if (JSON.stringify(sourceParam()) === JSON.stringify(src)) setSource(env.db);
+  } catch {
+    /* no bars: the panel draws a flat line */
+  }
 }
 
 /** Click-to-seek on the track. */

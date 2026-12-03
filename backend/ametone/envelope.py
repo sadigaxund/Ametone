@@ -48,6 +48,22 @@ def _measure(source: str) -> list:
     return [max(0, min(100, round(90 + (d - loud) * 3))) for d in db]
 
 
+def measure_db(source: str, rate: int = 48000) -> list:
+    """Full-band RMS in dBFS of every 50 ms (mono), unscaled: the effects preview compares it with the same measure
+    taken from the rendered mix in the browser (features/download/preview/bars.ts), so both must be full band."""
+    graph = (f"pan=mono|c0=0.5*c0+0.5*c1,aresample={rate},asetnsamples=n={rate // HZ}:p=0,"
+             "astats=metadata=1:reset=1:measure_overall=RMS_level:measure_perchannel=none,"
+             "ametadata=mode=print:key=lavfi.astats.Overall.RMS_level:file=-")
+    out = subprocess.run(["ffmpeg", "-v", "error", "-i", source, "-af", graph, "-f", "null", "-"],
+                         capture_output=True, text=True, timeout=300, check=True).stdout
+    vals = []
+    for line in out.splitlines():
+        if line.startswith("lavfi.astats.Overall.RMS_level="):
+            v = line.split("=", 1)[1]
+            vals.append(-120.0 if v in ("-inf", "nan") else round(max(-120.0, float(v)), 1))
+    return vals
+
+
 def get(track_id: str, updated_at: Optional[str], sources: list) -> Optional[dict]:
     """The envelope, from the cache or measured now from the first source that exists. None without ffmpeg."""
     if not _dir or not track_id or not shutil.which("ffmpeg"):

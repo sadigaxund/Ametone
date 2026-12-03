@@ -29,6 +29,7 @@ export function PlayPauseButton({ size = "lg", round }: { size?: "lg" | "icon-sm
     <Tooltip content={label}>
       <Button
         type="button"
+        variant="secondary"
         size={round ? "icon-lg" : size}
         shape={round ? "round" : "default"}
         className={size === "lg" && !round ? "w-14 px-0" : undefined}
@@ -36,7 +37,7 @@ export function PlayPauseButton({ size = "lg", round }: { size?: "lg" | "icon-sm
         aria-label={label}
         onClick={togglePlay}
       >
-        {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+        {playing ? <Pause aria-hidden className="fill-current" /> : <Play aria-hidden className="fill-current" />}
       </Button>
     </Tooltip>
   );

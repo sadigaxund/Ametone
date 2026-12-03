@@ -1,6 +1,7 @@
 import { serverFetch } from "@/api/server";
 // Fetching and decoding preview segments (2 s of one mix), with a small in-flight limit and an LRU of decoded
 // buffers. A segment is identified by `<mix id>#<index>`.
+import { measureSegment } from "./bars";
 import { segmentUrl, type Fx, type MixInfo, type PreviewSource } from "@/api/preview";
 
 export interface Mix {
@@ -57,6 +58,7 @@ export class SegmentStore {
           if (!res.ok) throw new Error((await res.text()) || `${res.status}`);
           const buf = await this.ctx().decodeAudioData(await res.arrayBuffer());
           this.keep(k, buf);
+          measureSegment(mix, i, buf);
           resolve(buf);
         } catch (e) {
           this.onError(`Preview failed: ${e instanceof Error ? e.message : String(e)}`);

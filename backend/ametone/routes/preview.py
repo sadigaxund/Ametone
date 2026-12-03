@@ -1,8 +1,10 @@
 """Effects preview: mix info, focus, 2 s segments, preview cache."""
 import asyncio
+import os
+import subprocess
 from fastapi import APIRouter, HTTPException, Query, Response
 from typing import Optional
-from .. import preview_chunks
+from .. import envelope, preview_chunks
 from .. import sources
 from ..fx_chain import Fx
 from ..config import CACHE_DIR, ensure_cache_dirs
@@ -38,6 +40,27 @@ def preview_info(url: Optional[str] = Query(None), source_id: Optional[str] = Qu
         "ready": [c for c in range(mix.chunks) if mix.has(c)], "key": mix.key,
         **preview_chunks.capabilities(),
     }
+
+
+_env_cache: dict = {}
+
+
+@router.get("/preview/envelope")
+def preview_envelope(url: Optional[str] = Query(None), source_id: Optional[str] = Query(None)):
+    """The source's loudness (dBFS every 50 ms, full band): the preview's "Before" bars, and the scale "After" is drawn on."""
+    mix = _preview_mix(url, source_id, None)
+    path = mix.src
+    key = (path, os.path.getmtime(path))
+    data = _env_cache.get(key)
+    if data is None:
+        try:
+            data = {"hz": envelope.HZ, "db": envelope.measure_db(path)}
+        except (subprocess.SubprocessError, OSError) as e:
+            raise HTTPException(status_code=503, detail=f"Could not measure the track: {e}")
+        if len(_env_cache) > 16:
+            _env_cache.clear()
+        _env_cache[key] = data
+    return data
 
 
 @router.post("/preview/focus")

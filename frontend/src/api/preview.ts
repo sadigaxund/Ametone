@@ -60,6 +60,9 @@ const q = (src: PreviewSource, fx: Fx) => ({ ...src, fx: JSON.stringify(fx) });
 export const getMixInfo = (src: PreviewSource, fx: Fx, signal?: AbortSignal) =>
   apiGet<MixInfo>(withQuery("/preview/info", q(src, fx)), { signal });
 
+/** The source's loudness (dBFS every 50 ms): the preview's Before bars. */
+export const getSourceEnvelope = (src: PreviewSource) => apiGet<{ hz: number; db: number[] }>(withQuery("/preview/envelope", { ...src }));
+
 export const focusMix = (src: PreviewSource, fx: Fx) => apiPost<{ ok: boolean }>(withQuery("/preview/focus", q(src, fx)));
 
 /** URL of segment `i`; `start`/`end` (song seconds) place the fades. */

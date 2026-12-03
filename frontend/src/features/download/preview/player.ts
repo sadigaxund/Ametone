@@ -38,6 +38,11 @@ export class SegmentPlayer {
     this.store = new SegmentStore(() => this.ctx(), () => h.range(), h.onError);
   }
 
+  /** The mix being heard (the bars colour what was heard by it). */
+  get mixId(): string | null {
+    return this.mix?.id ?? null;
+  }
+
   get paused() {
     return !this.playing;
   }

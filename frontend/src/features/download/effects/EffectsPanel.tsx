@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, Tabs, TabsContent, TabsList, TabsTrigger } from "my-you-eye";
 import { Sparkles } from "lucide-react";
-import { FX_GROUPS, useEffects, type FxGroup } from "@/stores/downloadEffects";
+import { FX_GROUPS, type FxGroup } from "@/stores/downloadEffects";
 import { useFxPresets } from "@/stores/fxPresets";
-import { setOriginal } from "./fxActions";
-import { LabeledSwitch } from "./LabeledSwitch";
 import { LooksRow } from "./LooksRow";
 import { PillsRow } from "./PillsRow";
 import { GroupMark } from "./GroupMark";
@@ -21,7 +19,6 @@ const BODY: Record<FxGroup, () => React.JSX.Element> = {
 
 /** Layout A: looks, active-effect pills, then one tab per effect group. */
 export function EffectsPanel() {
-  const fx = useEffects();
   const [tab, setTab] = useState<FxGroup>("tone");
   const loadPresets = useFxPresets((s) => s.load);
   useEffect(loadPresets, [loadPresets]); // your EQ profiles and Looks
@@ -32,7 +29,6 @@ export function EffectsPanel() {
           <Sparkles aria-hidden className="size-4" />
           Audio effects
         </CardTitle>
-        <LabeledSwitch label="Original" hint="Play without any effect (settings are kept)" checked={fx.original} onChange={setOriginal} />
       </CardHeader>
       <CardContent size="lg" className="@container flex min-w-0 flex-1 flex-col gap-3">
         <LooksRow />
