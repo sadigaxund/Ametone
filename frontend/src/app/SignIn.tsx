@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Card, CardContent, FormField, Input } from "my-you-eye";
-import { serverLink, setServerLink, signIn } from "@/api";
+import { authStatus, serverLink, setServerLink, signIn } from "@/api";
 import logoUrl from "@/assets/logo-mark.svg";
 import { useConfig } from "./configStore";
 
@@ -25,7 +25,15 @@ export function SignIn() {
     setBusy(true);
     setError("");
     try {
-      if (app) setServerLink({ base: server.trim(), token: "", mediaKey: "" });
+      if (app) {
+        const base = /^https?:\/\//i.test(server.trim()) ? server.trim() : `http://${server.trim()}`;
+        setServerLink({ base, token: "", mediaKey: "" });
+        // A server without sign-in needs no name: connect and go.
+        const st = await authStatus().catch(() => {
+          throw new Error("No Ametone server answers at this address.");
+        });
+        if (!st.enabled) return void (await load());
+      }
       const s = await signIn(name.trim(), password, app, app ? "Ametone for Android" : "");
       if (app) setServerLink({ token: s.token, mediaKey: s.media_key });
       await load();
@@ -44,23 +52,24 @@ export function SignIn() {
             <img src={logoUrl} alt="" className="size-10" />
             <div className="flex flex-col">
               <span className="font-display text-xl font-extrabold">Ametone</span>
-              <span className="text-sm text-muted">Sign in to your library</span>
+              <span className="text-sm text-muted">{app ? "Connect to your server" : "Sign in to your library"}</span>
             </div>
           </div>
           <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
             {app && (
               <FormField label="Server Address">
-                <Input type="url" inputMode="url" autoComplete="url" placeholder="https://music.example.com" value={server} onChange={(e) => setServer(e.target.value)} required />
+                <Input inputMode="url" autoComplete="url" placeholder="https://music.example.com or 192.168.1.10:8000" value={server} onChange={(e) => setServer(e.target.value)} required />
               </FormField>
             )}
             <FormField label="Name">
-              <Input autoComplete="username" value={name} onChange={(e) => setName(e.target.value)} required />
+              <Input autoComplete="username" value={name} onChange={(e) => setName(e.target.value)} required={!app} />
             </FormField>
             <FormField label="Password">
-              <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required={!app} />
             </FormField>
             {error && <p role="alert" className="m-0 text-sm text-danger">{error}</p>}
-            <Button type="submit" variant="primary" loading={busy}>Sign In</Button>
+            <Button type="submit" variant="primary" loading={busy}>{app ? "Connect" : "Sign In"}</Button>
+            {app && <p className="m-0 text-xs text-muted">Name and password are needed only when the server has sign-in on.</p>}
           </form>
         </CardContent>
       </Card>

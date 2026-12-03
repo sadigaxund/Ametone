@@ -4,6 +4,7 @@ import { Button, FileDrop, FormField, Input, SegmentedControl } from "my-you-eye
 import { Search } from "lucide-react";
 import { toastError } from "@/app/toast";
 import { useConfig } from "@/app/configStore";
+import { APP_BUILD } from "@/app/appBuild";
 import { AUDIO_ACCEPT, rejectMessage } from "@/util/audioAccept";
 import { useSource } from "@/stores/downloadSource";
 import { submitSearch, uploadLocalFile } from "./actions";
@@ -20,7 +21,8 @@ export function SourcePanel() {
   const focusRequest = useSource((s) => s.focusRequest);
   const picked = useSource((s) => s.searchSource);
   const patch = useSource((s) => s.patch);
-  const sources = useConfig((s) => s.config?.sources) ?? [];
+  const offered = useConfig((s) => s.config?.sources);
+  const sources = (APP_BUILD ? undefined : offered) ?? []; // the app build is files only
   const input = useRef<HTMLInputElement>(null);
   const current = sources.find((s) => s.id === picked) ?? sources[0];
   const canSearch = sources.some((s) => s.search);

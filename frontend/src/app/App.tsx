@@ -18,6 +18,8 @@ import { DailyStories, StatsView } from "@/features/stats";
 import { SetupDialog } from "@/features/settings/SetupPrompt";
 import { SIGNED_OUT_EVENT } from "@/api";
 import { SignIn } from "./SignIn";
+import { APP_BUILD } from "./appBuild";
+import { serverLink } from "@/api";
 
 function Shell() {
   const { view, go } = useRoute();
@@ -34,6 +36,8 @@ function Shell() {
     return () => window.removeEventListener(SIGNED_OUT_EVENT, out);
   }, [load]);
   const signedOut = useConfig((s) => !!s.config?.auth?.enabled && !s.config.auth.user);
+  // The app build has no server of its own: until one answers, it asks for the address (on the sign-in page).
+  const noServer = APP_BUILD && (!serverLink().base || status === "failed");
   useEffect(startAmbient, []); // Background Sound follows the music from here on (it stays silent while off)
 
   // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.
@@ -43,7 +47,7 @@ function Shell() {
     if (blocked) go("import");
   }, [blocked, go]);
 
-  if (signedOut)
+  if (signedOut || noServer)
     return (
       <div className="relative isolate min-h-full bg-bg text-fg">
         <Backdrop />
