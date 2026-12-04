@@ -7,7 +7,7 @@ import shutil
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import accounts, compact, covers, envelope, merge, stats, writeback
+from .. import accounts, compact, covers, dupes, envelope, merge, stats, writeback
 from ..downloader import find_original, get_audio_duration, read_cover, reprocess_from_original
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
@@ -152,14 +152,14 @@ def _import_folder(raw: str) -> str:
     return os.path.join(DOWNLOAD_DIR, *[p for p in parts if p])
 
 
-def _import_folder_image(raw: str, file) -> None:
+def _import_folder_image(raw: str, data: bytes) -> None:
     folder = _import_folder(raw)
     dest = os.path.join(folder, os.path.basename(raw).lower())
     if os.path.exists(dest):
         return
     os.makedirs(folder, exist_ok=True)
     with open(dest, "wb") as out:
-        shutil.copyfileobj(file.file, out)
+        out.write(data)
 
 
 @router.post("/library/import")
@@ -170,39 +170,58 @@ async def library_import(files: list[UploadFile] = File(...)):
     /upload, which stages a single file for the download form.
     """
     _require_library()
-    imported, errors = [], []
+    import tempfile
+    from ..config import CACHE_ROOT
+    imported, errors, already = [], [], []
+    index = dupes.Index()
+    folder_images = []   # folder images, brought along only where a track of their folder came in
+    used_folders = set()
+    tmp_dir = os.path.join(CACHE_ROOT, "import-tmp")
+    os.makedirs(tmp_dir, exist_ok=True)
     for file in files:
         raw = (file.filename or "").replace("\\", "/")
         name = os.path.basename(raw)
         ext = os.path.splitext(name)[1].lower().lstrip(".")
         if ext not in ALLOWED_UPLOAD_EXTS:
             if name.lower() in ("cover.jpg", "folder.jpg", "cover.png", "folder.png", "front.jpg") and "/" in raw:
-                _import_folder_image(raw, file)  # a folder's cover comes along with it
+                folder_images.append((raw, await file.read()))
             else:
                 errors.append({"filename": name, "error": f"unsupported type '.{ext}'"})
+            await file.close()
+            continue
+        # Into a temporary file first: a copy of something already in the library is dropped before any folder is made.
+        fd, tmp = tempfile.mkstemp(dir=tmp_dir, suffix=f".{ext}")
+        try:
+            with os.fdopen(fd, "wb") as out:
+                shutil.copyfileobj(file.file, out)
+        finally:
+            await file.close()
+        same = index.find(tmp)
+        if same:
+            os.remove(tmp)
+            already.append({"filename": name, "title": same.get("title") or "", "id": same.get("id"), "track_id": same.get("track_id") or same.get("youtube_id")})
+            continue
+        if not get_audio_duration(tmp):
+            os.remove(tmp)
+            errors.append({"filename": name, "error": "not readable as audio"})
             continue
         base = sanitize(os.path.splitext(name)[0]) or "import"
         folder = _import_folder(raw)
         os.makedirs(folder, exist_ok=True)
+        used_folders.add(folder)
         dest = get_unique_path(folder, f"{base}.{ext}")
-        try:
-            with open(dest, "wb") as out:
-                shutil.copyfileobj(file.file, out)
-        finally:
-            await file.close()
-        if not get_audio_duration(dest):
-            try:
-                os.remove(dest)
-            except OSError:
-                pass
-            errors.append({"filename": name, "error": "not readable as audio"})
-            continue
+        shutil.move(tmp, dest)
         rel = os.path.normpath(os.path.relpath(dest, DOWNLOAD_DIR))
         track_id = adopt_file(dest, rel)
         audio_id = db.upsert_from_sidecar(read_sidecar(track_id), f"{track_id}.json")
+        index.add(dest, {"id": audio_id, "title": base, "track_id": track_id})
         imported.append({"filename": os.path.basename(dest), "track_id": track_id,
                          "id": audio_id, "unresolved": bool((read_sidecar(track_id) or {}).get("unresolved"))})
-    return {"imported": imported, "errors": errors}
+    for raw, data in folder_images:
+        top = _import_folder(raw)
+        if any(f == top or f.startswith(top + os.sep) for f in used_folders):  # its folder or one inside it got tracks
+            _import_folder_image(raw, data)
+    return {"imported": imported, "errors": errors, "already": already}
 
 
 @router.patch("/library/{audio_id}")

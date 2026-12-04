@@ -97,6 +97,20 @@ def main() -> int:
         check("folder import keeps its subfolders", os.path.isfile(os.path.join(lib, "Imported Album", "Disc", "a.mp3")), r)
         check("folder import brings the cover", os.path.isfile(os.path.join(lib, "Imported Album", "cover.jpg")))
         check("no errors for the cover", not r.get("errors"), r.get("errors"))
+
+        # The same folder again, and the library's own folder chosen as a source: nothing is copied twice and no
+        # nested folder appears (owner, 2026-12-04).
+        n_before = len(c.get("/library").json()["items"])
+        again = [("files", ("Imported Album/Disc/a.mp3", open(os.path.join(src, "Disc", "a.mp3"), "rb"), "audio/mpeg")),
+                 ("files", ("Imported Album/cover.jpg", jpeg(), "image/jpeg"))]
+        r = c.post("/library/import", files=again).json()
+        check("a file already in the library is not copied again", not r["imported"] and len(r.get("already", [])) == 1, r)
+        own = [("files", (f"music/Echo Valley/Night Lines/{n}", open(os.path.join(album, n), "rb"), "audio/mpeg"))
+               for n in ("01 Lanterns.mp3", "02 Tidal.flac")]
+        r = c.post("/library/import", files=own).json()
+        check("the library's own folder adds nothing", not r["imported"] and len(r.get("already", [])) == 2, r)
+        check("and makes no folder", not os.path.exists(os.path.join(lib, "music")), os.listdir(lib))
+        check("the library did not grow", len(c.get("/library").json()["items"]) == n_before)
     finally:
         srv.terminate()
         srv.wait(10)

@@ -22,7 +22,8 @@ async function importAndReport(files: File[], setBusy: (b: boolean) => void) {
     const data = await importFiles(files);
     const n = data.imported?.length ?? 0;
     const bad = data.errors?.length ?? 0;
-    toastInfo(`Imported ${n} file${n === 1 ? "" : "s"}${bad ? `, ${bad} failed` : ""}`);
+    const same = data.already?.length ?? 0;
+    toastInfo(`Imported ${n} file${n === 1 ? "" : "s"}${bad ? `, ${bad} failed` : ""}`, same ? `${same} already in the library, not copied again.` : undefined);
     await queryClient.invalidateQueries({ queryKey: libraryKey });
   } catch (e) {
     toastError(`Import failed: ${e instanceof Error ? e.message : "import failed"}`);

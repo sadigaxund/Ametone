@@ -93,6 +93,8 @@ export type BatchEditBody =
 export interface ImportResult {
   imported: { filename: string; track_id: string; id: number; unresolved?: boolean }[];
   errors: { filename: string; error: string }[];
+  /** Files that are already in the library (the same file), so they were not copied again. */
+  already?: { filename: string; title: string; id: number; track_id?: string }[];
 }
 
 export type SuggestField = "artist" | "genre" | "album" | "year" | "composer" | "__keys__" | (string & {});

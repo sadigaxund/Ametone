@@ -29,7 +29,7 @@ async function walk(entry: FileSystemEntry, out: Picked[]): Promise<void> {
 export async function importPicked(picked: Picked[]) {
   const keep = picked.filter((p) => !p.path.split("/").some((part) => part.startsWith(".")));
   if (!keep.length) return;
-  let done = 0, waiting = 0, failed = 0;
+  let done = 0, waiting = 0, failed = 0, already = 0;
   // In batches, so a large folder is not one huge request.
   for (let i = 0; i < keep.length; i += 20) {
     const fd = new FormData();
@@ -37,10 +37,16 @@ export async function importPicked(picked: Picked[]) {
     const r = await apiPost<ImportResult>("/library/import", fd);
     done += r.imported?.length ?? 0;
     failed += r.errors?.length ?? 0;
+    already += r.already?.length ?? 0;
     waiting += (r.imported ?? []).filter((x) => x.unresolved).length;
   }
   await queryClient.invalidateQueries({ queryKey: libraryKey });
-  toastInfo(`Imported ${done} file${done === 1 ? "" : "s"}${failed ? `, ${failed} skipped` : ""}`, waiting ? `${waiting} wait in Unresolved for their details.` : "Tagged files are ready in the library.");
+  const same = already ? `${already} already in the library, not copied again.` : "";
+  if (!done) {
+    toastInfo(already ? "Nothing new to import" : "Nothing imported", [same, failed ? `${failed} could not be read.` : ""].filter(Boolean).join(" ") || undefined);
+    return;
+  }
+  toastInfo(`Imported ${done} file${done === 1 ? "" : "s"}${failed ? `, ${failed} skipped` : ""}`, [waiting ? `${waiting} wait in Unresolved for their details.` : "Tagged files are ready in the library.", same].filter(Boolean).join(" "));
 }
 
 /**

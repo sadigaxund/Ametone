@@ -73,7 +73,8 @@ export async function uploadTracks(ids: number[]): Promise<{ sent: number; error
     try {
       const blob = await fetch(fileSrc(t.uri)).then((r) => { if (!r.ok) throw new Error("the phone did not give the file"); return r.blob(); });
       const r = await importFiles([new File([blob], `${folder}/${t.rel}`, { type: blob.type })]);
-      const got = r.imported[0];
+      // Already on the server (the same file): link to that track instead of copying it again.
+      const got = r.imported[0] ?? (r.already?.[0]?.track_id ? { track_id: r.already[0].track_id } : undefined);
       if (!got) { errors.push(`${t.name}: ${r.errors[0]?.error ?? "not taken"}`); continue; }
       link(d, got.track_id, t);
       sent++;
