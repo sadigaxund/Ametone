@@ -26,6 +26,17 @@ export interface ShareLink {
   track_ids: string[];
   /** Version of its custom image; empty while it shows the default. */
   image_v: string;
+  /** What guests see and hear behind the list (docs/plan.md 15.6). */
+  bg: ShareBg;
+}
+
+export type ShareLook = "fog" | "aurora" | "motes" | "waves" | "image" | "none";
+export interface ShareBg {
+  look: ShareLook;
+  /** A Background Sound mix id; "" = none. */
+  sound: string;
+  /** The link's own picture (look "image"), with what the page needs to place and dim it. */
+  image: { v: string; width: number; height: number; brightness: number } | null;
 }
 
 export const sharesKey = ["shares"] as const;
@@ -41,11 +52,15 @@ export interface SharePatch {
   add?: string[];
   remove?: string[];
   track_ids?: string[];
+  bg?: { look?: ShareLook; sound?: string };
 }
 export const editShare = (token: string, patch: SharePatch) => apiPatch<ShareLink>(`/shares/${encodeURIComponent(token)}`, patch);
 /** A custom image for a Shared list; null goes back to the default. */
 export const putShareImage = (token: string, coverBase64: string | null) =>
   apiPut<{ ok: boolean }>(`/shares/${encodeURIComponent(token)}/image`, { cover_base64: coverBase64 });
+/** The link's own background picture; null removes it. */
+export const putShareBackground = (token: string, imageBase64: string | null) =>
+  apiPut<ShareBg>(`/shares/${encodeURIComponent(token)}/background`, { image_base64: imageBase64 });
 /** The Shared list's image (its own, the playlist's, or for one track the artist's); none for Favorites. */
 export const shareImageUrl = (s: Pick<ShareLink, "token" | "image_v" | "kind" | "ref">, size?: number) =>
   s.kind === "favorites" && !s.image_v ? null : mediaUrl(`/shares/${encodeURIComponent(s.token)}/image?v=${encodeURIComponent(s.image_v || s.ref)}${size ? `&s=${size}` : ""}`);

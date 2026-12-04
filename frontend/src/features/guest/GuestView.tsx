@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Heart, MoreVertical, Music, Play } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, Image, MediaRow, Spinner } from "my-you-eye";
-import { coverUrl, rowTitle, trackTitle, type LibraryItem } from "@/api";
+import { coverUrl, rowTitle, trackTitle, type LibraryItem, type ShareBg } from "@/api";
 import { serverFetch } from "@/api/server";
 import { guestPath } from "@/app/guest";
 import { HeartIcon } from "@/features/player/Transport";
 import { enqueue, playList, playNext, usePlayer } from "@/features/player";
 import { fmtTotal } from "@/features/library/listMeta";
+import { applyShareBackground } from "./background";
 import { heartKey, guestHeart, useGuestHearts } from "./hearts";
 
 interface ShareInfo {
@@ -20,6 +21,7 @@ interface ShareInfo {
   show_hearts: boolean;
   hearts: Record<string, number>;
   items: Partial<LibraryItem>[];
+  background?: ShareBg;
 }
 
 /** The share's tracks as library items (the player takes those); fields a guest never sees get empty values. */
@@ -54,6 +56,7 @@ export function GuestView() {
       .then((r) => (r.ok ? (r.json() as Promise<ShareInfo>) : Promise.reject(new Error(String(r.status)))))
       .then((d) => {
         setInfo(d);
+        void applyShareBackground(d.background);
         useGuestHearts.setState({ counts: d.hearts });
       })
       .catch(() => setFailed(true));

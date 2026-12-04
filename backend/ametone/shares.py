@@ -80,6 +80,51 @@ def set_image(token: str, data: Optional[bytes]) -> None:
         fh.write(data)
 
 
+# Per-link background (docs/plan.md 15.6): what guests see and hear behind the list. Looks match the page's
+# (features/backdrop/prefs.ts LOOKS); "image" is the link's own picture; sound is a Background Sound mix id or "".
+BG_LOOKS = ("fog", "aurora", "motes", "waves", "image", "none")
+
+
+def bg_image_path(token: str) -> Optional[str]:
+    return os.path.join(_img_dir, f"{token}-bg.jpg") if _img_dir else None
+
+
+def set_bg_image(token: str, data: Optional[bytes]) -> dict:
+    """Store (or with None remove) a link's background picture; returns its details for the guest page."""
+    with _lock:
+        s = next((s for s in _load()["shares"] if s["token"] == token and _mine(s)), None)
+        if not s:
+            raise ShareError("No such link.")
+        path = bg_image_path(token)
+        if not path:
+            raise ShareError("Share links need a library.")
+        bg = s.setdefault("bg", {})
+        if data is None:
+            try:
+                os.remove(path)
+            except FileNotFoundError:
+                pass
+            bg.pop("image", None)
+        else:
+            import io
+            from PIL import Image, ImageOps, ImageStat
+            img = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+            img.thumbnail((3840, 3840))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            img.save(path, "JPEG", quality=88)
+            small = img.copy()
+            small.thumbnail((64, 64))
+            bg["image"] = {"v": secrets.token_hex(4), "width": img.width, "height": img.height,
+                           "brightness": round(ImageStat.Stat(small.convert("L")).mean[0] / 255, 3)}
+        _save()
+        return _bg(s)
+
+
+def _bg(s: dict) -> dict:
+    bg = s.get("bg") or {}
+    return {"look": bg.get("look") or "fog", "sound": bg.get("sound") or "", "image": bg.get("image")}
+
+
 def _public(s: dict) -> dict:
     st = s.get("stats", {})
     img = image_path(s["token"])
@@ -88,7 +133,7 @@ def _public(s: dict) -> dict:
         "image_v": str(int(os.path.getmtime(img))) if img and os.path.exists(img) else "",
         "token": s["token"], "kind": s["kind"], "ref": s["ref"], "title": s.get("title", ""),
         "created": s["created"], "expires": s.get("expires"), "duration": s["duration"], "ended": s.get("ended"),
-        "allow_save": s.get("allow_save", False), "show_hearts": s.get("show_hearts", True),
+        "allow_save": s.get("allow_save", False), "show_hearts": s.get("show_hearts", True), "bg": _bg(s),
         "state": state(s), "opens": st.get("opens", 0), "listeners": len(st.get("listeners", [])),
         "seconds": round(st.get("seconds", 0)), "late": st.get("late", 0), "plays": st.get("plays", {}), "hearts": st.get("hearts", {}),
     }
@@ -166,7 +211,7 @@ def get_mine(token: str) -> Optional[dict]:
 
 def update(token: str, *, extend: Optional[str] = None, end: bool = False, allow_save: Optional[bool] = None,
            show_hearts: Optional[bool] = None, title: Optional[str] = None, add: Optional[list] = None,
-           remove: Optional[list] = None, order: Optional[list] = None) -> dict:
+           remove: Optional[list] = None, order: Optional[list] = None, bg: Optional[dict] = None) -> dict:
     with _lock:
         s = next((s for s in _load()["shares"] if s["token"] == token and _mine(s)), None)
         if not s:
@@ -184,6 +229,14 @@ def update(token: str, *, extend: Optional[str] = None, end: bool = False, allow
             s["allow_save"] = bool(allow_save)
         if show_hearts is not None:
             s["show_hearts"] = bool(show_hearts)
+        if isinstance(bg, dict):
+            cur = s.setdefault("bg", {})
+            if "look" in bg:
+                if bg["look"] not in BG_LOOKS:
+                    raise ShareError("Unknown background.")
+                cur["look"] = bg["look"]
+            if "sound" in bg:
+                cur["sound"] = str(bg["sound"] or "")[:40]
         if title is not None:
             if not str(title).strip():
                 raise ShareError("A Shared list needs a name.")
@@ -211,10 +264,12 @@ def delete(token: str) -> None:
             return
         doc["shares"] = [s for s in doc["shares"] if s["token"] != token]
         _save()
-    try:
-        set_image(token, None)
-    except ShareError:
-        pass
+    for path in (image_path(token), bg_image_path(token)):
+        try:
+            if path:
+                os.remove(path)
+        except FileNotFoundError:
+            pass
 
 
 def fill(s: dict, ids: list, title: str = "") -> None:

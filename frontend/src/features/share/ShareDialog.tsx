@@ -1,3 +1,4 @@
+import { ShareBackground, bgDraft, saveShareBackground, type BgDraft } from "./ShareBackground";
 import { useState } from "react";
 import { create } from "zustand";
 import { useQueryClient } from "@tanstack/react-query";
@@ -36,12 +37,14 @@ export function ShareDialog() {
   const [slug, setSlug] = useState("");
   const [allowSave, setAllowSave] = useState(false);
   const [hearts, setHearts] = useState(true);
+  const [bg, setBg] = useState<BgDraft>(() => bgDraft());
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<ShareLink | null>(null);
   const close = () => {
     useShareDialog.setState({ target: null });
     setMade(null);
     setSlug("");
+    setBg(bgDraft());
   };
 
   async function make() {
@@ -49,6 +52,7 @@ export function ShareDialog() {
     setBusy(true);
     try {
       const s = await createShare({ ...target, duration, slug: slug.trim() || undefined, allow_save: allowSave, show_hearts: hearts });
+      await saveShareBackground(s.token, bg, s.bg);
       setMade(s);
       void qc.invalidateQueries({ queryKey: sharesKey });
     } catch (e) {
@@ -88,6 +92,7 @@ export function ShareDialog() {
             />
             <SwitchLine label="Listeners can save files" hint="Off keeps it to listening; sharing files is the legally risky part." checked={allowSave} onChange={setAllowSave} />
             <SwitchLine label="Show hearts" hint="Listeners can heart tracks; you see the count." checked={hearts} onChange={setHearts} />
+            <ShareBackground value={bg} onChange={setBg} hasPicture={false} />
           </div>
         )}
         <DialogFooter>

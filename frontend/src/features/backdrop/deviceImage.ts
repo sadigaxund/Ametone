@@ -131,6 +131,12 @@ export async function setDeviceImage(file: File): Promise<void> {
   set({ info, blob });
 }
 
+/** Show a picture for this visit only, never stored (a Shared list's own background, for its guests). */
+export function showImage(blob: Blob, info: ImageInfo) {
+  loading = Promise.resolve(); // nothing of this device's own is read over it
+  set({ info, blob });
+}
+
 export async function removeDeviceImage(): Promise<void> {
   await tx("readwrite", (st) => st.delete(who()));
   set({ info: { has: false }, blob: null });

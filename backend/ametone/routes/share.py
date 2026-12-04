@@ -68,7 +68,7 @@ def edit_share(token: str, body: dict = Body(...)):
         return shares.update(token, extend=body.get("extend"), end=bool(body.get("end")),
                              allow_save=body.get("allow_save"), show_hearts=body.get("show_hearts"),
                              title=body.get("title"), add=body.get("add"), remove=body.get("remove"),
-                             order=body.get("track_ids"))
+                             order=body.get("track_ids"), bg=body.get("bg"))
     except shares.ShareError as e:
         raise HTTPException(status_code=404 if "No such" in str(e) else 400, detail=str(e))
 
@@ -78,6 +78,19 @@ def delete_share(token: str):
     _require_library()
     shares.delete(token)
     return {"ok": True}
+
+
+@router.put("/shares/{token}/background")
+def put_share_background(token: str, body: dict = Body(...)):
+    """The link's own background picture (`image_base64`, up to 3840 px kept); `null` removes it."""
+    _require_library()
+    raw = body.get("image_base64")
+    try:
+        return shares.set_bg_image(token, None if raw is None else base64.b64decode(raw))
+    except shares.ShareError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception:
+        raise HTTPException(status_code=422, detail="Could not read that image.")
 
 
 @router.put("/shares/{token}/image")
@@ -213,7 +226,18 @@ def guest_info(token: str, request: Request):
         "description": "", "has_cover": s["kind"] == "track" or bool(version), "cover_version": version or "1",
         "expires": s.get("expires"), "duration": s["duration"], "allow_save": s.get("allow_save", False),
         "show_hearts": s.get("show_hearts", True), "hearts": hearts, "items": items,
+        "background": shares._bg(s),
     }
+
+
+@router.get("/share/{token}/api/background")
+def guest_background(token: str, request: Request):
+    """The link's background picture (its address carries the version, so it is kept for good)."""
+    _share(token, request)
+    path = shares.bg_image_path(token)
+    if not path or not os.path.exists(path):
+        raise HTTPException(status_code=404, detail="No picture.")
+    return _forever(FileResponse(path, media_type="image/jpeg"))
 
 
 def _forever(r: Response) -> Response:

@@ -1,3 +1,4 @@
+import { ShareBackground, bgDraft, saveShareBackground, type BgDraft } from "./ShareBackground";
 import { useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, ImagePlus, Link2, RotateCcw, Search } from "lucide-react";
@@ -30,6 +31,7 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
   const [title, setTitle] = useState(s.title);
   const [allowSave, setAllowSave] = useState(s.allow_save);
   const [hearts, setHearts] = useState(s.show_hearts);
+  const [bg, setBg] = useState<BgDraft>(() => bgDraft(s.bg));
   const [image, setImage] = useState<{ base64: string | null; preview: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
@@ -48,6 +50,7 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
     try {
       await editShare(s.token, { title: title.trim(), allow_save: allowSave, show_hearts: hearts });
       if (image) await putShareImage(s.token, image.base64);
+      await saveShareBackground(s.token, bg, s.bg);
       await qc.invalidateQueries({ queryKey: sharesKey });
       onClose();
     } catch (e) {
@@ -77,6 +80,7 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
           <Input label="Name" value={title} onChange={(e) => setTitle(e.target.value)} />
           <SwitchLine label="Listeners can save files" hint="Off keeps it to listening; sharing files is the legally risky part." checked={allowSave} onChange={setAllowSave} />
           <SwitchLine label="Show hearts" hint="Listeners can heart tracks; you see the count." checked={hearts} onChange={setHearts} />
+          <ShareBackground value={bg} onChange={setBg} hasPicture={!!s.bg?.image} />
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>

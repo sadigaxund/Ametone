@@ -3,12 +3,14 @@ import { Toaster, TooltipProvider } from "my-you-eye";
 import logoUrl from "@/assets/logo-mark.svg";
 import { queryClient } from "@/app/queryClient";
 import { ToastBridge } from "@/app/toast";
+import { useAccent } from "@/features/backdrop/accent";
 import { Backdrop } from "@/features/backdrop/Backdrop";
 import { PlayerChrome } from "@/features/player";
 import { GuestView } from "./GuestView";
 
 /** Guest mode's shell (mock 6): the logo instead of tabs, the shared list, the same player, fog and rain behind. */
 export function GuestApp() {
+  useAccent(); // the link's picture gives the accent (features/guest/background.ts)
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
