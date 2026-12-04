@@ -2,8 +2,10 @@ import { ShareBackground, bgDraft, saveShareBackground, type BgDraft } from "./S
 import { useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, ImagePlus, Link2, RotateCcw, Search } from "lucide-react";
+import { navigate, useRoute } from "@/app/router";
+import { paths } from "@/features/library/route";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Image, Input, MediaRow } from "my-you-eye";
-import { coverUrl, editShare, putShareImage, rowTitle, shareImageUrl, sharesKey, type LibraryItem, type ShareLink } from "@/api";
+import { coverUrl, editShare, putShareImage, rowTitle, shareBase, shareImageUrl, sharesKey, type LibraryItem, type ShareLink } from "@/api";
 import { toastError } from "@/app/toast";
 import { useLibrary } from "@/features/library/data";
 import { resizeImageFile } from "@/util/image";
@@ -29,6 +31,9 @@ export function SharedDialogs() {
 function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
   const qc = useQueryClient();
   const [title, setTitle] = useState(s.title);
+  const [slug, setSlug] = useState(s.token);
+  const route = useRoute();
+  const moved = !!slug && slug !== s.token;
   const [allowSave, setAllowSave] = useState(s.allow_save);
   const [hearts, setHearts] = useState(s.show_hearts);
   const [bg, setBg] = useState<BgDraft>(() => bgDraft(s.bg));
@@ -48,9 +53,10 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
   const save = async () => {
     setBusy(true);
     try {
-      await editShare(s.token, { title: title.trim(), allow_save: allowSave, show_hearts: hearts });
-      if (image) await putShareImage(s.token, image.base64);
-      await saveShareBackground(s.token, bg, s.bg);
+      const token = (await editShare(s.token, { title: title.trim(), allow_save: allowSave, show_hearts: hearts, ...(moved ? { slug } : {}) })).token;
+      if (image) await putShareImage(token, image.base64);
+      await saveShareBackground(token, bg, s.bg);
+      if (token !== s.token && route.rest.join("/") === paths.shared(s.token).replace(/^library\//, "")) navigate(paths.shared(token));
       await qc.invalidateQueries({ queryKey: sharesKey });
       onClose();
     } catch (e) {
@@ -67,24 +73,36 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
           <DialogDescription className="sr-only">Name, image and options of this Shared list.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4">
+          {/* E1 (owner, 2026-12-05): the name and the image buttons beside the image, close together, centred on it. */}
           <div className="flex items-center gap-4">
             <Image src={shown ?? ""} alt="" aspect="square" radius="sm" fallback={<span className="grid size-full place-items-center bg-primary-soft text-primary"><Link2 aria-hidden className="size-1/3" /></span>} className="size-24 shrink-0" />
-            <div className="flex flex-col gap-2">
-              <Button variant="secondary" size="sm" onClick={() => file.current?.click()}><ImagePlus aria-hidden /> Choose Image</Button>
-              {(s.image_v || image?.base64) && (
-                <Button variant="ghost" size="sm" onClick={() => setImage({ base64: null, preview: null })}><RotateCcw aria-hidden /> Default Image</Button>
-              )}
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <Input label="Name" value={title} onChange={(e) => setTitle(e.target.value)} />
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="secondary" size="sm" className={s.image_v || image?.base64 ? "w-full" : "col-span-2 w-full"} onClick={() => file.current?.click()}><ImagePlus aria-hidden /> {s.image_v || image?.base64 ? "Change" : "Choose Image"}</Button>
+                {(s.image_v || image?.base64) && (
+                  <Button variant="secondary" size="sm" className="w-full" aria-label="Back to the default image" onClick={() => setImage({ base64: null, preview: null })}><RotateCcw aria-hidden /> Reset</Button>
+                )}
+              </div>
             </div>
             <input ref={file} type="file" accept="image/*" className="hidden" aria-label="Image file" onChange={(e) => void pick(e.target.files?.[0]).then(() => { e.target.value = ""; })} />
           </div>
-          <Input label="Name" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <div className="flex flex-col gap-2">
+            <Input
+              aria-label="Link ending"
+              leading={<span aria-hidden className="whitespace-nowrap text-sm text-muted">{shareBase().replace(/^https?:\/\//, "")}/share/</span>}
+              value={slug}
+              onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+            />
+            {moved && <p className="m-0 text-sm text-warning">The old address stops working when you save. Send the new one to your listeners.</p>}
+          </div>
           <SwitchLine label="Listeners can save files" hint="Off keeps it to listening; sharing files is the legally risky part." checked={allowSave} onChange={setAllowSave} />
           <SwitchLine label="Show hearts" hint="Listeners can heart tracks; you see the count." checked={hearts} onChange={setHearts} />
           <ShareBackground value={bg} onChange={setBg} hasPicture={!!s.bg?.image} />
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" loading={busy} disabled={!title.trim()} onClick={() => void save()}>Save</Button>
+          <Button variant="primary" loading={busy} disabled={!title.trim() || (moved && slug.length < 3)} onClick={() => void save()}>Save</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

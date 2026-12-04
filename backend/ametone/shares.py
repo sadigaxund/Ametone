@@ -213,11 +213,24 @@ def get_mine(token: str) -> Optional[dict]:
 
 def update(token: str, *, extend: Optional[str] = None, end: bool = False, allow_save: Optional[bool] = None,
            show_hearts: Optional[bool] = None, title: Optional[str] = None, add: Optional[list] = None,
-           remove: Optional[list] = None, order: Optional[list] = None, bg: Optional[dict] = None) -> dict:
+           remove: Optional[list] = None, order: Optional[list] = None, bg: Optional[dict] = None,
+           slug: Optional[str] = None) -> dict:
     with _lock:
-        s = next((s for s in _load()["shares"] if s["token"] == token and _mine(s)), None)
+        doc = _load()
+        s = next((s for s in doc["shares"] if s["token"] == token and _mine(s)), None)
         if not s:
             raise ShareError("No such link.")
+        new = (slug or "").strip().lower()
+        if new and new != token:
+            # A new address (owner, 2026-12-05, A1): the old one stops at once, so it can take a leaked link back.
+            if not _SLUG.match(new):
+                raise ShareError("An ending has 3 to 40 letters, digits or dashes.")
+            if any(x["token"] == new for x in doc["shares"]):
+                raise ShareError("That ending is already used by another link.")
+            for old_path, new_path in ((image_path(token), image_path(new)), (bg_image_path(token), bg_image_path(new))):
+                if old_path and new_path and os.path.exists(old_path):
+                    os.replace(old_path, new_path)
+            s["token"] = new
         if end:
             s["ended"] = int(time.time())
         if extend:

@@ -52,6 +52,8 @@ export interface SharePatch {
   remove?: string[];
   track_ids?: string[];
   bg?: { look?: ShareLook };
+  /** A new address ending: the old address stops working (the answer has the new token). */
+  slug?: string;
 }
 export const editShare = (token: string, patch: SharePatch) => apiPatch<ShareLink>(`/shares/${encodeURIComponent(token)}`, patch);
 /** A custom image for a Shared list; null goes back to the default. */

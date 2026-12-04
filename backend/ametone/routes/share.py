@@ -62,13 +62,14 @@ def create_share(body: dict = Body(...)):
 
 @router.patch("/shares/{token}")
 def edit_share(token: str, body: dict = Body(...)):
-    """Extend, End Now, options, a new name, tracks added or removed (`add` / `remove`), a new order (`track_ids`)."""
+    """Extend, End Now, options, a new name, tracks added or removed (`add` / `remove`), a new order (`track_ids`), a
+    new address (`slug`: the old one stops working; the answer carries the new token)."""
     _require_library()
     try:
         return shares.update(token, extend=body.get("extend"), end=bool(body.get("end")),
                              allow_save=body.get("allow_save"), show_hearts=body.get("show_hearts"),
                              title=body.get("title"), add=body.get("add"), remove=body.get("remove"),
-                             order=body.get("track_ids"), bg=body.get("bg"))
+                             order=body.get("track_ids"), bg=body.get("bg"), slug=body.get("slug"))
     except shares.ShareError as e:
         raise HTTPException(status_code=404 if "No such" in str(e) else 400, detail=str(e))
 
