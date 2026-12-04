@@ -21,9 +21,15 @@ export async function exportBackup(): Promise<boolean> {
  * (another phone, or the app was reinstalled) are named: picking each again keeps its plays and edits.
  */
 export async function importBackup(file: File): Promise<{ tracks: number; unreadable: string[] }> {
+  let text: string;
+  try {
+    text = await file.text();
+  } catch {
+    throw new Error("Could not read that file.");
+  }
   let parsed: { kind?: string; doc?: PhoneDoc };
   try {
-    parsed = JSON.parse(await file.text()) as typeof parsed;
+    parsed = JSON.parse(text) as typeof parsed;
   } catch {
     throw new Error("That file is not an Ametone backup.");
   }
