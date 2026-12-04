@@ -2,8 +2,7 @@ import type { CSSProperties } from "react";
 import { ScrollArea } from "my-you-eye";
 import { ChoiceCard } from "@/components/local/ChoiceCard";
 import { setBackdrop, type Look } from "@/features/backdrop/prefs";
-import { useBackgroundInfo } from "@/features/backdrop/ImageLayer";
-import { backgroundUrl } from "@/api/background";
+import { useImageUrl } from "@/features/backdrop/deviceImage";
 
 /** A still sketch of each look, in theme colours (the real one moves behind the page). */
 const P = (pct: number) => `color-mix(in oklab, var(--color-primary) ${pct}%, transparent)`;
@@ -28,8 +27,8 @@ const LOOKS: { id: Look; name: string; line: string }[] = [
 
 /** Settings › Display › Background: the looks as small picture cards (mock 12). */
 export function LookPicker({ value }: { value: Look }) {
-  const { data } = useBackgroundInfo();
-  const own = data?.has ? { backgroundImage: `url("${backgroundUrl(data, 8)}")`, backgroundSize: "cover", backgroundPosition: "center" } : null;
+  const small = useImageUrl(8);
+  const own = small ? { backgroundImage: `url("${small}")`, backgroundSize: "cover", backgroundPosition: "center" } : null;
   return (
     // One row: the cards share the width when they fit, else the row scrolls sideways with faded edges.
     <ScrollArea orientation="horizontal" fade>

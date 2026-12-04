@@ -120,7 +120,7 @@ async def heal_db_middleware(request, call_next):
 # everyone but its window (launch_token), so it skips this. Defined before remote_library and launch_token, so it runs
 # after them.
 _PUBLIC_PREFIXES = ("/assets/", "/ambient/", "/auth/", "/share/")  # /share/: scoped by its token (routes/share.py)
-_MEDIA_GET = re.compile(r"^/(library/[^/]+/(audio|cover)|playlists/[^/]+/cover|facets/.+/cover|playback/events|users/[^/]+/picture|shares/[^/]+/image|backgrounds/[^/]+/image)$")
+_MEDIA_GET = re.compile(r"^/(library/[^/]+/(audio|cover)|playlists/[^/]+/cover|facets/.+/cover|playback/events|users/[^/]+/picture|shares/[^/]+/image)$")
 # Only admins change the server, once sign-in is on.
 _ADMIN_WRITES = ("/settings", "/plugins", "/remote", "/library/discover", "/library/rebuild")
 
@@ -188,8 +188,8 @@ async def launch_token(request, call_next):
 
 
 # Routes, one module per area (routes/). The order is the old single file's.
-from .routes import ui, download, library, preview, shared, system, playlists, facets, plugins as plugin_routes, auth as auth_routes, share as share_routes, background as background_routes  # noqa: E402
+from .routes import ui, download, library, preview, shared, system, playlists, facets, plugins as plugin_routes, auth as auth_routes, share as share_routes  # noqa: E402
 from .routes import stats as stats_routes  # noqa: E402
 
-for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes, auth_routes, share_routes, background_routes):
+for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes, auth_routes, share_routes):
     app.include_router(_r.router)

@@ -92,7 +92,7 @@ export function AmbienceSection() {
         </div>
       </div>
       </div>
-      <SettingsRow label={<InfoLabel info="At full volume, whatever the volume above. Only while no music plays.">Download Finished Sound</InfoLabel>} controlWidth="auto" description={<Desc>A water drop when a download finishes.</Desc>}>
+      <SettingsRow label={<InfoLabel info="At full volume, whatever the volume above. Only while no music plays.">Download Finished Sound</InfoLabel>} controlWidth="auto" description={<Desc>A water drop when a download or a kept track finishes.</Desc>}>
         <span className="flex items-center gap-2">
         <Tooltip content="Play It">
           <Button variant="ghost" size="icon-sm" aria-label="Play the download finished sound" disabled={prefs.doneSound === "off"} onClick={() => void playDoneSound(true)}>

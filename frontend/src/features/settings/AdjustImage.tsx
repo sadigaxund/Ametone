@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button, Slider } from "my-you-eye";
-import type { BackgroundInfo } from "@/api/background";
+import type { ImageInfo } from "@/features/backdrop/deviceImage";
 import { reachableFocus } from "@/features/backdrop/placement";
 import { setImagePrefs, useBackdrop } from "@/features/backdrop/prefs";
 
@@ -10,7 +10,7 @@ import { setImagePrefs, useBackdrop } from "@/features/backdrop/prefs";
  * Drag (mouse or one finger) to move it, the wheel or a pinch or the slider to zoom. Done keeps it; Reset centres it
  * at 1x; Escape (and Cancel) puts back what was there before.
  */
-export function AdjustImage({ info, onClose }: { info: BackgroundInfo; onClose: () => void }) {
+export function AdjustImage({ info, onClose }: { info: ImageInfo; onClose: () => void }) {
   const p = useBackdrop((s) => s.image);
   const [before] = useState(() => ({ zoom: p.zoom, focusX: p.focusX, focusY: p.focusY }));
   const pointers = useRef(new Map<number, { x: number; y: number }>());

@@ -1,3 +1,4 @@
+import { playDoneSound } from "@/features/ambient/done";
 import { ApiError } from "@/api/client";
 import { APP_BUILD } from "@/app/appBuild";
 import { linkedFile } from "@/api/local/links";
@@ -166,6 +167,9 @@ function onWorker(m: FromWorker) {
       if (st.ids.includes(entry.item.id) && kept[key]) kept[key] = { ...kept[key], stored: kept[key].stored + 1 };
     }
     s.patch({ byTrack: { ...s.byTrack, [entry.item.id]: { state: "stored", origin: entry.origin, progress: 1 } }, usage, kept });
+    // A track you asked to keep has arrived: the same drop as a finished download, one per track as they come in
+    // (owner, 2026-12-04). Automatic copies stay silent: they happen on their own, in the background.
+    if (entry.origin === "kept") void playDoneSound();
   }
 }
 

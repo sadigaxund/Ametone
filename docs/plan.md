@@ -140,6 +140,7 @@ Agreed, to build in this order:
 5. - [ ] Later, its own phase with mockups: attach folders on the desktop like on Android (files stay; the server takes more than one music folder); then Choose Folder asks "Copy into the library" or "Add as a folder".
 6. - [ ] Per-link background (owner, 2026-12-04, after 1-4): the Share dialog (making a link) and Edit (an existing one) get two choices: Background (a look, or a picture for that link, with its accent from the picture) and Background Sound (Off or one mix). Nothing else. Guests see exactly that; today they get the default Fog and no sound. The picture is the link's own (kept with the share, served under /share/<token>/, like its cover), not the owner's account image.
 - Dropped: logo colour following the accent (owner, 2026-12-04).
+- Done 2026-12-04: the background image moved off the account onto each device (owner: device look stays off the account; everything else on the account is library or identity data); the drop sound also plays for each kept track as it arrives (not for automatic copies).
 - Offered, owner to say: upgrade my-you-eye 2026.11.6 -> 2026.12.1 (adds ChoiceCard, LevelMeter, FieldTrigger, MediaRow subtitleLeading: our stand-ins can go; pixel-same check required).
 - The owner's real library has nested Ametone/Ametone copies from before the duplicate check: theirs to delete (offer to list them).
 - Apps not rebuilt since: the Android APK on Waydroid is the 9b build (before 9c, server away fixes, phase 11 and tonight); the desktop app was not rebuilt this session.

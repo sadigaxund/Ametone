@@ -1,16 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { backgroundUrl, getBackground } from "@/api/background";
-import { isPhoneLibrary } from "@/api/server";
+import { imageUrl, useImageInfo, useImageUrl } from "./deviceImage";
 import { pick, toRgb, type Rgb } from "./colours";
 import { placeImage } from "./placement";
 import { useBackdrop } from "./prefs";
 import { contentBoxes, minDim, paintReadability } from "./readability";
-
-/** Your image's details (version, brightness); none in the phone library (it is kept on a server). */
-export function useBackgroundInfo(enabled = true) {
-  return useQuery({ queryKey: ["background"], queryFn: getBackground, enabled: enabled && !isPhoneLibrary(), staleTime: 60_000 });
-}
 
 /** The window's size, kept current (Fill places the image in pixels). */
 function useViewport() {
@@ -30,7 +23,8 @@ function useViewport() {
  */
 export function ImageLayer() {
   const p = useBackdrop((s) => s.image);
-  const { data } = useBackgroundInfo();
+  const data = useImageInfo();
+  const url = useImageUrl(p.blur);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [W, H] = useViewport();
   useEffect(() => {
@@ -61,8 +55,8 @@ export function ImageLayer() {
       ro?.disconnect();
       mo?.disconnect();
     };
-  }, [p, data?.has]); // the canvas exists only once the image's details are in
-  if (!data?.has) return null;
+  }, [p, data.has]); // the canvas exists only once the image's details are in
+  if (!data.has) return null;
   const dim = Math.max(p.dim, minDim(data.brightness));
   const at = p.fit === "fill" && data.width && data.height ? placeImage(W, H, data.width, data.height, p.zoom, p.focusX, p.focusY) : null;
   return (
@@ -70,7 +64,7 @@ export function ImageLayer() {
       <div
         className="image-bg"
         style={{
-          backgroundImage: `url("${backgroundUrl(data, p.blur)}")`,
+          backgroundImage: url ? `url("${url}")` : undefined,
           backgroundSize: at ? `${at.w}px ${at.h}px` : p.fit === "fill" ? "cover" : "contain",
           backgroundPosition: at ? `${at.x}px ${at.y}px` : "center",
         }}
@@ -103,11 +97,11 @@ export function useImageAccent() {
   const look = useBackdrop((s) => s.look);
   const scheme = useBackdrop((s) => s.image.scheme);
   const on = look === "image" && scheme === "image";
-  const { data } = useBackgroundInfo(on);
+  const data = useImageInfo();
   useEffect(() => {
     const root = document.documentElement.style;
     const clear = () => ACCENT_VARS.forEach((v) => root.removeProperty(v));
-    if (!on || !data?.has) return clear;
+    if (!on || !data.has) return clear;
     let live = true;
     const img = new Image();
     img.crossOrigin = "anonymous";
@@ -122,7 +116,7 @@ export function useImageAccent() {
       root.setProperty("--color-sidebar-badge", `oklch(0.746 0.16 ${h})`);
       root.setProperty("--color-primary-fg", `oklch(0.2 0.04 ${h})`);
     };
-    img.src = backgroundUrl(data, 40);
+    void imageUrl(0).then((u) => { if (live && u) img.src = u; });
     return () => { live = false; clear(); };
   }, [on, data]);
 }
