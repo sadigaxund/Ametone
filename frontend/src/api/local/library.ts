@@ -46,7 +46,7 @@ export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
   const old = new Map(d.tracks.filter((t) => t.folder === folder.uri).map((t) => [t.uri, t]));
   const kept: PhoneTrack[] = [];
   for (const f of files) {
-    if (f.error && !f.duration) continue;
+    // A file whose tags could not be read still comes in: its name becomes the title (it goes to Unresolved later).
     const prev = old.get(f.uri);
     const updated = new Date(f.modified || Date.now()).toISOString().slice(0, 19);
     kept.push({
