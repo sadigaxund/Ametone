@@ -11,7 +11,7 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [x] Users: vertically align the Add row (name, password, Add).
 - [x] Edit Playlist dialog: remove "Add tracks from any track's ⋮ menu."
 - [x] Silence detection: drop pydub and use ffmpeg's `silencedetect` (one dependency less, works on any Python). (done; the old check was not the 5-10 s wait: it took 0.04 s plus loading. Timing that wait is still open, below.)
-- [ ] Time the 5-10 s wait before the first play of a new link (needs the YouTube plugin and a real link).
+- [x] Time the 5-10 s wait before the first play of a new link. Measured 2026-12-04 (two YouTube links, ~11-12 s to the first sound): YouTube's details 3.3 s, then the audio 7.8 s, of which yt-dlp waits 5 s on purpose ("Sleeping 5.00 seconds as required by the site") and the transfer takes under 1 s; decoding, loudness and the first chunk 0.5 s. Reusing the details for the download was tried: YouTube answers 403 to the saved stream address, so it reads the page again. Nothing on Ametone's side is left to cut; the wait is yt-dlp's and YouTube's.
 - [x] Address fields (sign-in, servers, Public Address): a missing scheme means `https://`, except a bare IP or `localhost`, which get `http://`; show the address that will be used.
 - [x] Download Finished Sound: a small play button beside it, so the Tap can be heard while Tap is already chosen.
 
