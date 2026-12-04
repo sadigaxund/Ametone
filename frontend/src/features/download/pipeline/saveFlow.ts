@@ -1,3 +1,4 @@
+import { deleteOpenOriginal } from "../phone/deleteOriginals";
 import { downloadFileUrl, getProgress, save, savePeek } from "@/api";
 import { confirm } from "@/app/confirm";
 import { playDoneSound } from "@/features/ambient/done";
@@ -105,6 +106,7 @@ export async function startSave() {
           p.patch({ saving: false, cache: "done", process: "done", connectorDone: true });
           p.progress(100, "Done");
           void playDoneSound();
+          deleteOpenOriginal(); // Delete After Import: the original on this phone goes (docs/plan.md 15.4d)
           if (data.browser_download && data.path) {
             const name = data.filename ?? "";
             triggerBrowserDownload(data.path, name);

@@ -7,6 +7,8 @@ import { queryClient } from "@/app/queryClient";
 import { navigate } from "@/app/router";
 import { toastError, toastInfo } from "@/app/toast";
 import { libraryKey } from "./data";
+import { desktop } from "@/app/desktop";
+import { deleteOriginals } from "@/features/download/phone/deleteOriginals";
 
 type Picked = { file: File; path: string };
 
@@ -30,6 +32,7 @@ export async function importPicked(picked: Picked[]) {
   const keep = picked.filter((p) => !p.path.split("/").some((part) => part.startsWith(".")));
   if (!keep.length) return;
   let done = 0, waiting = 0, failed = 0, already = 0;
+  const inLibrary: File[] = []; // copied in, or already there: their originals may go (Delete After Import)
   // In batches, so a large folder is not one huge request.
   for (let i = 0; i < keep.length; i += 20) {
     const fd = new FormData();
@@ -39,7 +42,10 @@ export async function importPicked(picked: Picked[]) {
     failed += r.errors?.length ?? 0;
     already += r.already?.length ?? 0;
     waiting += (r.imported ?? []).filter((x) => x.unresolved).length;
+    const took = new Set([...(r.imported ?? []), ...(r.already ?? [])].map((x) => x.source));
+    for (const p of keep.slice(i, i + 20)) if (took.has(p.path)) inLibrary.push(p.file);
   }
+  void deleteOriginals(inLibrary.map((f) => desktop?.pathForFile?.(f) ?? ""));
   await queryClient.invalidateQueries({ queryKey: libraryKey });
   const same = already ? `${already} already in the library, not copied again.` : "";
   if (!done) {

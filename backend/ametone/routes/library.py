@@ -199,7 +199,7 @@ async def library_import(files: list[UploadFile] = File(...)):
         same = index.find(tmp)
         if same:
             os.remove(tmp)
-            already.append({"filename": name, "title": same.get("title") or "", "id": same.get("id"), "track_id": same.get("track_id") or same.get("youtube_id")})
+            already.append({"filename": name, "source": raw, "title": same.get("title") or "", "id": same.get("id"), "track_id": same.get("track_id") or same.get("youtube_id")})
             continue
         if not get_audio_duration(tmp):
             os.remove(tmp)
@@ -215,7 +215,7 @@ async def library_import(files: list[UploadFile] = File(...)):
         track_id = adopt_file(dest, rel)
         audio_id = db.upsert_from_sidecar(read_sidecar(track_id), f"{track_id}.json")
         index.add(dest, {"id": audio_id, "title": base, "track_id": track_id})
-        imported.append({"filename": os.path.basename(dest), "track_id": track_id,
+        imported.append({"filename": os.path.basename(dest), "source": raw, "track_id": track_id,
                          "id": audio_id, "unresolved": bool((read_sidecar(track_id) or {}).get("unresolved"))})
     for raw, data in folder_images:
         top = _import_folder(raw)

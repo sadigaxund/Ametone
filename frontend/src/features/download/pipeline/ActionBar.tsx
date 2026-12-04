@@ -1,3 +1,6 @@
+import { useImportPrefs } from "@/stores/importPrefs";
+import { canDeleteOriginals } from "../phone/deleteOriginals";
+import { DeleteAfterSwitch } from "../phone/DeleteAfterSwitch";
 import { Check, Download, RefreshCw, X } from "lucide-react";
 import { ActionBar as LibActionBar, Button, Progress } from "my-you-eye";
 import { AdvancedPopover } from "@/features/metadata/AdvancedPopover";
@@ -19,6 +22,8 @@ import { startSave } from "./saveFlow";
 export function ActionBar() {
   const { cache, process, pct, saving } = usePipeline();
   const editing = useEditTrack((s) => !!s.editing);
+  // A file from this device is open (the Android or desktop app): its original can go after Download.
+  const hasOrigin = useImportPrefs((s) => s.origin.some(Boolean)) && canDeleteOriginals();
   const editSaving = useEditTrack((s) => s.saving);
   const { go } = useRoute();
   // Edit mode (docs/plan.md 15.2): Cancel and Save Changes take you back to where Edit was pressed.
@@ -48,6 +53,7 @@ export function ActionBar() {
         <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 md:flex-nowrap md:justify-end md:gap-3">
           <SaveStatus />
           <AdvancedPopover side="top" />
+          {!editing && hasOrigin && <DeleteAfterSwitch />}
           {editing ? (
             <>
               <Button type="button" variant="secondary" size="sm" className="flex-1 lg:w-32 lg:flex-none" disabled={editSaving} onClick={back}>

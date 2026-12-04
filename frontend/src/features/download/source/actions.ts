@@ -1,3 +1,4 @@
+import { useImportPrefs } from "@/stores/importPrefs";
 import { searchSource, sourceSearch, uploadSource } from "@/api";
 import { useConfig } from "@/app/configStore";
 import { toastError } from "@/app/toast";
@@ -81,6 +82,7 @@ export function resetToSearch() {
   resetPreviewSession();
   useSource.getState().reset();
   useSource.getState().patch({ focusRequest: true });
+  useImportPrefs.setState({ origin: [] }); // a new start: nothing open came from this phone
   useMeta.getState().resetFields();
   usePreview.getState().reset();
   usePipeline.getState().reset();

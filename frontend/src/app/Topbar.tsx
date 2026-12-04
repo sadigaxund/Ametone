@@ -8,7 +8,6 @@ import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
 import { layoutBar } from "./topbarGlide";
 import { startHash, useStartView } from "@/features/library/startView";
 import { AccountMenu } from "./AccountMenu";
-import { APP_BUILD } from "./appBuild";
 
 /**
  * Sets `data-fit` on the bar to the widest of FITS that fits, measured (not a breakpoint): the tabs must always be
@@ -57,7 +56,7 @@ export function Topbar({ view }: Props) {
   const settings = useSettingsAvailable();
   const tabs: Tab[] = [
     // The Android app imports files from Library › Unresolved (its Import would be files only, the same thing twice).
-    ...(APP_BUILD && serverSave ? [] : [{ id: "import" as const, label: "Import", icon: <Import aria-hidden className="size-4" /> }]),
+    { id: "import" as const, label: "Import", icon: <Import aria-hidden className="size-4" /> }, // in the app too (docs/plan.md 15.4f)
     ...(serverSave
       ? [
           { id: "library" as const, label: "Library", icon: <Library aria-hidden className="size-4" /> },

@@ -1,3 +1,7 @@
+import { desktop } from "@/app/desktop";
+import { useImportPrefs } from "@/stores/importPrefs";
+import { canDeleteOriginals } from "../phone/deleteOriginals";
+import { DeleteAfterSwitch } from "../phone/DeleteAfterSwitch";
 import { SetupBanner } from "@/features/settings/SetupPrompt";
 import { useEffect, useRef } from "react";
 import { ChooseFolder, FolderDrop, importPicked } from "@/features/library/folderImport";
@@ -89,11 +93,15 @@ export function SourcePanel() {
           hint={current ? "Or use an audio file from this device. Lossless files stay lossless." : library ? "Drop an audio file to tag it, add effects and save it. Several files or a folder go straight into your library." : "Drop an audio file to tag it, add effects and save it to your library. Lossless files stay lossless."}
 
           // One file opens here to edit; several (or a folder) go straight into the library (docs/plan.md 15.3).
-          onDrop={(files) => void (files.length > 1 ? importPicked(files.map((file) => ({ file, path: file.name }))) : uploadLocalFile(files[0]))}
+          onDrop={(files) => {
+            if (files.length > 1) return void importPicked(files.map((file) => ({ file, path: file.name })));
+            useImportPrefs.setState({ origin: [desktop?.pathForFile?.(files[0]!) ?? ""] }); // the desktop app can delete it later
+            void uploadLocalFile(files[0]);
+          }}
           onReject={(r) => toastError(rejectMessage(r))}
         />
         </FolderDrop>
-        {library && <div className="absolute bottom-3 right-3"><ChooseFolder after="library" /></div>}
+        {library && <div className="absolute bottom-3 right-3 flex items-center gap-3">{canDeleteOriginals() && <DeleteAfterSwitch />}<ChooseFolder after="library" /></div>}
         </div>
       )}
       <SearchResults />

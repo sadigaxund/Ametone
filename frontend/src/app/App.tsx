@@ -19,7 +19,7 @@ import { SetupDialog } from "@/features/settings/SetupPrompt";
 import { SIGNED_OUT_EVENT } from "@/api";
 import { SignIn } from "./SignIn";
 import { ShareDialog } from "@/features/share/ShareDialog";
-import { APP_BUILD, REMOTE_PAGE } from "./appBuild";
+import { REMOTE_PAGE } from "./appBuild";
 import { useConnect } from "./connect";
 import { AwayBanner } from "./AwayBanner";
 import { useAccent } from "@/features/backdrop/accent";
@@ -48,11 +48,9 @@ function Shell() {
   // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.
   const known = status !== "idle" && status !== "loading";
   const blocked = known && (((view === "library" || view === "stats") && !serverSave) || (view === "settings" && !settings));
-  const appImport = known && APP_BUILD && serverSave && view === "import"; // the app imports from Unresolved
   useEffect(() => {
     if (blocked) go("import");
-    else if (appImport) go("library/unresolved");
-  }, [blocked, appImport, go]);
+  }, [blocked, go]);
 
   const connecting = useConnect((s) => s.open);
   if (signedOut || noServer || connecting)

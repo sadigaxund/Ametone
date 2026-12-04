@@ -42,6 +42,32 @@ interface Plugin {
   writeTags(o: { uri: string; name: string; tags: FileTags }): Promise<{ size: number }>;
   /** The system save dialog; `uri` is missing when the user cancelled. */
   saveFile(o: { name: string; mime: string; data: string }): Promise<{ uri?: string }>;
+  // Import (docs/plan.md 15.4)
+  /** Reading all audio on the phone (This Phone): "granted", "denied", "prompt"… */
+  audioAccess(): Promise<{ state: string }>;
+  requestAudioAccess(): Promise<{ state: string }>;
+  /** Audio on the phone matching the words (title, artist, album, file name), newest first, at most 200. */
+  listAudio(o: { query: string }): Promise<{ files: PhoneAudio[] }>;
+  /** The system picker for audio files; each comes back with its tags. */
+  pickAudio(o: { multiple: boolean }): Promise<{ files: ScannedFile[] }>;
+  describeFile(o: { uri: string }): Promise<ScannedFile>;
+  /** Copy a file into the music folder under a free name; the copy is described like scan() does. */
+  copyInto(o: { folder: string; from: string; name: string }): Promise<ScannedFile>;
+  /** Delete originals after an import (the phone's media: one system dialog for the batch). */
+  deleteFiles(o: { uris: string[] }): Promise<{ deleted: boolean }>;
+}
+
+/** A This Phone search result (MediaStore). */
+export interface PhoneAudio {
+  uri: string;
+  name: string;
+  title: string | null;
+  artist: string | null;
+  album: string | null;
+  duration: number;
+  size: number;
+  /** Its folder on the phone (e.g. "Music/Concerts/"). */
+  where: string | null;
 }
 
 type Cap = { Plugins?: { AmetoneLibrary?: Plugin }; convertFileSrc?: (u: string) => string };

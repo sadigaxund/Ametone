@@ -43,6 +43,17 @@ function tagsOf(f: ScannedFile): PhoneTrack["tags"] {
   };
 }
 
+/** A phone track for a file of the folder (`prev`: the same file read before, whose edits and plays stay). */
+export function trackFrom(d: PhoneDoc, folder: PhoneFolder, f: ScannedFile, prev?: PhoneTrack): PhoneTrack {
+  const updated = new Date(f.modified || Date.now()).toISOString().slice(0, 19);
+  return {
+    ...(prev ?? { id: d.nextId++, favorite: false, play_count: 0, last_played: null, created_at: now() }),
+    track_id: prev?.track_id ?? `ph${hash(folder.copiedFrom ?? folder.uri)}${hash(f.rel)}`,
+    uri: f.uri, folder: folder.uri, rel: f.rel, name: f.name, size: f.size, cover: f.cover ?? null,
+    duration: Math.round(f.duration ?? 0), tags: tagsOf(f), untagged: !(f.title?.trim() && f.artist?.trim()), updated_at: prev && prev.updated_at >= updated ? prev.updated_at : updated,
+  };
+}
+
 /** Read a folder again: new files come in, gone ones go, changed ones are re-read (edits and plays are kept). */
 export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
   const p = phonePlugin();
@@ -50,17 +61,8 @@ export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
   const { files } = await p.scan({ uri: folder.uri });
   const old = new Map(d.tracks.filter((t) => t.folder === folder.uri).map((t) => [t.uri, t]));
   const kept: PhoneTrack[] = [];
-  for (const f of files) {
-    // A file whose tags could not be read still comes in: its name becomes the title (it goes to Unresolved later).
-    const prev = old.get(f.uri);
-    const updated = new Date(f.modified || Date.now()).toISOString().slice(0, 19);
-    kept.push({
-      ...(prev ?? { id: d.nextId++, favorite: false, play_count: 0, last_played: null, created_at: now() }),
-      track_id: prev?.track_id ?? `ph${hash(folder.copiedFrom ?? folder.uri)}${hash(f.rel)}`,
-      uri: f.uri, folder: folder.uri, rel: f.rel, name: f.name, size: f.size, cover: f.cover ?? null,
-      duration: Math.round(f.duration ?? 0), tags: tagsOf(f), untagged: !(f.title?.trim() && f.artist?.trim()), updated_at: prev && prev.updated_at >= updated ? prev.updated_at : updated,
-    });
-  }
+  // A file whose tags could not be read still comes in: its name becomes the title (it goes to Unresolved later).
+  for (const f of files) kept.push(trackFrom(d, folder, f, old.get(f.uri)));
   d.tracks = [...d.tracks.filter((t) => t.folder !== folder.uri), ...kept];
   pruneLinks(d);
   folder.scanned = now();

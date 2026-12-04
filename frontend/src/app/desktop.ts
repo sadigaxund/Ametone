@@ -5,6 +5,10 @@ export interface DesktopBridge {
   chooseFolder(): Promise<string | null>;
   /** Saves the choice and restarts the backend; the window then reloads. */
   setLibrary(dir: string | null): Promise<{ libraryDir: string | null }>;
+  /** A dropped or picked file's place on disk ("" when unknown). Older shells lack it. */
+  pathForFile?(file: File): string;
+  /** Delete After Import: delete these originals (never inside the library folder). */
+  deleteFiles?(paths: string[]): Promise<{ deleted: number }>;
 }
 
 export const desktop: DesktopBridge | undefined = (window as unknown as { ametoneDesktop?: DesktopBridge }).ametoneDesktop;

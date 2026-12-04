@@ -1,6 +1,6 @@
 // The only bridge between the UI and the desktop shell: the library folder choice (Settings > Library).
 // Everything else goes through the backend's HTTP API, as in a browser.
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 contextBridge.exposeInMainWorld("ametoneDesktop", {
   /** { libraryDir: string | null }: null means an Ametone server (or no library yet). */
@@ -9,4 +9,8 @@ contextBridge.exposeInMainWorld("ametoneDesktop", {
   chooseFolder: () => ipcRenderer.invoke("library:choose"),
   /** Saves the choice and restarts the backend; the window reloads on Settings. */
   setLibrary: (dir) => ipcRenderer.invoke("library:set", dir),
+  /** Where a dropped or picked file is on disk ("" when it has no path), for Delete After Import. */
+  pathForFile: (file) => { try { return webUtils.getPathForFile(file) || ""; } catch { return ""; } },
+  /** Delete After Import (docs/plan.md 15.4d): delete these originals; never one inside the library folder. */
+  deleteFiles: (paths) => ipcRenderer.invoke("files:delete", paths),
 });

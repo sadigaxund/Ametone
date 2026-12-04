@@ -215,6 +215,24 @@ ipcMain.handle("library:set", async (_e, dir) => {
   return prefs();
 });
 
+// Delete After Import (docs/plan.md 15.4d): originals of files whose copies are now in the library. A file inside the
+// library folder is never deleted (it may be the copy itself); only absolute paths to files.
+ipcMain.handle("files:delete", async (_e, paths) => {
+  const lib = prefs().libraryDir;
+  let deleted = 0;
+  for (const p of Array.isArray(paths) ? paths : []) {
+    if (typeof p !== "string" || !path.isAbsolute(p)) continue;
+    if (lib) {
+      const rel = path.relative(lib, p);
+      if (!rel.startsWith("..") && !path.isAbsolute(rel)) continue;
+    }
+    try {
+      if ((await fs.promises.stat(p)).isFile()) { await fs.promises.unlink(p); deleted++; }
+    } catch { /* gone already, or not ours to delete */ }
+  }
+  return { deleted };
+});
+
 // A network change re-probes the library server's addresses at once (home first).
 let online = null;
 setInterval(() => {

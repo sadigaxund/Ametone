@@ -1,5 +1,10 @@
 import { useSource } from "@/stores/downloadSource";
 import { useEditTrack } from "@/stores/editTrack";
+import { usePhoneImport } from "@/stores/phoneImport";
+import { APP_BUILD } from "@/app/appBuild";
+import { isPhoneLibrary } from "@/api/server";
+import { PhoneEditor } from "./phone/PhoneEditor";
+import { PhoneSourcePanel } from "./phone/PhoneSourcePanel";
 import { MetadataPanel } from "./metadata/MetadataPanel";
 import { EffectsPanel } from "./effects/EffectsPanel";
 import { ActionBar } from "./pipeline/ActionBar";
@@ -17,7 +22,10 @@ export function DownloadView() {
   // Leaving the view stops the preview (the form state lives in the stores and survives).
   usePreviewEngine();
 
-  if (!loaded) return <SourcePanel />;
+  const phoneFile = usePhoneImport((s) => !!s.file);
+  // The Android app (docs/plan.md 15.4): This Phone and the system picker; the phone's own library edits without effects.
+  if (APP_BUILD && isPhoneLibrary()) return phoneFile ? <PhoneEditor /> : <PhoneSourcePanel />;
+  if (!loaded) return APP_BUILD ? <PhoneSourcePanel /> : <SourcePanel />;
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <SetupBanner />
