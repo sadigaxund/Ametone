@@ -17,7 +17,7 @@ import json
 import os
 import threading
 from contextvars import ContextVar
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Optional
 
 _current: ContextVar[Optional[str]] = ContextVar("ametone_account", default=None)
@@ -128,7 +128,14 @@ def set_favorite(track_id: str, on: bool) -> None:
         if on:
             favs.append(track_id)
         d["favorites"] = favs
+        d.setdefault("fav_at", {})[track_id] = datetime.now(UTC).isoformat()
         _save(uid() or "")
+
+
+def favorite_at(track_id: str):
+    """When this account last changed the track's Favorite (UTC ISO), or None."""
+    with _lock:
+        return _doc(uid() or "").get("fav_at", {}).get(track_id)
 
 
 def bump_play(track_id: str) -> dict:

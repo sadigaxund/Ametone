@@ -7,7 +7,7 @@ import shutil
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import accounts, compact, covers, envelope, stats, writeback
+from .. import accounts, compact, covers, envelope, merge, stats, writeback
 from ..downloader import find_original, get_audio_duration, read_cover, reprocess_from_original
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
@@ -216,7 +216,12 @@ def library_patch(audio_id: int, payload: dict = Body(...)):
     detail = db.get_audio_detail(audio_id)
     if not detail:
         raise HTTPException(status_code=404, detail="Track not found")
-    return apply_metadata_edit(detail, payload)
+    # An edit made while the server was away carries `base`: merged per field (merge.py).
+    payload, kept = merge.merge_edit(detail, payload)
+    out = apply_metadata_edit(detail, payload) if set(payload) - {"delimiter"} else dict(detail)
+    if kept:
+        out = {**out, "kept_server": kept}
+    return out
 
 
 @router.post("/library/batch-edit")
@@ -345,15 +350,22 @@ def library_played(audio_id: int):
 
 @router.patch("/library/{audio_id}/favorite")
 def library_favorite(audio_id: int, payload: dict = Body(...)):
-    """Set/unset favorite; mirrored into the sidecar like play stats."""
+    """Set/unset favorite; mirrored into the sidecar like play stats. A change made while the server was away carries
+    `at`; when the server's own last change of this track is later, it is ignored (the latest change wins)."""
     _require_library()
     fav = bool(payload.get("favorite"))
+    at = payload.get("at")
+    d = db.get_audio_detail(audio_id)
+    if not d:
+        raise HTTPException(status_code=404, detail="Track not found")
+    tid = d.get("track_id") or ""
     if not accounts.is_primary():
-        d = db.get_audio_detail(audio_id)
-        if not d:
-            raise HTTPException(status_code=404, detail="Track not found")
-        accounts.set_favorite(d.get("track_id") or "", fav)
+        if merge.newer(accounts.favorite_at(tid), at):
+            return {"favorite": tid in accounts.favorites(), "kept_server": True}
+        accounts.set_favorite(tid, fav)
         return {"favorite": fav}
+    if merge.newer((read_sidecar(tid) or {}).get("favorite_at"), at):
+        return {"favorite": bool(d.get("favorite")), "kept_server": True}
     track_id = db.set_favorite(audio_id, fav)
     if not track_id:
         raise HTTPException(status_code=404, detail="Track not found")
@@ -361,6 +373,7 @@ def library_favorite(audio_id: int, payload: dict = Body(...)):
         sidecar = read_sidecar(track_id)
         if sidecar is not None:
             sidecar["favorite"] = fav
+            sidecar["favorite_at"] = datetime.datetime.now(datetime.UTC).isoformat()
             write_sidecar(track_id, sidecar)
     return {"favorite": fav}
 
