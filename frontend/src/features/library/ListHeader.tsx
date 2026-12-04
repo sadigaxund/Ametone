@@ -54,9 +54,10 @@ interface Props {
 
 /** One segment of the action bar. A plain button: the library Button's backdrop blur shows as a dark square on the
  *  tinted header (sadigaxund/my-you-eye#131); a joined group would replace the bar (#137). */
-export function BarButton({ label, onClick, children, pressed }: { label: string; onClick?: () => void; children: ReactNode; pressed?: boolean }) {
+/** `tip` replaces the tooltip text (the accessible name stays `label`). */
+export function BarButton({ label, tip, onClick, children, pressed }: { label: string; tip?: string; onClick?: () => void; children: ReactNode; pressed?: boolean }) {
   return (
-    <HoverTooltip content={label}>
+    <HoverTooltip content={tip ?? label}>
       <button
         type="button" aria-label={label} aria-pressed={pressed} onClick={onClick}
         className="grid h-full w-10 cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-[1.0625rem]"

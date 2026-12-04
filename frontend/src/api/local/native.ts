@@ -23,6 +23,8 @@ interface Plugin {
   scan(o: { uri: string }): Promise<{ files: ScannedFile[] }>;
   copyFolder(o: { uri: string; name: string }): Promise<{ uri: string }>;
   forget(o: { uri: string }): Promise<void>;
+  /** The system save dialog; `uri` is missing when the user cancelled. */
+  saveFile(o: { name: string; mime: string; data: string }): Promise<{ uri?: string }>;
 }
 
 type Cap = { Plugins?: { AmetoneLibrary?: Plugin }; convertFileSrc?: (u: string) => string };

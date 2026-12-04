@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FolderPlus, RefreshCw, Server, Trash2 } from "lucide-react";
+import { Download, FolderPlus, RefreshCw, Server, Trash2, Upload } from "lucide-react";
 import { Button, SettingsRow, SettingsSection } from "my-you-eye";
 import { isPhoneLibrary, serverLink } from "@/api/server";
 import { phoneDoc, type PhoneFolder } from "@/api/local/db";
 import { addFolder, addedText, removeFolder, rescanAll } from "@/api/local/library";
+import { exportBackup, importBackup } from "@/api/local/backup";
 import { confirm } from "@/app/confirm";
 import { openConnect, switchToPhoneLibrary } from "@/app/connect";
 import { toastError, toastInfo } from "@/app/toast";
@@ -23,6 +24,7 @@ function useRefresh() {
 export function PhoneLibrarySection() {
   const refresh = useRefresh();
   const [busy, setBusy] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const phone = isPhoneLibrary();
   const { data } = useQuery({
     queryKey: ["phone-folders"],
@@ -51,7 +53,7 @@ export function PhoneLibrarySection() {
       <SettingsSection title="Library" description={`On ${serverLink().base.replace(/^https?:\/\//, "")}.`}>
         <SettingsRow label="This Phone's Library" controlWidth="auto" description={<Desc>Play the folders on this phone, without the server.</Desc>}>
           <Button variant="secondary" size="sm" onClick={() => void confirm({ title: "Use this phone's library?", description: "The app leaves the server; you can connect again any time.", confirmLabel: "Use Phone Library" }).then((ok) => { if (ok) switchToPhoneLibrary(); })}>
-            Use Phone Library
+            <span className="[text-box:trim-both_cap_alphabetic]">Use Phone Library</span>
           </Button>
         </SettingsRow>
       </SettingsSection>
@@ -79,6 +81,28 @@ export function PhoneLibrarySection() {
           <Button variant="secondary" size="sm" loading={busy === "scan"} disabled={!!busy} onClick={() => void run("scan", rescanAll)}><RefreshCw aria-hidden /> Rescan</Button>
         </SettingsRow>
       )}
+      <SettingsRow label="Backup" controlWidth="auto" description={<Desc>Android keeps a backup with your phone's. A file holds playlists, Favorites, plays and tag edits; the music stays in its folders.</Desc>}>
+        <div className="flex gap-2">
+          <Button variant="secondary" size="sm" loading={busy === "export"} disabled={!!busy}
+            onClick={() => void run("export", async () => { if (await exportBackup()) toastInfo("Backup saved"); })}>
+            <Download aria-hidden /> Export
+          </Button>
+          <Button variant="secondary" size="sm" loading={busy === "import"} disabled={!!busy} onClick={() => fileInput.current?.click()}>
+            <Upload aria-hidden /> Import
+          </Button>
+          <input ref={fileInput} type="file" accept="application/json,.json" hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              void confirm({ title: "Restore this backup?", description: "This phone's playlists, Favorites, plays and tag edits are replaced by the backup's.", confirmLabel: "Restore", destructive: true })
+                .then((ok) => { if (ok) void run("import", async () => {
+                  const r = await importBackup(file);
+                  toastInfo(r.unreadable.length ? `Restored. Pick these folders again to read them: ${r.unreadable.join(", ")}` : `Restored ${r.tracks} tracks`);
+                }); });
+            }} />
+        </div>
+      </SettingsRow>
       <SettingsRow label="Server" controlWidth="auto" description={<Desc>Effects, link import and sharing need an Ametone server.</Desc>}>
         <Button variant="secondary" size="sm" onClick={openConnect}><Server aria-hidden /> Connect to a Server</Button>
       </SettingsRow>

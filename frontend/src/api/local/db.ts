@@ -78,6 +78,21 @@ export function phoneDoc(): Promise<PhoneDoc> {
   return loading;
 }
 
+/** Put a whole document in place (a backup being restored) and write it at once. */
+export async function replaceDoc(next: PhoneDoc) {
+  await phoneDoc();
+  doc = { ...empty(), ...next };
+  clearTimeout(timer);
+  const db = await open();
+  await new Promise<void>((ok, bad) => {
+    const tx = db.transaction("kv", "readwrite");
+    tx.objectStore("kv").put(doc, "doc");
+    tx.oncomplete = () => ok();
+    tx.onerror = () => bad(tx.error);
+  });
+  return doc;
+}
+
 /** The document as loaded (null before the first phoneDoc()). For synchronous readers such as media addresses. */
 export const loadedDoc = () => doc;
 

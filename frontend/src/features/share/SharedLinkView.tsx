@@ -27,7 +27,7 @@ export function sharedStats(s: ShareLink, tracks: LibraryItem[]): Stat[] {
 }
 
 /**
- * One Shared list (U1, phase 5): its own header (image, name, address, actions, stat cards), then its tracks with
+ * One Shared list (U1, phase 5): its own header (image, name, actions, stat cards; the address is Copy Link's tooltip, option A), then its tracks with
  * guests' plays and hearts. Tracks come off with the ×; Add Tracks (＋) or any track's "Add to…" puts them on.
  */
 export function SharedLinkView({ token, items }: { token: string; items: LibraryItem[] }) {
@@ -44,11 +44,10 @@ export function SharedLinkView({ token, items }: { token: string; items: Library
     <div className="flex min-w-0 flex-col gap-3">
       <ListHeader
         crumbs={[library, { label: "Shared" }]} title={s.title || "Shared"} cover={shareImageUrl(s, 300)} fallbackIcon={s.kind === "favorites" ? <Heart aria-hidden className="fill-current" /> : <Link2 aria-hidden />}
-        sub={<span className="flex items-center gap-1"><Link2 aria-hidden className="size-3.5 shrink-0" />{shareUrl(s.token).replace(/^https?:\/\//, "").replace(/\/$/, "")}</span>}
         tracks={tracks} stats={sharedStats(s, tracks)} noShuffle
         extra={
           <>
-            {a.live && <BarButton label="Copy Link" onClick={a.copy}><Link2 aria-hidden /></BarButton>}
+            {a.live && <BarButton label="Copy Link" tip={`Copy Link: ${shareUrl(s.token).replace(/^https?:\/\//, "").replace(/\/$/, "")}`} onClick={a.copy}><Link2 aria-hidden /></BarButton>}
             <BarButton label="Add Tracks" onClick={a.add}><Plus aria-hidden /></BarButton>
             <DropdownMenu>
               <Tooltip content={a.live ? "Extend" : "Reopen"}>

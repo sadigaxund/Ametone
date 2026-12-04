@@ -69,7 +69,9 @@ export async function addFolder(): Promise<number | null> {
   const picked = await p.pickFolder();
   if (!picked.uri) return null;
   const d = await phoneDoc();
-  if (d.folders.some((f) => f.uri === picked.uri || f.copiedFrom === picked.uri)) throw new Error("That folder is already in the library.");
+  // Picking a folder that is already here reads it again (it may have come in empty before).
+  const known = d.folders.find((f) => f.uri === picked.uri || f.copiedFrom === picked.uri);
+  if (known) return scanFolder(d, known);
   const folder: PhoneFolder = { uri: picked.uri, name: picked.name ?? "Folder" };
   d.folders.push(folder);
   return scanFolder(d, folder);
