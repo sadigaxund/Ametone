@@ -213,6 +213,7 @@ def remove(name: str) -> bool:
         raise ValueError(f"{name} was not added here" + (" (it comes from AMETONE_PLUGINS)." if _norm(name) in map(_norm, env_specs()) else "."))
     st["specs"].pop(key)
     save_state(st)
+    failures.pop(_norm(name), None)
     return _run(f"Removing {name}", _all_specs(st))
 
 
@@ -243,7 +244,16 @@ def startup() -> None:
     have = {_norm(p["package"]) for p in installed()}
     missing = [n for n in specs if _norm(n) not in have]
     if missing:
-        _run("Installing " + ", ".join(missing), list(specs.values()), on_fail=lambda e: _failed(missing, e))
+        def fail(e: Exception) -> None:
+            _failed(missing, e)
+            # A remembered name that does not exist (saved by older versions before the install worked) is forgotten;
+            # names from AMETONE_PLUGINS stay, and so do names that failed for another reason (no network, say).
+            if all(failures.get(_norm(n), {}).get("kind") == "not_found" for n in missing):
+                cur = state()
+                env = {_norm(n) for n in env_specs()}
+                cur["specs"] = {k: v for k, v in cur["specs"].items() if _norm(k) not in {_norm(n) for n in missing} or _norm(k) in env}
+                save_state(cur)
+        _run("Installing " + ", ".join(missing), list(specs.values()), on_fail=fail)
     elif st["update_on_start"] and not os.environ.get("AMETONE_NO_PLUGIN_UPDATE"):
         _run("Updating plugins (used from the next start)", list(specs.values()), quiet=True)
 

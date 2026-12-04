@@ -39,9 +39,12 @@ export function PluginRows({ data, onRemove, onDismiss, onDetails, onSource }: P
   const broken = new Map(data.problems.map((p) => [norm(p.package), p]));
   const installing = busy && data.job.package && !data.plugins.some((p) => norm(p.package) === norm(data.job.package!)) ? data.job.package : "";
   const failed = (data.failures ?? []).filter((f) => norm(f.package) !== norm(installing));
+  // A remembered plugin whose install failed shows once, as the failure (it was never installed); its button forgets it.
+  const failedNames = new Set(failed.map((f) => norm(f.package)));
+  const remembered = new Set(data.plugins.filter((p) => p.managed === "added").map((p) => norm(p.package)));
   return (
     <>
-      {data.plugins.map((p) => {
+      {data.plugins.filter((p) => p.sources.length > 0 || !failedNames.has(norm(p.package))).map((p) => {
         const problem = broken.get(norm(p.package));
         const remove = p.managed === "added" && (
           <Button variant="secondary" size="sm" disabled={busy || !can} onClick={() => onRemove(p.package)}>Remove</Button>
@@ -92,7 +95,9 @@ export function PluginRows({ data, onRemove, onDismiss, onDetails, onSource }: P
           key={`${f.package}-failed`} name={f.package}
           badge={<Badge size="sm" variant="danger" tone="soft">{f.kind === "not_found" ? "Not Found" : "Install Failed"}</Badge>}
           line={f.kind === "not_found" ? "No package with this name. Check the name or paste a Git or zip link." : "The install stopped with an error."}
-          actions={<><Button variant="secondary" size="sm" onClick={() => onDetails(f.package)}>Details</Button><Button variant="secondary" size="sm" disabled={!can} onClick={() => onDismiss(f.package)}>Dismiss</Button></>}
+          actions={<><Button variant="secondary" size="sm" onClick={() => onDetails(f.package)}>Details</Button>{remembered.has(norm(f.package))
+            ? <Button variant="secondary" size="sm" disabled={busy || !can} onClick={() => onRemove(f.package)}>Remove</Button>
+            : <Button variant="secondary" size="sm" disabled={!can} onClick={() => onDismiss(f.package)}>Dismiss</Button>}</>}
           slot={offSwitch(f.package)}
         />
       ))}
