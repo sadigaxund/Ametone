@@ -705,12 +705,14 @@ def embed_custom_metadata(
         if user_metadata.get('title'):
             tags.add(TIT2(encoding=3, text=user_metadata['title']))
         if user_metadata.get('artist'):
-            # TPE1 keeps the user's own separator for display; the names also go in as separate values (TXXX
-            # ARTISTS, as MusicBrainz Picard writes them), so Jellyfin and other players see each artist.
-            tags.add(TPE1(encoding=3, text=user_metadata['artist']))
-            names = _artist_list(user_metadata)
+            # Each artist is its own value in TPE1 (and in TXXX ARTISTS, as Picard writes it): Jellyfin makes its
+            # artists from TPE1's values (checked with Jellyfin 12.4; a joined string became one artist "A|B"). The
+            # form as typed, with the user's separator, is kept in TXXX "DISPLAY ARTIST".
+            names = _artist_list(user_metadata) or [user_metadata['artist']]
+            tags.add(TPE1(encoding=3, text=names))
             if len(names) > 1:
                 tags.add(TXXX(encoding=3, desc='ARTISTS', text=names))
+                tags.add(TXXX(encoding=3, desc='DISPLAY ARTIST', text=user_metadata['artist']))
         album_artist, track_no, disc_no = _jellyfin_fields(user_metadata)
         if album_artist:
             from mutagen.id3 import TPE2
@@ -836,10 +838,12 @@ def embed_flac_metadata(
                 audio[key] = str(val)
 
         setc('TITLE', user_metadata.get('title'))
-        setc('ARTIST', user_metadata.get('artist'))
         names = _artist_list(user_metadata)
+        if names:
+            audio['ARTIST'] = names  # one value per artist (Jellyfin's artists come from these); typed form below
         if len(names) > 1:
-            audio['ARTISTS'] = names  # separate values (Picard's ARTISTS); ARTIST keeps the display form
+            audio['ARTISTS'] = names
+            audio['DISPLAY ARTIST'] = user_metadata['artist']
         album_artist, track_no, disc_no = _jellyfin_fields(user_metadata)
         setc('ALBUMARTIST', album_artist)
         setc('TRACKNUMBER', track_no)

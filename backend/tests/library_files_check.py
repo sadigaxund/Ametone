@@ -111,7 +111,8 @@ def main() -> int:
     tone(out)
     embed_custom_metadata(out, "file:test", user_metadata=md)
     t = ID3(out)
-    check("MP3: TPE1 keeps the display form", str(t["TPE1"].text[0]) == "Ann|Ben", t["TPE1"].text)
+    check("MP3: TPE1 holds each artist", [str(x) for x in t["TPE1"].text] == ["Ann", "Ben"], t["TPE1"].text)
+    check("MP3: the typed form is kept", str(t["TXXX:DISPLAY ARTIST"].text[0]) == "Ann|Ben")
     check("MP3: ARTISTS as separate values", [str(x) for x in t["TXXX:ARTISTS"].text] == ["Ann", "Ben"])
     check("MP3: album artist and track", str(t["TPE2"].text[0]) == "Ann" and str(t["TRCK"].text[0]) == "3")
     check("MP3: Track is not a loose TXXX", "TXXX:Track" not in t)
@@ -119,7 +120,7 @@ def main() -> int:
     tone(out)
     embed_flac_metadata(out, "file:test", user_metadata=md)
     f = FLAC(out)
-    check("FLAC: ARTISTS, ALBUMARTIST, TRACKNUMBER", f.get("ARTISTS") == ["Ann", "Ben"] and f.get("ALBUMARTIST") == ["Ann"] and f.get("TRACKNUMBER") == ["3"], dict(f))
+    check("FLAC: ARTISTS, ALBUMARTIST, TRACKNUMBER", f.get("ARTIST") == ["Ann", "Ben"] and f.get("ARTISTS") == ["Ann", "Ben"] and f.get("ALBUMARTIST") == ["Ann"] and f.get("TRACKNUMBER") == ["3"], dict(f))
     shutil.rmtree(tmp, ignore_errors=True)
     print(f"{sum(results)}/{len(results)} passed")
     return 0 if all(results) else 1
