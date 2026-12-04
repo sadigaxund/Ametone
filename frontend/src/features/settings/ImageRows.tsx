@@ -36,11 +36,12 @@ export function ImageRows() {
   const floor = minDim(data.brightness);
   return (
     <>
-      <SettingsRow label="Image" controlWidth="auto" description={<Desc>Kept on this device.</Desc>}>
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" size="sm" loading={busy} onClick={() => input.current?.click()}><ImagePlus aria-hidden /> {data.has ? "Change" : "Choose Image"}</Button>
+      <SettingsRow label="Image" description={<Desc>Kept on this device.</Desc>}>
+        {/* Two equal halves the width of the controls below (owner, 2026-12-05: an icon-only Remove broke the symmetry). */}
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="secondary" size="sm" className={data.has ? "w-full" : "col-span-2 w-full"} loading={busy} onClick={() => input.current?.click()}><ImagePlus aria-hidden /> {data.has ? "Change" : "Choose Image"}</Button>
           {data.has && (
-            <Button variant="ghost" size="icon-sm" aria-label="Remove image" onClick={() => void removeDeviceImage()}><Trash2 aria-hidden /></Button>
+            <Button variant="secondary" size="sm" className="w-full" onClick={() => void removeDeviceImage()}><Trash2 aria-hidden /> Remove</Button>
           )}
           <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ""; }} />
         </div>
@@ -52,7 +53,7 @@ export function ImageRows() {
           </SettingsRow>
           {p.fit === "fill" && (
             <SettingsRow label="Position" description={<Desc>{p.zoom > 1.01 ? `Zoomed ${p.zoom.toFixed(1)}×.` : "The part of the image in view."}</Desc>}>
-              <Button variant="secondary" size="sm" onClick={() => setAdjusting(true)}><Move aria-hidden /> Adjust…</Button>
+              <Button variant="secondary" size="sm" className="w-full" onClick={() => setAdjusting(true)}><Move aria-hidden /> Adjust…</Button>
             </SettingsRow>
           )}
           {adjusting && <AdjustImage info={data} onClose={() => setAdjusting(false)} />}
