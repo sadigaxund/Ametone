@@ -101,11 +101,12 @@ The Android app is in one of two worlds: a window onto a server, or its own phon
 ## 10. Plugins Outside the Core
 - [x] A new `ametone-spotdl` plugin repository (Spotify links matched to audio from the user's other sources). (Published 2026-12-04 as `sadigaxund/ametone-spotdl`: track links only; details from Spotify's public page, audio from the other sources by closest length; tested end to end.)
 
-## 11. Your Own Background Image and Colour Scheme (last; the owner decides whether to start it)
-- [ ] "Your Image" as one more card in the background picker: stored per account on the server, resized to the largest screen; Fit (Fill with a chosen focus point / Fit / Centre); Blur (made once, not live); a minimum dim measured from the image's brightness so light effects stay visible.
-- [ ] Readability band (W2, mock 13): dark behind the content, symmetric about the screen's centre (player included), image vivid at the sides. Controls: where the fade starts (distance from centre), how eased the fade is, corner radius (from a straight band to the oval of W2c). Auto: the darkness follows the actual content outlines (only behind the components), alone or combined with the band.
-- [ ] Colour scheme from the image: hue from the image, lightness and saturation fixed by us so contrast always holds (accent, text on accent, effects); surfaces stay dark; computed once per image; colourless images fall back to Rain Blue.
-- [ ] Open: whether "From the Cover" still tints the effects per track when the image sets the accent (suggestion: yes; the accent stays from the image).
+## 11. Your Own Background Image and Colour Scheme (built 2026-12-04)
+- [x] "Your Image" as one more card in the background picker: stored per account on the server, resized to the largest screen; Fit (Fill with a chosen focus point / Fit / Centre); Blur (made once, not live); a minimum dim measured from the image's brightness so light effects stay visible.
+- [x] Readability band (W2, mock 13): dark behind the content, symmetric about the screen's centre (player included), image vivid at the sides. Controls: where the fade starts (distance from centre), how eased the fade is, corner radius (from a straight band to the oval of W2c). Auto: the darkness follows the actual content outlines (only behind the components), alone or combined with the band.
+- [x] Colour scheme from the image: hue from the image, lightness and saturation fixed by us so contrast always holds (accent, text on accent, effects); surfaces stay dark; computed once per image; colourless images fall back to Rain Blue.
+- [x] Decided as suggested: "From the Cover" keeps tinting the moving looks only; with Image the accent comes from the image (or Rain Blue).
+- As built: `routes/background.py` (`GET/PUT/DELETE /background`, `GET /backgrounds/<who>/image?blur=`), check `backend/tests/background_check.py` 7/7; page: `features/backdrop/ImageLayer.tsx`, `readability.ts` (a small distance-field canvas: band with start, ease, corners, darkness; Auto from the content's card boxes), `settings/ImageRows.tsx`. The card is named "Image" (the longer name was cut off). Image settings are per device like the rest of Display; the image is per account. Not in the phone library (it needs a server).
 
 ## 12. Web Client Hosted Apart From the Server
 - [x] A "client" build of the full web app (link import, effects, offline storage) that any static host can serve (Cloudflare Pages and the like): the server address on its sign-in page, sign-in by token like the Android app (no cookie across addresses), media key on audio and covers.
@@ -125,7 +126,7 @@ In this order:
 5. - [x] Button labels optically centred (done for "Use Phone Library"; noted for my-you-eye): "Use Phone Library" (Settings › Library on a server) reads high, like "Date Added" and the avatar "S" did. The label is my-you-eye Button's own text: note it, and use the cap-trimmed span where the label is ours.
 6. - [x] Phone library test findings (2026-12-04, Waydroid, folder `Music/Ametone Demo`): after Add Folder the tracks showed only after pressing Rescan (cause: the folder was already there, empty, from an older build, and picking it again was refused without a scan; now picking a known folder reads it again); tracks showed file names, 0:00 and "can't play this track" (Waydroid's storage service crashes on picked files, so tags and playback fail there; recheck on a real phone); folders show only in Settings (9b adds the sidebar group); no way to add a phone folder while on a server (by design until 9c).
 7. - [x] 9b (2026-12-04). - [x] 9c, Upload only with the no-duplicate link (built 2026-12-04).
-8. - [ ] Phase 11 (own background image and colour scheme): queued (owner said yes, 2026-12-04).
+8. - [x] Phase 11 (own background image and colour scheme), built 2026-12-04.
 - my-you-eye notes: keep collecting in `.dev/port/my-you-eye-notes.md`; all are filed together just before the release, then fixed in my-you-eye and the app's workarounds removed.
 - Merge to main and release: later, on the owner's word.
 
