@@ -143,3 +143,10 @@ html[data-lib-locked] #app-main {
   .overflow-x-auto { scrollbar-width: none; }
   .overflow-x-auto::-webkit-scrollbar { display: none; }
 }
+
+/* Tooltips wrap to a readable block instead of one long line (my-you-eye Tooltip has no width limit: noted in
+   .dev/port/my-you-eye-notes.md). Only tooltips: Radix gives their bubble role="tooltip". */
+[data-radix-popper-content-wrapper] > [role="tooltip"] {
+  max-width: min(18rem, calc(100vw - 2rem));
+  text-wrap: pretty;
+}

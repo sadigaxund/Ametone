@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRemembered } from "./remember";
 import { AudioLines, ChevronRight, Music } from "lucide-react";
 import { Image } from "my-you-eye";
 import { coverUrl, type IdList, type LibraryItem, type Stats, type StatsRange, type TopRow } from "@/api";
@@ -24,7 +24,7 @@ const valuesOf = (it: LibraryItem, field: string) => (field === "album" ? (it.al
  * compact list with the time. Hero 5.5rem + four 2.6875rem rows = the Lists card's five 3.25rem rows.
  */
 export function TopCard({ top, items, range }: { top: Stats["top"]; items: LibraryItem[]; range: StatsRange }) {
-  const [kind, setKind] = useState<TopKind>("tracks");
+  const [kind, setKind] = useRemembered<TopKind>("top", "tracks", ["tracks", "artists", "albums", "genres"]);
   const { cover } = useFacetCovers();
   const mobile = useIsMobile();
   const rows: TopRow[] = top[kind];

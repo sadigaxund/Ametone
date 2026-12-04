@@ -27,7 +27,20 @@ let state: NativeState = { title: "", artist: "", album: "", artwork: "", playin
 let bound = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-/** Merge and send (at most every 250 ms: position updates come often). */
+let sent: NativeState | null = null;
+let sentAt = 0;
+
+/** Android moves the position on its own while playing: send only real changes (track, play state, length, a seek). */
+function changed(next: NativeState): boolean {
+  if (!sent) return true;
+  const { position, ...rest } = next;
+  const { position: was, ...before } = sent;
+  if (JSON.stringify(rest) !== JSON.stringify(before)) return true;
+  const expected = was + (sent.playing ? (performance.now() - sentAt) / 1000 : 0);
+  return Math.abs(position - expected) > 1.5;
+}
+
+/** Merge and send (at most every 250 ms, and only what Android cannot work out itself). */
 export function nativeUpdate(patch: Partial<NativeState>) {
   const p = plugin();
   if (!p) return;
@@ -35,11 +48,15 @@ export function nativeUpdate(patch: Partial<NativeState>) {
   if (timer) return;
   timer = setTimeout(() => {
     timer = undefined;
-    if (state.title) void p.update(state).catch(() => {});
+    if (!state.title || !changed(state)) return;
+    sent = { ...state };
+    sentAt = performance.now();
+    void p.update(state).catch(() => {});
   }, 250);
 }
 
 export function nativeStop() {
+  sent = null;
   void plugin()?.stop().catch(() => {});
 }
 

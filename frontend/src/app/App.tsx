@@ -44,9 +44,11 @@ function Shell() {
   // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.
   const known = status !== "idle" && status !== "loading";
   const blocked = known && (((view === "library" || view === "stats") && !serverSave) || (view === "settings" && !settings));
+  const appImport = known && APP_BUILD && serverSave && view === "import"; // the app imports from Unresolved
   useEffect(() => {
     if (blocked) go("import");
-  }, [blocked, go]);
+    else if (appImport) go("library/unresolved");
+  }, [blocked, appImport, go]);
 
   if (signedOut || noServer)
     return (

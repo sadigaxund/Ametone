@@ -1,3 +1,4 @@
+import { APP_BUILD } from "@/app/appBuild";
 import { flushSync } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, EmptyState, Skeleton, SortableHandle, SortableList } from "my-you-eye";
@@ -45,8 +46,10 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
       <EmptyState
         icon={<Music aria-hidden />}
         title="Your library is empty"
-        description="Download a track and it will show up here."
-        action={<Button variant="primary" onClick={() => go("import")}>Go to Import</Button>}
+        description={APP_BUILD ? "Import audio files and they will show up here." : "Download a track and it will show up here."}
+        action={APP_BUILD
+          ? <Button variant="primary" onClick={() => go("library/unresolved")}>Import Files</Button>
+          : <Button variant="primary" onClick={() => go("import")}>Go to Import</Button>}
       />
     );
   }

@@ -5,13 +5,14 @@ import { addUser, editUser, listUsers, removeUser, type AuthUser } from "@/api";
 import { confirm } from "@/app/confirm";
 import { toastError, toastInfo } from "@/app/toast";
 import { Desc } from "./Desc";
+import { WRAP_NARROW } from "./wideControls";
 
 const ROLES = [{ value: "member", label: "Member" }, { value: "admin", label: "Admin" }] as const satisfies readonly { value: AuthUser["role"]; label: string }[];
 const KEY = ["auth-users"] as const;
 
 /** Settings › Users (admins): everyone with an account, their role, a new password for them, removing; adding one. */
 /** One column grid for every row, so roles, inputs and buttons line up from row to row. */
-const GRID = "grid grid-cols-[10.5rem_8.5rem_5.5rem] items-center gap-2";
+const GRID = `grid grid-cols-[10.5rem_8.5rem_5.5rem] items-center gap-2 ${WRAP_NARROW}`;
 
 export function UsersSection({ meId }: { meId: string }) {
   const qc = useQueryClient();

@@ -69,8 +69,14 @@ async function stored(url) {
     return null;
 }
 
+// A range is read from the stored file into memory before answering (at most 8 MB; the player asks for the rest), so
+// a copy that cannot be read (removed or rewritten meanwhile) falls back to the server instead of breaking the
+// player mid-stream. `net=1` (the player's one retry, src/features/player/recover.ts) always goes to the server.
+const RANGE_MAX = 8 * 1024 * 1024;
+
 async function audio(e) {
     const url = new URL(e.request.url);
+    if (url.searchParams.has('net')) return fetch(e.request);
     const hit = await stored(url);
     if (!hit) return fetch(e.request);
     const { file, type } = hit;
@@ -82,13 +88,19 @@ async function audio(e) {
     if (start >= file.size) {
         return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${file.size}` } });
     }
-    const end = m[2] ? Math.min(+m[2], file.size - 1) : file.size - 1;
-    return new Response(file.slice(start, end + 1), {
+    const end = Math.min(m[2] ? +m[2] : file.size - 1, file.size - 1, start + RANGE_MAX - 1);
+    let body;
+    try {
+        body = await file.slice(start, end + 1).arrayBuffer();
+    } catch (err) {
+        return fetch(e.request); // the stored copy went away or changed: the server has it
+    }
+    return new Response(body, {
         status: 206,
         headers: {
             'Content-Type': type,
             'Content-Range': `bytes ${start}-${end}/${file.size}`,
-            'Content-Length': String(end - start + 1),
+            'Content-Length': String(body.byteLength),
             'Accept-Ranges': 'bytes',
         },
     });

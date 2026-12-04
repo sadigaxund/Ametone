@@ -1,7 +1,7 @@
 import { SharedLinks } from "@/features/share/SharedLinks";
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SegmentedControl, Skeleton } from "my-you-eye";
+import { useRemembered } from "./remember";
 import { getStats, statsKey, type StatsRange } from "@/api";
 import { useLibrary } from "@/features/library/data";
 import { CalendarHeatmap, WeekHours } from "./Heatmaps";
@@ -29,7 +29,7 @@ function change(now: number, before: number | null, fmt: (n: number) => string, 
 
 /** `#/stats`: today's stories, then Listening (by range), Library and Storage and speed. */
 export function StatsView() {
-  const [range, setRange] = useState<StatsRange>("month");
+  const [range, setRange] = useRemembered<StatsRange>("range", "month", ["week", "month", "year", "all"]);
   const { data, isPending, isError } = useQuery({ queryKey: statsKey(range), queryFn: () => getStats(range), placeholderData: (prev) => prev });
   const { items } = useLibrary();
   if (isError) return <p className="text-sm text-muted">Stats are not available. Restart the server after updating.</p>;

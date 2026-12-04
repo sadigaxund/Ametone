@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { ScrollArea } from "my-you-eye";
 import { ChoiceCard } from "@/components/local/ChoiceCard";
 import { setBackdrop, type Look } from "@/features/backdrop/prefs";
 
@@ -23,17 +24,20 @@ const LOOKS: { id: Look; name: string; line: string }[] = [
 /** Settings › Display › Background: the looks as small picture cards (mock 12). */
 export function LookPicker({ value }: { value: Look }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.75rem),1fr))] gap-3 pb-2 pt-3" role="group" aria-label="Background">
-      {LOOKS.map((l) => (
-        <ChoiceCard
-          key={l.id}
-          selected={value === l.id}
-          onSelect={() => setBackdrop({ look: l.id })}
-          media={<span className="block h-16" style={SKETCH[l.id]} />}
-          title={l.name}
-          description={l.line}
-        />
-      ))}
-    </div>
+    // One row: the cards share the width when they fit, else the row scrolls sideways with faded edges.
+    <ScrollArea orientation="horizontal" fade>
+      <div className="grid auto-cols-[minmax(7rem,1fr)] grid-flow-col gap-3 pb-3 pt-3" role="group" aria-label="Background">
+        {LOOKS.map((l) => (
+          <ChoiceCard
+            key={l.id}
+            selected={value === l.id}
+            onSelect={() => setBackdrop({ look: l.id })}
+            media={<span className="block h-16" style={SKETCH[l.id]} />}
+            title={l.name}
+            description={l.line}
+          />
+        ))}
+      </div>
+    </ScrollArea>
   );
 }

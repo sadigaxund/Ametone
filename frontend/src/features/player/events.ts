@@ -12,6 +12,7 @@ import { setSleep, step, updateTrack } from "./playback";
 import { endListen, flushListens, listenCounted, listenFinished, listenPlaying, listenTime } from "./listen";
 import { clearResume, saveResume } from "./resume";
 import { restOutput, routeOutput, wakeOutput } from "./output";
+import { recoverOnce, watchStalls } from "./recover";
 
 const RESUME_SAVE_MS = 3000;
 const STAT_MAX_SECONDS = 30;
@@ -66,11 +67,15 @@ export function initPlayer() {
     usePlayerTime.setState({ duration: el.duration });
     updatePosition();
   });
-  el.addEventListener("error", () => {
-    if (!el.getAttribute("src")) return;
+  const failed = () => {
     patch({ playing: false, loading: false });
     toastError("Could not play this track");
+  };
+  el.addEventListener("error", () => {
+    if (!el.getAttribute("src")) return;
+    if (!recoverOnce(el, "error")) failed();
   });
+  watchStalls(el, failed);
   el.addEventListener("ended", () => {
     listenFinished();
     clearResume(); // finished tracks should not resurrect on reload
