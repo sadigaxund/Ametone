@@ -21,5 +21,5 @@ services:
       # HOT_CACHE_GB: "2"           # SSD hot tier for most-listened tracks
       # PREVIEW_CACHE_GB: "2"       # size cap of the preview chunk cache
       # LIBRARY_WRITE_DELAY: "15"   # minutes small edits wait on the cache disk before reaching /music (0 = at once)
-      AMETONE_PLUGINS: "https://github.com/sadigaxund/ametone-ytdlp"   # YouTube links and search (a source plugin, installed on start)
+      # AMETONE_PLUGINS: "<package name or Git address> ..."   # source plugins for links and search, installed on start
       LOG_LEVEL: INFO

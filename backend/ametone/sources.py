@@ -4,12 +4,12 @@ The core is a music library and player; it fetches nothing from the internet by 
 package that registers a class under the entry point group `ametone.sources`:
 
     [project.entry-points."ametone.sources"]
-    ytdlp = "ametone_ytdlp:Source"
+    example = "ametone_example:Source"
 
 The class (instantiated once, without arguments) has:
 
     api: int                      # must equal API below
-    id: str                       # short and stable, e.g. "ytdlp"; one plugin per id
+    id: str                       # short and stable, e.g. "example"; one plugin per id
     name: str                     # shown on its chip, e.g. "YouTube"
     hint: str                     # placeholder for the link box, e.g. "YouTube link or search terms"
     item_id(url) -> str | None    # None: not our link. ValueError: our link, but broken. Else the item's id:

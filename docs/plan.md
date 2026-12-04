@@ -94,7 +94,7 @@ The Android app is in one of two worlds: a window onto a server, or its own phon
 - [ ] Phone folders stay visible while connected. A phone track added to a server playlist becomes a placeholder on the server (title, artist, length, which phone has it): state "Only on <phone>"; it plays from the file on that phone, is greyed with Upload elsewhere; uploading makes it a normal server track in the same place. A server track with the same title, artist and length is linked instead.
 
 ## 10. Plugins Outside the Core
-- [x] A new `ametone-spotdl` plugin repository (Spotify links matched to audio from the user's other sources), like ametone-ytdlp. (Local repo `~/Personal/Projects/ametone-spotdl`, not on GitHub yet: track links only; details from Spotify's public page, audio from the other sources by closest length; tested end to end with ametone-ytdlp.)
+- [x] A new `ametone-spotdl` plugin repository (Spotify links matched to audio from the user's other sources). (Published 2026-12-04 as `sadigaxund/ametone-spotdl`: track links only; details from Spotify's public page, audio from the other sources by closest length; tested end to end.)
 
 ## 11. Your Own Background Image and Colour Scheme (last; the owner decides whether to start it)
 - [ ] "Your Image" as one more card in the background picker: stored per account on the server, resized to the largest screen; Fit (Fill with a chosen focus point / Fit / Centre); Blur (made once, not live); a minimum dim measured from the image's brightness so light effects stay visible.
@@ -113,8 +113,8 @@ The Android app is in one of two worlds: a window onto a server, or its own phon
 
 ## 14. Queue for the Next Session (owner, 2026-12-04; nothing started)
 In this order:
-1. - [ ] Publish `ametone-spotdl` (local repo `~/Personal/Projects/ametone-spotdl`) to GitHub as `sadigaxund/ametone-spotdl`, like ametone-ytdlp. Check it for secrets and a README first.
-2. - [ ] Nothing may point to ametone-ytdlp: no PyPI release, and remove every mention from the public repo (README install line and Configuration example, `docker-compose.yml`, the Dockerfile comment, AGENTS.md, docs) and never any in the Android app's code. The owner decides later how people learn about it.
+1. - [x] Publish `ametone-spotdl` to GitHub as `sadigaxund/ametone-spotdl`. Done 2026-12-04 (history squashed to one commit; no mention of other plugins).
+2. - [x] Nothing may point to the YouTube source plugin: no PyPI release, no mention in this repo or the Android app; the owner decides later how people learn about it. Done 2026-12-04 (only the old setting name `YTDLP_AUTO_UPDATE` stays, for compatibility).
 3. - [ ] Shared list header option A (13).
 4. - [ ] Q1: phone data inside the app with backup and Export / Import (9b).
 5. - [ ] Button labels optically centred: "Use Phone Library" (Settings › Library on a server) reads high, like "Date Added" and the avatar "S" did. The label is my-you-eye Button's own text: note it, and use the cap-trimmed span where the label is ours.
