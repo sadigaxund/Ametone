@@ -1,5 +1,6 @@
 import { phoneFetch } from "./local";
 import { phoneMedia } from "./local/media";
+import { remoteFetch } from "./away";
 /**
  * Which server this page talks to, and how it proves who is signed in.
  *
@@ -64,7 +65,7 @@ export function serverFetch(path: string, init: RequestInit = {}) {
   if (isPhoneLibrary()) return phoneFetch(init.method ?? "GET", path, typeof init.body === "string" ? JSON.parse(init.body) : undefined);
   const headers = new Headers(init.headers);
   for (const [k, v] of Object.entries(authHeaders())) headers.set(k, v);
-  return fetch(apiUrl(path), { ...init, headers });
+  return remoteFetch(init.method ?? "GET", path, init, () => fetch(apiUrl(path), { ...init, headers }));
 }
 
 /** A small JSON report that must outlive the page (stats): a beacon on the page's own server, else a keepalive fetch. */

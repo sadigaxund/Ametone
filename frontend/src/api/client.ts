@@ -1,6 +1,7 @@
 /** Thin typed fetch client. Errors carry the backend `detail` when present. */
 import { serverLink, apiUrl, authHeaders, isPhoneLibrary, SIGNED_OUT_EVENT } from "./server";
 import { phoneFetch } from "./local";
+import { remoteFetch } from "./away";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -63,7 +64,7 @@ async function request<T>(
   try {
     res = isPhoneLibrary()
       ? await phoneFetch(method, withQuery(path, opts.query), body instanceof FormData ? undefined : body)
-      : await fetch(apiUrl(withQuery(path, opts.query)), init);
+      : await remoteFetch(method, withQuery(path, opts.query), init, () => fetch(apiUrl(withQuery(path, opts.query)), init));
   } catch (e) {
     if (e instanceof DOMException && e.name === "TimeoutError") throw new ApiError(0, `No answer from ${serverLink().base || "the server"}.`);
     throw e;

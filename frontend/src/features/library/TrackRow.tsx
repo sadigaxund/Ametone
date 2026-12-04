@@ -5,6 +5,9 @@ import { coverUrl, rowTitle, type LibraryItem, type PlaylistSummary } from "@/ap
 import { navigate } from "@/app/router";
 import { toggleTrack, usePlayer } from "@/features/player";
 import { useTrackOffline } from "@/features/offline/useTrackOffline";
+import { useOffline } from "@/features/offline/store";
+import { useAway } from "@/api/away";
+import { toastInfo } from "@/app/toast";
 import { fmtDuration, statsTooltip } from "./filter";
 import { RowMenu } from "./RowMenu";
 import { paths } from "./route";
@@ -33,6 +36,10 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   const name = rowTitle(item);
   const subtitle = [item.artists.join(", "), item.genres.join(", ")].filter(Boolean).join("  ·  ");
   const offline = useTrackOffline(item.id);
+  // Server away: only tracks kept on this device can play (docs/plan.md 9b).
+  const away = useAway((s) => s.away);
+  const kept = useOffline((st) => st.byTrack[item.id]?.state === "stored");
+  const unavailable = away && !kept;
   // Right-click (desktop) and press-and-hold (touch) open the row's ⋮ menu; the visible button stays.
   // Not selectable, so a hold never selects a word or shows the browser's Copy / Select all bar.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -46,6 +53,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
       {leading}
       <MediaRow
         {...offline.rowProps}
+        data-away={unavailable ? "unavailable" : undefined}
         className="min-w-0 flex-1"
         title={name}
         subtitle={subtitle}
@@ -54,7 +62,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
         active={current}
         playing={playing ? true : current ? "paused" : false}
         hint={[statsTooltip(item), offline.label].filter(Boolean).join("  ·  ")}
-        onSelect={() => (editOnSelect ? navigate(paths.edit(item.id)) : toggleTrack(list, index, contextLabel))}
+        onSelect={() => (editOnSelect ? navigate(paths.edit(item.id)) : unavailable ? toastInfo("Not kept on this device", "It plays when the server answers again.") : toggleTrack(list, index, contextLabel))}
         actions={
           <>
             <Tooltip content={item.favorite ? "Unfavorite" : "Favorite"}>

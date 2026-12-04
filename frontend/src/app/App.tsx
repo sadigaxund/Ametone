@@ -21,6 +21,7 @@ import { SignIn } from "./SignIn";
 import { ShareDialog } from "@/features/share/ShareDialog";
 import { APP_BUILD, REMOTE_PAGE } from "./appBuild";
 import { useConnect } from "./connect";
+import { AwayBanner } from "./AwayBanner";
 import { serverLink } from "@/api";
 
 function Shell() {
@@ -66,6 +67,7 @@ function Shell() {
       <Topbar view={view} />
       <DailyStories />
       <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] sm:px-6">
+        <AwayBanner />
         {view === "import" && <DownloadView />}
         {view === "library" && <LibraryView />}
         {view === "stats" && <StatsView />}
