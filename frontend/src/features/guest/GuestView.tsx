@@ -1,3 +1,4 @@
+import { fmtDuration } from "@/features/library/filter";
 import { useEffect, useState } from "react";
 import { Heart, MoreVertical, Music, Play } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, Image, MediaRow, Spinner } from "my-you-eye";
@@ -96,6 +97,7 @@ export function GuestView() {
               cover={coverUrl(t.id, t.updated_at, 96)}
               active={t.id === playingId}
               hint="Play"
+              meta={fmtDuration(t.duration)}
               onSelect={() => play(i)}
               actions={
                 <>
