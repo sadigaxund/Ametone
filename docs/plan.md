@@ -34,6 +34,16 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [x] Background picker (mock 12): small live picture cards: Fog, Aurora, Motes, Waves, None; below it only the options for the chosen look (Fog: Still / Glow / Mist). Colours (Rain Blue / From the Cover) and Reacts To Music (Off / Gently / Bands, replacing "Breathes with the Music") apply to every look.
 - [x] New patterns beside Fog: Aurora, Motes (beam B2: one soft beam wandering and changing angle), Waves. Settings › Display › Background: Fog · Aurora · Motes · Waves · Off; rain and ripples stay separate switches. Each reacts like the fog (Gently / Bands).
 
+## 4b. Review After Phase 4 (2026-12-04)
+- [x] From the Cover in the Android app (covers from another address could not be read: CORS).
+- [x] Account and Users on phones: wide controls wrap in their own column (labels broke one letter per line).
+- [x] Background picker: one row, scrolling sideways with faded edges.
+- [x] Info tooltips wrap at a reading width.
+- [x] Stats keeps its range and Top tab.
+- [x] Android app: no Import tab; files are imported from Library › Unresolved (always listed there).
+- [x] Player: a track that errors or stays stuck loading is reloaded once from the server at the same place, and the cause is logged (renderer.log / Android log); the offline worker falls back to the server when a stored copy cannot be read. Android lock-screen updates only on changes.
+- [ ] Playback halt after a pause with Background Sound (desktop, 2026-12-04; earlier on a phone after ~2 min): not reproduced. Lead: the track had just been hearted, so its offline copy was made mid-play and later requests were answered by the offline worker (the failed seek never reached the server). If it happens again, renderer.log now has the cause.
+
 ## 5. Lists, Shared and Pins
 - [ ] One list page (U1) for playlists, Favorites and Shared: image, kind, title, icon-only action group, stat cards, tracks. Phones: cards in a 3-wide grid (C1) or one sideways row (C2); try both, keep one.
 - [ ] "Shared Link" is called "Shared" everywhere.
@@ -43,7 +53,13 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [ ] Stat cards replace "Ends i…": Tracks, Length, Ends In, Opens, Listeners, Listened, Hearts (Size and Plays for playlists and Favorites).
 - [ ] Copy Link on phones (K1) opens the system share sheet.
 - [ ] Guests: audio and cover answers cacheable for good (their URLs change when the track does), so browsers and Cloudflare keep them. Document the Cloudflare cache rule. No rate limit for now. No ambience on shared pages.
+- [ ] Back link: "‹ Browse" moves into the header card's kind line ("‹ Browse · Artist"), so every list header starts at the same height and lines up with the Now Playing panel; only Browse groups have it (the rest are opened from the sidebar). Mock first.
+- [ ] Unresolved: the drop zone takes the size and place of the list header card (U1).
+- [ ] Stats › Shared on phones: cards instead of the cramped table (mock); stories about Shared lists (opens, listeners, hearts, a share that outlived its end).
 - [ ] Pins: on a computer a pin appears on a Browse card on hover, 34 px round (H1); pinned cards show a filled pin always (H2, also on phones, where long-press pins).
+
+## 5b. After Phase 5
+- [ ] Write the Android user's states and transitions for the final design (install; player only; connecting to a server; signing in; turning sign-in on from the phone) and check they make sense with the owner.
 
 ## 6. Header and Account
 - [ ] N1: today's bar plus, when sign-in is on, a divider and your picture at the right; its menu shows name and role, Account, Sign Out.
