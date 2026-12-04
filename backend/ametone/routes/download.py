@@ -137,14 +137,20 @@ async def upload_source(file: UploadFile = File(...)):
     if ext not in ALLOWED_UPLOAD_EXTS:
         raise HTTPException(status_code=400, detail=f"Unsupported file type '.{ext}'. Upload an audio file.")
 
-    source_id = "up" + secrets.token_hex(6)   # deliberately not an 11-char YT id
+    # The id comes from the file itself (owner, 2026-12-04: prevent copies): the same file opened again is the same
+    # source, so saving it again updates that track (and /save/peek warns) instead of adding a second one.
+    # Deliberately not an 11-char YT id.
+    from .. import dupes
     ensure_cache_dirs()
-    dest = os.path.join(CACHE_DIR, f"{source_id}.{ext}")
+    tmp = os.path.join(CACHE_DIR, f"up-{secrets.token_hex(6)}.{ext}")
     try:
-        with open(dest, "wb") as out:
+        with open(tmp, "wb") as out:
             shutil.copyfileobj(file.file, out)
     finally:
         await file.close()
+    source_id = "up" + dupes.fingerprint(tmp)[:12]
+    dest = os.path.join(CACHE_DIR, f"{source_id}.{ext}")
+    os.replace(tmp, dest)
 
     duration = get_audio_duration(dest)
     if not duration:

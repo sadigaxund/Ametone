@@ -111,6 +111,19 @@ def main() -> int:
         check("the library's own folder adds nothing", not r["imported"] and len(r.get("already", [])) == 2, r)
         check("and makes no folder", not os.path.exists(os.path.join(lib, "music")), os.listdir(lib))
         check("the library did not grow", len(c.get("/library").json()["items"]) == n_before)
+
+        # Opening the same file in Import twice is the same source (so saving it again updates, never copies).
+        ids = [c.post("/upload", files={"file": ("x.mp3", open(os.path.join(src, "Disc", "a.mp3"), "rb"), "audio/mpeg")}).json() for _ in range(2)]
+        got = [i.get("id") or i.get("video_id") or i.get("source_id") for i in ids]
+        check("the same file opened twice gets one id", got[0] and got[0] == got[1], got)
+        # Look for New Files leaves exact copies of library tracks alone, and still adopts a new file.
+        shutil.copy(os.path.join(album, "01 Lanterns.mp3"), os.path.join(lib, "Lanterns copy.mp3"))
+        tone(os.path.join(lib, "Brand New.mp3"), 523)
+        n0 = len(c.get("/library").json()["items"])
+        r = c.post("/library/discover").json()
+        names = [i.get("rel_path") or "" for i in c.get("/library").json()["items"]]
+        check("discovery skips the copy", not any("Lanterns copy" in n for n in names), r)
+        check("and adopts the new file", len(names) == n0 + 1 and any("Brand New" in n for n in names), (r, len(names), n0))
     finally:
         srv.terminate()
         srv.wait(10)

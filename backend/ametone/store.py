@@ -153,7 +153,9 @@ def discover_unindexed(recursive: bool = False) -> int:
                 referenced.add(os.path.normpath(rel))
         except Exception:
             pass
-    count = 0
+    from . import dupes
+    index = dupes.Index()  # an exact copy of a track already in the library is left alone (owner, 2026-12-04)
+    count = copies = 0
     for root, dirs, files in os.walk(DOWNLOAD_DIR):
         # Hidden folders (the .ametone data folder: archive, sidecars, covers) hold no library audio.
         dirs[:] = [d for d in dirs if not d.startswith(".")] if recursive else []
@@ -165,13 +167,22 @@ def discover_unindexed(recursive: bool = False) -> int:
             if rel in referenced:
                 continue
             try:
+                if index.find(abs_path):
+                    copies += 1
+                    continue
+            except OSError:
+                continue
+            try:
                 track_id = adopt_file(abs_path, rel)
                 db.upsert_from_sidecar(read_sidecar(track_id), f"{track_id}.json")
+                index.add(abs_path, {"track_id": track_id})
                 count += 1
             except Exception as e:
                 log.warning("discovery: failed to adopt %s: %s", rel, e)
     if count:
         log.info("Discovery: adopted %d unindexed file(s) (tagged ones ready, the rest unresolved).", count)
+    if copies:
+        log.info("Discovery: left %d exact copies of library tracks alone.", copies)
     return count
 
 
