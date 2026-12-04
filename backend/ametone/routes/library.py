@@ -417,6 +417,31 @@ def library_favorite(audio_id: int, payload: dict = Body(...)):
     return {"favorite": fav}
 
 
+def _baked(eff: dict) -> bool:
+    """Whether the library file already carries effects or a cut (then it cannot stand in as the original)."""
+    return bool(eff.get("fx") or eff.get("start_time") is not None or eff.get("end_time") is not None
+                or eff.get("eq_preset") not in (None, "", "none", "flat") or eff.get("enhance_mode") not in (None, "", "none")
+                or eff.get("trim_silence"))
+
+
+def _keep_as_original(detail: dict) -> Optional[str]:
+    """
+    A track with no archived original (an imported or found file) whose file is untouched: keep the file itself as its
+    original, so effects and a cut render from it and can be changed again later (owner, 2026-12-05). Done on the first
+    save that needs it, so a details-only edit costs no disk. None when the file already carries effects.
+    """
+    track_id = detail.get("track_id") or detail["youtube_id"]
+    eff = (read_sidecar(track_id) or {}).get("effects") or detail.get("effects") or {}
+    src = _abs(detail["rel_path"])
+    if _baked(eff) or not src or not os.path.exists(src):
+        return None
+    os.makedirs(ORIGINALS_DIR, exist_ok=True)
+    dest = os.path.join(ORIGINALS_DIR, detail["youtube_id"] + os.path.splitext(src)[1].lower())
+    shutil.copyfile(src, dest + ".part")
+    os.replace(dest + ".part", dest)
+    return dest
+
+
 @router.post("/library/{audio_id}/edit-source")
 def library_edit_source(audio_id: int):
     """
@@ -446,6 +471,8 @@ def library_edit_source(audio_id: int):
         os.replace(cached + ".part", cached)
     eff = (read_sidecar(track_id) or {}).get("effects") or detail.get("effects") or {}
     return {
+        # Without an original, an untouched file becomes its own original on the first effects save (_keep_as_original).
+        "keeps_original": not original and not _baked(eff),
         "video_id": sid,
         "is_upload": True,
         "title": detail.get("title") or "",
@@ -453,7 +480,7 @@ def library_edit_source(audio_id: int):
         "lossless": probe_audio(cached).get("lossless", False),
         "src_ext": os.path.splitext(cached)[1].lstrip("."),
         "thumbnail": None,
-        "has_original": bool(original),
+        "has_original": bool(original) or not _baked(eff),
         "start_time": eff.get("start_time"),
         "end_time": eff.get("end_time"),
     }
@@ -472,7 +499,7 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
 
     video_id = detail["youtube_id"]
     track_id = detail.get("track_id") or video_id
-    original_path = find_original(ORIGINALS_DIR, video_id)
+    original_path = find_original(ORIGINALS_DIR, video_id) or _keep_as_original(detail)
     if not original_path:
         raise HTTPException(status_code=409,
                             detail="No archived original — cannot reprocess this track.")

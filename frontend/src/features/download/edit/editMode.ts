@@ -58,7 +58,7 @@ export async function openInImport(id: number, back: string): Promise<boolean> {
   useEffects.getState().patch(stateFromTrack(detail.effects));
   if (src.start_time != null || src.end_time != null) applyRange(src.start_time ?? 0, src.end_time ?? src.duration);
   useEditTrack.setState({ editing: { detail, hasOriginal: src.has_original, baseFx: JSON.stringify(currentFx()), baseCut: cutOf(), back } });
-  if (!src.has_original) toastInfo("No original kept for this track", "Its details can change; effects and the cut need the original.");
+  if (!src.has_original) toastInfo("Effects are already in this file", "Its details can change. New effects or a cut need the original, which was not kept.");
   return true;
 }
 
