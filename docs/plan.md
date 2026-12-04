@@ -82,12 +82,12 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 ## 9b. Phone World and Server World (agreed 2026-12-04; picture in `.dev/big-picture.pdf`)
 The Android app is in one of two worlds: a window onto a server, or its own phone library. They do not mix; the only bridge is importing files to the server while connected (until 9c).
 - [x] No "Copy into the app": folders are read where they are.
-- [ ] Phone folders in the Library sidebar under a **Folders** heading, after the built-ins, with a folder icon.
-- [ ] Untagged files (no title and artist) go to Unresolved, as on the server; fixing their tags moves them into Browse.
-- [ ] Tag and cover edits are written into the files (write access to the folder), in the form the server writes; renaming files stays off by default.
+- [x] Phone folders in the Library sidebar under a **Folders** heading, after the built-ins, with a folder icon. (Add Folder is the + on the heading; each folder opens its own list, Library › Folders, with Rescan in its bar.)
+- [x] Untagged files (no title and artist) go to Unresolved, as on the server; fixing their tags moves them into Browse. (A folder's own list shows all its files.)
+- [x] Tag and cover edits are written into the files (write access to the folder), in the form the server writes; renaming files stays off by default. (ametone-android `TagWriter.java`, jaudiotagger 3.0.1, minSdk 26; checked on a computer by `tools/TagWriterCheck/run.sh`, 25/25 for MP3, FLAC, M4A. A failed write keeps the edit in the app and says why; folders added by older builds are read-only until added again. Not testable on Waydroid: its storage service crashes on writes too.)
 - [x] The phone world keeps its own data (playlists, Favorites, plays, stats, pins) inside the app (Q1 = a, owner 2026-12-04): Android's automatic backup on, plus Export / Import of a backup file in Settings. No `Music/Ametone` folder. (Backup rules take only the WebView's IndexedDB: no sign-in token, no offline audio past the 25 MB limit. Export is the system save dialog; Import replaces the data and reads the folders again, naming any the app may no longer read. Tested on Waydroid 2026-12-04; the file picker itself fails there, the restore was fed the file directly.)
 - [ ] Server away (was G): show the server's library from the app's memory, play what is kept on the phone, grey out the rest; plays, Favorites, playlist and tag edits wait and are sent on reconnect. Merge rules: listens add up (each has an id, a resend counts once); Favorites per track, latest change wins; playlists as steps (add, remove, move) applied to the server's current list, dropped with a notice if the list was deleted; tags per field, a field changed elsewhere meanwhile keeps the server's value and the phone says which edits were not applied.
-- [ ] No effects on the phone (they need ffmpeg and a server's CPU).
+- [x] No effects on the phone (they need ffmpeg and a server's CPU). (The phone's editor is the Metadata tab alone, without Delete.)
 - Waydroid note: Waydroid's storage service crashes when an ordinary app opens files picked through the folder picker (AppOps checkPackage), so phone folders can only be tested on a real phone.
 
 ## 9c. Phone Tracks in Server Playlists (owner to choose: full, Upload only, or neither)
