@@ -56,11 +56,15 @@ export function SourcePanel() {
                 }
               }}
               // Find lives in the field (owner, 2026-12-04: F3's look, shown whenever there is text): Enter does the same.
-              trailing={urlText.trim() || busy ? (
-                <Button type="button" variant="secondary" size="icon-sm" loading={busy} aria-label={canSearch ? "Find" : "Open link"} onClick={submitSearch}>
-                  <ArrowRight aria-hidden />
-                </Button>
-              ) : undefined}
+              // The slot is always there and only the button hides: adding the slot later rebuilds the input, which
+              // dropped the focus after the first letter.
+              trailing={
+                <span className="flex" hidden={!(urlText.trim() || busy)}>
+                  <Button type="button" variant="secondary" size="icon-sm" loading={busy} aria-label={canSearch ? "Find" : "Open link"} onClick={submitSearch}>
+                    <ArrowRight aria-hidden />
+                  </Button>
+                </span>
+              }
             />
           </FormField>
           {sources.length > 1 && (
