@@ -130,6 +130,18 @@ In this order:
 - my-you-eye notes: keep collecting in `.dev/port/my-you-eye-notes.md`; all are filed together just before the release, then fixed in my-you-eye and the app's workarounds removed.
 - Merge to main and release: later, on the owner's word.
 
+## 15. Next Round (owner, 2026-12-04 night; mockups first, then build)
+Done that night: Find inside the link field (F3 look, shown with text); Settings widths (Display one control width, Location as wide as Change Folder); dividers removed (storage meters, Background pictures, Background Sound mixes); Library Opens On lists the sidebar's places in sections; Reacts To Music follows beats (`features/backdrop/follower.ts`, check `frontend/tests/follower-check.mjs`); imports skip files already in the library (`backend/ametone/dupes.py`) and make no empty nested folders.
+Agreed, to build in this order:
+1. - [ ] Image Adjust screen (owner: "ok"): Fit becomes Fill / Whole Image; Centre and the Focus sliders go; Adjust… opens the image full screen (settings out of the way, readability layer live): drag to move, wheel / pinch / slider to zoom (fill to 3x), Done, Reset.
+2. - [ ] Edit a library track in Import (owner: "ok", minimal): Edit opens the Import tab with the track loaded from its archived original; no extra header; only New -> Cancel and Download -> Save Changes. Save Changes saves details and rebuilds only when an effect or the trim changed, always in place (never a sibling track). Trim works (rebuild with the new cut). No original: details only. Import's work in progress is set aside and comes back. The Library's own editor goes away (one editor everywhere).
+3. - [ ] Unresolved as a normal list (owner: "ok"): header like Favorites (Library · Built-in), stat cards, no drop zone; one action, Look for New Files (discover). Filled by batch imports from Import (several files or a folder: tagged ready, the rest here) and discovered files.
+4. - [ ] Import on the phone, both worlds: no effects card without a server; import a file or a folder (copy, not attach); Delete After Import switch in the footer between Advanced and Cancel (off by default; Android asks once per batch; desktop app can; hidden in a plain browser). A built-in "This Phone" source searching all audio on the phone (owner chose (b); READ_MEDIA_AUDIO, asked on the chip "Allow access to music"); no Plugins section for it (advised, owner to confirm). **Open question for the owner:** phone-mode imports go to a folder the owner picks once (suggested, e.g. Music/Ametone, then attached) or into the app's own storage (lost on uninstall, too big for Android backup).
+5. - [ ] Later, its own phase with mockups: attach folders on the desktop like on Android (files stay; the server takes more than one music folder); then Choose Folder asks "Copy into the library" or "Add as a folder".
+- Offered, owner to say: upgrade my-you-eye 2026.11.6 -> 2026.12.1 (adds ChoiceCard, LevelMeter, FieldTrigger, MediaRow subtitleLeading: our stand-ins can go; pixel-same check required).
+- The owner's real library has nested Ametone/Ametone copies from before the duplicate check: theirs to delete (offer to list them).
+- Apps not rebuilt since: the Android APK on Waydroid is the 9b build (before 9c, server away fixes, phase 11 and tonight); the desktop app was not rebuilt this session.
+
 ## Later
 - Effect preview inside the library editor: started 2026-12-04 (owner: mockups first). (The desktop "use first" button was dropped: dragging the address list is enough.)
 - my-you-eye requests for the owner to file (`.dev/port/my-you-eye-notes.md`): a drop line in SortableList; a muted title suffix in MediaRow (subtitle).
