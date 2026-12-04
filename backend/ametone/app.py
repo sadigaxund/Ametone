@@ -175,11 +175,15 @@ async def remote_library(request, call_next):
 
 
 # Desktop app (desktop/main.js): the backend listens on 127.0.0.1 and only answers its own window, which carries the
-# per-launch token as a cookie, so other local programs can't drive it. Unset (server, Docker): no check.
+# per-launch token as a cookie, so other local programs can't drive it (guest share pages excepted). Unset (server,
+# Docker): no check.
 # Added after remote_library, so it runs before it.
 @app.middleware("http")
 async def launch_token(request, call_next):
-    if _LAUNCH_TOKEN:
+    # Shared lists' guest pages (/share/<token>/...) are open to anyone with the link, as on a server: each answers
+    # only for its own unexpired token. The app icons it shows are public too.
+    path = request.url.path
+    if _LAUNCH_TOKEN and not path.startswith("/share/") and not (request.method == "GET" and path.startswith("/icon-") and path.endswith(".png")):
         given = (request.cookies.get("ametone_launch") or request.headers.get("x-ametone-token") or "")
         if not secrets.compare_digest(given, _LAUNCH_TOKEN):
             from fastapi.responses import JSONResponse
