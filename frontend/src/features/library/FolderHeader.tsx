@@ -3,7 +3,7 @@ import { isPhoneLibrary } from "@/api/server";
 import { linkMatches } from "@/api/local/links";
 import { useLibrary } from "./data";
 import { onServer, uploadPhone } from "./uploadPhone";
-import { CloudUpload, Folder, RefreshCw } from "lucide-react";
+import { CloudUpload, RefreshCw, Smartphone } from "lucide-react";
 import type { LibraryItem } from "@/api";
 import { phoneDoc } from "@/api/local/db";
 import { addedText, folderKey, scanFolder } from "@/api/local/library";
@@ -41,8 +41,8 @@ export function FolderHeader({ id, tracks }: { id: string; tracks: LibraryItem[]
   const shownStats = server ? [...stats.slice(0, 2), { label: "On the Server", value: `${up} / ${tracks.length}` }] : stats;
   return (
     <ListHeader
-      crumbs={[library, { label: "Folders" }]} kind={server ? "On This Phone" : undefined} title={folder?.name ?? "Folder"} stats={shownStats} cover={null}
-      fallbackIcon={<Folder aria-hidden />} tracks={tracks}
+      crumbs={[library]} kind="Built-in" title="On This Phone" sub={folder?.name} stats={shownStats} cover={null}
+      fallbackIcon={<Smartphone aria-hidden />} tracks={tracks}
       middle={
         <BarButton label={busy ? "Reading…" : "Rescan"} onClick={() => {
           if (busy) return;

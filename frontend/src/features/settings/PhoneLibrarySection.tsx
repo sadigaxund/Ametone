@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, FolderPlus, RefreshCw, Server, Trash2, Upload } from "lucide-react";
+import { Download, FolderOpen, RefreshCw, Server, Upload } from "lucide-react";
 import { Button, SettingsRow, SettingsSection } from "my-you-eye";
 import { isPhoneLibrary, serverLink } from "@/api/server";
-import { phoneDoc, type PhoneFolder } from "@/api/local/db";
-import { addFolder, addedText, removeFolder, rescanAll } from "@/api/local/library";
+import { phoneDoc } from "@/api/local/db";
+import { addedText, chooseMusicFolder, rescanAll } from "@/api/local/library";
 import { exportBackup, importBackup } from "@/api/local/backup";
 import { confirm } from "@/app/confirm";
 import { openConnect, switchToPhoneLibrary } from "@/app/connect";
@@ -18,8 +18,9 @@ function useRefresh() {
 }
 
 /**
- * Settings › Library in the Android app (docs/plan.md phase 9). Without a server: the folders on this phone (files
- * stay where they are), Rescan, and Connect to a Server. With a server: the way back.
+ * Settings › Library in the Android app (docs/plan.md phase 9, 15.4b). The phone's one music folder (everything in it
+ * is the phone's library; imports are copied into it), Rescan, Backup and Connect to a Server. With a server: the
+ * same folder (shown as On This Phone beside the server's library) and the way back to the phone's own library.
  */
 export function PhoneLibrarySection() {
   const refresh = useRefresh();
@@ -28,14 +29,13 @@ export function PhoneLibrarySection() {
   const phone = isPhoneLibrary();
   const { data } = useQuery({
     queryKey: ["phone-folders"],
-    enabled: phone,
     queryFn: async () => {
       const d = await phoneDoc();
-      return { folders: [...d.folders], counts: Object.fromEntries(d.folders.map((f) => [f.uri, d.tracks.filter((t) => t.folder === f.uri).length])) as Record<string, number> };
+      const f = d.folders[d.folders.length - 1] ?? null;
+      return { folder: f, count: f ? d.tracks.filter((t) => t.folder === f.uri).length : 0 };
     },
   });
-  const folders: PhoneFolder[] = data?.folders ?? [];
-  const counts = data?.counts ?? {};
+  const folder = data?.folder ?? null;
   const run = async (what: string, fn: () => Promise<unknown>) => {
     setBusy(what);
     try {
@@ -51,6 +51,14 @@ export function PhoneLibrarySection() {
   if (!phone) {
     return (
       <SettingsSection title="Library" description={`On ${serverLink().base.replace(/^https?:\/\//, "")}.`}>
+      <SettingsRow label="On This Phone" controlWidth="auto" description={<Desc>{folder ? `${folder.name} · ${data?.count ?? 0} tracks. Beside the server's library.` : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
+        <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
+          onClick={() => void (folder
+            ? confirm({ title: "Use another folder?", description: "The app reads the new folder instead. Files stay on the phone; plays and edits of this folder's tracks here go.", confirmLabel: "Choose Folder" })
+            : Promise.resolve(true)).then((ok) => { if (ok) void run("add", async () => { const n = await chooseMusicFolder(); if (n !== null) toastInfo(addedText(n)); }); })}>
+          <FolderOpen aria-hidden /> {folder ? "Change Folder" : "Choose Folder"}
+        </Button>
+      </SettingsRow>
         <SettingsRow label="This Phone's Library" controlWidth="auto" description={<Desc>Play the folders on this phone, without the server.</Desc>}>
           <Button variant="secondary" size="sm" onClick={() => void confirm({ title: "Use this phone's library?", description: "The app leaves the server; you can connect again any time.", confirmLabel: "Use Phone Library" }).then((ok) => { if (ok) switchToPhoneLibrary(); })}>
             <span className="[text-box:trim-both_cap_alphabetic]">Use Phone Library</span>
@@ -61,22 +69,15 @@ export function PhoneLibrarySection() {
   }
   return (
     <SettingsSection title="Library" description="On this phone.">
-      {folders.map((f) => (
-        <SettingsRow key={f.uri} label={f.name} controlWidth="auto" description={<Desc>{`${counts[f.uri] ?? 0} tracks${f.copiedFrom ? " · copied into the app" : ""}`}</Desc>}>
-          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${f.name}`} disabled={!!busy}
-            onClick={() => void confirm({ title: `Remove "${f.name}"?`, description: f.copiedFrom ? "Its copy in the app is deleted; the original stays on the phone." : "The files stay on the phone; their plays and edits here go.", confirmLabel: "Remove", destructive: true })
-              .then((ok) => { if (ok) void run("remove", () => removeFolder(f.uri)); })}>
-            <Trash2 aria-hidden />
-          </Button>
-        </SettingsRow>
-      ))}
-      <SettingsRow label="Add Folder" controlWidth="auto" description={<Desc>Subfolders included. Files stay where they are.</Desc>}>
+      <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? `${folder.name} · ${data?.count ?? 0} tracks. Imports are copied here.` : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
         <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
-          onClick={() => void run("add", async () => { const n = await addFolder(); if (n !== null) toastInfo(addedText(n)); })}>
-          <FolderPlus aria-hidden /> Choose Folder
+          onClick={() => void (folder
+            ? confirm({ title: "Use another folder?", description: "The app reads the new folder instead. Files stay on the phone; plays and edits of this folder's tracks here go.", confirmLabel: "Choose Folder" })
+            : Promise.resolve(true)).then((ok) => { if (ok) void run("add", async () => { const n = await chooseMusicFolder(); if (n !== null) toastInfo(addedText(n)); }); })}>
+          <FolderOpen aria-hidden /> {folder ? "Change Folder" : "Choose Folder"}
         </Button>
       </SettingsRow>
-      {folders.length > 0 && (
+      {folder && (
         <SettingsRow label="Rescan" controlWidth="auto" description={<Desc>Read new, changed and removed files.</Desc>}>
           <Button variant="secondary" size="sm" loading={busy === "scan"} disabled={!!busy} onClick={() => void run("scan", rescanAll)}><RefreshCw aria-hidden /> Rescan</Button>
         </SettingsRow>

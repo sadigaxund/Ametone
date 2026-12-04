@@ -83,6 +83,31 @@ export async function addFolder(): Promise<number | null> {
   return scanFolder(d, folder);
 }
 
+/**
+ * The phone's one music folder (docs/plan.md 15.4a/b): pick it; any other folder goes (its files stay on the phone).
+ * Returns the tracks read, or null when cancelled. Choosing the same folder again just reads it again.
+ */
+export async function chooseMusicFolder(): Promise<number | null> {
+  const p = phonePlugin();
+  if (!p) throw new Error("Folders on the phone need the Android app.");
+  const picked = await p.pickFolder();
+  if (!picked.uri) return null;
+  const d = await phoneDoc();
+  let folder = d.folders.find((f) => f.uri === picked.uri || f.copiedFrom === picked.uri);
+  if (!folder) {
+    folder = { uri: picked.uri, name: picked.name ?? "Folder" };
+    d.folders.push(folder);
+  }
+  for (const f of d.folders.filter((x) => x !== folder)) await removeFolder(f.uri);
+  return scanFolder(await phoneDoc(), folder);
+}
+
+/** The phone's music folder (the newest, while an older phone library still lists several). */
+export async function musicFolder(): Promise<PhoneFolder | null> {
+  const d = await phoneDoc();
+  return d.folders[d.folders.length - 1] ?? null;
+}
+
 /** The toast after adding a folder: how many tracks came in, or that none did. */
 export const addedText = (n: number) =>
   n ? `Added ${n} track${n === 1 ? "" : "s"}` : "No audio files found in that folder (MP3, FLAC, M4A, OGG, Opus, WAV)";

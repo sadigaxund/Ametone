@@ -1,8 +1,7 @@
 import { APP_BUILD } from "@/app/appBuild";
 import { useState } from "react";
-import { ArrowDownToLine, Folder, FolderPlus, Heart, LayoutGrid, ListMusic, Plus, TriangleAlert } from "lucide-react";
-import { addFolder, addedText } from "@/api/local/library";
-import { toastError, toastInfo } from "@/app/toast";
+import { ArrowDownToLine, Heart, LayoutGrid, ListMusic, Plus, Smartphone, TriangleAlert } from "lucide-react";
+import { isPhoneLibrary } from "@/api/server";
 import { usePhoneFolders } from "./phoneFolders";
 import { useShareLinks } from "@/features/share/links";
 import { SharedEntry } from "@/features/share/SharedEntry";
@@ -83,8 +82,6 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const activePlaylist = screen.kind === "list" && screen.source.type === "playlist" ? screen.source.id : null;
   const links = useShareLinks();
   const folders = usePhoneFolders();
-  const addPhoneFolder = () =>
-    void addFolder().then((n) => { if (n !== null) toastInfo(addedText(n)); return queryClient.invalidateQueries(); }).catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e)));
   const pins = usePins();
   // A pinned group's page lights up its own row, not Browse.
   const pinnedOpen = screen.kind === "browse" && pins.some((p) => p.field === screen.field && p.value === screen.value);
@@ -115,32 +112,14 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         size="sm" title="Unresolved" actions={ACTION_SLOT} fallbackIcon={<TriangleAlert aria-hidden />} meta={unresolvedCount}
         active={screen.kind === "unresolved"} onSelect={() => open(paths.unresolved)}
       />
-      {APP_BUILD && (
-        <>
-          {/* The phone's folders (docs/plan.md 9b), right after the built-ins; Add Folder is the + on the heading. */}
-          <Separator className="my-1" />
-          <GroupHeading
-            title="Folders"
-            action={
-              <Tooltip content="Add Folder">
-                <Button variant="ghost" size="icon-sm" aria-label="Add Folder" onClick={addPhoneFolder}><FolderPlus aria-hidden /></Button>
-              </Tooltip>
-            }
-          />
-          {folders.length === 0 && (
-            <p className="flex min-w-0 items-center gap-2 px-3 py-2 text-xs text-muted">
-              <Folder aria-hidden className="size-4 shrink-0" />
-              <span className="min-w-0 truncate">No folders yet</span>
-            </p>
-          )}
-          {folders.map((f) => (
-            <MediaRow
-              key={f.key} size="sm" title={f.name} actions={ACTION_SLOT} fallbackIcon={<Folder aria-hidden />} meta={f.count}
-              active={screen.kind === "list" && screen.source.type === "folder" && screen.source.id === f.key} onSelect={() => open(paths.folder(f.key))}
-            />
-          ))}
-        </>
-      )}
+      {/* Beside a server, the phone's music folder is one entry (docs/plan.md 15.4b); in the phone's own library that
+          folder is the whole library, so there is nothing to list. */}
+      {APP_BUILD && !isPhoneLibrary() && folders.slice(-1).map((f) => (
+        <MediaRow
+          key={f.key} size="sm" title="On This Phone" actions={ACTION_SLOT} fallbackIcon={<Smartphone aria-hidden />} meta={f.count}
+          active={screen.kind === "list" && screen.source.type === "folder" && screen.source.id === f.key} onSelect={() => open(paths.folder(f.key))}
+        />
+      ))}
       {/* A thin line between the built-in sources and the playlists; each group below has a small heading, and New
           Playlist sits on the Playlists heading so the groups follow each other without a button between them. */}
       <Separator className="my-1" />
