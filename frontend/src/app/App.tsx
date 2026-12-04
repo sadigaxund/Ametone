@@ -20,6 +20,7 @@ import { SIGNED_OUT_EVENT } from "@/api";
 import { SignIn } from "./SignIn";
 import { ShareDialog } from "@/features/share/ShareDialog";
 import { APP_BUILD, REMOTE_PAGE } from "./appBuild";
+import { useConnect } from "./connect";
 import { serverLink } from "@/api";
 
 function Shell() {
@@ -50,7 +51,8 @@ function Shell() {
     else if (appImport) go("library/unresolved");
   }, [blocked, appImport, go]);
 
-  if (signedOut || noServer)
+  const connecting = useConnect((s) => s.open);
+  if (signedOut || noServer || connecting)
     return (
       <div className="relative isolate min-h-full bg-bg text-fg">
         <Backdrop />

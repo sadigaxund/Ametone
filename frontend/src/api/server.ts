@@ -1,3 +1,5 @@
+import { phoneFetch } from "./local";
+import { phoneMedia } from "./local/media";
 /**
  * Which server this page talks to, and how it proves who is signed in.
  *
@@ -41,11 +43,16 @@ export function setServerLink(next: Partial<ServerLink>) {
   }
 }
 
+/** The Android app without a server: the phone's own library (api/local/) answers instead (docs/plan.md phase 9). */
+export const PHONE = "phone:";
+export const isPhoneLibrary = () => link.base === PHONE;
+
 /** A server path as a full URL for fetch (base + path). */
 export const apiUrl = (path: string) => (/^https?:\/\//.test(path) ? path : link.base + path);
 
 /** A media URL (<audio>, <img>, EventSource): the base, plus the media key when this page signs in with a token. */
 export function mediaUrl(path: string) {
+  if (isPhoneLibrary()) return phoneMedia(path);
   const url = apiUrl(path);
   return link.mediaKey ? `${url}${url.includes("?") ? "&" : "?"}key=${encodeURIComponent(link.mediaKey)}` : url;
 }
@@ -54,6 +61,7 @@ export const authHeaders = (): Record<string, string> => (link.token ? { Authori
 
 /** fetch() against the server, with the token when there is one. */
 export function serverFetch(path: string, init: RequestInit = {}) {
+  if (isPhoneLibrary()) return phoneFetch(init.method ?? "GET", path, typeof init.body === "string" ? JSON.parse(init.body) : undefined);
   const headers = new Headers(init.headers);
   for (const [k, v] of Object.entries(authHeaders())) headers.set(k, v);
   return fetch(apiUrl(path), { ...init, headers });

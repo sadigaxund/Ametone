@@ -1,4 +1,7 @@
 import { APP_BUILD } from "@/app/appBuild";
+import { isPhoneLibrary } from "@/api/server";
+import { addFolder } from "@/api/local/library";
+import { openConnect } from "@/app/connect";
 import { flushSync } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, EmptyState, Skeleton, SortableHandle, SortableList } from "my-you-eye";
@@ -40,7 +43,24 @@ interface Props {
 
 function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
   const { go } = useRoute();
+  const qc = useQueryClient();
   const patch = useLibraryUi((s) => s.patch);
+  if (libraryCount === 0 && isPhoneLibrary()) {
+    // The Android app without a server (phase 9): an invitation, never a wall.
+    return (
+      <EmptyState
+        icon={<Music aria-hidden />}
+        title="Your library is empty"
+        description="Add a folder of music from this phone, or connect to an Ametone server."
+        action={
+          <span className="flex flex-wrap justify-center gap-2">
+            <Button variant="primary" onClick={() => void addFolder(false).then(() => qc.invalidateQueries()).catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e)))}>Add a Folder</Button>
+            <Button variant="secondary" onClick={openConnect}>Connect to a Server</Button>
+          </span>
+        }
+      />
+    );
+  }
   if (libraryCount === 0) {
     return (
       <EmptyState

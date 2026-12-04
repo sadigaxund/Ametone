@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, Trash2 } from "lucide-react";
-import { Button, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip } from "my-you-eye";
+import { Button, EmptyState, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip } from "my-you-eye";
+import { isPhoneLibrary } from "@/api/server";
 import { ApiError, coverUrl, patchTrack, reprocessTrack, trackTitle, type LibraryItem, type LibraryItemDetail } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
@@ -95,7 +96,9 @@ export function EditForm({ detail, onClose }: Props) {
           />
         </TabsContent>
         <TabsContent variant="pills" value="fx" className="mt-4">
-          <FxTab draft={fx} onLeave={setFx} rebuilding={rebuilding} noOriginal={noOriginal} onRebuild={() => void rebuild()} />
+          {isPhoneLibrary()
+            ? <EmptyState title="Effects need a server" description="Rendering effects into a track runs on an Ametone server. Connect one in Settings › Library." />
+            : <FxTab draft={fx} onLeave={setFx} rebuilding={rebuilding} noOriginal={noOriginal} onRebuild={() => void rebuild()} />}
         </TabsContent>
       </Tabs>
     </div>

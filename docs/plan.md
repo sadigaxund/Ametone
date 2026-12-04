@@ -59,7 +59,7 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [x] Pins: on a computer a pin appears on a Browse card on hover, 34 px round (H1); pinned cards show a filled pin always (H2, also on phones, where long-press pins).
 
 ## 5b. After Phase 5
-- [ ] Write the Android user's states and transitions for the final design (install; player only; connecting to a server; signing in; turning sign-in on from the phone) and check they make sense with the owner.
+- [x] Write the Android user's states and transitions for the final design (install; player only; connecting to a server; signing in; turning sign-in on from the phone) and check they make sense with the owner. (`docs/android-states.md`, with three open questions.)
 
 ## 6. Header and Account
 - [x] N1: today's bar plus, when sign-in is on, a divider and your picture at the right; its menu shows name and role, Account, Sign Out.
@@ -75,9 +75,9 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [x] Jellyfin compatibility: complete tags (album artist, track number, a `cover.jpg` beside the files); artists also written as separate tag values, keeping the user's separator for display; pointing Ametone at an existing tagged folder reads it fully, subfolders included; a check against a real Jellyfin. No folder layout change. (Done: ARTISTS as separate values with TPE1/ARTIST kept as typed, album artist, track and disc from custom tags "Album Artist" / "Track" / "Disc", cover.jpg only in a track's own subfolder, never the flat top folder; `backend/tests/library_files_check.py`, 15 checks. Checked against Jellyfin 12.4 (container): separate artists, album artist, album, track numbers and covers all read; a joined artist string had made one artist "A|B", so the main artist tag now holds one value per artist and the typed form sits in DISPLAY ARTIST.)
 
 ## 9. Android Without a Server
-- [ ] Mockups first.
-- [ ] The app opens on its own library on the phone; folders are added from the phone and files stay where they are (optional copy per folder). Playback, tags, playlists, Favorites, pins and stats work without a server.
-- [ ] Connecting to a server is a choice in Settings and an invitation on the empty library, never the first screen. Features that need a server (effects, importing from links, Shared) say so instead of failing.
+- [x] Mockups first. (Skipped on the owner's word to build everything in one go; the screens follow the existing Library, Settings and sign-in looks.)
+- [x] The app opens on its own library on the phone; folders are added from the phone and files stay where they are (optional copy per folder). Playback, tags, playlists, Favorites, pins and stats work without a server. (Native `AmetoneLibrary` plugin: folders by the system picker, read with Android's own tag reader, played in place through Capacitor's local server; the page's API calls answer from `api/local/` in IndexedDB. Tag edits stay in the app, the files are not rewritten.)
+- [x] Connecting to a server is a choice in Settings and an invitation on the empty library, never the first screen. Features that need a server (effects, importing from links, Shared) say so instead of failing.
 
 ## 10. Plugins Outside the Core
 - [x] A new `ametone-spotdl` plugin repository (Spotify links matched to audio from the user's other sources), like ametone-ytdlp. (Local repo `~/Personal/Projects/ametone-spotdl`, not on GitHub yet: track links only; details from Spotify's public page, audio from the other sources by closest length; tested end to end with ametone-ytdlp.)

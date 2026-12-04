@@ -9,6 +9,7 @@ import { DisplaySection } from "./DisplaySection";
 import { LibrarySection } from "./LibrarySection";
 import { PluginsSection } from "./PluginsSection";
 import { AccountSection } from "./AccountSection";
+import { PhoneLibrarySection } from "./PhoneLibrarySection";
 import { SharingSection } from "./SharingSection";
 import { APP_BUILD } from "@/app/appBuild";
 import { ServerStorageSection } from "./ServerStorageSection";
@@ -41,6 +42,7 @@ export function SettingsView() {
   const library = useServerSaveMode();
   const remote = useRemoteLibrary();
   const libMode = useConfig((s) => s.config?.library?.mode);
+  const phone = libMode === "phone";
   // Compact together with the header: a side index beside a narrow column leaves the sections cramped.
   const mobile = useCompactChrome();
   const entries: Entry[] = [
@@ -53,11 +55,12 @@ export function SettingsView() {
     ...((!desktop || remote) && !APP_BUILD
       ? [{ id: "storage", label: "Storage & Offline", icon: <HardDriveDownload aria-hidden className="size-4" />, body: <StorageSection /> }]
       : []),
-    ...(library && !remote ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
-    ...(library && !remote ? [{ id: "sharing", label: "Sharing", icon: <Share2 aria-hidden className="size-4" />, body: <SharingSection /> }] : []),
+    ...(APP_BUILD ? [{ id: "phone", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <PhoneLibrarySection /> }] : []),
+    ...(library && !remote && !phone ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
+    ...(library && !remote && !phone ? [{ id: "sharing", label: "Sharing", icon: <Share2 aria-hidden className="size-4" />, body: <SharingSection /> }] : []),
     ...(!APP_BUILD ? [{ id: "plugins", label: "Plugins", icon: <Puzzle aria-hidden className="size-4" />, body: <PluginsSection /> }] : []),
     // The desktop app talks to its own local server (closed to all but its window); sign-in does not apply there yet.
-    ...(!desktop ? [{ id: "account", label: "Account", icon: <UserRound aria-hidden className="size-4" />, body: <AccountSection /> }] : []),
+    ...(!desktop && !phone ? [{ id: "account", label: "Account", icon: <UserRound aria-hidden className="size-4" />, body: <AccountSection /> }] : []),
   ];
   const [current, pick] = useSectionInView(entries.map((e) => e.id));
   const go = (id: string) => {

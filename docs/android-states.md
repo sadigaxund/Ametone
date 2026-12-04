@@ -1,0 +1,45 @@
+# The Android App: States and Transitions
+
+The final design after phase 9 (docs/plan.md 5b). To be checked with the owner.
+
+## States
+
+| State | What the user sees |
+|---|---|
+| **A. Fresh install** | The Library, empty, with two buttons: Add a Folder, Connect to a Server. No sign-in page. |
+| **B. Phone library** | Tracks from folders on the phone. Library, Stats and Settings work. Effects, link import and Shared say they need a server. |
+| **C. Connecting** | The connect page: server address, name and password, and "Use This Phone's Library" to go back. |
+| **D. On a server, sign-in off** | The server's library. Import, Shared, effects and Stats are the server's. No picture in the header. |
+| **E. On a server, signed in** | Like D, plus the picture menu (Account, Sign Out). This account's own playlists, Favorites and stats. |
+| **F. Signed out** | The server asks for sign-in again (session ended, password changed elsewhere, Sign Out). The sign-in page, with the way back to the phone library. |
+| **G. Server unreachable** | The app knows the server but it does not answer. It shows the connect page with the address filled in. |
+
+## Transitions
+
+| From | Action | To |
+|---|---|---|
+| A | Add a Folder (Settings or the empty Library) | B |
+| A, B | Connect to a Server | C |
+| C | Address answers, no sign-in on the server | D |
+| C | Address answers, name and password right | E |
+| C | Wrong address or password | C, with the reason |
+| C | Use This Phone's Library | B (A if no folders) |
+| D | An admin turns sign-in on from this phone (Settings › Account) | E |
+| D | Someone turns sign-in on from another device | F |
+| E | Sign Out, or the session ends | F |
+| F | Sign in | E |
+| D, E | Settings › Library › Use Phone Library | B |
+| D, E | The server stops answering | G |
+| G | The server answers again (on the next start or a retry) | D or E |
+
+## What Stays Where
+
+- The phone library (folders, tags edited on the phone, playlists, Favorites, pins, plays) lives in the app. It stays when the app connects to a server, and comes back with "Use Phone Library".
+- The server's data stays on the server. Nothing moves between the two yet.
+- Folders keep their files where they are (a permission the user grants), unless "Copy into the app" was on.
+
+## Open Questions for the Owner
+
+1. Should a phone library be uploadable to a server once connected (import the phone's folders)?
+2. G: should the app offer the phone library while the server is away, instead of the connect page?
+3. Tag edits on the phone stay in the app (the files are not rewritten). Is that enough?

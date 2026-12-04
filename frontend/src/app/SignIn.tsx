@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Button, Card, CardContent, FormField, Input } from "my-you-eye";
 import { authStatus, serverLink, setServerLink, signIn } from "@/api";
+import { PHONE } from "@/api/server";
+import { APP_BUILD } from "./appBuild";
+import { switchToPhoneLibrary, useConnect } from "./connect";
 import { addressNote, resolveAddress } from "@/util/address";
 import logoUrl from "@/assets/logo-mark.svg";
 import { useConfig } from "./configStore";
@@ -15,7 +18,8 @@ export const isAppShell = () => !!(globalThis as { __AMETONE_APP__?: boolean }).
 export function SignIn() {
   const app = isAppShell();
   const load = useConfig((s) => s.load);
-  const [server, setServer] = useState(serverLink().base);
+  const [server, setServer] = useState(serverLink().base === PHONE ? "" : serverLink().base);
+  const fromPhone = APP_BUILD && (serverLink().base === PHONE || useConnect.getState().open);
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,6 +39,7 @@ export function SignIn() {
         setServerLink({ base, token: "", mediaKey: "" });
         // A server without sign-in needs no name: connect and go.
         const st = await authStatus().catch(() => {
+          if (before === PHONE) setServerLink({ base: PHONE }); // keep the phone library until a server answers
           throw new Error("No Ametone server answers at this address.");
         });
         if (!st.enabled) return void (await done());
@@ -75,6 +80,11 @@ export function SignIn() {
             {error && <p role="alert" className="m-0 text-sm text-danger">{error}</p>}
             <Button type="submit" variant="primary" loading={busy}>{app ? "Connect" : "Sign In"}</Button>
             {app && <p className="m-0 text-xs text-muted">Name and password are needed only when the server has sign-in on.</p>}
+            {APP_BUILD && (
+              <Button type="button" variant="ghost" onClick={() => (fromPhone && serverLink().base === PHONE ? useConnect.setState({ open: false }) : switchToPhoneLibrary())}>
+                Use This Phone's Library
+              </Button>
+            )}
           </form>
         </CardContent>
       </Card>

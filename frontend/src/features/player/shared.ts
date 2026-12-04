@@ -1,3 +1,4 @@
+import { isPhoneLibrary } from "@/api/server";
 import { mediaUrl } from "@/api/server";
 // Shared playback across devices (docs/shared-playback-design.md): follow the server's state, show another device's
 // playback in this player (no sound here), and stop when another device takes over. Handover and reports: handover.ts.
@@ -46,7 +47,7 @@ export function reconnectShared() {
 /** `localStorage["ametone.shared"]="off"`: this device plays on its own (tests of the solo player use it). */
 function sharingOff(): boolean {
   try {
-    return localStorage.getItem("ametone.shared") === "off";
+    return isPhoneLibrary() || localStorage.getItem("ametone.shared") === "off"; // the phone library plays here only
   } catch {
     return false;
   }
