@@ -54,7 +54,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
         description="Add a folder of music from this phone, or connect to an Ametone server."
         action={
           <span className="flex flex-wrap justify-center gap-2">
-            <Button variant="primary" onClick={() => void addFolder(false).then((n) => { if (n !== null) toastInfo(addedText(n)); return qc.invalidateQueries(); }).catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e)))}>Add a Folder</Button>
+            <Button variant="primary" onClick={() => void addFolder().then((n) => { if (n !== null) toastInfo(addedText(n)); return qc.invalidateQueries(); }).catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e)))}>Add a Folder</Button>
             <Button variant="secondary" onClick={openConnect}>Connect to a Server</Button>
           </span>
         }

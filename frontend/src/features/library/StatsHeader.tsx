@@ -38,7 +38,7 @@ export function StatsHeader({ tracks }: { tracks: LibraryItem[] }) {
   };
   return (
     <ListHeader
-      crumbs={[{ label: "Stats", onClick: () => go("stats") }]} kind="From Your Stats" title={list.title} cover={null} fallbackIcon={<StoryIcon name={list.icon} />} tracks={tracks}
+      crumbs={[{ label: "Stats", onClick: () => go("stats") }, { label: list.section }]} title={list.title} cover={null} fallbackIcon={<StoryIcon name={list.icon} />} tracks={tracks}
       sub={list.detail} stats={stats.filter((x) => x.label !== "Size")}
       middle={<BarButton label={saving ? "Saving…" : "Save as playlist"} onClick={saving ? undefined : () => void save()}><ListPlus aria-hidden /></BarButton>}
       menu={<DropdownMenuItem onSelect={() => tracks.forEach(enqueue)}><ListEnd aria-hidden /> Add to queue</DropdownMenuItem>}

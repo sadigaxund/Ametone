@@ -79,6 +79,20 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [x] The app opens on its own library on the phone; folders are added from the phone and files stay where they are (optional copy per folder). Playback, tags, playlists, Favorites, pins and stats work without a server. (Native `AmetoneLibrary` plugin: folders by the system picker, read with Android's own tag reader, played in place through Capacitor's local server; the page's API calls answer from `api/local/` in IndexedDB. Tag edits stay in the app, the files are not rewritten.)
 - [x] Connecting to a server is a choice in Settings and an invitation on the empty library, never the first screen. Features that need a server (effects, importing from links, Shared) say so instead of failing.
 
+## 9b. Phone World and Server World (agreed 2026-12-04; picture in `.dev/big-picture.pdf`)
+The Android app is in one of two worlds: a window onto a server, or its own phone library. They do not mix; the only bridge is importing files to the server while connected (until 9c).
+- [x] No "Copy into the app": folders are read where they are.
+- [ ] Phone folders in the Library sidebar under a **Folders** heading, after the built-ins, with a folder icon.
+- [ ] Untagged files (no title and artist) go to Unresolved, as on the server; fixing their tags moves them into Browse.
+- [ ] Tag and cover edits are written into the files (write access to the folder), in the form the server writes; renaming files stays off by default.
+- [ ] Where the phone world keeps its own data (playlists, Favorites, plays, stats, pins) — owner decides (Q1): (a) inside the app with Android's automatic backup and an Export / Import backup file in Settings (suggested), or (b) a visible `Music/Ametone` folder.
+- [ ] Server away (was G): show the server's library from the app's memory, play what is kept on the phone, grey out the rest; plays, Favorites, playlist and tag edits wait and are sent on reconnect. Merge rules: listens add up (each has an id, a resend counts once); Favorites per track, latest change wins; playlists as steps (add, remove, move) applied to the server's current list, dropped with a notice if the list was deleted; tags per field, a field changed elsewhere meanwhile keeps the server's value and the phone says which edits were not applied.
+- [ ] No effects on the phone (they need ffmpeg and a server's CPU).
+- Waydroid note: Waydroid's storage service crashes when an ordinary app opens files picked through the folder picker (AppOps checkPackage), so phone folders can only be tested on a real phone.
+
+## 9c. Phone Tracks in Server Playlists (owner to confirm)
+- [ ] Phone folders stay visible while connected. A phone track added to a server playlist becomes a placeholder on the server (title, artist, length, which phone has it): state "Only on <phone>"; it plays from the file on that phone, is greyed with Upload elsewhere; uploading makes it a normal server track in the same place. A server track with the same title, artist and length is linked instead.
+
 ## 10. Plugins Outside the Core
 - [x] A new `ametone-spotdl` plugin repository (Spotify links matched to audio from the user's other sources), like ametone-ytdlp. (Local repo `~/Personal/Projects/ametone-spotdl`, not on GitHub yet: track links only; details from Spotify's public page, audio from the other sources by closest length; tested end to end with ametone-ytdlp.)
 
@@ -92,6 +106,10 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [x] A "client" build of the full web app (link import, effects, offline storage) that any static host can serve (Cloudflare Pages and the like): the server address on its sign-in page, sign-in by token like the Android app (no cookie across addresses), media key on audio and covers.
 - [x] The server needs https for it (an https page cannot reach a plain http server); document it with the Cloudflare tunnel.
 - [x] Offline copies belong to the client's address (the static site), not the server's; the desktop app and the server-served page stay as they are.
+
+## 13. Review Round (2026-12-04)
+- [x] Stats crashed on the new code (missing import). Breadcrumbs in every list header (Library › Browse › Artists, Library › Playlists, Library › Shared, Library · Built-in, Stats › Lists / Stories / Missing Metadata) with a line saying what a Stats list holds. Usernames (3-32 letters, digits, . _ -). Unresolved always in the sidebar. Picture: the picture is the button, pencil on hover, a pencil badge on phones (1C). Header bar tooltips only where there is hover. Demo tracks carry custom tags (Track, Mood, BPM, Key, Label).
+- [ ] Shared list header: the address line (proposal pending: see the reply of 2026-12-04).
 
 ## Later
 - Effect preview inside the library editor.

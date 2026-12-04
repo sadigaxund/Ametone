@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FolderPlus, RefreshCw, Server, Trash2 } from "lucide-react";
-import { Button, SettingsRow, SettingsSection, Switch } from "my-you-eye";
+import { Button, SettingsRow, SettingsSection } from "my-you-eye";
 import { isPhoneLibrary, serverLink } from "@/api/server";
 import { phoneDoc, type PhoneFolder } from "@/api/local/db";
 import { addFolder, addedText, removeFolder, rescanAll } from "@/api/local/library";
@@ -18,11 +18,10 @@ function useRefresh() {
 
 /**
  * Settings › Library in the Android app (docs/plan.md phase 9). Without a server: the folders on this phone (files
- * stay where they are, or are copied into the app), Rescan, and Connect to a Server. With a server: the way back.
+ * stay where they are), Rescan, and Connect to a Server. With a server: the way back.
  */
 export function PhoneLibrarySection() {
   const refresh = useRefresh();
-  const [copy, setCopy] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const phone = isPhoneLibrary();
   const { data } = useQuery({
@@ -69,14 +68,11 @@ export function PhoneLibrarySection() {
           </Button>
         </SettingsRow>
       ))}
-      <SettingsRow label="Add Folder" controlWidth="auto" description={<Desc>Subfolders included.</Desc>}>
+      <SettingsRow label="Add Folder" controlWidth="auto" description={<Desc>Subfolders included. Files stay where they are.</Desc>}>
         <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
-          onClick={() => void run("add", async () => { const n = await addFolder(copy); if (n !== null) toastInfo(addedText(n)); })}>
+          onClick={() => void run("add", async () => { const n = await addFolder(); if (n !== null) toastInfo(addedText(n)); })}>
           <FolderPlus aria-hidden /> Choose Folder
         </Button>
-      </SettingsRow>
-      <SettingsRow label="Copy Into the App" controlWidth="auto" description={<Desc>Off: files stay where they are.</Desc>}>
-        <Switch checked={copy} onCheckedChange={setCopy} aria-label="Copy into the app" />
       </SettingsRow>
       {folders.length > 0 && (
         <SettingsRow label="Rescan" controlWidth="auto" description={<Desc>Read new, changed and removed files.</Desc>}>

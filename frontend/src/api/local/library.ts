@@ -62,17 +62,15 @@ export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
   return kept.length;
 }
 
-/** Add a folder picked on the phone; `copy` keeps a copy inside the app (the files then stay even if moved). */
-export async function addFolder(copy: boolean): Promise<number | null> {
+/** Add a folder picked on the phone. Files stay where they are (folders copied into the app by older builds still work). */
+export async function addFolder(): Promise<number | null> {
   const p = phonePlugin();
   if (!p) throw new Error("Folders on the phone need the Android app.");
   const picked = await p.pickFolder();
   if (!picked.uri) return null;
   const d = await phoneDoc();
   if (d.folders.some((f) => f.uri === picked.uri || f.copiedFrom === picked.uri)) throw new Error("That folder is already in the library.");
-  const folder: PhoneFolder = copy
-    ? { uri: (await p.copyFolder({ uri: picked.uri, name: picked.name ?? "Folder" })).uri, name: picked.name ?? "Folder", copiedFrom: picked.uri }
-    : { uri: picked.uri, name: picked.name ?? "Folder" };
+  const folder: PhoneFolder = { uri: picked.uri, name: picked.name ?? "Folder" };
   d.folders.push(folder);
   return scanFolder(d, folder);
 }

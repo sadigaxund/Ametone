@@ -94,6 +94,7 @@ def prepare(cache_root: str, reset: bool = False) -> tuple:
                        "created": now - timedelta(days=(rng.randint(2, 40) if i in FRESH else rng.randint(70, 360)),
                                                   hours=rng.randint(0, 23))})
     data = _stats(tracks, now, random.Random(SEED + 1))
+    tags = _custom_tags(tracks, random.Random(SEED + 2))
     for t in tracks:
         st = data["tracks"].get(t["tid"])
         _write(os.path.join(meta, f"{t['tid']}.json"), {
@@ -101,7 +102,7 @@ def prepare(cache_root: str, reset: bool = False) -> tuple:
             "rel_path": t["rel"], "filename": t["rel"], "original_rel": None, "duration": t["duration"], "effects": {},
             "metadata": {"title": t["title"], "album": t["album"], "albums": [t["album"]], "year": str(t["year"]),
                          "composer": None, "artists": [t["artist"]], "genres": [t["genre"]], "delimiter": "|",
-                         "custom_tags": []},
+                         "custom_tags": tags[t["tid"]]},
             "stats": {"play_count": st["p"] if st else 0, "last_played": st["last"] if st else None},
             "favorite": t["i"] in FAVOURITES,
             "created_at": t["created"].isoformat(timespec="seconds"),
@@ -115,6 +116,25 @@ def prepare(cache_root: str, reset: bool = False) -> tuple:
             "updated_at": now.isoformat(timespec="seconds")})
     _write(os.path.join(stats_dir, "stats.json"), data)
     return library, cache
+
+
+MOODS = ("Calm", "Bright", "Dark", "Dreamy", "Warm", "Restless")
+KEYS = ("C major", "A minor", "G major", "E minor", "D major", "B minor", "F major", "D minor")
+LABELS = ("Tidewater Records", "Low Light", "Harbour Sound")
+
+
+def _custom_tags(tracks: list, r: random.Random) -> dict:
+    """Custom tags on every demo track, for the tag editor, filters, sort and Browse by any field: Track (numbered in
+    album order), Mood, BPM, Key, and a Label on most."""
+    out, seen = {}, {}
+    for t in tracks:
+        n = seen[t["album"]] = seen.get(t["album"], 0) + 1
+        tags = [{"key": "Track", "value": str(n)}, {"key": "Mood", "value": r.choice(MOODS)},
+                {"key": "BPM", "value": str(r.randint(68, 132))}, {"key": "Key", "value": r.choice(KEYS)}]
+        if r.random() < 0.8:
+            tags.append({"key": "Label", "value": r.choice(LABELS)})
+        out[t["tid"]] = tags
+    return out
 
 
 def _write(path: str, doc: dict) -> None:

@@ -12,7 +12,7 @@ The final design after phase 9 (docs/plan.md 5b). To be checked with the owner.
 | **D. On a server, sign-in off** | The server's library. Import, Shared, effects and Stats are the server's. No picture in the header. |
 | **E. On a server, signed in** | Like D, plus the picture menu (Account, Sign Out). This account's own playlists, Favorites and stats. |
 | **F. Signed out** | The server asks for sign-in again (session ended, password changed elsewhere, Sign Out). The sign-in page, with the way back to the phone library. |
-| **G. Server unreachable** | The app knows the server but it does not answer. It shows the connect page with the address filled in. |
+| **G. Server unreachable** | The app knows the server but it does not answer. Now: the connect page with the address filled in. Agreed (9b): the server's library from memory, kept tracks play, the rest greyed out. |
 
 ## Transitions
 
@@ -38,8 +38,8 @@ The final design after phase 9 (docs/plan.md 5b). To be checked with the owner.
 - The server's data stays on the server. Nothing moves between the two yet.
 - Folders keep their files where they are (a permission the user grants), unless "Copy into the app" was on.
 
-## Open Questions for the Owner
+## Answered (2026-12-04)
 
-1. Should a phone library be uploadable to a server once connected (import the phone's folders)?
-2. G: should the app offer the phone library while the server is away, instead of the connect page?
-3. Tag edits on the phone stay in the app (the files are not rewritten). Is that enough?
+1. Uploading a phone library to a server: no syncing. A phone file reaches the server only by importing it while connected (docs/plan.md 9b; 9c, placeholders in server playlists, waits for the owner).
+2. G: the app shows the server's library from memory, plays what is kept on the phone and greys out the rest; changes made meanwhile are sent on reconnect (merge rules in docs/plan.md 9b).
+3. Tag edits on the phone will be written into the files (9b).

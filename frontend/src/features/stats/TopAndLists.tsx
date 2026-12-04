@@ -79,6 +79,14 @@ export function TopCard({ top, items, range }: { top: Stats["top"]; items: Libra
 }
 
 /** Lists that open in the Library: icon, number, label in fixed columns. */
+/** What each list holds, under its name in the list header (rules in stats_report._lists). */
+const LIST_DETAIL: Record<string, string> = {
+  forgotten: "Favorites not played in 90 days",
+  never: "Never played yet",
+  finished: "Played to the end 3+ times, never skipped",
+  repeat: "5+ plays in the last 7 days",
+};
+
 export function ListsCard({ lists, ambience }: { lists: IdList[]; ambience?: Stats["ambience"] }) {
   return (
     <Box title="Lists">
@@ -88,7 +96,7 @@ export function ListsCard({ lists, ambience }: { lists: IdList[]; ambience?: Sta
             <div key={l.key} className={`flex ${ROW} items-center`}>
               <button
                 type="button" disabled={l.count === 0}
-                onClick={() => openStatsList({ title: l.label.replace(/\b\w/g, (c) => c.toUpperCase()), icon: l.key, ids: l.ids, detail: l.label })}
+                onClick={() => openStatsList({ title: l.label.replace(/\b\w/g, (c) => c.toUpperCase()), icon: l.key, ids: l.ids, detail: LIST_DETAIL[l.key] ?? "", section: "Lists" })}
                 className="grid h-11 w-full cursor-pointer grid-cols-[1.375rem_2.125rem_minmax(0,1fr)_1rem] items-center gap-2.5 rounded-ui bg-secondary px-2.5 text-start text-[0.8125rem] hover:bg-surface-hover disabled:cursor-default disabled:opacity-60"
               >
                 <StoryIcon name={l.key} className="size-4 justify-self-center text-muted" />
@@ -102,12 +110,14 @@ export function ListsCard({ lists, ambience }: { lists: IdList[]; ambience?: Sta
         {/* Background Sound heard in this range, in the row "Most skipped" had (user 2026-12-02). Not a list: no button. */}
         {ambience && (
           <div className={`flex ${ROW} items-center`}>
-            <div className="grid h-11 w-full grid-cols-[1.375rem_minmax(0,auto)_minmax(0,1fr)] items-center gap-2.5 rounded-ui bg-secondary px-2.5 text-[0.8125rem]">
+            {/* Same icon and label columns as the lists above; the time is wide, so it ends the row. */}
+            <div className="grid h-11 w-full grid-cols-[1.375rem_2.125rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-ui bg-secondary px-2.5 text-[0.8125rem]">
               <AudioLines aria-hidden className="size-4 justify-self-center text-muted" />
-              <span className="whitespace-nowrap text-lg/none font-extrabold tabular-nums">{fmtLong(ambience.seconds)}</span>
+              <span aria-hidden />
               <span className="truncate">
                 Ambience listened{ambience.top_mix && mixById(ambience.top_mix) ? <span className="text-muted"> · mostly {mixById(ambience.top_mix)!.name}</span> : null}
               </span>
+              <span className="whitespace-nowrap font-extrabold tabular-nums">{fmtLong(ambience.seconds)}</span>
             </div>
           </div>
         )}

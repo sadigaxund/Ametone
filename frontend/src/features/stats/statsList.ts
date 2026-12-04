@@ -8,6 +8,8 @@ export interface StatsList {
   ids: number[];
   /** Line under the title, e.g. "Not played in 90 days". */
   detail: string;
+  /** The Stats section it came from, the header's breadcrumb: "Stats › Lists". */
+  section: string;
 }
 
 /** The list a story or a Stats row opened. Forgotten when the Library leaves it, unless saved as a playlist. */

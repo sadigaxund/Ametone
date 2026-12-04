@@ -51,7 +51,7 @@ export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: Lib
             <span>{m.label}</span>
             <span className="text-xs text-muted tabular-nums">{m.count} track{m.count === 1 ? "" : "s"}</span>
             <button type="button" disabled={!m.count}
-              onClick={() => openStatsList({ title: m.label, icon: m.key, ids: m.ids, detail: "Missing metadata" })}
+              onClick={() => openStatsList({ title: m.label, icon: m.key, ids: m.ids, detail: "Tracks without this tag", section: "Missing Metadata" })}
               className="inline-flex cursor-pointer items-center text-xs text-primary disabled:cursor-default disabled:text-muted">
               Show <ChevronRight aria-hidden className="size-4" />
             </button>

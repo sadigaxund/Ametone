@@ -4,6 +4,7 @@ import { openShare, type ShareTarget } from "@/features/share/ShareDialog";
 import { AmbientBackdrop, Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ScrollArea, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { playList, playShuffled } from "@/features/player";
+import { HoverTooltip } from "@/app/HoverTooltip";
 import { toggleKeep, useIsKept, useKeepAvailable, useKeptFraction, useKeptProgress } from "@/features/offline/keep";
 import type { KeptItem } from "@/features/offline/prefs";
 
@@ -55,14 +56,14 @@ interface Props {
  *  tinted header (sadigaxund/my-you-eye#131); a joined group would replace the bar (#137). */
 export function BarButton({ label, onClick, children, pressed }: { label: string; onClick?: () => void; children: ReactNode; pressed?: boolean }) {
   return (
-    <Tooltip content={label}>
+    <HoverTooltip content={label}>
       <button
         type="button" aria-label={label} aria-pressed={pressed} onClick={onClick}
         className="grid h-full w-10 cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-[1.0625rem]"
       >
         {children}
       </button>
-    </Tooltip>
+    </HoverTooltip>
   );
 }
 
