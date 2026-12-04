@@ -141,6 +141,17 @@ def _public(s: dict) -> dict:
     }
 
 
+def ends_at(s: dict) -> Optional[int]:
+    """When the link stops (unix seconds), or None while it has no end yet (forever; a "once" link not yet opened)."""
+    if s.get("ended"):
+        return int(s["ended"])
+    if s.get("expires"):
+        return int(s["expires"])
+    if s["duration"] == "once" and s.get("visit_at"):
+        return int(s["visit_at"] + ONCE_VISIT)
+    return None
+
+
 def state(s: dict, now: Optional[float] = None) -> str:
     """live, ended (by hand, by time, or a used "once" link past its visit)."""
     now = now or time.time()

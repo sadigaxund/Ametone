@@ -31,6 +31,12 @@ function countPlay(id: number) {
     .catch(() => {});
 }
 
+let failHandler: (() => boolean) | null = null;
+/** Take over a track that cannot play (true: handled, no error shown). One at a time; null gives it back. */
+export function setFailHandler(fn: (() => boolean) | null) {
+  failHandler = fn;
+}
+
 export function initPlayer() {
   if (started) return;
   started = true;
@@ -68,6 +74,7 @@ export function initPlayer() {
     updatePosition();
   });
   const failed = () => {
+    if (failHandler?.()) return; // e.g. an ended Shared list skips what it can no longer load
     patch({ playing: false, loading: false });
     toastError("Could not play this track");
   };

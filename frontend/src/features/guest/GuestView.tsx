@@ -1,7 +1,8 @@
+import { useLinkEnd, watchLinkEnd } from "./ending";
 import { fmtDuration } from "@/features/library/filter";
 import { useEffect, useState } from "react";
-import { Heart, MoreVertical, Music, Play } from "lucide-react";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, Image, MediaRow, Spinner } from "my-you-eye";
+import { Clock, Heart, MoreVertical, Music, Play } from "lucide-react";
+import { Alert, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, Image, MediaRow, Spinner } from "my-you-eye";
 import { coverUrl, rowTitle, trackTitle, type LibraryItem, type ShareBg } from "@/api";
 import { serverFetch } from "@/api/server";
 import { guestPath } from "@/app/guest";
@@ -21,6 +22,7 @@ interface ShareInfo {
   allow_save: boolean;
   show_hearts: boolean;
   hearts: Record<string, number>;
+  ends_at?: number | null;
   mine?: Record<string, boolean>;
   items: Partial<LibraryItem>[];
   background?: ShareBg;
@@ -52,6 +54,7 @@ export function GuestView() {
   const mine = useGuestHearts((s) => s.mine);
   const counts = useGuestHearts((s) => s.counts);
   const playingId = usePlayer((s) => s.track?.id);
+  const { ended, gone } = useLinkEnd();
 
   useEffect(() => {
     serverFetch(guestPath("/api/info"))
@@ -60,11 +63,12 @@ export function GuestView() {
         setInfo(d);
         void applyShareBackground(d.background);
         serverHearts(d);
+        watchLinkEnd(d.ends_at);
       })
       .catch(() => setFailed(true));
   }, []);
 
-  if (failed) return <EmptyState title="This link has ended." description="Ask whoever shared it for a new one." />;
+  if (failed || gone) return <EmptyState title="This link has ended." description="Ask whoever shared it for a new one." />;
   if (!info) return <div className="grid place-items-center py-20"><Spinner /></div>;
   const items = info.items.map((x) => asItem({ ...x, favorite: !!mine[heartKey(asItem(x))] }));
   const total = items.reduce((a, t) => a + (t.duration || 0), 0);
@@ -89,6 +93,11 @@ export function GuestView() {
           </div>
         </div>
       </header>
+      {ended && (
+        <Alert variant="note" size="sm" icon={<Clock aria-hidden />} title="This link has ended" className="mb-3">
+          What you've already loaded plays until you close this page; nothing new comes from the server.
+        </Alert>
+      )}
       <ul aria-label="Tracks" className="m-0 flex list-none flex-col gap-1 p-0">
         {items.map((t, i) => (
           <li key={heartKey(t)} className="min-w-0">

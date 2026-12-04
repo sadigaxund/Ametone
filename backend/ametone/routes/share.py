@@ -227,7 +227,7 @@ def guest_info(token: str, request: Request):
     return {
         "token": token, "kind": s["kind"], "title": s.get("title") or (pl or {}).get("name") or "Shared",
         "description": "", "has_cover": s["kind"] == "track" or bool(version), "cover_version": version or "1",
-        "expires": s.get("expires"), "duration": s["duration"], "allow_save": s.get("allow_save", False),
+        "expires": s.get("expires"), "ends_at": shares.ends_at(s), "duration": s["duration"], "allow_save": s.get("allow_save", False),
         "show_hearts": s.get("show_hearts", True), "hearts": hearts, "mine": mine, "items": items,
         "background": shares._bg(s),
     }
