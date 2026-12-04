@@ -27,6 +27,7 @@ The class (instantiated once, without arguments) has:
 The core keeps all the UI, so plugins ship no UI code. Disabled plugins (Settings › Plugins) are loaded but unused.
 """
 import os
+import shutil
 import re
 import threading
 from typing import Callable, Optional
@@ -161,6 +162,19 @@ def fetch_to_cache(url: str, cache_dir: str, progress_cb: Optional[Callable[[flo
             if progress_cb:
                 progress_cb(100.0)
             return hit
+        # Already in the library's originals (an earlier save of this item, e.g. another part of a long video): a
+        # local copy instead of downloading it again (owner, 2026-12-04).
+        from .config import ORIGINALS_DIR
+        from .downloader import find_original
+        kept = find_original(ORIGINALS_DIR, iid) if ORIGINALS_DIR and os.path.isdir(ORIGINALS_DIR) else None
+        if kept:
+            dest = os.path.join(cache_dir, os.path.basename(kept))
+            tmp = dest + ".part"
+            shutil.copyfile(kept, tmp)
+            os.replace(tmp, dest)
+            if progress_cb:
+                progress_cb(100.0)
+            return dest
         path = s.fetch(url, cache_dir, iid, progress_cb or (lambda p: None))
         if not path or not os.path.exists(path) or is_partial_download(path):
             path = find_cache_file(cache_dir, iid)
