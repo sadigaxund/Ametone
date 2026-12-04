@@ -397,6 +397,48 @@ def library_favorite(audio_id: int, payload: dict = Body(...)):
     return {"favorite": fav}
 
 
+@router.post("/library/{audio_id}/edit-source")
+def library_edit_source(audio_id: int):
+    """
+    Import's edit mode (docs/plan.md 15.2): put the track's archived original into the work cache under its source
+    id, so Import previews and renders it like an opened file, and say what the form needs (length, format, the saved
+    cut). Without an original (imported or found files) the library file itself is used: details and listening only.
+    """
+    import hashlib
+    from ..config import CACHE_DIR, ensure_cache_dirs
+    from ..downloader import find_cache_file, probe_audio
+    _require_library()
+    detail = db.get_audio_detail(audio_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="Track not found")
+    video_id = detail["youtube_id"]
+    track_id = detail.get("track_id") or video_id
+    original = find_original(ORIGINALS_DIR, video_id)
+    source = original or _abs(detail["rel_path"])
+    if not source or not os.path.exists(source):
+        raise HTTPException(status_code=404, detail="The track's file is missing.")
+    sid = video_id if original else "ed" + hashlib.sha1(track_id.encode()).hexdigest()[:12]
+    ensure_cache_dirs()
+    cached = find_cache_file(CACHE_DIR, sid)
+    if not cached:
+        cached = os.path.join(CACHE_DIR, sid + os.path.splitext(source)[1])
+        shutil.copyfile(source, cached + ".part")
+        os.replace(cached + ".part", cached)
+    eff = (read_sidecar(track_id) or {}).get("effects") or detail.get("effects") or {}
+    return {
+        "video_id": sid,
+        "is_upload": True,
+        "title": detail.get("title") or "",
+        "duration": get_audio_duration(cached),
+        "lossless": probe_audio(cached).get("lossless", False),
+        "src_ext": os.path.splitext(cached)[1].lstrip("."),
+        "thumbnail": None,
+        "has_original": bool(original),
+        "start_time": eff.get("start_time"),
+        "end_time": eff.get("end_time"),
+    }
+
+
 @router.post("/library/{audio_id}/reprocess")
 def library_reprocess(audio_id: int, payload: dict = Body(...)):
     """
@@ -418,6 +460,7 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
     sidecar = read_sidecar(track_id) or {}
     prev_eff = sidecar.get("effects", detail.get("effects", {})) or {}
     # Merge incoming effect overrides over the stored set.
+    # A new cut ("start_time"/"end_time", from Import's edit mode) is rendered in place: the track keeps its id.
     effects = {**prev_eff, **{k: v for k, v in payload.items() if k in (
         "start_time", "end_time", "trim_silence", "silence_thresh", "eq_preset",
         "mbc_preset", "enhance_mode", "enhance_intensity", "normalize",

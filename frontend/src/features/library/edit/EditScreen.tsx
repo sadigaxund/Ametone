@@ -1,8 +1,12 @@
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CircleAlert } from "lucide-react";
 import { Button, EmptyState, Skeleton } from "my-you-eye";
 import { getTrack } from "@/api";
 import { useRoute } from "@/app/router";
+import { isPhoneLibrary } from "@/api/server";
+import { APP_BUILD } from "@/app/appBuild";
+import { openInImport } from "@/features/download/edit/editMode";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { EditForm } from "./EditForm";
 
@@ -18,8 +22,31 @@ function EditSkeleton() {
   );
 }
 
-/** `#/library/edit/<id>`: metadata + effects editor of one track (also resolves unresolved stubs). */
+/**
+ * `#/library/edit/<id>`. A server track opens in Import (docs/plan.md 15.2: one editor); the phone's own tracks keep
+ * this editor until Import comes to the phone (15.4).
+ */
 export function EditScreen({ id }: { id: number }) {
+  const inImport = id > 0 && !isPhoneLibrary() && !APP_BUILD;
+  return inImport ? <ToImport id={id} /> : <LibraryEditor id={id} />;
+}
+
+function ToImport({ id }: { id: number }) {
+  const { go } = useRoute();
+  const returnPath = useLibraryUi((s) => s.returnPath);
+  const [failed, setFailed] = useState(false);
+  const opened = useRef(0);
+  useEffect(() => {
+    if (opened.current === id) return; // once per track, however often this renders
+    opened.current = id;
+    // The return path is taken now: once the route moves to Import, the library view may overwrite it.
+    void openInImport(id, useLibraryUi.getState().returnPath).then((ok) => (ok ? go("import") : setFailed(true)));
+  }, [id, go]);
+  if (!failed) return <EditSkeleton />;
+  return <EmptyState icon={<CircleAlert aria-hidden />} title="Track not found" description="It may have been deleted." action={<Button variant="secondary" onClick={() => go(returnPath)}>Back to the library</Button>} />;
+}
+
+function LibraryEditor({ id }: { id: number }) {
   const { go } = useRoute();
   const returnPath = useLibraryUi((s) => s.returnPath);
   const query = useQuery({ queryKey: ["library", "detail", id], queryFn: () => getTrack(id), gcTime: 0, staleTime: Infinity });

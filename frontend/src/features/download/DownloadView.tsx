@@ -1,4 +1,5 @@
 import { useSource } from "@/stores/downloadSource";
+import { useEditTrack } from "@/stores/editTrack";
 import { MetadataPanel } from "./metadata/MetadataPanel";
 import { EffectsPanel } from "./effects/EffectsPanel";
 import { ActionBar } from "./pipeline/ActionBar";
@@ -10,6 +11,8 @@ import { SetupBanner } from "@/features/settings/SetupPrompt";
 /** `#/download`: pick a source, preview effects, edit metadata, export. */
 export function DownloadView() {
   const loaded = useSource((s) => s.loaded);
+  // Editing a track that has no original: its details only (the effects card stays visible, not usable).
+  const noFx = useEditTrack((s) => !!s.editing && !s.editing.hasOriginal);
 
   // Leaving the view stops the preview (the form state lives in the stores and survives).
   usePreviewEngine();
@@ -22,7 +25,7 @@ export function DownloadView() {
       {/* LAYOUT RULE (locked): the two cards are always equal height — see AGENTS.md "Layout rules" and
           frontend/tests/layout-equal-height.mjs. Do not use items-start here. */}
       <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 md:grid-cols-2">
-        <EffectsPanel />
+        {noFx ? <div inert className="flex min-w-0 flex-col opacity-50 [&>*]:flex-1"><EffectsPanel /></div> : <EffectsPanel />}
         <MetadataPanel />
       </div>
       <ActionBar />

@@ -1,7 +1,10 @@
-import { Download, RefreshCw } from "lucide-react";
+import { Check, Download, RefreshCw, X } from "lucide-react";
 import { ActionBar as LibActionBar, Button, Progress } from "my-you-eye";
 import { AdvancedPopover } from "@/features/metadata/AdvancedPopover";
+import { useRoute } from "@/app/router";
+import { useEditTrack } from "@/stores/editTrack";
 import { usePipeline } from "@/stores/pipelineStore";
+import { leaveEdit, saveEdit } from "../edit/editMode";
 import { resetToSearch } from "../source/actions";
 import { ExportFields } from "./ExportFields";
 import { SaveStatus } from "./SaveStatus";
@@ -15,6 +18,11 @@ import { startSave } from "./saveFlow";
  */
 export function ActionBar() {
   const { cache, process, pct, saving } = usePipeline();
+  const editing = useEditTrack((s) => !!s.editing);
+  const editSaving = useEditTrack((s) => s.saving);
+  const { go } = useRoute();
+  // Edit mode (docs/plan.md 15.2): Cancel and Save Changes take you back to where Edit was pressed.
+  const back = () => { const to = useEditTrack.getState().editing?.back ?? "library"; leaveEdit(); go(to); };
   const cachePct = Math.min(100, pct * 2);
   const processPct = Math.max(0, (pct - 50) * 2);
   return (
@@ -40,12 +48,25 @@ export function ActionBar() {
         <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 md:flex-nowrap md:justify-end md:gap-3">
           <SaveStatus />
           <AdvancedPopover side="top" />
-          <Button type="button" variant="secondary" size="sm" className="flex-1 lg:w-32 lg:flex-none" onClick={resetToSearch}>
-            <RefreshCw aria-hidden /> New
-          </Button>
-          <Button type="button" size="sm" className="flex-1 lg:w-32 lg:flex-none" loading={saving} onClick={() => void startSave()}>
-            <Download aria-hidden /> Download
-          </Button>
+          {editing ? (
+            <>
+              <Button type="button" variant="secondary" size="sm" className="flex-1 lg:w-32 lg:flex-none" disabled={editSaving} onClick={back}>
+                <X aria-hidden /> Cancel
+              </Button>
+              <Button type="button" size="sm" className="flex-1 lg:w-36 lg:flex-none" loading={editSaving} onClick={() => void saveEdit().then((ok) => ok && back())}>
+                <Check aria-hidden /> Save Changes
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button type="button" variant="secondary" size="sm" className="flex-1 lg:w-32 lg:flex-none" onClick={resetToSearch}>
+                <RefreshCw aria-hidden /> New
+              </Button>
+              <Button type="button" size="sm" className="flex-1 lg:w-32 lg:flex-none" loading={saving} onClick={() => void startSave()}>
+                <Download aria-hidden /> Download
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </LibActionBar>

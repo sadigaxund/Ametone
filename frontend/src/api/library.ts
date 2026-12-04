@@ -1,4 +1,5 @@
 import type { Fx } from "./preview";
+import type { UploadInfo } from "./source";
 import { GUEST, guestPath } from "@/app/guest";
 import { mediaUrl } from "./server";
 import { APP_BUILD } from "@/app/appBuild";
@@ -125,7 +126,10 @@ export const markPlayed = (id: number) =>
   apiPost<{ play_count: number; last_played: string }>(`/library/${id}/played`);
 export const setFavorite = (id: number, favorite: boolean) =>
   apiPatch<{ favorite: boolean }>(`/library/${id}/favorite`, { favorite });
-export const reprocessTrack = (id: number, body: ReprocessBody | { fx: Fx }) =>
+/** Import's edit mode: the track's original (or, without one, its file) ready in the work cache, as an opened file. */
+export const editSource = (id: number) =>
+  apiPost<UploadInfo & { has_original: boolean; start_time: number | null; end_time: number | null }>(`/library/${id}/edit-source`);
+export const reprocessTrack = (id: number, body: ReprocessBody | { fx: Fx; start_time?: number | null; end_time?: number | null }) =>
   apiPost<LibraryItemDetail>(`/library/${id}/reprocess`, body);
 
 // `?v=` is `encodeURIComponent(updated_at)` exactly like the legacy UI (and the backend's
