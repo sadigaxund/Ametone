@@ -131,8 +131,7 @@ In this order:
 - Merge to main and release: later, on the owner's word.
 
 ## Later
-- Effect preview inside the library editor.
-- The desktop page with the server address list ("use first").
+- Effect preview inside the library editor: started 2026-12-04 (owner: mockups first). (The desktop "use first" button was dropped: dragging the address list is enough.)
 - my-you-eye requests for the owner to file (`.dev/port/my-you-eye-notes.md`): a drop line in SortableList; a muted title suffix in MediaRow (subtitle).
 - TODO.md: sized cover copies, ambience cached offline, Android lock-screen controls (native media service), Play Store, widget, other sites, metadata search.
 - Merge to main and release when the owner says.
