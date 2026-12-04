@@ -7,6 +7,8 @@ import { toggleTrack, usePlayer } from "@/features/player";
 import { useTrackOffline } from "@/features/offline/useTrackOffline";
 import { useOffline } from "@/features/offline/store";
 import { useAway } from "@/api/away";
+import { APP_BUILD } from "@/app/appBuild";
+import { linkedFile } from "@/api/local/links";
 import { toastInfo } from "@/app/toast";
 import { fmtDuration, statsTooltip } from "./filter";
 import { RowMenu } from "./RowMenu";
@@ -39,7 +41,8 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   // Server away: only tracks kept on this device can play (docs/plan.md 9b).
   const away = useAway((s) => s.away);
   const kept = useOffline((st) => st.byTrack[item.id]?.state === "stored");
-  const unavailable = away && !kept;
+  // A track uploaded from this phone plays from its file (docs/plan.md 9c); phone tracks (negative ids) are local.
+  const unavailable = away && !kept && item.id > 0 && !(APP_BUILD && linkedFile(item.track_id || item.youtube_id));
   // Right-click (desktop) and press-and-hold (touch) open the row's ⋮ menu; the visible button stays.
   // Not selectable, so a hold never selects a word or shows the browser's Copy / Select all bar.
   const [menuOpen, setMenuOpen] = useState(false);

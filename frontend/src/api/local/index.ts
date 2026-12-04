@@ -110,3 +110,25 @@ function playlists(d: Awaited<ReturnType<typeof phoneDoc>>, method: string, pid?
   saveSoon();
   return json(summary(p));
 }
+
+/**
+ * The app on a server, with the phone's folders beside it (docs/plan.md 9c): phone tracks there carry negative ids,
+ * so calls about them (audio, cover, plays, Favorites, edits) are answered here with the real id, and the answer's
+ * ids are negative again. Null when `path` is not about a phone track.
+ */
+export function phoneSide(path: string): string | null {
+  const m = /^\/library\/-(\d+)(\/.*|\?.*)?$/.exec(path);
+  return m ? `/library/${m[1]}${m[2] ?? ""}` : null;
+}
+
+export async function phoneSideFetch(method: string, path: string, body: unknown): Promise<Response> {
+  const r = await phoneFetch(method, path, body);
+  const text = await r.text();
+  try {
+    const v = JSON.parse(text) as Record<string, unknown>;
+    if (typeof v.id === "number" && v.id > 0) v.id = -v.id;
+    return new Response(JSON.stringify(v), { status: r.status, headers: { "content-type": "application/json" } });
+  } catch {
+    return new Response(text, { status: r.status });
+  }
+}

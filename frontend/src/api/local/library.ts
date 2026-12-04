@@ -3,6 +3,7 @@ import type { LibraryItem, LibraryPatch } from "../library";
 import { phoneDoc, saveSoon, type PhoneDoc, type PhoneFolder, type PhoneTrack } from "./db";
 import { phonePlugin, type FileTags, type ScannedFile } from "./native";
 import { toastError } from "@/app/toast";
+import { pruneLinks } from "./links";
 
 const now = () => new Date().toISOString().slice(0, 19);
 
@@ -61,6 +62,7 @@ export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
     });
   }
   d.tracks = [...d.tracks.filter((t) => t.folder !== folder.uri), ...kept];
+  pruneLinks(d);
   folder.scanned = now();
   saveSoon();
   return kept.length;

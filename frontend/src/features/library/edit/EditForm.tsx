@@ -71,7 +71,7 @@ export function EditForm({ detail, onClose }: Props) {
     }
   };
 
-  const phone = isPhoneLibrary();
+  const phone = isPhoneLibrary() || detail.id < 0; // a phone track, also when shown beside a server (9c)
   const metaTab = (
     <MetaTab
       draft={meta} onChange={(p) => setMeta((m) => ({ ...m, ...p }))} ownCover={ownCover}

@@ -18,7 +18,8 @@ import { SourceHeader } from "./SourceHeader";
 import { SourcesSidebar } from "./SourcesSidebar";
 import { TrackList, TrackListSkeleton } from "./TrackList";
 import { useVisible } from "./useVisible";
-import { usePhoneFolders } from "./phoneFolders";
+import { usePhoneFolders, usePhoneItems } from "./phoneFolders";
+import { isPhoneLibrary } from "@/api/server";
 
 interface ListProps {
   source: ListSource;
@@ -30,7 +31,9 @@ function SourceList({ source, data, playlists }: ListProps) {
   const { go } = useRoute();
   const patch = useLibraryUi((s) => s.patch);
   // A phone folder lists all its files, the ones waiting in Unresolved too.
-  const all = useMemo(() => (source.type === "folder" ? [...data.items, ...data.unresolved] : data.items), [source.type, data.items, data.unresolved]);
+  // On a server, a folder's rows are the phone's own tracks (docs/plan.md 9c).
+  const phoneRows = usePhoneItems(source.type === "folder" && !isPhoneLibrary());
+  const all = useMemo(() => (source.type !== "folder" ? data.items : isPhoneLibrary() ? [...data.items, ...data.unresolved] : phoneRows), [source.type, data.items, data.unresolved, phoneRows]);
   const v = useVisible(source, all);
   const folders = usePhoneFolders();
   // Opening a playlist starts from its own order (a sort picked elsewhere would hide the drag handles).

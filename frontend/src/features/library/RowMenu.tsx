@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Link2, EllipsisVertical, FileDown, ListEnd, ListPlus, ListStart, Pencil, Share2, Trash2, Heart, ListMinus } from "lucide-react";
+import { ArrowDownToLine, Link2, EllipsisVertical, FileDown, ListEnd, ListPlus, ListStart, Pencil, Share2, Trash2, Heart, ListMinus, CloudUpload } from "lucide-react";
 import { openShare } from "@/features/share/ShareDialog";
 import { useShareAvailable } from "@/features/share/available";
 import {
@@ -6,6 +6,7 @@ import {
   DropdownSubmenu, DropdownSubmenuContent, DropdownSubmenuTrigger, Tooltip,
 } from "my-you-eye";
 import { trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
+import { onServer, uploadPhone } from "./uploadPhone";
 import { useRoute } from "@/app/router";
 import { toggleKeep, useIsKept, useKeepAvailable } from "@/features/offline/keep";
 import { enqueue, playNext } from "@/features/player";
@@ -36,6 +37,9 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
   const shared = useShareLinks();
   const run = useLinkAction();
   const key = trackKey(item);
+  // A phone track beside the server's library (docs/plan.md 9c): play, Favorite, Edit and Upload only.
+  const phoneRow = item.id < 0;
+  const uploaded = phoneRow && onServer(key);
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <Tooltip content="More">
@@ -52,6 +56,7 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
           <Heart aria-hidden className={item.favorite ? "fill-current" : undefined} />
           {item.favorite ? "Unfavorite" : "Favorite"}
         </DropdownMenuItem>
+        {!phoneRow && (
         <DropdownSubmenu>
           {/* Layout gap the library omits on the trigger: see .dev/port/my-you-eye-notes.md (DropdownSubmenuTrigger). */}
           <DropdownSubmenuTrigger><ListPlus aria-hidden /> Add to…</DropdownSubmenuTrigger>
@@ -68,16 +73,22 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
             ))}
           </DropdownSubmenuContent>
         </DropdownSubmenu>
-        {canShare && <DropdownMenuItem onSelect={() => openShare({ kind: "track", ref: trackKey(item), title: trackTitle(item) })}><Share2 aria-hidden /> Share…</DropdownMenuItem>}
+        )}
+        {canShare && !phoneRow && <DropdownMenuItem onSelect={() => openShare({ kind: "track", ref: trackKey(item), title: trackTitle(item) })}><Share2 aria-hidden /> Share…</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => go(paths.edit(item.id))}><Pencil aria-hidden /> Edit</DropdownMenuItem>
-        {canKeep && (
+        {phoneRow && (
+          <DropdownMenuItem disabled={uploaded} onSelect={() => void uploadPhone([-item.id])}>
+            <CloudUpload aria-hidden /> {uploaded ? "On the Server" : "Upload to Server"}
+          </DropdownMenuItem>
+        )}
+        {canKeep && !phoneRow && (
           <DropdownMenuItem onSelect={() => void toggleKeep({ kind: "track", key: trackKey(item), name })}>
             <ArrowDownToLine aria-hidden /> {kept ? "Stop keeping offline" : "Keep offline"}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onSelect={() => downloadItem(item)}><FileDown aria-hidden /> Save file</DropdownMenuItem>
-        <DropdownMenuSeparator />
-        {inPlaylistId ? (
+        {!phoneRow && <DropdownMenuItem onSelect={() => downloadItem(item)}><FileDown aria-hidden /> Save file</DropdownMenuItem>}
+        {!phoneRow && <DropdownMenuSeparator />}
+        {phoneRow ? null : inPlaylistId ? (
           <DropdownMenuItem destructive onSelect={() => void removeItemFromPlaylist(inPlaylistId, item)}>
             <ListMinus aria-hidden /> Remove from playlist
           </DropdownMenuItem>

@@ -1,4 +1,6 @@
 import { ApiError } from "@/api/client";
+import { APP_BUILD } from "@/app/appBuild";
+import { linkedFile } from "@/api/local/links";
 import { audioUrl, getCachePlan, getConfig, getLibrarySizes, getPlaylist, listLibrary, type PlaylistDetail } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { usePlayer } from "@/stores/playerStore";
@@ -94,7 +96,7 @@ async function sync() {
       }
     }
     const autoOrder = prefs.autoCopies && prefs.budgetGb > 0 ? (await getCachePlan(prefs.budgetGb)).tracks.map((t) => t.id) : [];
-    plan = makePlan({ items, playlists, sizes, compactSizes, autoOrder, prefs });
+    plan = makePlan({ items, playlists, sizes, compactSizes, autoOrder, prefs, onPhone: APP_BUILD ? (it) => !!linkedFile(it.track_id || it.youtube_id) : undefined });
     useOffline.getState().patch({ sizes });
 
     const wanted = new Map(plan.entries.map((e) => [e.base, e]));
@@ -140,6 +142,7 @@ function publish(have: Map<string, { have: number; complete: boolean }>) {
     byTrack[e.item.id] = { state: complete ? "stored" : "downloading", origin: e.origin, progress: e.size ? Math.min(1, (f?.have ?? 0) / e.size) : 0 };
     if (complete) usage[e.origin] += e.size;
   }
+  for (const id of plan.local) byTrack[id] = { state: "stored", origin: "kept", progress: 1 };
   for (const id of plan.waiting) byTrack[id] ??= { state: "waiting", origin: "kept", progress: 0 };
   const kept: Record<string, { stored: number; total: number; waiting: number; bytes: number; ids: number[] }> = {};
   for (const [key, st] of Object.entries(plan.keptStats)) {

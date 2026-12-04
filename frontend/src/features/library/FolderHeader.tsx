@@ -1,5 +1,9 @@
-import { useState } from "react";
-import { Folder, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { isPhoneLibrary } from "@/api/server";
+import { linkMatches } from "@/api/local/links";
+import { useLibrary } from "./data";
+import { onServer, uploadPhone } from "./uploadPhone";
+import { CloudUpload, Folder, RefreshCw } from "lucide-react";
 import type { LibraryItem } from "@/api";
 import { phoneDoc } from "@/api/local/db";
 import { addedText, folderKey, scanFolder } from "@/api/local/library";
@@ -26,9 +30,18 @@ export function FolderHeader({ id, tracks }: { id: string; tracks: LibraryItem[]
   const stats = useListStats(tracks);
   const folder = usePhoneFolders().find((f) => f.key === id);
   const [busy, setBusy] = useState(false);
+  // On a server (docs/plan.md 9c): which of these files the server has, and Upload for the rest.
+  const server = !isPhoneLibrary();
+  const serverItems = useLibrary().items;
+  useEffect(() => {
+    if (server && serverItems.length) void linkMatches(serverItems).then((n) => { if (n) void queryClient.invalidateQueries(); });
+  }, [server, serverItems]);
+  const up = server ? tracks.filter((t) => onServer(t.track_id)).length : 0;
+  const [sending, setSending] = useState(false);
+  const shownStats = server ? [...stats.slice(0, 2), { label: "On the Server", value: `${up} / ${tracks.length}` }] : stats;
   return (
     <ListHeader
-      crumbs={[library, { label: "Folders" }]} title={folder?.name ?? "Folder"} stats={stats} cover={null}
+      crumbs={[library, { label: "Folders" }]} kind={server ? "On This Phone" : undefined} title={folder?.name ?? "Folder"} stats={shownStats} cover={null}
       fallbackIcon={<Folder aria-hidden />} tracks={tracks}
       middle={
         <BarButton label={busy ? "Reading…" : "Rescan"} onClick={() => {
@@ -39,6 +52,15 @@ export function FolderHeader({ id, tracks }: { id: string; tracks: LibraryItem[]
           <RefreshCw aria-hidden />
         </BarButton>
       }
+      extra={server && up < tracks.length ? (
+        <BarButton label={sending ? "Uploading…" : "Upload Folder to Server"} onClick={() => {
+          if (sending) return;
+          setSending(true);
+          void uploadPhone(tracks.filter((t) => !onServer(t.track_id)).map((t) => -t.id)).finally(() => setSending(false));
+        }}>
+          <CloudUpload aria-hidden />
+        </BarButton>
+      ) : undefined}
     />
   );
 }

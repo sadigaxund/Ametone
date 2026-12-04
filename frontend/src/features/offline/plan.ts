@@ -20,6 +20,8 @@ export interface Plan {
   keptStats: Record<string, { ids: number[]; waiting: number; bytes: number }>;
   /** Bytes the kept items need beyond the budget. */
   missingBytes: number;
+  /** Tracks already on this device as the phone's own files (uploaded from it, docs/plan.md 9c): never downloaded. */
+  local: Set<number>;
 }
 
 export const keptKey = (k: Pick<KeptItem, "kind" | "key">) => `${k.kind}:${k.key}`;
@@ -58,8 +60,10 @@ export function makePlan(input: {
   compactSizes?: Record<string, number>;
   autoOrder: number[];
   prefs: OfflinePrefs;
+  /** Is this track on the phone as its own file? */
+  onPhone?: (it: LibraryItem) => boolean;
 }): Plan {
-  const { items, playlists, sizes, compactSizes = {}, autoOrder, prefs } = input;
+  const { items, playlists, sizes, compactSizes = {}, autoOrder, prefs, onPhone } = input;
   const sizeOf = (it: LibraryItem, q: Quality) =>
     q === "compact" ? (compactSizes[it.id] ?? Math.round((it.duration || 0) * 20000)) : sizes[it.id];
   const budget = Math.max(0, prefs.budgetGb) * 1024 ** 3;
@@ -70,12 +74,15 @@ export function makePlan(input: {
   const keptStats: Plan["keptStats"] = {};
   let used = 0;
   let missing = 0;
+  const local = new Set<number>();
+  if (onPhone) for (const it of items) if (onPhone(it)) { local.add(it.id); taken.add(it.id); }
   for (const k of prefs.kept) {
     const quality = k.quality ?? prefs.offlineQuality;
     const stat = { ids: [] as number[], waiting: 0, bytes: 0 };
     keptStats[keptKey(k)] = stat;
     for (const it of resolveKept(k, items, playlists)) {
       stat.ids.push(it.id);
+      if (local.has(it.id)) continue;
       const size = sizeOf(it, quality) ?? 0;
       stat.bytes += size;
       if (taken.has(it.id)) continue;
@@ -100,5 +107,5 @@ export function makePlan(input: {
       entries.push({ item: it, quality: prefs.offlineQuality, origin: "auto", size, base: fileBase(trackKey(it), it.updated_at, prefs.offlineQuality) });
     }
   }
-  return { entries, waiting, keptStats, missingBytes: missing };
+  return { entries, waiting, keptStats, missingBytes: missing, local };
 }

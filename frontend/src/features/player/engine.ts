@@ -30,7 +30,9 @@ export function loadTrack(track: LibraryItem, opts: { autoplay: boolean; startAt
   usePlayerTime.setState({ currentTime: 0, duration: 0 });
   const compact = streamCompact();
   beginListen(track, compact);
-  el.src = audioUrl(track) + (compact ? "&q=compact" : "");
+  const url = audioUrl(track);
+  // A file on this phone (docs/plan.md 9c) has no server query to add the Compact choice to.
+  el.src = compact && url.includes("?") ? `${url}&q=compact` : url;
   if (opts.startAt) {
     const startAt = opts.startAt;
     el.addEventListener(

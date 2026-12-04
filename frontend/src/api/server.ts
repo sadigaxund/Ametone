@@ -1,4 +1,4 @@
-import { phoneFetch } from "./local";
+import { phoneFetch, phoneSide, phoneSideFetch } from "./local";
 import { phoneMedia } from "./local/media";
 import { remoteFetch } from "./away";
 /**
@@ -54,6 +54,8 @@ export const apiUrl = (path: string) => (/^https?:\/\//.test(path) ? path : link
 /** A media URL (<audio>, <img>, EventSource): the base, plus the media key when this page signs in with a token. */
 export function mediaUrl(path: string) {
   if (isPhoneLibrary()) return phoneMedia(path);
+  const side = phoneSide(path); // a phone track shown beside the server's library (docs/plan.md 9c)
+  if (side) return phoneMedia(side);
   const url = apiUrl(path);
   return link.mediaKey ? `${url}${url.includes("?") ? "&" : "?"}key=${encodeURIComponent(link.mediaKey)}` : url;
 }
@@ -63,6 +65,11 @@ export const authHeaders = (): Record<string, string> => (link.token ? { Authori
 /** fetch() against the server, with the token when there is one. */
 export function serverFetch(path: string, init: RequestInit = {}) {
   if (isPhoneLibrary()) return phoneFetch(init.method ?? "GET", path, typeof init.body === "string" ? JSON.parse(init.body) : undefined);
+  const body = typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : undefined;
+  const side = phoneSide(path);
+  if (side) return phoneSideFetch(init.method ?? "GET", side, body);
+  // A listen to a phone track while on a server counts in the phone's own stats (docs/plan.md 9c).
+  if (path === "/stats/listen" && String((body as { track_id?: unknown } | undefined)?.track_id ?? "").startsWith("ph")) return phoneFetch("POST", path, body);
   const headers = new Headers(init.headers);
   for (const [k, v] of Object.entries(authHeaders())) headers.set(k, v);
   return remoteFetch(init.method ?? "GET", path, init, () => fetch(apiUrl(path), { ...init, headers }));

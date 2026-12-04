@@ -1,4 +1,4 @@
-import { isPhoneLibrary } from "@/api/server";
+import { APP_BUILD } from "@/app/appBuild";
 import { useState } from "react";
 import { ArrowDownToLine, Folder, FolderPlus, Heart, LayoutGrid, ListMusic, Plus, TriangleAlert } from "lucide-react";
 import { addFolder, addedText } from "@/api/local/library";
@@ -115,9 +115,9 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         size="sm" title="Unresolved" actions={ACTION_SLOT} fallbackIcon={<TriangleAlert aria-hidden />} meta={unresolvedCount}
         active={screen.kind === "unresolved"} onSelect={() => open(paths.unresolved)}
       />
-      {isPhoneLibrary() && (
+      {APP_BUILD && (
         <>
-          {/* The phone library's folders (docs/plan.md 9b), right after the built-ins; Add Folder is the + on the heading. */}
+          {/* The phone's folders (docs/plan.md 9b), right after the built-ins; Add Folder is the + on the heading. */}
           <Separator className="my-1" />
           <GroupHeading
             title="Folders"

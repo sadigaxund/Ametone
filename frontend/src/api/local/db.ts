@@ -52,6 +52,8 @@ export interface PhoneDoc {
   fx: unknown;
   stats: PhoneStats;
   seen: string[];
+  /** Uploaded phone files (docs/plan.md 9c): server track_id -> the phone track it came from, as it was then. */
+  links?: Record<string, { phone: string; size: number; updated_at: string }>;
 }
 
 const empty = (): PhoneDoc => ({
