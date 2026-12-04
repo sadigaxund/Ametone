@@ -39,7 +39,7 @@ export function ServerSignIn() {
   return (
     <SettingsRow label={<InfoLabel info="Sign in once; this computer keeps the session.">Sign In to the Server</InfoLabel>} controlWidth="auto" description={<Desc>The library server has sign-in on.</Desc>}>
       <span className="flex flex-wrap items-center gap-2">
-        <Input size="sm" className="w-32" aria-label="Name" placeholder="Name" autoComplete="username" value={name} onChange={(e) => setName(e.target.value)} />
+        <Input size="sm" className="w-32" aria-label="Username" placeholder="Username" autoCapitalize="none" autoComplete="username" value={name} onChange={(e) => setName(e.target.value)} />
         <Input size="sm" type="password" className="w-36" aria-label="Password" placeholder="Password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
         <Button variant="primary" size="sm" loading={busy} disabled={!name.trim() || !pw} onClick={() => void run(() => apiPost("/remote/signin", { name: name.trim(), password: pw }), "Signed in to the server")}>Sign In</Button>
       </span>

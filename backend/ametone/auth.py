@@ -18,6 +18,7 @@ without a library keeps it in its cache root.
 """
 from __future__ import annotations
 
+import re
 import hashlib
 import hmac
 import json
@@ -118,10 +119,15 @@ def enabled() -> bool:
         return any(u["role"] == "admin" for u in _load()["users"])
 
 
+USERNAME = re.compile(r"[A-Za-z0-9._-]{3,32}")
+
+
 def _valid_name(name: str) -> str:
-    name = " ".join(str(name or "").split())
-    if not name or len(name) > 40:
-        raise AuthError("A name has 1 to 40 characters.")
+    """A username for a new account: 3-32 letters, digits, . _ - (no spaces); case does not matter at sign-in.
+    Accounts made before this rule (names with spaces) keep signing in as they are."""
+    name = str(name or "").strip()
+    if not USERNAME.fullmatch(name):
+        raise AuthError("A username has 3 to 32 letters, digits, dots, dashes or underscores, and no spaces.")
     return name
 
 
@@ -138,7 +144,7 @@ def create_user(name: str, password: str, role: str = "member") -> dict:
     with _lock:
         doc = _load()
         if any(u["name"].lower() == name.lower() for u in doc["users"]):
-            raise AuthError(f"There is already an account named {name}.")
+            raise AuthError(f"The username {name} is taken.")
         if not any(u["role"] == "admin" for u in doc["users"]) and role != "admin":
             raise AuthError("The first account is an admin.")
         u = {"id": uuid.uuid4().hex[:12], "name": name, "role": role, "pw": _hash_pw(password), "created": int(time.time())}
@@ -197,7 +203,7 @@ def check_password(uid: str, password: str) -> bool:
 
 
 def sign_in(name: str, password: str, app: bool = False, label: str = "") -> dict:
-    """A new session: {token, media_key, user, expires}. Wrong name or password: AuthError after a short pause."""
+    """A new session: {token, media_key, user, expires}. Wrong username or password: AuthError after a short pause."""
     key = str(name or "").strip().lower()
     last = _fail_at.get(key, 0)
     if time.time() - last < 1:
@@ -209,7 +215,7 @@ def sign_in(name: str, password: str, app: bool = False, label: str = "") -> dic
     if not ok:
         _fail_at[key] = time.time()
         time.sleep(0.5)
-        raise AuthError("Wrong name or password.")
+        raise AuthError("Wrong username or password.")
     return _new_session(u, app, label)
 
 

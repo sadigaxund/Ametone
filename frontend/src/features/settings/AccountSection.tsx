@@ -36,7 +36,7 @@ function NewAccountForm({ submitLabel, onSubmit }: { submitLabel: string; onSubm
         void onSubmit(name.trim(), pw).finally(() => setBusy(false));
       }}
     >
-      <FormField label="Name"><Input autoComplete="username" value={name} onChange={(e) => setName(e.target.value)} required /></FormField>
+      <FormField label="Username" hint="Letters, digits, . _ - (no spaces)"><Input autoComplete="username" autoCapitalize="none" value={name} onChange={(e) => setName(e.target.value)} required /></FormField>
       <FormField label="Password"><Input type="password" autoComplete="new-password" minLength={8} value={pw} onChange={(e) => setPw(e.target.value)} required /></FormField>
       <FormField label="Repeat Password" error={mismatch ? "Not the same" : undefined}>
         <Input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} required />

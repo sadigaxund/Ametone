@@ -71,8 +71,8 @@ export function SignIn() {
                 <Input inputMode="url" autoComplete="url" placeholder="e.g. music.example.com or 192.168.1.10:8000" value={server} onChange={(e) => setServer(e.target.value)} required />
               </FormField>
             )}
-            <FormField label="Name">
-              <Input autoComplete="username" value={name} onChange={(e) => setName(e.target.value)} required={!app} />
+            <FormField label="Username">
+              <Input autoComplete="username" autoCapitalize="none" value={name} onChange={(e) => setName(e.target.value)} required={!app} />
             </FormField>
             <FormField label="Password">
               <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required={!app} />

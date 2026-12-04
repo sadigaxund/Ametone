@@ -1,4 +1,3 @@
-import { APP_BUILD } from "@/app/appBuild";
 import { isPhoneLibrary } from "@/api/server";
 import { useState } from "react";
 import { ArrowDownToLine, Heart, LayoutGrid, ListMusic, Plus, TriangleAlert } from "lucide-react";
@@ -104,7 +103,8 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           active={isListSource(screen, "offline")} onSelect={() => open(paths.offline)}
         />
       )}
-      {(unresolvedCount > 0 || screen.kind === "unresolved" || (APP_BUILD && !isPhoneLibrary())) && (
+      {/* Always there (user 2026-12-04), except in the phone library until its Unresolved exists. */}
+      {!isPhoneLibrary() && (
         <MediaRow
           size="sm" title="Unresolved" actions={ACTION_SLOT} fallbackIcon={<TriangleAlert aria-hidden />} meta={unresolvedCount}
           active={screen.kind === "unresolved"} onSelect={() => open(paths.unresolved)}
