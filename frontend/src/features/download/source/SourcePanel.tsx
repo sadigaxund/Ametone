@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { ChooseFolder, FolderDrop } from "@/features/library/folderImport";
 import { useServerSaveMode } from "@/app/configStore";
 import { Button, FileDrop, FormField, Input, SegmentedControl } from "my-you-eye";
-import { Search } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { toastError } from "@/app/toast";
 import { useConfig } from "@/app/configStore";
 import { APP_BUILD } from "@/app/appBuild";
@@ -55,6 +55,12 @@ export function SourcePanel() {
                   submitSearch();
                 }
               }}
+              // Find lives in the field (owner, 2026-12-04: F3's look, shown whenever there is text): Enter does the same.
+              trailing={urlText.trim() || busy ? (
+                <Button type="button" variant="secondary" size="icon-sm" loading={busy} aria-label={canSearch ? "Find" : "Open link"} onClick={submitSearch}>
+                  <ArrowRight aria-hidden />
+                </Button>
+              ) : undefined}
             />
           </FormField>
           {sources.length > 1 && (
@@ -63,9 +69,6 @@ export function SourcePanel() {
               options={sources.map((s) => ({ value: s.id, label: s.name }))}
             />
           )}
-          <Button type="button" loading={busy} onClick={submitSearch}>
-            <Search aria-hidden /> {canSearch ? "Find" : "Open Link"}
-          </Button>
         </>
       )}
       {!dropHidden && (

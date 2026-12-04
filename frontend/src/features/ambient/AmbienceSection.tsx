@@ -1,5 +1,5 @@
 import { Pause, Play } from "lucide-react";
-import { Badge, Button, SegmentedControl, Separator, SettingsRow, SettingsSection, Slider, Switch, Tooltip } from "my-you-eye";
+import { Badge, Button, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch, Tooltip } from "my-you-eye";
 import { ChoiceCard } from "@/components/local/ChoiceCard";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { Desc } from "@/features/settings/Desc";
@@ -41,6 +41,8 @@ export function AmbienceSection() {
   const playing = useAmbient((s) => s.playing);
   return (
     <SettingsSection title="Ambience" description="This device only.">
+      {/* Background Sound and its mixes read as one block, with no lines around the mixes (owner, 2026-12-04). */}
+      <div className="!border-b-0 pb-2">
       <SettingsRow label={<InfoLabel info="It gives way when a track starts and comes back after you pause.">Background Sound</InfoLabel>} controlWidth="auto" htmlFor="ambient-on" description={<Desc>Rain and water while no music plays.</Desc>}>
         <Switch id="ambient-on" size="sm" checked={prefs.on} onCheckedChange={setAmbientOn} />
       </SettingsRow>
@@ -89,7 +91,7 @@ export function AmbienceSection() {
           })}
         </div>
       </div>
-      <Separator className="my-2" />
+      </div>
       <SettingsRow label={<InfoLabel info="At full volume, whatever the volume above. Only while no music plays.">Download Finished Sound</InfoLabel>} controlWidth="auto" description={<Desc>A water drop when a download finishes.</Desc>}>
         <span className="flex items-center gap-2">
         <Tooltip content="Play It">

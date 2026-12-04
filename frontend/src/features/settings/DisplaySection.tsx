@@ -34,10 +34,13 @@ export function DisplaySection() {
       <SettingsRow label="Interface Size" controlWidth="auto" description={<Desc>Auto is larger on wide screens.</Desc>}>
         <SegmentedControl<UiScale> size="sm" scrollable aria-label="Interface size" options={SCALE_OPTIONS} value={scale} onValueChange={setUiScale} />
       </SettingsRow>
-      <SettingsRow label={<InfoLabel info="Off when your system asks for less motion. Cards stay solid, so text reads the same on every look.">Background</InfoLabel>} controlWidth="auto" description={<Desc>Behind the page.</Desc>}>
-        <span />
-      </SettingsRow>
-      <LookPicker value={look.look} />
+      {/* The Background row and its picture row read as one: no lines above, between or below them (owner, 2026-12-04). */}
+      <div className="!border-b-0">
+        <SettingsRow label={<InfoLabel info="Off when your system asks for less motion. Cards stay solid, so text reads the same on every look.">Background</InfoLabel>} controlWidth="auto" description={<Desc>Behind the page.</Desc>}>
+          <span />
+        </SettingsRow>
+        <LookPicker value={look.look} />
+      </div>
       {look.look === "fog" && (
         <SettingsRow label={<InfoLabel info="Still stays put, Glow drifts slowly, Mist flows.">Fog Style</InfoLabel>} controlWidth="auto" description={<Desc>How the fog moves.</Desc>}>
           <SegmentedControl<FogMode> size="sm" aria-label="Fog style" options={FOG_OPTIONS} value={look.fog} onValueChange={(fog) => setBackdrop({ fog })} />
