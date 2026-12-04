@@ -52,7 +52,8 @@ interface Plugin {
   pickAudio(o: { multiple: boolean }): Promise<{ files: ScannedFile[] }>;
   describeFile(o: { uri: string }): Promise<ScannedFile>;
   /** Copy a file into the music folder under a free name; the copy is described like scan() does. */
-  copyInto(o: { folder: string; from: string; name: string }): Promise<ScannedFile>;
+  /** With `tags` the details are written into the copy as it is made (the new file is not reopened afterwards). */
+  copyInto(o: { folder: string; from: string; name: string; tags?: FileTags }): Promise<ScannedFile>;
   /** Delete originals after an import (the phone's media: one system dialog for the batch). */
   deleteFiles(o: { uris: string[] }): Promise<{ deleted: boolean }>;
 }

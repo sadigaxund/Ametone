@@ -4,7 +4,7 @@
 import type { LibraryItem } from "../library";
 import { phoneDoc, saveSoon, type PhoneTrack } from "./db";
 import { asItem, folderKey, musicFolder, trackFrom } from "./library";
-import { phonePlugin, type ScannedFile } from "./native";
+import { phonePlugin, type FileTags, type ScannedFile } from "./native";
 
 export class NoMusicFolder extends Error {
   constructor() {
@@ -12,15 +12,28 @@ export class NoMusicFolder extends Error {
   }
 }
 
-/** Copy one file into the music folder; returns the new track as a library item. */
-export async function addToMusicFolder(f: Pick<ScannedFile, "uri" | "name">): Promise<LibraryItem> {
+/**
+ * Copy one file into the music folder; returns the new track as a library item. With `tags` (the editor's details)
+ * they are written into the copy as it is made and become the track's tags.
+ */
+export async function addToMusicFolder(f: Pick<ScannedFile, "uri" | "name" | "cover">, tags?: FileTags): Promise<LibraryItem> {
   const p = phonePlugin();
   if (!p) throw new Error("Importing on the phone needs the Android app.");
   const folder = await musicFolder();
   if (!folder) throw new NoMusicFolder();
-  const copy = await p.copyInto({ folder: folder.uri, from: f.uri, name: f.name });
+  const copy = await p.copyInto({ folder: folder.uri, from: f.uri, name: f.name, tags }).catch((e: unknown) => {
+    // A folder picked before the app asked to write (or whose access was taken back) cannot take new files.
+    if (/Permission Denial|SecurityException/i.test(String(e instanceof Error ? e.message : e)))
+      throw new Error(`Ametone may not write into "${folder.name}". Choose it again in Settings › Library (Change Folder) and allow access.`);
+    throw e;
+  });
   const d = await phoneDoc();
-  const t: PhoneTrack = trackFrom(d, folder, copy);
+  const t: PhoneTrack = trackFrom(d, folder, tags ? { ...copy, title: tags.title, artist: tags.artists.join(", "), album: tags.album, genre: tags.genres.join(", "), year: tags.year, cover: f.cover } : copy);
+  if (tags) {
+    t.tags = { title: tags.title, subtitle: tags.subtitle, artists: tags.artists, album: tags.album, albums: tags.album ? [tags.album] : [], genres: tags.genres, year: tags.year || null, custom: tags.custom };
+    t.untagged = !(tags.title.trim() && tags.artists.length);
+    if (tags.cover) t.cover_edit = `data:image/jpeg;base64,${tags.cover}`;
+  }
   d.tracks.push(t);
   saveSoon();
   return asItem(t);

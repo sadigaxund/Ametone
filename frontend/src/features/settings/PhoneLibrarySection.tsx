@@ -54,8 +54,8 @@ export function PhoneLibrarySection() {
       <SettingsRow label="On This Phone" controlWidth="auto" description={<Desc>{folder ? `${folder.name} · ${data?.count ?? 0} tracks. Beside the server's library.` : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
         <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
           onClick={() => void (folder
-            ? confirm({ title: "Use another folder?", description: "The app reads the new folder instead. Files stay on the phone; plays and edits of this folder's tracks here go.", confirmLabel: "Choose Folder" })
-            : Promise.resolve(true)).then((ok) => { if (ok) void run("add", async () => { const n = await chooseMusicFolder(); if (n !== null) toastInfo(addedText(n)); }); })}>
+            ? confirm({ title: "Use another folder?", description: "The app reads the new folder instead. Files stay on the phone. Plays and edits of this folder's tracks go, unless you choose the same folder again.", confirmLabel: "Choose Folder" })
+            : Promise.resolve(true)).then((ok) => { if (ok) void run("add", async () => { const n = await chooseMusicFolder(); if (n !== null) toastInfo(n ? addedText(n) : "Music Folder chosen", n ? undefined : "It is empty for now: imports are copied here."); }); })}>
           <FolderOpen aria-hidden /> {folder ? "Change Folder" : "Choose Folder"}
         </Button>
       </SettingsRow>
@@ -72,8 +72,8 @@ export function PhoneLibrarySection() {
       <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? `${folder.name} · ${data?.count ?? 0} tracks. Imports are copied here.` : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
         <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
           onClick={() => void (folder
-            ? confirm({ title: "Use another folder?", description: "The app reads the new folder instead. Files stay on the phone; plays and edits of this folder's tracks here go.", confirmLabel: "Choose Folder" })
-            : Promise.resolve(true)).then((ok) => { if (ok) void run("add", async () => { const n = await chooseMusicFolder(); if (n !== null) toastInfo(addedText(n)); }); })}>
+            ? confirm({ title: "Use another folder?", description: "The app reads the new folder instead. Files stay on the phone. Plays and edits of this folder's tracks go, unless you choose the same folder again.", confirmLabel: "Choose Folder" })
+            : Promise.resolve(true)).then((ok) => { if (ok) void run("add", async () => { const n = await chooseMusicFolder(); if (n !== null) toastInfo(n ? addedText(n) : "Music Folder chosen", n ? undefined : "It is empty for now: imports are copied here."); }); })}>
           <FolderOpen aria-hidden /> {folder ? "Change Folder" : "Choose Folder"}
         </Button>
       </SettingsRow>

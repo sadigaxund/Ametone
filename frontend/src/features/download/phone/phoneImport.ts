@@ -1,13 +1,13 @@
 // Import in the Android app (docs/plan.md 15.4c): files come from the system picker or the This Phone search.
 // With a server they are uploaded (one opens in the editor with effects; several go straight into the library);
 // in the phone's own library they are copied into the music folder (one through the editor, without effects).
-import { importFiles, patchTrack } from "@/api";
+import { importFiles } from "@/api";
 import { addToMusicFolder } from "@/api/local/importFiles";
 import { fileSrc, phonePlugin, type ScannedFile } from "@/api/local/native";
 import { isPhoneLibrary } from "@/api/server";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
-import { toPatch } from "@/features/library/edit/draft";
+import { rowsToTags } from "@/features/metadata/tags";
 import { useMeta } from "@/stores/downloadMeta";
 import { useImportPrefs } from "@/stores/importPrefs";
 import { usePhoneImport } from "@/stores/phoneImport";
@@ -51,9 +51,12 @@ export async function savePhoneFile(): Promise<boolean> {
   if (!f) return false;
   usePhoneImport.setState({ saving: true });
   try {
-    const item = await addToMusicFolder(f);
     const m = useMeta.getState();
-    await patchTrack(item.id, toPatch({ ...m, coverSrc: m.thumbSrc, coverBase64: m.thumbBase64 }, m.delimiter));
+    const custom = Object.fromEntries(rowsToTags(m.tags, m.delimiter).map((t) => [t.key, t.value]));
+    const item = await addToMusicFolder(f, {
+      title: m.title.trim(), subtitle: m.subtitle.trim(), album: m.albums[0] ?? "", year: m.year.trim(), artists: m.artists, genres: m.genres,
+      custom, removed: [], ...(m.thumbBase64 ? { cover: m.thumbBase64 } : {}),
+    });
     await queryClient.invalidateQueries();
     toastInfo("Saved to your library", item.title || f.name);
     await deleteOriginals([f.uri]);
