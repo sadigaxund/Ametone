@@ -23,6 +23,8 @@ export function ServerStorageSection() {
     : [];
   return (
     <SettingsSection title="Server Storage" description="On the machine that holds the library.">
+      {/* The meters and the first size row share one block: no divider between them (owner, 2026-12-04). */}
+      <div>
       <div className="flex min-w-0 flex-col gap-3 py-3">
         {isPending && <Skeleton shape="rect" height="6rem" />}
         {meters.map((m) => (
@@ -36,6 +38,7 @@ export function ServerStorageSection() {
         ))}
       </div>
       <SettingRow settingKey="hot_cache_gb" label="Hot Tier Size" help="SSD copies, so the HDD can sleep." onSaved={refresh} short />
+      </div>
       <SettingRow settingKey="preview_cache_gb" label="Preview Cache Size" help="Oldest previews go first." onSaved={refresh} short />
       <SettingRow settingKey="library_write_delay" label="Library Write Delay" help="Lets the music disk sleep." info="Edits (titles, covers, playlists, plays) wait on the cache disk and reach the music disk together: after this many minutes, when 50 are waiting, when the music disk wakes up to play anyway, or when the server stops. 0 writes each one at once." onSaved={refresh} short />
       <MaintenanceRows />

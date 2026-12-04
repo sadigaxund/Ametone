@@ -61,10 +61,10 @@ export function LibrarySection() {
 
   return (
     <SettingsSection title="Library" controlWidth="lg" description="Where your tracks and playlists live.">
-      {/* controlWidth auto: segments spill past the border in a fixed column (sadigaxund/my-you-eye#115). */}
+      {/* Full width of the section's control column, so it lines up with Change Folder below (owner, 2026-12-04). */}
       {desktop && (
-        <SettingsRow label="Location" controlWidth="auto" description={<Desc>Switching restarts the app.</Desc>}>
-          <SegmentedControl<Where> size="sm" aria-label="Library location" options={WHERE} value={where}
+        <SettingsRow label="Location" description={<Desc>Switching restarts the app.</Desc>}>
+          <SegmentedControl<Where> size="sm" fullWidth aria-label="Library location" options={WHERE} value={where}
             onValueChange={(v) => void switchTo(v)} />
         </SettingsRow>
       )}
