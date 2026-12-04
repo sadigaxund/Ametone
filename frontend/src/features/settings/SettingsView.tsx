@@ -49,7 +49,7 @@ export function SettingsView() {
     // Display and Ambience first: the ones changed most (user 2026-12-02).
     { id: "display", label: "Display", icon: <Monitor aria-hidden className="size-4" />, body: <DisplaySection /> },
     { id: "ambience", label: "Ambience", icon: <AudioLines aria-hidden className="size-4" />, body: <AmbienceSection /> },
-    ...(desktop || libMode === "remote" ? [{ id: "library", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <LibrarySection /> }] : []),
+    ...(desktop || libMode === "remote" || (library && !APP_BUILD) ? [{ id: "library", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <LibrarySection /> }] : []),
     // The desktop app with its own music folder needs no offline storage (its tracks are already on this computer).
     // The app build: offline copies are kept by the app itself (later), not by this page's service worker.
     ...((!desktop || remote) && !APP_BUILD

@@ -13,7 +13,7 @@ export function AccentRows() {
   const withImage = look === "image";
   const options: { value: Accent; label: string }[] = [
     { value: "rain", label: "Rain Blue" },
-    ...(withImage ? [{ value: "image" as const, label: "From the Image" }] : []),
+    ...(withImage ? [{ value: "image" as const, label: "From Image" }] : []),
     { value: "custom", label: "Custom" },
   ];
   // From the Image without the image look shows (and behaves) as Rain Blue; the choice comes back with the image.
@@ -21,7 +21,7 @@ export function AccentRows() {
   return (
     <>
       <SettingsRow
-        label={<InfoLabel info="Only the hue changes; lightness and strength stay the same, so text on it always reads. From the Image takes the picture's main hue (a colourless picture keeps Rain Blue).">Accent</InfoLabel>}
+        label={<InfoLabel info="Only the hue changes; lightness and strength stay the same, so text on it always reads. From Image takes the picture's main hue (a colourless picture keeps Rain Blue).">Accent</InfoLabel>}
         description={<Desc>The app&apos;s highlight colour.</Desc>}
       >
         <SegmentedControl<Accent> fullWidth size="sm" aria-label="Accent" options={options} value={shown} onValueChange={(a) => setBackdrop({ accent: a })} />

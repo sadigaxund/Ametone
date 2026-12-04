@@ -1,17 +1,12 @@
 import { SegmentedControl, SettingsRow, SettingsSection, Switch } from "my-you-eye";
-import { useServerSaveMode } from "@/app/configStore";
-import { setDailyStories, useDailyStories } from "@/features/stats/stories/prefs";
 import { setUiScale, UI_SCALES, useUiScale, type UiScale } from "@/app/uiScale";
 import { setRain, useRain, type RainLevel } from "@/app/rain";
 import { setBackdrop, useBackdrop, type FogColours, type FogMode, type ReactMode } from "@/features/backdrop/prefs";
 import { LookPicker } from "./LookPicker";
-import { StartViewPicker } from "./StartViewPicker";
 import { AccentRows } from "./AccentRows";
 import { ImageRows } from "./ImageRows";
-import { useStartView } from "@/features/library/startView";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
-import { DeviceNameRow, useDeviceNameInAccount } from "./DeviceNameRow";
 
 const RAIN_OPTIONS = [{ value: "off", label: "Off" }, { value: "drizzle", label: "Drizzle" }, { value: "steady", label: "Steady" }] as const satisfies readonly { value: RainLevel; label: string }[];
 const FOG_OPTIONS = [{ value: "still", label: "Still" }, { value: "glow", label: "Glow" }, { value: "mist", label: "Mist" }] as const satisfies readonly { value: FogMode; label: string }[];
@@ -22,12 +17,8 @@ const SCALE_OPTIONS = UI_SCALES.map((v) => ({ value: v, label: v === "auto" ? "A
 /** Display (this device): interface size, the fog and rain behind the page (docs/background-design.md), its name in the device list, and whether the daily stories open by themselves. */
 export function DisplaySection() {
   const scale = useUiScale();
-  const library = useServerSaveMode();
-  const stories = useDailyStories();
-  const rain = useRain();
+    const rain = useRain();
   const look = useBackdrop();
-  const nameInAccount = useDeviceNameInAccount();
-  const start = useStartView((s) => s.view);
   return (
     <SettingsSection title="Display" controlWidth="lg" className="[--width-settings-control-lg:20rem]" description="This device only.">
       {/* One control width through the section (owner, 2026-12-04): selectors fill it; switches and Library Opens On keep their size.
@@ -65,17 +56,6 @@ export function DisplaySection() {
       <SettingsRow label="Ripples" controlWidth="auto" htmlFor="rain-ripples" description={<Desc>Drops landing along the bottom.</Desc>}>
         <Switch id="rain-ripples" size="sm" checked={look.ripples} disabled={rain === "off"} onCheckedChange={(ripples) => setBackdrop({ ripples })} />
       </SettingsRow>
-      {library && !nameInAccount && <DeviceNameRow />}
-      {library && (
-        <SettingsRow label="Library Opens On" controlWidth="auto" description={<Desc>Also where the logo takes you.</Desc>}>
-          <StartViewPicker value={start} />
-        </SettingsRow>
-      )}
-      {library && (
-        <SettingsRow label={<InfoLabel info="Full screen, on the first open of the day. They are always in Stats too.">Daily Stories</InfoLabel>} controlWidth="auto" htmlFor="daily-stories" description={<Desc>On the first open of the day.</Desc>}>
-          <Switch id="daily-stories" size="sm" checked={stories} onCheckedChange={setDailyStories} />
-        </SettingsRow>
-      )}
     </SettingsSection>
   );
 }

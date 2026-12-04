@@ -1,3 +1,4 @@
+import { LibraryPrefRows } from "./LibraryPrefRows";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FolderOpen, RefreshCw, Server, Upload } from "lucide-react";
@@ -64,6 +65,7 @@ export function PhoneLibrarySection() {
             <span className="[text-box:trim-both_cap_alphabetic]">Use Phone Library</span>
           </Button>
         </SettingsRow>
+        <LibraryPrefRows />
       </SettingsSection>
     );
   }
@@ -107,6 +109,7 @@ export function PhoneLibrarySection() {
       <SettingsRow label="Server" controlWidth="auto" description={<Desc>Effects, link import and sharing need an Ametone server.</Desc>}>
         <Button variant="secondary" size="sm" onClick={openConnect}><Server aria-hidden /> Connect to a Server</Button>
       </SettingsRow>
+      <LibraryPrefRows />
     </SettingsSection>
   );
 }

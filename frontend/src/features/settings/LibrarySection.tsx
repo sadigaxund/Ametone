@@ -1,3 +1,5 @@
+import { LibraryPrefRows } from "./LibraryPrefRows";
+import { useServerSaveMode } from "@/app/configStore";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button, SegmentedControl, SettingsRow, SettingsSection } from "my-you-eye";
@@ -27,7 +29,8 @@ export function LibrarySection() {
   const dir = lib.data?.libraryDir ?? null;
   const [picked, setPicked] = useState<Where | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!desktop && !remote) return null;
+  const library = useServerSaveMode();
+  if (!desktop && !remote && !library) return null;
   const where: Where = picked ?? (dir ? "computer" : "server");
 
   async function apply(next: string | null) {
@@ -68,7 +71,7 @@ export function LibrarySection() {
             onValueChange={(v) => void switchTo(v)} />
         </SettingsRow>
       )}
-      {where === "computer" ? (
+      {!desktop && !remote ? null : where === "computer" ? (
         <SettingsRow label="Music Folder" description={<Desc>{dir ?? "No folder chosen yet."}</Desc>}>
           <Button variant={dir ? "secondary" : "primary"} size="sm" loading={busy} onClick={() => void choose()}>
             {dir ? "Change Folder…" : "Choose Folder…"}
@@ -80,6 +83,7 @@ export function LibrarySection() {
           <ServerSignIn />
         </>
       )}
+      <LibraryPrefRows />
     </SettingsSection>
   );
 }
