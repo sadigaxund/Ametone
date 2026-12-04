@@ -83,7 +83,7 @@ def set_image(token: str, data: Optional[bytes]) -> None:
 
 
 # Per-link background (docs/plan.md 15.6): what guests see and hear behind the list. Looks match the page's
-# (features/backdrop/prefs.ts LOOKS); "image" is the link's own picture; sound is a Background Sound mix id or "".
+# (features/backdrop/prefs.ts LOOKS); "image" is the link's own picture. No sound: Background Sound is for long sessions in the app, not for a link kept open in a tab (owner, 2026-12-05).
 BG_LOOKS = ("fog", "aurora", "motes", "waves", "image", "none")
 
 
@@ -124,7 +124,7 @@ def set_bg_image(token: str, data: Optional[bytes]) -> dict:
 
 def _bg(s: dict) -> dict:
     bg = s.get("bg") or {}
-    return {"look": bg.get("look") or "fog", "sound": bg.get("sound") or "", "image": bg.get("image")}
+    return {"look": bg.get("look") or "fog", "image": bg.get("image")}
 
 
 def _public(s: dict) -> dict:
@@ -237,8 +237,6 @@ def update(token: str, *, extend: Optional[str] = None, end: bool = False, allow
                 if bg["look"] not in BG_LOOKS:
                     raise ShareError("Unknown background.")
                 cur["look"] = bg["look"]
-            if "sound" in bg:
-                cur["sound"] = str(bg["sound"] or "")[:40]
         if title is not None:
             if not str(title).strip():
                 raise ShareError("A Shared list needs a name.")

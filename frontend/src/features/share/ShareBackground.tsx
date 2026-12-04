@@ -2,23 +2,20 @@ import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { ImagePlus, Info, Trash2 } from "lucide-react";
 import { Button, Tooltip } from "my-you-eye";
 import { editShare, putShareBackground, type ShareBg, type ShareLook } from "@/api";
-import { MIXES } from "@/features/ambient/mixes";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 
 const LOOK_OPTIONS: { value: ShareLook; label: string }[] = [
   { value: "fog", label: "Fog" }, { value: "aurora", label: "Aurora" }, { value: "motes", label: "Motes" },
   { value: "waves", label: "Waves" }, { value: "image", label: "Picture" }, { value: "none", label: "None" },
 ];
-const SOUND_OPTIONS = [{ value: "", label: "Off" }, ...MIXES.map((m) => ({ value: m.id, label: m.name }))];
 
-/** The dialogs' choice: look and sound, and the picture (undefined = as it is, null = remove, a File = new). */
+/** The dialogs' choice: the look, and the picture (undefined = as it is, null = remove, a File = new). */
 export interface BgDraft {
   look: ShareLook;
-  sound: string;
   picture?: File | null;
 }
 
-export const bgDraft = (bg?: ShareBg): BgDraft => ({ look: bg?.look ?? "fog", sound: bg?.sound ?? "" });
+export const bgDraft = (bg?: ShareBg): BgDraft => ({ look: bg?.look ?? "fog" });
 
 const toBase64 = (f: File) =>
   new Promise<string>((ok, fail) => {
@@ -30,13 +27,13 @@ const toBase64 = (f: File) =>
 
 /** Store a draft on a link (after Create Link, or Save in Edit). */
 export async function saveShareBackground(token: string, d: BgDraft, was?: ShareBg) {
-  if (!was || d.look !== was.look || d.sound !== was.sound) await editShare(token, { bg: { look: d.look, sound: d.sound } });
+  if (!was || d.look !== was.look) await editShare(token, { bg: { look: d.look } });
   if (d.picture !== undefined) await putShareBackground(token, d.picture ? await toBase64(d.picture) : null);
 }
 
 /**
  * Share dialog and Edit: what guests see and hear behind the list (docs/plan.md 15.6, owner 2026-12-04: one look or
- * picture and one sound per link, nothing else). Lines like the dialog's switches (S1): a label with an (i) hint, the
+ * picture per link; no sound since 2026-12-05). Lines like the dialog's switches (S1): a label with an (i) hint, the
  * control at the end, no help text in view.
  */
 export function ShareBackground({ value, onChange, hasPicture }: { value: BgDraft; onChange: (d: BgDraft) => void; hasPicture: boolean }) {
@@ -57,9 +54,6 @@ export function ShareBackground({ value, onChange, hasPicture }: { value: BgDraf
           <input ref={file} type="file" accept="image/*" className="hidden" aria-label="Background picture" onChange={(e) => { const f = e.target.files?.[0]; if (f) onChange({ ...value, picture: f }); e.target.value = ""; }} />
         </div>
       )}
-      <Line label="Background Sound" hint="Rain or water for listeners, while no track plays.">
-        <OptionSelect label="Background sound" className="w-36" options={SOUND_OPTIONS} value={value.sound} onChange={(sound) => onChange({ ...value, sound })} />
-      </Line>
     </>
   );
 }

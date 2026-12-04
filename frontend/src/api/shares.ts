@@ -34,7 +34,6 @@ export type ShareLook = "fog" | "aurora" | "motes" | "waves" | "image" | "none";
 export interface ShareBg {
   look: ShareLook;
   /** A Background Sound mix id; "" = none. */
-  sound: string;
   /** The link's own picture (look "image"), with what the page needs to place and dim it. */
   image: { v: string; width: number; height: number; brightness: number } | null;
 }
@@ -52,7 +51,7 @@ export interface SharePatch {
   add?: string[];
   remove?: string[];
   track_ids?: string[];
-  bg?: { look?: ShareLook; sound?: string };
+  bg?: { look?: ShareLook };
 }
 export const editShare = (token: string, patch: SharePatch) => apiPatch<ShareLink>(`/shares/${encodeURIComponent(token)}`, patch);
 /** A custom image for a Shared list; null goes back to the default. */
