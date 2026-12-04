@@ -6,7 +6,7 @@ import {
   DropdownSubmenu, DropdownSubmenuContent, DropdownSubmenuTrigger, Tooltip,
 } from "my-you-eye";
 import { trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
-import { onServer, uploadPhone } from "./uploadPhone";
+import { onServer, serverCopy, uploadPhone } from "./uploadPhone";
 import { useRoute } from "@/app/router";
 import { toggleKeep, useIsKept, useKeepAvailable } from "@/features/offline/keep";
 import { enqueue, playNext } from "@/features/player";
@@ -37,9 +37,13 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
   const shared = useShareLinks();
   const run = useLinkAction();
   const key = trackKey(item);
-  // A phone track beside the server's library (docs/plan.md 9c): play, Favorite, Edit and Upload only.
+  // A phone track beside the server's library (docs/plan.md 9c, 15.4b): everything works; what needs the server
+  // (playlists, Shared lists, sharing) uploads it first, in the same tap.
   const phoneRow = item.id < 0;
   const uploaded = phoneRow && onServer(key);
+  const viaServer = (fn: (it: LibraryItem) => unknown) => () =>
+    void (phoneRow ? serverCopy(key, -item.id) : Promise.resolve(item)).then((it) => it && fn(it));
+  const up = phoneRow && !uploaded ? "Upload and " : "";
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <Tooltip content="More">
@@ -56,25 +60,25 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
           <Heart aria-hidden className={item.favorite ? "fill-current" : undefined} />
           {item.favorite ? "Unfavorite" : "Favorite"}
         </DropdownMenuItem>
-        {!phoneRow && (
+        {(
         <DropdownSubmenu>
           {/* Layout gap the library omits on the trigger: see .dev/port/my-you-eye-notes.md (DropdownSubmenuTrigger). */}
-          <DropdownSubmenuTrigger><ListPlus aria-hidden /> Add to…</DropdownSubmenuTrigger>
+          <DropdownSubmenuTrigger><ListPlus aria-hidden /> {up ? "Upload and Add to…" : "Add to…"}</DropdownSubmenuTrigger>
           <DropdownSubmenuContent>
             {manualPlaylists.length === 0 && shared.length === 0 && <DropdownMenuItem disabled>No playlists yet</DropdownMenuItem>}
             {manualPlaylists.map((p) => (
-              <DropdownMenuItem key={p.id} onSelect={() => void addItemToPlaylist(p.id, item)}>{p.name}</DropdownMenuItem>
+              <DropdownMenuItem key={p.id} onSelect={viaServer((it) => addItemToPlaylist(p.id, it))}>{p.name}</DropdownMenuItem>
             ))}
             {shared.length > 0 && manualPlaylists.length > 0 && <DropdownMenuSeparator />}
             {shared.map((s) => (
-              <DropdownMenuItem key={s.token} disabled={s.track_ids.includes(key)} onSelect={() => void run(() => editShare(s.token, { add: [key] }))}>
+              <DropdownMenuItem key={s.token} disabled={s.track_ids.includes(key)} onSelect={viaServer((it) => run(() => editShare(s.token, { add: [trackKey(it)] })))}>
                 <Link2 aria-hidden /> {s.title}
               </DropdownMenuItem>
             ))}
           </DropdownSubmenuContent>
         </DropdownSubmenu>
         )}
-        {canShare && !phoneRow && <DropdownMenuItem onSelect={() => openShare({ kind: "track", ref: trackKey(item), title: trackTitle(item) })}><Share2 aria-hidden /> Share…</DropdownMenuItem>}
+        {canShare && <DropdownMenuItem onSelect={viaServer((it) => openShare({ kind: "track", ref: trackKey(it), title: trackTitle(it) }))}><Share2 aria-hidden /> {up ? "Upload and Share…" : "Share…"}</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => go(paths.edit(item.id))}><Pencil aria-hidden /> Edit</DropdownMenuItem>
         {phoneRow && (
           <DropdownMenuItem disabled={uploaded} onSelect={() => void uploadPhone([-item.id])}>
