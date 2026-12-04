@@ -9,7 +9,7 @@ import { useConfig } from "@/app/configStore";
 import { isAppShell } from "@/app/SignIn";
 import { toastError, toastInfo } from "@/app/toast";
 import { Desc } from "./Desc";
-import { WRAP_NARROW } from "./wideControls";
+import { STACK_NARROW } from "./wideControls";
 import { UsersSection } from "./UsersSection";
 import { InfoLabel } from "./InfoLabel";
 import { DeviceNameRow } from "./DeviceNameRow";
@@ -108,9 +108,9 @@ export function AccountSection() {
         <PictureRow />
         <DeviceNameRow />
         <SettingsRow label={<InfoLabel info="Changing it signs out your other devices.">Change Password</InfoLabel>} controlWidth="auto" description={<Desc>At least 8 characters.</Desc>}>
-          <span className={`flex flex-wrap items-center gap-2 ${WRAP_NARROW}`}>
-            <Input size="sm" type="password" className="w-36" aria-label="Current password" placeholder="Current password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
-            <Input size="sm" type="password" className="w-36" aria-label="New password" placeholder="New password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          <span className={`flex flex-wrap items-center gap-2 ${STACK_NARROW}`}>
+            <Input size="sm" type="password" className="w-36 @max-[40rem]/settings-row:w-full" aria-label="Current password" placeholder="Current password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
+            <Input size="sm" type="password" className="w-36 @max-[40rem]/settings-row:w-full" aria-label="New password" placeholder="New password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
             <Button variant="secondary" size="sm" disabled={!cur || next.length < 8} onClick={() => void savePassword()}>Change</Button>
           </span>
         </SettingsRow>

@@ -32,9 +32,11 @@ export function LookPicker({ value }: { value: Look }) {
             key={l.id}
             selected={value === l.id}
             onSelect={() => setBackdrop({ look: l.id })}
-            media={<span className="block h-16" style={SKETCH[l.id]} />}
+            // The picture carries the card; the line about it is its tooltip and label (the chosen look's options
+            // show below the row anyway).
+            media={<span className="block h-24" style={SKETCH[l.id]} title={l.line} />}
             title={l.name}
-            description={l.line}
+            aria-label={`${l.name}: ${l.line}`}
           />
         ))}
       </div>

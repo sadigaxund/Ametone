@@ -37,10 +37,14 @@ export function FacetCard({ field, value, className, cover, circular, badge, bad
           type="button" aria-label={pinned ? `Unpin ${value} from Sidebar` : `Pin ${value} to Sidebar`} aria-pressed={pinned}
           onClick={(e) => { e.stopPropagation(); togglePin({ field, value }); }}
           onPointerDown={(e) => e.stopPropagation()}
-          className={`absolute right-2 top-2 z-10 grid size-[34px] cursor-pointer place-items-center rounded-full border transition-opacity duration-(--duration-fast) focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-4 ${
+          // Inside the cover's corner (the cover sits 9 px into the card; a round artist cover further in, where its edge
+          // is), 26 px, so it never touches the cover's border.
+          className={`absolute z-10 grid size-[26px] cursor-pointer place-items-center rounded-full transition-opacity duration-(--duration-fast) focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-3.5 ${
+            circular ? "right-[26px] top-[26px]" : "right-[15px] top-[15px]"
+          } ${
             pinned
-              ? "border-transparent bg-primary text-primary-fg"
-              : "pointer-events-none border-fg/15 bg-bg/80 text-fg opacity-0 hover:bg-bg group-hover:pointer-events-auto group-hover:opacity-100"
+              ? "bg-primary text-primary-fg"
+              : "pointer-events-none bg-bg/70 text-fg opacity-0 hover:bg-bg group-hover:pointer-events-auto group-hover:opacity-100"
           }`}
         >
           <Pin aria-hidden className={pinned ? "fill-current" : undefined} />
