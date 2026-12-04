@@ -50,22 +50,29 @@ function glow(x: CanvasRenderingContext2D, w: number, h: number, t: number, c: R
   }
 }
 
+// Each ribbon is many strokes, wide and faint to narrow: brightest on its centre line, fading smoothly to nothing
+// at its edges (owner, 2026-12-04: three passes showed steps). Ribbons drift up and down around their place, slowly.
+const AURORA_PASSES = 12;
+
 function aurora(x: CanvasRenderingContext2D, w: number, h: number, t: number, c: Rgb[], r: React) {
   x.clearRect(0, 0, w, h);
   x.lineCap = "round";
   for (let k = 0; k < 3; k++) {
     const lift = r.bands[k]!; // ribbon k swells with band k (lows, mids, highs)
-    const base = h * (0.28 + k * 0.17), amp = h * (0.05 + lift * 0.03);
+    const drift = Math.sin(t * 0.045 + k * 2.1) * 0.05 + Math.sin(t * 0.017 + k) * 0.03;
+    const base = h * (0.28 + k * 0.17 + drift), amp = h * (0.05 + lift * 0.03);
     x.beginPath();
     for (let i = 0; i <= w; i += Math.max(2, w / 90)) {
       const y = base + Math.sin(i / (w * 0.08) + t * 0.4 + k * 2) * amp + Math.sin(i / (w * 0.03) + t * 0.7) * amp * 0.35;
       if (i) x.lineTo(i, y);
       else x.moveTo(i, y);
     }
-    // three passes, wide and faint to narrow: a soft ribbon without a blur filter
-    for (const [wide, a] of [[0.16, 0.05], [0.09, 0.07], [0.04, 0.08]] as const) {
-      x.lineWidth = h * wide * (1 - k * 0.15);
-      x.strokeStyle = rgba(c[k % c.length]!, a * (1 + lift * 0.9 + r.pulse * 0.3));
+    // Widths shrink as sqrt, so the summed brightness falls off as a smooth curve (1 - d²) from the centre.
+    const full = h * 0.17 * (1 - k * 0.15);
+    const a = (0.2 / AURORA_PASSES) * (1 + lift * 0.9 + r.pulse * 0.3);
+    x.strokeStyle = rgba(c[k % c.length]!, a);
+    for (let n = 0; n < AURORA_PASSES; n++) {
+      x.lineWidth = full * Math.sqrt(1 - n / AURORA_PASSES);
       x.stroke();
     }
   }
@@ -89,8 +96,10 @@ function motesLook(x: CanvasRenderingContext2D, w: number, h: number, t: number,
   }
   const [low, mid, high] = r.bands;
   x.clearRect(0, 0, w, h);
-  // B2: the beam wanders across and changes angle; mids sway it further
-  const cx = w * (0.5 + Math.sin(t * 0.12) * (0.35 + mid * 0.05)), ang = Math.sin(t * 0.18) * 0.5, bw = w * 0.07 * (1 + mid * 0.3);
+  // The beam hangs from a source that drifts slowly along the top; its far end circles (an ellipse seen from the
+  // side), so the beam turns and widens a little as it swings towards you (owner, 2026-12-04: calmer than B2).
+  const cx = w * (0.5 + Math.sin(t * 0.021) * 0.18 + Math.sin(t * 0.008) * 0.08);
+  const turn = t * 0.11, ang = Math.cos(turn) * (0.42 + mid * 0.04), bw = w * 0.07 * (1 + Math.sin(turn) * 0.22 + mid * 0.3);
   x.save();
   x.translate(cx, -h * 0.1);
   x.rotate(ang);
@@ -102,10 +111,10 @@ function motesLook(x: CanvasRenderingContext2D, w: number, h: number, t: number,
   x.fillStyle = g;
   x.fillRect(-bw, 0, bw * 2, h * 1.6);
   x.restore();
-  const cos = Math.cos(ang), sin = Math.sin(ang), speed = 30 * (1 + low * 2.5); // lows push the dust
+  const cos = Math.cos(ang), sin = Math.sin(ang), speed = 11 * (1 + low * 1.2); // dust rises slowly; lows lift it a little
   for (const m of motes) {
     m.y -= m.v * speed * dt;
-    m.x += Math.sin(t + m.y / 30) * 6 * dt;
+    m.x += Math.sin(t * 0.4 + m.y / 40) * 2.5 * dt;
     if (m.y < 0) {
       m.y = h;
       m.x = Math.random() * w;

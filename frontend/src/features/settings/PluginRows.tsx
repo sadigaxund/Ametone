@@ -42,8 +42,12 @@ export function PluginRows({ data, onRemove, onDismiss, onDetails, onSource }: P
   // A remembered plugin whose install failed shows once, as the failure (it was never installed); its button forgets it.
   const failedNames = new Set(failed.map((f) => norm(f.package)));
   const remembered = new Set(data.plugins.filter((p) => p.managed === "added").map((p) => norm(p.package)));
+  const shown = data.plugins.filter((p) => p.sources.length > 0 || !failedNames.has(norm(p.package)));
+  const problems = data.problems.filter((p) => !data.plugins.some((q) => norm(q.package) === norm(p.package)));
+  if (!shown.length && !problems.length && !installing && !failed.length) return null;
+  // One block under Add Plugin: the section's line above it, none between the plugins (owner, 2026-12-04).
   return (
-    <>
+    <div className="flex flex-col">
       {data.plugins.filter((p) => p.sources.length > 0 || !failedNames.has(norm(p.package))).map((p) => {
         const problem = broken.get(norm(p.package));
         const remove = p.managed === "added" && (
@@ -74,7 +78,7 @@ export function PluginRows({ data, onRemove, onDismiss, onDetails, onSource }: P
           />
         );
       })}
-      {data.problems.filter((p) => !data.plugins.some((q) => norm(q.package) === norm(p.package))).map((p) => (
+      {problems.map((p) => (
         <Row
           key={`${p.package}-problem`} name={p.package} version={p.version}
           badge={<Badge size="sm" variant="danger" tone="soft">Failed to Load</Badge>}
@@ -101,6 +105,6 @@ export function PluginRows({ data, onRemove, onDismiss, onDetails, onSource }: P
           slot={offSwitch(f.package)}
         />
       ))}
-    </>
+    </div>
   );
 }

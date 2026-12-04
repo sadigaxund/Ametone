@@ -1,7 +1,8 @@
 // How the backdrop follows the music (Reacts To Music), from a loudness curve sampled `hz` times a second (0-100).
-// Two parts: a calm level (how far the music is above its recent average) and a kick on each sharp rise (a beat or a
-// hit), which fades over about a quarter second. The curve is read between its samples, never stepped. Pure code:
-// checked by frontend/tests/follower-check.mjs on a click track.
+// The way music visualisers do it (owner, 2026-12-04: kicks felt like a twitch): the loudness is read smoothly
+// between samples, scaled against this track's own recent quiet and loud (automatic gain, so every song uses the
+// whole range), its edges softened (no slamming into 0 or 1), and then followed by a spring: eased on the way up,
+// slower on the way down, never a jump. Pure code: checked by frontend/tests/follower-check.mjs on a click track.
 
 /** The curve at time t (seconds), read linearly between samples. */
 export function sampleAt(curve: number[], hz: number, t: number): number {
@@ -13,56 +14,47 @@ export function sampleAt(curve: number[], hz: number, t: number): number {
   return (curve[i] ?? 0) * (1 - f) + (curve[i + 1] ?? 0) * f;
 }
 
-/** The visuals land with the sound a little late; reading slightly ahead makes them meet. */
-const LEAD = 0.05;
-const KICK_GAP = 0.18; // seconds between two kicks at least (no flutter on rolls)
-const KICK_FADE = 0.25; // seconds for a kick to fade to a third
+/** The spring lags the sound a little; reading ahead by that much makes them meet. */
+const LEAD = 0.09;
+const UP = 15; // spring rate rising (1/s): about 0.1 s to a beat's peak
+const DOWN = 6; // falling: about a quarter second back down
+const smooth = (a: number, b: number, v: number) => {
+  const u = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+};
 
 export class Follower {
-  private slow = -1;
-  private heard = 0; // seconds of this track followed so far
-  private level = 0;
-  private kick = 0;
-  private lastKick = -1;
-  private lastT = -1;
-  private change = 2; // typical frame-to-frame change in this track (rises and falls), learnt as it plays
+  private lo = -1;
+  private hi = -1;
+  private x = 0;
+  private vel = 0;
 
-  /** Nothing plays: settle to rest. */
+  /** Nothing plays: settle to rest along the same spring. */
   rest(dt: number) {
-    this.level = Math.max(0, this.level - dt * 1.5);
-    this.kick *= Math.exp(-dt / KICK_FADE);
-    return this.level * 0.5 + this.kick * 0.7;
+    return this.spring(0, dt);
   }
 
   /** The value now (0-1) at playback time t. */
   step(curve: number[], hz: number, t: number, dt: number) {
-    const now = t + LEAD;
-    if (Math.abs(t - this.lastT) > 0.5) this.lastKick = -1; // a seek: no kick from the jump itself
-    if (t < this.lastT - 0.5 || t < 0.2) this.heard = Math.min(this.heard, 1);
-    this.lastT = t;
-    const v = sampleAt(curve, hz, now);
-    // The level: the last second's average against the last half minute's, so it follows sections (a quiet verse,
-    // a loud chorus), not each beat; it moves smoothly both ways.
-    let avg = 0;
-    for (let k = 0; k < 10; k++) avg += sampleAt(curve, hz, now - k * 0.1) / 10;
-    // Learnt fast at first (a track's opening says little), then over about half a minute.
-    this.heard += dt;
-    this.slow = this.slow < 0 ? avg : this.slow + (avg - this.slow) * Math.min(1, dt / Math.min(30, 1 + this.heard));
-    const target = Math.max(0, Math.min(1, (avg - this.slow) / 25 + 0.3));
-    this.level += (target - this.level) * Math.min(1, dt * 1.5);
-    // A rise over the last 80 ms, compared with how much this track's loudness usually moves.
-    const rise = v - sampleAt(curve, hz, now - 0.08);
-    this.change += (Math.abs(rise) - this.change) * Math.min(1, dt * 0.2);
-    this.kick *= Math.exp(-dt / KICK_FADE);
-    if (this.lastKick >= 0 && now - this.lastKick < KICK_GAP) return this.value();
-    if (rise > Math.max(4, this.change * 3)) {
-      this.kick = Math.max(this.kick, Math.min(1, rise / Math.max(8, this.change * 8)));
-      this.lastKick = now;
-    }
-    return this.value();
+    const v = sampleAt(curve, hz, t + LEAD);
+    // The track's range: the loud edge jumps up to a new peak and sinks slowly; the quiet edge the other way.
+    if (this.lo < 0) { this.lo = v - 5; this.hi = v + 5; }
+    this.hi = v > this.hi ? v : this.hi - (this.hi - v) * Math.min(1, dt * 0.15);
+    this.lo = v < this.lo ? v : this.lo + (v - this.lo) * Math.min(1, dt * 0.15);
+    const span = Math.max(12, this.hi - this.lo); // a flat stretch is not stretched into big movements
+    const target = smooth(0.1, 0.95, (v - this.lo) / span);
+    return this.spring(target, dt);
   }
 
-  private value() {
-    return Math.max(0, Math.min(1, this.level * 0.5 + this.kick * 0.7));
+  private spring(target: number, dt: number) {
+    // Critically damped: reaches the target without overshoot; split into small steps for a steady result.
+    const k = target > this.x ? UP : DOWN;
+    const n = Math.max(1, Math.ceil(dt / 0.004));
+    for (let i = 0; i < n; i++) {
+      const h = dt / n;
+      this.vel += (k * k * (target - this.x) - 2 * k * this.vel) * h;
+      this.x += this.vel * h;
+    }
+    return (this.x = Math.max(0, Math.min(1, this.x)));
   }
 }

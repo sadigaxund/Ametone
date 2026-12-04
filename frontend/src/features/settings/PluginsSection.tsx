@@ -95,13 +95,6 @@ export function PluginsSection() {
       {data.plugins.length === 0 && !data.failures?.length && data.job.state !== "running" && (
         <p className="m-0 text-sm text-muted">No plugins. Import takes audio files; a source plugin adds links and search.</p>
       )}
-      <PluginRows
-        data={data}
-        onRemove={(pkg) => void remove(pkg)}
-        onDismiss={(pkg) => void act(() => dismissPlugin(pkg))}
-        onDetails={setDetails}
-        onSource={(id, on) => void act(async () => { const d = await patchPlugins({ sources: { [id]: on } }); void reloadConfig(); return d; })}
-      />
       <SettingsRow label="Update Plugins" controlWidth="auto" description={<Desc>Newest versions, used after a restart.</Desc>}>
         <Button variant="secondary" size="sm" loading={busy} disabled={busy || !data.can_install || !data.plugins.length} onClick={() => void act(updatePlugins)}>Update</Button>
       </SettingsRow>
@@ -126,6 +119,13 @@ export function PluginsSection() {
           </Button>
         </span>
       </SettingsRow>
+      <PluginRows
+        data={data}
+        onRemove={(pkg) => void remove(pkg)}
+        onDismiss={(pkg) => void act(() => dismissPlugin(pkg))}
+        onDetails={setDetails}
+        onSource={(id, on) => void act(async () => { const d = await patchPlugins({ sources: { [id]: on } }); void reloadConfig(); return d; })}
+      />
       <PluginLogDialog pkg={details} onClose={() => setDetails(null)} />
     </SettingsSection>
   );

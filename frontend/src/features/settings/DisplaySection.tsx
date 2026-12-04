@@ -28,8 +28,9 @@ export function DisplaySection() {
   const nameInAccount = useDeviceNameInAccount();
   const start = useStartView((s) => s.view);
   return (
-    <SettingsSection title="Display" controlWidth="lg" description="This device only.">
-      {/* One control width through the section (owner, 2026-12-04): selectors fill it; switches and Library Opens On keep their size. */}
+    <SettingsSection title="Display" controlWidth="lg" className="[--width-settings-control-lg:20rem]" description="This device only.">
+      {/* One control width through the section (owner, 2026-12-04): selectors fill it; switches and Library Opens On keep their size.
+          20rem, not 18: five equal cells must fit "100%" at the smaller Auto sizes (.dev/port/my-you-eye-notes.md). */}
       <SettingsRow label="Interface Size" description={<Desc>Auto is larger on wide screens.</Desc>}>
         <SegmentedControl<UiScale> fullWidth size="sm" aria-label="Interface size" options={SCALE_OPTIONS} value={scale} onValueChange={setUiScale} />
       </SettingsRow>

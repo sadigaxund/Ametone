@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { coverUrl, facetCoverUrl, getFacets, type FacetCovers } from "@/api";
 import { useLibraryUi } from "@/stores/libraryUi";
 import type { Facet } from "./facets";
+import { yearCover } from "./yearCover";
 
 export const facetsKey = ["facets"] as const;
 
@@ -15,10 +16,10 @@ export function useFacetCovers() {
     [query.data],
   );
   const has = useCallback((field: string, value: string) => sets.get(field)?.has(value) === true, [sets]);
-  /** Custom cover when one is listed, else the cover of the group's first track. */
+  /** Custom cover when one is listed, else a drawn year for Years, else the cover of the group's first track. */
   const cover = useCallback(
     (field: string, f: Pick<Facet, "value" | "coverId" | "updated">) =>
-      has(field, f.value) ? facetCoverUrl(field, f.value, ver, 300) : coverUrl(f.coverId, f.updated, 300),
+      has(field, f.value) ? facetCoverUrl(field, f.value, ver, 300) : field === "year" ? yearCover(f.value) || coverUrl(f.coverId, f.updated, 300) : coverUrl(f.coverId, f.updated, 300),
     [has, ver],
   );
   return { has, cover };
