@@ -194,6 +194,19 @@ def guest_page(token: str, request: Request):
     return r
 
 
+_AMBIENT = re.compile(r"^[a-z0-9-]+\.ogg$")
+
+
+@router.get("/share/{token}/ambient/{name}")
+def guest_ambient(token: str, name: str, request: Request):
+    """The Background Sound loops (frontend/public/ambient) for a link whose owner chose a sound (docs/plan.md 15.6)."""
+    s = _share(token, request, audio=True)
+    path = os.path.join(DIST_DIR, "ambient", name)
+    if not (s.get("bg") or {}).get("sound") or not _AMBIENT.match(name) or not os.path.isfile(path):
+        raise HTTPException(status_code=404)
+    return FileResponse(path, media_type="audio/ogg", headers={"Cache-Control": "public, max-age=31536000"})
+
+
 @router.get("/share/{token}/assets/{name}")
 def guest_asset(token: str, name: str):
     if not _ASSET.match(name):
