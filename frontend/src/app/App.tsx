@@ -22,7 +22,7 @@ import { ShareDialog } from "@/features/share/ShareDialog";
 import { APP_BUILD, REMOTE_PAGE } from "./appBuild";
 import { useConnect } from "./connect";
 import { AwayBanner } from "./AwayBanner";
-import { useImageAccent } from "@/features/backdrop/ImageLayer";
+import { useAccent } from "@/features/backdrop/accent";
 import { serverLink } from "@/api";
 
 function Shell() {
@@ -43,7 +43,7 @@ function Shell() {
   // The app build has no server of its own: until one answers, it asks for the address (on the sign-in page).
   const noServer = REMOTE_PAGE && (!serverLink().base || status === "failed");
   useEffect(startAmbient, []); // Background Sound follows the music from here on (it stays silent while off)
-  useImageAccent(); // the colour scheme from your own background image, when chosen
+  useAccent(); // Settings › Display › Accent: Rain Blue, the image's hue or a hue you pick
 
   // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.
   const known = status !== "idle" && status !== "loading";

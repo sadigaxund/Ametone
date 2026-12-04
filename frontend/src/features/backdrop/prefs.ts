@@ -35,8 +35,8 @@ export interface ImagePrefs {
   bandRound: number;
   /** How dark the band and outlines are at their darkest (0-1). */
   bandDark: number;
-  /** The accent: Rain Blue, or a hue taken from the image (lightness and saturation stay ours). */
-  scheme: "rain" | "image";
+  /** Before 2026-12-04 the accent lived here; read once into BackdropPrefs.accent. */
+  scheme?: "rain" | "image";
 }
 
 export interface BackdropPrefs {
@@ -46,13 +46,17 @@ export interface BackdropPrefs {
   react: ReactMode;
   ripples: boolean;
   image: ImagePrefs;
+  /** The highlight colour (features/backdrop/accent.ts): From the Image applies only with the image look. */
+  accent: "rain" | "image" | "custom";
+  /** Custom accent hue, OKLCH degrees. */
+  accentHue: number;
 }
 
 const KEY = "ametone.backdrop";
 const IMAGE_DEFAULTS: ImagePrefs = {
-  fit: "fill", focusX: 50, focusY: 50, zoom: 1, blur: 0, dim: 0.2, readability: "band", bandStart: 0.55, bandEase: 0.6, bandRound: 0.3, bandDark: 0.75, scheme: "image",
+  fit: "fill", focusX: 50, focusY: 50, zoom: 1, blur: 0, dim: 0.2, readability: "band", bandStart: 0.55, bandEase: 0.6, bandRound: 0.3, bandDark: 0.75,
 };
-const DEFAULTS: BackdropPrefs = { look: "fog", fog: "mist", colours: "rain", react: "gently", ripples: true, image: IMAGE_DEFAULTS };
+const DEFAULTS: BackdropPrefs = { look: "fog", fog: "mist", colours: "rain", react: "gently", ripples: true, image: IMAGE_DEFAULTS, accent: "image", accentHue: 300 };
 
 function read(): BackdropPrefs {
   try {
@@ -68,6 +72,9 @@ function read(): BackdropPrefs {
         const im = { ...IMAGE_DEFAULTS, ...(typeof v.image === "object" && v.image ? (v.image as Partial<ImagePrefs>) : {}) };
         return im.fit === "fill" || im.fit === "fit" ? im : { ...im, fit: "fill" as const }; // Centre is gone (2026-12-04)
       })(),
+      accent: v.accent === "rain" || v.accent === "image" || v.accent === "custom" ? v.accent
+        : (v.image as Partial<ImagePrefs> | undefined)?.scheme === "rain" ? "rain" : DEFAULTS.accent,
+      accentHue: typeof v.accentHue === "number" ? v.accentHue : DEFAULTS.accentHue,
     };
   } catch {
     return DEFAULTS;

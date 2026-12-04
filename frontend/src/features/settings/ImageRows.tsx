@@ -13,7 +13,6 @@ const FIT_OPTIONS = [{ value: "fill", label: "Fill" }, { value: "fit", label: "W
 const READ_OPTIONS = [
   { value: "band", label: "Band" }, { value: "auto", label: "Auto" }, { value: "both", label: "Both" }, { value: "off", label: "Off" },
 ] as const satisfies readonly { value: Readability; label: string }[];
-const SCHEME_OPTIONS = [{ value: "rain", label: "Rain Blue" }, { value: "image", label: "From the Image" }] as const;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 /** Settings › Display, when Your Image is the background (docs/plan.md phase 11). */
@@ -84,9 +83,6 @@ export function ImageRows() {
               </SettingsRow>
             </>
           )}
-          <SettingsRow label={<InfoLabel info="From the Image takes its main hue; lightness stays ours, so text on the accent always reads. A colourless picture keeps Rain Blue.">Accent</InfoLabel>} description={<Desc>The app&apos;s highlight colour.</Desc>}>
-            <SegmentedControl<"rain" | "image"> fullWidth size="sm" aria-label="Accent" options={SCHEME_OPTIONS} value={p.scheme} onValueChange={(scheme) => setImagePrefs({ scheme })} />
-          </SettingsRow>
         </>
       )}
     </>

@@ -6,6 +6,7 @@ import { setRain, useRain, type RainLevel } from "@/app/rain";
 import { setBackdrop, useBackdrop, type FogColours, type FogMode, type ReactMode } from "@/features/backdrop/prefs";
 import { LookPicker } from "./LookPicker";
 import { StartViewPicker } from "./StartViewPicker";
+import { AccentRows } from "./AccentRows";
 import { ImageRows } from "./ImageRows";
 import { useStartView } from "@/features/library/startView";
 import { Desc } from "./Desc";
@@ -57,6 +58,7 @@ export function DisplaySection() {
           </SettingsRow>
         </>
       )}
+      <AccentRows />
       <SettingsRow label={<InfoLabel info="Off when your system asks for less motion.">Rain</InfoLabel>} description={<Desc>Falls behind the page.</Desc>}>
         <SegmentedControl<RainLevel> fullWidth size="sm" aria-label="Rain" options={RAIN_OPTIONS} value={rain} onValueChange={setRain} />
       </SettingsRow>
