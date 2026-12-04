@@ -1,6 +1,6 @@
 import { SetupBanner } from "@/features/settings/SetupPrompt";
 import { useEffect, useRef } from "react";
-import { ChooseFolder, FolderDrop } from "@/features/library/folderImport";
+import { ChooseFolder, FolderDrop, importPicked } from "@/features/library/folderImport";
 import { useServerSaveMode } from "@/app/configStore";
 import { Button, FileDrop, FormField, Input, SegmentedControl } from "my-you-eye";
 import { ArrowRight } from "lucide-react";
@@ -82,13 +82,14 @@ export function SourcePanel() {
           size="sm"
           className="aspect-[2/1] h-auto"
           accept={AUDIO_ACCEPT}
-          multiple={false}
+          multiple={library}
           busy={busy}
           busyLabel="Uploading…"
-          aria-label="Drop an audio file here, or browse"
-          hint={current ? "Or use an audio file from this device. Lossless files stay lossless." : "Drop an audio file to tag it, add effects and save it to your library. Lossless files stay lossless."}
+          aria-label="Drop audio files here, or browse"
+          hint={current ? "Or use an audio file from this device. Lossless files stay lossless." : library ? "Drop an audio file to tag it, add effects and save it. Several files or a folder go straight into your library." : "Drop an audio file to tag it, add effects and save it to your library. Lossless files stay lossless."}
 
-          onDrop={(files) => void uploadLocalFile(files[0])}
+          // One file opens here to edit; several (or a folder) go straight into the library (docs/plan.md 15.3).
+          onDrop={(files) => void (files.length > 1 ? importPicked(files.map((file) => ({ file, path: file.name }))) : uploadLocalFile(files[0]))}
           onReject={(r) => toastError(rejectMessage(r))}
         />
         </FolderDrop>
