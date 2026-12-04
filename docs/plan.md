@@ -88,6 +88,11 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [ ] Colour scheme from the image: hue from the image, lightness and saturation fixed by us so contrast always holds (accent, text on accent, effects); surfaces stay dark; computed once per image; colourless images fall back to Rain Blue.
 - [ ] Open: whether "From the Cover" still tints the effects per track when the image sets the accent (suggestion: yes; the accent stays from the image).
 
+## 12. Web Client Hosted Apart From the Server
+- [ ] A "client" build of the full web app (link import, effects, offline storage) that any static host can serve (Cloudflare Pages and the like): the server address on its sign-in page, sign-in by token like the Android app (no cookie across addresses), media key on audio and covers.
+- [ ] The server needs https for it (an https page cannot reach a plain http server); document it with the Cloudflare tunnel.
+- [ ] Offline copies belong to the client's address (the static site), not the server's; the desktop app and the server-served page stay as they are.
+
 ## Later
 - Effect preview inside the library editor.
 - The desktop page with the server address list ("use first").
