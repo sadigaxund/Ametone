@@ -85,7 +85,7 @@ The Android app is in one of two worlds: a window onto a server, or its own phon
 - [ ] Phone folders in the Library sidebar under a **Folders** heading, after the built-ins, with a folder icon.
 - [ ] Untagged files (no title and artist) go to Unresolved, as on the server; fixing their tags moves them into Browse.
 - [ ] Tag and cover edits are written into the files (write access to the folder), in the form the server writes; renaming files stays off by default.
-- [ ] The phone world keeps its own data (playlists, Favorites, plays, stats, pins) inside the app (Q1 = a, owner 2026-12-04): Android's automatic backup on, plus Export / Import of a backup file in Settings. No `Music/Ametone` folder.
+- [x] The phone world keeps its own data (playlists, Favorites, plays, stats, pins) inside the app (Q1 = a, owner 2026-12-04): Android's automatic backup on, plus Export / Import of a backup file in Settings. No `Music/Ametone` folder. (Backup rules take only the WebView's IndexedDB: no sign-in token, no offline audio past the 25 MB limit. Export is the system save dialog; Import replaces the data and reads the folders again, naming any the app may no longer read. Tested on Waydroid 2026-12-04; the file picker itself fails there, the restore was fed the file directly.)
 - [ ] Server away (was G): show the server's library from the app's memory, play what is kept on the phone, grey out the rest; plays, Favorites, playlist and tag edits wait and are sent on reconnect. Merge rules: listens add up (each has an id, a resend counts once); Favorites per track, latest change wins; playlists as steps (add, remove, move) applied to the server's current list, dropped with a notice if the list was deleted; tags per field, a field changed elsewhere meanwhile keeps the server's value and the phone says which edits were not applied.
 - [ ] No effects on the phone (they need ffmpeg and a server's CPU).
 - Waydroid note: Waydroid's storage service crashes when an ordinary app opens files picked through the folder picker (AppOps checkPackage), so phone folders can only be tested on a real phone.
@@ -109,16 +109,16 @@ The Android app is in one of two worlds: a window onto a server, or its own phon
 
 ## 13. Review Round (2026-12-04)
 - [x] Stats crashed on the new code (missing import). Breadcrumbs in every list header (Library › Browse › Artists, Library › Playlists, Library › Shared, Library · Built-in, Stats › Lists / Stories / Missing Metadata) with a line saying what a Stats list holds. Usernames (3-32 letters, digits, . _ -). Unresolved always in the sidebar. Picture: the picture is the button, pencil on hover, a pencil badge on phones (1C). Header bar tooltips only where there is hover. Demo tracks carry custom tags (Track, Mood, BPM, Key, Label).
-- [ ] Shared list header: option A (owner, 2026-12-04): drop the address line under the name; Copy Link stays in the bar and its tooltip shows the full address.
+- [x] Shared list header: option A (owner, 2026-12-04): drop the address line under the name; Copy Link stays in the bar and its tooltip shows the full address.
 
 ## 14. Queue for the Next Session (owner, 2026-12-04; nothing started)
 In this order:
 1. - [x] Publish `ametone-spotdl` to GitHub as `sadigaxund/ametone-spotdl`. Done 2026-12-04 (history squashed to one commit; no mention of other plugins).
 2. - [x] Nothing may point to the YouTube source plugin: no PyPI release, no mention in this repo or the Android app; the owner decides later how people learn about it. Done 2026-12-04 (only the old setting name `YTDLP_AUTO_UPDATE` stays, for compatibility).
-3. - [ ] Shared list header option A (13).
-4. - [ ] Q1: phone data inside the app with backup and Export / Import (9b).
-5. - [ ] Button labels optically centred: "Use Phone Library" (Settings › Library on a server) reads high, like "Date Added" and the avatar "S" did. The label is my-you-eye Button's own text: note it, and use the cap-trimmed span where the label is ours.
-6. - [ ] Phone library test findings (2026-12-04, Waydroid, folder `Music/Ametone Demo`): after Add Folder the tracks showed only after pressing Rescan (refresh bug, fix); tracks showed file names, 0:00 and "can't play this track" (Waydroid's storage service crashes on picked files, so tags and playback fail there; recheck on a real phone); folders show only in Settings (9b adds the sidebar group); no way to add a phone folder while on a server (by design until 9c).
+3. - [x] Shared list header option A (13).
+4. - [x] Q1: phone data inside the app with backup and Export / Import (9b).
+5. - [x] Button labels optically centred (done for "Use Phone Library"; noted for my-you-eye): "Use Phone Library" (Settings › Library on a server) reads high, like "Date Added" and the avatar "S" did. The label is my-you-eye Button's own text: note it, and use the cap-trimmed span where the label is ours.
+6. - [x] Phone library test findings (2026-12-04, Waydroid, folder `Music/Ametone Demo`): after Add Folder the tracks showed only after pressing Rescan (cause: the folder was already there, empty, from an older build, and picking it again was refused without a scan; now picking a known folder reads it again); tracks showed file names, 0:00 and "can't play this track" (Waydroid's storage service crashes on picked files, so tags and playback fail there; recheck on a real phone); folders show only in Settings (9b adds the sidebar group); no way to add a phone folder while on a server (by design until 9c).
 7. - [ ] 9b, then 9c as the owner chooses.
 8. - [ ] Phase 11 (own background image and colour scheme): queued (owner said yes, 2026-12-04).
 - my-you-eye notes: keep collecting in `.dev/port/my-you-eye-notes.md`; all are filed together just before the release, then fixed in my-you-eye and the app's workarounds removed.
