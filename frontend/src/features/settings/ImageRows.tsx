@@ -69,8 +69,8 @@ export function ImageRows() {
       </SettingsRow>
       {data?.has && (
         <>
-          <SettingsRow label={<InfoLabel info="Fill covers the screen and keeps the focus point in view; Fit shows all of it; Centre shows it at its own size.">Fit</InfoLabel>} controlWidth="auto" description={<Desc>How it covers the screen.</Desc>}>
-            <SegmentedControl<ImageFit> size="sm" aria-label="Fit" options={FIT_OPTIONS} value={p.fit} onValueChange={(fit) => setImagePrefs({ fit })} />
+          <SettingsRow label={<InfoLabel info="Fill covers the screen and keeps the focus point in view; Fit shows all of it; Centre shows it at its own size.">Fit</InfoLabel>} description={<Desc>How it covers the screen.</Desc>}>
+            <SegmentedControl<ImageFit> fullWidth size="sm" aria-label="Fit" options={FIT_OPTIONS} value={p.fit} onValueChange={(fit) => setImagePrefs({ fit })} />
           </SettingsRow>
           {p.fit === "fill" && (
             <>
@@ -88,8 +88,8 @@ export function ImageRows() {
           <SettingsRow label={<InfoLabel info="A light picture is never dimmed less than it needs for rain and ripples to show on it.">Dim</InfoLabel>} description={<Desc>{floor > 0 ? `At least ${pct(floor)} for this picture.` : "Darkens the whole picture."}</Desc>}>
             <Slider size="sm" aria-label="Dim" min={0} max={0.9} step={0.05} value={Math.max(p.dim, floor)} formatValue={pct} onValueChange={(dim) => setImagePrefs({ dim: Math.max(dim, floor) })} />
           </SettingsRow>
-          <SettingsRow label={<InfoLabel info="Band: dark behind the middle of the screen, the picture vivid at the sides. Auto: dark only behind the cards. Both: the two together.">Readability</InfoLabel>} controlWidth="auto" description={<Desc>Dark behind the content.</Desc>}>
-            <SegmentedControl<Readability> size="sm" aria-label="Readability" options={READ_OPTIONS} value={p.readability} onValueChange={(readability) => setImagePrefs({ readability })} />
+          <SettingsRow label={<InfoLabel info="Band: dark behind the middle of the screen, the picture vivid at the sides. Auto: dark only behind the cards. Both: the two together.">Readability</InfoLabel>} description={<Desc>Dark behind the content.</Desc>}>
+            <SegmentedControl<Readability> fullWidth size="sm" aria-label="Readability" options={READ_OPTIONS} value={p.readability} onValueChange={(readability) => setImagePrefs({ readability })} />
           </SettingsRow>
           {p.readability !== "off" && (
             <SettingsRow label="Darkness" description={<Desc>At its darkest.</Desc>}>
@@ -109,8 +109,8 @@ export function ImageRows() {
               </SettingsRow>
             </>
           )}
-          <SettingsRow label={<InfoLabel info="From the Image takes its main hue; lightness stays ours, so text on the accent always reads. A colourless picture keeps Rain Blue.">Accent</InfoLabel>} controlWidth="auto" description={<Desc>The app&apos;s highlight colour.</Desc>}>
-            <SegmentedControl<"rain" | "image"> size="sm" aria-label="Accent" options={SCHEME_OPTIONS} value={p.scheme} onValueChange={(scheme) => setImagePrefs({ scheme })} />
+          <SettingsRow label={<InfoLabel info="From the Image takes its main hue; lightness stays ours, so text on the accent always reads. A colourless picture keeps Rain Blue.">Accent</InfoLabel>} description={<Desc>The app&apos;s highlight colour.</Desc>}>
+            <SegmentedControl<"rain" | "image"> fullWidth size="sm" aria-label="Accent" options={SCHEME_OPTIONS} value={p.scheme} onValueChange={(scheme) => setImagePrefs({ scheme })} />
           </SettingsRow>
         </>
       )}

@@ -5,10 +5,9 @@ import { setUiScale, UI_SCALES, useUiScale, type UiScale } from "@/app/uiScale";
 import { setRain, useRain, type RainLevel } from "@/app/rain";
 import { setBackdrop, useBackdrop, type FogColours, type FogMode, type ReactMode } from "@/features/backdrop/prefs";
 import { LookPicker } from "./LookPicker";
+import { StartViewPicker } from "./StartViewPicker";
 import { ImageRows } from "./ImageRows";
-import { OptionSelect } from "@/features/download/effects/OptionSelect";
-import { usePlaylists } from "@/features/library/data";
-import { setStartView, useStartView } from "@/features/library/startView";
+import { useStartView } from "@/features/library/startView";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 import { DeviceNameRow, useDeviceNameInAccount } from "./DeviceNameRow";
@@ -29,10 +28,10 @@ export function DisplaySection() {
   const nameInAccount = useDeviceNameInAccount();
   const start = useStartView((s) => s.view);
   return (
-    <SettingsSection title="Display" description="This device only.">
-      {/* controlWidth auto: segments spill past the border in a fixed column (sadigaxund/my-you-eye#115). */}
-      <SettingsRow label="Interface Size" controlWidth="auto" description={<Desc>Auto is larger on wide screens.</Desc>}>
-        <SegmentedControl<UiScale> size="sm" scrollable aria-label="Interface size" options={SCALE_OPTIONS} value={scale} onValueChange={setUiScale} />
+    <SettingsSection title="Display" controlWidth="lg" description="This device only.">
+      {/* One control width through the section (owner, 2026-12-04): selectors fill it; switches and Library Opens On keep their size. */}
+      <SettingsRow label="Interface Size" description={<Desc>Auto is larger on wide screens.</Desc>}>
+        <SegmentedControl<UiScale> fullWidth size="sm" aria-label="Interface size" options={SCALE_OPTIONS} value={scale} onValueChange={setUiScale} />
       </SettingsRow>
       {/* The Background row and its picture row read as one: no lines above, between or below them (owner, 2026-12-04). */}
       <div className="!border-b-0">
@@ -42,33 +41,33 @@ export function DisplaySection() {
         <LookPicker value={look.look} />
       </div>
       {look.look === "fog" && (
-        <SettingsRow label={<InfoLabel info="Still stays put, Glow drifts slowly, Mist flows.">Fog Style</InfoLabel>} controlWidth="auto" description={<Desc>How the fog moves.</Desc>}>
-          <SegmentedControl<FogMode> size="sm" aria-label="Fog style" options={FOG_OPTIONS} value={look.fog} onValueChange={(fog) => setBackdrop({ fog })} />
+        <SettingsRow label={<InfoLabel info="Still stays put, Glow drifts slowly, Mist flows.">Fog Style</InfoLabel>} description={<Desc>How the fog moves.</Desc>}>
+          <SegmentedControl<FogMode> fullWidth size="sm" aria-label="Fog style" options={FOG_OPTIONS} value={look.fog} onValueChange={(fog) => setBackdrop({ fog })} />
         </SettingsRow>
       )}
       {look.look === "image" && <ImageRows />}
       {look.look !== "none" && look.look !== "image" && (
         <>
-          <SettingsRow label="Colours" controlWidth="auto" description={<Desc>Rain Blue, or the playing track&apos;s cover.</Desc>}>
-            <SegmentedControl<FogColours> size="sm" aria-label="Background colours" options={COLOUR_OPTIONS} value={look.colours} onValueChange={(colours) => setBackdrop({ colours })} />
+          <SettingsRow label="Colours" description={<Desc>Rain Blue, or the playing track&apos;s cover.</Desc>}>
+            <SegmentedControl<FogColours> fullWidth size="sm" aria-label="Background colours" options={COLOUR_OPTIONS} value={look.colours} onValueChange={(colours) => setBackdrop({ colours })} />
           </SettingsRow>
-          <SettingsRow label={<InfoLabel info="Gently: the whole look brightens on loud moments. Bands: lows, mids and highs each move their own part (the deep, middle and bright clouds, ribbons or lines).">Reacts To Music</InfoLabel>} controlWidth="auto" description={<Desc>While a track plays.</Desc>}>
-            <SegmentedControl<ReactMode> size="sm" aria-label="Reacts to music" options={REACT_OPTIONS} value={look.react} onValueChange={(react) => setBackdrop({ react })} />
+          <SettingsRow label={<InfoLabel info="Gently: the whole look brightens on loud moments. Bands: lows, mids and highs each move their own part (the deep, middle and bright clouds, ribbons or lines).">Reacts To Music</InfoLabel>} description={<Desc>While a track plays.</Desc>}>
+            <SegmentedControl<ReactMode> fullWidth size="sm" aria-label="Reacts to music" options={REACT_OPTIONS} value={look.react} onValueChange={(react) => setBackdrop({ react })} />
           </SettingsRow>
         </>
       )}
-      <SettingsRow label={<InfoLabel info="Off when your system asks for less motion.">Rain</InfoLabel>} controlWidth="auto" description={<Desc>Falls behind the page.</Desc>}>
-        <SegmentedControl<RainLevel> size="sm" aria-label="Rain" options={RAIN_OPTIONS} value={rain} onValueChange={setRain} />
+      <SettingsRow label={<InfoLabel info="Off when your system asks for less motion.">Rain</InfoLabel>} description={<Desc>Falls behind the page.</Desc>}>
+        <SegmentedControl<RainLevel> fullWidth size="sm" aria-label="Rain" options={RAIN_OPTIONS} value={rain} onValueChange={setRain} />
       </SettingsRow>
       <SettingsRow label="Ripples" controlWidth="auto" htmlFor="rain-ripples" description={<Desc>Drops landing along the bottom.</Desc>}>
         <Switch id="rain-ripples" size="sm" checked={look.ripples} disabled={rain === "off"} onCheckedChange={(ripples) => setBackdrop({ ripples })} />
       </SettingsRow>
+      {library && !nameInAccount && <DeviceNameRow />}
       {library && (
         <SettingsRow label="Library Opens On" controlWidth="auto" description={<Desc>Also where the logo takes you.</Desc>}>
-          <StartViewSelect value={start} />
+          <StartViewPicker value={start} />
         </SettingsRow>
       )}
-      {library && !nameInAccount && <DeviceNameRow />}
       {library && (
         <SettingsRow label={<InfoLabel info="Full screen, on the first open of the day. They are always in Stats too.">Daily Stories</InfoLabel>} controlWidth="auto" htmlFor="daily-stories" description={<Desc>On the first open of the day.</Desc>}>
           <Switch id="daily-stories" size="sm" checked={stories} onCheckedChange={setDailyStories} />
@@ -76,17 +75,4 @@ export function DisplaySection() {
       )}
     </SettingsSection>
   );
-}
-
-/** All Tracks, Favorites, Browse, then every playlist; a deleted playlist reads as All Tracks. */
-function StartViewSelect({ value }: { value: string }) {
-  const { playlists } = usePlaylists();
-  const options = [
-    { value: "all", label: "All Tracks" },
-    { value: "favorites", label: "Favorites" },
-    { value: "browse", label: "Browse" },
-    ...playlists.map((p) => ({ value: `playlist:${p.id}`, label: p.name })),
-  ];
-  const shown = options.some((o) => o.value === value) ? value : "all";
-  return <OptionSelect label="Library opens on" options={options} value={shown} onChange={setStartView} />;
 }
