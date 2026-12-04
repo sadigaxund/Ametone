@@ -11,6 +11,8 @@ import { toPatch } from "@/features/library/edit/draft";
 import { useMeta } from "@/stores/downloadMeta";
 import { useImportPrefs } from "@/stores/importPrefs";
 import { usePhoneImport } from "@/stores/phoneImport";
+import { openReview } from "@/stores/importReview";
+import { phoneDoc } from "@/api/local/db";
 import { uploadLocalFile } from "../source/actions";
 import { deleteOriginals } from "./deleteOriginals";
 
@@ -63,6 +65,19 @@ export async function savePhoneFile(): Promise<boolean> {
     usePhoneImport.setState({ saving: false });
     return false;
   }
+}
+
+/** Several files: the review first (tags known here: Ready or Needs Details; in the phone's own library, a file of
+ *  the same name and size as one already there shows as Already in Library). */
+export async function reviewPhoneFiles(files: ScannedFile[]) {
+  const have = isPhoneLibrary() ? new Set((await phoneDoc()).tracks.map((t) => `${t.name}|${t.size}`)) : new Set<string>();
+  openReview(
+    files.map((f) => ({
+      key: f.uri, path: f.name, size: f.size,
+      state: have.has(`${f.name}|${f.size}`) ? "already" as const : f.title?.trim() && f.artist?.trim() ? "ready" as const : "needs" as const,
+    })),
+    async (keys) => { const on = new Set(keys); await importPhoneFiles(files.filter((f) => on.has(f.uri))); },
+  );
 }
 
 /** Several files at once: straight into the library (tagged ones ready, the rest in Unresolved). */

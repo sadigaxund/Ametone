@@ -1,3 +1,4 @@
+import { ImportReview } from "@/features/library/ImportReview";
 import { useEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster, TooltipProvider } from "my-you-eye";
@@ -77,6 +78,7 @@ function Shell() {
       <PlayerChrome />
       <SetupDialog />
       <ShareDialog />
+      <ImportReview />
     </div>
   );
 }

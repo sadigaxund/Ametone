@@ -56,6 +56,18 @@ class Index:
                 return it
         return None
 
+    def known(self, size: int, fp: str):
+        """The library item with this size and fingerprint (computed by the page the same way), or None."""
+        for p, it in self.by_size.get(size, []):
+            if p not in self._fp:
+                try:
+                    self._fp[p] = fingerprint(p)
+                except OSError:
+                    continue
+            if self._fp[p] == fp:
+                return it
+        return None
+
     def add(self, path: str, item: dict):
         try:
             self.by_size.setdefault(os.path.getsize(path), []).append((path, item))

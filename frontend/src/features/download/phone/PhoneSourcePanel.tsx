@@ -5,7 +5,7 @@ import { phonePlugin, type PhoneAudio } from "@/api/local/native";
 import { isPhoneLibrary } from "@/api/server";
 import { toastError } from "@/app/toast";
 import { DeleteAfterSwitch } from "./DeleteAfterSwitch";
-import { importPhoneFiles, openPhoneFile } from "./phoneImport";
+import { openPhoneFile, reviewPhoneFiles } from "./phoneImport";
 
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
@@ -34,7 +34,7 @@ export function PhoneSourcePanel() {
   const choose = () => run(async () => {
     const { files } = await p!.pickAudio({ multiple: true });
     if (files.length === 1) await openPhoneFile(files[0]!);
-    else if (files.length > 1) await importPhoneFiles(files);
+    else if (files.length > 1) await reviewPhoneFiles(files);
   });
   const granted = access === "granted";
 

@@ -162,6 +162,26 @@ def _import_folder_image(raw: str, data: bytes) -> None:
         out.write(data)
 
 
+@router.post("/library/import/check")
+def library_import_check(payload: dict = Body(...)):
+    """
+    The import review (docs/plan.md 15.4c): which of these files are already in the library. Each file is
+    {key, size, fp}, fp being the page's sha1 of the size and the file's first and last 64 KB (dupes.fingerprint), so
+    nothing is uploaded to ask. Answers {already: {key: title}}.
+    """
+    _require_library()
+    index = dupes.Index()
+    already = {}
+    for f in (payload.get("files") or [])[:5000]:
+        try:
+            it = index.known(int(f["size"]), str(f["fp"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if it:
+            already[str(f.get("key"))] = it.get("title") or ""
+    return {"already": already}
+
+
 @router.post("/library/import")
 async def library_import(files: list[UploadFile] = File(...)):
     """

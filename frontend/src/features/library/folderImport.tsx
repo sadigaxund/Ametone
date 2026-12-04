@@ -7,6 +7,7 @@ import { queryClient } from "@/app/queryClient";
 import { navigate } from "@/app/router";
 import { toastError, toastInfo } from "@/app/toast";
 import { libraryKey } from "./data";
+import { openReview } from "@/stores/importReview";
 import { desktop } from "@/app/desktop";
 import { deleteOriginals } from "@/features/download/phone/deleteOriginals";
 
@@ -27,9 +28,39 @@ async function walk(entry: FileSystemEntry, out: Picked[]): Promise<void> {
   }
 }
 
-/** Send files to the library keeping their folders (POST /library/import with each path as the file name). */
+/** The page's copy of the server's fingerprint (backend/ametone/dupes.py): sha1 of the size and the first and last
+ *  64 KB. null where the browser has no crypto (a plain-http page off this computer). */
+async function fingerprint(f: File): Promise<string | null> {
+  if (!globalThis.crypto?.subtle) return null;
+  const E = 64 * 1024;
+  const parts: BlobPart[] = [String(f.size), f.slice(0, E)];
+  if (f.size > 2 * E) parts.push(f.slice(f.size - E));
+  const buf = await new Blob(parts).arrayBuffer();
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-1", buf))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * A folder or several files (docs/plan.md 15.4c): the review first (files already in the library unticked), then
+ * the ticked ones go into the library keeping their folders.
+ */
 export async function importPicked(picked: Picked[]) {
   const keep = picked.filter((p) => !p.path.split("/").some((part) => part.startsWith(".")));
+  if (!keep.length) return;
+  let already: Record<string, string> = {};
+  try {
+    const files = (await Promise.all(keep.map(async (p) => ({ key: p.path, size: p.file.size, fp: await fingerprint(p.file) })))).filter((f) => f.fp);
+    if (files.length) already = (await apiPost<{ already: Record<string, string> }>("/library/import/check", { files })).already;
+  } catch {
+    /* an older server: everything stays ticked, the import itself still skips copies */
+  }
+  openReview(
+    keep.map((p) => ({ key: p.path, path: p.path, size: p.file.size, ...(already[p.path] !== undefined ? { state: "already" as const, already: already[p.path] } : {}) })),
+    async (keys) => { const on = new Set(keys); await sendPicked(keep.filter((p) => on.has(p.path))); },
+  );
+}
+
+/** Send files to the library keeping their folders (POST /library/import with each path as the file name). */
+async function sendPicked(keep: Picked[]) {
   if (!keep.length) return;
   let done = 0, waiting = 0, failed = 0, already = 0;
   const inLibrary: File[] = []; // copied in, or already there: their originals may go (Delete After Import)
