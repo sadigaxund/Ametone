@@ -7,9 +7,9 @@ import { fmtTotal } from "@/features/library/listMeta";
 import { fmtDuration } from "@/features/library/filter";
 import { fmtListen } from "@/features/stats/parts";
 import { EXTEND, useSharedActions } from "./actions";
+import { useCrumbs } from "@/features/library/crumbs";
 import { editShare, timeLeft, useLinkAction, useShareLinks } from "./links";
 
-const KIND = { playlist: "Shared", favorites: "Shared", track: "Shared" } as const;
 const sum = (o: Record<string, number>) => Object.values(o).reduce((a, n) => a + n, 0);
 
 /** A Shared list's stat cards (U1): Tracks, Length, Ends In, Opens, Listeners, Listened, Hearts. */
@@ -35,6 +35,7 @@ export function SharedLinkView({ token, items }: { token: string; items: Library
   const s = links.find((x) => x.token === token);
   const a = useSharedActions(s);
   const run = useLinkAction();
+  const { library } = useCrumbs();
   if (!s || !a) return <EmptyState className="flex-1" title="No such Shared list" description="It may have been removed." />;
   const byId = new Map(items.map((it) => [it.track_id || it.youtube_id, it]));
   const tracks = s.track_ids.map((id) => byId.get(id)).filter((x): x is LibraryItem => !!x);
@@ -42,7 +43,7 @@ export function SharedLinkView({ token, items }: { token: string; items: Library
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <ListHeader
-        kind={KIND[s.kind]} title={s.title || "Shared"} cover={shareImageUrl(s, 300)} fallbackIcon={s.kind === "favorites" ? <Heart aria-hidden className="fill-current" /> : <Link2 aria-hidden />}
+        crumbs={[library, { label: "Shared" }]} title={s.title || "Shared"} cover={shareImageUrl(s, 300)} fallbackIcon={s.kind === "favorites" ? <Heart aria-hidden className="fill-current" /> : <Link2 aria-hidden />}
         sub={<span className="flex items-center gap-1"><Link2 aria-hidden className="size-3.5 shrink-0" />{shareUrl(s.token).replace(/^https?:\/\//, "").replace(/\/$/, "")}</span>}
         tracks={tracks} stats={sharedStats(s, tracks)} noShuffle
         extra={

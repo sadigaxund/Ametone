@@ -77,6 +77,10 @@ export async function addFolder(copy: boolean): Promise<number | null> {
   return scanFolder(d, folder);
 }
 
+/** The toast after adding a folder: how many tracks came in, or that none did. */
+export const addedText = (n: number) =>
+  n ? `Added ${n} track${n === 1 ? "" : "s"}` : "No audio files found in that folder (MP3, FLAC, M4A, OGG, Opus, WAV)";
+
 export async function removeFolder(uri: string) {
   const d = await phoneDoc();
   const f = d.folders.find((x) => x.uri === uri);

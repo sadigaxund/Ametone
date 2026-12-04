@@ -1,11 +1,17 @@
 import type { ReactNode } from "react";
-import { ArrowDownToLine, ChevronLeft, Pencil, Pin, Play, Share2, Shuffle } from "lucide-react";
+import { ArrowDownToLine, ChevronRight, Pencil, Pin, Play, Share2, Shuffle } from "lucide-react";
 import { openShare, type ShareTarget } from "@/features/share/ShareDialog";
 import { AmbientBackdrop, Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ScrollArea, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { playList, playShuffled } from "@/features/player";
 import { toggleKeep, useIsKept, useKeepAvailable, useKeptFraction, useKeptProgress } from "@/features/offline/keep";
 import type { KeptItem } from "@/features/offline/prefs";
+
+/** One step of the header's breadcrumb; with `onClick` it is a link. */
+export interface Crumb {
+  label: string;
+  onClick?: () => void;
+}
 
 export interface Stat {
   label: string;
@@ -15,8 +21,10 @@ export interface Stat {
 }
 
 interface Props {
-  /** Small label above the name: Playlist, Artist, Album, Built-in, Shared, From Your Stats. */
-  kind: string;
+  /** Where the list lives, above the name: "Library › Browse › Artists", "Library › Playlists", "Stats". */
+  crumbs: Crumb[];
+  /** What kind of list, after the trail ("· Dynamic", "· Built-in"); omitted when the trail says it. */
+  kind?: string;
   title: string;
   /** Stat cards under the header (U1): Tracks, Length, Size, Plays; a Shared list's Ends In, Opens... */
   stats: Stat[];
@@ -27,8 +35,6 @@ interface Props {
   fallbackIcon: ReactNode;
   /** What Play and Shuffle play (the list as shown, after search and filters). */
   tracks: LibraryItem[];
-  /** "‹ Browse" in the kind line ("‹ Browse · Artist"), only for lists opened from Browse or Stats. */
-  back?: { label: string; onClick: () => void };
   /** Keep Offline for this list; omitted where it makes no sense. */
   keep?: KeptItem;
   /** Replaces the Keep Offline segment (On This Device: a Storage button). */
@@ -61,11 +67,11 @@ export function BarButton({ label, onClick, children, pressed }: { label: string
 }
 
 /**
- * Header of every list (U1, 2026-12-04): image, kind line (with "‹ Browse" when opened from there), name, a round
+ * Header of every list (U1, 2026-12-04): image, breadcrumb ("Library › Browse › Artists", links in the accent colour; "· Built-in" or "· Dynamic" after it), name, a round
  * Play and one icon-only group, then stat cards. Under 32rem of its own width (phones, a narrow middle column) the
  * image shrinks, the actions move under it and the cards become one row that scrolls sideways (C2).
  */
-export function ListHeader({ kind, title, stats, sub, cover, round, fallbackIcon, tracks, back, keep, middle, menu, share, pin, extra, noShuffle }: Props) {
+export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, noShuffle }: Props) {
   const n = tracks.length;
   return (
     <header className="@container min-w-0 overflow-hidden rounded-ui border border-border">
@@ -76,17 +82,19 @@ export function ListHeader({ kind, title, stats, sub, cover, round, fallbackIcon
           className="size-24 shrink-0 @lg:row-span-2 @lg:size-35"
         />
         <div className="relative flex min-w-0 flex-col gap-1 @lg:self-end">
-          <span className="flex min-w-0 items-center gap-1 text-xs font-semibold text-muted">
-            {back && (
-              <>
-                <button type="button" onClick={back.onClick} className="-ms-1 flex cursor-pointer items-center rounded-ui-sm px-1 hover:text-fg focus-visible:outline-2 focus-visible:outline-ring">
-                  <ChevronLeft aria-hidden className="size-3.5" />{back.label}
-                </button>
-                <span aria-hidden>·</span>
-              </>
-            )}
-            <span className="truncate">{kind}</span>
-          </span>
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-xs font-semibold text-muted">
+            {crumbs.map((c, i) => (
+              <span key={i} className="flex min-w-0 shrink items-center gap-1">
+                {i > 0 && <ChevronRight aria-hidden className="size-3 shrink-0" />}
+                {c.onClick ? (
+                  <button type="button" onClick={c.onClick} className="-mx-0.5 cursor-pointer truncate rounded-ui-sm px-0.5 text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring">{c.label}</button>
+                ) : (
+                  <span className="truncate">{c.label}</span>
+                )}
+              </span>
+            ))}
+            {kind && <span className="shrink-0 truncate"><span aria-hidden>· </span>{kind}</span>}
+          </nav>
           <h1 className="m-0 line-clamp-2 break-words font-display text-2xl font-extrabold @lg:text-4xl" title={title}>{title}</h1>
           {sub && <span className="truncate text-sm text-muted">{sub}</span>}
         </div>

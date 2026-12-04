@@ -1,6 +1,6 @@
 """Listening stats: listen reports and the Stats tab data."""
 from fastapi import APIRouter, Body, Query
-from .. import stats, stats_report
+from .. import accounts, stats, stats_report
 from ..config import db
 from .library import library_sizes
 from ..store import _has_cover, _require_library

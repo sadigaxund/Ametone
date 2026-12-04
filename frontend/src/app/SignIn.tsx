@@ -79,7 +79,7 @@ export function SignIn() {
             </FormField>
             {error && <p role="alert" className="m-0 text-sm text-danger">{error}</p>}
             <Button type="submit" variant="primary" loading={busy}>{app ? "Connect" : "Sign In"}</Button>
-            {app && <p className="m-0 text-xs text-muted">Name and password are needed only when the server has sign-in on.</p>}
+            {app && <p className="m-0 text-xs text-muted">Only needed when the server has sign-in.</p>}
             {APP_BUILD && (
               <Button type="button" variant="ghost" onClick={() => (fromPhone && serverLink().base === PHONE ? useConnect.setState({ open: false }) : switchToPhoneLibrary())}>
                 Use This Phone's Library

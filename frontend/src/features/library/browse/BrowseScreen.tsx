@@ -30,14 +30,12 @@ export function BrowseBand({ items }: { items: ReturnType<typeof useLibrary>["it
 }
 
 function FacetView({ field, value }: { field: string; value: string }) {
-  const { go } = useRoute();
   const { items, status } = useLibrary();
   const { playlists } = usePlaylists();
   const { has, cover } = useFacetCovers();
   const facetItems = itemsForFacet(items, field, value);
   const v = useVisible({ type: "all" }, facetItems);
   const facet = facetsFor(items, field).find((f) => f.value === value);
-  const back = () => go(paths.all);
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {status === "pending" ? (
@@ -49,7 +47,6 @@ function FacetView({ field, value }: { field: string; value: string }) {
           cover={facet ? cover(field, facet) : ""}
           hasCustomCover={has(field, value)}
           visible={v.visible}
-          onBack={back}
         />
       )}
       <LibraryToolbar items={facetItems} v={v} playlistOrder={false} />

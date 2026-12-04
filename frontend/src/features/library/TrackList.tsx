@@ -1,13 +1,13 @@
 import { APP_BUILD } from "@/app/appBuild";
 import { isPhoneLibrary } from "@/api/server";
-import { addFolder } from "@/api/local/library";
+import { addFolder, addedText } from "@/api/local/library";
 import { openConnect } from "@/app/connect";
 import { flushSync } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, EmptyState, Skeleton, SortableHandle, SortableList } from "my-you-eye";
 import { ArrowDownToLine, ListMusic, Music, SearchX } from "lucide-react";
 import { reorderPlaylistTracks, type LibraryItem, type PlaylistDetail, type PlaylistSummary } from "@/api";
-import { toastError } from "@/app/toast";
+import { toastError, toastInfo } from "@/app/toast";
 import { useRoute } from "@/app/router";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { playlistKey, playlistsKey } from "./data";
@@ -54,7 +54,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
         description="Add a folder of music from this phone, or connect to an Ametone server."
         action={
           <span className="flex flex-wrap justify-center gap-2">
-            <Button variant="primary" onClick={() => void addFolder(false).then(() => qc.invalidateQueries()).catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e)))}>Add a Folder</Button>
+            <Button variant="primary" onClick={() => void addFolder(false).then((n) => { if (n !== null) toastInfo(addedText(n)); return qc.invalidateQueries(); }).catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e)))}>Add a Folder</Button>
             <Button variant="secondary" onClick={openConnect}>Connect to a Server</Button>
           </span>
         }

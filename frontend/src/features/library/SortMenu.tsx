@@ -44,7 +44,8 @@ export function SortControls({ field, options, items }: Props) {
         {/* Icon pinned left, label centred: iconPlacement="edge" truncates sooner (sadigaxund/my-you-eye#132). */}
         <Button variant="secondary" size="sm" className="relative w-full min-w-0" aria-label={`Sort by ${label}`}>
           <span className="absolute left-3 flex"><ArrowUpDown aria-hidden /></span>
-          <span className="min-w-0 truncate px-5">{label}</span>
+          {/* Optical centring: trim the line box to the capitals (labels without descenders read high otherwise). */}
+          <span className="min-w-0 truncate px-5 [text-box:trim-both_cap_alphabetic]">{label}</span>
         </Button>
       </GroupedPicker>
       {!locked && (

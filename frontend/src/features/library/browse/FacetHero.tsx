@@ -6,7 +6,7 @@ import type { KeptItem } from "@/features/offline/prefs";
 import { ListHeader } from "../ListHeader";
 import { useListStats } from "../listMeta";
 import { togglePin, useIsPinned } from "../pins";
-import { kindLabel } from "./facets";
+import { useCrumbs } from "../crumbs";
 import { useFacetCoverEdit } from "./useFacetCoverEdit";
 
 interface Props {
@@ -17,27 +17,26 @@ interface Props {
   hasCustomCover: boolean;
   /** Tracks currently on screen (after search/filters): the count and the Play list. */
   visible: LibraryItem[];
-  onBack: () => void;
 }
 
 /** Header of one group (an artist, album, genre...): the shared list header, with the cover editor in its ⋮ menu. */
-export function FacetHero({ field, value, cover, hasCustomCover, visible, onBack }: Props) {
+export function FacetHero({ field, value, cover, hasCustomCover, visible }: Props) {
   const edit = useFacetCoverEdit(field, value);
   const input = useRef<HTMLInputElement>(null);
   const stats = useListStats(visible);
+  const c = useCrumbs();
   const pinned = useIsPinned(field, value);
   const keep: KeptItem | undefined = field === "artist" || field === "album" ? { kind: field, key: value, name: value } : undefined;
   return (
     <>
       <ListHeader
-        kind={kindLabel(field)}
+        crumbs={[c.library, c.browse, c.field(field)]}
         title={value}
         stats={stats}
         cover={cover || null}
         round={field === "artist"}
         fallbackIcon={field === "artist" ? <User aria-hidden /> : <Music aria-hidden />}
         tracks={visible}
-        back={{ label: "Browse", onClick: onBack }}
         keep={keep}
         pin={{ pinned, onToggle: () => togglePin({ field, value }) }}
         menu={

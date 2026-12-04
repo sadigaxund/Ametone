@@ -4,7 +4,7 @@ import { FolderPlus, RefreshCw, Server, Trash2 } from "lucide-react";
 import { Button, SettingsRow, SettingsSection, Switch } from "my-you-eye";
 import { isPhoneLibrary, serverLink } from "@/api/server";
 import { phoneDoc, type PhoneFolder } from "@/api/local/db";
-import { addFolder, removeFolder, rescanAll } from "@/api/local/library";
+import { addFolder, addedText, removeFolder, rescanAll } from "@/api/local/library";
 import { confirm } from "@/app/confirm";
 import { openConnect, switchToPhoneLibrary } from "@/app/connect";
 import { toastError, toastInfo } from "@/app/toast";
@@ -69,16 +69,14 @@ export function PhoneLibrarySection() {
           </Button>
         </SettingsRow>
       ))}
-      <SettingsRow label="Add Folder" controlWidth="auto" description={<Desc>Subfolders included. Files stay where they are.</Desc>}>
-        <span className="flex flex-wrap items-center justify-end gap-3">
-          <label className="flex items-center gap-2 text-sm">
-            <Switch size="sm" checked={copy} onCheckedChange={setCopy} aria-label="Copy into the app" /> Copy into the app
-          </label>
-          <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
-            onClick={() => void run("add", async () => { const n = await addFolder(copy); if (n !== null) toastInfo(`Added ${n} track${n === 1 ? "" : "s"}`); })}>
-            <FolderPlus aria-hidden /> Choose Folder
-          </Button>
-        </span>
+      <SettingsRow label="Add Folder" controlWidth="auto" description={<Desc>Subfolders included.</Desc>}>
+        <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
+          onClick={() => void run("add", async () => { const n = await addFolder(copy); if (n !== null) toastInfo(addedText(n)); })}>
+          <FolderPlus aria-hidden /> Choose Folder
+        </Button>
+      </SettingsRow>
+      <SettingsRow label="Copy Into the App" controlWidth="auto" description={<Desc>Off: files stay where they are.</Desc>}>
+        <Switch checked={copy} onCheckedChange={setCopy} aria-label="Copy into the app" />
       </SettingsRow>
       {folders.length > 0 && (
         <SettingsRow label="Rescan" controlWidth="auto" description={<Desc>Read new, changed and removed files.</Desc>}>

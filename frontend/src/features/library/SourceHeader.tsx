@@ -6,6 +6,7 @@ import { useOffline } from "@/features/offline/store";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { BarButton, ListHeader } from "./ListHeader";
 import { StatsHeader } from "./StatsHeader";
+import { useCrumbs } from "./crumbs";
 import { useShareAvailable } from "@/features/share/available";
 import { fmtSize, useListStats } from "./listMeta";
 import { removePlaylist } from "./playlistActions";
@@ -25,10 +26,11 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
   const usage = useOffline((s) => s.usage);
   const editPlaylist = useLibraryUi((s) => s.patch);
   const canShare = useShareAvailable();
+  const { library } = useCrumbs();
   if (source.type === "favorites") {
     return (
       <ListHeader
-        kind="Built-in" title="Favorites" stats={stats} cover={null} fallbackIcon={<Heart aria-hidden />} tracks={tracks}
+        crumbs={[library]} kind="Built-in" title="Favorites" stats={stats} cover={null} fallbackIcon={<Heart aria-hidden />} tracks={tracks}
         keep={{ kind: "favorites", key: "favorites", name: "Favorites" }}
         share={canShare ? { kind: "favorites", ref: "", title: "Favorites" } : undefined}
       />
@@ -38,7 +40,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
   if (source.type === "offline") {
     return (
       <ListHeader
-        kind="Built-in" title="On This Device" cover={null} fallbackIcon={<ArrowDownToLine aria-hidden />} tracks={tracks}
+        crumbs={[library]} kind="Built-in" title="On This Device" cover={null} fallbackIcon={<ArrowDownToLine aria-hidden />} tracks={tracks}
         stats={[stats[0]!, stats[1]!, { label: "Used", value: usage.kept + usage.auto ? fmtSize(usage.kept + usage.auto) : "" }]}
         middle={<BarButton label="Storage settings" onClick={() => go("settings")}><Settings2 aria-hidden /></BarButton>}
       />
@@ -47,7 +49,8 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
   if (source.type !== "playlist" || !playlist) return null;
   return (
     <ListHeader
-      kind={playlist.kind === "dynamic" ? "Dynamic playlist" : "Playlist"}
+      crumbs={[library, { label: "Playlists" }]}
+      kind={playlist.kind === "dynamic" ? "Dynamic" : undefined}
       title={playlist.name}
       stats={stats}
       cover={playlist.has_cover ? playlistCoverUrl(playlist.id, playlist.updated_at, 300) : null}
