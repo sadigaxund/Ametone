@@ -144,7 +144,7 @@ Agreed, to build in this order:
 7. - [ ] Custom accent (owner, 2026-12-04): Accent becomes its own Display row for every background: Rain Blue, From the Image (only with the image look), Custom (a hue slider; lightness and strength stay ours so text on the accent always reads). Device setting.
 - Offered, owner to say: upgrade my-you-eye 2026.11.6 -> 2026.12.1 (adds ChoiceCard, LevelMeter, FieldTrigger, MediaRow subtitleLeading: our stand-ins can go; pixel-same check required).
 - The owner's real library has nested Ametone/Ametone copies from before the duplicate check: theirs to delete (offer to list them).
-- Apps not rebuilt since: the Android APK on Waydroid is the 9b build (before 9c, server away fixes, phase 11 and tonight); the desktop app was not rebuilt this session.
+- Apps: the Android APK on Waydroid was rebuilt at 9ca7b91 (2026-12-04 evening); everything since needs another rebuild. The desktop app runs from the repo: quit and reopen it.
 
 ## Later
 - Effect preview inside the library editor: started 2026-12-04 (owner: mockups first). (The desktop "use first" button was dropped: dragging the address list is enough.)
