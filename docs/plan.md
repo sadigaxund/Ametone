@@ -90,12 +90,13 @@ The Android app is in one of two worlds: a window onto a server, or its own phon
 - [x] No effects on the phone (they need ffmpeg and a server's CPU). (The phone's editor is the Metadata tab alone, without Delete.)
 - Waydroid note: Waydroid's storage service crashes when an ordinary app opens files picked through the folder picker (AppOps checkPackage), so phone folders can only be tested on a real phone.
 
-## 9c. Phone Files to the Server: Upload Only (owner chose 2026-12-04; next to build)
-- [ ] While the app is on a server, the phone's folders stay visible (the Folders group), read from the phone as in the phone library.
-- [ ] Each phone track has **Upload** (row menu, and for a whole folder in its header): the file goes to the server as is (`POST /library/import` or the upload route), where it becomes a normal server track (tagged files ready at once, the rest in the server's Unresolved). The phone file is never changed or moved.
-- [ ] No duplicates: the app remembers which phone file each uploaded track came from (server track_id -> phone file uri, kept in the app). Such a track counts as kept on this device and plays from the phone file; the offline engine never downloads a second copy of it. If the phone file is moved, changed or deleted, the link is dropped and the track behaves like any server track (an offline copy only if kept).
-- [ ] A phone track already uploaded shows as uploaded (no second Upload); matching by the link first, then by title, artist and length.
+## 9c. Phone Files to the Server: Upload Only (owner chose 2026-12-04; built 2026-12-04)
+- [x] While the app is on a server, the phone's folders stay visible (the Folders group), read from the phone as in the phone library.
+- [x] Each phone track has **Upload** (row menu, and for a whole folder in its header): the file goes to the server as is (`POST /library/import` or the upload route), where it becomes a normal server track (tagged files ready at once, the rest in the server's Unresolved). The phone file is never changed or moved.
+- [x] No duplicates: the app remembers which phone file each uploaded track came from (server track_id -> phone file uri, kept in the app). Such a track counts as kept on this device and plays from the phone file; the offline engine never downloads a second copy of it. If the phone file is moved, changed or deleted, the link is dropped and the track behaves like any server track (an offline copy only if kept).
+- [x] A phone track already uploaded shows as uploaded (no second Upload); matching by the link first, then by title, artist and length.
 - Not built (owner's choice): placeholders of phone tracks inside server playlists ("Only on <phone>").
+- As built: phone rows beside a server have negative ids, answered from the phone (`api/local` `phoneSide`); links in the phone document (`api/local/links.ts`), dropped by a rescan when the file is gone or its size changed (a tag edit written into it counts as a change); folder header: On the Server n / m and Upload Folder to Server. Tested with the app bundle and a stand-in folder plugin (10/10); a real phone still to check. Found on the way: the Android app never starts the offline engine, so on a server it keeps no offline copies; while the server is away only phone-linked tracks play there.
 
 ## 10. Plugins Outside the Core
 - [x] A new `ametone-spotdl` plugin repository (Spotify links matched to audio from the user's other sources). (Published 2026-12-04 as `sadigaxund/ametone-spotdl`: track links only; details from Spotify's public page, audio from the other sources by closest length; tested end to end.)
@@ -123,7 +124,7 @@ In this order:
 4. - [x] Q1: phone data inside the app with backup and Export / Import (9b).
 5. - [x] Button labels optically centred (done for "Use Phone Library"; noted for my-you-eye): "Use Phone Library" (Settings › Library on a server) reads high, like "Date Added" and the avatar "S" did. The label is my-you-eye Button's own text: note it, and use the cap-trimmed span where the label is ours.
 6. - [x] Phone library test findings (2026-12-04, Waydroid, folder `Music/Ametone Demo`): after Add Folder the tracks showed only after pressing Rescan (cause: the folder was already there, empty, from an older build, and picking it again was refused without a scan; now picking a known folder reads it again); tracks showed file names, 0:00 and "can't play this track" (Waydroid's storage service crashes on picked files, so tags and playback fail there; recheck on a real phone); folders show only in Settings (9b adds the sidebar group); no way to add a phone folder while on a server (by design until 9c).
-7. - [x] 9b (2026-12-04). - [ ] 9c, Upload only with the no-duplicate link (owner chose 2026-12-04). **Start here after the next usage reset** (owner: "continue when the next reset comes").
+7. - [x] 9b (2026-12-04). - [x] 9c, Upload only with the no-duplicate link (built 2026-12-04).
 8. - [ ] Phase 11 (own background image and colour scheme): queued (owner said yes, 2026-12-04).
 - my-you-eye notes: keep collecting in `.dev/port/my-you-eye-notes.md`; all are filed together just before the release, then fixed in my-you-eye and the app's workarounds removed.
 - Merge to main and release: later, on the owner's word.
