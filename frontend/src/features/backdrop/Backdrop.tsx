@@ -4,6 +4,7 @@ import { startIdle, useIdle } from "@/util/idle";
 import { MIST_H, MIST_W } from "./mist";
 import { useBackdrop } from "./prefs";
 import { useBackdropLoop } from "./useBackdropLoop";
+import { ImageLayer } from "./ImageLayer";
 
 /** Streaks per rain level: Drizzle about half of Steady; ripples land at a matching rate. */
 const COUNT = { off: 0, drizzle: 22, steady: 44 } as const;
@@ -59,12 +60,13 @@ export function Backdrop() {
   if (look === "none" && rain === "off") return null;
   return (
     <div ref={root} aria-hidden className={`backdrop${awake ? "" : " is-resting"}`}>
+      {look === "image" && <ImageLayer />}
       {look === "fog" && prefs.fog === "still" && <div className="fog-still" />}
       {look === "fog" && prefs.fog === "mist" && <canvas ref={mist} className="fog-mist" width={MIST_W} height={MIST_H} />}
       {(look === "aurora" || look === "motes" || look === "waves" || (look === "fog" && prefs.fog === "glow")) && (
         <canvas ref={pattern} key={look === "fog" ? "glow" : look} className="backdrop-pattern" />
       )}
-      {look !== "none" && <div className="fog-grain" style={{ backgroundImage: `url(${grain()})` }} />}
+      {look !== "none" && look !== "image" && <div className="fog-grain" style={{ backgroundImage: `url(${grain()})` }} />}
       {(streaks > 0 || rings > 0) && <canvas ref={weather} />}
     </div>
   );

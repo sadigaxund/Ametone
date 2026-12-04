@@ -5,6 +5,7 @@ import { setUiScale, UI_SCALES, useUiScale, type UiScale } from "@/app/uiScale";
 import { setRain, useRain, type RainLevel } from "@/app/rain";
 import { setBackdrop, useBackdrop, type FogColours, type FogMode, type ReactMode } from "@/features/backdrop/prefs";
 import { LookPicker } from "./LookPicker";
+import { ImageRows } from "./ImageRows";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { usePlaylists } from "@/features/library/data";
 import { setStartView, useStartView } from "@/features/library/startView";
@@ -42,7 +43,8 @@ export function DisplaySection() {
           <SegmentedControl<FogMode> size="sm" aria-label="Fog style" options={FOG_OPTIONS} value={look.fog} onValueChange={(fog) => setBackdrop({ fog })} />
         </SettingsRow>
       )}
-      {look.look !== "none" && (
+      {look.look === "image" && <ImageRows />}
+      {look.look !== "none" && look.look !== "image" && (
         <>
           <SettingsRow label="Colours" controlWidth="auto" description={<Desc>Rain Blue, or the playing track&apos;s cover.</Desc>}>
             <SegmentedControl<FogColours> size="sm" aria-label="Background colours" options={COLOUR_OPTIONS} value={look.colours} onValueChange={(colours) => setBackdrop({ colours })} />

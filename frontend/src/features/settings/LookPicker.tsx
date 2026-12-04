@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 import { ScrollArea } from "my-you-eye";
 import { ChoiceCard } from "@/components/local/ChoiceCard";
 import { setBackdrop, type Look } from "@/features/backdrop/prefs";
+import { useBackgroundInfo } from "@/features/backdrop/ImageLayer";
+import { backgroundUrl } from "@/api/background";
 
 /** A still sketch of each look, in theme colours (the real one moves behind the page). */
 const P = (pct: number) => `color-mix(in oklab, var(--color-primary) ${pct}%, transparent)`;
@@ -10,6 +12,8 @@ const SKETCH: Record<Look, CSSProperties> = {
   aurora: { background: `linear-gradient(172deg, transparent 30%, ${P(45)} 38%, transparent 46%), linear-gradient(176deg, transparent 50%, ${P(22)} 56%, transparent 63%), var(--color-bg)` },
   motes: { background: `radial-gradient(circle at 18% 30%, color-mix(in oklab, var(--color-fg) 55%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 34% 70%, color-mix(in oklab, var(--color-fg) 40%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 52% 22%, color-mix(in oklab, var(--color-fg) 70%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 61% 55%, color-mix(in oklab, var(--color-fg) 80%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 70% 80%, color-mix(in oklab, var(--color-fg) 45%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 84% 35%, color-mix(in oklab, var(--color-fg) 50%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 44% 48%, color-mix(in oklab, var(--color-fg) 75%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 90% 68%, color-mix(in oklab, var(--color-fg) 35%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 8% 62%, color-mix(in oklab, var(--color-fg) 40%, transparent) 0 1.5px, transparent 2px), linear-gradient(115deg, transparent 35%, ${P(22)} 50%, transparent 65%), var(--color-bg)` },
   waves: { background: `repeating-linear-gradient(176deg, transparent 0 9px, ${P(30)} 9px 10px), var(--color-bg)` },
+  // Your image: its own picture when there is one (set in LookPicker), else a frame suggesting a photo.
+  image: { background: `linear-gradient(160deg, ${P(35)}, transparent 55%), linear-gradient(20deg, color-mix(in oklab, var(--color-fg) 18%, transparent), transparent 50%), var(--color-bg)` },
   none: { background: "var(--color-bg)" },
 };
 
@@ -18,11 +22,14 @@ const LOOKS: { id: Look; name: string; line: string }[] = [
   { id: "aurora", name: "Aurora", line: "Ribbons of light" },
   { id: "motes", name: "Motes", line: "Dust in a moving beam" },
   { id: "waves", name: "Waves", line: "Water lines" },
+  { id: "image", name: "Image", line: "A picture of your own" },
   { id: "none", name: "None", line: "Plain" },
 ];
 
 /** Settings › Display › Background: the looks as small picture cards (mock 12). */
 export function LookPicker({ value }: { value: Look }) {
+  const { data } = useBackgroundInfo();
+  const own = data?.has ? { backgroundImage: `url("${backgroundUrl(data, 8)}")`, backgroundSize: "cover", backgroundPosition: "center" } : null;
   return (
     // One row: the cards share the width when they fit, else the row scrolls sideways with faded edges.
     <ScrollArea orientation="horizontal" fade>
@@ -34,7 +41,7 @@ export function LookPicker({ value }: { value: Look }) {
             onSelect={() => setBackdrop({ look: l.id })}
             // The picture carries the card; the line about it is its tooltip and label (the chosen look's options
             // show below the row anyway).
-            media={<span className="block h-24" style={SKETCH[l.id]} title={l.line} />}
+            media={<span className="block h-24" style={l.id === "image" && own ? own : SKETCH[l.id]} title={l.line} />}
             title={l.name}
             aria-label={`${l.name}: ${l.line}`}
           />

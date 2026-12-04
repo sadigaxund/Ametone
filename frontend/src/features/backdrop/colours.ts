@@ -11,7 +11,7 @@ export function rainColours(): Rgb[] {
 
 let probe: CanvasRenderingContext2D | null = null;
 /** Any CSS colour as sRGB numbers (a 1px canvas resolves oklch and the rest). */
-function toRgb(css: string): Rgb {
+export function toRgb(css: string): Rgb {
   probe ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   if (!probe) return [56, 189, 248];
   probe.clearRect(0, 0, 1, 1);
@@ -49,7 +49,7 @@ export function coverColours(id: number, updatedAt: string): Promise<Rgb[] | nul
   return p;
 }
 
-function pick(img: HTMLImageElement): Rgb[] | null {
+export function pick(img: HTMLImageElement): Rgb[] | null {
   const c = document.createElement("canvas");
   c.width = c.height = 24;
   const x = c.getContext("2d", { willReadFrequently: true });
