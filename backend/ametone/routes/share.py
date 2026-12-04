@@ -4,6 +4,7 @@ Guests never touch any other path: the page, its files, Background Sound, the sh
 hearts and listening reports all live under /share/<token>/, so one Cloudflare Access exception (/share/*) is the
 whole exposure, and the token scopes every answer to that share's tracks. /share/ is open in the sign-in gate.
 """
+import base64
 import os
 import re
 import secrets
@@ -21,37 +22,55 @@ _ASSET = re.compile(r"^[A-Za-z0-9._-]+$")
 
 # ---- The owner ----
 
+def _library() -> list:
+    from .library import library_list
+    return library_list()["items"]
+
+
+def _seed(kind: str, ref: str, items: list) -> list:
+    """The tracks a new Shared list starts with: its source as it is now."""
+    pl = db.get_playlist(ref) if kind == "playlist" else None
+    return [it.get("track_id") or it.get("youtube_id") for it in shares.tracks({"kind": kind, "ref": ref}, items, pl)]
+
+
 @router.get("/shares")
 def list_shares():
-    """Every link, newest first; a playlist's link shows the playlist's current name."""
+    """Every Shared list, newest first. Links made before Shared lists had their own tracks are filled once here."""
     _require_library()
     out = shares.list_all()
-    for s in out:
-        if s["kind"] == "playlist":
-            pl = db.get_playlist(s["ref"])
-            s["title"] = (pl or {}).get("name") or s["title"] or "Removed playlist"
+    old = [s for s in out if not s["track_ids"] and (shares.get_mine(s["token"]) or {}).get("track_ids") is None]
+    if old:
+        items = _library()
+        for s in old:
+            pl = db.get_playlist(s["ref"]) if s["kind"] == "playlist" else None
+            shares.fill(shares.get_mine(s["token"]), _seed(s["kind"], s["ref"], items), (pl or {}).get("name") or "")
+        out = shares.list_all()
     return {"shares": out}
 
 
 @router.post("/shares")
 def create_share(body: dict = Body(...)):
     _require_library()
+    kind, ref = str(body.get("kind") or ""), str(body.get("ref") or "")
     try:
-        return shares.create(str(body.get("kind") or ""), str(body.get("ref") or ""), str(body.get("title") or ""),
-                             str(body.get("duration") or ""), str(body.get("slug") or ""),
-                             bool(body.get("allow_save")), body.get("show_hearts", True) is not False)
+        return shares.create(kind, ref, str(body.get("title") or ""), str(body.get("duration") or ""),
+                             str(body.get("slug") or ""), bool(body.get("allow_save")),
+                             body.get("show_hearts", True) is not False, _seed(kind, ref, _library()))
     except shares.ShareError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.patch("/shares/{token}")
 def edit_share(token: str, body: dict = Body(...)):
+    """Extend, End Now, options, a new name, tracks added or removed (`add` / `remove`), a new order (`track_ids`)."""
     _require_library()
     try:
         return shares.update(token, extend=body.get("extend"), end=bool(body.get("end")),
-                             allow_save=body.get("allow_save"), show_hearts=body.get("show_hearts"))
+                             allow_save=body.get("allow_save"), show_hearts=body.get("show_hearts"),
+                             title=body.get("title"), add=body.get("add"), remove=body.get("remove"),
+                             order=body.get("track_ids"))
     except shares.ShareError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404 if "No such" in str(e) else 400, detail=str(e))
 
 
 @router.delete("/shares/{token}")
@@ -59,6 +78,56 @@ def delete_share(token: str):
     _require_library()
     shares.delete(token)
     return {"ok": True}
+
+
+@router.put("/shares/{token}/image")
+def put_share_image(token: str, body: dict = Body(...)):
+    """A custom image for one Shared list (`cover_base64`); `null` goes back to the default."""
+    _require_library()
+    if not shares.get_mine(token):
+        raise HTTPException(status_code=404, detail="No such link.")
+    if body.get("cover_base64") is None:
+        shares.set_image(token, None)
+        return {"ok": True}
+    from ..downloader import normalize_cover
+    try:
+        data, _ = normalize_cover(base64.b64decode(body["cover_base64"]), max_side=600)
+    except Exception:
+        data = None
+    if not data:
+        raise HTTPException(status_code=422, detail="Could not read that image.")
+    shares.set_image(token, data)
+    return {"ok": True}
+
+
+def _image(s: dict, items: list, size: Optional[int]):
+    """A Shared list's image: its own, else the playlist's, else (one track) the artist's Browse image or the track's
+    cover. Favorites has none here (the page draws the heart tile)."""
+    own = shares.image_path(s["token"])
+    if own and os.path.exists(own):
+        return FileResponse(own, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
+    if s["kind"] == "playlist" and os.path.exists(_pl_cover(s["ref"])):
+        return FileResponse(_pl_cover(s["ref"]), media_type="image/jpeg")
+    if s["kind"] == "track":
+        it = next((it for it in items if (it.get("track_id") or it.get("youtube_id")) == s["ref"]), None)
+        if it:
+            from ..store import facet_cover_path
+            artist = (it.get("artists") or [""])[0]
+            if artist and os.path.exists(facet_cover_path("artist", artist)):
+                from .facets import facet_cover
+                return facet_cover("artist", artist, size)
+            from .library import library_cover
+            return library_cover(it["id"], size)
+    raise HTTPException(status_code=404, detail="No image")
+
+
+@router.get("/shares/{token}/image")
+def share_image(token: str, s: Optional[int] = Query(None)):
+    _require_library()
+    sh = shares.get_mine(token)
+    if not sh:
+        raise HTTPException(status_code=404)
+    return _image(sh, _library(), s)
 
 
 # ---- Guests ----
@@ -100,6 +169,8 @@ def guest_page(token: str, request: Request):
     """The app's own page, its file paths moved under this share, in guest mode (it reads the path)."""
     s = shares.get(token)
     visitor = request.cookies.get(GUEST) or secrets.token_urlsafe(12)
+    if s and shares.state(s) != "live":
+        shares.note_late(s)
     if not s or shares.state(s) != "live" or not shares.open_visit(s, visitor):
         return HTMLResponse(_GONE, status_code=404)
     with open(os.path.join(UI_DIR, "index.html"), encoding="utf-8") as fh:
@@ -124,15 +195,6 @@ def guest_asset(token: str, name: str):
     return FileResponse(path, headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
-@router.get("/share/{token}/ambient/{name}")
-def guest_ambient(token: str, name: str, request: Request):
-    _share(token, request, audio=True)
-    path = os.path.join(DIST_DIR, "ambient", name)
-    if not _ASSET.match(name) or not os.path.isfile(path):
-        raise HTTPException(status_code=404)
-    return FileResponse(path, headers={"Cache-Control": "public, max-age=31536000"})
-
-
 _FIELDS = ("id", "track_id", "youtube_id", "title", "subtitle", "filename", "artists", "album", "albums", "genres", "year",
            "duration", "updated_at", "created_at")
 
@@ -141,15 +203,25 @@ _FIELDS = ("id", "track_id", "youtube_id", "title", "subtitle", "filename", "art
 def guest_info(token: str, request: Request):
     s = _share(token, request)
     items = [{k: it.get(k) for k in _FIELDS} for it in _items(s)]
-    pl = db.get_playlist(s["ref"]) if s["kind"] == "playlist" else None
+    pl = db.get_playlist(s["ref"]) if s["kind"] == "playlist" and "track_ids" not in s else None
     hearts = s.get("stats", {}).get("hearts", {}) if s.get("show_hearts", True) else {}
+    own = shares.image_path(token)
+    version = str(int(os.path.getmtime(own))) if own and os.path.exists(own) else (
+        str(int(os.path.getmtime(_pl_cover(s["ref"])))) if s["kind"] == "playlist" and os.path.exists(_pl_cover(s["ref"])) else "")
     return {
-        "token": token, "kind": s["kind"], "title": (pl or {}).get("name") or s.get("title") or "Shared",
-        "description": (pl or {}).get("description") or "", "has_cover": bool(pl) and os.path.exists(_pl_cover(s["ref"])),
-        "cover_version": str(os.path.getmtime(_pl_cover(s["ref"]))) if pl and os.path.exists(_pl_cover(s["ref"])) else "",
+        "token": token, "kind": s["kind"], "title": s.get("title") or (pl or {}).get("name") or "Shared",
+        "description": "", "has_cover": s["kind"] == "track" or bool(version), "cover_version": version or "1",
         "expires": s.get("expires"), "duration": s["duration"], "allow_save": s.get("allow_save", False),
         "show_hearts": s.get("show_hearts", True), "hearts": hearts, "items": items,
     }
+
+
+def _forever(r: Response) -> Response:
+    """Guest audio and covers: their addresses carry the track's version (?v=), so browsers and Cloudflare may keep
+    them for good (docs/sharing.md, the cache rule). An ended link's copies may stay in a cache; that is accepted."""
+    if 200 <= getattr(r, "status_code", 200) < 300:
+        r.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return r
 
 
 def _pl_cover(pid: str) -> str:
@@ -162,7 +234,7 @@ def guest_audio(token: str, audio_id: int, request: Request, q: Optional[str] = 
     s = _share(token, request, audio=True)
     _member(s, audio_id)
     from .library import library_audio
-    return library_audio(audio_id, request, q)
+    return _forever(library_audio(audio_id, request, q))
 
 
 @router.get("/share/{token}/api/cover/{audio_id}")
@@ -170,16 +242,14 @@ def guest_cover(token: str, audio_id: int, request: Request, s: Optional[int] = 
     sh = _share(token, request, audio=True)
     _member(sh, audio_id)
     from .library import library_cover
-    return library_cover(audio_id, s)
+    return _forever(library_cover(audio_id, s))
 
 
 @router.get("/share/{token}/api/playlist-cover")
 def guest_playlist_cover(token: str, request: Request, s: Optional[int] = Query(None)):
+    """The Shared list's image (the name is older than Shared lists with their own images)."""
     sh = _share(token, request)
-    if sh["kind"] != "playlist":
-        raise HTTPException(status_code=404)
-    from .playlists import playlist_cover
-    return playlist_cover(sh["ref"], s)
+    return _forever(_image(sh, _library(), s))
 
 
 @router.get("/share/{token}/api/envelope/{audio_id}")

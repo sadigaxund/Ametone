@@ -4,7 +4,7 @@ import logging
 import os
 import tempfile
 import threading
-from . import __version__, writeback, pins, auth, shares, covers, envelope, fx_presets, plugins, remote, settings, sources
+from . import __version__, writeback, pins, accounts, auth, shares, covers, envelope, fx_presets, plugins, remote, settings, sources
 from .database import AudioMetadataDB
 
 
@@ -229,6 +229,7 @@ writeback.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT)
 auth.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT)
 shares.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR)
 pins.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR)
+accounts.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT)
 
 
 print_startup_banner(

@@ -165,7 +165,11 @@ async function asset(e) {
 
 self.addEventListener('fetch', e => {
     const u = new URL(e.request.url);
-    if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
+    if (e.request.method !== 'GET') return;
+    // Track audio may live on another address (the web client hosted apart from its server, docs/plan.md phase 12):
+    // stored copies belong to this page's address and answer for it too. Everything else is this address's only.
+    if (AUDIO_RE.test(u.pathname) && u.searchParams.has('t')) return e.respondWith(audio(e));
+    if (u.origin !== self.location.origin) return;
     if (AUDIO_RE.test(u.pathname)) e.respondWith(audio(e));
     else if (ASSET_RE.test(u.pathname)) e.respondWith(asset(e));
     else if (AMBIENT_RE.test(u.pathname) && u.searchParams.has('v')) e.respondWith(sound(e, u));

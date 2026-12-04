@@ -5,7 +5,7 @@ import uuid
 from fastapi import APIRouter, Body, HTTPException, Query, Response
 from typing import Optional
 from fastapi.responses import FileResponse
-from .. import covers
+from .. import accounts, covers
 from ..downloader import normalize_cover
 from .. import writeback
 from ..config import db, log
@@ -14,12 +14,18 @@ from ..store import _require_library, _save_playlist, playlist_cover_path, playl
 router = APIRouter()
 
 
+def _mine(pid: str) -> Optional[dict]:
+    """A playlist of this request's account (accounts.py); another account's is as good as missing."""
+    pl = db.get_playlist(pid)
+    return pl if pl and accounts.owns(pl.get("owner")) else None
+
+
 @router.post("/playlists/reorder")
 def playlists_reorder(payload: dict = Body(...)):
     _require_library()
     ids = payload.get("ids") or []
     for i, pid in enumerate(ids):
-        pl = db.get_playlist(pid)
+        pl = _mine(pid)
         if not pl:
             continue
         _save_playlist(pid, name=pl["name"], kind=pl["kind"], filters=pl["filters"],
@@ -31,13 +37,13 @@ def playlists_reorder(payload: dict = Body(...)):
 @router.get("/playlists")
 def playlists_list():
     _require_library()
-    return {"items": db.list_playlists()}
+    return {"items": [p for p in db.list_playlists() if accounts.owns(p.get("owner"))]}
 
 
 @router.get("/playlists/{pid}")
 def playlist_detail(pid: str):
     _require_library()
-    pl = db.get_playlist(pid)
+    pl = _mine(pid)
     if not pl:
         raise HTTPException(status_code=404, detail="Playlist not found")
     return pl
@@ -68,7 +74,7 @@ def playlist_create(payload: dict = Body(...)):
 @router.patch("/playlists/{pid}")
 def playlist_update(pid: str, payload: dict = Body(...)):
     _require_library()
-    pl = db.get_playlist(pid)
+    pl = _mine(pid)
     if not pl:
         raise HTTPException(status_code=404, detail="Playlist not found")
     name = (payload.get("name") if payload.get("name") is not None else pl["name"]).strip() or pl["name"]
@@ -107,7 +113,7 @@ def playlist_update(pid: str, payload: dict = Body(...)):
 @router.delete("/playlists/{pid}")
 def playlist_delete(pid: str):
     _require_library()
-    if not db.delete_playlist(pid):
+    if not _mine(pid) or not db.delete_playlist(pid):
         raise HTTPException(status_code=404, detail="Playlist not found")
     writeback.remove(playlist_sidecar_path(pid))
     for p in (playlist_cover_path(pid),):
@@ -122,7 +128,7 @@ def playlist_delete(pid: str):
 @router.post("/playlists/{pid}/tracks")
 def playlist_add_track(pid: str, payload: dict = Body(...)):
     _require_library()
-    pl = db.get_playlist(pid)
+    pl = _mine(pid)
     if not pl:
         raise HTTPException(status_code=404, detail="Playlist not found")
     tid = payload.get("track_id") or payload.get("youtube_id")
@@ -138,7 +144,7 @@ def playlist_add_track(pid: str, payload: dict = Body(...)):
 @router.delete("/playlists/{pid}/tracks/{track_id}")
 def playlist_remove_track(pid: str, track_id: str):
     _require_library()
-    pl = db.get_playlist(pid)
+    pl = _mine(pid)
     if not pl:
         raise HTTPException(status_code=404, detail="Playlist not found")
     ids = [x for x in pl["track_ids"] if x != track_id]

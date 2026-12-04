@@ -1,7 +1,8 @@
 import { APP_BUILD } from "@/app/appBuild";
 import { useState } from "react";
-import { ArrowDownToLine, Heart, LayoutGrid, Link2, ListMusic, Plus, TriangleAlert } from "lucide-react";
-import { timeLeft, useShareLinks } from "@/features/share/links";
+import { ArrowDownToLine, Heart, LayoutGrid, ListMusic, Plus, TriangleAlert } from "lucide-react";
+import { useShareLinks } from "@/features/share/links";
+import { SharedEntry } from "@/features/share/SharedEntry";
 import { Button, MediaRow, Collapsible, SortableList, Separator, Tooltip } from "my-you-eye";
 import { PinnedEntry } from "./PinnedEntry";
 import { movePin, usePins } from "./pins";
@@ -33,7 +34,7 @@ type FormState = { open: false } | { open: true; playlist: PlaylistSummary | nul
 export function sourceLabel(screen: Screen, playlists: PlaylistSummary[]): string {
   if (screen.kind === "unresolved") return "Unresolved";
   if (screen.kind === "browse") return "Browse";
-  if (screen.kind === "shared") return "Shared Link";
+  if (screen.kind === "shared") return "Shared";
   if (screen.kind !== "list") return "Browse";
   if (screen.source.type === "favorites") return "Favorites";
   if (screen.source.type === "offline") return "On This Device";
@@ -177,15 +178,11 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
       )}
       {links.length > 0 && (
         <>
-          {/* Mock 5 A: your links under your playlists, each with how long it has left. */}
+          {/* Your Shared lists under your playlists, each with how long it has left. */}
           <Separator className="my-1" />
-          <GroupHeading title="Shared Links" />
+          <GroupHeading title="Shared" />
           {links.map((s) => (
-            <MediaRow
-              key={s.token} size="sm" title={s.title} actions={ACTION_SLOT} fallbackIcon={<Link2 aria-hidden />} meta={timeLeft(s)}
-              className={s.state === "ended" ? "opacity-60" : undefined}
-              active={screen.kind === "shared" && screen.token === s.token} onSelect={() => open(paths.shared(s.token))}
-            />
+            <SharedEntry key={s.token} s={s} active={screen.kind === "shared" && screen.token === s.token} onOpen={() => open(paths.shared(s.token))} />
           ))}
         </>
       )}

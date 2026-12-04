@@ -1,4 +1,4 @@
-import { ArrowDownToLine, EllipsisVertical, FileDown, ListEnd, ListPlus, ListStart, Pencil, Share2, Trash2, Heart, ListMinus } from "lucide-react";
+import { ArrowDownToLine, Link2, EllipsisVertical, FileDown, ListEnd, ListPlus, ListStart, Pencil, Share2, Trash2, Heart, ListMinus } from "lucide-react";
 import { openShare } from "@/features/share/ShareDialog";
 import { useShareAvailable } from "@/features/share/available";
 import {
@@ -11,6 +11,8 @@ import { toggleKeep, useIsKept, useKeepAvailable } from "@/features/offline/keep
 import { enqueue, playNext } from "@/features/player";
 import { trackKey } from "./filter";
 import { paths } from "./route";
+import { useShareLinks, useLinkAction } from "@/features/share/links";
+import { editShare } from "@/api";
 import { addItemToPlaylist, deleteItem, downloadItem, removeItemFromPlaylist, toggleFav } from "./trackActions";
 
 interface Props {
@@ -31,6 +33,9 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
   const canKeep = useKeepAvailable();
   const kept = useIsKept("track", trackKey(item));
   const canShare = useShareAvailable();
+  const shared = useShareLinks();
+  const run = useLinkAction();
+  const key = trackKey(item);
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <Tooltip content="More">
@@ -49,11 +54,17 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
         </DropdownMenuItem>
         <DropdownSubmenu>
           {/* Layout gap the library omits on the trigger: see .dev/port/my-you-eye-notes.md (DropdownSubmenuTrigger). */}
-          <DropdownSubmenuTrigger><ListPlus aria-hidden /> Add to playlist</DropdownSubmenuTrigger>
+          <DropdownSubmenuTrigger><ListPlus aria-hidden /> Add to…</DropdownSubmenuTrigger>
           <DropdownSubmenuContent>
-            {manualPlaylists.length === 0 && <DropdownMenuItem disabled>No playlists yet</DropdownMenuItem>}
+            {manualPlaylists.length === 0 && shared.length === 0 && <DropdownMenuItem disabled>No playlists yet</DropdownMenuItem>}
             {manualPlaylists.map((p) => (
               <DropdownMenuItem key={p.id} onSelect={() => void addItemToPlaylist(p.id, item)}>{p.name}</DropdownMenuItem>
+            ))}
+            {shared.length > 0 && manualPlaylists.length > 0 && <DropdownMenuSeparator />}
+            {shared.map((s) => (
+              <DropdownMenuItem key={s.token} disabled={s.track_ids.includes(key)} onSelect={() => void run(() => editShare(s.token, { add: [key] }))}>
+                <Link2 aria-hidden /> {s.title}
+              </DropdownMenuItem>
             ))}
           </DropdownSubmenuContent>
         </DropdownSubmenu>

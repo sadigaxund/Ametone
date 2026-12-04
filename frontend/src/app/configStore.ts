@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { getConfig, type AppConfig } from "@/api";
 import { desktop } from "./desktop";
+import { switchAccountPrefs } from "./accountPrefs";
 
 interface ConfigState {
   config: AppConfig | null;
@@ -16,7 +17,10 @@ export const useConfig = create<ConfigState>((set, get) => ({
     if (get().status === "loading") return;
     set({ status: "loading" });
     try {
-      set({ config: await getConfig(), status: "ready" });
+      const config = await getConfig();
+      const auth = config.auth;
+      if (auth && (!auth.enabled || auth.user) && switchAccountPrefs(auth.enabled ? (auth.user?.id ?? "") : "")) return;
+      set({ config, status: "ready" });
     } catch {
       set({ config: null, status: "failed" });
     }

@@ -9,6 +9,7 @@ import { libraryKey, useLibrary, usePlaylists } from "./data";
 import { LibraryToolbar } from "./LibraryToolbar";
 import { TrackList, TrackListSkeleton } from "./TrackList";
 import { useVisible } from "./useVisible";
+import { ChooseFolder, FolderDrop } from "./folderImport";
 
 /** Batch-ingest files straight into the library as unresolved tracks (`POST /library/import`). */
 async function importAndReport(files: File[], setBusy: (b: boolean) => void) {
@@ -34,21 +35,24 @@ export function UnresolvedScreen() {
   const v = useVisible({ type: "all" }, data.unresolved);
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {/* Takes the list header's place and height (12.75rem + its 2px border, wide layout), so the toolbar and the list
-          sit exactly where they do in every other list. */}
-      <div className="@container min-w-0">
+      {/* Takes the list header card's place and height (U1 with its stat cards: 260 px narrow, 256 px from 32rem), so
+          the toolbar and the list sit exactly where they do in every other list. */}
+      <div className="@container relative min-w-0">
+        <FolderDrop onBusy={setBusy}>
         <FileDrop
-          className="@lg:h-[calc(12.75rem+2px)]"
+          className="h-[calc(16rem+4px)] @lg:h-64"
           size="sm"
           multiple
           accept={AUDIO_ACCEPT}
           busy={busy}
           busyLabel="Importing…"
           aria-label="Drop audio files here, or browse"
-          hint="Drop audio files to import them. Each waits here until you open it and save its metadata."
+          hint="Drop audio files or whole folders. Tagged files are ready at once; the rest wait here for their details."
           onDrop={(files) => void importAndReport(files, setBusy)}
           onReject={(r) => toastError(rejectMessage(r))}
         />
+        </FolderDrop>
+        <div className="absolute bottom-3 right-3"><ChooseFolder /></div>
       </div>
       {data.status === "pending" ? (
         <TrackListSkeleton />

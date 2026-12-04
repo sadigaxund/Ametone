@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MoreVertical, Music, Play } from "lucide-react";
+import { Heart, MoreVertical, Music, Play } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, Image, MediaRow, Spinner } from "my-you-eye";
 import { coverUrl, rowTitle, trackTitle, type LibraryItem } from "@/api";
 import { serverFetch } from "@/api/server";
@@ -65,15 +65,15 @@ export function GuestView() {
   const total = items.reduce((a, t) => a + (t.duration || 0), 0);
   const cover = info.has_cover
     ? guestPath(`/api/playlist-cover?v=${encodeURIComponent(info.cover_version)}&s=300`)
-    : items[0] ? coverUrl(items[0].id, items[0].updated_at, 300) : null;
+    : info.kind === "favorites" ? null : items[0] ? coverUrl(items[0].id, items[0].updated_at, 300) : null;
   const play = (i: number) => playList(items, i, info.title);
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-6">
       <header className="flex items-end gap-5">
-        <Image src={cover ?? undefined} alt="" aspect="square" radius="md" fallback={<Music aria-hidden className="size-1/3" />} className="size-32 shrink-0 sm:size-40" />
+        <Image src={cover ?? undefined} alt="" aspect="square" radius="md" fallback={info.kind === "favorites" ? <span className="grid size-full place-items-center bg-primary-soft text-primary"><Heart aria-hidden className="size-1/3 fill-current" /></span> : <Music aria-hidden className="size-1/3" />} className="size-32 shrink-0 sm:size-40" />
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-xs font-medium uppercase tracking-wider text-muted">Shared {info.kind === "track" ? "Track" : info.kind === "favorites" ? "Favorites" : "Playlist"}</span>
+          <span className="text-xs font-medium uppercase tracking-wider text-muted">Shared</span>
           <h1 className="m-0 truncate font-display text-3xl font-extrabold">{info.title}</h1>
           {info.description && <p className="m-0 text-sm text-muted">{info.description}</p>}
           <p className="m-0 text-sm text-muted">{[`${items.length} ${items.length === 1 ? "track" : "tracks"}`, fmtTotal(total), endsIn(info.expires)].filter(Boolean).join(" · ")}</p>

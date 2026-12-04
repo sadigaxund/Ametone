@@ -7,6 +7,7 @@ import type { ViewId } from "./router";
 import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
 import { layoutBar } from "./topbarGlide";
 import { startHash, useStartView } from "@/features/library/startView";
+import { AccountMenu } from "./AccountMenu";
 import { APP_BUILD } from "./appBuild";
 
 /**
@@ -92,6 +93,7 @@ export function Topbar({ view }: Props) {
             );
           })}
         </NavList>
+        <AccountMenu />
         <span data-glide="" aria-hidden className="pointer-events-none absolute left-0 h-0.5 rounded-full bg-primary opacity-0" />
       </div>
     </header>

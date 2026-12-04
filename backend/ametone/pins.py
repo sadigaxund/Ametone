@@ -19,7 +19,9 @@ def configure(library_dir: Optional[str]) -> None:
 
 
 def load() -> list:
-    from . import writeback
+    from . import accounts, writeback
+    if not accounts.is_primary():  # another account's own pins (accounts.py)
+        return clean(accounts.get("pins") or [])
     if not _path:
         return []
     try:
@@ -43,10 +45,13 @@ def clean(items) -> list:
 
 
 def save(items) -> list:
-    from . import writeback
+    from . import accounts, writeback
+    data = clean(items)
+    if not accounts.is_primary():
+        accounts.put("pins", data)
+        return data
     if not _path:
         raise ValueError("Pins need a library.")
-    data = clean(items)
     with _lock:
         writeback.write_json(_path, data, indent=1)
     return data

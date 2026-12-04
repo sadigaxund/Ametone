@@ -1,11 +1,11 @@
 import { createElement } from "react";
-import { CalendarCheck, Check, CircleCheck, Clock, Disc3, Flame, HeartCrack, Inbox, MicVocal, Repeat, SkipForward, Sun, type LucideIcon } from "lucide-react";
+import { CalendarCheck, Check, CircleCheck, Clock, Disc3, Flame, Heart, HeartCrack, Inbox, Link2, MicVocal, Repeat, SkipForward, Sun, type LucideIcon } from "lucide-react";
 import type { Story } from "@/api";
 
 const ICONS: Record<string, LucideIcon> = {
   heart: HeartCrack, clock: Clock, repeat: Repeat, sparkles: Inbox, user: MicVocal, flame: Flame, sun: Sun,
   check: CircleCheck, disc: Disc3, forgotten: HeartCrack, never: Inbox, skipped: SkipForward, finished: CircleCheck,
-  cover: Disc3, album: Disc3, year: CalendarCheck, genre: Disc3, unresolved: Check,
+  cover: Disc3, album: Disc3, year: CalendarCheck, genre: Disc3, unresolved: Check, link: Link2, hearted: Heart,
 };
 
 /** A story's or list's icon by name. */

@@ -11,14 +11,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { playlistsKey } from "./data";
 import { trackKey } from "./filter";
 import { BarButton, ListHeader } from "./ListHeader";
-import { useListMeta } from "./listMeta";
+import { useListStats } from "./listMeta";
 import { paths } from "./route";
 
 /** A list opened from the Stats tab: forgotten when left, unless saved as a playlist. */
 export function StatsHeader({ tracks }: { tracks: LibraryItem[] }) {
   const { go } = useRoute();
   const list = useStatsList((s) => s.list);
-  const meta = useListMeta(tracks);
+  const stats = useListStats(tracks);
   const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
   if (!list) return null;
@@ -39,7 +39,7 @@ export function StatsHeader({ tracks }: { tracks: LibraryItem[] }) {
   return (
     <ListHeader
       kind="From Your Stats" title={list.title} cover={null} fallbackIcon={<StoryIcon name={list.icon} />} tracks={tracks}
-      meta={[list.detail, ...meta.slice(0, 2), ...meta.slice(3)]}
+      sub={list.detail} stats={stats.filter((x) => x.label !== "Size")}
       back={{ label: "Stats", onClick: () => go("stats") }}
       middle={<BarButton label={saving ? "Saving…" : "Save as playlist"} onClick={saving ? undefined : () => void save()}><ListPlus aria-hidden /></BarButton>}
       menu={<DropdownMenuItem onSelect={() => tracks.forEach(enqueue)}><ListEnd aria-hidden /> Add to queue</DropdownMenuItem>}

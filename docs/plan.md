@@ -45,34 +45,34 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [ ] Playback halt after a pause with Background Sound (desktop, 2026-12-04; earlier on a phone after ~2 min): not reproduced. Lead: the track had just been hearted, so its offline copy was made mid-play and later requests were answered by the offline worker (the failed seek never reached the server). If it happens again, renderer.log now has the cause.
 
 ## 5. Lists, Shared and Pins
-- [ ] One list page (U1) for playlists, Favorites and Shared: image, kind, title, icon-only action group, stat cards, tracks. Phones: cards in a 3-wide grid (C1) or one sideways row (C2); try both, keep one.
-- [ ] "Shared Link" is called "Shared" everywhere.
-- [ ] A Shared list is its own list: filled from Favorites, a playlist or one track when created, then it has its own title, image and tracks (add with ＋, remove from rows); no "Shared Favorites" origin label. It no longer follows its source. Shared lists appear in "Add to…" beside playlists.
-- [ ] Shared actions: Copy Link, Add Tracks, Extend, Edit (name, image, options), End Now; the same in the sidebar row's ⋮ and on right-click.
-- [ ] Shared image: by default the playlist's image, the Favorites heart tile, or for one track the artist's Browse image; a custom image per Shared list; the same image in the sidebar.
-- [ ] Stat cards replace "Ends i…": Tracks, Length, Ends In, Opens, Listeners, Listened, Hearts (Size and Plays for playlists and Favorites).
-- [ ] Copy Link on phones (K1) opens the system share sheet.
-- [ ] Guests: audio and cover answers cacheable for good (their URLs change when the track does), so browsers and Cloudflare keep them. Document the Cloudflare cache rule. No rate limit for now. No ambience on shared pages.
-- [ ] Back link: "‹ Browse" moves into the header card's kind line ("‹ Browse · Artist"), so every list header starts at the same height and lines up with the Now Playing panel; only Browse groups have it (the rest are opened from the sidebar). Mock first.
-- [ ] Unresolved: the drop zone takes the size and place of the list header card (U1).
-- [ ] Stats › Shared on phones: cards instead of the cramped table (mock); stories about Shared lists (opens, listeners, hearts, a share that outlived its end).
-- [ ] Pins: on a computer a pin appears on a Browse card on hover, 34 px round (H1); pinned cards show a filled pin always (H2, also on phones, where long-press pins).
+- [x] One list page (U1) for playlists, Favorites and Shared: image, kind, title, icon-only action group, stat cards, tracks. Phones: cards in a 3-wide grid (C1) or one sideways row (C2); try both, keep one. (Kept C2: one row scrolling sideways, like the other card rows.)
+- [x] "Shared Link" is called "Shared" everywhere.
+- [x] A Shared list is its own list: filled from Favorites, a playlist or one track when created, then it has its own title, image and tracks (add with ＋, remove from rows); no "Shared Favorites" origin label. It no longer follows its source. Shared lists appear in "Add to…" beside playlists.
+- [x] Shared actions: Copy Link, Add Tracks, Extend, Edit (name, image, options), End Now; the same in the sidebar row's ⋮ and on right-click.
+- [x] Shared image: by default the playlist's image, the Favorites heart tile, or for one track the artist's Browse image; a custom image per Shared list; the same image in the sidebar.
+- [x] Stat cards replace "Ends i…": Tracks, Length, Ends In, Opens, Listeners, Listened, Hearts (Size and Plays for playlists and Favorites).
+- [x] Copy Link on phones (K1) opens the system share sheet.
+- [x] Guests: audio and cover answers cacheable for good (their URLs change when the track does), so browsers and Cloudflare keep them. Document the Cloudflare cache rule (README, Sharing over the internet). No rate limit for now. No ambience on shared pages.
+- [x] Back link: "‹ Browse" moves into the header card's kind line ("‹ Browse · Artist"), so every list header starts at the same height and lines up with the Now Playing panel; only Browse groups have it (the rest are opened from the sidebar). Mock first.
+- [x] Unresolved: the drop zone takes the size and place of the list header card (U1).
+- [x] Stats › Shared on phones: cards instead of the cramped table (mock); stories about Shared lists (opens, listeners, hearts, a share that outlived its end).
+- [x] Pins: on a computer a pin appears on a Browse card on hover, 34 px round (H1); pinned cards show a filled pin always (H2, also on phones, where long-press pins).
 
 ## 5b. After Phase 5
 - [ ] Write the Android user's states and transitions for the final design (install; player only; connecting to a server; signing in; turning sign-in on from the phone) and check they make sense with the owner.
 
 ## 6. Header and Account
-- [ ] N1: today's bar plus, when sign-in is on, a divider and your picture at the right; its menu shows name and role, Account, Sign Out.
-- [ ] Picture: your initial on a colour by default; Settings › Account › Picture sets a photo any time.
+- [x] N1: today's bar plus, when sign-in is on, a divider and your picture at the right; its menu shows name and role, Account, Sign Out.
+- [x] Picture: your initial on a colour by default; Settings › Account › Picture sets a photo any time.
 
 ## 7. Accounts with Their Own Data
-- [ ] Music files stay shared by all accounts (Jellyfin-style). Per account: playlists, Favorites, stats, pins, Shared lists, Looks and EQ profiles, display settings.
-- [ ] Every route takes the user from the session; data access filters by owner (additive owner fields; existing data goes to the first admin).
-- [ ] A check that signs in as two accounts and tries every route against the other's data.
+- [x] Music files stay shared by all accounts (Jellyfin-style). Per account: playlists, Favorites, stats, pins, Shared lists, Looks and EQ profiles, display settings.
+- [x] Every route takes the user from the session; data access filters by owner (additive owner fields; existing data goes to the first admin).
+- [x] A check that signs in as two accounts and tries every route against the other's data (`backend/tests/accounts_check.py`, 28 checks). Display settings are per account on a shared browser (set aside and restored when another account signs in there; `app/accountPrefs.ts`).
 
 ## 8. Library Files
-- [ ] Folder import: Choose Folder button, dropping a whole folder on Import, subfolders included.
-- [ ] Jellyfin compatibility: complete tags (album artist, track number, a `cover.jpg` beside the files); artists also written as separate tag values, keeping the user's separator for display; pointing Ametone at an existing tagged folder reads it fully, subfolders included; a check against a real Jellyfin. No folder layout change.
+- [x] Folder import: Choose Folder button, dropping a whole folder on Import, subfolders included (a folder keeps its subfolders in the library; tagged files are ready at once, untagged ones go to Unresolved).
+- [x] Jellyfin compatibility: complete tags (album artist, track number, a `cover.jpg` beside the files); artists also written as separate tag values, keeping the user's separator for display; pointing Ametone at an existing tagged folder reads it fully, subfolders included; a check against a real Jellyfin. No folder layout change. (Done: ARTISTS as separate values with TPE1/ARTIST kept as typed, album artist, track and disc from custom tags "Album Artist" / "Track" / "Disc", cover.jpg only in a track's own subfolder, never the flat top folder; `backend/tests/library_files_check.py`, 15 checks. The run against a real Jellyfin is still to do.)
 
 ## 9. Android Without a Server
 - [ ] Mockups first.
@@ -80,7 +80,7 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [ ] Connecting to a server is a choice in Settings and an invitation on the empty library, never the first screen. Features that need a server (effects, importing from links, Shared) say so instead of failing.
 
 ## 10. Plugins Outside the Core
-- [ ] A new `ametone-spotdl` plugin repository (Spotify links matched to audio from the user's other sources), like ametone-ytdlp.
+- [x] A new `ametone-spotdl` plugin repository (Spotify links matched to audio from the user's other sources), like ametone-ytdlp. (Local repo `~/Personal/Projects/ametone-spotdl`, not on GitHub yet: track links only; details from Spotify's public page, audio from the other sources by closest length; tested end to end with ametone-ytdlp.)
 
 ## 11. Your Own Background Image and Colour Scheme (last; the owner decides whether to start it)
 - [ ] "Your Image" as one more card in the background picker: stored per account on the server, resized to the largest screen; Fit (Fill with a chosen focus point / Fit / Centre); Blur (made once, not live); a minimum dim measured from the image's brightness so light effects stay visible.
@@ -89,9 +89,9 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [ ] Open: whether "From the Cover" still tints the effects per track when the image sets the accent (suggestion: yes; the accent stays from the image).
 
 ## 12. Web Client Hosted Apart From the Server
-- [ ] A "client" build of the full web app (link import, effects, offline storage) that any static host can serve (Cloudflare Pages and the like): the server address on its sign-in page, sign-in by token like the Android app (no cookie across addresses), media key on audio and covers.
-- [ ] The server needs https for it (an https page cannot reach a plain http server); document it with the Cloudflare tunnel.
-- [ ] Offline copies belong to the client's address (the static site), not the server's; the desktop app and the server-served page stay as they are.
+- [x] A "client" build of the full web app (link import, effects, offline storage) that any static host can serve (Cloudflare Pages and the like): the server address on its sign-in page, sign-in by token like the Android app (no cookie across addresses), media key on audio and covers.
+- [x] The server needs https for it (an https page cannot reach a plain http server); document it with the Cloudflare tunnel.
+- [x] Offline copies belong to the client's address (the static site), not the server's; the desktop app and the server-served page stay as they are.
 
 ## Later
 - Effect preview inside the library editor.

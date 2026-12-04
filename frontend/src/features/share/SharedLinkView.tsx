@@ -1,91 +1,107 @@
-import { Heart, Link2, Play } from "lucide-react";
-import { Button, Card, CardContent, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow } from "my-you-eye";
-import { coverUrl, trackTitle, type LibraryItem } from "@/api";
-import { confirm } from "@/app/confirm";
-import { useRoute } from "@/app/router";
-import { paths } from "@/features/library/route";
+import { CircleX, Clock, Heart, Link2, Pencil, Play, Plus, X } from "lucide-react";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Tooltip } from "my-you-eye";
+import { coverUrl, rowTitle, shareImageUrl, shareUrl, type LibraryItem, type ShareLink } from "@/api";
+import { toggleTrack, usePlayer } from "@/features/player";
+import { BarButton, ListHeader, type Stat } from "@/features/library/ListHeader";
+import { fmtTotal } from "@/features/library/listMeta";
+import { fmtDuration } from "@/features/library/filter";
 import { fmtListen } from "@/features/stats/parts";
-import { copyLink, DURATIONS } from "./ShareDialog";
-import { deleteShare, editShare, endsText, useLinkAction, useShareLinks } from "./links";
+import { EXTEND, useSharedActions } from "./actions";
+import { editShare, timeLeft, useLinkAction, useShareLinks } from "./links";
 
-const KIND = { playlist: "Shared Playlist", favorites: "Shared Favorites", track: "Shared Track" } as const;
+const KIND = { playlist: "Shared", favorites: "Shared", track: "Shared" } as const;
+const sum = (o: Record<string, number>) => Object.values(o).reduce((a, n) => a + n, 0);
 
-/** One share link (mock 5 A): its numbers on top, Copy Link / Extend / End Now, then plays and hearts per track. */
-export function SharedLinkView({ token, items }: { token: string; items: LibraryItem[] }) {
-  const { go } = useRoute();
-  const links = useShareLinks();
-  const run = useLinkAction();
-  const s = links.find((x) => x.token === token);
-  if (!s) return <EmptyState className="flex-1" title="No such link" description="It may have been removed." />;
-  const sum = (o: Record<string, number>) => Object.values(o).reduce((a, n) => a + n, 0);
-  const byId = new Map(items.map((it) => [it.track_id || it.youtube_id, it]));
-  const ids = [...new Set([...Object.keys(s.plays), ...Object.keys(s.hearts)])]
-    .sort((a, b) => (s.plays[b] ?? 0) - (s.plays[a] ?? 0) || (s.hearts[b] ?? 0) - (s.hearts[a] ?? 0));
-  const numbers = [
-    { label: s.state === "live" ? "Link" : "State", value: endsText(s) },
+/** A Shared list's stat cards (U1): Tracks, Length, Ends In, Opens, Listeners, Listened, Hearts. */
+export function sharedStats(s: ShareLink, tracks: LibraryItem[]): Stat[] {
+  const left = timeLeft(s);
+  return [
+    { label: "Tracks", value: String(tracks.length) },
+    { label: "Length", value: fmtTotal(tracks.reduce((t, it) => t + (it.duration || 0), 0)) },
+    { label: s.state === "ended" ? "State" : "Ends In", value: left === "ended" ? "Ended" : left === "∞" ? "No end" : left, hl: s.state === "live" },
     { label: "Opens", value: String(s.opens) },
     { label: "Listeners", value: String(s.listeners) },
     { label: "Listened", value: fmtListen(s.seconds) },
-    { label: "Hearts", value: String(sum(s.hearts)) },
+    ...(s.show_hearts ? [{ label: "Hearts", value: String(sum(s.hearts)) }] : []),
   ];
+}
+
+/**
+ * One Shared list (U1, phase 5): its own header (image, name, address, actions, stat cards), then its tracks with
+ * guests' plays and hearts. Tracks come off with the ×; Add Tracks (＋) or any track's "Add to…" puts them on.
+ */
+export function SharedLinkView({ token, items }: { token: string; items: LibraryItem[] }) {
+  const links = useShareLinks();
+  const s = links.find((x) => x.token === token);
+  const a = useSharedActions(s);
+  const run = useLinkAction();
+  if (!s || !a) return <EmptyState className="flex-1" title="No such Shared list" description="It may have been removed." />;
+  const byId = new Map(items.map((it) => [it.track_id || it.youtube_id, it]));
+  const tracks = s.track_ids.map((id) => byId.get(id)).filter((x): x is LibraryItem => !!x);
+  const remove = (it: LibraryItem) => void run(() => editShare(s.token, { remove: [it.track_id || it.youtube_id] }));
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4">
-      <header className="flex min-w-0 flex-col gap-1">
-        <span className="text-xs font-medium uppercase tracking-wider text-muted">{KIND[s.kind]}</span>
-        <h1 className="m-0 truncate font-display text-3xl font-extrabold">{s.title}</h1>
-        <p className="m-0 truncate text-sm text-muted">/share/{s.token}</p>
-      </header>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-        {numbers.map((n) => (
-          <Card key={n.label}>
-            <CardContent size="sm" className="flex flex-col gap-0.5">
-              <span className="text-xs text-muted">{n.label}</span>
-              <span className="truncate font-display text-lg font-semibold tabular-nums">{n.value}</span>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {s.state === "live" && <Button variant="secondary" size="sm" onClick={() => void copyLink(s.token)}><Link2 aria-hidden /> Copy Link</Button>}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild><Button variant="secondary" size="sm">{s.state === "live" ? "Extend" : "Reopen"}</Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            {DURATIONS.filter((d) => d.value !== "once").map((d) => (
-              <DropdownMenuItem key={d.value} onSelect={() => void run(() => editShare(s.token, { extend: d.value as Exclude<typeof d.value, "once"> }))}>
-                {d.value === "forever" ? "No end" : `${d.label} from now`}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {s.state === "live" ? (
-          <Button variant="secondary" size="sm" onClick={() => void run(() => editShare(s.token, { end: true }))}>End Now</Button>
-        ) : (
-          <Button variant="ghost" size="sm" onClick={() => void confirm({ title: "Remove this link?", description: "Its numbers go with it.", confirmLabel: "Remove", destructive: true }).then((ok) => {
-            if (ok) void run(() => deleteShare(s.token)).then(() => go(paths.all));
-          })}>Remove</Button>
-        )}
-      </div>
-      <section aria-label="Plays and hearts per track" className="flex flex-col gap-1">
-        {ids.length === 0 && <p className="m-0 text-sm text-muted">Nobody has played anything from this link yet.</p>}
-        {ids.map((id) => {
-          const it = byId.get(id);
-          return (
-            <MediaRow
-              key={id}
-              size="sm"
-              title={it ? trackTitle(it) : "Removed track"}
-              subtitle={it?.artists?.join(", ")}
-              cover={it ? coverUrl(it.id, it.updated_at, 96) : null}
-              meta={
-                <span className="flex items-center gap-3 text-xs tabular-nums text-muted">
-                  <span className="flex items-center gap-1"><Play aria-hidden className="size-3" />{s.plays[id] ?? 0}</span>
-                  {s.show_hearts && <span className="flex items-center gap-1"><Heart aria-hidden className="size-3" />{s.hearts[id] ?? 0}</span>}
-                </span>
-              }
-            />
-          );
-        })}
-      </section>
+    <div className="flex min-w-0 flex-col gap-3">
+      <ListHeader
+        kind={KIND[s.kind]} title={s.title || "Shared"} cover={shareImageUrl(s, 300)} fallbackIcon={s.kind === "favorites" ? <Heart aria-hidden className="fill-current" /> : <Link2 aria-hidden />}
+        sub={<span className="flex items-center gap-1"><Link2 aria-hidden className="size-3.5 shrink-0" />{shareUrl(s.token).replace(/^https?:\/\//, "").replace(/\/$/, "")}</span>}
+        tracks={tracks} stats={sharedStats(s, tracks)} noShuffle
+        extra={
+          <>
+            {a.live && <BarButton label="Copy Link" onClick={a.copy}><Link2 aria-hidden /></BarButton>}
+            <BarButton label="Add Tracks" onClick={a.add}><Plus aria-hidden /></BarButton>
+            <DropdownMenu>
+              <Tooltip content={a.live ? "Extend" : "Reopen"}>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" aria-label={a.live ? "Extend" : "Reopen"} className="grid h-full w-10 cursor-pointer place-items-center hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&_svg]:size-[1.0625rem]">
+                    <Clock aria-hidden />
+                  </button>
+                </DropdownMenuTrigger>
+              </Tooltip>
+              <DropdownMenuContent align="start">
+                {EXTEND.map((d) => <DropdownMenuItem key={d.value} onSelect={() => a.extend(d.value)}>{d.label}</DropdownMenuItem>)}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <BarButton label="Edit" onClick={a.edit}><Pencil aria-hidden /></BarButton>
+            {a.live
+              ? <BarButton label="End Now" onClick={a.end}><CircleX aria-hidden className="text-danger" /></BarButton>
+              : <BarButton label="Remove" onClick={a.remove}><X aria-hidden className="text-danger" /></BarButton>}
+          </>
+        }
+      />
+      {tracks.length === 0 ? (
+        <EmptyState icon={<Link2 aria-hidden />} title="No tracks in this Shared list" description="Add some with ＋, or from any track's menu (Add to…)." action={<Button variant="secondary" onClick={a.add}><Plus aria-hidden /> Add Tracks</Button>} />
+      ) : (
+        <div role="list" className="flex min-w-0 flex-col gap-0.5">
+          {tracks.map((it, i) => <SharedRow key={it.id} it={it} list={tracks} index={i} s={s} onRemove={() => remove(it)} />)}
+        </div>
+      )}
     </div>
+  );
+}
+
+function SharedRow({ it, list, index, s, onRemove }: { it: LibraryItem; list: LibraryItem[]; index: number; s: ShareLink; onRemove: () => void }) {
+  const current = usePlayer((p) => p.track?.id === it.id);
+  const playing = usePlayer((p) => p.track?.id === it.id && p.playing);
+  const id = it.track_id || it.youtube_id;
+  const plays = s.plays[id] ?? 0;
+  const hearts = s.hearts[id] ?? 0;
+  return (
+    <MediaRow
+      title={rowTitle(it)} subtitle={it.artists.join(", ")} cover={coverUrl(it.id, it.updated_at, 96)}
+      active={current} playing={playing ? true : current ? "paused" : false}
+      onSelect={() => toggleTrack(list, index, s.title)}
+      meta={
+        <span className="flex items-center gap-3 text-xs tabular-nums text-muted">
+          {plays > 0 && <span className="flex items-center gap-1" title={`${plays} plays by guests`}><Play aria-hidden className="size-3" />{plays}</span>}
+          {s.show_hearts && hearts > 0 && <span className="flex items-center gap-1" title={`${hearts} hearts`}><Heart aria-hidden className="size-3" />{hearts}</span>}
+          <span>{fmtDuration(it.duration)}</span>
+        </span>
+      }
+      actions={
+        <Tooltip content="Remove from this Shared list">
+          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${rowTitle(it)} from ${s.title}`} onClick={onRemove}><X aria-hidden /></Button>
+        </Tooltip>
+      }
+    />
   );
 }

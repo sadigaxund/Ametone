@@ -90,6 +90,17 @@ def adopt_file(abs_path: str, rel_path: str) -> str:
     except OSError:
         created = now
     prev = read_sidecar(track_id) or {}
+    # A tagged file (title and artist) is read fully and ready to play, like a library Jellyfin already reads; an
+    # untagged one waits in Unresolved for its details.
+    tagged = bool(tags.get("title") and tags.get("artist"))
+    artists = split_multi(tags.get("artist"))
+    custom = []
+    if tags.get("albumartist") and tags["albumartist"] != (artists[0] if artists else None):
+        custom.append({"key": "Album Artist", "value": tags["albumartist"]})
+    if tags.get("tracknumber"):
+        custom.append({"key": "Track", "value": str(tags["tracknumber"])})
+    if tags.get("discnumber"):
+        custom.append({"key": "Disc", "value": str(tags["discnumber"])})
     sidecar = {
         "schema_version": 2,
         "track_id": track_id,
@@ -107,14 +118,14 @@ def adopt_file(abs_path: str, rel_path: str) -> str:
             "year": tags.get("year"),
             "composer": tags.get("composer"),
             "subtitle": tags.get("subtitle"),
-            "artists": split_multi(tags.get("artist")),
+            "artists": artists,
             "genres": split_multi(tags.get("genre")),
             "delimiter": "|",
-            "custom_tags": [],
+            "custom_tags": custom,
         },
         "stats": prev.get("stats") or {"play_count": 0, "last_played": None},
         "favorite": bool(prev.get("favorite", False)),
-        "unresolved": True,
+        "unresolved": not tagged if "unresolved" not in prev else prev["unresolved"] and not tagged,
         "created_at": prev.get("created_at") or created,
         "updated_at": now,
     }
@@ -160,7 +171,7 @@ def discover_unindexed(recursive: bool = False) -> int:
             except Exception as e:
                 log.warning("discovery: failed to adopt %s: %s", rel, e)
     if count:
-        log.info("Discovery: adopted %d unindexed file(s) as unresolved.", count)
+        log.info("Discovery: adopted %d unindexed file(s) (tagged ones ready, the rest unresolved).", count)
     return count
 
 
@@ -674,20 +685,23 @@ def _has_cover(it: dict) -> bool:
 
 def _save_playlist(pid, *, name, kind, filters, sort, track_ids, has_cover, position=None):
     """Write the sidecar + upsert the DB index together. Position is preserved
-    unless explicitly given (new playlists append at the end)."""
+    unless explicitly given (new playlists append at the end). A new playlist belongs to this request's account
+    (accounts.py); an existing one keeps its owner."""
+    from . import accounts
+    existing = db.get_playlist(pid)
+    owner = (existing or {}).get("owner") if existing else accounts.me()
     if position is None:
-        existing = db.get_playlist(pid)
         position = existing["position"] if existing else len(db.list_playlists())
     data = {
         "id": pid, "name": name, "kind": kind,
         "filters": filters or [], "sort": sort or {},
         "track_ids": track_ids or [], "has_cover": bool(has_cover),
-        "position": position,
+        "position": position, "owner": owner or "",
         "updated_at": datetime.datetime.now().isoformat(),
     }
     write_playlist_sidecar(pid, data)
     db.upsert_playlist(id=pid, name=name, kind=kind, filters=filters, sort=sort,
-                       has_cover=has_cover, track_ids=track_ids, position=position)
+                       has_cover=has_cover, track_ids=track_ids, position=position, owner=owner or "")
     return data
 
 

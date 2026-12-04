@@ -1,6 +1,6 @@
 import { useConfig } from "@/app/configStore";
-import { serverLink } from "./server";
-import { apiDelete, apiGet, apiPatch, apiPost } from "./client";
+import { mediaUrl, serverLink } from "./server";
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "./client";
 
 export type ShareKind = "playlist" | "favorites" | "track";
 export type ShareDuration = "once" | "15m" | "1h" | "24h" | "7d" | "forever";
@@ -22,14 +22,33 @@ export interface ShareLink {
   seconds: number;
   plays: Record<string, number>;
   hearts: Record<string, number>;
+  /** The Shared list's own tracks (track ids), in order. */
+  track_ids: string[];
+  /** Version of its custom image; empty while it shows the default. */
+  image_v: string;
 }
 
 export const sharesKey = ["shares"] as const;
 export const listShares = () => apiGet<{ shares: ShareLink[] }>("/shares");
 export const createShare = (body: { kind: ShareKind; ref: string; title: string; duration: ShareDuration; slug?: string; allow_save: boolean; show_hearts: boolean }) =>
   apiPost<ShareLink>("/shares", body);
-export const editShare = (token: string, patch: { extend?: Exclude<ShareDuration, "once">; end?: boolean; allow_save?: boolean; show_hearts?: boolean }) =>
-  apiPatch<ShareLink>(`/shares/${encodeURIComponent(token)}`, patch);
+export interface SharePatch {
+  extend?: Exclude<ShareDuration, "once">;
+  end?: boolean;
+  allow_save?: boolean;
+  show_hearts?: boolean;
+  title?: string;
+  add?: string[];
+  remove?: string[];
+  track_ids?: string[];
+}
+export const editShare = (token: string, patch: SharePatch) => apiPatch<ShareLink>(`/shares/${encodeURIComponent(token)}`, patch);
+/** A custom image for a Shared list; null goes back to the default. */
+export const putShareImage = (token: string, coverBase64: string | null) =>
+  apiPut<{ ok: boolean }>(`/shares/${encodeURIComponent(token)}/image`, { cover_base64: coverBase64 });
+/** The Shared list's image (its own, the playlist's, or for one track the artist's); none for Favorites. */
+export const shareImageUrl = (s: Pick<ShareLink, "token" | "image_v" | "kind" | "ref">, size?: number) =>
+  s.kind === "favorites" && !s.image_v ? null : mediaUrl(`/shares/${encodeURIComponent(s.token)}/image?v=${encodeURIComponent(s.image_v || s.ref)}${size ? `&s=${size}` : ""}`);
 export const deleteShare = (token: string) => apiDelete<{ ok: boolean }>(`/shares/${encodeURIComponent(token)}`);
 /** The address a guest opens: the server's Public Address when set, else the server this page talks to. */
 export function shareBase(): string {

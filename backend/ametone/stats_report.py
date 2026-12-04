@@ -266,4 +266,39 @@ def _stories(snap: dict, playable: list, by_tid: dict) -> list:
         if c / len(playable) >= 0.3:
             out.append(_story("decade", "Your Library", "disc", f"The{NB}{d}", "shape your library", f"{round(100 * c / len(playable))}% of your tracks",
                               [it["id"] for it in playable if f"{str(it.get('year'))[:3]}0s" == d]))
+    out += _shared_stories(playable, name)
+    return out
+
+
+def _shared_stories(playable: list, name) -> list:
+    """Stories about Shared lists: the one people came back to, the guests' favourite track, and one that was still
+    being opened after it ended."""
+    from . import shares
+    try:
+        links = shares.list_all()
+    except Exception:
+        return []
+    by_key = {(it.get("track_id") or it.get("youtube_id")): it for it in playable}
+    ids = lambda s: [by_key[t]["id"] for t in s.get("track_ids") or [] if t in by_key]  # noqa: E731
+    out = []
+    top = max(links, key=lambda s: (s["listeners"], s["opens"]), default=None)
+    if top and top["listeners"] >= 2:
+        out.append(_story("shared_reach", "Shared", "link", top["title"] or "Your Shared list", f"reached {_n(top['listeners'], 'listener')}",
+                          f"Opened {_n(top['opens'], 'time')}, {_hours(top['seconds'])} listened" if top["seconds"] >= 3600 else f"Opened {_n(top['opens'], 'time')}",
+                          ids(top), _short(top["title"] or "Shared")))
+    hearts = Counter()
+    where = {}
+    for s in links:
+        for t, n in (s.get("hearts") or {}).items():
+            hearts[t] += n
+            where.setdefault(t, s["title"])
+    if hearts:
+        t, n = hearts.most_common(1)[0]
+        if n >= 2 and t in by_key:
+            out.append(_story("shared_hearts", "Guests' Favourite", "hearted", name(by_key[t]), f"won {_n(n, 'heart')}",
+                              f"From {where[t]}" if where.get(t) else "From your Shared lists", [by_key[t]["id"]], _short(name(by_key[t]))))
+    late = max((s for s in links if s["state"] == "ended"), key=lambda s: s.get("late", 0), default=None)
+    if late and late.get("late", 0) >= 1:
+        out.append(_story("shared_late", "Shared", "link", late["title"] or "A Shared list", "outlived its end",
+                          f"Opened {_n(late['late'], 'time')} after it ended", ids(late), _short(late["title"] or "Shared")))
     return out

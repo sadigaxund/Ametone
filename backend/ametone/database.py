@@ -148,6 +148,10 @@ class AudioMetadataDB:
                 pass
             try:  # additive: the track's subtitle (ID3 TIT3 / Vorbis SUBTITLE)
                 conn.execute("ALTER TABLE audio_files ADD COLUMN subtitle TEXT")
+            except Exception:
+                pass
+            try:  # accounts with their own data (accounts.py): '' = the first admin's
+                conn.execute("ALTER TABLE playlists ADD COLUMN owner TEXT DEFAULT ''")
             except sqlite3.OperationalError:
                 pass
             conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
@@ -524,17 +528,17 @@ class AudioMetadataDB:
     # -------------------------------------------------------------- playlists
 
     def upsert_playlist(self, *, id, name, kind="manual", filters=None, sort=None,
-                        has_cover=False, track_ids=None, position=0):
+                        has_cover=False, track_ids=None, position=0, owner=""):
         with self.get_connection() as conn:
             conn.execute('''
-                INSERT INTO playlists (id, name, kind, filters_json, sort_json, has_cover, position, updated_at)
-                VALUES (?,?,?,?,?,?,?, CURRENT_TIMESTAMP)
+                INSERT INTO playlists (id, name, kind, filters_json, sort_json, has_cover, position, owner, updated_at)
+                VALUES (?,?,?,?,?,?,?,?, CURRENT_TIMESTAMP)
                 ON CONFLICT(id) DO UPDATE SET
                     name=excluded.name, kind=excluded.kind, filters_json=excluded.filters_json,
                     sort_json=excluded.sort_json, has_cover=excluded.has_cover,
-                    position=excluded.position, updated_at=CURRENT_TIMESTAMP
+                    position=excluded.position, owner=excluded.owner, updated_at=CURRENT_TIMESTAMP
             ''', (id, name, kind, json.dumps(filters or []), json.dumps(sort or {}),
-                  1 if has_cover else 0, int(position or 0)))
+                  1 if has_cover else 0, int(position or 0), owner or ""))
             if track_ids is not None:
                 conn.execute("DELETE FROM playlist_tracks WHERE playlist_id=?", (id,))
                 for pos, tid in enumerate(track_ids):
@@ -588,7 +592,7 @@ class AudioMetadataDB:
                     id=pl["id"], name=pl.get("name", "Untitled"), kind=pl.get("kind", "manual"),
                     filters=pl.get("filters", []), sort=pl.get("sort", {}),
                     has_cover=pl.get("has_cover", False), track_ids=pl.get("track_ids", []),
-                    position=pl.get("position", 0))
+                    position=pl.get("position", 0), owner=pl.get("owner", ""))
                 count += 1
             except Exception as e:
                 print(f"Warning: failed to index playlist {path}: {e}")

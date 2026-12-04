@@ -1,0 +1,97 @@
+import { useRef, useState, type DragEvent, type ReactNode } from "react";
+import { FolderOpen } from "lucide-react";
+import { Button } from "my-you-eye";
+import type { ImportResult } from "@/api";
+import { apiPost } from "@/api/client";
+import { queryClient } from "@/app/queryClient";
+import { navigate } from "@/app/router";
+import { toastError, toastInfo } from "@/app/toast";
+import { libraryKey } from "./data";
+
+type Picked = { file: File; path: string };
+
+/** Every file under a dropped folder, subfolders included, each with its path ("Album/CD1/01.flac"). */
+async function walk(entry: FileSystemEntry, out: Picked[]): Promise<void> {
+  if (entry.isFile) {
+    const file = await new Promise<File>((ok, bad) => (entry as FileSystemFileEntry).file(ok, bad));
+    out.push({ file, path: entry.fullPath.replace(/^\//, "") });
+    return;
+  }
+  const reader = (entry as FileSystemDirectoryEntry).createReader();
+  for (;;) {
+    const batch = await new Promise<FileSystemEntry[]>((ok, bad) => reader.readEntries(ok, bad));
+    if (!batch.length) break; // readEntries hands out at most ~100 at a time
+    for (const e of batch) await walk(e, out);
+  }
+}
+
+/** Send files to the library keeping their folders (POST /library/import with each path as the file name). */
+export async function importPicked(picked: Picked[]) {
+  const keep = picked.filter((p) => !p.path.split("/").some((part) => part.startsWith(".")));
+  if (!keep.length) return;
+  let done = 0, waiting = 0, failed = 0;
+  // In batches, so a large folder is not one huge request.
+  for (let i = 0; i < keep.length; i += 20) {
+    const fd = new FormData();
+    for (const p of keep.slice(i, i + 20)) fd.append("files", p.file, p.path);
+    const r = await apiPost<ImportResult>("/library/import", fd);
+    done += r.imported?.length ?? 0;
+    failed += r.errors?.length ?? 0;
+    waiting += (r.imported ?? []).filter((x) => x.unresolved).length;
+  }
+  await queryClient.invalidateQueries({ queryKey: libraryKey });
+  toastInfo(`Imported ${done} file${done === 1 ? "" : "s"}${failed ? `, ${failed} skipped` : ""}`, waiting ? `${waiting} wait in Unresolved for their details.` : "Tagged files are ready in the library.");
+}
+
+/**
+ * Takes a dropped folder (subfolders included) before the drop zone inside sees it, and imports it into the library
+ * keeping its folders. Loose files fall through to the drop zone as before.
+ */
+export function FolderDrop({ children, onBusy, off }: { children: ReactNode; onBusy?: (b: boolean) => void; off?: boolean }) {
+  const drop = async (e: DragEvent) => {
+    if (off) return;
+    const entries = [...e.dataTransfer.items].map((it) => it.webkitGetAsEntry?.()).filter((x): x is FileSystemEntry => !!x);
+    if (!entries.some((x) => x.isDirectory)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    onBusy?.(true);
+    try {
+      const picked: Picked[] = [];
+      for (const en of entries) await walk(en, picked);
+      await importPicked(picked);
+    } catch (err) {
+      toastError(`Import failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      onBusy?.(false);
+    }
+  };
+  return <div className="contents" onDropCapture={(e) => void drop(e)}>{children}</div>;
+}
+
+/** Choose Folder: a whole folder from this device, subfolders included. */
+export function ChooseFolder({ after }: { after?: "library" }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const pick = async (list: FileList | null) => {
+    if (!list?.length) return;
+    setBusy(true);
+    try {
+      await importPicked([...list].map((file) => ({ file, path: file.webkitRelativePath || file.name })));
+      if (after === "library") navigate("library");
+    } catch (err) {
+      toastError(`Import failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Button variant="secondary" size="sm" loading={busy} onClick={() => input.current?.click()}><FolderOpen aria-hidden /> Choose Folder</Button>
+      <input
+        ref={input} type="file" multiple className="hidden" aria-label="Folder to import"
+        {...{ webkitdirectory: "", directory: "" }}
+        onChange={(e) => void pick(e.target.files).then(() => { e.target.value = ""; })}
+      />
+    </>
+  );
+}

@@ -1,5 +1,6 @@
 import { useOffline } from "@/features/offline/store";
 import type { LibraryItem } from "@/api";
+import type { Stat } from "./ListHeader";
 
 /** "18 h 40 min", "42 min". */
 export function fmtTotal(seconds: number): string {
@@ -12,16 +13,18 @@ export function fmtSize(bytes: number): string {
   return bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;
 }
 
-/** Meta line of a list header: track count, total length, and size on the server when known. */
-export function useListMeta(tracks: LibraryItem[]): string[] {
+/** Stat cards of a list header (U1): Tracks, Length, and Size, Plays, Listened when known. */
+export function useListStats(tracks: LibraryItem[]): Stat[] {
   const sizes = useOffline((s) => s.sizes);
-  const n = tracks.length;
   const secs = tracks.reduce((t, it) => t + (it.duration || 0), 0);
   const bytes = tracks.reduce((t, it) => t + (sizes[it.id] ?? 0), 0);
   const plays = tracks.reduce((t, it) => t + (it.play_count || 0), 0);
   const heard = tracks.reduce((t, it) => t + (it.listened || 0), 0);
   return [
-    `${n} track${n === 1 ? "" : "s"}`, secs ? fmtTotal(secs) : "", bytes ? fmtSize(bytes) : "",
-    plays ? `${plays} play${plays === 1 ? "" : "s"}` : "", heard >= 60 ? `${fmtTotal(heard)} listened` : "",
+    { label: "Tracks", value: String(tracks.length) },
+    { label: "Length", value: secs ? fmtTotal(secs) : "" },
+    { label: "Size", value: bytes ? fmtSize(bytes) : "" },
+    { label: "Plays", value: plays ? String(plays) : "" },
+    { label: "Listened", value: heard >= 60 ? fmtTotal(heard) : "" },
   ];
 }

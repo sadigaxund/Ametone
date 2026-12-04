@@ -25,7 +25,7 @@ async def get_config_endpoint(request: Request):
     """Server configuration: mode, library, Compact, sources, sign-in, and the version (plus the library owner's, in
     remote mode). Signed out on a server with sign-in on: only the version and that sign-in is needed."""
     u = getattr(request.state, "user", None)
-    sign_in = {"enabled": auth.enabled(), "user": u and {k: u[k] for k in ("id", "name", "role")}}
+    sign_in = {"enabled": auth.enabled(), "user": u and {**{k: u[k] for k in ("id", "name", "role")}, "picture": auth.picture_version(u["id"])}}
     if sign_in["enabled"] and not u:
         return {"version": __version__, "auth": sign_in, "browser_download_mode": False, "save_directory": None}
     if remote_mode():

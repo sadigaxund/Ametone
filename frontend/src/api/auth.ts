@@ -1,10 +1,13 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from "./client";
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "./client";
+import { mediaUrl } from "./server";
 
 export interface AuthUser {
   id: string;
   name: string;
   role: "admin" | "member";
   created?: number;
+  /** Version of the account's picture; empty: none (the initial shows). */
+  picture?: string;
 }
 
 /** A new session. Browsers keep it as a cookie; an app keeps `token` and `media_key` (api/server.ts). */
@@ -29,6 +32,9 @@ export const authStatus = () => apiGet<{ enabled: boolean; user: AuthUser | null
 export const setupAuth = (name: string, password: string, app = false) => apiPost<SignedIn>("/auth/setup", { name, password, app });
 export const signIn = (name: string, password: string, app = false, label = "") =>
   apiPost<SignedIn>("/auth/login", { name, password, app, label });
+/** Your picture (base64 JPEG/PNG); null goes back to the initial. */
+export const putPicture = (coverBase64: string | null) => apiPut<{ picture: string }>("/auth/picture", { cover_base64: coverBase64 });
+export const pictureUrl = (uid: string, version: string) => mediaUrl(`/users/${encodeURIComponent(uid)}/picture?v=${encodeURIComponent(version)}`);
 export const signOut = () => apiPost<{ ok: boolean }>("/auth/logout");
 export const changePassword = (current: string, next: string, app = false) =>
   apiPost<SignedIn>("/auth/password", { current, new: next, app });

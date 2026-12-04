@@ -4,7 +4,7 @@ import { DropdownMenuItem } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import type { KeptItem } from "@/features/offline/prefs";
 import { ListHeader } from "../ListHeader";
-import { useListMeta } from "../listMeta";
+import { useListStats } from "../listMeta";
 import { togglePin, useIsPinned } from "../pins";
 import { kindLabel } from "./facets";
 import { useFacetCoverEdit } from "./useFacetCoverEdit";
@@ -24,7 +24,7 @@ interface Props {
 export function FacetHero({ field, value, cover, hasCustomCover, visible, onBack }: Props) {
   const edit = useFacetCoverEdit(field, value);
   const input = useRef<HTMLInputElement>(null);
-  const meta = useListMeta(visible);
+  const stats = useListStats(visible);
   const pinned = useIsPinned(field, value);
   const keep: KeptItem | undefined = field === "artist" || field === "album" ? { kind: field, key: value, name: value } : undefined;
   return (
@@ -32,7 +32,7 @@ export function FacetHero({ field, value, cover, hasCustomCover, visible, onBack
       <ListHeader
         kind={kindLabel(field)}
         title={value}
-        meta={meta}
+        stats={stats}
         cover={cover || null}
         round={field === "artist"}
         fallbackIcon={field === "artist" ? <User aria-hidden /> : <Music aria-hidden />}

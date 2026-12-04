@@ -86,7 +86,7 @@ export type BatchEditBody =
   | { op: "delete_key"; key: string };
 
 export interface ImportResult {
-  imported: { filename: string; track_id: string; id: number }[];
+  imported: { filename: string; track_id: string; id: number; unresolved?: boolean }[];
   errors: { filename: string; error: string }[];
 }
 

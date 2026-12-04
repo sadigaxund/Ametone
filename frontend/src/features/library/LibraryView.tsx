@@ -1,5 +1,6 @@
 import { setStartView, useStartView } from "./startView";
 import { SharedLinkView } from "@/features/share/SharedLinkView";
+import { SharedDialogs } from "@/features/share/SharedDialogs";
 import { useEffect } from "react";
 import { Button, EmptyState } from "my-you-eye";
 import { CircleAlert, ListX } from "lucide-react";
@@ -134,6 +135,7 @@ export function LibraryView() {
       />
       <div className="min-w-0 flex-1">{body}</div>
       <BatchDialog open={batchOpen} onOpenChange={(o) => patchUi({ batchOpen: o })} />
+      <SharedDialogs />
     </div>
   );
 }

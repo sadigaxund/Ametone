@@ -120,7 +120,7 @@ async def heal_db_middleware(request, call_next):
 # everyone but its window (launch_token), so it skips this. Defined before remote_library and launch_token, so it runs
 # after them.
 _PUBLIC_PREFIXES = ("/assets/", "/ambient/", "/auth/", "/share/")  # /share/: scoped by its token (routes/share.py)
-_MEDIA_GET = re.compile(r"^/(library/[^/]+/(audio|cover)|playlists/[^/]+/cover|facets/.+/cover|playback/events)$")
+_MEDIA_GET = re.compile(r"^/(library/[^/]+/(audio|cover)|playlists/[^/]+/cover|facets/.+/cover|playback/events|users/[^/]+/picture|shares/[^/]+/image)$")
 # Only admins change the server, once sign-in is on.
 _ADMIN_WRITES = ("/settings", "/plugins", "/remote", "/library/discover", "/library/rebuild")
 
@@ -149,7 +149,12 @@ async def auth_gate(request, call_next):
         return JSONResponse({"detail": "Sign in to use this server."}, status_code=401)
     if user and user["role"] != "admin" and method not in ("GET", "HEAD") and path.startswith(_ADMIN_WRITES):
         return JSONResponse({"detail": "Only an admin can change the server."}, status_code=403)
-    return await call_next(request)
+    from . import accounts  # whose playlists, Favorites, stats... (accounts.py)
+    mark = accounts.set_current(user["id"] if user else None)
+    try:
+        return await call_next(request)
+    finally:
+        accounts.reset(mark)
 
 
 # Remote-library mode (remote.py): library routes go to the owner; the offline copy answers the hot-tier routes.

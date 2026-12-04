@@ -7,7 +7,7 @@ import shutil
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import compact, covers, envelope, stats, writeback
+from .. import accounts, compact, covers, envelope, stats, writeback
 from ..downloader import find_original, get_audio_duration, read_cover, reprocess_from_original
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
@@ -73,7 +73,7 @@ def library_list():
     """List every saved track (newest first), each with its listening from Stats: seconds listened (`listened`), skips
     and plays in the last 30 days (`recent_plays`)."""
     _require_library()
-    items = db.get_library()
+    items = accounts.overlay(db.get_library())
     heard = stats.per_track()
     for it in items:
         h = heard.get(it.get("track_id") or "") or {}
@@ -120,7 +120,7 @@ def library_detail(audio_id: int):
     detail = db.get_audio_detail(audio_id)
     if not detail:
         raise HTTPException(status_code=404, detail="Track not found")
-    return detail
+    return accounts.overlay([detail])[0]
 
 
 @router.post("/library/rebuild")
@@ -145,23 +145,46 @@ def library_discover(recursive: bool = Query(False)):
     return {"discovered": discover_unindexed(recursive=recursive)}
 
 
+def _import_folder(raw: str) -> str:
+    """Where an imported file goes: a dropped or chosen folder keeps its subfolders ("Album/CD1/01.flac"), a loose
+    file goes to the library's top folder. Each part is cleaned; hidden and ".." parts are dropped."""
+    parts = [sanitize(p) for p in raw.split("/")[:-1] if p and not p.startswith(".") and p != ".."]
+    return os.path.join(DOWNLOAD_DIR, *[p for p in parts if p])
+
+
+def _import_folder_image(raw: str, file) -> None:
+    folder = _import_folder(raw)
+    dest = os.path.join(folder, os.path.basename(raw).lower())
+    if os.path.exists(dest):
+        return
+    os.makedirs(folder, exist_ok=True)
+    with open(dest, "wb") as out:
+        shutil.copyfileobj(file.file, out)
+
+
 @router.post("/library/import")
 async def library_import(files: list[UploadFile] = File(...)):
     """
-    Drop-zone ingest: save uploaded audio files straight into the library as
-    unresolved tracks (stub sidecar + index) for later manual resolution —
-    unlike /upload, which stages a single file for the download form.
+    Drop-zone ingest: save uploaded audio files straight into the library (folders keep their subfolders). Tagged
+    files (title and artist) are ready at once; the rest wait as unresolved tracks for their details. Unlike
+    /upload, which stages a single file for the download form.
     """
     _require_library()
     imported, errors = [], []
     for file in files:
-        name = os.path.basename(file.filename or "")
+        raw = (file.filename or "").replace("\\", "/")
+        name = os.path.basename(raw)
         ext = os.path.splitext(name)[1].lower().lstrip(".")
         if ext not in ALLOWED_UPLOAD_EXTS:
-            errors.append({"filename": name, "error": f"unsupported type '.{ext}'"})
+            if name.lower() in ("cover.jpg", "folder.jpg", "cover.png", "folder.png", "front.jpg") and "/" in raw:
+                _import_folder_image(raw, file)  # a folder's cover comes along with it
+            else:
+                errors.append({"filename": name, "error": f"unsupported type '.{ext}'"})
             continue
         base = sanitize(os.path.splitext(name)[0]) or "import"
-        dest = get_unique_path(DOWNLOAD_DIR, f"{base}.{ext}")
+        folder = _import_folder(raw)
+        os.makedirs(folder, exist_ok=True)
+        dest = get_unique_path(folder, f"{base}.{ext}")
         try:
             with open(dest, "wb") as out:
                 shutil.copyfileobj(file.file, out)
@@ -178,7 +201,7 @@ async def library_import(files: list[UploadFile] = File(...)):
         track_id = adopt_file(dest, rel)
         audio_id = db.upsert_from_sidecar(read_sidecar(track_id), f"{track_id}.json")
         imported.append({"filename": os.path.basename(dest), "track_id": track_id,
-                         "id": audio_id})
+                         "id": audio_id, "unresolved": bool((read_sidecar(track_id) or {}).get("unresolved"))})
     return {"imported": imported, "errors": errors}
 
 
@@ -303,6 +326,11 @@ def library_played(audio_id: int):
     Deliberately does NOT touch updated_at — that drives cover cache-busting.
     """
     _require_library()
+    if not accounts.is_primary():
+        d = db.get_audio_detail(audio_id)
+        if not d:
+            raise HTTPException(status_code=404, detail="Track not found")
+        return accounts.bump_play(d.get("track_id") or "")
     stats = db.bump_play(audio_id)
     if not stats:
         raise HTTPException(status_code=404, detail="Track not found")
@@ -320,6 +348,12 @@ def library_favorite(audio_id: int, payload: dict = Body(...)):
     """Set/unset favorite; mirrored into the sidecar like play stats."""
     _require_library()
     fav = bool(payload.get("favorite"))
+    if not accounts.is_primary():
+        d = db.get_audio_detail(audio_id)
+        if not d:
+            raise HTTPException(status_code=404, detail="Track not found")
+        accounts.set_favorite(d.get("track_id") or "", fav)
+        return {"favorite": fav}
     track_id = db.set_favorite(audio_id, fav)
     if not track_id:
         raise HTTPException(status_code=404, detail="Track not found")

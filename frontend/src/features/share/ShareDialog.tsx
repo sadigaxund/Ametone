@@ -4,7 +4,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Info } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, SegmentedControl, Switch, Tooltip } from "my-you-eye";
 import { createShare, shareBase, shareIsLocal, shareUrl, sharesKey, type ShareDuration, type ShareKind, type ShareLink } from "@/api";
-import { toastError, toastInfo } from "@/app/toast";
+import { toastError } from "@/app/toast";
+import { copyLink } from "./sendLink";
+
+export { copyLink };
 
 export interface ShareTarget {
   kind: ShareKind;
@@ -23,15 +26,6 @@ export const DURATIONS = [
 
 export function worksFor(d: ShareDuration) {
   return d === "forever" ? "Works until you end it." : d === "once" ? "Works for one visit." : `Works for ${DURATIONS.find((x) => x.value === d)!.label} from now.`;
-}
-
-export async function copyLink(token: string) {
-  try {
-    await navigator.clipboard.writeText(shareUrl(token));
-    toastInfo("Link copied");
-  } catch {
-    toastError("Could not copy; select the link instead.");
-  }
 }
 
 /** Share a playlist, Favorites or a track (mock 4): how long, an optional ending, saving files, hearts. */
@@ -75,7 +69,7 @@ export function ShareDialog() {
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <Input readOnly value={shareUrl(made.token)} aria-label="Link" onFocus={(e) => e.currentTarget.select()} />
-              <Button variant="primary" onClick={() => void copyLink(made.token)}>Copy</Button>
+              <Button variant="primary" onClick={() => void copyLink(made.token, made.title)}>Copy</Button>
             </div>
             <p className="m-0 text-sm text-muted">
               {worksFor(made.duration)}
@@ -110,7 +104,7 @@ export function ShareDialog() {
 }
 
 /** A switch with its label and an (i) hint (S1: no help text in view). */
-function SwitchLine({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (on: boolean) => void }) {
+export function SwitchLine({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
     <div className="flex items-center justify-between gap-4 text-sm">
       <span className="flex items-center gap-1.5">

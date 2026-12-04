@@ -31,7 +31,12 @@ def empty() -> dict:
 
 
 def load() -> dict:
-    from . import writeback
+    from . import accounts, writeback
+    if not accounts.is_primary():  # another account's own presets (accounts.py)
+        try:
+            return clean(accounts.get("fx_presets") or empty())
+        except PresetError:
+            return empty()
     text = writeback.read_text(_path) if _path else None
     if text is None:
         return empty()
@@ -108,9 +113,12 @@ def clean(doc) -> dict:
 
 def save(doc) -> dict:
     data = clean(doc)
+    from . import accounts, writeback
+    if not accounts.is_primary():
+        accounts.put("fx_presets", data)
+        return data
     if not _path:
         raise PresetError("Presets are not available here.")
-    from . import writeback
     with _lock:
         writeback.write_json(_path, data, indent=1)
     return data

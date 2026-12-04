@@ -597,6 +597,42 @@ def embed_metadata(audio_path, output_format=None, **kwargs):
     return embed_custom_metadata(audio_path, container=fmt, **kwargs)
 
 
+_JELLYFIN_KEYS = {"album artist", "albumartist", "track", "track number", "tracknumber", "disc", "disc number", "discnumber"}
+
+
+def _artist_list(md: dict) -> list:
+    delim = md.get('delimiter', '|') or '|'
+    return [a.strip() for a in str(md.get('artist') or '').split(delim) if a.strip()]
+
+
+def _jellyfin_fields(md: dict):
+    """Album artist (a custom "Album Artist" tag, else the first artist), track and disc number (custom tags
+    "Track" / "Disc"): the tags Jellyfin groups albums by."""
+    custom = {str(t.get('key') or '').strip().lower(): str(t.get('value') or '').strip()
+              for t in md.get('custom_tags') or []}
+    pick = lambda *keys: next((custom[k] for k in keys if custom.get(k)), "")  # noqa: E731
+    names = _artist_list(md)
+    album_artist = pick("album artist", "albumartist") or (names[0] if names and md.get('album') else "")
+    return album_artist, pick("track", "track number", "tracknumber"), pick("disc", "disc number", "discnumber")
+
+
+def write_folder_cover(audio_path: str, data: bytes) -> None:
+    """`cover.jpg` beside a track in its own folder (an album folder, e.g. from a folder import), for players that
+    read folder art. Never in the library's top folder, where tracks of many albums sit together, and never over
+    an image that is already there."""
+    try:
+        from .config import DOWNLOAD_DIR
+        folder = os.path.dirname(os.path.abspath(audio_path))
+        if not DOWNLOAD_DIR or folder == os.path.abspath(DOWNLOAD_DIR):
+            return
+        if any(os.path.exists(os.path.join(folder, n)) for n in ("cover.jpg", "folder.jpg", "cover.png", "folder.png")):
+            return
+        with open(os.path.join(folder, "cover.jpg"), "wb") as fh:
+            fh.write(data)
+    except Exception:
+        pass
+
+
 def embed_custom_metadata(
     audio_path: str,
     source_url: str,
@@ -669,7 +705,22 @@ def embed_custom_metadata(
         if user_metadata.get('title'):
             tags.add(TIT2(encoding=3, text=user_metadata['title']))
         if user_metadata.get('artist'):
+            # TPE1 keeps the user's own separator for display; the names also go in as separate values (TXXX
+            # ARTISTS, as MusicBrainz Picard writes them), so Jellyfin and other players see each artist.
             tags.add(TPE1(encoding=3, text=user_metadata['artist']))
+            names = _artist_list(user_metadata)
+            if len(names) > 1:
+                tags.add(TXXX(encoding=3, desc='ARTISTS', text=names))
+        album_artist, track_no, disc_no = _jellyfin_fields(user_metadata)
+        if album_artist:
+            from mutagen.id3 import TPE2
+            tags.add(TPE2(encoding=3, text=album_artist))
+        if track_no:
+            from mutagen.id3 import TRCK
+            tags.add(TRCK(encoding=3, text=track_no))
+        if disc_no:
+            from mutagen.id3 import TPOS
+            tags.add(TPOS(encoding=3, text=disc_no))
         if user_metadata.get('album'):
             # Album may be multi-value (delimiter-joined). The first is the
             # canonical TALB (Jellyfin-compatible single album); the full list
@@ -710,6 +761,8 @@ def embed_custom_metadata(
             if key and value:
                 if key.lower() == 'composer':
                     tags.add(TPE3(encoding=3, text=value))
+                elif key.lower() in _JELLYFIN_KEYS:
+                    continue  # written above as TPE2 / TRCK / TPOS
                 else:
                     tags.add(TXXX(encoding=3, desc=key, text=value))
         
@@ -731,6 +784,7 @@ def embed_custom_metadata(
             if cover_data:
                 tags.add(APIC(encoding=3, mime=cover_mime, type=3,
                               desc='Cover', data=cover_data))
+                write_folder_cover(audio_path, cover_data)
         elif carried_cover is not None:
             # No new cover supplied on a re-tag — keep the existing one.
             tags.add(carried_cover)
@@ -783,6 +837,13 @@ def embed_flac_metadata(
 
         setc('TITLE', user_metadata.get('title'))
         setc('ARTIST', user_metadata.get('artist'))
+        names = _artist_list(user_metadata)
+        if len(names) > 1:
+            audio['ARTISTS'] = names  # separate values (Picard's ARTISTS); ARTIST keeps the display form
+        album_artist, track_no, disc_no = _jellyfin_fields(user_metadata)
+        setc('ALBUMARTIST', album_artist)
+        setc('TRACKNUMBER', track_no)
+        setc('DISCNUMBER', disc_no)
         if user_metadata.get('album'):
             # First album = canonical ALBUM; full list as multi-value ALBUMS
             # (Vorbis comments support real multi-value fields natively).
@@ -808,7 +869,7 @@ def embed_flac_metadata(
         for tag in user_metadata.get('custom_tags', []):
             key = (tag.get('key') or '').strip()
             value = (tag.get('value') or '').strip()
-            if not key or not value:
+            if not key or not value or key.lower() in _JELLYFIN_KEYS:
                 continue
             audio['COMPOSER' if key.lower() == 'composer' else key.upper()] = value
 
@@ -830,6 +891,7 @@ def embed_flac_metadata(
                 pic.mime = mime
                 pic.data = data
                 audio.add_picture(pic)
+                write_folder_cover(audio_path, data)
         elif carried is not None:
             audio.add_picture(carried)
 
@@ -890,15 +952,19 @@ def read_audio_tags(path: str) -> dict:
     cover:(bytes,mime)|None}; fields are None when absent. Best-effort.
     """
     from mutagen import File as MFile
-    out = {"title": None, "artist": None, "album": None, "year": None,
-           "genre": None, "composer": None, "subtitle": None, "cover": None}
+    out = {"title": None, "artist": None, "album": None, "year": None, "genre": None, "composer": None,
+           "subtitle": None, "cover": None, "albumartist": None, "tracknumber": None, "discnumber": None}
     # Text fields via the "easy" interface (uniform keys across ID3/Vorbis/MP4).
     try:
         easy = MFile(path, easy=True)
         if easy is not None and easy.tags:
             g = lambda k: (easy.get(k) or [None])[0]
             out["title"] = g("title")
-            out["artist"] = g("artist")
+            artists = [a for a in (easy.get("artist") or []) if a]
+            out["artist"] = "|".join(artists) if len(artists) > 1 else g("artist")  # several values: one each
+            out["albumartist"] = g("albumartist")
+            out["tracknumber"] = (g("tracknumber") or "").split("/")[0] or None
+            out["discnumber"] = (g("discnumber") or "").split("/")[0] or None
             out["album"] = g("album")
             out["genre"] = g("genre")
             out["composer"] = g("composer")
@@ -918,6 +984,14 @@ def read_audio_tags(path: str) -> dict:
             v = tags.get("SUBTITLE") or tags.get("subtitle")    # Vorbis comments (FLAC/Ogg)
             if v:
                 out["subtitle"] = v[0] if isinstance(v, list) else str(v)
+        if tags is not None and hasattr(tags, "getall"):      # Picard-style ARTISTS (separate values)
+            many = [str(x) for f in tags.getall("TXXX:ARTISTS") for x in f.text if str(x).strip()]
+            if len(many) > 1:
+                out["artist"] = "|".join(many)
+        elif tags is not None and hasattr(tags, "get"):
+            many = [x for x in (tags.get("ARTISTS") or []) if x]
+            if len(many) > 1:
+                out["artist"] = "|".join(many)
         if tags is not None and hasattr(tags, "getall"):      # ID3 (mp3/wav)
             apic = tags.getall("APIC")
             if apic:
@@ -934,11 +1008,33 @@ def read_audio_tags(path: str) -> dict:
         out["cover"] = cover
     except Exception:
         pass
+    if out["cover"] is None:  # no embedded art: the folder's (cover.jpg / folder.jpg), as Jellyfin reads it
+        out["cover"] = folder_cover(path)
     return out
 
 
+def folder_cover(path: str):
+    """(bytes, mime) of a cover image beside the file, or None. Never the library's top folder's."""
+    folder = os.path.dirname(os.path.abspath(path))
+    try:
+        from .config import DOWNLOAD_DIR
+        if DOWNLOAD_DIR and folder == os.path.abspath(DOWNLOAD_DIR):
+            return None
+    except Exception:
+        pass
+    for n in ("cover.jpg", "folder.jpg", "front.jpg", "cover.png", "folder.png"):
+        p = os.path.join(folder, n)
+        if os.path.isfile(p):
+            try:
+                with open(p, "rb") as fh:
+                    return fh.read(), "image/png" if n.endswith(".png") else "image/jpeg"
+            except OSError:
+                return None
+    return None
+
+
 def read_cover(mp3_path: str):
-    """Return (bytes, mime) of the embedded front cover, or None."""
+    """Return (bytes, mime) of the front cover: embedded in any format, else the folder's cover image, or None."""
     try:
         from mutagen.id3 import ID3
         apics = ID3(mp3_path).getall('APIC')
@@ -946,7 +1042,12 @@ def read_cover(mp3_path: str):
             return apics[0].data, (apics[0].mime or 'image/jpeg')
     except Exception:
         pass
-    return None
+    if not mp3_path.lower().endswith(".mp3"):
+        try:
+            return read_audio_tags(mp3_path).get("cover")
+        except Exception:
+            return None
+    return folder_cover(mp3_path)
 
 
 def retag_mp3_in_place(mp3_path: str, source_url: str, user_metadata: dict, *,

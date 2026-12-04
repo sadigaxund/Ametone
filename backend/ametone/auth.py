@@ -84,8 +84,33 @@ def _sha(v: str) -> str:
     return hashlib.sha256(v.encode()).hexdigest()
 
 
+def picture_path(uid: str) -> Optional[str]:
+    """An account's picture (Settings › Account › Picture); none: the header shows the initial."""
+    return os.path.join(os.path.dirname(_path), "pictures", f"{uid}.jpg") if _path else None
+
+
+def picture_version(uid: str) -> str:
+    p = picture_path(uid)
+    return str(int(os.path.getmtime(p))) if p and os.path.exists(p) else ""
+
+
+def set_picture(uid: str, data: Optional[bytes]) -> None:
+    p = picture_path(uid)
+    if not p:
+        raise AuthError("No place to keep it.")
+    if data is None:
+        try:
+            os.remove(p)
+        except FileNotFoundError:
+            pass
+        return
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "wb") as fh:
+        fh.write(data)
+
+
 def _public(u: dict) -> dict:
-    return {"id": u["id"], "name": u["name"], "role": u["role"], "created": u.get("created")}
+    return {"id": u["id"], "name": u["name"], "role": u["role"], "created": u.get("created"), "picture": picture_version(u["id"])}
 
 
 def enabled() -> bool:

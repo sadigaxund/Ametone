@@ -1,5 +1,7 @@
 import { SetupBanner } from "@/features/settings/SetupPrompt";
 import { useEffect, useRef } from "react";
+import { ChooseFolder, FolderDrop } from "@/features/library/folderImport";
+import { useServerSaveMode } from "@/app/configStore";
 import { Button, FileDrop, FormField, Input, SegmentedControl } from "my-you-eye";
 import { Search } from "lucide-react";
 import { toastError } from "@/app/toast";
@@ -15,6 +17,7 @@ import { SearchResults } from "./SearchResults";
  * the server has a source plugin, with one chip per source when there are two or more.
  */
 export function SourcePanel() {
+  const library = useServerSaveMode(); // a whole folder goes straight into the library
   const urlText = useSource((s) => s.urlText);
   const busy = useSource((s) => s.busy);
   const dropHidden = useSource((s) => s.dropHidden);
@@ -66,6 +69,8 @@ export function SourcePanel() {
         </>
       )}
       {!dropHidden && (
+        <div className="relative">
+        <FolderDrop off={!library}>
         <FileDrop
           size="sm"
           className="aspect-[2/1] h-auto"
@@ -75,9 +80,13 @@ export function SourcePanel() {
           busyLabel="Uploading…"
           aria-label="Drop an audio file here, or browse"
           hint={current ? "Or use an audio file from this device. Lossless files stay lossless." : "Drop an audio file to tag it, add effects and save it to your library. Lossless files stay lossless."}
+
           onDrop={(files) => void uploadLocalFile(files[0])}
           onReject={(r) => toastError(rejectMessage(r))}
         />
+        </FolderDrop>
+        {library && <div className="absolute bottom-3 right-3"><ChooseFolder after="library" /></div>}
+        </div>
       )}
       <SearchResults />
     </div>

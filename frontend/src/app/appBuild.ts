@@ -5,4 +5,14 @@
  */
 export const APP_BUILD = !!import.meta.env.VITE_APP;
 
-if (APP_BUILD) (globalThis as { __AMETONE_APP__?: boolean }).__AMETONE_APP__ = true;
+/**
+ * The web client build (`npm run build:client`, docs/plan.md phase 12): the full web app (link import, effects,
+ * offline copies) served by any static host apart from its server. Like the app it asks for the server's address
+ * on its sign-in page and signs in by token (no cookie across addresses), with the media key on audio and covers.
+ */
+export const CLIENT_BUILD = !!import.meta.env.VITE_CLIENT;
+
+/** The page talks to a server at another address (the app or the web client). */
+export const REMOTE_PAGE = APP_BUILD || CLIENT_BUILD;
+
+if (REMOTE_PAGE) (globalThis as { __AMETONE_APP__?: boolean }).__AMETONE_APP__ = true;

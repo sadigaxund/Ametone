@@ -1,5 +1,8 @@
 """Sign-in, accounts and sessions (auth.py). The gate itself is the `auth_gate` middleware in app.py."""
+import base64
+import os
 from fastapi import APIRouter, Body, HTTPException, Request, Response
+from fastapi.responses import FileResponse
 from .. import auth
 
 router = APIRouter()
@@ -40,7 +43,34 @@ def _guard(fn, *a, **kw):
 @router.get("/auth/status")
 def status(request: Request):
     u = current(request)
-    return {"enabled": auth.enabled(), "user": u and {k: u[k] for k in ("id", "name", "role")}}
+    return {"enabled": auth.enabled(), "user": u and {**{k: u[k] for k in ("id", "name", "role")}, "picture": auth.picture_version(u["id"])}}
+
+
+@router.put("/auth/picture")
+def put_picture(request: Request, body: dict = Body(...)):
+    """Your picture (`cover_base64`, resized to 256 px); `null` goes back to the initial."""
+    u = _me(request)
+    if body.get("cover_base64") is None:
+        auth.set_picture(u["id"], None)
+        return {"picture": ""}
+    from ..downloader import normalize_cover
+    try:
+        data, _ = normalize_cover(base64.b64decode(body["cover_base64"]), max_side=256)
+    except Exception:
+        data = None
+    if not data:
+        raise HTTPException(status_code=422, detail="Could not read that image.")
+    auth.set_picture(u["id"], data)
+    return {"picture": auth.picture_version(u["id"])}
+
+
+@router.get("/users/{uid}/picture")
+def picture(uid: str):
+    """Any signed-in account may see another's picture (the gate has checked the session or media key)."""
+    p = auth.picture_path(uid)
+    if not p or not os.path.exists(p):
+        raise HTTPException(status_code=404)
+    return FileResponse(p, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
 
 
 @router.post("/auth/setup")
@@ -129,4 +159,7 @@ def remove_user(uid: str, request: Request):
     if u and u["id"] == uid:
         raise HTTPException(status_code=400, detail="You cannot remove your own account.")
     _guard(auth.delete_user, uid)
+    from .. import accounts
+    accounts.drop(uid)
+    auth.set_picture(uid, None)
     return {"ok": True}

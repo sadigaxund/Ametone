@@ -172,6 +172,35 @@ From a checkout: `cd desktop && npm install && AMETONE_PYTHON=$(which python) np
 </details>
 
 <details>
+<summary><b>Sharing over the internet (Cloudflare)</b></summary>
+<br>
+
+A Shared list is opened at `<Public Address>/share/<name>/`. Guests only ever load paths under `/share/`, so behind Cloudflare Tunnel and Access one rule is enough:
+
+1. **Access:** add a Bypass policy (or a separate application) for `your.domain/share/*`. Everything else stays behind sign-in.
+2. **Cache:** under Caching › Cache Rules, add a rule for URI Path matching `/share/*/api/audio/*` or `/share/*/api/cover/*` or `/share/*/api/playlist-cover`, with **Eligible for cache** and Edge TTL **Use cache-control header if present**. Ametone sends `public, max-age=31536000, immutable` for those answers, and their addresses carry the track's version, so a changed track gets a new address. Each track then leaves your server once per Cloudflare location, not once per guest.
+
+Set **Settings › Sharing › Public Address** to the Cloudflare address, so copied links use it. Copies already in a cache can outlive a link you end; the page and the track list stop at once.
+
+</details>
+
+<details>
+<summary><b>The web app on a separate host</b></summary>
+<br>
+
+The server serves the web app itself, but you can also host the web app apart from it, on any static host (Cloudflare Pages, GitHub Pages, a plain web server), and point it at your server:
+
+```console
+cd frontend && npm ci && npm run build:client    # writes dist-client/
+```
+
+Upload `dist-client/`. The page asks for your server's address on its sign-in page and signs in with a token, like the Android app. Everything works as on the server's own page: links, effects, offline copies (they belong to the static site's address).
+
+The server must be on **https** (a page on https cannot reach a plain http address). A Cloudflare Tunnel gives it one: `cloudflared tunnel --url http://localhost:8000` for a quick test, or a named tunnel with your domain. Behind Cloudflare Access, the client's requests need the same sign-in as any browser.
+
+</details>
+
+<details>
 <summary><b>Upgrading from Youtify</b></summary>
 <br>
 

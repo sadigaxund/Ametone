@@ -35,4 +35,4 @@ def stats_get(range: str = Query("month")):
     """Everything the Stats tab shows for a range (week / month / year / all), plus today's applicable stories."""
     _require_library()
     sizes = lambda: {int(k): v for k, v in library_sizes()["sizes"].items()}  # noqa: E731
-    return stats_report.build(range, db.get_library(), sizes, _has_cover)
+    return stats_report.build(range, accounts.overlay(db.get_library()), sizes, _has_cover)

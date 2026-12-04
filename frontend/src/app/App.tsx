@@ -19,7 +19,7 @@ import { SetupDialog } from "@/features/settings/SetupPrompt";
 import { SIGNED_OUT_EVENT } from "@/api";
 import { SignIn } from "./SignIn";
 import { ShareDialog } from "@/features/share/ShareDialog";
-import { APP_BUILD } from "./appBuild";
+import { APP_BUILD, REMOTE_PAGE } from "./appBuild";
 import { serverLink } from "@/api";
 
 function Shell() {
@@ -38,7 +38,7 @@ function Shell() {
   }, [load]);
   const signedOut = useConfig((s) => !!s.config?.auth?.enabled && !s.config.auth.user);
   // The app build has no server of its own: until one answers, it asks for the address (on the sign-in page).
-  const noServer = APP_BUILD && (!serverLink().base || status === "failed");
+  const noServer = REMOTE_PAGE && (!serverLink().base || status === "failed");
   useEffect(startAmbient, []); // Background Sound follows the music from here on (it stays silent while off)
 
   // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.

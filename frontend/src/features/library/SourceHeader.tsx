@@ -7,7 +7,7 @@ import { useLibraryUi } from "@/stores/libraryUi";
 import { BarButton, ListHeader } from "./ListHeader";
 import { StatsHeader } from "./StatsHeader";
 import { useShareAvailable } from "@/features/share/available";
-import { fmtSize, useListMeta } from "./listMeta";
+import { fmtSize, useListStats } from "./listMeta";
 import { removePlaylist } from "./playlistActions";
 import { paths, type ListSource } from "./route";
 
@@ -21,14 +21,14 @@ interface Props {
 /** The shared list header for Favorites, On This Device and playlists (Browse has its cover row instead). */
 export function SourceHeader({ source, tracks, playlist }: Props) {
   const { go } = useRoute();
-  const meta = useListMeta(tracks);
+  const stats = useListStats(tracks);
   const usage = useOffline((s) => s.usage);
   const editPlaylist = useLibraryUi((s) => s.patch);
   const canShare = useShareAvailable();
   if (source.type === "favorites") {
     return (
       <ListHeader
-        kind="Built-in" title="Favorites" meta={meta} cover={null} fallbackIcon={<Heart aria-hidden />} tracks={tracks}
+        kind="Built-in" title="Favorites" stats={stats} cover={null} fallbackIcon={<Heart aria-hidden />} tracks={tracks}
         keep={{ kind: "favorites", key: "favorites", name: "Favorites" }}
         share={canShare ? { kind: "favorites", ref: "", title: "Favorites" } : undefined}
       />
@@ -39,7 +39,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
     return (
       <ListHeader
         kind="Built-in" title="On This Device" cover={null} fallbackIcon={<ArrowDownToLine aria-hidden />} tracks={tracks}
-        meta={[meta[0]!, meta[1]!, usage.kept + usage.auto ? `${fmtSize(usage.kept + usage.auto)} used` : ""]}
+        stats={[stats[0]!, stats[1]!, { label: "Used", value: usage.kept + usage.auto ? fmtSize(usage.kept + usage.auto) : "" }]}
         middle={<BarButton label="Storage settings" onClick={() => go("settings")}><Settings2 aria-hidden /></BarButton>}
       />
     );
@@ -49,7 +49,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
     <ListHeader
       kind={playlist.kind === "dynamic" ? "Dynamic playlist" : "Playlist"}
       title={playlist.name}
-      meta={meta}
+      stats={stats}
       cover={playlist.has_cover ? playlistCoverUrl(playlist.id, playlist.updated_at, 300) : null}
       fallbackIcon={<ListMusic aria-hidden />}
       tracks={tracks}

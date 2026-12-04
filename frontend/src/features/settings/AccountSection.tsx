@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, FormField, Input, SettingsRow, SettingsSection } from "my-you-eye";
-import { changePassword, endSession, listSessions, serverLink, setServerLink, setupAuth, signOut } from "@/api";
+import { changePassword, endSession, listSessions, setServerLink, setupAuth } from "@/api";
+import { signOutHere } from "@/app/AccountMenu";
+import { PictureRow } from "./PictureRow";
 import { confirm } from "@/app/confirm";
 import { useConfig } from "@/app/configStore";
 import { isAppShell } from "@/app/SignIn";
@@ -81,11 +83,7 @@ export function AccountSection() {
 
   const me = auth.user;
   if (!me) return null;
-  const out = async () => {
-    await signOut().catch(() => {});
-    if (serverLink().token) setServerLink({ token: "", mediaKey: "" });
-    await load();
-  };
+  const out = signOutHere;
   const savePassword = async () => {
     try {
       const s = await changePassword(cur, next, isAppShell());
@@ -107,6 +105,7 @@ export function AccountSection() {
             <Button variant="secondary" size="sm" onClick={() => void out()}>Sign Out</Button>
           </span>
         </SettingsRow>
+        <PictureRow />
         <DeviceNameRow />
         <SettingsRow label={<InfoLabel info="Changing it signs out your other devices.">Change Password</InfoLabel>} controlWidth="auto" description={<Desc>At least 8 characters.</Desc>}>
           <span className={`flex flex-wrap items-center gap-2 ${WRAP_NARROW}`}>

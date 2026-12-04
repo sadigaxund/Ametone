@@ -1,8 +1,9 @@
 """Share links (docs/next-round-design.md, "Share links"; mocks 3-6).
 
-A share is a link to a playlist, Favorites or one track, under /share/<token>/. It is live: it points at the thing,
-not a copy, so an edited or rule-based playlist shows its current tracks (rules are evaluated here, as the Library
-does in the browser: features/library/rules.ts). Nothing is snapshotted or cached on the server.
+A Shared list is its own list under /share/<token>/ (docs/plan.md phase 5): filled from Favorites, a playlist or one
+track when it is made (`track_ids`), then it has its own title, image and tracks and no longer follows its source.
+Links made before that have no `track_ids` and are filled once from their source the first time they are listed
+(rules are evaluated here as the Library does in the browser: features/library/rules.ts).
 
 Stored next to the library (`.ametone/shares.json`). Each share keeps its own numbers: opens, distinct listeners
 (a random id per browser, never an address), seconds listened, plays and hearts per track. Guest hearts count on
@@ -25,6 +26,7 @@ ONCE_VISIT = 12 * 3600  # a "once" link stays open this long for the browser tha
 _SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{2,39}$")
 _lock = threading.Lock()
 _path: Optional[str] = None
+_img_dir: Optional[str] = None
 _doc: Optional[dict] = None
 
 
@@ -33,8 +35,9 @@ class ShareError(ValueError):
 
 
 def configure(library_dir: Optional[str]) -> None:
-    global _path, _doc
+    global _path, _doc, _img_dir
     _path = os.path.join(library_dir, ".ametone", "shares.json") if library_dir else None
+    _img_dir = os.path.join(library_dir, ".ametone", "shares") if library_dir else None
     _doc = None
 
 
@@ -57,14 +60,37 @@ def _save() -> None:
     writeback.write_json(_path, _doc, indent=1)
 
 
+def image_path(token: str) -> Optional[str]:
+    """The Shared list's own image (none until one is set)."""
+    return os.path.join(_img_dir, f"{token}.jpg") if _img_dir else None
+
+
+def set_image(token: str, data: Optional[bytes]) -> None:
+    path = image_path(token)
+    if not path:
+        raise ShareError("Share links need a library.")
+    if data is None:
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as fh:
+        fh.write(data)
+
+
 def _public(s: dict) -> dict:
     st = s.get("stats", {})
+    img = image_path(s["token"])
     return {
+        "track_ids": list(s.get("track_ids") or []),
+        "image_v": str(int(os.path.getmtime(img))) if img and os.path.exists(img) else "",
         "token": s["token"], "kind": s["kind"], "ref": s["ref"], "title": s.get("title", ""),
         "created": s["created"], "expires": s.get("expires"), "duration": s["duration"], "ended": s.get("ended"),
         "allow_save": s.get("allow_save", False), "show_hearts": s.get("show_hearts", True),
         "state": state(s), "opens": st.get("opens", 0), "listeners": len(st.get("listeners", [])),
-        "seconds": round(st.get("seconds", 0)), "plays": st.get("plays", {}), "hearts": st.get("hearts", {}),
+        "seconds": round(st.get("seconds", 0)), "late": st.get("late", 0), "plays": st.get("plays", {}), "hearts": st.get("hearts", {}),
     }
 
 
@@ -81,7 +107,7 @@ def state(s: dict, now: Optional[float] = None) -> str:
 
 
 def create(kind: str, ref: str, title: str, duration: str, slug: str = "", allow_save: bool = False,
-           show_hearts: bool = True) -> dict:
+           show_hearts: bool = True, track_ids: Optional[list] = None) -> dict:
     if kind not in ("playlist", "favorites", "track"):
         raise ShareError("A share is of a playlist, Favorites or a track.")
     if duration not in DURATIONS:
@@ -104,26 +130,45 @@ def create(kind: str, ref: str, title: str, duration: str, slug: str = "", allow
         secs = DURATIONS[duration]
         s = {"token": token, "kind": kind, "ref": ref, "title": str(title or "")[:120], "created": now,
              "duration": duration, "expires": now + secs if secs else None, "allow_save": bool(allow_save),
-             "show_hearts": bool(show_hearts), "stats": {}}
+             "show_hearts": bool(show_hearts), "stats": {}, "track_ids": [str(t) for t in track_ids or []],
+             "owner": _owner()}
         doc["shares"].append(s)
         _save()
         return _public(s)
 
 
+def _owner() -> str:
+    from . import accounts
+    return accounts.me()
+
+
+def _mine(s: dict) -> bool:
+    from . import accounts
+    return accounts.owns(s.get("owner"))
+
+
 def list_all() -> list:
+    """This account's Shared lists (accounts.py), newest first."""
     with _lock:
-        return [_public(s) for s in sorted(_load()["shares"], key=lambda x: -x["created"])]
+        return [_public(s) for s in sorted(_load()["shares"], key=lambda x: -x["created"]) if _mine(s)]
 
 
 def get(token: str) -> Optional[dict]:
+    """Any link by its token (guests open links of every account)."""
     with _lock:
         return next((s for s in _load()["shares"] if s["token"] == token), None)
 
 
+def get_mine(token: str) -> Optional[dict]:
+    s = get(token)
+    return s if s and _mine(s) else None
+
+
 def update(token: str, *, extend: Optional[str] = None, end: bool = False, allow_save: Optional[bool] = None,
-           show_hearts: Optional[bool] = None) -> dict:
+           show_hearts: Optional[bool] = None, title: Optional[str] = None, add: Optional[list] = None,
+           remove: Optional[list] = None, order: Optional[list] = None) -> dict:
     with _lock:
-        s = next((s for s in _load()["shares"] if s["token"] == token), None)
+        s = next((s for s in _load()["shares"] if s["token"] == token and _mine(s)), None)
         if not s:
             raise ShareError("No such link.")
         if end:
@@ -139,6 +184,22 @@ def update(token: str, *, extend: Optional[str] = None, end: bool = False, allow
             s["allow_save"] = bool(allow_save)
         if show_hearts is not None:
             s["show_hearts"] = bool(show_hearts)
+        if title is not None:
+            if not str(title).strip():
+                raise ShareError("A Shared list needs a name.")
+            s["title"] = str(title).strip()[:120]
+        ids = list(s.get("track_ids") or [])
+        if add:
+            ids += [str(t) for t in add if str(t) not in ids]
+        if remove:
+            gone = {str(t) for t in remove}
+            ids = [t for t in ids if t not in gone]
+        if isinstance(order, list):  # a new order of the same tracks; anything left out keeps its place at the end
+            known = set(ids)
+            first = [str(t) for t in order if str(t) in known]
+            ids = first + [t for t in ids if t not in set(first)]
+        if add or remove or order is not None:
+            s["track_ids"] = ids
         _save()
         return _public(s)
 
@@ -146,7 +207,22 @@ def update(token: str, *, extend: Optional[str] = None, end: bool = False, allow
 def delete(token: str) -> None:
     with _lock:
         doc = _load()
+        if not any(s["token"] == token and _mine(s) for s in doc["shares"]):
+            return
         doc["shares"] = [s for s in doc["shares"] if s["token"] != token]
+        _save()
+    try:
+        set_image(token, None)
+    except ShareError:
+        pass
+
+
+def fill(s: dict, ids: list, title: str = "") -> None:
+    """Give a link made before Shared lists its own tracks (once, from its source as it is now)."""
+    with _lock:
+        s["track_ids"] = [str(t) for t in ids]
+        if title and not s.get("title"):
+            s["title"] = title[:120]
         _save()
 
 
@@ -164,6 +240,14 @@ def open_visit(s: dict, visitor: str) -> bool:
             st["listeners"].append(visitor)
         _save()
         return True
+
+
+def note_late(s: dict) -> None:
+    """Someone opened the link after it ended (the "outlived its end" story)."""
+    with _lock:
+        st = s.setdefault("stats", {})
+        st["late"] = st.get("late", 0) + 1
+        _save()
 
 
 def allowed(s: dict, visitor: str, audio: bool = False) -> bool:
@@ -272,7 +356,11 @@ def _match(it: dict, f: dict) -> bool:
 
 
 def tracks(s: dict, items: list, playlist: Optional[dict]) -> list:
-    """The share's tracks now, in order. `items`: the library (with listening fields); `playlist`: its detail."""
+    """The share's tracks now, in order. `items`: the library (with listening fields); `playlist`: its source playlist
+    (only read for a link without its own `track_ids`)."""
+    if "track_ids" in s:
+        by_id = {(it.get("track_id") or it.get("youtube_id")): it for it in items}
+        return [by_id[t] for t in s["track_ids"] if t in by_id]
     if s["kind"] == "track":
         return [it for it in items if (it.get("track_id") or it.get("youtube_id")) == s["ref"]]
     if s["kind"] == "favorites":
