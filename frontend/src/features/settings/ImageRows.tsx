@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { ImagePlus, Move, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, SegmentedControl, SettingsRow, Slider } from "my-you-eye";
 import { deleteBackground, putBackground } from "@/api/background";
@@ -8,10 +8,11 @@ import { toastError } from "@/app/toast";
 import { useBackgroundInfo } from "@/features/backdrop/ImageLayer";
 import { setImagePrefs, useBackdrop, type ImageFit, type Readability } from "@/features/backdrop/prefs";
 import { minDim } from "@/features/backdrop/readability";
+import { AdjustImage } from "./AdjustImage";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
-const FIT_OPTIONS = [{ value: "fill", label: "Fill" }, { value: "fit", label: "Fit" }, { value: "centre", label: "Centre" }] as const satisfies readonly { value: ImageFit; label: string }[];
+const FIT_OPTIONS = [{ value: "fill", label: "Fill" }, { value: "fit", label: "Whole Image" }] as const satisfies readonly { value: ImageFit; label: string }[];
 const READ_OPTIONS = [
   { value: "band", label: "Band" }, { value: "auto", label: "Auto" }, { value: "both", label: "Both" }, { value: "off", label: "Off" },
 ] as const satisfies readonly { value: Readability; label: string }[];
@@ -41,6 +42,7 @@ export function ImageRows() {
   const qc = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [adjusting, setAdjusting] = useState(false);
   if (isPhoneLibrary()) {
     return <SettingsRow label="Image" controlWidth="auto" description={<Desc>Your image is kept on an Ametone server: connect one in Settings › Library.</Desc>}><span /></SettingsRow>;
   }
@@ -69,19 +71,15 @@ export function ImageRows() {
       </SettingsRow>
       {data?.has && (
         <>
-          <SettingsRow label={<InfoLabel info="Fill covers the screen and keeps the focus point in view; Fit shows all of it; Centre shows it at its own size.">Fit</InfoLabel>} description={<Desc>How it covers the screen.</Desc>}>
+          <SettingsRow label={<InfoLabel info="Fill covers the screen; Adjust picks the part and the zoom. Whole Image shows all of it, with bars where the shapes differ.">Fit</InfoLabel>} description={<Desc>How it covers the screen.</Desc>}>
             <SegmentedControl<ImageFit> fullWidth size="sm" aria-label="Fit" options={FIT_OPTIONS} value={p.fit} onValueChange={(fit) => setImagePrefs({ fit })} />
           </SettingsRow>
           {p.fit === "fill" && (
-            <>
-              <SettingsRow label="Focus Across" description={<Desc>The part kept in view, left to right.</Desc>}>
-                <Slider size="sm" aria-label="Focus across" min={0} max={100} step={1} value={p.focusX} onValueChange={(focusX) => setImagePrefs({ focusX })} />
-              </SettingsRow>
-              <SettingsRow label="Focus Down" description={<Desc>Top to bottom.</Desc>}>
-                <Slider size="sm" aria-label="Focus down" min={0} max={100} step={1} value={p.focusY} onValueChange={(focusY) => setImagePrefs({ focusY })} />
-              </SettingsRow>
-            </>
+            <SettingsRow label="Position" description={<Desc>{p.zoom > 1.01 ? `Zoomed ${p.zoom.toFixed(1)}×.` : "The part of the image in view."}</Desc>}>
+              <Button variant="secondary" size="sm" onClick={() => setAdjusting(true)}><Move aria-hidden /> Adjust…</Button>
+            </SettingsRow>
           )}
+          {adjusting && data && <AdjustImage info={data} onClose={() => setAdjusting(false)} />}
           <SettingsRow label={<InfoLabel info="Made once on the server for each strength, so it costs nothing while you use the app.">Blur</InfoLabel>} description={<Desc>Softens the picture.</Desc>}>
             <Slider size="sm" aria-label="Blur" min={0} max={40} step={2} value={p.blur} onValueCommit={(blur) => setImagePrefs({ blur })} />
           </SettingsRow>

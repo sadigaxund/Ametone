@@ -159,3 +159,6 @@ html[data-lib-locked] #app-main {
 .image-bg { position: absolute; inset: 0; background-repeat: no-repeat; background-color: var(--color-bg); }
 .image-dim { position: absolute; inset: 0; background: var(--color-bg); }
 .image-read { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Settings › Display › Adjust: only the background stays (the image, its dim and readability layers, the rain). */
+html[data-adjusting] .backdrop ~ * { visibility: hidden; }

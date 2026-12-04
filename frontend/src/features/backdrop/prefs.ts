@@ -9,15 +9,18 @@ export const FOG_MODES = ["still", "glow", "mist"] as const;
 export type FogMode = (typeof FOG_MODES)[number];
 export type FogColours = "rain" | "cover";
 export type ReactMode = "off" | "gently" | "bands";
-export type ImageFit = "fill" | "fit" | "centre";
+export type ImageFit = "fill" | "fit";
 export type Readability = "off" | "band" | "auto" | "both";
 
 /** Your own image (docs/plan.md phase 11; the image itself is kept per account on the server). */
 export interface ImagePrefs {
   fit: ImageFit;
-  /** Fill: the point kept in view, 0-100 across and down. */
+  /** Fill: the image's point at the screen's centre, 0-100 across and down (kept as a point, so a phone and a wide
+   *  screen show the same part as nearly as their shapes allow). Set by Adjust. */
   focusX: number;
   focusY: number;
+  /** Fill: 1 = just covering the screen, up to 3. */
+  zoom: number;
   /** Pixels at 1920 wide; 0 = sharp. The server makes each strength once. */
   blur: number;
   /** Darkening over the whole image, 0-0.9; never below the image's own minimum (from its brightness). */
@@ -47,7 +50,7 @@ export interface BackdropPrefs {
 
 const KEY = "ametone.backdrop";
 const IMAGE_DEFAULTS: ImagePrefs = {
-  fit: "fill", focusX: 50, focusY: 50, blur: 0, dim: 0.2, readability: "band", bandStart: 0.55, bandEase: 0.6, bandRound: 0.3, bandDark: 0.75, scheme: "image",
+  fit: "fill", focusX: 50, focusY: 50, zoom: 1, blur: 0, dim: 0.2, readability: "band", bandStart: 0.55, bandEase: 0.6, bandRound: 0.3, bandDark: 0.75, scheme: "image",
 };
 const DEFAULTS: BackdropPrefs = { look: "fog", fog: "mist", colours: "rain", react: "gently", ripples: true, image: IMAGE_DEFAULTS };
 
@@ -61,7 +64,10 @@ function read(): BackdropPrefs {
       colours: v.colours === "cover" ? "cover" : "rain",
       react: v.react === "off" || v.react === "gently" || v.react === "bands" ? v.react : v.breathe === false ? "off" : DEFAULTS.react,
       ripples: typeof v.ripples === "boolean" ? v.ripples : DEFAULTS.ripples,
-      image: { ...IMAGE_DEFAULTS, ...(typeof v.image === "object" && v.image ? (v.image as Partial<ImagePrefs>) : {}) },
+      image: (() => {
+        const im = { ...IMAGE_DEFAULTS, ...(typeof v.image === "object" && v.image ? (v.image as Partial<ImagePrefs>) : {}) };
+        return im.fit === "fill" || im.fit === "fit" ? im : { ...im, fit: "fill" as const }; // Centre is gone (2026-12-04)
+      })(),
     };
   } catch {
     return DEFAULTS;

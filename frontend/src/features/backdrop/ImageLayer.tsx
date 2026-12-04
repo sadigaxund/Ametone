@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { backgroundUrl, getBackground } from "@/api/background";
 import { isPhoneLibrary } from "@/api/server";
 import { pick, toRgb, type Rgb } from "./colours";
+import { placeImage } from "./placement";
 import { useBackdrop } from "./prefs";
 import { contentBoxes, minDim, paintReadability } from "./readability";
 
@@ -11,10 +12,19 @@ export function useBackgroundInfo(enabled = true) {
   return useQuery({ queryKey: ["background"], queryFn: getBackground, enabled: enabled && !isPhoneLibrary(), staleTime: 60_000 });
 }
 
-const FIT = { fill: "cover", fit: "contain", centre: "auto" } as const;
+/** The window's size, kept current (Fill places the image in pixels). */
+function useViewport() {
+  const [size, setSize] = useState(() => [innerWidth, innerHeight] as const);
+  useEffect(() => {
+    const on = () => setSize([innerWidth, innerHeight]);
+    addEventListener("resize", on);
+    return () => removeEventListener("resize", on);
+  }, []);
+  return size;
+}
 
 /**
- * Your own image behind the page (docs/plan.md phase 11): placed by Fit (Fill keeps the focus point in view), blurred
+ * Your own image behind the page (docs/plan.md phase 11): Fill (zoom and focus point, set by Adjust) or Whole Image, blurred
  * by the server, dimmed at least as much as its brightness needs, then the readability layer (band and/or the
  * content's outlines). Rain and ripples are drawn above it by the backdrop.
  */
@@ -22,6 +32,7 @@ export function ImageLayer() {
   const p = useBackdrop((s) => s.image);
   const { data } = useBackgroundInfo();
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [W, H] = useViewport();
   useEffect(() => {
     const c = canvas.current;
     if (!c || p.readability === "off") return;
@@ -53,14 +64,15 @@ export function ImageLayer() {
   }, [p, data?.has]); // the canvas exists only once the image's details are in
   if (!data?.has) return null;
   const dim = Math.max(p.dim, minDim(data.brightness));
+  const at = p.fit === "fill" && data.width && data.height ? placeImage(W, H, data.width, data.height, p.zoom, p.focusX, p.focusY) : null;
   return (
     <>
       <div
         className="image-bg"
         style={{
           backgroundImage: `url("${backgroundUrl(data, p.blur)}")`,
-          backgroundSize: FIT[p.fit],
-          backgroundPosition: p.fit === "fill" ? `${p.focusX}% ${p.focusY}%` : "center",
+          backgroundSize: at ? `${at.w}px ${at.h}px` : p.fit === "fill" ? "cover" : "contain",
+          backgroundPosition: at ? `${at.x}px ${at.y}px` : "center",
         }}
       />
       <div className="image-dim" style={{ opacity: dim }} />
