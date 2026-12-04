@@ -1,7 +1,8 @@
 // Tracks of the phone library: folders scanned into tracks, the user's edits, Favorites and plays.
 import type { LibraryItem, LibraryPatch } from "../library";
 import { phoneDoc, saveSoon, type PhoneDoc, type PhoneFolder, type PhoneTrack } from "./db";
-import { phonePlugin, type ScannedFile } from "./native";
+import { phonePlugin, type FileTags, type ScannedFile } from "./native";
+import { toastError } from "@/app/toast";
 
 const now = () => new Date().toISOString().slice(0, 19);
 
@@ -15,6 +16,9 @@ function hash(s: string): string {
 const splitNames = (s?: string | null) =>
   s ? s.split(String.fromCharCode(0)).flatMap((x) => x.split(/\s*;\s*|\s+\/\s+/)).map((x) => x.trim()).filter(Boolean) : [];
 
+/** A folder's short, stable key (its address hashed): the route and the sidebar use it. */
+export const folderKey = (uri: string) => hash(uri);
+
 /** A library item as the server would send it, from a phone track (its edits on top of its tags). */
 export function asItem(t: PhoneTrack): LibraryItem {
   const g = { ...t.tags, ...(t.edit ?? {}) };
@@ -22,7 +26,7 @@ export function asItem(t: PhoneTrack): LibraryItem {
     id: t.id, track_id: t.track_id, youtube_id: t.track_id, title: g.title, subtitle: g.subtitle ?? null,
     album: g.album, albums: g.albums, artists: g.artists, genres: g.genres, year: g.year, duration: t.duration,
     rel_path: t.rel, filename: t.name, play_count: t.play_count, last_played: t.last_played, favorite: t.favorite,
-    unresolved: false, created_at: t.created_at, updated_at: t.updated_at, custom_fields: g.custom,
+    unresolved: !!t.untagged && !t.resolved && !t.edit, folder: folderKey(t.folder), created_at: t.created_at, updated_at: t.updated_at, custom_fields: g.custom,
     listened: 0, skips: 0, recent_plays: 0,
   };
 }
@@ -53,7 +57,7 @@ export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
       ...(prev ?? { id: d.nextId++, favorite: false, play_count: 0, last_played: null, created_at: now() }),
       track_id: prev?.track_id ?? `ph${hash(folder.copiedFrom ?? folder.uri)}${hash(f.rel)}`,
       uri: f.uri, folder: folder.uri, rel: f.rel, name: f.name, size: f.size, cover: f.cover ?? null,
-      duration: Math.round(f.duration ?? 0), tags: tagsOf(f), updated_at: prev && prev.updated_at >= updated ? prev.updated_at : updated,
+      duration: Math.round(f.duration ?? 0), tags: tagsOf(f), untagged: !(f.title?.trim() && f.artist?.trim()), updated_at: prev && prev.updated_at >= updated ? prev.updated_at : updated,
     });
   }
   d.tracks = [...d.tracks.filter((t) => t.folder !== folder.uri), ...kept];
@@ -100,7 +104,12 @@ export async function rescanAll() {
   return n;
 }
 
-export function editTrack(t: PhoneTrack, body: LibraryPatch) {
+/**
+ * Save the user's edit, then write it into the file (docs/plan.md 9b). Written: the edit becomes the file's own tags.
+ * Not written (no write access, a format the tag library refuses): the edit stays in the app, shown on top, and
+ * the user is told why.
+ */
+export async function editTrack(t: PhoneTrack, body: LibraryPatch) {
   const e = { ...(t.edit ?? {}) };
   if (body.title !== undefined) e.title = body.title;
   if (body.subtitle !== undefined) e.subtitle = body.subtitle;
@@ -111,7 +120,30 @@ export function editTrack(t: PhoneTrack, body: LibraryPatch) {
   if (body.year !== undefined) e.year = body.year === null ? null : String(body.year);
   if (body.custom_tags) e.custom = Object.fromEntries(body.custom_tags.filter((c) => c.key).map((c) => [c.key, String(c.value ?? "")]));
   t.edit = e;
+  t.resolved = true;
   if (body.thumbnail_base64) t.cover_edit = `data:image/jpeg;base64,${body.thumbnail_base64}`;
   t.updated_at = now();
   saveSoon();
+  await writeIntoFile(t, body.thumbnail_base64 ?? undefined);
+}
+
+async function writeIntoFile(t: PhoneTrack, cover?: string) {
+  const p = phonePlugin();
+  if (!p || !t.edit) return;
+  const g = { ...t.tags, ...t.edit };
+  const removed = Object.keys(t.tags.custom).filter((k) => !(k in g.custom));
+  const tags: FileTags = {
+    title: g.title ?? "", subtitle: g.subtitle ?? "", album: g.album ?? "", year: g.year ?? "",
+    artists: g.artists, genres: g.genres, custom: g.custom, removed, ...(cover ? { cover } : {}),
+  };
+  try {
+    const r = await p.writeTags({ uri: t.uri, name: t.name, tags });
+    t.tags = { title: g.title, subtitle: g.subtitle, artists: g.artists, album: g.album, albums: g.albums, genres: g.genres, year: g.year, custom: g.custom };
+    t.untagged = !(g.title && g.artists.length);
+    delete t.edit;
+    t.size = r.size;
+    saveSoon();
+  } catch (e) {
+    toastError(`Saved in the app, but writing the file failed: ${e instanceof Error ? e.message : String(e)}`);
+  }
 }

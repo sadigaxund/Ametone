@@ -1,7 +1,7 @@
 import { setStartView, useStartView } from "./startView";
 import { SharedLinkView } from "@/features/share/SharedLinkView";
 import { SharedDialogs } from "@/features/share/SharedDialogs";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Button, EmptyState } from "my-you-eye";
 import { CircleAlert, ListX } from "lucide-react";
 import { useRoute } from "@/app/router";
@@ -18,6 +18,7 @@ import { SourceHeader } from "./SourceHeader";
 import { SourcesSidebar } from "./SourcesSidebar";
 import { TrackList, TrackListSkeleton } from "./TrackList";
 import { useVisible } from "./useVisible";
+import { usePhoneFolders } from "./phoneFolders";
 
 interface ListProps {
   source: ListSource;
@@ -28,14 +29,17 @@ interface ListProps {
 function SourceList({ source, data, playlists }: ListProps) {
   const { go } = useRoute();
   const patch = useLibraryUi((s) => s.patch);
-  const v = useVisible(source, data.items);
+  // A phone folder lists all its files, the ones waiting in Unresolved too.
+  const all = useMemo(() => (source.type === "folder" ? [...data.items, ...data.unresolved] : data.items), [source.type, data.items, data.unresolved]);
+  const v = useVisible(source, all);
+  const folders = usePhoneFolders();
   // Opening a playlist starts from its own order (a sort picked elsewhere would hide the drag handles).
   const playlistId = source.type === "playlist" ? source.id : null;
   useEffect(() => {
     if (playlistId) patch({ sortField: null });
   }, [playlistId, patch]);
   const label =
-    source.type === "all" ? "Browse" : source.type === "favorites" ? "Favorites" : source.type === "offline" ? "On This Device" : source.type === "stats" ? "From Your Stats" : (v.playlist?.name ?? "Playlist");
+    source.type === "all" ? "Browse" : source.type === "favorites" ? "Favorites" : source.type === "offline" ? "On This Device" : source.type === "stats" ? "From Your Stats" : source.type === "folder" ? (folders.find((f) => f.key === source.id)?.name ?? "Folder") : (v.playlist?.name ?? "Playlist");
   const manual = playlists.filter((p) => p.kind !== "dynamic");
   const gone = source.type === "playlist" && v.playlistStatus === "error";
   useEffect(() => {

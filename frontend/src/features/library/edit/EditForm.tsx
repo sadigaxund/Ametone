@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft, Trash2 } from "lucide-react";
-import { Button, EmptyState, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip } from "my-you-eye";
+import { Button, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip } from "my-you-eye";
 import { isPhoneLibrary } from "@/api/server";
 import { ApiError, coverUrl, patchTrack, reprocessTrack, trackTitle, type LibraryItem, type LibraryItemDetail } from "@/api";
 import { queryClient } from "@/app/queryClient";
@@ -71,6 +71,13 @@ export function EditForm({ detail, onClose }: Props) {
     }
   };
 
+  const phone = isPhoneLibrary();
+  const metaTab = (
+    <MetaTab
+      draft={meta} onChange={(p) => setMeta((m) => ({ ...m, ...p }))} ownCover={ownCover}
+      saving={saving} onSave={() => void save()} trackId={detail.id}
+    />
+  );
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex min-w-0 items-center gap-2">
@@ -80,27 +87,26 @@ export function EditForm({ detail, onClose }: Props) {
         <h2 className="m-0 min-w-0 flex-1 truncate font-display text-lg font-bold" title={trackTitle(detail)}>
           {trackTitle(detail) || "Edit"}
         </h2>
-        <Button variant="danger" size="sm" onClick={() => void deleteItem(detail).then((gone) => gone && onClose())}>
-          <Trash2 aria-hidden /> Delete
-        </Button>
+        {/* A phone file leaves with its folder (Settings › Library). */}
+        {!phone && (
+          <Button variant="danger" size="sm" onClick={() => void deleteItem(detail).then((gone) => gone && onClose())}>
+            <Trash2 aria-hidden /> Delete
+          </Button>
+        )}
       </div>
+      {/* No effects on the phone (docs/plan.md 9b): its editor is the Metadata tab alone. */}
+      {phone ? metaTab : (
       <Tabs variant="pills" value={tab} onValueChange={setTab}>
         <TabsList variant="pills" aria-label="Editor sections">
           <TabsTrigger variant="pills" value="meta">Metadata</TabsTrigger>
           <TabsTrigger variant="pills" value="fx">Effects</TabsTrigger>
         </TabsList>
-        <TabsContent variant="pills" value="meta" className="mt-4">
-          <MetaTab
-            draft={meta} onChange={(p) => setMeta((m) => ({ ...m, ...p }))} ownCover={ownCover}
-            saving={saving} onSave={() => void save()} trackId={detail.id}
-          />
-        </TabsContent>
+        <TabsContent variant="pills" value="meta" className="mt-4">{metaTab}</TabsContent>
         <TabsContent variant="pills" value="fx" className="mt-4">
-          {isPhoneLibrary()
-            ? <EmptyState title="Effects need a server" description="Rendering effects into a track runs on an Ametone server. Connect one in Settings › Library." />
-            : <FxTab draft={fx} onLeave={setFx} rebuilding={rebuilding} noOriginal={noOriginal} onRebuild={() => void rebuild()} />}
+          <FxTab draft={fx} onLeave={setFx} rebuilding={rebuilding} noOriginal={noOriginal} onRebuild={() => void rebuild()} />
         </TabsContent>
       </Tabs>
+      )}
     </div>
   );
 }

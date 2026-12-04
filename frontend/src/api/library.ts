@@ -32,6 +32,8 @@ export interface LibraryItem {
   skips?: number;
   recent_plays?: number;
   unresolved: boolean;
+  /** Phone library only: the key of the folder the file is in (`folderKey`). */
+  folder?: string;
   created_at: string;
   updated_at: string;
   custom_fields: Record<string, string | string[]>;

@@ -45,7 +45,7 @@ export async function phoneFetch(method: string, pathAndQuery: string, body: unk
       return json({ play_count: t.play_count, last_played: t.last_played });
     }
     if (method === "PATCH" && !c) {
-      editTrack(t, body as LibraryPatch);
+      await editTrack(t, body as LibraryPatch);
       return json({ ...asItem(t), effects: {} });
     }
     if (method === "DELETE" && !c) return fail(400, "Files on the phone are removed with their folder (Settings › Library).");

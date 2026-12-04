@@ -4,10 +4,11 @@
 //   #/library/offline              tracks stored on this device
 //   #/library/stats                a temporary list opened from the Stats tab
 //   #/library/playlist/<id>        a playlist
+//   #/library/folder/<key>         a folder on the phone (phone library)
 //   #/library/shared/<token>       one share link's numbers (mock 5 A)
 //   #/library/unresolved | browse[/<field>[/<value>]] | edit/<id> | batch     (step 5b screens)
 
-export type ListSource = { type: "all" } | { type: "favorites" } | { type: "offline" } | { type: "stats" } | { type: "playlist"; id: string };
+export type ListSource = { type: "all" } | { type: "favorites" } | { type: "offline" } | { type: "stats" } | { type: "playlist"; id: string } | { type: "folder"; id: string };
 
 export type Screen =
   | { kind: "list"; source: ListSource }
@@ -24,6 +25,7 @@ export function parseScreen(rest: string[]): Screen {
     case "offline": return { kind: "list", source: { type: "offline" } };
     case "stats": return { kind: "list", source: { type: "stats" } };
     case "playlist": return a ? { kind: "list", source: { type: "playlist", id: a } } : { kind: "list", source: { type: "all" } };
+    case "folder": return a ? { kind: "list", source: { type: "folder", id: a } } : { kind: "list", source: { type: "all" } };
     case "unresolved": return { kind: "unresolved" };
     case "browse": return { kind: "browse", field: a, value: b };
     case "edit": return Number.isFinite(Number(a)) && a ? { kind: "edit", id: Number(a) } : { kind: "list", source: { type: "all" } };
@@ -36,7 +38,7 @@ export function parseScreen(rest: string[]): Screen {
 const seg = encodeURIComponent;
 
 export const sourcePath = (s: ListSource): string =>
-  s.type === "playlist" ? `library/playlist/${seg(s.id)}` : s.type === "all" ? "library" : `library/${s.type}`;
+  s.type === "playlist" ? `library/playlist/${seg(s.id)}` : s.type === "folder" ? `library/folder/${seg(s.id)}` : s.type === "all" ? "library" : `library/${s.type}`;
 
 export const paths = {
   all: "library",
@@ -49,6 +51,7 @@ export const paths = {
   browseField: (field: string) => `library/browse/${seg(field)}`,
   facet: (field: string, value: string) => `library/browse/${seg(field)}/${seg(value)}`,
   playlist: (id: string) => `library/playlist/${seg(id)}`,
+  folder: (key: string) => `library/folder/${seg(key)}`,
   edit: (id: number) => `library/edit/${id}`,
   shared: (token: string) => `library/shared/${seg(token)}`,
 };

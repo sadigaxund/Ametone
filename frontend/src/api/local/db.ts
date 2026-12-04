@@ -20,6 +20,10 @@ export interface PhoneTrack {
   edit?: Partial<PhoneTrack["tags"]>;
   /** A cover chosen in the editor (data URL), shown instead of the file's. */
   cover_edit?: string | null;
+  /** The file had no title or no artist tag: it waits in Unresolved until its details are saved. */
+  untagged?: boolean;
+  /** Its details were saved here once: it stays out of Unresolved, as on the server. */
+  resolved?: boolean;
   favorite: boolean;
   play_count: number;
   last_played: string | null;

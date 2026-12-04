@@ -1,6 +1,9 @@
 import { isPhoneLibrary } from "@/api/server";
 import { useState } from "react";
-import { ArrowDownToLine, Heart, LayoutGrid, ListMusic, Plus, TriangleAlert } from "lucide-react";
+import { ArrowDownToLine, Folder, FolderPlus, Heart, LayoutGrid, ListMusic, Plus, TriangleAlert } from "lucide-react";
+import { addFolder, addedText } from "@/api/local/library";
+import { toastError, toastInfo } from "@/app/toast";
+import { usePhoneFolders } from "./phoneFolders";
 import { useShareLinks } from "@/features/share/links";
 import { SharedEntry } from "@/features/share/SharedEntry";
 import { Button, MediaRow, Collapsible, SortableList, Separator, Tooltip } from "my-you-eye";
@@ -31,13 +34,14 @@ interface Props {
 type FormState = { open: false } | { open: true; playlist: PlaylistSummary | null };
 
 /** Current source's name: the mobile picker label (legacy `plToggle`). */
-export function sourceLabel(screen: Screen, playlists: PlaylistSummary[]): string {
+export function sourceLabel(screen: Screen, playlists: PlaylistSummary[], folders: { key: string; name: string }[] = []): string {
   if (screen.kind === "unresolved") return "Unresolved";
   if (screen.kind === "browse") return "Browse";
   if (screen.kind === "shared") return "Shared";
   if (screen.kind !== "list") return "Browse";
   if (screen.source.type === "favorites") return "Favorites";
   if (screen.source.type === "offline") return "On This Device";
+  if (screen.source.type === "folder") { const id = screen.source.id; return folders.find((f) => f.key === id)?.name ?? "Folder"; }
   if (screen.source.type === "playlist") {
     const id = screen.source.id;
     return playlists.find((p) => p.id === id)?.name ?? "Playlist";
@@ -78,6 +82,9 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const storedCount = items.reduce((n, it) => n + (stored.has(it.id) ? 1 : 0), 0);
   const activePlaylist = screen.kind === "list" && screen.source.type === "playlist" ? screen.source.id : null;
   const links = useShareLinks();
+  const folders = usePhoneFolders();
+  const addPhoneFolder = () =>
+    void addFolder().then((n) => { if (n !== null) toastInfo(addedText(n)); return queryClient.invalidateQueries(); }).catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e)));
   const pins = usePins();
   // A pinned group's page lights up its own row, not Browse.
   const pinnedOpen = screen.kind === "browse" && pins.some((p) => p.field === screen.field && p.value === screen.value);
@@ -103,12 +110,36 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           active={isListSource(screen, "offline")} onSelect={() => open(paths.offline)}
         />
       )}
-      {/* Always there (user 2026-12-04), except in the phone library until its Unresolved exists. */}
-      {!isPhoneLibrary() && (
-        <MediaRow
-          size="sm" title="Unresolved" actions={ACTION_SLOT} fallbackIcon={<TriangleAlert aria-hidden />} meta={unresolvedCount}
-          active={screen.kind === "unresolved"} onSelect={() => open(paths.unresolved)}
-        />
+      {/* Always there (user 2026-12-04). */}
+      <MediaRow
+        size="sm" title="Unresolved" actions={ACTION_SLOT} fallbackIcon={<TriangleAlert aria-hidden />} meta={unresolvedCount}
+        active={screen.kind === "unresolved"} onSelect={() => open(paths.unresolved)}
+      />
+      {isPhoneLibrary() && (
+        <>
+          {/* The phone library's folders (docs/plan.md 9b), right after the built-ins; Add Folder is the + on the heading. */}
+          <Separator className="my-1" />
+          <GroupHeading
+            title="Folders"
+            action={
+              <Tooltip content="Add Folder">
+                <Button variant="ghost" size="icon-sm" aria-label="Add Folder" onClick={addPhoneFolder}><FolderPlus aria-hidden /></Button>
+              </Tooltip>
+            }
+          />
+          {folders.length === 0 && (
+            <p className="flex min-w-0 items-center gap-2 px-3 py-2 text-xs text-muted">
+              <Folder aria-hidden className="size-4 shrink-0" />
+              <span className="min-w-0 truncate">No folders yet</span>
+            </p>
+          )}
+          {folders.map((f) => (
+            <MediaRow
+              key={f.key} size="sm" title={f.name} actions={ACTION_SLOT} fallbackIcon={<Folder aria-hidden />} meta={f.count}
+              active={screen.kind === "list" && screen.source.type === "folder" && screen.source.id === f.key} onSelect={() => open(paths.folder(f.key))}
+            />
+          ))}
+        </>
       )}
       {/* A thin line between the built-in sources and the playlists; each group below has a small heading, and New
           Playlist sits on the Playlists heading so the groups follow each other without a button between them. */}
@@ -193,7 +224,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   return (
     <>
       {mobile ? (
-        <Collapsible title={sourceLabel(screen, playlists)} open={pickerOpen} onOpenChange={setPickerOpen}>
+        <Collapsible title={sourceLabel(screen, playlists, folders)} open={pickerOpen} onOpenChange={setPickerOpen}>
           <div className="pt-2">{list}</div>
         </Collapsible>
       ) : (

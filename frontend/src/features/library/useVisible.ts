@@ -36,6 +36,7 @@ export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
   const statsList = useStatsList((s) => s.list);
   const offlineOnly = source.type === "offline" || ui.offlineOnly;
   const pid = source.type === "playlist" ? source.id : null;
+  const folderId = source.type === "folder" ? source.id : null;
   const detail = usePlaylistDetail(pid);
   const playlist = detail.data;
   const manual = playlist?.kind === "manual";
@@ -47,6 +48,7 @@ export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
 
   const sourceItems = useMemo(() => {
     if (source.type === "offline") return items.filter((it) => stored.has(it.id));
+    if (folderId) return items.filter((it) => it.folder === folderId);
     if (source.type === "stats") {
       const byId = new Map(items.map((it) => [it.id, it]));
       return (statsList?.ids ?? []).flatMap((id) => byId.get(id) ?? []);
@@ -59,7 +61,7 @@ export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
       const it = byKey.get(id);
       return it ? [it] : [];
     });
-  }, [source.type, items, playlist, stored, statsList]);
+  }, [source.type, folderId, items, playlist, stored, statsList]);
 
   const visible = useMemo(() => {
     const filtered = applyFilters(sourceItems, { search: ui.search, favOnly, filters: ui.filters }).filter(

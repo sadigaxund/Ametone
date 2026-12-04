@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, TriangleAlert } from "lucide-react";
+import { isPhoneLibrary } from "@/api/server";
+import { ListHeader } from "./ListHeader";
+import { useCrumbs } from "./crumbs";
+import { useListStats } from "./listMeta";
 import { EmptyState, FileDrop } from "my-you-eye";
 import { importFiles } from "@/api";
 import { queryClient } from "@/app/queryClient";
@@ -33,10 +37,19 @@ export function UnresolvedScreen() {
   const { playlists } = usePlaylists();
   const [busy, setBusy] = useState(false);
   const v = useVisible({ type: "all" }, data.unresolved);
+  const { library } = useCrumbs();
+  const stats = useListStats(v.visible);
+  const phone = isPhoneLibrary();
   return (
     <div className="flex min-w-0 flex-col gap-3">
+      {/* On the phone, files come from its folders (no import here): the list header instead of the drop zone. */}
+      {phone && (
+        <ListHeader crumbs={[library]} kind="Built-in" title="Unresolved" sub="Files without a title or artist tag. Saving their details moves them into Browse."
+          stats={stats} cover={null} fallbackIcon={<TriangleAlert aria-hidden />} tracks={v.visible} />
+      )}
       {/* Takes the list header card's place and height (U1 with its stat cards: 260 px narrow, 256 px from 32rem), so
           the toolbar and the list sit exactly where they do in every other list. */}
+      {!phone && (
       <div className="@container relative min-w-0">
         <FolderDrop onBusy={setBusy}>
         <FileDrop
@@ -54,13 +67,14 @@ export function UnresolvedScreen() {
         </FolderDrop>
         <div className="absolute bottom-3 right-3"><ChooseFolder /></div>
       </div>
+      )}
       {data.status === "pending" ? (
         <TrackListSkeleton />
       ) : data.unresolved.length === 0 ? (
         <EmptyState
           icon={<CircleCheck aria-hidden />}
           title="No unresolved tracks"
-          description="Imported or discovered files without metadata show up here."
+          description={phone ? "Files without a title or artist tag show up here." : "Imported or discovered files without metadata show up here."}
         />
       ) : (
         <>

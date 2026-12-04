@@ -6,6 +6,7 @@ import { useOffline } from "@/features/offline/store";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { BarButton, ListHeader } from "./ListHeader";
 import { StatsHeader } from "./StatsHeader";
+import { FolderHeader } from "./FolderHeader";
 import { useCrumbs } from "./crumbs";
 import { useShareAvailable } from "@/features/share/available";
 import { fmtSize, useListStats } from "./listMeta";
@@ -37,6 +38,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
     );
   }
   if (source.type === "stats") return <StatsHeader tracks={tracks} />;
+  if (source.type === "folder") return <FolderHeader id={source.id} tracks={tracks} />;
   if (source.type === "offline") {
     return (
       <ListHeader
