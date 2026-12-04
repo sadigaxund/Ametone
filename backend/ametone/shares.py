@@ -7,7 +7,9 @@ Links made before that have no `track_ids` and are filled once from their source
 
 Stored next to the library (`.ametone/shares.json`). Each share keeps its own numbers: opens, distinct listeners
 (a random id per browser, never an address), seconds listened, plays and hearts per track. Guest hearts count on
-the link, never on the owner's Favorites.
+the link, never on the owner's Favorites, once per browser: `hearted` holds, per track, the browsers (the visit
+cookie of a browser that opened the page) that hearted it; `hearts` is what was counted before that (2026-12-05) and
+stays as a fixed base.
 """
 from __future__ import annotations
 
@@ -135,7 +137,7 @@ def _public(s: dict) -> dict:
         "created": s["created"], "expires": s.get("expires"), "duration": s["duration"], "ended": s.get("ended"),
         "allow_save": s.get("allow_save", False), "show_hearts": s.get("show_hearts", True), "bg": _bg(s),
         "state": state(s), "opens": st.get("opens", 0), "listeners": len(st.get("listeners", [])),
-        "seconds": round(st.get("seconds", 0)), "late": st.get("late", 0), "plays": st.get("plays", {}), "hearts": st.get("hearts", {}),
+        "seconds": round(st.get("seconds", 0)), "late": st.get("late", 0), "plays": st.get("plays", {}), "hearts": hearts_of(st),
     }
 
 
@@ -316,6 +318,30 @@ def allowed(s: dict, visitor: str, audio: bool = False) -> bool:
         return False
     ended_at = s.get("ended") or s.get("expires") or (s.get("visit_at", 0) + ONCE_VISIT)
     return now - ended_at <= GRACE
+
+
+def hearts_of(st: dict, visitor: str = "") -> dict:
+    """Hearts per track: the old base plus the browsers that hearted it. With `visitor`: the tracks it hearted."""
+    hearted = st.get("hearted", {})
+    if visitor:
+        return {t: True for t, who in hearted.items() if visitor in who}
+    base = st.get("hearts", {})
+    return {t: n for t in {*base, *hearted} if (n := base.get(t, 0) + len(hearted.get(t, []))) > 0}
+
+
+def heart(s: dict, visitor: str, track: str, on: bool) -> dict:
+    """One browser's heart on a track: set or cleared, never counted twice. Only browsers that opened the page."""
+    with _lock:
+        st = s.setdefault("stats", {})
+        if visitor in st.get("listeners", []):
+            who = st.setdefault("hearted", {}).setdefault(track, [])
+            if on and visitor not in who:
+                who.append(visitor)
+                _save()
+            elif not on and visitor in who:
+                who.remove(visitor)
+                _save()
+        return st
 
 
 def note(s: dict, *, seconds: float = 0, play: str = "", heart: str = "", heart_on: bool = True) -> dict:

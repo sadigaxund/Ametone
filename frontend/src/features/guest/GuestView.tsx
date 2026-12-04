@@ -9,7 +9,7 @@ import { HeartIcon } from "@/features/player/Transport";
 import { enqueue, playList, playNext, usePlayer } from "@/features/player";
 import { fmtTotal } from "@/features/library/listMeta";
 import { applyShareBackground } from "./background";
-import { heartKey, guestHeart, useGuestHearts } from "./hearts";
+import { heartKey, guestHeart, serverHearts, shortCount, useGuestHearts } from "./hearts";
 
 interface ShareInfo {
   title: string;
@@ -21,6 +21,7 @@ interface ShareInfo {
   allow_save: boolean;
   show_hearts: boolean;
   hearts: Record<string, number>;
+  mine?: Record<string, boolean>;
   items: Partial<LibraryItem>[];
   background?: ShareBg;
 }
@@ -58,7 +59,7 @@ export function GuestView() {
       .then((d) => {
         setInfo(d);
         void applyShareBackground(d.background);
-        useGuestHearts.setState({ counts: d.hearts });
+        serverHearts(d);
       })
       .catch(() => setFailed(true));
   }, []);
@@ -102,11 +103,18 @@ export function GuestView() {
               actions={
                 <>
                   {info.show_hearts && (
-                    <Button size="icon-sm" variant="ghost-soft" shape="round" aria-pressed={!!mine[heartKey(t)]} aria-label={`Heart ${trackTitle(t)}`} onClick={() => void guestHeart(t)}>
-                      <HeartIcon on={!!mine[heartKey(t)]} />
-                    </Button>
+                    // B2 (owner, 2026-12-05): the count as small raised text past the heart's upper right, never on it.
+                    <span className="relative mr-6 flex" title={`${(counts[heartKey(t)] ?? 0).toLocaleString()} heart${counts[heartKey(t)] === 1 ? "" : "s"}`}>
+                      <Button size="icon-sm" variant="ghost-soft" shape="round" aria-pressed={!!mine[heartKey(t)]} aria-label={`Heart ${trackTitle(t)}${counts[heartKey(t)] ? `, ${counts[heartKey(t)]} hearts` : ""}`} onClick={() => void guestHeart(t)}>
+                        <HeartIcon on={!!mine[heartKey(t)]} />
+                      </Button>
+                      {(counts[heartKey(t)] ?? 0) > 0 && (
+                        <span aria-hidden className={`pointer-events-none absolute left-[calc(100%-0.0625rem)] top-0 whitespace-nowrap text-[0.625rem] font-semibold leading-3 tabular-nums ${mine[heartKey(t)] ? "text-primary" : "text-muted"}`}>
+                          {shortCount(counts[heartKey(t)] ?? 0)}
+                        </span>
+                      )}
+                    </span>
                   )}
-                  {info.show_hearts && (counts[heartKey(t)] ?? 0) > 0 && <span className="w-4 text-xs text-muted">{counts[heartKey(t)]}</span>}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button size="icon-sm" variant="ghost" aria-label={`More for ${trackTitle(t)}`}><MoreVertical aria-hidden /></Button>
