@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { RotateCcw } from "lucide-react";
-import { Button, Input, SettingsRow, Tooltip } from "my-you-eye";
+import { Input, SettingsRow } from "my-you-eye";
 import { getSettings, patchSettings, settingsKey } from "@/api";
 import { toastError, toastInfo } from "@/app/toast";
 import { Desc } from "./Desc";
@@ -53,41 +52,34 @@ export function SettingRow({ settingKey, onSaved, label: labelOverride, help: he
     const v = Number(draft);
     if (draft.trim() === "" || !Number.isFinite(v) || v === s.value)
       return setDraft(null);
+    if ((s.min != null && v < s.min) || (s.max != null && v > s.max)) {
+      toastError(`${s.label}: between ${s.min ?? 0} and ${s.max} ${s.unit}`);
+      return setDraft(null);
+    }
     void save(v);
   };
 
   const locked = s.locked ? `Set by the ${s.env} environment variable.` : "";
-  const more = [info, locked].filter(Boolean).join(" ");
+  // The default lives in the (i) hint (owner, 2026-12-05: no reset button); typing it is the reset.
+  const more = [info, `Default: ${s.default} ${s.unit}.`, locked].filter(Boolean).join(" ");
   const description = short ? s.help : [s.help, locked].filter(Boolean).join(" ");
   return (
     <SettingsRow
-      label={short && more ? <InfoLabel info={more}>{s.label}</InfoLabel> : s.label}
+      label={<InfoLabel info={more}>{s.label}</InfoLabel>}
       description={short ? <Desc>{description}</Desc> : description}
     >
       <div className="flex w-full items-center gap-2 sm:justify-end">
-        {/* A reset slot on every row, to the field's left so every control ends on the same edge; the icon shows while the value differs from the default. */}
-        <span className="grid size-8 shrink-0 place-items-center">
-          {!s.locked && s.value !== s.default && (
-            <Tooltip content={`Back to ${s.default} ${s.unit}`}>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Reset ${s.label} to ${s.default} ${s.unit}`} onClick={() => void save(null)}>
-                <RotateCcw aria-hidden />
-              </Button>
-            </Tooltip>
-          )}
-        </span>
         <div className="w-28">
+          {/* A plain text field (no spinner arrows; owner, 2026-12-05), checked on commit. */}
           <Input
             size="sm"
-            type="number"
+            type="text"
             inputMode="decimal"
             aria-label={`${s.label} in ${s.unit}`}
-            min={s.min}
-            max={s.max}
-            step={0.5}
             value={draft ?? String(s.value)}
             disabled={s.locked}
             trailing={<span className="text-xs text-muted">{s.unit}</span>}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => setDraft(e.target.value.replace(/[^0-9.,]/g, "").replace(",", "."))}
             onBlur={commit}
             onKeyDown={(e) => {
               if (e.key === "Enter") commit();

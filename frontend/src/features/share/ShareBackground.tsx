@@ -152,9 +152,14 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
 function Stacked({ label, children, reveal }: { label: string; children: ReactNode; reveal?: boolean }) {
   // `reveal`: a row that appears below the fold on a choice (Hue after Custom) scrolls itself into view.
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (reveal) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [reveal]);
+  useEffect(() => {
+    if (!reveal) return;
+    // After the row has its full height (two frames), so the scroll is measured to its real bottom edge.
+    let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => ref.current?.scrollIntoView({ block: "end", behavior: "smooth" })); });
+    return () => cancelAnimationFrame(id);
+  }, [reveal]);
   return (
-    <div ref={ref} className="flex min-w-0 flex-col gap-1.5">
+    <div ref={ref} className="flex min-w-0 scroll-mb-3 flex-col gap-1.5">
       <span className="text-sm">{label}</span>
       {children}
     </div>
