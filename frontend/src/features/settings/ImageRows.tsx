@@ -4,7 +4,7 @@ import { Button, SegmentedControl, SettingsRow, Slider } from "my-you-eye";
 import { toastError } from "@/app/toast";
 import { removeDeviceImage, setDeviceImage, useImageInfo } from "@/features/backdrop/deviceImage";
 import { setImagePrefs, useBackdrop, type ImageFit, type Readability } from "@/features/backdrop/prefs";
-import { minDim } from "@/features/backdrop/readability";
+import { minDim, useReadFloor } from "@/features/backdrop/readability";
 import { AdjustImage } from "./AdjustImage";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
@@ -34,6 +34,8 @@ export function ImageRows() {
     }
   };
   const floor = minDim(data.brightness);
+  // Auto only: the least Darkness this picture needs (the image layer measures it).
+  const readFloor = useReadFloor((s) => (p.readability === "auto" || p.readability === "both" ? s.floor : 0));
   return (
     <>
       <SettingsRow label="Image" description={<Desc>Kept on this device.</Desc>}>
@@ -67,7 +69,8 @@ export function ImageRows() {
             <SegmentedControl<Readability> fullWidth size="sm" aria-label="Readability" options={READ_OPTIONS} value={p.readability} onValueChange={(readability) => setImagePrefs({ readability })} />
           </SettingsRow>
           {p.readability !== "off" && (
-            <SettingsRow label="Darkness" description={<Desc>At its darkest.</Desc>}>
+            <SettingsRow label={<InfoLabel info="In Auto, the hint says how dark grey text needs on this picture's bright parts to stay readable (4.5:1). More Dim lowers it.">Darkness</InfoLabel>}
+              description={<Desc>{readFloor > p.bandDark + 0.001 ? `Grey text needs ${pct(readFloor)} on this picture.` : "At its darkest."}</Desc>}>
               <Slider size="sm" aria-label="Darkness" min={0.2} max={1} step={0.05} value={p.bandDark} formatValue={pct} onValueChange={(bandDark) => setImagePrefs({ bandDark })} />
             </SettingsRow>
           )}
