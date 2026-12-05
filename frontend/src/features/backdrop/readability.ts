@@ -28,6 +28,8 @@ export function contentBoxes(): Box[] {
     for (const c of Array.from(el.children)) {
       const r = c.getBoundingClientRect();
       if (r.bottom < 0 || r.top > innerHeight) continue;
+      // A row marked for it (a sidebar heading with its action) is backed whole, whatever its size.
+      if (c.hasAttribute("data-readable")) { out.push({ x: r.left, y: r.top, w: r.width, h: r.height }); continue; }
       if (r.width < 80 || r.height < 24) {
         // Small text outside any card (sidebar headings like PLAYLISTS, labels): its own box, so it gets a backing too.
         if (r.width >= 16 && r.height >= 10 && ownText(c)) out.push({ x: r.left, y: r.top, w: r.width, h: r.height });
@@ -60,9 +62,10 @@ const lin = (c: number) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 
 /** Relative luminance (WCAG) of an sRGB colour. */
 export const luminance = ([r, g, b]: readonly number[]) => 0.2126 * lin(r ?? 0) + 0.7152 * lin(g ?? 0) + 0.0722 * lin(b ?? 0);
 
-/** What the screen shows under the layer, as luminance on the layer's own grid (W wide): the image as placed, then the
- *  Dim layer over it. Lets Auto darken each place just enough for the quietest text to read (4.5:1). */
-export interface Luma { grid: Float32Array; w: number; h: number }
+/** How bright the screen's picture is (the image as placed, then Dim): the luminance 90% of it stays under. Auto takes
+ *  one even darkness from it, enough for the quietest text to read (4.5:1) on the bright parts; measuring per spot
+ *  made the surface copy the picture (blotches, halos along its lines; owner, 2026-12-05). */
+export interface Luma { bright: number }
 
 export function lumaGrid(img: HTMLImageElement, vw: number, vh: number, place: { x: number; y: number; w: number; h: number }, bg: readonly number[], dim: number): Luma | null {
   const h = Math.max(1, Math.round((W * vh) / Math.max(1, vw)));
@@ -77,9 +80,10 @@ export function lumaGrid(img: HTMLImageElement, vw: number, vh: number, place: {
   x.fillStyle = `rgba(${bg.join(",")},${dim})`;
   x.fillRect(0, 0, W, h);
   const d = x.getImageData(0, 0, W, h).data;
-  const grid = new Float32Array(W * h);
-  for (let i = 0; i < grid.length; i++) grid[i] = luminance([d[i * 4]!, d[i * 4 + 1]!, d[i * 4 + 2]!]);
-  return { grid, w: W, h };
+  const all = new Float32Array(W * h);
+  for (let i = 0; i < all.length; i++) all[i] = luminance([d[i * 4]!, d[i * 4 + 1]!, d[i * 4 + 2]!]);
+  all.sort();
+  return { bright: all[Math.floor(all.length * 0.9)] ?? 0 };
 }
 
 /** Paint the layer into `c` for a screen of vw x vh. With `luma` and `textLum` (the muted text's luminance), Auto's
@@ -102,7 +106,9 @@ export function paintReadability(c: HTMLCanvasElement, p: ImagePrefs, vw: number
   const tintLum = luminance(tint);
   // Darkest background the muted text reads on at 4.5:1 (WCAG AA).
   const maxBg = textLum === undefined ? 1 : Math.max(0, (textLum + 0.05) / 4.5 - 0.05);
-  const useLuma = luma && luma.h === H ? luma.grid : null;
+  // One darkness for the whole Auto surface: at least Darkness, more when the picture is bright.
+  const need = luma && luma.bright > maxBg ? Math.min(0.95, (luma.bright - maxBg) / Math.max(1e-3, luma.bright - tintLum)) : 0;
+  const autoDark = Math.max(p.bandDark, need);
   const bx = boxes.map((b) => ({ cx: (b.x + b.w / 2) * k, cy: (b.y + b.h / 2) * k, hw: (b.w / 2) * k, hh: (b.h / 2) * k }));
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
@@ -117,15 +123,9 @@ export function paintReadability(c: HTMLCanvasElement, p: ImagePrefs, vw: number
           d = d === Infinity ? e : smin(d, e, bridge);
           if (d <= 0) break;
         }
-        const cover = fall(Math.max(0, d) / auraFade, 0.8);
-        if (useLuma && cover > 0) {
-          // Enough darkness that the image here, under the tint, is at most maxBg: L(1-A) + tint*A <= maxBg.
-          const L = useLuma[j * W + i] ?? 0;
-          const need = L > maxBg ? Math.min(0.97, (L - maxBg) / Math.max(1e-3, L - tintLum)) : 0;
-          // Band and Auto together: the band's own darkness stays where it is stronger.
-          const autoA = cover * Math.max(dark, need);
-          if (autoA > a * dark) { a = 1; dark = autoA; }
-        } else a = Math.max(a, cover);
+        const autoA = fall(Math.max(0, d) / auraFade, 0.8) * autoDark;
+        // Band and Auto together: whichever is darker here.
+        if (autoA > a * dark) { a = 1; dark = autoA; }
       }
       const o = (j * W + i) * 4;
       img.data[o] = tint[0]; img.data[o + 1] = tint[1]; img.data[o + 2] = tint[2];
