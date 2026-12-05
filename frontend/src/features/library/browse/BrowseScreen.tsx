@@ -1,8 +1,10 @@
 import { useEffect } from "react";
-import { Skeleton } from "my-you-eye";
+import { SearchX } from "lucide-react";
+import { Button, EmptyState, Skeleton } from "my-you-eye";
 import { useRoute } from "@/app/router";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { useLibrary, usePlaylists } from "../data";
+import { setStartView, useStartView } from "../startView";
 import { LibraryToolbar } from "../LibraryToolbar";
 import { paths } from "../route";
 import { TrackList, TrackListSkeleton } from "../TrackList";
@@ -36,6 +38,21 @@ function FacetView({ field, value }: { field: string; value: string }) {
   const facetItems = itemsForFacet(items, field, value);
   const v = useVisible({ type: "all" }, facetItems);
   const facet = facetsFor(items, field).find((f) => f.value === value);
+  const { go } = useRoute();
+  // A group this library doesn't have (a start view or link from another library, or its last track was edited away).
+  const missing = status === "success" && items.length > 0 && facetItems.length === 0;
+  useEffect(() => {
+    if (missing && useStartView.getState().view === `pin:${field}\u0000${value}`) {
+      setStartView("all"); // the Library opened on it: open on Browse from now on, and go there now
+      go(paths.all);
+    }
+  }, [missing, field, value, go]);
+  if (missing) {
+    return (
+      <EmptyState icon={<SearchX aria-hidden />} title={`${value} isn't in this library`} description="Nothing here has it any more."
+        action={<Button variant="secondary" onClick={() => go(paths.all)}>Go to Browse</Button>} />
+    );
+  }
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {status === "pending" ? (
