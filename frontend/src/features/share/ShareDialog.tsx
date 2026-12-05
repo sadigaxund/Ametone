@@ -14,6 +14,8 @@ export interface ShareTarget {
   kind: ShareKind;
   ref: string;
   title: string;
+  /** A Browse group's tracks (its grouping lives in the page), sent as the new list's tracks. */
+  trackIds?: string[];
 }
 
 /** Which list or track the Share dialog is for; null: closed. */
@@ -51,7 +53,8 @@ export function ShareDialog() {
     if (!target) return;
     setBusy(true);
     try {
-      const s = await createShare({ ...target, duration, slug: slug.trim() || undefined, allow_save: allowSave, show_hearts: hearts });
+      const { trackIds, ...what } = target;
+      const s = await createShare({ ...what, track_ids: trackIds, duration, slug: slug.trim() || undefined, allow_save: allowSave, show_hearts: hearts });
       await saveShareBackground(s.token, bg, s.bg);
       setMade(s);
       void qc.invalidateQueries({ queryKey: sharesKey });

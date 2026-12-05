@@ -64,6 +64,7 @@ function FacetView({ field, value }: { field: string; value: string }) {
           cover={facet ? cover(field, facet) : ""}
           hasCustomCover={has(field, value)}
           visible={v.visible}
+          all={facetItems}
         />
       )}
       <LibraryToolbar items={facetItems} v={v} playlistOrder={false} />

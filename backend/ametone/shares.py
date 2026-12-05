@@ -186,8 +186,9 @@ def state(s: dict, now: Optional[float] = None) -> str:
 
 def create(kind: str, ref: str, title: str, duration: str, slug: str = "", allow_save: bool = False,
            show_hearts: bool = True, track_ids: Optional[list] = None) -> dict:
-    if kind not in ("playlist", "favorites", "track"):
-        raise ShareError("A share is of a playlist, Favorites or a track.")
+    # "group": a Browse group (an artist, album, genre or tag value; ref "field\0value"), filled with its tracks now.
+    if kind not in ("playlist", "favorites", "track", "group"):
+        raise ShareError("A share is of a playlist, Favorites, a Browse group or a track.")
     if duration not in DURATIONS:
         raise ShareError("Pick how long the link works.")
     slug = (slug or "").strip().lower()

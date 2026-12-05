@@ -27,8 +27,16 @@ export interface BgDraft {
 
 export const bgDraft = (bg?: ShareBg): BgDraft => ({
   look: bg?.look ?? "fog",
-  settings: Object.fromEntries(SETTING_KEYS.filter((k) => bg?.[k] !== undefined).map((k) => [k, bg![k]])) as ShareDisplay,
+  settings: bg
+    ? (Object.fromEntries(SETTING_KEYS.filter((k) => bg[k] !== undefined).map((k) => [k, bg[k]])) as ShareDisplay)
+    : ownAccent(),
 });
+
+/** A new link starts with your own custom accent, if you use one, so the dialog opens in the colour you're in. */
+function ownAccent(): ShareDisplay {
+  const d = useBackdrop.getState();
+  return d.accent === "custom" ? { accent: "custom", accentHue: d.accentHue } : {};
+}
 
 const toBase64 = (f: File) =>
   new Promise<string>((ok, fail) => {
@@ -65,7 +73,8 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
   // The dialog itself takes the link's accent while it is open (owner, 2026-12-05: the Hue slider shows its colour on
   // the dialog's own controls). From Image keeps the app's: its hue comes from the picture on the guest's page.
   const root = useRef<HTMLDivElement>(null);
-  const linkAccent = s.accent === "custom" ? accentColour(s.accentHue) : s.accent === "rain" || !pic ? accentColour(RAIN_BLUE_HUE) : null;
+  // Only while Display is open: a closed section changes nothing on screen (owner, 2026-12-05: no flash of another colour).
+  const linkAccent = !open ? null : s.accent === "custom" ? accentColour(s.accentHue) : s.accent === "rain" || !pic ? accentColour(RAIN_BLUE_HUE) : null;
   useEffect(() => {
     const dialog = root.current?.closest<HTMLElement>("[role=dialog]");
     if (!dialog) return;

@@ -2,7 +2,8 @@ import { useConfig } from "@/app/configStore";
 import { mediaUrl, serverLink } from "./server";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "./client";
 
-export type ShareKind = "playlist" | "favorites" | "track";
+/** "group": a Browse group (artist, album, genre, a tag value); ref "field\u0000value". */
+export type ShareKind = "playlist" | "favorites" | "track" | "group";
 export type ShareDuration = "once" | "15m" | "1h" | "24h" | "7d" | "forever";
 
 export interface ShareLink {
@@ -66,7 +67,7 @@ export const shareBackgroundUrl = (token: string, v: string) => mediaUrl(`/share
 
 export const sharesKey = ["shares"] as const;
 export const listShares = () => apiGet<{ shares: ShareLink[] }>("/shares");
-export const createShare = (body: { kind: ShareKind; ref: string; title: string; duration: ShareDuration; slug?: string; allow_save: boolean; show_hearts: boolean }) =>
+export const createShare = (body: { kind: ShareKind; ref: string; title: string; duration: ShareDuration; slug?: string; allow_save: boolean; show_hearts: boolean; track_ids?: string[] }) =>
   apiPost<ShareLink>("/shares", body);
 export interface SharePatch {
   extend?: Exclude<ShareDuration, "once">;

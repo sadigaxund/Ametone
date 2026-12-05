@@ -33,6 +33,21 @@ def _seed(kind: str, ref: str, items: list) -> list:
     return [it.get("track_id") or it.get("youtube_id") for it in shares.tracks({"kind": kind, "ref": ref}, items, pl)]
 
 
+def _group_seed(ids, items: list) -> list:
+    """A Browse group's tracks as the page sees them (its grouping rules live in the page), kept to this library's."""
+    have = {it.get("track_id") or it.get("youtube_id") for it in items}
+    return [str(t) for t in (ids if isinstance(ids, list) else []) if str(t) in have]
+
+
+def _group_cover(s: dict) -> Optional[str]:
+    """A Browse group's own image (the one Browse shows), when it has one."""
+    if s["kind"] != "group" or "\0" not in s["ref"]:
+        return None
+    from ..store import facet_cover_path
+    p = facet_cover_path(*s["ref"].split("\0", 1))
+    return p if p and os.path.exists(p) else None
+
+
 @router.get("/shares")
 def list_shares():
     """Every Shared list, newest first. Links made before Shared lists had their own tracks are filled once here."""
@@ -55,7 +70,8 @@ def create_share(body: dict = Body(...)):
     try:
         return shares.create(kind, ref, str(body.get("title") or ""), str(body.get("duration") or ""),
                              str(body.get("slug") or ""), bool(body.get("allow_save")),
-                             body.get("show_hearts", True) is not False, _seed(kind, ref, _library()))
+                             body.get("show_hearts", True) is not False,
+                             _group_seed(body.get("track_ids"), _library()) if kind == "group" else _seed(kind, ref, _library()))
     except shares.ShareError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -140,6 +156,9 @@ def _image(s: dict, items: list, size: Optional[int]):
         return FileResponse(own, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
     if s["kind"] == "playlist" and os.path.exists(_pl_cover(s["ref"])):
         return FileResponse(_pl_cover(s["ref"]), media_type="image/jpeg")
+    if _group_cover(s):
+        from .facets import facet_cover
+        return facet_cover(*s["ref"].split("\0", 1), size)
     if s["kind"] == "track":
         it = next((it for it in items if (it.get("track_id") or it.get("youtube_id")) == s["ref"]), None)
         if it:
@@ -243,7 +262,8 @@ def guest_info(token: str, request: Request):
     whole = {"count": shares.list_hearts(st), "mine": bool(visitor and shares.list_hearts(st, visitor))} if s.get("show_hearts", True) else None
     own = shares.image_path(token)
     version = str(int(os.path.getmtime(own))) if own and os.path.exists(own) else (
-        str(int(os.path.getmtime(_pl_cover(s["ref"])))) if s["kind"] == "playlist" and os.path.exists(_pl_cover(s["ref"])) else "")
+        str(int(os.path.getmtime(_pl_cover(s["ref"])))) if s["kind"] == "playlist" and os.path.exists(_pl_cover(s["ref"])) else
+        str(int(os.path.getmtime(_group_cover(s)))) if _group_cover(s) else "")
     return {
         "token": token, "kind": s["kind"], "title": s.get("title") or (pl or {}).get("name") or "Shared",
         "description": "", "has_cover": s["kind"] == "track" or bool(version), "cover_version": version or "1",

@@ -2,6 +2,8 @@ import { useRef } from "react";
 import { Music, Trash2, Upload, User } from "lucide-react";
 import { DropdownMenuItem } from "my-you-eye";
 import type { LibraryItem } from "@/api";
+import { trackKey } from "../filter";
+import { useShareAvailable } from "@/features/share/available";
 import type { KeptItem } from "@/features/offline/prefs";
 import { ListHeader } from "../ListHeader";
 import { useListStats } from "../listMeta";
@@ -17,10 +19,13 @@ interface Props {
   hasCustomCover: boolean;
   /** Tracks currently on screen (after search/filters): the count and the Play list. */
   visible: LibraryItem[];
+  /** The whole group (what a share of it holds). */
+  all: LibraryItem[];
 }
 
 /** Header of one group (an artist, album, genre...): the shared list header, with the cover editor in its ⋮ menu. */
-export function FacetHero({ field, value, cover, hasCustomCover, visible }: Props) {
+export function FacetHero({ field, value, cover, hasCustomCover, visible, all }: Props) {
+  const canShare = useShareAvailable();
   const edit = useFacetCoverEdit(field, value);
   const input = useRef<HTMLInputElement>(null);
   const stats = useListStats(visible);
@@ -39,6 +44,7 @@ export function FacetHero({ field, value, cover, hasCustomCover, visible }: Prop
         tracks={visible}
         keep={keep}
         pin={{ pinned, onToggle: () => togglePin({ field, value }) }}
+        share={canShare ? { kind: "group", ref: `${field}\u0000${value}`, title: value, trackIds: all.map(trackKey) } : undefined}
         menu={
           <>
             <DropdownMenuItem onSelect={() => input.current?.click()}><Upload aria-hidden /> Upload cover image…</DropdownMenuItem>

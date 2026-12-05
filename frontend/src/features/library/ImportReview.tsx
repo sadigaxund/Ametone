@@ -41,7 +41,7 @@ function Review({ items, onImport }: { items: ReviewItem[]; onImport: (keys: str
       <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>Import {items.length} File{items.length === 1 ? "" : "s"}</DialogTitle>
-          <DialogDescription>Untick what should stay out. Files without a title or artist wait in Unresolved.</DialogDescription>
+          <DialogDescription>Untick to leave out. Untagged files wait in Unresolved.</DialogDescription>
         </DialogHeader>
         <div className="flex max-h-[55vh] min-w-0 flex-col gap-3 overflow-y-auto pr-1">
           {groups.map(([dir, files]) => {
