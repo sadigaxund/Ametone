@@ -19,7 +19,10 @@ export function SharePreview({ look, s, picture, accent, onPick, onRemove }: {
       style={{ ...(pic ? {} : SKETCH[look]), ["--color-primary" as string]: accent, borderColor: accent }}>
       {pic && picture && (
         <button type="button" aria-label="Change picture" onClick={onPick} className="absolute inset-0 cursor-pointer">
-          <img src={picture} alt="" className="size-full object-cover" style={{ filter: s.blur ? `blur(${s.blur / 4}px)` : undefined, transform: s.blur ? "scale(1.04)" : undefined }} />
+          {/* Blur's soft edges are pushed outside the frame by drawing the picture larger than it (no scale transform:
+              with one, a GPU-drawn page re-rasterised it a pixel or two bigger whenever Dim changed); a fixed layer. */}
+          <img src={picture} alt="" className="absolute max-w-none object-cover will-change-transform"
+            style={{ inset: -s.blur / 2, width: `calc(100% + ${s.blur}px)`, height: `calc(100% + ${s.blur}px)`, filter: s.blur ? `blur(${s.blur / 4}px)` : undefined }} />
           <span aria-hidden className="absolute inset-0 bg-bg" style={{ opacity: s.dim }} />
         </button>
       )}

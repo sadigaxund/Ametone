@@ -13,7 +13,6 @@ const LOOK_OPTIONS: { value: ShareLook; label: string }[] = [
   { value: "fog", label: "Fog" }, { value: "aurora", label: "Aurora" }, { value: "motes", label: "Motes" },
   { value: "waves", label: "Waves" }, { value: "image", label: "Picture" }, { value: "none", label: "None" },
 ];
-const HUES = Array.from({ length: 13 }, (_, i) => i * 30);
 const MOVING: ShareLook[] = ["fog", "aurora", "motes", "waves"];
 const DEFAULTS = { fog: "mist", colours: "rain", react: "gently", rain: "steady", ripples: true, accent: "image", accentHue: 300, blur: 0, dim: 0.2 } as const;
 const SETTING_KEYS = ["fog", "colours", "react", "rain", "ripples", "accent", "accentHue", "fit", "focusX", "focusY", "zoom", "blur", "dim", "readability", "bandStart", "bandEase", "bandRound", "bandDark"] as const;
@@ -63,6 +62,18 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
   const s = { ...DEFAULTS, ...value.settings };
   const set = (patch: ShareDisplay) => onChange({ ...value, settings: { ...value.settings, ...patch } });
   const moving = MOVING.includes(value.look), pic = value.look === "image";
+  // The dialog itself takes the link's accent while it is open (owner, 2026-12-05: the Hue slider shows its colour on
+  // the dialog's own controls). From Image keeps the app's: its hue comes from the picture on the guest's page.
+  const root = useRef<HTMLDivElement>(null);
+  const linkAccent = s.accent === "custom" ? accentColour(s.accentHue) : s.accent === "rain" || !pic ? accentColour(RAIN_BLUE_HUE) : null;
+  useEffect(() => {
+    const dialog = root.current?.closest<HTMLElement>("[role=dialog]");
+    if (!dialog) return;
+    const vars = ["--color-primary", "--color-ring"];
+    if (linkAccent) vars.forEach((v) => dialog.style.setProperty(v, linkAccent));
+    else vars.forEach((v) => dialog.style.removeProperty(v));
+    return () => vars.forEach((v) => dialog.style.removeProperty(v));
+  }, [linkAccent]);
 
   const copy = async () => {
     const d = useBackdrop.getState();
@@ -85,7 +96,7 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
   ].filter(Boolean).join(" · ");
 
   return (
-    <div className="flex flex-col gap-3.5 border-t border-border pt-3.5">
+    <div ref={root} className="flex flex-col gap-3.5 border-t border-border pt-3.5">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-w-0 cursor-pointer items-center gap-2 text-left text-sm">
         <ChevronRight aria-hidden className={`size-4 shrink-0 text-muted transition-transform ${open ? "rotate-90" : ""}`} />
         <span className="shrink-0">Display</span>
@@ -122,10 +133,8 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
               options={pic ? opts<"rain" | "image" | "custom">(["rain", "Rain Blue"], ["image", "From Image"], ["custom", "Custom"]) : opts<"rain" | "image" | "custom">(["rain", "Rain Blue"], ["custom", "Custom"])} />
           </Stacked>
           {s.accent === "custom" && (
-            <Stacked label="Hue" end={<span className="flex items-center gap-2 text-sm tabular-nums text-muted"><span aria-hidden className="size-3.5 rounded-full" style={{ background: accentColour(s.accentHue) }} />{Math.round(s.accentHue)}°</span>}>
+            <Stacked label="Hue">
               <Slider size="sm" aria-label="Accent hue" min={0} max={359} step={1} value={s.accentHue} formatValue={(v) => `${Math.round(v)}°`} onValueChange={(accentHue) => set({ accentHue })} />
-              {/* The wheel under the slider, so a position reads as a colour before it is picked. */}
-              <span aria-hidden className="h-1.5 rounded-full" style={{ background: `linear-gradient(to right, ${HUES.map((h) => accentColour(h)).join(", ")})` }} />
             </Stacked>
           )}
         </>
@@ -135,10 +144,10 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
 }
 
 /** A label above its control (the dialog's Display rows, at every width). */
-function Stacked({ label, end, children }: { label: string; end?: ReactNode; children: ReactNode }) {
+function Stacked({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="flex items-center justify-between gap-2 text-sm">{label}{end}</span>
+      <span className="text-sm">{label}</span>
       {children}
     </div>
   );

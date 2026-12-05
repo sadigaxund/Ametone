@@ -1,5 +1,4 @@
 import { SegmentedControl, SettingsRow, Slider } from "my-you-eye";
-import { accentColour } from "@/features/backdrop/accent";
 import { setBackdrop, useBackdrop } from "@/features/backdrop/prefs";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
@@ -29,10 +28,7 @@ export function AccentRows() {
       </SettingsRow>
       {accent === "custom" && (
         <SettingsRow label="Hue" description={<Desc>Around the colour wheel.</Desc>}>
-          <div className="flex flex-col gap-1.5">
-            <Slider size="sm" aria-label="Accent hue" min={0} max={359} step={1} value={hue} formatValue={(v) => `${Math.round(v)}°`} onValueChange={(accentHue) => setBackdrop({ accentHue })} />
-            <span aria-hidden className="h-1.5 rounded-full" style={{ background: `linear-gradient(to right, ${Array.from({ length: 13 }, (_, i) => accentColour(i * 30)).join(", ")})` }} />
-          </div>
+          <Slider size="sm" aria-label="Accent hue" min={0} max={359} step={1} value={hue} formatValue={(v) => `${Math.round(v)}°`} onValueChange={(accentHue) => setBackdrop({ accentHue })} />
         </SettingsRow>
       )}
     </>
