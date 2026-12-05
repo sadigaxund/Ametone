@@ -2,6 +2,7 @@
 // browser remembers which tracks it hearted; the server counts each browser once (its visit cookie) and its answer,
 // totals and this browser's own hearts, wins over what was remembered here.
 import { create } from "zustand";
+export { shortCount } from "@/util/count";
 import type { LibraryItem } from "@/api";
 import { serverFetch } from "@/api/server";
 import { GUEST, guestPath } from "@/app/guest";
@@ -12,6 +13,8 @@ const KEY = `ametone.guest-hearts.${GUEST ?? ""}`;
 interface Hearts {
   mine: Record<string, boolean>;
   counts: Record<string, number>;
+  /** The heart on the whole list (null: hearts are off, or an older server). */
+  list: { count: number; mine: boolean } | null;
 }
 
 function read(): Record<string, boolean> {
@@ -22,12 +25,13 @@ function read(): Record<string, boolean> {
   }
 }
 
-export const useGuestHearts = create<Hearts>(() => ({ mine: read(), counts: {} }));
+export const useGuestHearts = create<Hearts>(() => ({ mine: read(), counts: {}, list: null }));
 
 export const heartKey = (t: Pick<LibraryItem, "track_id" | "youtube_id">) => t.track_id || t.youtube_id;
 
 /** The server's totals, and this browser's hearts as the server knows them (older servers send no `mine`). */
-export function serverHearts(d: { hearts: Record<string, number>; mine?: Record<string, boolean> }) {
+export function serverHearts(d: { hearts: Record<string, number>; mine?: Record<string, boolean>; list?: Hearts["list"] }) {
+  if (d.list !== undefined) useGuestHearts.setState({ list: d.list });
   if (!d.mine) {
     useGuestHearts.setState({ counts: d.hearts });
     return;
@@ -40,12 +44,19 @@ export function serverHearts(d: { hearts: Record<string, number>; mine?: Record<
   }
 }
 
-/** 4 · 54 · 243 · 1.4K · 35K · 5.7M: at most four characters. */
-export function shortCount(n: number): string {
-  if (n < 1000) return String(n);
-  const [d, u] = n < 1e6 ? [1e3, "K"] : [1e6, "M"];
-  const v = n / d;
-  return (v < 10 ? (Math.floor(v * 10) / 10).toString() : String(Math.min(999, Math.floor(v)))) + u;
+
+/** Heart (or un-heart) the whole list; the server counts each browser once. */
+export async function guestHeartList() {
+  const cur = useGuestHearts.getState().list;
+  if (!cur) return;
+  const on = !cur.mine;
+  useGuestHearts.setState({ list: { count: Math.max(0, cur.count + (on ? 1 : -1)), mine: on } });
+  try {
+    const r = await serverFetch(guestPath("/api/heart"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ list: true, on }) });
+    if (r.ok) serverHearts((await r.json()) as Parameters<typeof serverHearts>[0]);
+  } catch {
+    /* offline: it stays as pressed */
+  }
 }
 
 export async function guestHeart(track: LibraryItem) {

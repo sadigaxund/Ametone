@@ -30,7 +30,7 @@ export interface Visible {
 }
 
 /** Legacy `sourceItems()` -> `applyFilters` -> `applySort`. Dynamic playlists are evaluated client-side. */
-export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
+export function useVisible(source: ListSource, items: LibraryItem[], opts?: { ordered?: boolean }): Visible {
   const ui = useLibraryUi();
   const stored = useStoredIds();
   const statsList = useStatsList((s) => s.list);
@@ -41,7 +41,8 @@ export function useVisible(source: ListSource, items: LibraryItem[]): Visible {
   const playlist = detail.data;
   const manual = playlist?.kind === "manual";
   // A dynamic playlist with a saved sort has an order of its own, shown as "Playlist Order" like a manual one.
-  const ordered = manual || (playlist?.kind === "dynamic" && !!playlist.sort?.field);
+  // `ordered`: the items come in an order of their own (a Shared list), shown as the list's order like a playlist's.
+  const ordered = !!opts?.ordered || manual || (playlist?.kind === "dynamic" && !!playlist.sort?.field);
   const favOnly = source.type === "favorites" || ui.favOnly;
   const requested = ui.sortField ?? (ordered ? PLAYLIST_ORDER : DEFAULT_SORT);
   const sortField = requested === PLAYLIST_ORDER && !ordered ? DEFAULT_SORT : requested;

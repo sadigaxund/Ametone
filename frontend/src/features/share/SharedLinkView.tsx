@@ -1,3 +1,7 @@
+import { useMemo } from "react";
+import { LibraryToolbar } from "@/features/library/LibraryToolbar";
+import { useVisible } from "@/features/library/useVisible";
+import { shortCount } from "@/util/count";
 import { CircleX, Clock, Heart, Link2, Pencil, Play, Plus, X } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Tooltip } from "my-you-eye";
 import { coverUrl, rowTitle, shareImageUrl, shareUrl, type LibraryItem, type ShareLink } from "@/api";
@@ -22,7 +26,7 @@ export function sharedStats(s: ShareLink, tracks: LibraryItem[]): Stat[] {
     { label: "Opens", value: String(s.opens) },
     { label: "Listeners", value: String(s.listeners) },
     { label: "Listened", value: fmtListen(s.seconds) },
-    ...(s.show_hearts ? [{ label: "Hearts", value: String(sum(s.hearts)) }] : []),
+    ...(s.show_hearts ? [{ label: "List Hearts", value: String(s.list_hearts ?? 0) }, { label: "Track Hearts", value: shortCount(sum(s.hearts)) }] : []),
   ];
 }
 
@@ -36,9 +40,12 @@ export function SharedLinkView({ token, items }: { token: string; items: Library
   const a = useSharedActions(s);
   const run = useLinkAction();
   const { library } = useCrumbs();
+  const tracks = useMemo(() => {
+    const byId = new Map(items.map((it) => [it.track_id || it.youtube_id, it]));
+    return (s?.track_ids ?? []).map((id) => byId.get(id)).filter((x): x is LibraryItem => !!x);
+  }, [items, s?.track_ids]);
+  const v = useVisible({ type: "all" }, tracks, { ordered: true });
   if (!s || !a) return <EmptyState className="flex-1" title="No such Shared list" description="It may have been removed." />;
-  const byId = new Map(items.map((it) => [it.track_id || it.youtube_id, it]));
-  const tracks = s.track_ids.map((id) => byId.get(id)).filter((x): x is LibraryItem => !!x);
   const remove = (it: LibraryItem) => void run(() => editShare(s.token, { remove: [it.track_id || it.youtube_id] }));
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -68,11 +75,13 @@ export function SharedLinkView({ token, items }: { token: string; items: Library
           </>
         }
       />
+      {tracks.length > 0 && <LibraryToolbar items={tracks} v={v} playlistOrder orderLabel="Shared Order" />}
       {tracks.length === 0 ? (
         <EmptyState icon={<Link2 aria-hidden />} title="No tracks in this Shared list" description="Add some with ＋, or from any track's menu (Add to…)." action={<Button variant="secondary" onClick={a.add}><Plus aria-hidden /> Add Tracks</Button>} />
       ) : (
         <div role="list" className="flex min-w-0 flex-col gap-0.5">
-          {tracks.map((it, i) => <SharedRow key={it.id} it={it} list={tracks} index={i} s={s} onRemove={() => remove(it)} />)}
+          {v.visible.map((it, i) => <SharedRow key={it.id} it={it} list={v.visible} index={i} s={s} onRemove={() => remove(it)} />)}
+          {v.visible.length === 0 && <EmptyState title="No matching tracks" description="Clear the search or filters to see them all." />}
         </div>
       )}
     </div>

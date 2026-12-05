@@ -220,7 +220,9 @@ def guest_info(token: str, request: Request):
     pl = db.get_playlist(s["ref"]) if s["kind"] == "playlist" and "track_ids" not in s else None
     st = s.get("stats", {})
     hearts = shares.hearts_of(st) if s.get("show_hearts", True) else {}
-    mine = shares.hearts_of(st, request.cookies.get(GUEST, "")) if s.get("show_hearts", True) and request.cookies.get(GUEST) else {}
+    visitor = request.cookies.get(GUEST, "")
+    mine = shares.hearts_of(st, visitor) if s.get("show_hearts", True) and visitor else {}
+    whole = {"count": shares.list_hearts(st), "mine": bool(visitor and shares.list_hearts(st, visitor))} if s.get("show_hearts", True) else None
     own = shares.image_path(token)
     version = str(int(os.path.getmtime(own))) if own and os.path.exists(own) else (
         str(int(os.path.getmtime(_pl_cover(s["ref"])))) if s["kind"] == "playlist" and os.path.exists(_pl_cover(s["ref"])) else "")
@@ -228,7 +230,7 @@ def guest_info(token: str, request: Request):
         "token": token, "kind": s["kind"], "title": s.get("title") or (pl or {}).get("name") or "Shared",
         "description": "", "has_cover": s["kind"] == "track" or bool(version), "cover_version": version or "1",
         "expires": s.get("expires"), "ends_at": shares.ends_at(s), "duration": s["duration"], "allow_save": s.get("allow_save", False),
-        "show_hearts": s.get("show_hearts", True), "hearts": hearts, "mine": mine, "items": items,
+        "show_hearts": s.get("show_hearts", True), "hearts": hearts, "mine": mine, "list": whole, "items": items,
         "background": shares._bg(s),
     }
 
@@ -300,12 +302,13 @@ def guest_heart(token: str, request: Request, body: dict = Body(...)):
     s = _share(token, request)
     if not s.get("show_hearts", True):
         raise HTTPException(status_code=404)
-    track = str(body.get("track_id") or "")
-    if not any(track in (it.get("track_id"), it.get("youtube_id")) for it in _items(s)):
+    track = shares.LIST if body.get("list") else str(body.get("track_id") or "")
+    if track != shares.LIST and not any(track in (it.get("track_id"), it.get("youtube_id")) for it in _items(s)):
         raise HTTPException(status_code=404, detail="Not in this list.")
     visitor = request.cookies.get(GUEST, "")
     st = shares.heart(s, visitor, track, bool(body.get("on", True)))
-    return {"hearts": shares.hearts_of(st), "mine": shares.hearts_of(st, visitor) if visitor else {}}
+    return {"hearts": shares.hearts_of(st), "mine": shares.hearts_of(st, visitor) if visitor else {},
+            "list": {"count": shares.list_hearts(st), "mine": bool(visitor and shares.list_hearts(st, visitor))}}
 
 
 @router.get("/share/{token}/api/file/{audio_id}")

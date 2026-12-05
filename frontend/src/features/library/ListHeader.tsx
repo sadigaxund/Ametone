@@ -60,7 +60,7 @@ export function BarButton({ label, tip, onClick, children, pressed }: { label: s
     <HoverTooltip content={tip ?? label}>
       <button
         type="button" aria-label={label} aria-pressed={pressed} onClick={onClick}
-        className="grid h-full w-10 cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-[1.0625rem]"
+        className="relative grid h-full w-10 cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-[1.0625rem]"
       >
         {children}
       </button>

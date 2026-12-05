@@ -137,7 +137,7 @@ def _public(s: dict) -> dict:
         "created": s["created"], "expires": s.get("expires"), "duration": s["duration"], "ended": s.get("ended"),
         "allow_save": s.get("allow_save", False), "show_hearts": s.get("show_hearts", True), "bg": _bg(s),
         "state": state(s), "opens": st.get("opens", 0), "listeners": len(st.get("listeners", [])),
-        "seconds": round(st.get("seconds", 0)), "late": st.get("late", 0), "plays": st.get("plays", {}), "hearts": hearts_of(st),
+        "seconds": round(st.get("seconds", 0)), "late": st.get("late", 0), "plays": st.get("plays", {}), "hearts": hearts_of(st), "list_hearts": list_hearts(st),
     }
 
 
@@ -342,13 +342,22 @@ def allowed(s: dict, visitor: str, audio: bool = False) -> bool:
     return now - ended_at <= GRACE
 
 
+LIST = "*"  # the key of a heart on the whole list (owner, 2026-12-05), beside the tracks' keys in `hearted`
+
+
+def list_hearts(st: dict, visitor: str = "") -> int:
+    """Hearts on the list itself; with `visitor`, 1 if that browser gave one."""
+    who = st.get("hearted", {}).get(LIST, [])
+    return int(visitor in who) if visitor else len(who)
+
+
 def hearts_of(st: dict, visitor: str = "") -> dict:
     """Hearts per track: the old base plus the browsers that hearted it. With `visitor`: the tracks it hearted."""
     hearted = st.get("hearted", {})
     if visitor:
-        return {t: True for t, who in hearted.items() if visitor in who}
+        return {t: True for t, who in hearted.items() if t != LIST and visitor in who}
     base = st.get("hearts", {})
-    return {t: n for t in {*base, *hearted} if (n := base.get(t, 0) + len(hearted.get(t, []))) > 0}
+    return {t: n for t in {*base, *hearted} if t != LIST and (n := base.get(t, 0) + len(hearted.get(t, []))) > 0}
 
 
 def heart(s: dict, visitor: str, track: str, on: bool) -> dict:

@@ -22,6 +22,8 @@ export interface ShareLink {
   seconds: number;
   plays: Record<string, number>;
   hearts: Record<string, number>;
+  /** Hearts on the whole list (once per browser). */
+  list_hearts?: number;
   /** The Shared list's own tracks (track ids), in order. */
   track_ids: string[];
   /** Version of its custom image; empty while it shows the default. */

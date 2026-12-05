@@ -9,7 +9,8 @@ import type { LibraryItem } from "@/api";
 interface Props {
   items: LibraryItem[];
   /** Opens the batch-edit screen (its entry point lives in this popover's footer). */
-  onBatchEdit: () => void;
+  /** Absent: no Batch Edit (a guest's Shared list). */
+  onBatchEdit?: () => void;
 }
 
 /** Filter button (active-count badge) opening the rule editor; chips render in the toolbar's second row. */
@@ -45,7 +46,7 @@ export function FilterPopover({ items, onBatchEdit }: Props) {
         )}
         {/* -mb-2: the ghost button's own padding would otherwise add ~10px under its text, so the bottom read deeper
             than the top (measured: text 25px from the bottom edge vs the first label 15px from the top). */}
-        <div className="-mb-2 border-t border-border pt-3">
+        {onBatchEdit && <div className="-mb-2 border-t border-border pt-3">
           <Button
             variant="ghost" size="sm" className="w-full justify-start" aria-label="Batch edit metadata"
             onClick={() => {
@@ -55,7 +56,7 @@ export function FilterPopover({ items, onBatchEdit }: Props) {
           >
             <Pencil aria-hidden /> Batch edit metadata…
           </Button>
-        </div>
+        </div>}
       </PopoverContent>
     </Popover>
   );

@@ -15,17 +15,21 @@ interface Props {
   v: Visible;
   /** Offer "Playlist Order" in the sort menu: a manual playlist, or a dynamic one with a saved sort. */
   playlistOrder: boolean;
+  /** The name of the list's own order (default "Playlist Order"). */
+  orderLabel?: string;
+  /** A guest on a Shared list: no Batch Edit; the heart shows the tracks this guest hearted. */
+  guest?: boolean;
 }
 
 /**
  * One row of equal-height (sm) controls: Search | Filter | Sort field | Direction | Favorites.
  * Chips + "Clear all" + track count sit on a second row. Phone: search takes a full row, the rest share one.
  */
-export function LibraryToolbar({ items, v, playlistOrder }: Props) {
+export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist Order", guest }: Props) {
   const { go, rest } = useRoute();
   const onFavRoute = rest[0] === "favorites";
   const ui = useLibraryUi();
-  const sortOptions = playlistOrder ? [{ value: PLAYLIST_ORDER, label: "Playlist Order" }, ...SORT_OPTIONS] : SORT_OPTIONS;
+  const sortOptions = playlistOrder ? [{ value: PLAYLIST_ORDER, label: orderLabel }, ...SORT_OPTIONS] : SORT_OPTIONS;
   const favOn = v.favOnly;
 
   return (
@@ -35,8 +39,8 @@ export function LibraryToolbar({ items, v, playlistOrder }: Props) {
           <Input
             size="sm"
             type="search"
-            aria-label="Search the library"
-            placeholder="Search your library"
+            aria-label={guest ? "Search this list" : "Search the library"}
+            placeholder={guest ? "Search this list" : "Search your library"}
             leading={<Search aria-hidden className="relative z-[1] size-4" />}
             value={ui.search}
             onChange={(e) => ui.patch({ search: e.target.value })}
@@ -44,17 +48,17 @@ export function LibraryToolbar({ items, v, playlistOrder }: Props) {
         </div>
         {/* Filter · sort field (the only one with text; takes the spare width) · direction · favorites (mock T2). */}
         <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-          <FilterPopover items={items} onBatchEdit={() => ui.patch({ batchOpen: true })} />
+          <FilterPopover items={items} onBatchEdit={guest ? undefined : () => ui.patch({ batchOpen: true })} />
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:w-44 sm:flex-none">
             <SortControls field={v.sortField} options={sortOptions} items={items} />
           </div>
-          <Tooltip content="Show favorites only">
+          <Tooltip content={guest ? "Show only tracks you hearted" : "Show favorites only"}>
             <Button
               size="sm"
               pressed={favOn}
               variant="secondary"
               pressedVariant="primary"
-              aria-label="Show favorites only"
+              aria-label={guest ? "Show only tracks you hearted" : "Show favorites only"}
               onPressedChange={(on) => {
                 if (!on && onFavRoute) go(paths.all);
                 ui.patch({ favOnly: on && !onFavRoute });
