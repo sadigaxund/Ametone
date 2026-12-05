@@ -19,13 +19,16 @@ interface Props {
   orderLabel?: string;
   /** A guest on a Shared list: no Batch Edit; the heart shows the tracks this guest hearted. */
   guest?: boolean;
+  /** What the heart button shows instead of Favorites (a Shared list: the hearts given on that link). */
+  heartLabel?: string;
 }
 
 /**
  * One row of equal-height (sm) controls: Search | Filter | Sort field | Direction | Favorites.
  * Chips + "Clear all" + track count sit on a second row. Phone: search takes a full row, the rest share one.
  */
-export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist Order", guest }: Props) {
+export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist Order", guest, heartLabel }: Props) {
+  const heartText = heartLabel ?? (guest ? "Show only tracks you hearted" : "Show favorites only");
   const { go, rest } = useRoute();
   const onFavRoute = rest[0] === "favorites";
   const ui = useLibraryUi();
@@ -52,13 +55,13 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:w-44 sm:flex-none">
             <SortControls field={v.sortField} options={sortOptions} items={items} />
           </div>
-          <Tooltip content={guest ? "Show only tracks you hearted" : "Show favorites only"}>
+          <Tooltip content={heartText}>
             <Button
               size="sm"
               pressed={favOn}
               variant="secondary"
               pressedVariant="primary"
-              aria-label={guest ? "Show only tracks you hearted" : "Show favorites only"}
+              aria-label={heartText}
               onPressedChange={(on) => {
                 if (!on && onFavRoute) go(paths.all);
                 ui.patch({ favOnly: on && !onFavRoute });

@@ -42,16 +42,22 @@ export function SharedLinkView({ token, items }: { token: string; items: Library
   const { library } = useCrumbs();
   const tracks = useMemo(() => {
     const byId = new Map(items.map((it) => [it.track_id || it.youtube_id, it]));
-    return (s?.track_ids ?? []).map((id) => byId.get(id)).filter((x): x is LibraryItem => !!x);
-  }, [items, s?.track_ids]);
+    // On a Shared list a heart means a guest's heart (owner, 2026-12-05): `favorite` here is "hearted by a guest", so
+    // the toolbar's heart shows those tracks, the ones whose rows carry a heart count.
+    return (s?.track_ids ?? []).map((id) => byId.get(id)).filter((x): x is LibraryItem => !!x)
+      .map((it) => ({ ...it, favorite: (s?.hearts[it.track_id || it.youtube_id] ?? 0) > 0 }));
+  }, [items, s?.track_ids, s?.hearts]);
   const v = useVisible({ type: "all" }, tracks, { ordered: true });
+  // Rows and the player get the real tracks back (their own Favorite), in the order and selection the toolbar made.
+  const real = useMemo(() => new Map(items.map((it) => [it.id, it])), [items]);
+  const shown = useMemo(() => v.visible.map((it) => real.get(it.id) ?? it), [v.visible, real]);
   if (!s || !a) return <EmptyState className="flex-1" title="No such Shared list" description="It may have been removed." />;
   const remove = (it: LibraryItem) => void run(() => editShare(s.token, { remove: [it.track_id || it.youtube_id] }));
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <ListHeader
         crumbs={[library, { label: "Shared" }]} title={s.title || "Shared"} cover={shareImageUrl(s, 300)} fallbackIcon={s.kind === "favorites" ? <Heart aria-hidden className="fill-current" /> : <Link2 aria-hidden />}
-        tracks={tracks} stats={sharedStats(s, tracks)} noShuffle
+        tracks={shown} stats={sharedStats(s, tracks)} noShuffle
         extra={
           <>
             {a.live && <BarButton label="Copy Link" tip={`Copy Link: ${shareUrl(s.token).replace(/^https?:\/\//, "").replace(/\/$/, "")}`} onClick={a.copy}><Link2 aria-hidden /></BarButton>}
@@ -75,13 +81,13 @@ export function SharedLinkView({ token, items }: { token: string; items: Library
           </>
         }
       />
-      {tracks.length > 0 && <LibraryToolbar items={tracks} v={v} playlistOrder orderLabel="Shared Order" />}
+      {tracks.length > 0 && <LibraryToolbar items={tracks} v={v} playlistOrder orderLabel="Shared Order" heartLabel="Show tracks guests hearted" />}
       {tracks.length === 0 ? (
         <EmptyState icon={<Link2 aria-hidden />} title="No tracks in this Shared list" description="Add some with ＋, or from any track's menu (Add to…)." action={<Button variant="secondary" onClick={a.add}><Plus aria-hidden /> Add Tracks</Button>} />
       ) : (
         <div role="list" className="flex min-w-0 flex-col gap-0.5">
-          {v.visible.map((it, i) => <SharedRow key={it.id} it={it} list={v.visible} index={i} s={s} onRemove={() => remove(it)} />)}
-          {v.visible.length === 0 && <EmptyState title="No matching tracks" description="Clear the search or filters to see them all." />}
+          {shown.map((it, i) => <SharedRow key={it.id} it={it} list={shown} index={i} s={s} onRemove={() => remove(it)} />)}
+          {shown.length === 0 && <EmptyState title="No matching tracks" description="Clear the search or filters to see them all." />}
         </div>
       )}
     </div>
