@@ -6,12 +6,14 @@ import { rainLevel } from "@/app/rain";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { deviceImageFile } from "@/features/backdrop/deviceImage";
 import { useBackdrop } from "@/features/backdrop/prefs";
+import { accentColour, RAIN_BLUE_HUE } from "@/features/backdrop/accent";
 import { SharePreview } from "./SharePreview";
 
 const LOOK_OPTIONS: { value: ShareLook; label: string }[] = [
   { value: "fog", label: "Fog" }, { value: "aurora", label: "Aurora" }, { value: "motes", label: "Motes" },
   { value: "waves", label: "Waves" }, { value: "image", label: "Picture" }, { value: "none", label: "None" },
 ];
+const HUES = Array.from({ length: 13 }, (_, i) => i * 30);
 const MOVING: ShareLook[] = ["fog", "aurora", "motes", "waves"];
 const DEFAULTS = { fog: "mist", colours: "rain", react: "gently", rain: "steady", ripples: true, accent: "image", accentHue: 300, blur: 0, dim: 0.2 } as const;
 const SETTING_KEYS = ["fog", "colours", "react", "rain", "ripples", "accent", "accentHue", "fit", "focusX", "focusY", "zoom", "blur", "dim", "readability", "bandStart", "bandEase", "bandRound", "bandDark"] as const;
@@ -91,7 +93,7 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
       </button>
       {open && (
         <>
-          <SharePreview look={value.look} s={s} picture={picture} onPick={() => file.current?.click()} onRemove={() => onChange({ ...value, picture: null })} />
+          <SharePreview look={value.look} s={s} picture={picture} accent={accentColour(s.accent === "custom" ? s.accentHue : RAIN_BLUE_HUE)} onPick={() => file.current?.click()} onRemove={() => onChange({ ...value, picture: null })} />
           <input ref={file} type="file" accept="image/*" className="hidden" aria-label="Background picture" onChange={(e) => { const f = e.target.files?.[0]; if (f) onChange({ ...value, picture: f }); e.target.value = ""; }} />
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
             <OptionSelect label="Background" className="w-full" options={LOOK_OPTIONS} value={value.look} onChange={(look) => onChange({ ...value, look: look as ShareLook })} />
@@ -120,7 +122,11 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
               options={pic ? opts<"rain" | "image" | "custom">(["rain", "Rain Blue"], ["image", "From Image"], ["custom", "Custom"]) : opts<"rain" | "image" | "custom">(["rain", "Rain Blue"], ["custom", "Custom"])} />
           </Stacked>
           {s.accent === "custom" && (
-            <Stacked label="Hue"><Slider size="sm" aria-label="Accent hue" min={0} max={359} step={1} value={s.accentHue} formatValue={(v) => `${Math.round(v)}°`} onValueChange={(accentHue) => set({ accentHue })} /></Stacked>
+            <Stacked label="Hue" end={<span className="flex items-center gap-2 text-sm tabular-nums text-muted"><span aria-hidden className="size-3.5 rounded-full" style={{ background: accentColour(s.accentHue) }} />{Math.round(s.accentHue)}°</span>}>
+              <Slider size="sm" aria-label="Accent hue" min={0} max={359} step={1} value={s.accentHue} formatValue={(v) => `${Math.round(v)}°`} onValueChange={(accentHue) => set({ accentHue })} />
+              {/* The wheel under the slider, so a position reads as a colour before it is picked. */}
+              <span aria-hidden className="h-1.5 rounded-full" style={{ background: `linear-gradient(to right, ${HUES.map((h) => accentColour(h)).join(", ")})` }} />
+            </Stacked>
           )}
         </>
       )}
@@ -129,10 +135,10 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
 }
 
 /** A label above its control (the dialog's Display rows, at every width). */
-function Stacked({ label, children }: { label: string; children: ReactNode }) {
+function Stacked({ label, end, children }: { label: string; end?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-sm">{label}</span>
+      <span className="flex items-center justify-between gap-2 text-sm">{label}{end}</span>
       {children}
     </div>
   );

@@ -8,13 +8,15 @@ import { SKETCH } from "@/features/settings/LookPicker";
  * the small round Change / Remove on its corner (clicking it also changes it); a moving look shows its sketch; rain
  * draws its lines over either. A card in the middle stands for the page's content.
  */
-export function SharePreview({ look, s, picture, onPick, onRemove }: {
-  look: ShareLook; s: Required<Pick<ShareDisplay, "rain" | "blur" | "dim">>; picture: string; onPick: () => void; onRemove: () => void;
+export function SharePreview({ look, s, picture, accent, onPick, onRemove }: {
+  look: ShareLook; s: Required<Pick<ShareDisplay, "rain" | "blur" | "dim">>; picture: string; accent: string; onPick: () => void; onRemove: () => void;
 }) {
   const pic = look === "image";
   const rain = s.rain === "off" ? null : s.rain === "drizzle" ? 34 : 20;
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-ui border border-border bg-bg" style={pic ? undefined : SKETCH[look]}>
+    <div className="relative aspect-video w-full overflow-hidden rounded-ui border border-border bg-bg"
+      // The link's accent, in the preview only (the looks are drawn in --color-primary); the dialog keeps the app's own.
+      style={{ ...(pic ? {} : SKETCH[look]), ["--color-primary" as string]: accent, borderColor: accent }}>
       {pic && picture && (
         <button type="button" aria-label="Change picture" onClick={onPick} className="absolute inset-0 cursor-pointer">
           <img src={picture} alt="" className="size-full object-cover" style={{ filter: s.blur ? `blur(${s.blur / 4}px)` : undefined, transform: s.blur ? "scale(1.04)" : undefined }} />
@@ -25,7 +27,10 @@ export function SharePreview({ look, s, picture, onPick, onRemove }: {
         <span aria-hidden className="pointer-events-none absolute inset-0"
           style={{ background: `repeating-linear-gradient(100deg, transparent 0 ${rain}px, color-mix(in oklab, var(--color-fg) 9%, transparent) ${rain}px ${rain + 1}px)` }} />
       )}
-      <span aria-hidden className="pointer-events-none absolute inset-x-[30%] inset-y-[20%] rounded-ui-sm border border-fg/10 bg-card/85" />
+      <span aria-hidden className="pointer-events-none absolute inset-x-[30%] inset-y-[20%] flex flex-col justify-end gap-1.5 rounded-ui-sm border border-fg/10 bg-card/85 p-2">
+        <span className="h-1 w-3/5 rounded-full bg-fg/20" />
+        <span className="h-1 w-full rounded-full bg-fg/10"><span className="block h-full w-2/5 rounded-full" style={{ background: accent }} /></span>
+      </span>
       {pic && !picture && (
         <span className="absolute inset-0 grid place-items-center">
           <Button variant="secondary" size="sm" onClick={onPick}><ImagePlus aria-hidden /> Choose Picture</Button>

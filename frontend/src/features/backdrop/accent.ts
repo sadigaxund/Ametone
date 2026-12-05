@@ -20,6 +20,10 @@ function hueOf([r, g, b]: Rgb): number {
 
 const ACCENT_VARS = ["--color-primary", "--color-ring", "--color-sidebar-badge", "--color-primary-fg"];
 
+/** The accent for a hue (lightness and strength ours, as for the whole page). Rain Blue is hue 233 (styles/theme.css). */
+export const accentColour = (h: number) => `oklch(0.746 0.16 ${h.toFixed(1)})`;
+export const RAIN_BLUE_HUE = 233;
+
 function setHue(h: number) {
   const root = document.documentElement.style, v = h.toFixed(1);
   root.setProperty("--color-primary", `oklch(0.746 0.16 ${v})`);
