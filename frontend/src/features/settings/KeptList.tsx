@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowDownToLine, Disc3, Heart, ListMusic, Music, Plus, User, X } from "lucide-react";
+import { ArrowDownToLine, Disc3, Heart, ListMusic, Music, Plus, Tag, User, X } from "lucide-react";
 import { Button, Tooltip } from "my-you-eye";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { keptKey } from "@/features/offline/plan";
@@ -15,7 +15,7 @@ const QUALITY = [
   { value: "compact", label: "Compact" },
 ];
 
-const ICON: Record<KeptItem["kind"], typeof Music> = { track: Music, playlist: ListMusic, album: Disc3, artist: User, favorites: Heart };
+const ICON: Record<KeptItem["kind"], typeof Music> = { track: Music, playlist: ListMusic, album: Disc3, artist: User, favorites: Heart, group: Tag };
 
 /** Everything kept on this device: progress, quality per item (only here, never in the library), and unmark. */
 export function KeptList({ compact }: { compact: boolean }) {

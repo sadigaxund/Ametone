@@ -1,4 +1,5 @@
 import type { LibraryItem, PlaylistDetail } from "@/api";
+import { itemsForFacet } from "@/features/library/browse/facets";
 import { dynamicTracks, trackKey } from "@/features/library/filter";
 import { fileBase, type Quality } from "./names";
 import type { KeptItem, OfflinePrefs } from "./prefs";
@@ -37,6 +38,7 @@ export function resolveKept(k: KeptItem, items: LibraryItem[], playlists: Record
   else if (k.kind === "favorites") list = playable.filter((it) => it.favorite);
   else if (k.kind === "album") list = playable.filter((it) => (it.albums?.length ? it.albums : [it.album]).includes(k.key));
   else if (k.kind === "artist") list = playable.filter((it) => it.artists.includes(k.key));
+  else if (k.kind === "group") list = itemsForFacet(playable, ...(k.key.split("\u0000") as [string, string]));
   else {
     const p = playlists[k.key];
     if (p?.kind === "dynamic") list = dynamicTracks(playable, p.filters, p.sort); // kept offline: what the playlist shows
