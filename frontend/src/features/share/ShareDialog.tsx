@@ -83,7 +83,8 @@ export function ShareDialog() {
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex max-h-[calc(100dvh-12rem)] min-w-0 flex-col gap-4 overflow-y-auto -mx-1 px-1 py-1">
+            {/* The dialog has no scrolling body (my-you-eye gap, .dev/port/my-you-eye-notes.md): the title and buttons stay, this scrolls. */}
             <SegmentedControl<ShareDuration> size="sm" fullWidth aria-label="How long the link works" options={DURATIONS} value={duration} onValueChange={setDuration} />
             <Input
               aria-label="Link ending (empty: random)"
@@ -92,9 +93,9 @@ export function ShareDialog() {
               value={slug}
               onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
             />
-            <SwitchLine label="Listeners can save files" hint="Off keeps it to listening; sharing files is the legally risky part." checked={allowSave} onChange={setAllowSave} />
-            <SwitchLine label="Show hearts" hint="Listeners can heart tracks; you see the count." checked={hearts} onChange={setHearts} />
-            <ShareBackground value={bg} onChange={setBg} hasPicture={false} />
+            <SwitchLine label="Allow Download" hint="Off keeps it to listening; sharing files is the legally risky part." checked={allowSave} onChange={setAllowSave} />
+            <SwitchLine label="Show Hearts" hint="Listeners can heart tracks; you see the count." checked={hearts} onChange={setHearts} />
+            <ShareBackground value={bg} onChange={setBg} />
           </div>
         )}
         <DialogFooter>

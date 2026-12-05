@@ -1,21 +1,33 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import { ImagePlus, Info, Trash2 } from "lucide-react";
-import { Button, Tooltip } from "my-you-eye";
-import { editShare, putShareBackground, type ShareBg, type ShareLook } from "@/api";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Check, ChevronRight, Copy, Info } from "lucide-react";
+import { Button, SegmentedControl, Slider, Switch, Tooltip } from "my-you-eye";
+import { editShare, putShareBackground, type ShareBg, type ShareDisplay, type ShareLook } from "@/api";
+import { rainLevel } from "@/app/rain";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
+import { deviceImageFile } from "@/features/backdrop/deviceImage";
+import { useBackdrop } from "@/features/backdrop/prefs";
+import { SharePreview } from "./SharePreview";
 
 const LOOK_OPTIONS: { value: ShareLook; label: string }[] = [
   { value: "fog", label: "Fog" }, { value: "aurora", label: "Aurora" }, { value: "motes", label: "Motes" },
   { value: "waves", label: "Waves" }, { value: "image", label: "Picture" }, { value: "none", label: "None" },
 ];
+const MOVING: ShareLook[] = ["fog", "aurora", "motes", "waves"];
+const DEFAULTS = { fog: "mist", colours: "rain", react: "gently", rain: "steady", ripples: true, accent: "image", accentHue: 300, blur: 0, dim: 0.2 } as const;
+const SETTING_KEYS = ["fog", "colours", "react", "rain", "ripples", "accent", "accentHue", "fit", "focusX", "focusY", "zoom", "blur", "dim", "readability", "bandStart", "bandEase", "bandRound", "bandDark"] as const;
+const opts = <T extends string>(...p: [T, string][]) => p.map(([value, label]) => ({ value, label }));
 
-/** The dialogs' choice: the look, and the picture (undefined = as it is, null = remove, a File = new). */
+/** The dialogs' choice: the look and its settings, and the picture (undefined = as it is, null = remove, a File = new). */
 export interface BgDraft {
   look: ShareLook;
+  settings: ShareDisplay;
   picture?: File | null;
 }
 
-export const bgDraft = (bg?: ShareBg): BgDraft => ({ look: bg?.look ?? "fog" });
+export const bgDraft = (bg?: ShareBg): BgDraft => ({
+  look: bg?.look ?? "fog",
+  settings: Object.fromEntries(SETTING_KEYS.filter((k) => bg?.[k] !== undefined).map((k) => [k, bg![k]])) as ShareDisplay,
+});
 
 const toBase64 = (f: File) =>
   new Promise<string>((ok, fail) => {
@@ -27,38 +39,107 @@ const toBase64 = (f: File) =>
 
 /** Store a draft on a link (after Create Link, or Save in Edit). */
 export async function saveShareBackground(token: string, d: BgDraft, was?: ShareBg) {
-  if (!was || d.look !== was.look) await editShare(token, { bg: { look: d.look } });
+  const before = bgDraft(was);
+  if (!was || d.look !== before.look || JSON.stringify(d.settings) !== JSON.stringify(before.settings)) {
+    await editShare(token, { bg: { look: d.look, settings: d.settings } });
+  }
   if (d.picture !== undefined) await putShareBackground(token, d.picture ? await toBase64(d.picture) : null);
 }
 
 /**
- * Share dialog and Edit: what guests see and hear behind the list (docs/plan.md 15.6, owner 2026-12-04: one look or
- * picture per link; no sound since 2026-12-05). Lines like the dialog's switches (S1): a label with an (i) hint, the
- * control at the end, no help text in view.
+ * Share dialog and Edit: what guests see behind the list (owner, 2026-12-05, display mock section 1). A line that opens
+ * (closed: a summary), then a large preview, the look beside Copy My Display (your current Display, picture included,
+ * into every row; each row stays changeable), and the look's settings with their labels above them.
  */
-export function ShareBackground({ value, onChange, hasPicture }: { value: BgDraft; onChange: (d: BgDraft) => void; hasPicture: boolean }) {
+export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraft; onChange: (d: BgDraft) => void; pictureUrl?: string | null }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const preview = useMemo(() => (value.picture ? URL.createObjectURL(value.picture) : ""), [value.picture]);
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
-  const picture = value.picture === undefined ? hasPicture : !!value.picture;
+  const local = useMemo(() => (value.picture ? URL.createObjectURL(value.picture) : ""), [value.picture]);
+  useEffect(() => () => { if (local) URL.revokeObjectURL(local); }, [local]);
+  const picture = value.picture === undefined ? pictureUrl ?? "" : local;
+  const s = { ...DEFAULTS, ...value.settings };
+  const set = (patch: ShareDisplay) => onChange({ ...value, settings: { ...value.settings, ...patch } });
+  const moving = MOVING.includes(value.look), pic = value.look === "image";
+
+  const copy = async () => {
+    const d = useBackdrop.getState();
+    const im = d.image;
+    const settings: ShareDisplay = {
+      fog: d.fog, colours: d.colours, react: d.react, rain: rainLevel(), ripples: d.ripples, accent: d.accent, accentHue: d.accentHue,
+      fit: im.fit, focusX: im.focusX, focusY: im.focusY, zoom: im.zoom, blur: im.blur, dim: im.dim, readability: im.readability,
+      bandStart: im.bandStart, bandEase: im.bandEase, bandRound: im.bandRound, bandDark: im.bandDark,
+    };
+    const own = d.look === "image" ? await deviceImageFile() : null;
+    onChange({ look: d.look, settings, picture: own ?? value.picture });
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+  const summary = [
+    LOOK_OPTIONS.find((o) => o.value === value.look)?.label,
+    moving && { off: "Still", gently: "Gently", bands: "Bands" }[s.react],
+    { off: "No Rain", drizzle: "Drizzle", steady: "Steady Rain" }[s.rain],
+    { rain: "Rain Blue", image: pic ? "From Image" : "Rain Blue", custom: "Custom Accent" }[s.accent],
+  ].filter(Boolean).join(" · ");
+
   return (
-    <>
-      <Line label="Background" hint="What listeners see behind the list. Picture: one of your own, with its colour as the accent.">
-        <OptionSelect label="Background" className="w-36" options={LOOK_OPTIONS} value={value.look} onChange={(look) => onChange({ ...value, look: look as ShareLook })} />
-      </Line>
-      {value.look === "image" && (
-        <div className="flex items-center justify-end gap-2">
-          {preview && <img src={preview} alt="" className="mr-auto h-10 w-16 shrink-0 rounded-ui object-cover" />}
-          <Button variant="secondary" size="sm" onClick={() => file.current?.click()}><ImagePlus aria-hidden /> {picture ? "Change Picture" : "Choose Picture"}</Button>
-          {picture && <Button variant="ghost" size="icon-sm" aria-label="Remove picture" onClick={() => onChange({ ...value, picture: null })}><Trash2 aria-hidden /></Button>}
+    <div className="flex flex-col gap-3.5 border-t border-border pt-3.5">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-w-0 cursor-pointer items-center gap-2 text-left text-sm">
+        <ChevronRight aria-hidden className={`size-4 shrink-0 text-muted transition-transform ${open ? "rotate-90" : ""}`} />
+        <span className="shrink-0">Display</span>
+        {!open && <span className="ml-auto min-w-0 truncate text-sm text-muted">{summary}</span>}
+      </button>
+      {open && (
+        <>
+          <SharePreview look={value.look} s={s} picture={picture} onPick={() => file.current?.click()} onRemove={() => onChange({ ...value, picture: null })} />
           <input ref={file} type="file" accept="image/*" className="hidden" aria-label="Background picture" onChange={(e) => { const f = e.target.files?.[0]; if (f) onChange({ ...value, picture: f }); e.target.value = ""; }} />
-        </div>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+            <OptionSelect label="Background" className="w-full" options={LOOK_OPTIONS} value={value.look} onChange={(look) => onChange({ ...value, look: look as ShareLook })} />
+            <Button variant="secondary" size="sm" className="min-w-40" onClick={() => void copy()}>
+              {copied ? <><Check aria-hidden /> Copied</> : <><Copy aria-hidden /> Copy My Display</>}
+            </Button>
+          </div>
+          {value.look === "fog" && (
+            <Stacked label="Fog Style"><SegmentedControl fullWidth size="sm" aria-label="Fog style" options={opts<NonNullable<ShareDisplay["fog"]>>(["still", "Still"], ["glow", "Glow"], ["mist", "Mist"])} value={s.fog} onValueChange={(fog) => set({ fog })} /></Stacked>
+          )}
+          {moving && (
+            <Stacked label="Reacts To Music"><SegmentedControl fullWidth size="sm" aria-label="Reacts to music" options={opts<NonNullable<ShareDisplay["react"]>>(["off", "Off"], ["gently", "Gently"], ["bands", "Bands"])} value={s.react} onValueChange={(react) => set({ react })} /></Stacked>
+          )}
+          {moving && (
+            <Stacked label="Colours"><SegmentedControl fullWidth size="sm" aria-label="Colours" options={opts<NonNullable<ShareDisplay["colours"]>>(["rain", "Rain Blue"], ["cover", "From the Cover"])} value={s.colours} onValueChange={(colours) => set({ colours })} /></Stacked>
+          )}
+          <Stacked label="Rain"><SegmentedControl fullWidth size="sm" aria-label="Rain" options={opts<NonNullable<ShareDisplay["rain"]>>(["off", "Off"], ["drizzle", "Drizzle"], ["steady", "Steady"])} value={s.rain} onValueChange={(rain) => set({ rain })} /></Stacked>
+          <div className="flex items-center justify-between gap-4 text-sm">
+            <span>Ripples</span>
+            <Switch size="sm" aria-label="Ripples" checked={s.ripples} disabled={s.rain === "off"} onCheckedChange={(ripples) => set({ ripples })} />
+          </div>
+          {pic && <Stacked label="Blur"><Slider size="sm" aria-label="Blur" min={0} max={40} step={2} value={s.blur} onValueChange={(blur) => set({ blur })} /></Stacked>}
+          {pic && <Stacked label="Dim"><Slider size="sm" aria-label="Dim" min={0} max={0.9} step={0.05} value={s.dim} formatValue={(v) => `${Math.round(v * 100)}%`} onValueChange={(dim) => set({ dim })} /></Stacked>}
+          <Stacked label="Accent">
+            <SegmentedControl fullWidth size="sm" aria-label="Accent" value={pic || s.accent !== "image" ? s.accent : "rain"} onValueChange={(accent) => set({ accent })}
+              options={pic ? opts<"rain" | "image" | "custom">(["rain", "Rain Blue"], ["image", "From Image"], ["custom", "Custom"]) : opts<"rain" | "image" | "custom">(["rain", "Rain Blue"], ["custom", "Custom"])} />
+          </Stacked>
+          {s.accent === "custom" && (
+            <Stacked label="Hue"><Slider size="sm" aria-label="Accent hue" min={0} max={359} step={1} value={s.accentHue} formatValue={(v) => `${Math.round(v)}°`} onValueChange={(accentHue) => set({ accentHue })} /></Stacked>
+          )}
+        </>
       )}
-    </>
+    </div>
   );
 }
 
-function Line({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
+/** A label above its control (the dialog's Display rows, at every width). */
+function Stacked({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span className="text-sm">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+/** A switch line of the dialogs (S1): a label with an (i) hint, the control at the end. */
+export function HintLine({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 text-sm">
       <span className="flex items-center gap-1.5">

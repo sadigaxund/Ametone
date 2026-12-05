@@ -85,6 +85,26 @@ def set_image(token: str, data: Optional[bytes]) -> None:
 # Per-link background (docs/plan.md 15.6): what guests see and hear behind the list. Looks match the page's
 # (features/backdrop/prefs.ts LOOKS); "image" is the link's own picture. No sound: Background Sound is for long sessions in the app, not for a link kept open in a tab (owner, 2026-12-05).
 BG_LOOKS = ("fog", "aurora", "motes", "waves", "image", "none")
+# The rest of a link's Display (owner, 2026-12-05: the dialog's Display section and Copy My Display), checked here so
+# a guest page never gets values it cannot draw. Names and ranges are features/backdrop/prefs.ts's and app/rain.ts's.
+_BG_CHOICE = {"fog": ("still", "glow", "mist"), "colours": ("rain", "cover"), "react": ("off", "gently", "bands"),
+              "rain": ("off", "drizzle", "steady"), "accent": ("rain", "image", "custom"),
+              "fit": ("fill", "fit"), "readability": ("off", "band", "auto", "both")}
+_BG_NUMBER = {"accentHue": (0, 360), "focusX": (0, 100), "focusY": (0, 100), "zoom": (1, 3), "blur": (0, 40), "dim": (0, 0.9),
+              "bandStart": (0, 1), "bandEase": (0, 1), "bandRound": (0, 1), "bandDark": (0, 1)}
+
+
+def _bg_settings(given: dict) -> dict:
+    out = {}
+    for k, v in given.items():
+        if k in _BG_CHOICE and v in _BG_CHOICE[k]:
+            out[k] = v
+        elif k in _BG_NUMBER and isinstance(v, (int, float)) and not isinstance(v, bool):
+            lo, hi = _BG_NUMBER[k]
+            out[k] = min(hi, max(lo, float(v)))
+        elif k == "ripples" and isinstance(v, bool):
+            out[k] = v
+    return out
 
 
 def bg_image_path(token: str) -> Optional[str]:
@@ -124,7 +144,7 @@ def set_bg_image(token: str, data: Optional[bytes]) -> dict:
 
 def _bg(s: dict) -> dict:
     bg = s.get("bg") or {}
-    return {"look": bg.get("look") or "fog", "image": bg.get("image")}
+    return {"look": bg.get("look") or "fog", "image": bg.get("image"), **(bg.get("settings") or {})}
 
 
 def _public(s: dict) -> dict:
@@ -261,6 +281,8 @@ def update(token: str, *, extend: Optional[str] = None, end: bool = False, allow
                 if bg["look"] not in BG_LOOKS:
                     raise ShareError("Unknown background.")
                 cur["look"] = bg["look"]
+            if isinstance(bg.get("settings"), dict):
+                cur["settings"] = _bg_settings(bg["settings"])
         if title is not None:
             if not str(title).strip():
                 raise ShareError("A Shared list needs a name.")

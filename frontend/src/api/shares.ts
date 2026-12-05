@@ -33,12 +33,36 @@ export interface ShareLink {
 }
 
 export type ShareLook = "fog" | "aurora" | "motes" | "waves" | "image" | "none";
-export interface ShareBg {
+/** The rest of a link's Display (names as in features/backdrop/prefs.ts and app/rain.ts); unset = the default. */
+export interface ShareDisplay {
+  fog?: "still" | "glow" | "mist";
+  colours?: "rain" | "cover";
+  react?: "off" | "gently" | "bands";
+  rain?: "off" | "drizzle" | "steady";
+  ripples?: boolean;
+  accent?: "rain" | "image" | "custom";
+  accentHue?: number;
+  fit?: "fill" | "fit";
+  focusX?: number;
+  focusY?: number;
+  zoom?: number;
+  blur?: number;
+  dim?: number;
+  readability?: "off" | "band" | "auto" | "both";
+  bandStart?: number;
+  bandEase?: number;
+  bandRound?: number;
+  bandDark?: number;
+}
+
+export interface ShareBg extends ShareDisplay {
   look: ShareLook;
-  /** A Background Sound mix id; "" = none. */
   /** The link's own picture (look "image"), with what the page needs to place and dim it. */
   image: { v: string; width: number; height: number; brightness: number } | null;
 }
+
+/** The link's picture, for its owner's preview in Edit. */
+export const shareBackgroundUrl = (token: string, v: string) => mediaUrl(`/shares/${encodeURIComponent(token)}/background?v=${encodeURIComponent(v)}`);
 
 export const sharesKey = ["shares"] as const;
 export const listShares = () => apiGet<{ shares: ShareLink[] }>("/shares");
@@ -53,7 +77,7 @@ export interface SharePatch {
   add?: string[];
   remove?: string[];
   track_ids?: string[];
-  bg?: { look?: ShareLook };
+  bg?: { look?: ShareLook; settings?: ShareDisplay };
   /** A new address ending: the old address stops working (the answer has the new token). */
   slug?: string;
 }

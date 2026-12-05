@@ -5,7 +5,7 @@ import { Check, ImagePlus, Link2, RotateCcw, Search } from "lucide-react";
 import { navigate, useRoute } from "@/app/router";
 import { paths } from "@/features/library/route";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Image, Input, MediaRow } from "my-you-eye";
-import { coverUrl, editShare, putShareImage, rowTitle, shareBase, shareImageUrl, sharesKey, type LibraryItem, type ShareLink } from "@/api";
+import { coverUrl, shareBackgroundUrl, editShare, putShareImage, rowTitle, shareBase, shareImageUrl, sharesKey, type LibraryItem, type ShareLink } from "@/api";
 import { toastError } from "@/app/toast";
 import { useLibrary } from "@/features/library/data";
 import { resizeImageFile } from "@/util/image";
@@ -72,7 +72,8 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
           <DialogTitle>Edit Shared List</DialogTitle>
           <DialogDescription className="sr-only">Name, image and options of this Shared list.</DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-4">
+        {/* The dialog has no scrolling body (my-you-eye gap, .dev/port/my-you-eye-notes.md): the title and buttons stay, this scrolls. */}
+        <div className="flex max-h-[calc(100dvh-12rem)] min-w-0 flex-col gap-4 overflow-y-auto -mx-1 px-1 py-1">
           {/* E1 (owner, 2026-12-05): the name and the image buttons beside the image, close together, centred on it. */}
           <div className="flex items-center gap-4">
             <Image src={shown ?? ""} alt="" aspect="square" radius="sm" fallback={<span className="grid size-full place-items-center bg-primary-soft text-primary"><Link2 aria-hidden className="size-1/3" /></span>} className="size-24 shrink-0" />
@@ -96,9 +97,9 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
             />
             {moved && <p className="m-0 text-sm text-warning">The old address stops working when you save. Send the new one to your listeners.</p>}
           </div>
-          <SwitchLine label="Listeners can save files" hint="Off keeps it to listening; sharing files is the legally risky part." checked={allowSave} onChange={setAllowSave} />
-          <SwitchLine label="Show hearts" hint="Listeners can heart tracks; you see the count." checked={hearts} onChange={setHearts} />
-          <ShareBackground value={bg} onChange={setBg} hasPicture={!!s.bg?.image} />
+          <SwitchLine label="Allow Download" hint="Off keeps it to listening; sharing files is the legally risky part." checked={allowSave} onChange={setAllowSave} />
+          <SwitchLine label="Show Hearts" hint="Listeners can heart tracks; you see the count." checked={hearts} onChange={setHearts} />
+          <ShareBackground value={bg} onChange={setBg} pictureUrl={s.bg?.image ? shareBackgroundUrl(s.token, s.bg.image.v) : null} />
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>

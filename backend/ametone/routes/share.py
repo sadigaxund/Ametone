@@ -81,6 +81,16 @@ def delete_share(token: str):
     return {"ok": True}
 
 
+@router.get("/shares/{token}/background")
+def owner_share_background(token: str):
+    """The link's background picture, for the owner's preview in Edit."""
+    _require_library()
+    path = shares.bg_image_path(token) if shares.get_mine(token) else None
+    if not path or not os.path.exists(path):
+        raise HTTPException(status_code=404, detail="No picture.")
+    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
+
+
 @router.put("/shares/{token}/background")
 def put_share_background(token: str, body: dict = Body(...)):
     """The link's own background picture (`image_base64`, up to 3840 px kept); `null` removes it."""

@@ -1,15 +1,30 @@
-// A Shared list's background for its guests (docs/plan.md 15.6): the look or picture the owner chose for this link.
+// A Shared list's background for its guests (docs/plan.md 15.6): the look or picture and the rest of the Display the owner
+// chose for this link.
 // Applied for this visit only: nothing is written to the guest's own settings.
 import type { ShareBg } from "@/api";
 import { serverFetch } from "@/api/server";
 import { guestPath } from "@/app/guest";
 import { showImage } from "@/features/backdrop/deviceImage";
 import { useBackdrop } from "@/features/backdrop/prefs";
+import { showRain } from "@/app/rain";
 
 export async function applyShareBackground(bg: ShareBg | undefined) {
   if (!bg) return; // an older server: the default Fog
   const picture = bg.look === "image" && bg.image;
-  useBackdrop.setState({ look: bg.look === "image" && !bg.image ? "fog" : bg.look, accent: "image" });
+  const d = useBackdrop.getState();
+  const pick = <K extends keyof ShareBg>(k: K, fallback: NonNullable<ShareBg[K]>) => (bg[k] ?? fallback) as NonNullable<ShareBg[K]>;
+  // The owner's Display for this link (unset rows keep the page's defaults); setState only, so nothing is stored.
+  useBackdrop.setState({
+    look: bg.look === "image" && !bg.image ? "fog" : bg.look,
+    fog: pick("fog", "mist"), colours: pick("colours", "rain"), react: pick("react", "gently"), ripples: pick("ripples", true),
+    accent: pick("accent", "image"), accentHue: pick("accentHue", d.accentHue),
+    image: {
+      ...d.image, fit: pick("fit", "fill"), focusX: pick("focusX", 50), focusY: pick("focusY", 50), zoom: pick("zoom", 1),
+      blur: pick("blur", 0), dim: pick("dim", 0.2), readability: pick("readability", "band"), bandStart: pick("bandStart", 0.55),
+      bandEase: pick("bandEase", 0.6), bandRound: pick("bandRound", 0.3), bandDark: pick("bandDark", 0.75),
+    },
+  });
+  showRain(pick("rain", "steady"));
   if (picture) {
     try {
       const r = await serverFetch(guestPath(`/api/background?v=${encodeURIComponent(picture.v)}`));

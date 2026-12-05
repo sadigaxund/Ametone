@@ -137,6 +137,12 @@ export function showImage(blob: Blob, info: ImageInfo) {
   set({ info, blob });
 }
 
+/** This device's own picture as a file (Copy My Display puts it on a Shared list); null when there is none. */
+export async function deviceImageFile(): Promise<File | null> {
+  await load();
+  return state.blob ? new File([state.blob], "background.jpg", { type: state.blob.type || "image/jpeg" }) : null;
+}
+
 export async function removeDeviceImage(): Promise<void> {
   await tx("readwrite", (st) => st.delete(who()));
   set({ info: { has: false }, blob: null });

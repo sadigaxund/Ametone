@@ -1,0 +1,42 @@
+import { ImagePlus, Pencil, Trash2 } from "lucide-react";
+import { Button } from "my-you-eye";
+import type { ShareDisplay, ShareLook } from "@/api";
+import { SKETCH } from "@/features/settings/LookPicker";
+
+/**
+ * The Display section's preview (owner, 2026-12-05): what guests get, large. A picture shows with its blur and dim and
+ * the small round Change / Remove on its corner (clicking it also changes it); a moving look shows its sketch; rain
+ * draws its lines over either. A card in the middle stands for the page's content.
+ */
+export function SharePreview({ look, s, picture, onPick, onRemove }: {
+  look: ShareLook; s: Required<Pick<ShareDisplay, "rain" | "blur" | "dim">>; picture: string; onPick: () => void; onRemove: () => void;
+}) {
+  const pic = look === "image";
+  const rain = s.rain === "off" ? null : s.rain === "drizzle" ? 34 : 20;
+  return (
+    <div className="relative aspect-video w-full overflow-hidden rounded-ui border border-border bg-bg" style={pic ? undefined : SKETCH[look]}>
+      {pic && picture && (
+        <button type="button" aria-label="Change picture" onClick={onPick} className="absolute inset-0 cursor-pointer">
+          <img src={picture} alt="" className="size-full object-cover" style={{ filter: s.blur ? `blur(${s.blur / 4}px)` : undefined, transform: s.blur ? "scale(1.04)" : undefined }} />
+          <span aria-hidden className="absolute inset-0 bg-bg" style={{ opacity: s.dim }} />
+        </button>
+      )}
+      {rain && (
+        <span aria-hidden className="pointer-events-none absolute inset-0"
+          style={{ background: `repeating-linear-gradient(100deg, transparent 0 ${rain}px, color-mix(in oklab, var(--color-fg) 9%, transparent) ${rain}px ${rain + 1}px)` }} />
+      )}
+      <span aria-hidden className="pointer-events-none absolute inset-x-[30%] inset-y-[20%] rounded-ui-sm border border-fg/10 bg-card/85" />
+      {pic && !picture && (
+        <span className="absolute inset-0 grid place-items-center">
+          <Button variant="secondary" size="sm" onClick={onPick}><ImagePlus aria-hidden /> Choose Picture</Button>
+        </span>
+      )}
+      {pic && picture && (
+        <span className="absolute bottom-2 right-2 flex gap-1.5">
+          <Button variant="secondary" size="icon-sm" shape="round" aria-label="Change picture" onClick={onPick}><Pencil aria-hidden /></Button>
+          <Button variant="secondary" size="icon-sm" shape="round" aria-label="Remove picture" onClick={onRemove}><Trash2 aria-hidden /></Button>
+        </span>
+      )}
+    </div>
+  );
+}

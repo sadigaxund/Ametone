@@ -44,7 +44,6 @@ export function UnresolvedScreen() {
     <div className="flex min-w-0 flex-col gap-3">
       <ListHeader
         crumbs={[library]} kind="Built-in" title="Unresolved" stats={stats} cover={null} fallbackIcon={<TriangleAlert aria-hidden />} tracks={v.visible}
-        sub={phone ? "Files without a title or artist tag. Saving their details moves them into Browse." : "Tracks without a title or artist. Saving their details moves them into Browse."}
         extra={!phone && (
           <BarButton label={busy ? "Looking for New Files…" : "Look for New Files"} tip="Audio in the library folder that is not in the library yet" onClick={() => !busy && void lookForNewFiles(setBusy)}>
             <FolderSearch aria-hidden />
