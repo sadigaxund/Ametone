@@ -1,4 +1,4 @@
-import { LibraryPrefRows } from "./LibraryPrefRows";
+import { DailyStoriesRow, LibraryPrefRows } from "./LibraryPrefRows";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FolderOpen, RefreshCw, Server, Upload } from "lucide-react";
@@ -52,6 +52,7 @@ export function PhoneLibrarySection() {
   if (!phone) {
     return (
       <SettingsSection title="Library" description={`On ${serverLink().base.replace(/^https?:\/\//, "")}.`}>
+        <DailyStoriesRow />
       <SettingsRow label="On This Phone" controlWidth="auto" description={<Desc>{folder ? `${folder.name} · ${data?.count ?? 0} tracks. Beside the server's library.` : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
         <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
           onClick={() => void (folder
@@ -71,6 +72,7 @@ export function PhoneLibrarySection() {
   }
   return (
     <SettingsSection title="Library" description="On this phone.">
+        <DailyStoriesRow />
       <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? `${folder.name} · ${data?.count ?? 0} tracks. Imports are copied here.` : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
         <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
           onClick={() => void (folder

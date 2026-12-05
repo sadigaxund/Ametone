@@ -121,11 +121,16 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
           {moving && (
             <Stacked label="Colours"><SegmentedControl fullWidth size="sm" aria-label="Colours" options={opts<NonNullable<ShareDisplay["colours"]>>(["rain", "Rain Blue"], ["cover", "From the Cover"])} value={s.colours} onValueChange={(colours) => set({ colours })} /></Stacked>
           )}
-          <Stacked label="Rain"><SegmentedControl fullWidth size="sm" aria-label="Rain" options={opts<NonNullable<ShareDisplay["rain"]>>(["off", "Off"], ["drizzle", "Drizzle"], ["steady", "Steady"])} value={s.rain} onValueChange={(rain) => set({ rain })} /></Stacked>
-          <div className="flex items-center justify-between gap-4 text-sm">
-            <span>Ripples</span>
-            <Switch size="sm" aria-label="Ripples" checked={s.ripples} disabled={s.rain === "off"} onCheckedChange={(ripples) => set({ ripples })} />
-          </div>
+          {/* Ripples beside the rain they belong to (owner, 2026-12-05): a toggle at the row's end, off with no rain. */}
+          <Stacked label="Rain">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <SegmentedControl fullWidth size="sm" aria-label="Rain" options={opts<NonNullable<ShareDisplay["rain"]>>(["off", "Off"], ["drizzle", "Drizzle"], ["steady", "Steady"])} value={s.rain} onValueChange={(rain) => set({ rain })} />
+              <label className={`flex h-8 cursor-pointer items-center gap-2.5 rounded-ui border border-border px-3 text-sm ${s.rain === "off" ? "opacity-50" : ""}`}>
+                Ripples
+                <Switch size="sm" aria-label="Ripples" checked={s.ripples && s.rain !== "off"} disabled={s.rain === "off"} onCheckedChange={(ripples) => set({ ripples })} />
+              </label>
+            </div>
+          </Stacked>
           {pic && <Stacked label="Blur"><Slider size="sm" aria-label="Blur" min={0} max={40} step={2} value={s.blur} onValueChange={(blur) => set({ blur })} /></Stacked>}
           {pic && <Stacked label="Dim"><Slider size="sm" aria-label="Dim" min={0} max={0.9} step={0.05} value={s.dim} formatValue={(v) => `${Math.round(v * 100)}%`} onValueChange={(dim) => set({ dim })} /></Stacked>}
           <Stacked label="Accent">
@@ -133,7 +138,7 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
               options={pic ? opts<"rain" | "image" | "custom">(["rain", "Rain Blue"], ["image", "From Image"], ["custom", "Custom"]) : opts<"rain" | "image" | "custom">(["rain", "Rain Blue"], ["custom", "Custom"])} />
           </Stacked>
           {s.accent === "custom" && (
-            <Stacked label="Hue">
+            <Stacked label="Hue" reveal>
               <Slider size="sm" aria-label="Accent hue" min={0} max={359} step={1} value={s.accentHue} formatValue={(v) => `${Math.round(v)}°`} onValueChange={(accentHue) => set({ accentHue })} />
             </Stacked>
           )}
@@ -144,9 +149,12 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
 }
 
 /** A label above its control (the dialog's Display rows, at every width). */
-function Stacked({ label, children }: { label: string; children: ReactNode }) {
+function Stacked({ label, children, reveal }: { label: string; children: ReactNode; reveal?: boolean }) {
+  // `reveal`: a row that appears below the fold on a choice (Hue after Custom) scrolls itself into view.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (reveal) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [reveal]);
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div ref={ref} className="flex min-w-0 flex-col gap-1.5">
       <span className="text-sm">{label}</span>
       {children}
     </div>

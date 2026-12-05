@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Input, SettingsRow } from "my-you-eye";
+import { RotateCcw } from "lucide-react";
+import { Button, Input, SettingsRow, Tooltip } from "my-you-eye";
 import { getSettings, patchSettings, settingsKey } from "@/api";
 import { toastError, toastInfo } from "@/app/toast";
 import { Desc } from "./Desc";
@@ -64,16 +65,16 @@ export function SettingRow({ settingKey, onSaved, label: labelOverride, help: he
       description={short ? <Desc>{description}</Desc> : description}
     >
       <div className="flex w-full items-center gap-2 sm:justify-end">
-        {s.source === "file" && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => void save(null)}
-          >
-            Default
-          </Button>
-        )}
+        {/* A reset slot on every row, to the field's left so every control ends on the same edge; the icon shows while the value differs from the default. */}
+        <span className="grid size-8 shrink-0 place-items-center">
+          {!s.locked && s.value !== s.default && (
+            <Tooltip content={`Back to ${s.default} ${s.unit}`}>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Reset ${s.label} to ${s.default} ${s.unit}`} onClick={() => void save(null)}>
+                <RotateCcw aria-hidden />
+              </Button>
+            </Tooltip>
+          )}
+        </span>
         <div className="w-28">
           <Input
             size="sm"

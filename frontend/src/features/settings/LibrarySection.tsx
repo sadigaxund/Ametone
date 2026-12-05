@@ -1,4 +1,4 @@
-import { LibraryPrefRows } from "./LibraryPrefRows";
+import { DailyStoriesRow, LibraryPrefRows } from "./LibraryPrefRows";
 import { useServerSaveMode } from "@/app/configStore";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -64,10 +64,11 @@ export function LibrarySection() {
 
   return (
     <SettingsSection title="Library" controlWidth="lg" description="Where your tracks and playlists live.">
+      <DailyStoriesRow />
       {/* Full width of the section's control column, so it lines up with Change Folder below (owner, 2026-12-04). */}
       {desktop && (
         <SettingsRow label="Location" description={<Desc>Switching restarts the app.</Desc>}>
-          <SegmentedControl<Where> size="sm" fullWidth aria-label="Library location" options={WHERE} value={where}
+          <SegmentedControl<Where> size="md" fullWidth aria-label="Library location" options={WHERE} value={where}
             onValueChange={(v) => void switchTo(v)} />
         </SettingsRow>
       )}
