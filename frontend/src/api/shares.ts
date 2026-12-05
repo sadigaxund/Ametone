@@ -94,7 +94,8 @@ export const shareImageUrl = (s: Pick<ShareLink, "token" | "image_v" | "kind" | 
 export const deleteShare = (token: string) => apiDelete<{ ok: boolean }>(`/shares/${encodeURIComponent(token)}`);
 /** The address a guest opens: the server's Public Address when set, else the server this page talks to. */
 export function shareBase(): string {
-  return useConfig.getState().config?.public_url || serverLink().base || window.location.origin;
+  const c = useConfig.getState().config;
+  return c?.public_url || c?.share_base || serverLink().base || window.location.origin;
 }
 export const shareUrl = (token: string) => `${shareBase()}/share/${encodeURIComponent(token)}/`;
 /** The link would only work inside this network (no Public Address, and this page is on a private address). */

@@ -29,7 +29,7 @@ export function SharingSection() {
       qc.setQueryData(settingsKey, await patchSettings({ public_url: v || null }));
       setDraft(null);
       await reload();
-      toastInfo(v ? "Share links use " + v : "Share links use the address you open Ametone at");
+      toastInfo(v ? "Share links use " + v : "Share links use this server's own address");
     } catch (e) {
       toastError(e instanceof Error ? e.message : String(e));
     } finally {

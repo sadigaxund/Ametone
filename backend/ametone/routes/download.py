@@ -33,7 +33,9 @@ async def get_config_endpoint(request: Request):
         return {"browser_download_mode": False, "save_directory": owner.get("save_directory"),
                 "library": remote.status(), "compact": bool(owner.get("compact")),
                 "version": __version__, "owner_version": owner.get("version"), "sources": sources.describe(), "auth": sign_in,
-                "owner_auth": owner.get("auth")}
+                "owner_auth": owner.get("auth"),
+                # Share links point at the owner: its Public Address, else the address this backend reaches it at.
+                "public_url": owner.get("public_url"), "share_base": remote._active()}
     return {
         "version": __version__,
         "browser_download_mode": BROWSER_DOWNLOAD_MODE,

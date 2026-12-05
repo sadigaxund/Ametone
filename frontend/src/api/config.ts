@@ -14,6 +14,8 @@ export interface AppConfig {
   sources?: SourceDesc[];
   /** Settings › Sharing › Public Address: the base of every share link (null: the address this page uses). */
   public_url?: string | null;
+  /** Remote mode: the library server's address, for share links when it has no Public Address. */
+  share_base?: string | null;
   /** Sign-in: on once the first admin exists. Signed out, the rest of this config is left out. */
   auth?: { enabled: boolean; user: { id: string; name: string; role: "admin" | "member"; picture?: string } | null };
   /** Remote library mode: the library server's sign-in, as this app sees it (remote.py). */
