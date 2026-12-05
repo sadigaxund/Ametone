@@ -177,3 +177,7 @@ html { text-wrap: balance; }
 @supports (text-wrap: pretty) { html { text-wrap: pretty; } }
 h1, h2, h3, h4 { text-wrap: balance; }
 textarea, input, [contenteditable] { text-wrap: wrap; }
+
+/* Browse group cards: the name centred under its cover, like the count badge (owner, 2026-12-05). MediaCard has no
+   title alignment; noted in .dev/port/my-you-eye-notes.md. */
+[data-facet-card] [role="listitem"] button[title] { text-align: center; }
