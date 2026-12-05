@@ -56,7 +56,8 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
   );
   return (
     <section aria-label="Browse" className="flex min-w-0 flex-col gap-3">
-      <div className="flex min-w-0 items-center gap-3">
+      {/* data-readable: the tabs and the chevron are backed as one full-width row (Auto readability). */}
+      <div data-readable className="flex min-w-0 items-center gap-3">
         <div className="min-w-0 flex-1">
           <BrowseTabs items={items} field={field} onField={onField} />
         </div>

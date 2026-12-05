@@ -20,7 +20,8 @@ export function RowLink({ label, active, onOpen, children }: { label: string; ac
       aria-current={active ? "page" : undefined}
       onClick={onOpen}
       onKeyDown={key}
-      className="min-w-0 cursor-pointer select-none rounded-ui [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-ring"
+      // The hover fill MediaRow gives its own clickable rows (these hold their own buttons, so the row can't be one).
+      className={`min-w-0 cursor-pointer select-none rounded-ui transition-colors duration-[var(--duration-fast)] [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-ring ${active ? "hover:bg-primary-soft" : "hover:bg-surface-hover"}`}
     >
       {children}
     </div>
