@@ -3,7 +3,7 @@ import { useImageInfo, useImageUrl } from "./deviceImage";
 import { toRgb } from "./colours";
 import { placeImage } from "./placement";
 import { useBackdrop } from "./prefs";
-import { contentBoxes, minDim, paintReadability } from "./readability";
+import { contentBoxes, luminance, lumaGrid, minDim, paintReadability, type Luma } from "./readability";
 
 /** The window's size, kept current (Fill places the image in pixels). */
 function useViewport() {
@@ -27,6 +27,28 @@ export function ImageLayer() {
   const url = useImageUrl(p.blur);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [W, H] = useViewport();
+  const dim = Math.max(p.dim, minDim(data.brightness));
+  const at = p.fit === "fill" && data.width && data.height ? placeImage(W, H, data.width, data.height, p.zoom, p.focusX, p.focusY) : null;
+  // What the screen shows under the layer (the image as placed, dimmed), for Auto's contrast; remade when that changes.
+  const luma = useRef<Luma | null>(null);
+  const [lumaV, setLumaV] = useState(0);
+  const atKey = at ? `${at.x},${at.y},${at.w},${at.h}` : p.fit;
+  useEffect(() => {
+    if (!url || !data.width || !data.height || p.readability === "off" || p.readability === "band") { luma.current = null; return; }
+    let live = true;
+    const img = new Image();
+    img.onload = () => {
+      if (!live) return;
+      const iw = data.width!, ih = data.height!;
+      const s = p.fit === "fill" ? Math.max(W / iw, H / ih) : Math.min(W / iw, H / ih);
+      const place = at ?? { x: (W - iw * s) / 2, y: (H - ih * s) / 2, w: iw * s, h: ih * s };
+      const bg = toRgb(getComputedStyle(document.documentElement).getPropertyValue("--color-bg").trim() || "#111");
+      luma.current = lumaGrid(img, W, H, place, bg, dim);
+      setLumaV((v) => v + 1);
+    };
+    img.src = url;
+    return () => { live = false; };
+  }, [url, W, H, atKey, dim, p.fit, p.readability, data.width, data.height]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const c = canvas.current;
     if (!c || p.readability === "off") return;
@@ -35,7 +57,8 @@ export function ImageLayer() {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const bg = toRgb(getComputedStyle(document.documentElement).getPropertyValue("--color-bg").trim() || "#111");
-        paintReadability(c, p, innerWidth, innerHeight, p.readability === "band" ? [] : contentBoxes(), bg);
+        const muted = toRgb(getComputedStyle(document.documentElement).getPropertyValue("--color-muted").trim() || "#999");
+        paintReadability(c, p, innerWidth, innerHeight, p.readability === "band" ? [] : contentBoxes(), bg, luma.current, luminance(muted));
       });
     };
     draw();
@@ -55,10 +78,8 @@ export function ImageLayer() {
       ro?.disconnect();
       mo?.disconnect();
     };
-  }, [p, data.has]); // the canvas exists only once the image's details are in
+  }, [p, data.has, lumaV]); // the canvas exists only once the image's details are in
   if (!data.has) return null;
-  const dim = Math.max(p.dim, minDim(data.brightness));
-  const at = p.fit === "fill" && data.width && data.height ? placeImage(W, H, data.width, data.height, p.zoom, p.focusX, p.focusY) : null;
   return (
     <>
       <div
