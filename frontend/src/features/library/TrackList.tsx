@@ -1,6 +1,6 @@
 import { APP_BUILD } from "@/app/appBuild";
 import { isPhoneLibrary } from "@/api/server";
-import { addFolder, addedText } from "@/api/local/library";
+import { addedText, chooseMusicFolder } from "@/api/local/library";
 import { openConnect } from "@/app/connect";
 import { flushSync } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -51,10 +51,11 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
       <EmptyState
         icon={<Music aria-hidden />}
         title="Your library is empty"
-        description="Add a folder of music from this phone, or connect to an Ametone server."
+        description="Choose the folder your music is in on this phone, or connect to an Ametone server."
         action={
           <span className="flex flex-wrap justify-center gap-2">
-            <Button variant="primary" onClick={() => void addFolder().then((n) => { if (n !== null) toastInfo(addedText(n)); return qc.invalidateQueries(); }).catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e)))}>Add a Folder</Button>
+            {/* The phone's one Music Folder (docs/plan.md 15.4b), the same as Settings › Library: picking another replaces it. */}
+            <Button variant="primary" onClick={() => void chooseMusicFolder().then((n) => { if (n !== null) toastInfo(n ? addedText(n) : "Music Folder chosen", n ? undefined : "It is empty for now: imports are copied here."); return qc.invalidateQueries(); }).catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e)))}>Choose Music Folder</Button>
             <Button variant="secondary" onClick={openConnect}>Connect to a Server</Button>
           </span>
         }

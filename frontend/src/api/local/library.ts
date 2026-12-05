@@ -57,7 +57,7 @@ export function trackFrom(d: PhoneDoc, folder: PhoneFolder, f: ScannedFile, prev
 /** Read a folder again: new files come in, gone ones go, changed ones are re-read (edits and plays are kept). */
 export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
   const p = phonePlugin();
-  if (!p) throw new Error("Folders on the phone need the Android app.");
+  if (!p) throw new Error("A Music Folder on the phone needs the Android app.");
   const { files } = await p.scan({ uri: folder.uri });
   const old = new Map(d.tracks.filter((t) => t.folder === folder.uri).map((t) => [t.uri, t]));
   const kept: PhoneTrack[] = [];
@@ -70,28 +70,13 @@ export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
   return kept.length;
 }
 
-/** Add a folder picked on the phone. Files stay where they are (folders copied into the app by older builds still work). */
-export async function addFolder(): Promise<number | null> {
-  const p = phonePlugin();
-  if (!p) throw new Error("Folders on the phone need the Android app.");
-  const picked = await p.pickFolder();
-  if (!picked.uri) return null;
-  const d = await phoneDoc();
-  // Picking a folder that is already here reads it again (it may have come in empty before).
-  const known = d.folders.find((f) => f.uri === picked.uri || f.copiedFrom === picked.uri);
-  if (known) return scanFolder(d, known);
-  const folder: PhoneFolder = { uri: picked.uri, name: picked.name ?? "Folder" };
-  d.folders.push(folder);
-  return scanFolder(d, folder);
-}
-
 /**
  * The phone's one music folder (docs/plan.md 15.4a/b): pick it; any other folder goes (its files stay on the phone).
  * Returns the tracks read, or null when cancelled. Choosing the same folder again just reads it again.
  */
 export async function chooseMusicFolder(): Promise<number | null> {
   const p = phonePlugin();
-  if (!p) throw new Error("Folders on the phone need the Android app.");
+  if (!p) throw new Error("A Music Folder on the phone needs the Android app.");
   const picked = await p.pickFolder();
   if (!picked.uri) return null;
   const d = await phoneDoc();

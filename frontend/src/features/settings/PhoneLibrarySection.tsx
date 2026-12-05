@@ -61,7 +61,7 @@ export function PhoneLibrarySection() {
           <FolderOpen aria-hidden /> {folder ? "Change Folder" : "Choose Folder"}
         </Button>
       </SettingsRow>
-        <SettingsRow label="This Phone's Library" controlWidth="auto" description={<Desc>Play the folders on this phone, without the server.</Desc>}>
+        <SettingsRow label="This Phone's Library" controlWidth="auto" description={<Desc>Play your Music Folder on this phone, without the server.</Desc>}>
           <Button variant="secondary" size="sm" onClick={() => void confirm({ title: "Use this phone's library?", description: "The app leaves the server; you can connect again any time.", confirmLabel: "Use Phone Library" }).then((ok) => { if (ok) switchToPhoneLibrary(); })}>
             <span className="[text-box:trim-both_cap_alphabetic]">Use Phone Library</span>
           </Button>
