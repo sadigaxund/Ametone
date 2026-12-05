@@ -297,6 +297,10 @@ def _shared_stories(playable: list, name) -> list:
         if n >= 2 and t in by_key:
             out.append(_story("shared_hearts", "Guests' Favourite", "hearted", name(by_key[t]), f"won {_n(n, 'heart')}",
                               f"From {where[t]}" if where.get(t) else "From your Shared lists", [by_key[t]["id"]], _short(name(by_key[t]))))
+    loved = max(links, key=lambda s: s.get("list_hearts", 0), default=None)
+    if loved and loved.get("list_hearts", 0) >= 2:
+        out.append(_story("shared_loved", "Shared", "hearted", loved["title"] or "Your Shared list", f"was hearted by {_n(loved['list_hearts'], 'listener')}",
+                          "Your most loved Shared list", ids(loved), _short(loved["title"] or "Shared")))
     late = max((s for s in links if s["state"] == "ended"), key=lambda s: s.get("late", 0), default=None)
     if late and late.get("late", 0) >= 1:
         out.append(_story("shared_late", "Shared", "link", late["title"] or "A Shared list", "outlived its end",

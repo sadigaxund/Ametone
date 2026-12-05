@@ -81,6 +81,14 @@ def delete_share(token: str):
     return {"ok": True}
 
 
+@router.get("/shares/summary")
+def shares_summary():
+    """Stats › Shared: this account's links together (totals that keep deleted links' numbers, the top lists and
+    tracks, guests' listening per day)."""
+    _require_library()
+    return shares.summary()
+
+
 @router.get("/shares/{token}/background")
 def owner_share_background(token: str):
     """The link's background picture, for the owner's preview in Edit."""

@@ -107,3 +107,20 @@ export function shareIsLocal(): boolean {
     return false;
   }
 }
+
+/** Stats › Shared: this account's links together (deleted links' numbers stay in the totals and top tracks). */
+export interface ShareSummary {
+  live: number;
+  total: number;
+  opens: number;
+  listeners: number;
+  seconds: number;
+  plays: number;
+  list_hearts: number;
+  track_hearts: number;
+  top_lists: ShareLink[];
+  top_tracks: { key: string; plays: number; hearts: number }[];
+  /** Guests' listening per day, "YYYY-MM-DD" -> seconds (counted since 2026-12-05). */
+  daily: Record<string, number>;
+}
+export const getShareSummary = () => apiGet<ShareSummary>("/shares/summary");

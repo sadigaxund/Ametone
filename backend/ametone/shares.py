@@ -308,6 +308,9 @@ def delete(token: str) -> None:
         doc = _load()
         if not any(s["token"] == token and _mine(s) for s in doc["shares"]):
             return
+        for s in doc["shares"]:
+            if s["token"] == token:
+                _fold(doc, s)
         doc["shares"] = [s for s in doc["shares"] if s["token"] != token]
         _save()
     for path in (image_path(token), bg_image_path(token)):
@@ -397,11 +400,72 @@ def heart(s: dict, visitor: str, track: str, on: bool) -> dict:
         return st
 
 
+# ---- Totals across links (Stats › Shared, owner 2026-12-05: S1 + S2) ----
+# Per owner, beside the links: guests' listening per day (the chart), and what deleted links had counted, so the totals
+# and the guests' top tracks keep it (only the per-list ranking loses a deleted list). Never shown as its own entry.
+
+def _totals(doc: dict, owner: str) -> dict:
+    return doc.setdefault("totals", {}).setdefault(owner or "", {})
+
+
+def _fold(doc: dict, s: dict) -> None:
+    """A link is deleted: its numbers join its owner's running total."""
+    st, g = s.get("stats", {}), _totals(doc, s.get("owner", "")).setdefault("gone", {})
+    g["opens"] = g.get("opens", 0) + st.get("opens", 0)
+    g["seconds"] = g.get("seconds", 0) + st.get("seconds", 0)
+    g["listeners"] = sorted(set(g.get("listeners", [])) | set(st.get("listeners", [])))
+    g["list_hearts"] = g.get("list_hearts", 0) + list_hearts(st)
+    for key, src in (("plays", st.get("plays", {})), ("hearts", hearts_of(st))):
+        dst = g.setdefault(key, {})
+        for t, n in src.items():
+            dst[t] = dst.get(t, 0) + n
+
+
+def summary() -> dict:
+    """This account's links together: totals, the top lists and tracks, and guests' listening per day."""
+    from . import accounts
+    with _lock:
+        doc = _load()
+        links = [s for s in doc["shares"] if _mine(s)]
+        mine = [t for k, t in doc.get("totals", {}).items() if accounts.owns(k)]
+    gone = [t.get("gone", {}) for t in mine]
+    plays: dict = {}
+    hearts: dict = {}
+    for src_plays, src_hearts in [(s.get("stats", {}).get("plays", {}), hearts_of(s.get("stats", {}))) for s in links] + [(g.get("plays", {}), g.get("hearts", {})) for g in gone]:
+        for t, n in src_plays.items():
+            plays[t] = plays.get(t, 0) + n
+        for t, n in src_hearts.items():
+            hearts[t] = hearts.get(t, 0) + n
+    listeners = set().union(*[set(s.get("stats", {}).get("listeners", [])) for s in links], *[set(g.get("listeners", [])) for g in gone])
+    daily: dict = {}
+    for t in mine:
+        for d, sec in t.get("daily", {}).items():
+            daily[d] = daily.get(d, 0) + sec
+    ranked = sorted(links, key=lambda s: -s.get("stats", {}).get("seconds", 0))
+    return {
+        "live": sum(state(s) == "live" for s in links), "total": len(links),
+        "opens": sum(s.get("stats", {}).get("opens", 0) for s in links) + sum(g.get("opens", 0) for g in gone),
+        "listeners": len(listeners),
+        "seconds": round(sum(s.get("stats", {}).get("seconds", 0) for s in links) + sum(g.get("seconds", 0) for g in gone)),
+        "plays": sum(plays.values()),
+        "list_hearts": sum(list_hearts(s.get("stats", {})) for s in links) + sum(g.get("list_hearts", 0) for g in gone),
+        "track_hearts": sum(hearts.values()),
+        "top_lists": [_public(s) for s in ranked[:3] if s.get("stats", {}).get("seconds", 0) > 0],
+        "top_tracks": [{"key": t, "plays": plays.get(t, 0), "hearts": hearts.get(t, 0)}
+                       for t in sorted({*plays, *hearts}, key=lambda t: (-plays.get(t, 0), -hearts.get(t, 0)))[:3]],
+        "daily": {d: round(v) for d, v in sorted(daily.items())},
+    }
+
+
 def note(s: dict, *, seconds: float = 0, play: str = "", heart: str = "", heart_on: bool = True) -> dict:
     with _lock:
         st = s.setdefault("stats", {})
         if seconds:
-            st["seconds"] = st.get("seconds", 0) + max(0.0, min(float(seconds), 3600.0))
+            secs = max(0.0, min(float(seconds), 3600.0))
+            st["seconds"] = st.get("seconds", 0) + secs
+            day = _totals(_load(), s.get("owner", "")).setdefault("daily", {})
+            today = time.strftime("%Y-%m-%d")
+            day[today] = day.get(today, 0) + secs
         if play:
             st.setdefault("plays", {})[play] = st.get("plays", {}).get(play, 0) + 1
         if heart:
