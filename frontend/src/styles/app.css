@@ -171,6 +171,9 @@ html[data-adjusting] .backdrop ~ * { visibility: hidden; }
 
 /* No lone word on a last line, at any width (owner, 2026-12-05): `pretty` lets the browser rebalance a paragraph's
    last lines; short headings are balanced across their lines. Inherited, so it reaches toasts, dialogs and every
-   description; text that doesn't wrap is unaffected. A library default would serve every app (my-you-eye-notes.md). */
-html { text-wrap: pretty; }
+   description; text that doesn't wrap is unaffected. A library default would serve every app (my-you-eye-notes.md).
+   Firefox (and Zen) lack `pretty` but have `balance`, which evens a short text's lines; UI text is short, so it serves. */
+html { text-wrap: balance; }
+@supports (text-wrap: pretty) { html { text-wrap: pretty; } }
 h1, h2, h3, h4 { text-wrap: balance; }
+textarea, input, [contenteditable] { text-wrap: wrap; }
