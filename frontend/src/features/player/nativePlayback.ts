@@ -28,6 +28,8 @@ let bound = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 let sent: NativeState | null = null;
+/** Closed from the notification (or swiped away): no updates, so no notification, until the next Play. */
+let closed = false;
 let sentAt = 0;
 
 /** Android moves the position on its own while playing: send only real changes (track, play state, length, a seek). */
@@ -45,10 +47,11 @@ export function nativeUpdate(patch: Partial<NativeState>) {
   const p = plugin();
   if (!p) return;
   state = { ...state, ...patch };
-  if (timer) return;
+  if (state.playing) closed = false;
+  if (closed || timer) return;
   timer = setTimeout(() => {
     timer = undefined;
-    if (!state.title || !changed(state)) return;
+    if (closed || !state.title || !changed(state)) return;
     sent = { ...state };
     sentAt = performance.now();
     void p.update(state).catch(() => {});
@@ -57,6 +60,7 @@ export function nativeUpdate(patch: Partial<NativeState>) {
 
 export function nativeStop() {
   sent = null;
+  closed = true;
   void plugin()?.stop().catch(() => {});
 }
 
@@ -65,5 +69,8 @@ export function bindNative(on: Record<Action["action"], (position?: number) => v
   const p = plugin();
   if (!p || bound) return;
   bound = true;
-  void p.addListener("action", (a) => on[a.action]?.(a.position));
+  void p.addListener("action", (a) => {
+    if (a.action === "stop") closed = true; // the service is closing itself: the pause that follows sends nothing
+    on[a.action]?.(a.position);
+  });
 }
