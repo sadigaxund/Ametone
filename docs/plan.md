@@ -192,6 +192,13 @@ Mock (all decided items): https://claude.ai/artifact/UpxUCezWZ8enCV9farUxzM (sou
 - [ ] LAST (owner: "might not be what expected"): font-independent vertical centring of labels in buttons, menus, chips and toggles (`text-box: trim-both cap alphabetic`), with a my-you-eye note. Tried 2026-12-06 and not shipped: the library's labels sit straight in flex boxes, which `text-box` cannot trim from the app, and with Inter the capitals are already within 0.4 px of centre (measured at 4x). The library note says how it would work there; open until the owner decides.
 - Dropped: a Drive / Gmail backup (Android's own backup covers the phone library).
 
+## 16. Version Compatibility Between App and Server (proposed 2026-12-06; owner: note for later, not started)
+Today nothing compares versions (they are only shown), so a newer app against an older server (or the reverse) can lose data: e.g. a 3.6.0 server rewrites a track's details from its own field list and drops a subtitle a newer side wrote. Proposal (owner to approve before building):
+1. A compatibility number apart from the release version: `/config` reports `api` and `min_client_api`; each client (Android app, web client, desktop backend in remote mode) has its own `api` and `min_server_api`. It goes up only when a request or stored format changes incompatibly; additive changes are `features` (`["pins", "shares", "pair"]`) the client checks to hide what is missing. Patch releases never block each other.
+2. Mismatch: reading and playing work, every write is refused with a banner ("This server is older than the app (3.6.0 vs 3.7.0). Update the server to make changes." / "Update the app."); the desktop backend in remote mode refuses to forward writes. A server without `api` in `/config` counts as too old.
+3. A format stamp on the library (`.ametone/format.json`): a server that finds a newer format than it knows starts read-only; an older one is upgraded and restamped.
+4. Between releases the branch carries a `.devN` version so its builds never claim to be the last release.
+
 ## Later
 - Effect preview inside the library editor: started 2026-12-04 (owner: mockups first). (The desktop "use first" button was dropped: dragging the address list is enough.)
 - my-you-eye requests for the owner to file (`.dev/port/my-you-eye-notes.md`): a drop line in SortableList; a muted title suffix in MediaRow (subtitle).
