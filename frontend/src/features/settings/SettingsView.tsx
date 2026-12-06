@@ -51,8 +51,8 @@ export function SettingsView() {
     { id: "ambience", label: "Ambience", icon: <AudioLines aria-hidden className="size-4" />, body: <AmbienceSection /> },
     ...(desktop || libMode === "remote" || (library && !APP_BUILD) ? [{ id: "library", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <LibrarySection /> }] : []),
     // The desktop app with its own music folder needs no offline storage (its tracks are already on this computer).
-    // The app build: offline copies are kept by the app itself (later), not by this page's service worker.
-    ...((!desktop || remote) && !APP_BUILD
+    // The Android app beside a server keeps copies too (docs/plan.md 15.8); its own phone library needs none.
+    ...((!desktop || remote) && !(APP_BUILD && phone)
       ? [{ id: "storage", label: "Storage & Offline", icon: <HardDriveDownload aria-hidden className="size-4" />, body: <StorageSection /> }]
       : []),
     ...(APP_BUILD ? [{ id: "phone", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <PhoneLibrarySection /> }] : []),

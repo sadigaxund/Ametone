@@ -13,9 +13,12 @@ export function recoverOnce(el: HTMLAudioElement, why: string): boolean {
   console.error(`Ametone player: ${why}${err} at ${el.currentTime.toFixed(1)} s of ${src}`);
   if (!src || src.includes("net=1") || retried === src) return false;
   retried = src;
+  // A stored copy (blob address, the Android app) retries from the server.
+  const server = src.startsWith("blob:") ? el.dataset.server || "" : src;
+  if (!server) return false;
   const at = el.currentTime;
   const play = !el.paused || why === "stalled";
-  el.src = `${src}&net=1`;
+  el.src = `${server}&net=1`;
   el.addEventListener(
     "loadedmetadata",
     () => {

@@ -9,6 +9,7 @@ import { GUEST } from "./app/guest";
 import { GuestApp } from "./features/guest/GuestApp";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 import { registerServiceWorker } from "./app/registerSw";
+import { startOffline } from "./features/offline/sync";
 import { takeSharedLink } from "./app/shareTarget";
 import { applyStartView } from "./features/library/startView";
 import { applyUiScale } from "./app/uiScale";
@@ -32,7 +33,10 @@ createRoot(root).render(
   </StrictMode>,
 );
 
-if (!APP_BUILD && !GUEST) registerServiceWorker(); // the app keeps its files itself
+if (!APP_BUILD && !GUEST) registerServiceWorker();
+// The Android app has no service worker; the offline engine still keeps copies, played by the player itself
+// (features/offline/appCopy.ts). It plans nothing in the phone's own library (filesHere).
+if (APP_BUILD) startOffline();
 // Waydroid (the Android test box): its WebView draws text inside a backdrop-blurred layer at about half size (fractional
 // screen scale 1.125, Mesa GPU), so the blur is off there (app.css). Real phones keep it.
 if (/WayDroid/i.test(navigator.userAgent)) document.documentElement.dataset.waydroid = "";

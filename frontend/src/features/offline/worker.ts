@@ -94,18 +94,22 @@ async function fetchJob(job: Job): Promise<boolean> {
   try {
     const have = ah.getSize();
     abort = new AbortController();
-    const res = await fetch(job.url, { headers: { Range: `bytes=${have}-${have + CHUNK - 1}` }, signal: abort.signal });
+    // no-store: the player's own request for this address may be cached without CORS headers (an <audio> request
+    // carries no Origin), which a fetch from another address (the Android app) then fails on.
+    const res = await fetch(job.url, { headers: { Range: `bytes=${have}-${have + CHUNK - 1}` }, signal: abort.signal, cache: "no-store" });
     if (res.status === 416) return finish(d, job, ah, have, res);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     // The server answers with the original until the Compact copy is made: wait for it instead of storing the wrong file.
     if (job.quality === "compact" && res.headers.get("x-ametone-quality") !== "compact") throw new Error("Compact copy not ready yet");
     const buf = new Uint8Array(await res.arrayBuffer());
-    const total = res.status === 206 ? Number(/\/(\d+)$/.exec(res.headers.get("content-range") || "")?.[1]) : buf.length;
+    // A server older than 2026-12-06 does not show Content-Range to another address (the app): a short chunk is the end.
+    const range = Number(/\/(\d+)$/.exec(res.headers.get("content-range") || "")?.[1]);
+    const total = res.status === 206 ? (range || (buf.length < CHUNK ? have + buf.length : Infinity)) : buf.length;
     if (res.status === 200) ah.truncate(0);
     ah.write(buf, { at: res.status === 200 ? 0 : have });
     ah.flush();
     const now = ah.getSize();
-    post({ type: "progress", base: job.base, have: now, size: total });
+    post({ type: "progress", base: job.base, have: now, size: Number.isFinite(total) ? total : 0 });
     if (now >= total) return finish(d, job, ah, total, res);
     return false;
   } finally {

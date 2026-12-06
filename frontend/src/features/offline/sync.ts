@@ -161,7 +161,7 @@ function onWorker(m: FromWorker) {
   if (!entry) return;
   const s = useOffline.getState();
   if (m.type === "progress") {
-    s.patch({ byTrack: { ...s.byTrack, [entry.item.id]: { state: "downloading", origin: entry.origin, progress: m.size ? m.have / m.size : 0 } } });
+    s.patch({ byTrack: { ...s.byTrack, [entry.item.id]: { state: "downloading", origin: entry.origin, progress: Math.min(1, m.have / (m.size || entry.size || Infinity)) } } });
   } else if (m.type === "done") {
     void removeStored(otherQuality(entry.base)).catch(() => {}); // the copy kept through a quality change
     const usage = { ...s.usage, [entry.origin]: s.usage[entry.origin] + m.size };

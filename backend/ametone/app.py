@@ -70,6 +70,9 @@ app.add_middleware(
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
+    # Pages at another address (the Android app, the web client) read these: the offline engine's chunked downloads
+    # need the total size and which quality was served; the away layer needs the offline mark.
+    expose_headers=["Content-Range", "Content-Length", "X-Ametone-Quality", "X-Ametone-Offline"],
 )
 
 
