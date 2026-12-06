@@ -178,14 +178,14 @@ html[data-adjusting] .backdrop ~ * { visibility: hidden; }
   [data-control-width] > div > :first-child { flex: 1 1 10rem; }
   [data-control-width] > div > :last-child { width: auto; max-width: 100%; margin-inline-start: auto; justify-content: flex-end; }
   [data-control-width] > div > :last-child > :not([class*="w-"]) { width: auto; }
-  [data-control-width] > div:has(> :last-child :is([role="radiogroup"], [role="slider"], textarea, input:not([type="number"], [type="checkbox"], [type="radio"], [type="range"]))):not(:has([data-short])) {
+  [data-control-width] > div:has(> :last-child :is([role="radiogroup"], [role="slider"], textarea, input:not([type="number"], [type="checkbox"], [type="radio"], [type="range"], [type="file"], [hidden]))):not(:has([data-short])) {
     flex-direction: column; flex-wrap: nowrap; align-items: stretch;
   }
-  [data-control-width] > div:has(> :last-child :is([role="radiogroup"], [role="slider"], textarea, input:not([type="number"], [type="checkbox"], [type="radio"], [type="range"]))):not(:has([data-short])) > :first-child { flex: none; }
-  [data-control-width] > div:has(> :last-child :is([role="radiogroup"], [role="slider"], textarea, input:not([type="number"], [type="checkbox"], [type="radio"], [type="range"]))):not(:has([data-short])) > :last-child {
+  [data-control-width] > div:has(> :last-child :is([role="radiogroup"], [role="slider"], textarea, input:not([type="number"], [type="checkbox"], [type="radio"], [type="range"], [type="file"], [hidden]))):not(:has([data-short])) > :first-child { flex: none; }
+  [data-control-width] > div:has(> :last-child :is([role="radiogroup"], [role="slider"], textarea, input:not([type="number"], [type="checkbox"], [type="radio"], [type="range"], [type="file"], [hidden]))):not(:has([data-short])) > :last-child {
     width: 100%; margin-inline-start: 0;
   }
-  [data-control-width] > div:has(> :last-child :is([role="radiogroup"], [role="slider"], textarea, input:not([type="number"], [type="checkbox"], [type="radio"], [type="range"]))):not(:has([data-short])) > :last-child > * { width: 100%; }
+  [data-control-width] > div:has(> :last-child :is([role="radiogroup"], [role="slider"], textarea, input:not([type="number"], [type="checkbox"], [type="radio"], [type="range"], [type="file"], [hidden]))):not(:has([data-short])) > :last-child > * { width: 100%; }
   [data-control-width] :not([data-short]) > [role="radiogroup"] { display: flex; width: 100%; }
   [data-control-width] :not([data-short]) > [role="radiogroup"] > * { flex: 1 1 auto; }
 }
