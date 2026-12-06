@@ -200,6 +200,8 @@ Today nothing compares versions (they are only shown), so a newer app against an
 4. Between releases the branch carries a `.devN` version so its builds never claim to be the last release.
 
 ## Later
+- Plugin ideas (owner, 2026-12-06): Internet Archive source (free, no key; public-domain and openly licensed recordings by default) shipped with the app, decision pending on how (see the chat of 2026-12-06: a separate plugin preinstalled in the image vs core); a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
+- Metadata provider plugins, a new plugin kind (owner: for later): MusicBrainz lookup (free, no key, 1 request a second) and AcoustID fingerprints (free API key for non-commercial use; needs Chromaprint's fpcalc) to fill and fix tags, LRCLIB lyrics; later AI search.
 - Effect preview inside the library editor: started 2026-12-04 (owner: mockups first). (The desktop "use first" button was dropped: dragging the address list is enough.)
 - my-you-eye requests for the owner to file (`.dev/port/my-you-eye-notes.md`): a drop line in SortableList; a muted title suffix in MediaRow (subtitle).
 - TODO.md: sized cover copies, ambience cached offline, Android lock-screen controls (native media service), Play Store, widget, other sites, metadata search.
