@@ -6,6 +6,7 @@ start: pip replacing a package the running server has imported (yt-dlp loads its
 old, half new. The one exception: while no plugin is loaded at all, a finished build is swapped in and loaded at once.
 "Restart Now" re-runs the server process in place.
 
+The plugins in DEFAULT_PLUGINS are added on the first start (once; removing one keeps it removed).
 `AMETONE_PLUGINS` (space-separated) lists plugins to have; they are installed at start when missing. A pip
 requirement (`name @ url`), a Git/zip address or a package name (looked up on PyPI) all work. The core names no
 plugin anywhere: what to install is the user's choice.
@@ -237,8 +238,31 @@ def set_update_on_start(on: bool) -> None:
     save_state(st)
 
 
+# Plugins that come with Ametone (owner, 2026-12-06): still plugins (their own repos and releases), added once on the
+# first start as if added in Settings › Plugins, so they can be removed and stay removed. AMETONE_NO_DEFAULT_PLUGINS=1
+# skips them (a server without internet, say).
+DEFAULT_PLUGINS = {
+    "ametone-archive": "ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/HEAD.zip",
+}
+
+
+def _seed_defaults() -> None:
+    if os.environ.get("AMETONE_NO_DEFAULT_PLUGINS", "").strip().lower() in ("1", "true", "yes"):
+        return
+    st = state()
+    seeded = set(st.get("seeded", []))
+    new = [n for n in DEFAULT_PLUGINS if n not in seeded]
+    if not new:
+        return
+    for n in new:
+        st["specs"].setdefault(n, DEFAULT_PLUGINS[n])
+    st["seeded"] = sorted(seeded | set(new))
+    save_state(st)
+
+
 def startup() -> None:
     """At server start: install missing plugins (AMETONE_PLUGINS or added before), else update them if asked."""
+    _seed_defaults()
     st = state()
     specs = {**st["specs"], **env_specs()}
     if not specs:
@@ -253,7 +277,8 @@ def startup() -> None:
             if all(failures.get(_norm(n), {}).get("kind") == "not_found" for n in missing):
                 cur = state()
                 env = {_norm(n) for n in env_specs()}
-                cur["specs"] = {k: v for k, v in cur["specs"].items() if _norm(k) not in {_norm(n) for n in missing} or _norm(k) in env}
+                keep = env | {_norm(n) for n in DEFAULT_PLUGINS}  # a plugin that comes with Ametone is tried again next start
+                cur["specs"] = {k: v for k, v in cur["specs"].items() if _norm(k) not in {_norm(n) for n in missing} or _norm(k) in keep}
                 save_state(cur)
         _run("Installing " + ", ".join(missing), list(specs.values()), on_fail=fail)
     elif st["update_on_start"] and not os.environ.get("AMETONE_NO_PLUGIN_UPDATE"):
