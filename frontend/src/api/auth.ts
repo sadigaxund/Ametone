@@ -32,6 +32,10 @@ export const authStatus = () => apiGet<{ enabled: boolean; user: AuthUser | null
 export const setupAuth = (name: string, password: string, app = false) => apiPost<SignedIn>("/auth/setup", { name, password, app });
 export const signIn = (name: string, password: string, app = false, label = "") =>
   apiPost<SignedIn>("/auth/login", { name, password, app, label });
+/** Sign-in by pairing (docs/plan.md 15.8): a short code for another device (5 minutes, single use)… */
+export const pairCode = () => apiPost<{ code: string; expires: number }>("/auth/pair");
+/** …which that device trades for its own app session. */
+export const claimPairCode = (code: string, label = "") => apiPost<SignedIn>("/auth/pair/claim", { code, label });
 /** Your picture (base64 JPEG/PNG); null goes back to the initial. */
 export const putPicture = (coverBase64: string | null) => apiPut<{ picture: string }>("/auth/picture", { cover_base64: coverBase64 });
 export const pictureUrl = (uid: string, version: string) => mediaUrl(`/users/${encodeURIComponent(uid)}/picture?v=${encodeURIComponent(version)}`);

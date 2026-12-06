@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Button, Card, CardContent, FormField, Input } from "my-you-eye";
-import { authStatus, serverLink, setServerLink, signIn } from "@/api";
+import { Button, Card, CardContent, FormField, Input, SegmentedControl } from "my-you-eye";
+import { authStatus, claimPairCode, serverLink, setServerLink, signIn } from "@/api";
 import { PHONE } from "@/api/server";
 import { APP_BUILD } from "./appBuild";
 import { switchToPhoneLibrary, useConnect } from "./connect";
@@ -22,6 +22,9 @@ export function SignIn() {
   const fromPhone = APP_BUILD && (serverLink().base === PHONE || useConnect.getState().open);
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  // The app can sign in with a code shown on a signed-in device (Settings › Account › Connect a Device).
+  const [how, setHow] = useState<"password" | "code">("password");
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,7 +47,7 @@ export function SignIn() {
         });
         if (!st.enabled) return void (await done());
       }
-      const s = await signIn(name.trim(), password, app, app ? "Ametone for Android" : "");
+      const s = app && how === "code" ? await claimPairCode(code, "Ametone for Android") : await signIn(name.trim(), password, app, app ? "Ametone for Android" : "");
       if (app) setServerLink({ token: s.token, mediaKey: s.media_key });
       await done();
     } catch (err) {
@@ -71,15 +74,27 @@ export function SignIn() {
                 <Input inputMode="url" autoComplete="url" placeholder="e.g. music.example.com or 192.168.1.10:8000" value={server} onChange={(e) => setServer(e.target.value)} required />
               </FormField>
             )}
-            <FormField label="Username">
-              <Input autoComplete="username" autoCapitalize="none" value={name} onChange={(e) => setName(e.target.value)} required={!app} />
-            </FormField>
-            <FormField label="Password">
-              <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required={!app} />
-            </FormField>
+            {app && (
+              <SegmentedControl<"password" | "code"> fullWidth size="sm" aria-label="Sign in with" value={how} onValueChange={setHow}
+                options={[{ value: "password", label: "Password" }, { value: "code", label: "Use a Code" }]} />
+            )}
+            {app && how === "code" ? (
+              <FormField label="Code" hint="Settings › Account › Connect a Device, on a signed-in device.">
+                <Input autoCapitalize="characters" autoComplete="one-time-code" placeholder="ABCD-2345" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} required />
+              </FormField>
+            ) : (
+              <>
+                <FormField label="Username">
+                  <Input autoComplete="username" autoCapitalize="none" value={name} onChange={(e) => setName(e.target.value)} required={!app} />
+                </FormField>
+                <FormField label="Password">
+                  <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required={!app} />
+                </FormField>
+              </>
+            )}
             {error && <p role="alert" className="m-0 text-sm text-danger">{error}</p>}
             <Button type="submit" variant="primary" loading={busy}>{app ? "Connect" : "Sign In"}</Button>
-            {app && <p className="m-0 text-xs text-muted">Only needed when the server has sign-in.</p>}
+            {app && how === "password" && <p className="m-0 text-xs text-muted">Only needed when the server has sign-in.</p>}
             {APP_BUILD && (
               <Button type="button" variant="ghost" onClick={() => (fromPhone && serverLink().base === PHONE ? useConnect.setState({ open: false }) : switchToPhoneLibrary())}>
                 Use This Phone's Library

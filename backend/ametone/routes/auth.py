@@ -97,6 +97,22 @@ def login(request: Request, response: Response, body: dict = Body(...)):
     return s
 
 
+@router.post("/auth/pair")
+def pair_code(request: Request):
+    """A short code that signs another device into this account (Settings › Account › Connect a Device)."""
+    return auth.new_pair_code(_me(request)["id"])
+
+
+@router.post("/auth/pair/claim")
+def pair_claim(request: Request, body: dict = Body(...)):
+    """The other side: trade the code for an app session (open in the sign-in gate, like /auth/login)."""
+    who = request.client.host if request.client else "?"
+    try:
+        return auth.claim_pair_code(body.get("code"), who, str(body.get("label") or request.headers.get("user-agent", ""))[:80])
+    except auth.AuthError as e:
+        raise HTTPException(status_code=401, detail=str(e))
+
+
 @router.post("/auth/logout")
 def logout(request: Request, response: Response):
     u = current(request)

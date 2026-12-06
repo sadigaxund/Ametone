@@ -9,6 +9,7 @@ import { useConfig } from "@/app/configStore";
 import { isAppShell } from "@/app/SignIn";
 import { toastError, toastInfo } from "@/app/toast";
 import { Desc } from "./Desc";
+import { PairRow } from "./PairRow";
 import { STACK_NARROW } from "./wideControls";
 import { UsersSection } from "./UsersSection";
 import { InfoLabel } from "./InfoLabel";
@@ -107,6 +108,7 @@ export function AccountSection() {
         </SettingsRow>
         <PictureRow />
         <DeviceNameRow />
+        <PairRow />
         <SettingsRow label={<InfoLabel info="Changing it signs out your other devices.">Change Password</InfoLabel>} controlWidth="auto" description={<Desc>At least 8 characters.</Desc>}>
           <span className={`flex flex-wrap items-center gap-2 ${STACK_NARROW}`}>
             <Input size="sm" type="password" className="w-36 @max-[40rem]/settings-row:w-full" aria-label="Current password" placeholder="Current password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />

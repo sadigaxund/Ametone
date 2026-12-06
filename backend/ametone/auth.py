@@ -233,6 +233,52 @@ def _new_session(u: dict, app: bool, label: str) -> dict:
     return {"token": token, "media_key": mk, "user": _public(u), "expires": s["expires"], "session": s["id"]}
 
 
+# Sign-in by pairing (docs/plan.md 15.8): a signed-in device shows a short code; another device (a phone) types it and
+# gets its own session for the same account. Codes live in memory only, are single-use, end after PAIR_SECONDS, and
+# every wrong try counts against the code (PAIR_TRIES) and, by its address, against the guesser.
+PAIR_SECONDS = 300
+PAIR_TRIES = 5
+_PAIR_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I
+_pairs: dict = {}
+_pair_fails: dict = {}
+
+
+def new_pair_code(uid: str) -> dict:
+    """A fresh code for this account (any earlier code of it ends): {code, expires}."""
+    now = time.time()
+    with _lock:
+        for c in [c for c, p in _pairs.items() if p["user"] == uid or p["expires"] <= now]:
+            _pairs.pop(c, None)
+        code = "".join(secrets.choice(_PAIR_ALPHABET) for _ in range(8))
+        _pairs[code] = {"user": uid, "expires": now + PAIR_SECONDS, "tries": 0}
+    return {"code": f"{code[:4]}-{code[4:]}", "expires": int(now + PAIR_SECONDS)}
+
+
+def claim_pair_code(code: str, who: str, label: str = "") -> dict:
+    """Trade a code for an app session (as sign_in with app=True). AuthError when wrong, used or expired."""
+    key = "".join(ch for ch in str(code or "").upper() if ch.isalnum())
+    now = time.time()
+    fails = [t for t in _pair_fails.get(who, []) if now - t < 600]
+    if len(fails) >= 10:
+        raise AuthError("Too many tries. Wait a few minutes and get a new code.")
+    with _lock:
+        p = _pairs.get(key)
+        ok = bool(p) and p["expires"] > now
+        if ok:
+            _pairs.pop(key, None)
+        else:
+            if p:
+                p["tries"] += 1
+                if p["tries"] >= PAIR_TRIES:
+                    _pairs.pop(key, None)
+        u = next((u for u in _load()["users"] if p and u["id"] == p["user"]), None) if ok else None
+    if not u:
+        _pair_fails[who] = fails + [now]
+        time.sleep(0.5)
+        raise AuthError("That code is wrong or has ended. Get a new one on the signed-in device.")
+    return _new_session(u, True, label)
+
+
 def session_user(token: Optional[str] = None, media_key: Optional[str] = None) -> Optional[dict]:
     """The signed-in user for a session token (or a media key), or None. Slides a browser session's end forward."""
     if not token and not media_key:
