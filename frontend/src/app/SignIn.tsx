@@ -5,7 +5,7 @@ import { PHONE } from "@/api/server";
 import { APP_BUILD } from "./appBuild";
 import { switchToPhoneLibrary, useConnect } from "./connect";
 import { addressNote, resolveAddress } from "@/util/address";
-import logoUrl from "@/assets/logo-mark.svg";
+import { Logo } from "@/app/Logo";
 import { useConfig } from "./configStore";
 
 /** True in an app whose page is bundled on the device (the Android app): it asks for the server's address too. */
@@ -59,7 +59,7 @@ export function SignIn() {
       <Card className="w-full max-w-sm">
         <CardContent className="flex flex-col gap-5 pt-panel">
           <div className="flex items-center gap-3">
-            <img src={logoUrl} alt="" className="size-10" />
+            <Logo className="size-10" />
             <div className="flex flex-col">
               <span className="font-display text-xl font-extrabold">Ametone</span>
               <span className="text-sm text-muted">{app ? "Connect to your server" : "Sign in to your library"}</span>

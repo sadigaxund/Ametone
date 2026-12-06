@@ -24,6 +24,7 @@ import { REMOTE_PAGE } from "./appBuild";
 import { useConnect } from "./connect";
 import { AwayBanner } from "./AwayBanner";
 import { useAccent } from "@/features/backdrop/accent";
+import { useLogoIcons } from "@/app/Logo";
 import { serverLink } from "@/api";
 
 function Shell() {
@@ -45,6 +46,7 @@ function Shell() {
   const noServer = REMOTE_PAGE && (!serverLink().base || status === "failed");
   useEffect(startAmbient, []); // Background Sound follows the music from here on (it stays silent while off)
   useAccent(); // Settings › Display › Accent: Rain Blue, the image's hue or a hue you pick
+  useLogoIcons(); // the tab and window icons in the same colour
 
   // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.
   const known = status !== "idle" && status !== "loading";

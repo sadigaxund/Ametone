@@ -1,9 +1,10 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster, TooltipProvider } from "my-you-eye";
-import logoUrl from "@/assets/logo-mark.svg";
+import { Logo } from "@/app/Logo";
 import { queryClient } from "@/app/queryClient";
 import { ToastBridge } from "@/app/toast";
 import { useAccent } from "@/features/backdrop/accent";
+import { useLogoIcons } from "@/app/Logo";
 import { Backdrop } from "@/features/backdrop/Backdrop";
 import { PlayerChrome } from "@/features/player";
 import { GuestView } from "./GuestView";
@@ -11,6 +12,7 @@ import { GuestView } from "./GuestView";
 /** Guest mode's shell (mock 6): the logo instead of tabs, the shared list, the same player, fog and rain behind. */
 export function GuestApp() {
   useAccent(); // the link's picture gives the accent (features/guest/background.ts)
+  useLogoIcons(); // the tab and window icons in the same colour
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
@@ -20,7 +22,7 @@ export function GuestApp() {
             <Backdrop />
             <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
               <div className="mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-2.5 px-3 sm:px-6">
-                <img src={logoUrl} alt="" className="size-9" />
+                <Logo className="size-9" />
                 <span className="font-display text-lg font-extrabold">Ametone</span>
               </div>
             </header>

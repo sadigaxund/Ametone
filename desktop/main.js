@@ -203,6 +203,14 @@ async function restart() {
 // ------------------------------------------------------------------------------------------------------- IPC
 
 ipcMain.handle("library:get", () => prefs());
+// The page draws its logo in the chosen Colour and sends it here for the window and taskbar (null: the file's own).
+ipcMain.handle("window:icon", (_e, dataUrl) => {
+  if (!win) return;
+  const { nativeImage } = require("electron");
+  const img = typeof dataUrl === "string" && dataUrl.startsWith("data:image/png") ? nativeImage.createFromDataURL(dataUrl) : null;
+  if (img && !img.isEmpty()) win.setIcon(img);
+  else if (fs.existsSync(ICON)) win.setIcon(ICON);
+});
 ipcMain.handle("library:choose", async () => {
   const r = await dialog.showOpenDialog(win, { title: "Music folder", properties: ["openDirectory", "createDirectory"] });
   return r.canceled ? null : r.filePaths[0];

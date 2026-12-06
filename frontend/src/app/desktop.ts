@@ -9,6 +9,8 @@ export interface DesktopBridge {
   pathForFile?(file: File): string;
   /** Delete After Import: delete these originals (never inside the library folder). */
   deleteFiles?(paths: string[]): Promise<{ deleted: number }>;
+  /** The window icon as a PNG data URL (null: the default). Older shells lack it. */
+  setIcon?(dataUrl: string | null): Promise<void>;
 }
 
 export const desktop: DesktopBridge | undefined = (window as unknown as { ametoneDesktop?: DesktopBridge }).ametoneDesktop;

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ChartColumn, Import, Library, Settings as SettingsIcon } from "lucide-react";
 import { NavList, NavListItem } from "my-you-eye";
-import logoUrl from "@/assets/logo-mark.svg"; // the drop alone: the dark tile vanishes on the dark bar
+import { Logo } from "@/app/Logo";
 import { useServerSaveMode, useSettingsAvailable } from "./configStore";
 import type { ViewId } from "./router";
 import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
@@ -73,7 +73,7 @@ export function Topbar({ view }: Props) {
       <div ref={box} data-fit="full" data-topbar="" className="group/bar relative mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
         <a href={home} aria-label="Ametone, go to the Library" className="flex shrink-0 items-center gap-2.5 text-fg no-underline">
           {/* 36 px, the drop alone: at 24 px in its tile the bars blurred together (user 2026-12-02). */}
-          <img src={logoUrl} alt="" className="size-9" />
+          <Logo className="size-9" />
           <span className="font-display text-lg font-extrabold group-data-[fit=icons]/bar:sr-only group-data-[fit=tight]/bar:sr-only">Ametone</span>
         </a>
         {/* Right-aligned in the same centred column as the logo, so both sit the same distance from the edges. */}
