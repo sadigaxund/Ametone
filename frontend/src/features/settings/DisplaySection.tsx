@@ -3,7 +3,7 @@ import { PHONE_UI_QUERY, setUiScale, UI_SCALES, useUiScale, type UiScale } from 
 import { APP_BUILD } from "@/app/appBuild";
 import { useMediaQuery } from "@/util/useMediaQuery";
 import { setRain, useRain, type RainLevel } from "@/app/rain";
-import { setBackdrop, useBackdrop, type FogColours } from "@/features/backdrop/prefs";
+import { setBackdrop, useBackdrop } from "@/features/backdrop/prefs";
 import { LookPicker } from "./LookPicker";
 import { LookRows } from "./LookRows";
 import { AccentRows } from "./AccentRows";
@@ -12,7 +12,6 @@ import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
 const RAIN_OPTIONS = [{ value: "off", label: "Off" }, { value: "drizzle", label: "Drizzle" }, { value: "steady", label: "Steady" }] as const satisfies readonly { value: RainLevel; label: string }[];
-const COLOUR_OPTIONS = [{ value: "rain", label: "Rain Blue" }, { value: "cover", label: "From the Cover" }] as const satisfies readonly { value: FogColours; label: string }[];
 const SCALE_OPTIONS = UI_SCALES.map((v) => ({ value: v, label: v === "auto" ? "Auto" : `${v}%` }));
 
 /** Display (this device): interface size, the fog and rain behind the page (docs/background-design.md), its name in the device list, and whether the daily stories open by themselves. */
@@ -40,9 +39,6 @@ export function DisplaySection() {
       {look.look === "image" && <ImageRows />}
       {look.look !== "none" && look.look !== "image" && (
         <>
-          <SettingsRow label="Colours" description={<Desc>Rain Blue, or the playing track&apos;s cover.</Desc>}>
-            <SegmentedControl<FogColours> fullWidth size="sm" aria-label="Background colours" options={COLOUR_OPTIONS} value={look.colours} onValueChange={(colours) => setBackdrop({ colours })} />
-          </SettingsRow>
           <LookRows look={look.look} />
         </>
       )}

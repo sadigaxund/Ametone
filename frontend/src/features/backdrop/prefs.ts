@@ -7,9 +7,9 @@ import type { WaveKind } from "./looks/waves";
 
 export const LOOKS = ["fog", "aurora", "motes", "waves", "bars", "image", "none"] as const;
 export type Look = (typeof LOOKS)[number];
+export type Colour = "rain" | "image" | "cover" | "custom";
 export const MUSIC_LOOKS = ["fog", "aurora", "motes", "waves", "bars"] as const;
 export type MusicLook = (typeof MUSIC_LOOKS)[number];
-export type FogColours = "rain" | "cover";
 export const WAVE_KINDS: WaveKind[] = ["eased", "ridgeline", "swell", "ridge-true", "true-mirror", "ridge-mirror"];
 
 /** Each look's Amount: its range, step and default. */
@@ -52,7 +52,6 @@ export interface ImagePrefs {
 
 export interface BackdropPrefs {
   look: Look;
-  colours: FogColours;
   amount: Record<MusicLook, number>;
   /** 0-1 per look: how strongly it moves with the music. */
   reaction: Record<MusicLook, number>;
@@ -65,8 +64,9 @@ export interface BackdropPrefs {
   barsHeight: number;
   ripples: boolean;
   image: ImagePrefs;
-  /** The highlight colour (features/backdrop/accent.ts): From the Image applies only with the image look. */
-  accent: "rain" | "image" | "custom";
+  /** The one Colour (features/backdrop/accent.ts): accent, logo and backdrop. From the Image applies only with the
+   *  image look; From the Cover follows the playing track. */
+  accent: Colour;
   /** Custom accent hue, OKLCH degrees. */
   accentHue: number;
 }
@@ -77,7 +77,7 @@ const IMAGE_DEFAULTS: ImagePrefs = {
 };
 const each = <T,>(f: (k: MusicLook) => T) => Object.fromEntries(MUSIC_LOOKS.map((k) => [k, f(k)])) as Record<MusicLook, T>;
 const DEFAULTS: BackdropPrefs = {
-  look: "fog", colours: "rain", amount: each((k) => AMOUNT[k].v), reaction: each(() => 0.7), auroraPosition: 0.5, auroraSpread: 0.5,
+  look: "fog", amount: each((k) => AMOUNT[k].v), reaction: each(() => 0.7), auroraPosition: 0.5, auroraSpread: 0.5,
   waves: "eased", barsMirrored: false, barsHeight: 0.3, ripples: true, image: IMAGE_DEFAULTS, accent: "image", accentHue: 300,
 };
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -88,7 +88,6 @@ function read(): BackdropPrefs {
     const oldOff = v.fog === "off";
     return {
       look: LOOKS.includes(v.look as Look) ? (v.look as Look) : oldOff ? "none" : DEFAULTS.look,
-      colours: v.colours === "cover" ? "cover" : "rain",
       amount: each((k) => {
         const a = AMOUNT[k], n = num((v.amount as Record<string, unknown> | undefined)?.[k], a.min, a.max, a.v);
         return a.min + Math.round((n - a.min) / a.step) * a.step;
@@ -104,7 +103,10 @@ function read(): BackdropPrefs {
         const im = { ...IMAGE_DEFAULTS, ...(typeof v.image === "object" && v.image ? (v.image as Partial<ImagePrefs>) : {}) };
         return im.fit === "fill" || im.fit === "fit" ? im : { ...im, fit: "fill" as const }; // Centre is gone (2026-12-04)
       })(),
-      accent: v.accent === "rain" || v.accent === "image" || v.accent === "custom" ? v.accent
+      // Before 2026-12-06 the backdrop had its own Colours (Rain Blue or From the Cover): the cover wins where the
+      // accent was not set apart (Custom, or From the Image with the image look).
+      accent: v.colours === "cover" && v.accent !== "custom" && !(v.accent === "image" && v.look === "image") ? "cover"
+        : v.accent === "rain" || v.accent === "image" || v.accent === "custom" || v.accent === "cover" ? v.accent
         : (v.image as Partial<ImagePrefs> | undefined)?.scheme === "rain" ? "rain" : DEFAULTS.accent,
       accentHue: typeof v.accentHue === "number" ? v.accentHue : DEFAULTS.accentHue,
     };

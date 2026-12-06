@@ -3,10 +3,10 @@
 // struggles). Stops while the visuals rest (util/idle.ts). The looks draw on an opaque ground (the page colour), so
 // faint colours never round to dark edges.
 import { useEffect, useRef, type RefObject } from "react";
-import { usePlayer } from "@/stores/playerStore";
 import { useIdle } from "@/util/idle";
 import { isPhoneUi } from "@/app/uiScale";
-import { coverColours, rainColours, toRgb, type Rgb } from "./colours";
+import { rainColours, toRgb, type Rgb } from "./colours";
+import { useColour } from "./accent";
 import { Pacer } from "./pace";
 import { onHit, stepMusic } from "./music";
 import { nightSky } from "./looks/aurora";
@@ -33,7 +33,6 @@ const isMusicLook = (l: string): l is MusicLook => l === "fog" || l === "aurora"
 
 export function useBackdropLoop(refs: Refs, prefs: BackdropPrefs, rain: { streaks: number; rings: number }, motion: boolean) {
   const awake = useIdle((s) => s.awake);
-  const track = usePlayer((s) => s.track);
   const colours = useRef<{ now: Rgb[]; target: Rgb[] } | null>(null);
   const live = useRef(prefs);
   // Amount, Reaction and the rest apply at the next frame, without restarting the loop.
@@ -41,20 +40,13 @@ export function useBackdropLoop(refs: Refs, prefs: BackdropPrefs, rain: { streak
     live.current = prefs;
   }, [prefs]);
 
-  // Target colours: Rain Blue, or the cover's (Rain Blue while it loads, for a grey cover, or with nothing playing).
+  // Target colours: the one Colour's (accent.ts), gliding there.
+  const palette = useColour((s) => s.palette);
   useEffect(() => {
-    const blue = rainColours();
-    colours.current ??= { now: blue.map((c) => [...c] as Rgb), target: blue };
-    colours.current.target = blue;
-    if (prefs.colours !== "cover" || !track) return;
-    let on = true;
-    void coverColours(track.id, track.updated_at).then((c) => {
-      if (on && c && colours.current) colours.current.target = c;
-    });
-    return () => {
-      on = false;
-    };
-  }, [prefs.colours, track, prefs.accent, prefs.accentHue]);
+    const target = palette ?? rainColours();
+    colours.current ??= { now: target.map((c) => [...c] as Rgb), target };
+    colours.current.target = target;
+  }, [palette]);
 
   useEffect(
     () => run(refs, colours.current, live, rain, motion, awake),
@@ -141,7 +133,7 @@ function run(
     drawer?.hit?.(k, { w: pcv?.width ?? innerWidth, h: pcv?.height ?? innerHeight, amount: p.amount[ml], reaction });
     sky?.hit(k, reaction);
   });
-  const moving = awake && (motion || prefs.colours === "cover");
+  const moving = awake && (motion || prefs.accent === "cover");
   if (!moving) {
     return () => {
       offHit();

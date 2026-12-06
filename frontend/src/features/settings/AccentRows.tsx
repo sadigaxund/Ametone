@@ -3,9 +3,10 @@ import { setBackdrop, useBackdrop } from "@/features/backdrop/prefs";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
-type Accent = "rain" | "image" | "custom";
+type Accent = "rain" | "image" | "cover" | "custom";
 
-/** Settings › Display › Accent (docs/plan.md 15.7): Rain Blue, From the Image (with the image look), or Custom. */
+/** Settings › Display › Colour (docs/plan.md 15.8): one colour for the accent, the logo and the backdrop: Rain Blue,
+ *  From the Image (with the image look), From the Cover (the playing track's), or Custom. */
 export function AccentRows() {
   const look = useBackdrop((s) => s.look);
   const accent = useBackdrop((s) => s.accent);
@@ -14,6 +15,7 @@ export function AccentRows() {
   const options: { value: Accent; label: string }[] = [
     { value: "rain", label: "Rain Blue" },
     ...(withImage ? [{ value: "image" as const, label: "From Image" }] : []),
+    { value: "cover", label: "From Cover" },
     { value: "custom", label: "Custom" },
   ];
   // From the Image without the image look shows (and behaves) as Rain Blue; the choice comes back with the image.
@@ -21,14 +23,14 @@ export function AccentRows() {
   return (
     <>
       <SettingsRow
-        label={<InfoLabel info="Only the hue changes; lightness and strength stay the same, so text on it always reads. From Image takes the picture's main hue (a colourless picture keeps Rain Blue).">Accent</InfoLabel>}
-        description={<Desc>The app&apos;s highlight colour.</Desc>}
+        label={<InfoLabel info="The highlight colour, the logo and the background move together. Only the hue changes for the highlight, so text on it always reads. From Image takes the picture's colours, From Cover the playing track's (a colourless one keeps Rain Blue).">Colour</InfoLabel>}
+        description={<Desc>Highlights, logo and background.</Desc>}
       >
-        <SegmentedControl<Accent> fullWidth size="sm" aria-label="Accent" options={options} value={shown} onValueChange={(a) => setBackdrop({ accent: a })} />
+        <SegmentedControl<Accent> fullWidth size="sm" aria-label="Colour" options={options} value={shown} onValueChange={(a) => setBackdrop({ accent: a })} />
       </SettingsRow>
       {accent === "custom" && (
         <SettingsRow label="Hue" description={<Desc>Around the colour wheel.</Desc>}>
-          <Slider size="sm" aria-label="Accent hue" min={0} max={359} step={1} value={hue} formatValue={(v) => `${Math.round(v)}°`} onValueChange={(accentHue) => setBackdrop({ accentHue })} />
+          <Slider size="sm" aria-label="Hue" min={0} max={359} step={1} value={hue} formatValue={(v) => `${Math.round(v)}°`} onValueChange={(accentHue) => setBackdrop({ accentHue })} />
         </SettingsRow>
       )}
     </>

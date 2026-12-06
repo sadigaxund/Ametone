@@ -36,10 +36,9 @@ export interface ShareLink {
 export type ShareLook = "fog" | "aurora" | "motes" | "waves" | "bars" | "image" | "none";
 /** The rest of a link's Display (names as in features/backdrop/prefs.ts and app/rain.ts); unset = the default. */
 export interface ShareDisplay {
-  colours?: "rain" | "cover";
   rain?: "off" | "drizzle" | "steady";
   ripples?: boolean;
-  accent?: "rain" | "image" | "custom";
+  accent?: "rain" | "image" | "cover" | "custom";
   accentHue?: number;
   fit?: "fill" | "fit";
   focusX?: number;

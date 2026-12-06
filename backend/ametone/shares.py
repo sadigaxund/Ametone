@@ -87,8 +87,7 @@ def set_image(token: str, data: Optional[bytes]) -> None:
 BG_LOOKS = ("fog", "aurora", "motes", "waves", "bars", "image", "none")
 # The rest of a link's Display (owner, 2026-12-05: the dialog's Display section and Copy My Display), checked here so
 # a guest page never gets values it cannot draw. Names and ranges are features/backdrop/prefs.ts's and app/rain.ts's.
-_BG_CHOICE = {"colours": ("rain", "cover"),
-              "rain": ("off", "drizzle", "steady"), "accent": ("rain", "image", "custom"),
+_BG_CHOICE = {"rain": ("off", "drizzle", "steady"), "accent": ("rain", "image", "cover", "custom"),
               "fit": ("fill", "fit"), "readability": ("off", "band", "auto", "both")}
 _BG_NUMBER = {"accentHue": (0, 360), "focusX": (0, 100), "focusY": (0, 100), "zoom": (1, 3), "blur": (0, 40), "dim": (0, 0.9),
               "bandStart": (0, 1), "bandEase": (0, 1), "bandRound": (0, 1), "bandDark": (0, 1)}
