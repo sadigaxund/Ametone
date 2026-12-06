@@ -90,6 +90,16 @@ export async function chooseMusicFolder(initial?: string): Promise<number | null
 }
 
 /**
+ * The Music Folder as a path on the phone's storage ("Music/Ametone/"), for leaving its files out of the phone's
+ * search (they are in the library already). Null for a folder inside the app or not on the main storage.
+ */
+export async function musicFolderPath(): Promise<string | null> {
+  const f = await musicFolder();
+  const m = f && /\/tree\/primary%3A([^/]*)$/.exec(f.uri);
+  return m ? `${decodeURIComponent(m[1]!).replace(/\/+$/, "")}/` : null;
+}
+
+/**
  * The Music Folder this install can no longer read, or null. Android ties folder access to the install, so after a
  * reinstall the library comes back from the backup but its folder does not open until it is chosen again.
  */

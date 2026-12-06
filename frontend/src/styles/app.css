@@ -236,3 +236,8 @@ textarea, input, [contenteditable] { text-wrap: wrap; }
 .sources-toggle > * > button[aria-expanded] svg {
   translate: 0 -0.0625rem;
 }
+
+/* Pictures stay invisible until they have loaded (main.tsx marks them), so a missing cover never flashes the
+   browser's broken-image icon before Image's fallback replaces it. Upstream: my-you-eye Image (not filed yet; see
+   .dev/port/my-you-eye-notes.md). */
+img:not([data-loaded]) { visibility: hidden; }

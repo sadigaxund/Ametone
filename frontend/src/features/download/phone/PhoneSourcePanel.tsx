@@ -3,6 +3,7 @@ import { ArrowRight, FileAudio, Music, Search, Smartphone } from "lucide-react";
 import { Button, EmptyState, FormField, Input, MediaRow } from "my-you-eye";
 import { phonePlugin, type PhoneAudio } from "@/api/local/native";
 import { isPhoneLibrary } from "@/api/server";
+import { musicFolderPath } from "@/api/local/library";
 import { toastError } from "@/app/toast";
 import { DeleteAfterSwitch } from "./DeleteAfterSwitch";
 import { openPhoneFile, reviewPhoneFiles } from "./phoneImport";
@@ -25,11 +26,13 @@ export function PhoneSourcePanel() {
     setBusy(true);
     try { await fn(); } catch (e) { toastError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
-  const search = () => run(async () => setResults((await p!.listAudio({ query: query.trim() })).files));
+  // Files already in the Music Folder are in the library: left out of the search.
+  const exclude = async () => { const f = await musicFolderPath(); return f ? [f] : []; };
+  const search = () => run(async () => setResults((await p!.listAudio({ query: query.trim(), exclude: await exclude() })).files));
   const allow = () => run(async () => {
     const r = await p!.requestAudioAccess();
     setAccess(r.state);
-    if (r.state === "granted") setResults((await p!.listAudio({ query: "" })).files);
+    if (r.state === "granted") setResults((await p!.listAudio({ query: "", exclude: await exclude() })).files);
   });
   const choose = () => run(async () => {
     const { files } = await p!.pickAudio({ multiple: true });
