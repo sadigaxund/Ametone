@@ -165,6 +165,33 @@ Agreed, to build in this order:
 - [x] Uploads carry their phone playlists and Favorites (`features/library/carryLists.ts`), for the signed-in account: playlists matched by name (made when missing), tracks only added, never removed or reordered; Favorites only added.
 - [x] Save to Music Folder (`features/library/saveToFolder.ts`, native `downloadInto`): a track's menu and a list header button, in the Android app on a server. Shows count and size first, asks for the folder when none is chosen, skips what is there, downloads the server's original with the library's details written in, links it (plays from the folder, offline copies of it go).
 
+## 15.8 Phone Fixes, Backdrops That Dance, Logo and Player (owner, 2026-12-06; build in this order)
+Mock (all decided items): https://claude.ai/artifact/UpxUCezWZ8enCV9farUxzM (source kept in `.dev/mocks/backdrop-mock.html`).
+- [x] Android: headphone Play after a long pause was lost (Android froze the app). The playback service stays in the foreground for 30 min while paused; Close in the shade's player while paused; swiping the app out of recents stops playback; a headset press before anything played leaves no notification (ametone-android fab5142, 4fe6921).
+- [ ] Background Sound box: the Play chooser at its natural width ("All in Turn" in full), the Volume slider as wide as it. Only on a phone too narrow even then: "In Turn".
+- [ ] Every menu (OptionSelect, PickerField/GroupedPicker, Selects) exactly as wide as its longest option (stacked invisible copies of the labels in one grid cell): no off-centre gap, no width change on pick, right edges aligned.
+- [ ] Interface Size hidden on phones (the Android app, or touch with a narrow window); Auto applies; its divider goes with the row. Desktop and tablets keep it.
+- [ ] Sidebar "› Browse" toggle: chevron and text lined up, text at the sidebar's label size (CSS workaround naming the upstream issue, my-you-eye note). Measure on Waydroid first.
+- [ ] Offline copies in the Android app: the offline engine runs in the app, stored copies play without a service worker, Storage & Offline and Keep Offline come back. Automatic copies never go into the Music Folder; folder-linked tracks are skipped.
+- [ ] Browse row and grid (`BrowseGrid.tsx`): one container that only changes its layout (no rebuilt cards, so covers never blink); the cards glide (0.22 s, FLIP) to their places, the list below follows the height; when all cards fit in one row, both modes have the same positions and height. Off under Reduce Motion.
+- [ ] Music reactions for phone files: the phone works out the envelope of its own files once and keeps it (today only server tracks react).
+- [ ] Music analysis (server, and the phone for its files), replacing the 3-band envelope: 9 bands at 30 per second, hit times per band (kicks / lows, snares / mids, hats / highs), tempo and beat grid; for Bars and True Shape a 48-point spectrum. Levels as in the mock: each band between a running floor (follows quiet over ~3 s, drops at once) and its peak (forgets over ~4 s), quick up, falls of ~0.1 s for lows and ~0.18 s for mids; hits are jolts that fade in 0.12 to 0.25 s; slow motion steps with the tempo.
+- [ ] Backdrop looks, as in the mock:
+  - Fog: Wander only (clouds roam the whole screen, each at its own speed; one per band; bloom on their hits; smooth bell-curve edges, full resolution, faint grain). Count 3 or 6.
+  - Aurora: the 3D Night Sky only (WebGL, curtains at different distances, fading upwards, brighter along folds; lows light the feet, low-mids raise the curtains, high-mids swing the folds, highs shimmer, the snare sends a pulse along them). Settings: Curtains (1-6), Position, Spread. Check the speed on Waydroid and a phone first; draw at half size if needed. Low, High Sky and Overhead are dropped.
+  - Motes: as in the mock: beams (1-3) and dust; each kick throws a burst of bigger sparkles (more with stronger bass), hats small ones; the mids stir the dust, lows and kicks speed it up, loudness sets how far down the light reaches, lows widen the beams both ways, the beams sway once per 16 beats.
+  - Waves: six choices: Eased (each line a band on a spring, kicked by its hits), Ridgeline (live bottom ridge, copies gliding up 12 times a second), Swell, Ridgeline True Shape, True Shape Mirrored, Ridgeline Mirrored. Lines 6-24, full screen.
+  - Bars (new): along the bottom, lows left, highs right, colour by height; Mirrored (highs meet in the middle); one shared decibel scale (loudest bar, rises in 0.05 s, falls over 3 s), +3 dB per octave, 50 dB window, soft top (never flat boxes). Settings: Count (16-96), Height, Reaction. On phones they sit behind the floating player.
+  - Settings › Display: each look's own Amount (curtains, clouds, beams, lines, bars) and Reaction strength.
+- [ ] Phone player as a floating island (rounded card with a gap all round, see-through so Bars show behind it): mock the full redesign first (gesture bar spacing, bottom space of lists, opening the full player).
+- [ ] One Colour setting (Rain Blue, From the Image, From the Cover, Custom) drives the accent, the logo and the backdrop colours; the separate backdrop "Colours" row goes (Display and the Share background).
+- [ ] Logo: its gradient turns with the colour (both stops keep their lightness and their 44° step; at Rain Blue it is today's logo); also the browser tab icon and the desktop window icon. Android: a themed (one-colour) launcher icon; the normal launcher icon stays Rain Blue.
+- [ ] Logo as Now Playing: its bars move while music (following lows, mids, highs) or Background Sound (a slow sway) plays; a tap pauses everything playing and the next tap resumes the same; paused by the logo it shows three dots; nothing playing: today's still bars. The state is read from the player and Background Sound stores, never tracked by events.
+- [ ] Server editor: the Cloudflare Access row titled "Cloudflare Access (Optional)", its meaning behind an (i).
+- [ ] Sign-in by pairing: a QR code or short code shown on a signed-in device connects a phone (later: sign-in through an existing login service, then OIDC).
+- [ ] LAST (owner: "might not be what expected"): font-independent vertical centring of labels in buttons, menus, chips and toggles (`text-box: trim-both cap alphabetic`), with a my-you-eye note.
+- Dropped: a Drive / Gmail backup (Android's own backup covers the phone library).
+
 ## Later
 - Effect preview inside the library editor: started 2026-12-04 (owner: mockups first). (The desktop "use first" button was dropped: dragging the address list is enough.)
 - my-you-eye requests for the owner to file (`.dev/port/my-you-eye-notes.md`): a drop line in SortableList; a muted title suffix in MediaRow (subtitle).
