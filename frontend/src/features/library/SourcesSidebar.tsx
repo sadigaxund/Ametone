@@ -204,9 +204,11 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   return (
     <>
       {mobile ? (
-        <Collapsible title={sourceLabel(screen, playlists, folders)} open={pickerOpen} onOpenChange={setPickerOpen}>
-          <div className="pt-2">{list}</div>
-        </Collapsible>
+        <div className="sources-toggle">
+          <Collapsible title={sourceLabel(screen, playlists, folders)} open={pickerOpen} onOpenChange={setPickerOpen}>
+            <div className="pt-2">{list}</div>
+          </Collapsible>
+        </div>
       ) : (
         <aside className="w-56 shrink-0">{list}</aside>
       )}

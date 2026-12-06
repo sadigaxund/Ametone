@@ -1,5 +1,7 @@
 import { SegmentedControl, SettingsRow, SettingsSection, Switch } from "my-you-eye";
-import { setUiScale, UI_SCALES, useUiScale, type UiScale } from "@/app/uiScale";
+import { PHONE_UI_QUERY, setUiScale, UI_SCALES, useUiScale, type UiScale } from "@/app/uiScale";
+import { APP_BUILD } from "@/app/appBuild";
+import { useMediaQuery } from "@/util/useMediaQuery";
 import { setRain, useRain, type RainLevel } from "@/app/rain";
 import { setBackdrop, useBackdrop, type FogColours, type FogMode, type ReactMode } from "@/features/backdrop/prefs";
 import { LookPicker } from "./LookPicker";
@@ -17,15 +19,18 @@ const SCALE_OPTIONS = UI_SCALES.map((v) => ({ value: v, label: v === "auto" ? "A
 /** Display (this device): interface size, the fog and rain behind the page (docs/background-design.md), its name in the device list, and whether the daily stories open by themselves. */
 export function DisplaySection() {
   const scale = useUiScale();
+  const phone = useMediaQuery(PHONE_UI_QUERY) || APP_BUILD;
     const rain = useRain();
   const look = useBackdrop();
   return (
     <SettingsSection title="Display" controlWidth="lg" className="[--width-settings-control-lg:20rem]" description="This device only.">
       {/* One control width through the section (owner, 2026-12-04): selectors fill it; switches and Library Opens On keep their size.
           20rem, not 18: five equal cells must fit "100%" at the smaller Auto sizes (.dev/port/my-you-eye-notes.md). */}
-      <SettingsRow label="Interface Size" description={<Desc>Auto is larger on wide screens.</Desc>}>
-        <SegmentedControl<UiScale> fullWidth size="sm" aria-label="Interface size" options={SCALE_OPTIONS} value={scale} onValueChange={setUiScale} />
-      </SettingsRow>
+      {!phone && (
+        <SettingsRow label="Interface Size" description={<Desc>Auto is larger on wide screens.</Desc>}>
+          <SegmentedControl<UiScale> fullWidth size="sm" aria-label="Interface size" options={SCALE_OPTIONS} value={scale} onValueChange={setUiScale} />
+        </SettingsRow>
+      )}
       {/* The Background row and its picture row read as one: no lines above, between or below them (owner, 2026-12-04). */}
       <div className="!border-b-0">
         <SettingsRow label={<InfoLabel info="Off when your system asks for less motion. Cards stay solid, so text reads the same on every look.">Background</InfoLabel>} controlWidth="auto" description={<Desc>Behind the page.</Desc>}>

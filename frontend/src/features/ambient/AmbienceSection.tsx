@@ -1,6 +1,7 @@
 import { Pause, Play } from "lucide-react";
 import { Badge, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch } from "my-you-eye";
 import { ChoiceCard } from "@/components/local/ChoiceCard";
+import { useMediaQuery } from "@/util/useMediaQuery";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { Desc } from "@/features/settings/Desc";
 import { playDoneSound } from "./done";
@@ -10,7 +11,7 @@ import { mixById, MIXES } from "./mixes";
 import { setAmbientPrefs, useAmbientPrefs, type DoneSound, type PlayOrder } from "./prefs";
 import { InfoLabel } from "@/features/settings/InfoLabel";
 
-const ORDER_OPTIONS = [{ value: "one", label: "One Mix" }, { value: "turn", label: "All in Turn" }, { value: "shuffle", label: "Shuffle" }] as const satisfies readonly { value: PlayOrder; label: string }[];
+const orderOptions = (short: boolean): { value: PlayOrder; label: string }[] => [{ value: "one", label: "One Mix" }, { value: "turn", label: short ? "In Turn" : "All in Turn" }, { value: "shuffle", label: "Shuffle" }];
 const EVERY_OPTIONS = [{ value: "180", label: "3 min" }, { value: "600", label: "10 min" }, { value: "1800", label: "30 min" }];
 const DONE_OPTIONS = [{ value: "off", label: "Off" }, { value: "tap", label: "Tap" }] as const satisfies readonly { value: DoneSound; label: string }[];
 const IDLE_OPTIONS = [{ value: "0", label: "Never" }, { value: "1800", label: "30 min" }, { value: "3600", label: "1 hour" }, { value: "7200", label: "2 hours" }];
@@ -39,6 +40,7 @@ function Status() {
 export function AmbienceSection() {
   const prefs = useAmbientPrefs();
   const playing = useAmbient((s) => s.playing);
+  const narrow = useMediaQuery("(max-width: 359px)"); // a phone too narrow for "All in Turn" in full
   return (
     <SettingsSection title="Ambience" description="This device only.">
       {/* Background Sound and its mixes read as one block, with no lines around the mixes (owner, 2026-12-04). */}
@@ -48,15 +50,15 @@ export function AmbienceSection() {
       </SettingsRow>
       <div className={`flex flex-col gap-3 pt-2 ${prefs.on ? "" : "opacity-60"}`}>
         {/* One column at every width: names on the left, controls flush right (owner, 2026-12-06). */}
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-ui-lg border border-border p-3 text-sm text-muted">
+        {/* The controls' column is as wide as the Play chooser at its natural width; the Volume slider fills it (owner, 2026-12-06). */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 rounded-ui-lg border border-border p-3 text-sm text-muted">
           <span>Volume</span>
-          <span className="w-full max-w-64 justify-self-end">
+          <span className="w-full">
             <Slider size="sm" aria-label="Volume" min={0} max={1} step={0.01} value={prefs.volume} onValueChange={(volume) => setAmbientPrefs({ volume })} />
           </span>
           <span>Play</span>
-          {/* The same width as the Volume slider above (owner, 2026-12-06). */}
-          <span className="w-full max-w-64 justify-self-end">
-            <SegmentedControl<PlayOrder> fullWidth size="sm" aria-label="Play order" options={ORDER_OPTIONS} value={prefs.order} onValueChange={(order) => setAmbientPrefs({ order })} />
+          <span className="justify-self-end">
+            <SegmentedControl<PlayOrder> size="sm" aria-label="Play order" options={orderOptions(narrow)} value={prefs.order} onValueChange={(order) => setAmbientPrefs({ order })} />
           </span>
           <span>Change Every</span>
           <span className="justify-self-end">

@@ -215,3 +215,13 @@ textarea, input, [contenteditable] { text-wrap: wrap; }
 /* Browse group cards: the name centred under its cover, like the count badge (owner, 2026-12-05). MediaCard has no
    title alignment; noted in .dev/port/my-you-eye-notes.md. */
 [data-facet-card] [role="listitem"] button[title] { text-align: center; }
+
+/* The phone's "› Browse" toggle: its title at the sidebar's label size, the chevron centred on the capitals (it sat
+   1.5 px low on Waydroid). Library gap: Collapsible has no title size (.dev/port/my-you-eye-notes.md, not filed). */
+.sources-toggle > * > button[aria-expanded] {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+.sources-toggle > * > button[aria-expanded] svg {
+  translate: 0 -0.0625rem;
+}

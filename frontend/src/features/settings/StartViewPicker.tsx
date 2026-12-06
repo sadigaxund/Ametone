@@ -1,3 +1,4 @@
+import { Widest } from "@/app/Widest";
 import { GroupedPicker, PickerField, type PickerGroup } from "@/components/local/GroupedPicker";
 import { BROWSE_FIELDS } from "@/features/library/browse/facets";
 import { usePlaylists } from "@/features/library/data";
@@ -33,8 +34,8 @@ export function StartViewPicker({ value }: { value: string }) {
   const shown = all.find((o) => o.value === value) ?? all[0]!;
   return (
     <GroupedPicker groups={groups} value={shown.value} onValueChange={setStartView} searchPlaceholder="Find a place…" searchLabel="Library opens on" align="end">
-      <PickerField aria-label={`Library opens on: ${shown.label}`}>
-        <span className="min-w-0 truncate">{shown.label}</span>
+      <PickerField aria-label={`Library opens on: ${shown.label}`} className="w-auto max-w-full">
+        <Widest labels={all.map((o) => o.label)}>{shown.label}</Widest>
       </PickerField>
     </GroupedPicker>
   );
