@@ -57,14 +57,18 @@ interface Props {
 /** One segment of the action bar. A plain button: the library Button's backdrop blur shows as a dark square on the
  *  tinted header (sadigaxund/my-you-eye#131); a joined group would replace the bar (#137). */
 /** `tip` replaces the tooltip text (the accessible name stays `label`). */
-export function BarButton({ label, tip, onClick, children, pressed, wide }: { label: string; tip?: string; onClick?: () => void; children: ReactNode; pressed?: boolean; wide?: boolean }) {
+export function BarButton({ label, tip, onClick, children, pressed, wide, badge }: { label: string; tip?: string; onClick?: () => void; children: ReactNode; pressed?: boolean; wide?: boolean; badge?: ReactNode }) {
   return (
     <HoverTooltip content={tip ?? label}>
       <button
         type="button" aria-label={label} aria-pressed={pressed} onClick={onClick}
-        className={`relative grid h-full ${wide ? "px-3" : "w-10"} cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-[1.0625rem] [&>span>svg]:size-[1.0625rem]`}
+        className={`relative grid h-full ${wide ? "px-3" : "w-10"} ${badge ? "rounded-r-[calc(var(--radius-ui)-1px)]" : ""} cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-[1.0625rem] [&>span>svg]:size-[1.0625rem]`}
       >
         {children}
+        {/* A count badge over the bar's top-right corner (owner, 2026-12-06, mock B
+            https://claude.ai/artifact/BSRtWWXHLntw3zKEhijZHz): the icon stays centred whatever the number. Only on the
+            bar's last button; the bar lets it show past its edge. */}
+        {badge && <span data-corner-badge className="pointer-events-none absolute -right-2 -top-2 z-10">{badge}</span>}
       </button>
     </HoverTooltip>
   );
@@ -110,7 +114,7 @@ export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fall
               <Play aria-hidden className="fill-current" />
             </Button>
           </Tooltip>
-          <div className="flex h-9 items-stretch divide-x divide-fg/10 overflow-hidden rounded-ui border border-fg/10 bg-fg/5">
+          <div className="flex h-9 items-stretch divide-x divide-fg/10 overflow-hidden rounded-ui border border-fg/10 bg-fg/5 [&:has([data-corner-badge])]:overflow-visible">
             {!noShuffle && <BarButton label="Shuffle" onClick={() => playShuffled(tracks, title)}><Shuffle aria-hidden /></BarButton>}
             {middle ?? (keep && <KeepSegment item={keep} />)}
             {keep && !middle && canSaveToFolder() && <SaveSegment tracks={tracks} title={title} />}

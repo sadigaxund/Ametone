@@ -96,14 +96,13 @@ export function GuestView() {
           { label: "Ends In", value: ended ? "Ended" : left || "No end", hl: !ended },
         ]}
         middle={list && (
-          <BarButton wide={list.count > 0} label={list.mine ? `You hearted this list (${list.count})` : `Heart this list (${list.count})`} pressed={list.mine} onClick={() => void guestHeartList()}>
-            {/* B2: the count raised beside the heart's upper right, with a gap, never on it. */}
-            <span className="flex items-start gap-1">
-              <HeartIcon on={list.mine} />
-              {list.count > 0 && (
-                <span aria-hidden className={`-mt-1 text-[0.625rem] font-semibold leading-3 tabular-nums ${list.mine ? "text-primary" : "text-muted"}`}>{shortCount(list.count)}</span>
-              )}
-            </span>
+          <BarButton
+            label={list.mine ? `You hearted this list (${list.count})` : `Heart this list (${list.count})`} pressed={list.mine} onClick={() => void guestHeartList()}
+            badge={list.count > 0 && (
+              <span aria-hidden className={`block min-w-4 rounded-full px-1 text-center text-[0.625rem] font-semibold leading-4 tabular-nums ${list.mine ? "bg-primary text-primary-fg" : "bg-surface-opaque text-muted ring-1 ring-border"}`}>{shortCount(list.count)}</span>
+            )}
+          >
+            <HeartIcon on={list.mine} />
           </BarButton>
         )}
       />

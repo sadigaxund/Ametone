@@ -34,8 +34,14 @@ def _guard(request: Request):
 
 
 @router.get("/plugins")
-def get_plugins(request: Request):
+def _state(request: Request) -> dict:
+    # Every answer carries can_install: the page takes each answer as the new state, and without it the Add field
+    # greyed out after Dismiss until a reload (2026-12-06).
     return {**plugins.status(), "can_install": may_install(request)}
+
+
+def get_plugins(request: Request):
+    return _state(request)
 
 
 @router.post("/plugins/add")
@@ -47,7 +53,7 @@ def add_plugin(request: Request, body: dict = Body(...)):
         raise HTTPException(status_code=400, detail=str(e))
     if not started:
         raise HTTPException(status_code=409, detail="Another plugin change is still running.")
-    return plugins.status()
+    return _state(request)
 
 
 @router.post("/plugins/remove")
@@ -59,7 +65,7 @@ def remove_plugin(request: Request, body: dict = Body(...)):
         raise HTTPException(status_code=400, detail=str(e))
     if not started:
         raise HTTPException(status_code=409, detail="Another plugin change is still running.")
-    return plugins.status()
+    return _state(request)
 
 
 @router.post("/plugins/dismiss")
@@ -67,7 +73,7 @@ def dismiss_plugin(request: Request, body: dict = Body(...)):
     """Forget a failed install (its row goes away)."""
     _guard(request)
     plugins.dismiss(str(body.get("package") or ""))
-    return plugins.status()
+    return _state(request)
 
 
 @router.get("/plugins/log")
@@ -82,16 +88,16 @@ def update_plugins(request: Request):
     _guard(request)
     if not plugins.update():
         raise HTTPException(status_code=409, detail="Another plugin change is still running.")
-    return plugins.status()
+    return _state(request)
 
 
 @router.patch("/plugins")
-def patch_plugins(body: dict = Body(...)):
+def patch_plugins(request: Request, body: dict = Body(...)):
     if "update_on_start" in body:
         plugins.set_update_on_start(bool(body["update_on_start"]))
     for sid, on in (body.get("sources") or {}).items():
         plugins.set_enabled(str(sid), bool(on))
-    return plugins.status()
+    return _state(request)
 
 
 @router.post("/plugins/restart")
