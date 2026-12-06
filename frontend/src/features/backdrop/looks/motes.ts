@@ -36,7 +36,7 @@ export function motesLook(): LookDrawer {
       beams = Array.from({ length: n }, (_, c) => {
         const sway = music.playing && music.bpm ? Math.sin((music.beats / 16 + c / n) * Math.PI * 2) : Math.sin(t * 0.06 + c * 2);
         const ang = sway * 0.3;
-        return { cx: w * ((c + 0.5) / n + sway * (0.16 / Math.sqrt(n))), ang, w: ((w * 0.075) / Math.sqrt(n)) * (1 + lo * 0.7 + jl * 0.45), cos: Math.cos(ang), sin: Math.sin(ang) };
+        return { cx: w * ((c + 0.5) / n + sway * (0.16 / Math.sqrt(n))), ang, w: ((Math.max(w, h * 0.8) * 0.075) / Math.sqrt(n)) /* an upright phone: wide enough to read as a beam, not a line */ * (1 + lo * 0.7 + jl * 0.45), cos: Math.cos(ang), sin: Math.sin(ang) };
       });
       beams.forEach((b, i) => {
         x.save();

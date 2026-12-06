@@ -1,12 +1,12 @@
 // Fog (owner, 2026-12-06: the original mist back): three octaves of value noise, folded by two more noise fields so
 // it flows instead of drifting as a block, like a slowly moving height map with no definite shapes. Drawn small
-// (128 x 80) and stretched smoothly. The music: the loudness lets it breathe, and each hit lights a patch of it from
+// (128 cells along the screen's long side, the short side in proportion, so a phone held upright is not stretched)
+// and scaled up smoothly. The music: the loudness lets it breathe, and each hit lights a patch of it from
 // behind, like lightning far away: kicks wide and dim, snares smaller and brighter, flickering as they fade.
 import { music, type HitKind } from "../musicCore";
 import type { LookDrawer } from "./common";
 
-const MW = 128;
-const MH = 80;
+const LONG = 128;
 const P = new Uint8Array(512);
 {
   let s = 7;
@@ -35,20 +35,29 @@ const sm = (a: number, b: number, x: number) => {
 interface Flash { x: number; y: number; r: number; s: number; age: number }
 
 export function fogLook(): LookDrawer {
+  let MW = LONG, MH = 80;
   const small = new OffscreenCanvas(MW, MH); // works on the page and in the backdrop's worker
   const sx = small.getContext("2d");
-  const img = sx?.createImageData(MW, MH) ?? null;
+  let img = sx?.createImageData(MW, MH) ?? null;
   let flashes: Flash[] = [];
   let T = 0;
   return {
     hit(k: HitKind, { reaction }) {
       if (k === "high") return;
       const low = k === "low";
-      flashes.push({ x: Math.random() * MW, y: Math.random() * MH * 0.8, r: (low ? 0.45 : 0.25) * MW, s: (low ? 0.9 : 1.2) * reaction, age: 0 });
+      flashes.push({ x: Math.random() * MW, y: Math.random() * MH * 0.8, r: (low ? 0.45 : 0.25) * LONG * 0.8, s: (low ? 0.9 : 1.2) * reaction, age: 0 });
       if (flashes.length > 6) flashes.shift();
     },
     draw({ x, w, h, t, dt, pal, reaction }) {
-      if (!sx || !img) return;
+      if (!sx || !img || w <= 0 || h <= 0) return;
+      // The grid follows the screen's shape (a phone upright gets 58 x 128, not 128 x 80 stretched tall).
+      const gw = w >= h ? LONG : Math.max(8, Math.round((LONG * w) / h)), gh = w >= h ? Math.max(8, Math.round((LONG * h) / w)) : LONG;
+      if (gw !== MW || gh !== MH) {
+        MW = small.width = gw;
+        MH = small.height = gh;
+        img = sx.createImageData(MW, MH);
+        flashes = [];
+      }
       T = t * 0.012;
       for (const f of flashes) f.age += dt;
       flashes = flashes.filter((f) => f.age < 1.2);

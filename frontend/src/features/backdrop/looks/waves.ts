@@ -53,10 +53,13 @@ export function wavesLook(kind: WaveKind, ridge: { truth: boolean; mirror: boole
       const target = kind === "eased" ? 0.3 + b * 1.2 : 0.25 + loud * 1.3 + crest * 0.9 * reaction;
       const amp = gapY * Math.max(0, spring(k, target, dt, k > n * 0.66 ? 13 : 11));
       const len = kind === "swell" ? 0.09 + 0.08 * band3(reaction)[0] : 0.11;
+      // Wave length from a landscape width: an upright phone shows a slice of the same sea, not the whole width's
+      // waves squeezed three times steeper (owner, 2026-12-06).
+      const span = Math.max(w, h * 1.6);
       const ph = (music.playing && music.bpm ? music.beats * Math.PI * 0.5 : t * 0.8) + k * 0.55;
       x.beginPath();
       for (let i = 0; i <= w; i += 4) {
-        const y = base + Math.sin(i / (w * len) - ph) * amp + Math.sin(i / (w * 0.047) + ph * 0.5) * amp * 0.2;
+        const y = base + Math.sin(i / (span * len) - ph) * amp + Math.sin(i / (span * 0.047) + ph * 0.5) * amp * 0.2;
         if (i) x.lineTo(i, y);
         else x.moveTo(i, y);
       }
