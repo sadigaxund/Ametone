@@ -21,7 +21,8 @@ function useLingering(on: boolean, ms: number): boolean {
   return on && shown;
 }
 
-export function PlayPauseButton({ size = "lg", round }: { size?: "lg" | "icon-sm"; round?: boolean }) {
+/** `bare`: the icon alone (the phone's island player, docs/plan.md 15.8): no fill, a light highlight when pressed. */
+export function PlayPauseButton({ size = "lg", round, bare }: { size?: "lg" | "icon-sm"; round?: boolean; bare?: boolean }) {
   const playing = usePlayer((s) => s.playing);
   const loading = useLingering(usePlayer((s) => s.loading && s.playing), 250);
   const label = playing ? "Pause" : "Play";
@@ -29,10 +30,10 @@ export function PlayPauseButton({ size = "lg", round }: { size?: "lg" | "icon-sm
     <Tooltip content={label}>
       <Button
         type="button"
-        variant="secondary"
-        size={round ? "icon-lg" : size}
+        variant={bare ? "ghost" : "secondary"}
+        size={bare ? "icon" : round ? "icon-lg" : size}
         shape={round ? "round" : "default"}
-        className={size === "lg" && !round ? "w-14 px-0" : undefined}
+        className={size === "lg" && !round && !bare ? "w-14 px-0" : undefined}
         loading={loading}
         aria-label={label}
         onClick={togglePlay}

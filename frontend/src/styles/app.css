@@ -29,6 +29,13 @@ html[data-player-bar] {
   --action-bar-offset: 4rem; /* the library ActionBar adds the safe-area inset itself */
   --toast-offset-bottom: 4rem; /* the Toaster adds its panel gap and the inset */
 }
+/* Phones: the player floats as an island 0.5rem above the gesture bar (MiniBar "sheet"): the room it needs is its
+   3.5rem, that gap and the inset; lists already end 2rem past it, so the last row clears it. */
+html[data-player-bar][data-player-island] {
+  --player-bar-h: calc(3.5rem + 0.5rem + var(--spacing-safe-bottom));
+  --action-bar-offset: 4rem;
+  --toast-offset-bottom: 4rem;
+}
 /* The desktop now-playing panel is fixed on the right; keep the view's content clear of it (the attribute is only set
    while the panel shows, which follows Interface Size: PlayerChrome). */
 html[data-player-panel] #app-main { padding-right: calc(var(--np-panel-w) + 3rem); }
@@ -194,6 +201,14 @@ html[data-adjusting] .backdrop ~ * { visibility: hidden; }
 
 /* Waydroid only (main.tsx sets data-waydroid): text in a backdrop-blurred layer is drawn at about half size there. */
 html[data-waydroid] .backdrop-blur-ui { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Buttons in the floating player: my-you-eye's Button always sets its own backdrop blur, and inside the island's blur
+   that layer shows the unblurred page behind it as a dark box around the icon (.dev/port/my-you-eye-notes.md). */
+[data-player-island-bar] .backdrop-blur-ui { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* The floating player is see-through only with the blur behind it; without it list text would read through. */
+html[data-waydroid] [data-player-island-bar] { background-color: var(--color-surface-opaque); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-player-island-bar] { background-color: var(--color-surface-opaque); }
+}
 
 /* No lone word on a last line, at any width (owner, 2026-12-05): `pretty` lets the browser rebalance a paragraph's
    last lines; short headings are balanced across their lines. Inherited, so it reaches toasts, dialogs and every

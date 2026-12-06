@@ -4,6 +4,9 @@
 .dark {
   /* Browse's row <-> grid glide (owner, 2026-12-06). */
   --duration-glide: 220ms;
+  /* The phone's floating player (docs/plan.md 15.8, D): its corners; the cover inside, inset 6 px, uses radius-ui-lg
+     (10 px), so the two curves run parallel. */
+  --radius-island: 16px;
   --color-bg: oklch(0.177 0.009 264);
   --color-fg: oklch(0.97 0 0);
   --color-muted: oklch(0.711 0.035 257);

@@ -52,12 +52,14 @@ export function PlayerChrome() {
   // Layout hooks for the shell: bottom inset under the bar, right inset beside the panel.
   useEffect(() => {
     set("data-player-bar", showBar ? "" : null);
+    set("data-player-island", showBar && mobile ? "" : null);
     set("data-player-panel", showPanel ? "" : null);
     return () => {
       set("data-player-bar", null);
+      set("data-player-island", null);
       set("data-player-panel", null);
     };
-  }, [showBar, showPanel]);
+  }, [showBar, showPanel, mobile]);
   useEffect(() => {
     if (expanded && !hasTrack) patch({ expanded: false });
   }, [expanded, hasTrack, patch]);
