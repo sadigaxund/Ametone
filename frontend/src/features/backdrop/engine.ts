@@ -166,10 +166,20 @@ export class BackdropEngine {
       return;
     }
     // Pacing: the browser's own rate from consecutive frames; late frames for 3 s halve the share.
-    let id = 0, prev = performance.now(), last = 0, slowFor = 0, calmFor = 0, share = 1;
+    let id = 0, guard: ReturnType<typeof setTimeout> | undefined, prev = performance.now(), last = 0, slowFor = 0, calmFor = 0, share = 1;
+    // A frame that does not come in 40 ms is drawn on a timer: the Honor 400 Pro's WebView once stopped giving the
+    // backdrop's thread animation frames altogether (after a track change, 2026-12-06), and the look stood still.
+    const schedule = () => {
+      id = raf(tick);
+      clearTimeout(guard);
+      guard = setTimeout(() => {
+        caf(id);
+        tick(performance.now());
+      }, 40);
+    };
     const tick = (now: number) => {
       if (!running) return;
-      id = raf(tick);
+      schedule();
       const gap = now - prev;
       prev = now;
       if (gap > 42) {
@@ -204,12 +214,13 @@ export class BackdropEngine {
       if (!running) return;
       running = false;
       caf(id);
+      clearTimeout(guard);
     };
     this.resumeLoop = () => {
       if (running) return;
       running = true;
       prev = last = performance.now(); // no catching up on the time away
-      id = raf(tick);
+      schedule();
     };
     if (this.visible) this.resumeLoop();
     this.stopLoop = () => {
