@@ -201,10 +201,11 @@ Today nothing compares versions (they are only shown), so a newer app against an
 
 ## 17. Queue (owner, 2026-12-06 night; build in this order when the owner says go)
 1. [x] (2026-12-07) The Import preview drives the logo and the backdrop: the preview stays its own (no queue, no stats, the player bar keeps the paused library track), but the logo shows bars while it plays and a tap pauses it (today it shows "Resume" and a tap resumes the library track; with the player closed a tap goes to the Library while the preview plays on), and the backdrop reacts to it, measured live from the preview's audio engine.
-2. The Live Music Archive as a second source in ametone-archive (same plugin, its own Import choice and switch): concerts by taping-friendly bands, which carry no formal licence (personal listening), so first a way to keep them off share links.
-3. Phone analysis of long tracks in pieces (a few minutes at a time, stitched), so tracks over 15 minutes / 30 MB react to the music too, without the memory spike that got the app killed.
-4. Desktop Import: dropping files anywhere on the page, not only on the drop area.
+2. [x] (2026-12-07) Archive plugins, each its own repo (owner: no licence handling in Ametone's code; which plugins to install is the user's call; only the openly licensed one comes preinstalled): ametone-archive (openly licensed, preinstalled), ametone-livemusic (the Live Music Archive: concerts by taping-friendly bands, public repo), ametone-archive-all (all of archive.org's music, no licence filter; private, never referenced from Ametone, like ametone-ytdlp). The last two search creator and title only, sorted by downloads, and take each song's best public file (stream-only shows left out).
+3. [x] (2026-12-07) Phone analysis of long tracks in pieces (a few minutes at a time, stitched), so tracks over 15 minutes / 30 MB react to the music too, without the memory spike that got the app killed.
+4. [x] (2026-12-07) Desktop Import: dropping files anywhere on the page, not only on the drop area.
 5. The track-switch freeze (owner: the whole app pauses about a second on every track switch, even local tracks with animations off): not reproduced in a desktop browser; find where it happens (device, server or phone library) and measure there (long-task observer over CDP while skipping).
+6. Several server addresses in the Android app (owner, 2026-12-07): today the app keeps the one address it signed in or paired at; give it a list like the desktop's Servers (home address and public one, tried from the top, each with its own Access token, one sign-in for all), shown in Settings › Library beside a server.
 
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).

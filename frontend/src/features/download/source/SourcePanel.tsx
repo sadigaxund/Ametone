@@ -1,10 +1,8 @@
-import { desktop } from "@/app/desktop";
-import { useImportPrefs } from "@/stores/importPrefs";
 import { canDeleteOriginals } from "../phone/deleteOriginals";
 import { DeleteAfterSwitch } from "../phone/DeleteAfterSwitch";
 import { SetupBanner } from "@/features/settings/SetupPrompt";
 import { useEffect, useRef } from "react";
-import { ChooseFolder, FolderDrop, importPicked } from "@/features/library/folderImport";
+import { ChooseFolder, FolderDrop } from "@/features/library/folderImport";
 import { useServerSaveMode } from "@/app/configStore";
 import { Button, FileDrop, Input, SegmentedControl } from "my-you-eye";
 import { ArrowRight, Search as SearchIcon } from "lucide-react";
@@ -13,9 +11,10 @@ import { useConfig } from "@/app/configStore";
 import { APP_BUILD } from "@/app/appBuild";
 import { AUDIO_ACCEPT, rejectMessage } from "@/util/audioAccept";
 import { useSource } from "@/stores/downloadSource";
-import { submitSearch, uploadLocalFile } from "./actions";
+import { submitSearch } from "./actions";
 import { SearchResults } from "./SearchResults";
 import { ImportCard } from "./ImportCard";
+import { openDropped, PageDrop } from "./PageDrop";
 
 /**
  * Import (owner, 2026-12-06, mock A https://claude.ai/artifact/QrnnZPcPubsr2YfEe6xWj1): a Files card on top (the drop
@@ -49,6 +48,7 @@ export function SourcePanel() {
     : "The file opens here for its details and effects, then is saved to your library. Lossless files stay lossless.";
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
+      {!dropHidden && <PageDrop library={library} />}
       <SetupBanner />
       {!dropHidden && (
         <ImportCard title="Files" info={filesInfo}>
@@ -62,11 +62,7 @@ export function SourcePanel() {
               aria-label="Drop audio files here, or browse"
               hint={library ? "One opens here; several files or a folder go straight into your library." : "Lossless files stay lossless."}
               // One file opens here to edit; several (or a folder) go straight into the library (docs/plan.md 15.3).
-              onDrop={(files) => {
-                if (files.length > 1) return void importPicked(files.map((file) => ({ file, path: file.name })));
-                useImportPrefs.setState({ origin: [desktop?.pathForFile?.(files[0]!) ?? ""] }); // the desktop app can delete it later
-                void uploadLocalFile(files[0]);
-              }}
+              onDrop={(files) => openDropped(files, library)}
               onReject={(r) => toastError(rejectMessage(r))}
             />
           </FolderDrop>

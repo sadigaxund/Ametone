@@ -11,7 +11,7 @@ import { openReview } from "@/stores/importReview";
 import { desktop } from "@/app/desktop";
 import { deleteOriginals } from "@/features/download/phone/deleteOriginals";
 
-type Picked = { file: File; path: string };
+export type Picked = { file: File; path: string };
 
 /** Every file under a dropped folder, subfolders included, each with its path ("Album/CD1/01.flac"). */
 async function walk(entry: FileSystemEntry, out: Picked[]): Promise<void> {
@@ -37,6 +37,13 @@ async function fingerprint(f: File): Promise<string | null> {
   if (f.size > 2 * E) parts.push(f.slice(f.size - E));
   const buf = await new Blob(parts).arrayBuffer();
   return [...new Uint8Array(await crypto.subtle.digest("SHA-1", buf))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Every file under dropped entries (folders walked, subfolders included). */
+export async function walkAll(entries: FileSystemEntry[]): Promise<Picked[]> {
+  const picked: Picked[] = [];
+  for (const en of entries) await walk(en, picked);
+  return picked;
 }
 
 /**
