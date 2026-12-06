@@ -16,7 +16,7 @@ import { startSave } from "./saveFlow";
 /**
  * The Download view's bottom action bar (plan R5), at the end of the page, not floating (owner, 2026-12-06: pinned
  * above the player it covered the Metadata fields on phones and floated mid-page; my-you-eye ActionBar has no
- * in-flow mode, so `static!` overrides its sticky (the library does not merge classes); noted in .dev/port/my-you-eye-notes.md):
+ * in-flow mode, so `relative!` overrides its sticky (the library does not merge classes; relative, not static, so the progress line, placed against the bar, stays on its top edge); noted in .dev/port/my-you-eye-notes.md):
  * [file name | .ext dropdown || status | Advanced | New | Download], all one control height, progress line on the top edge
  * (cache half success, process half primary). From md up the bar is two columns lined up with the Effects and Metadata
  * cards above it. Phone: two rows (joined name control, then the rest).
@@ -35,7 +35,7 @@ export function ActionBar() {
   return (
     <LibActionBar
       aria-label="Export"
-      className="static!"
+      className="relative!"
       progress={
         <Progress
           size="xs"
