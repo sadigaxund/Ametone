@@ -15,6 +15,8 @@ interface LibraryUiState {
   favOnly: boolean;
   /** Filter popover's "Only on this device" (a chip while on). */
   offlineOnly: boolean;
+  /** Filter popover's "Only not on the server": On This Phone beside a server (inert in other lists). */
+  notOnServer: boolean;
   /** Active Browse-by tab (album, artist, genre, year or a pinned custom key). */
   browseField: string;
   /** Browse's cover row opened into the full grid ("Show All"). */
@@ -37,6 +39,7 @@ export const useLibraryUi = create<LibraryUiState>((set) => ({
   sortDir: -1,
   favOnly: false,
   offlineOnly: false,
+  notOnServer: false,
   browseField: "album",
   browseOpen: false,
   facetVer: 0,

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { ArrowDownToLine, ChevronRight, Pencil, Pin, Play, Share2, Shuffle } from "lucide-react";
+import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
+import { ArrowDownToLine, ChevronRight, Pencil, Pin, Play, Share2, Shuffle, FolderDown } from "lucide-react";
 import { openShare, type ShareTarget } from "@/features/share/ShareDialog";
 import { AmbientBackdrop, Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ScrollArea, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
@@ -109,6 +110,7 @@ export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fall
           <div className="flex h-9 items-stretch divide-x divide-fg/10 overflow-hidden rounded-ui border border-fg/10 bg-fg/5">
             {!noShuffle && <BarButton label="Shuffle" onClick={() => playShuffled(tracks, title)}><Shuffle aria-hidden /></BarButton>}
             {middle ?? (keep && <KeepSegment item={keep} />)}
+            {keep && !middle && canSaveToFolder() && <SaveSegment tracks={tracks} title={title} />}
             {pin && (
               <BarButton label={pin.pinned ? "Unpin from Sidebar" : "Pin to Sidebar"} pressed={pin.pinned} onClick={pin.onToggle}>
                 <Pin aria-hidden className={pin.pinned ? "fill-current" : undefined} />
@@ -155,6 +157,18 @@ function StatCards({ stats, keep }: { stats: Stat[]; keep?: KeptItem }) {
         ))}
       </div>
     </ScrollArea>
+  );
+}
+
+/** Save to Music Folder (docs/plan.md 15.7, the Android app on a server): the list as shown becomes files in the
+ *  Music Folder. Pressed once every track of it is there. */
+function SaveSegment({ tracks, title }: { tracks: LibraryItem[]; title: string }) {
+  const left = notInFolder(tracks).length;
+  const all = tracks.length > 0 && left === 0;
+  return (
+    <BarButton label={all ? "In Your Music Folder" : `Save to Music Folder (${left})`} pressed={all} onClick={() => void saveToFolder(tracks, `"${title}"`)}>
+      <FolderDown aria-hidden className={all ? "text-primary" : undefined} />
+    </BarButton>
   );
 }
 

@@ -20,7 +20,8 @@ export function uploadedAs(d: PhoneDoc, phoneTrackId: string): string | undefine
   return Object.entries(d.links ?? {}).find(([, l]) => l.phone === phoneTrackId)?.[0];
 }
 
-function link(d: PhoneDoc, serverTrackId: string, t: PhoneTrack) {
+/** Link a Music Folder file to a server track (an upload, or Save to Music Folder). */
+export function link(d: PhoneDoc, serverTrackId: string, t: PhoneTrack) {
   d.links = { ...(d.links ?? {}), [serverTrackId]: { phone: t.track_id, size: t.size, updated_at: t.updated_at } };
   saveSoon();
 }
@@ -61,10 +62,14 @@ export async function linkMatches(server: LibraryItem[]) {
   return n;
 }
 
-/** Upload phone tracks to the server (each file as it is, in its folder's name); returns how many went. */
-export async function uploadTracks(ids: number[]): Promise<{ sent: number; errors: string[] }> {
+/**
+ * Upload phone tracks to the server (each file as it is, in its folder's name); returns how many went and, for each,
+ * the phone track and the server track it is now linked to.
+ */
+export async function uploadTracks(ids: number[]): Promise<{ sent: number; errors: string[]; pairs: { phone: string; server: string }[] }> {
   const d = await phoneDoc();
   const errors: string[] = [];
+  const pairs: { phone: string; server: string }[] = [];
   let sent = 0;
   for (const id of ids) {
     const t = d.tracks.find((x) => x.id === id);
@@ -77,10 +82,11 @@ export async function uploadTracks(ids: number[]): Promise<{ sent: number; error
       const got = r.imported[0] ?? (r.already?.[0]?.track_id ? { track_id: r.already[0].track_id } : undefined);
       if (!got) { errors.push(`${t.name}: ${r.errors[0]?.error ?? "not taken"}`); continue; }
       link(d, got.track_id, t);
+      pairs.push({ phone: t.track_id, server: got.track_id });
       sent++;
     } catch (e) {
       errors.push(`${t.name}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
-  return { sent, errors };
+  return { sent, errors, pairs };
 }

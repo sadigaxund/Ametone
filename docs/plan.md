@@ -154,6 +154,17 @@ Agreed, to build in this order:
 - The owner's real library has nested Ametone/Ametone copies from before the duplicate check: theirs to delete (offer to list them).
 - Apps: the Android APK on Waydroid was rebuilt at 9ca7b91 (2026-12-04 evening); everything since needs another rebuild. The desktop app runs from the repo: quit and reopen it.
 
+## 15.7 Phone and Server, Settings on Phones (owner, 2026-12-06; built that day)
+- [x] Settings rows on phones: layout A (mock https://claude.ai/artifact/QaHVnuKcJ9h2GuBDHwc1vE): under 36rem a short control (switch, menu, number, buttons, a chooser marked `data-short`) sits at the right end of the name's line; choosers, sliders and text fields take a full-width line under the description. Desktop unchanged.
+- [x] Background Sound box: one column, names left, controls flush right; Volume and Play the same width. No play button beside Download Finished Sound (choosing Tap plays it). Storage's Clear on the title line. One Offline Quality for everything kept (no per-item choice).
+- [x] (i) hints open on a tap on touch screens and never toggle the switch they label. Inter and Outfit ship with the app (no Google Fonts).
+- [x] Where the music is on the device (phone library, desktop app on its own folder): no offline marks, no Keep Offline, no automatic copies.
+- [x] Remote `/config` waits for the first look at the owner; the page asks again until it is reached (Compact showed as missing in the desktop app).
+- [x] Two places music lives on the phone, never both for one track: the **Music Folder** (yours, real files; a server track linked to a file there plays from it, mark: a phone, "In your Music Folder") and **offline copies** (the app's, Kept Offline and Automatic Copies). Nothing from the server goes into the folder unless asked (Save to Music Folder). A folder is optional.
+- [x] On This Phone beside a server: files not on the server carry a crossed-out cloud ("Only on this phone"); the filter popover has "Only not on the server" (chip "Not on the server"). No wizard: Upload Folder to Server sends only the missing ones.
+- [x] Uploads carry their phone playlists and Favorites (`features/library/carryLists.ts`), for the signed-in account: playlists matched by name (made when missing), tracks only added, never removed or reordered; Favorites only added.
+- [x] Save to Music Folder (`features/library/saveToFolder.ts`, native `downloadInto`): a track's menu and a list header button, in the Android app on a server. Shows count and size first, asks for the folder when none is chosen, skips what is there, downloads the server's original with the library's details written in, links it (plays from the folder, offline copies of it go).
+
 ## Later
 - Effect preview inside the library editor: started 2026-12-04 (owner: mockups first). (The desktop "use first" button was dropped: dragging the address list is enough.)
 - my-you-eye requests for the owner to file (`.dev/port/my-you-eye-notes.md`): a drop line in SortableList; a muted title suffix in MediaRow (subtitle).

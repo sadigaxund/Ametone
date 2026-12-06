@@ -146,7 +146,7 @@ function publish(have: Map<string, { have: number; complete: boolean }>) {
     byTrack[e.item.id] = { state: complete ? "stored" : "downloading", origin: e.origin, progress: e.size ? Math.min(1, (f?.have ?? 0) / e.size) : 0 };
     if (complete) usage[e.origin] += e.size;
   }
-  for (const id of plan.local) byTrack[id] = { state: "stored", origin: "kept", progress: 1 };
+  for (const id of plan.local) byTrack[id] = { state: "stored", origin: "folder", progress: 1 };
   for (const id of plan.waiting) byTrack[id] ??= { state: "waiting", origin: "kept", progress: 0 };
   const kept: Record<string, { stored: number; total: number; waiting: number; bytes: number; ids: number[] }> = {};
   for (const [key, st] of Object.entries(plan.keptStats)) {

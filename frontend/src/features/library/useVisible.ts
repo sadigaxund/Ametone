@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { hasPhoneRows, notOnServer } from "./phoneRows";
 import type { LibraryItem, PlaylistDetail } from "@/api";
 import { useStoredIds } from "@/features/offline/useStoredIds";
 import { useStatsList } from "@/features/stats/statsList";
@@ -27,6 +28,8 @@ export interface Visible {
   favOnly: boolean;
   /** The open source is On This Device. */
   offlineSource: boolean;
+  /** The list holds Music Folder files beside a server (On This Phone): "Not on the server" applies. */
+  phoneList: boolean;
 }
 
 /** Legacy `sourceItems()` -> `applyFilters` -> `applySort`. Dynamic playlists are evaluated client-side. */
@@ -35,6 +38,9 @@ export function useVisible(source: ListSource, items: LibraryItem[], opts?: { or
   const stored = useStoredIds();
   const statsList = useStatsList((s) => s.list);
   const offlineOnly = source.type === "offline" || ui.offlineOnly;
+  // "Not on Server" only means something in On This Phone beside a server; elsewhere it rests until that list.
+  const phoneList = hasPhoneRows(items);
+  const phoneFilter = ui.notOnServer && phoneList;
   const pid = source.type === "playlist" ? source.id : null;
   const folderId = source.type === "folder" ? source.id : null;
   const detail = usePlaylistDetail(pid);
@@ -67,9 +73,9 @@ export function useVisible(source: ListSource, items: LibraryItem[], opts?: { or
   const visible = useMemo(() => {
     const filtered = applyFilters(sourceItems, { search: ui.search, favOnly, filters: ui.filters }).filter(
       (it) => !offlineOnly || stored.has(it.id),
-    );
+    ).filter((it) => !phoneFilter || notOnServer(it));
     return sortField === PLAYLIST_ORDER ? filtered : applySort(filtered, sortField, ui.sortDir);
-  }, [sourceItems, ui.search, ui.filters, ui.sortDir, favOnly, sortField, offlineOnly, stored]);
+  }, [sourceItems, ui.search, ui.filters, ui.sortDir, favOnly, sortField, offlineOnly, stored, phoneFilter]);
 
   return {
     visible,
@@ -78,11 +84,12 @@ export function useVisible(source: ListSource, items: LibraryItem[], opts?: { or
     playlistStatus: pid === null ? "idle" : detail.status,
     sortField,
     manualOrder: manual === true && sortField === PLAYLIST_ORDER,
-    narrowed: ui.search !== "" || ui.filters.length > 0 || favOnly || offlineOnly,
+    narrowed: ui.search !== "" || ui.filters.length > 0 || favOnly || offlineOnly || phoneFilter,
     hiding:
-      ui.search !== "" || ui.filters.length > 0 || (ui.favOnly && source.type !== "favorites") || (ui.offlineOnly && source.type !== "offline"),
+      ui.search !== "" || ui.filters.length > 0 || (ui.favOnly && source.type !== "favorites") || (ui.offlineOnly && source.type !== "offline") || phoneFilter,
     baseCount: source.type === "favorites" ? sourceItems.filter((it) => it.favorite).length : sourceItems.length,
     favOnly,
     offlineSource: source.type === "offline",
+    phoneList,
   };
 }

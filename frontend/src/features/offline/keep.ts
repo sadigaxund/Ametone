@@ -6,6 +6,7 @@ import { useOffline } from "./store";
 import { isPhoneLibrary } from "@/api/server";
 import { desktop } from "@/app/desktop";
 import { useConfig } from "@/app/configStore";
+import { APP_BUILD } from "@/app/appBuild";
 
 /** Removing a kept item asks first when it frees at least this much. */
 const ASK_FROM_BYTES = 500 * 1024 ** 2;
@@ -21,10 +22,12 @@ export const filesHere = (mode: string | undefined) => isPhoneLibrary() || mode 
 
 export const useFilesHere = () => filesHere(useConfig((s) => s.config?.library?.mode));
 
+/** The Android app has no offline engine (no service worker, the engine is not started: main.tsx); its music on the
+ *  phone is the Music Folder. */
 export const useKeepAvailable = () => {
   const supported = useOffline((s) => s.supported);
   const here = useFilesHere();
-  return supported && !here;
+  return supported && !here && !APP_BUILD;
 };
 
 export function useIsKept(kind: KeptItem["kind"], key: string): boolean {

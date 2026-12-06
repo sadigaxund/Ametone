@@ -73,6 +73,16 @@ html[data-lib-locked] #app-main {
   --offline-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/%3E%3C/svg%3E");
 }
 
+/* A server track that plays from the Music Folder on this phone: a phone, in the kept colour (it is yours, never
+   copied). On This Phone beside a server, a file not on the server yet: a crossed-out cloud (owner, 2026-12-06). */
+[data-offline="folder"] > :first-child .flex-col > span + span::before {
+  --offline-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='20' x='5' y='2' rx='2'/%3E%3Cpath d='M12 18h.01'/%3E%3C/svg%3E");
+}
+[data-offline="phone"] > :first-child .flex-col > span + span::before {
+  background-color: var(--color-muted);
+  --offline-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 2 20 20'/%3E%3Cpath d='M5.78 5.78A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.31-.2'/%3E%3Cpath d='M21.53 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7 7 0 0 0 9.66 5.04'/%3E%3C/svg%3E");
+}
+
 /* Stats stories: deep colour fields from the chart tokens (one per rule), white text. */
 /* Stories sit on a deep gradient (the tone into 42% of its lightness), so their text is always white. They had borrowed
    the accent's text colour, which turned near-black with Rain Blue (2026-12-02); "on primary" inside a story is white. */
@@ -189,6 +199,9 @@ html[data-adjusting] .backdrop ~ * { visibility: hidden; }
   [data-control-width] :not([data-short]) > [role="radiogroup"] { display: flex; width: 100%; }
   [data-control-width] :not([data-short]) > [role="radiogroup"] > * { flex: 1 1 auto; }
 }
+
+/* Waydroid only (main.tsx sets data-waydroid): text in a backdrop-blurred layer is drawn at about half size there. */
+html[data-waydroid] .backdrop-blur-ui { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* No lone word on a last line, at any width (owner, 2026-12-05): `pretty` lets the browser rebalance a paragraph's
    last lines; short headings are balanced across their lines. Inherited, so it reaches toasts, dialogs and every

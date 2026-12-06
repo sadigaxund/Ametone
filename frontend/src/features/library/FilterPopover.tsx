@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowDownToLine, ListFilter, Pencil } from "lucide-react";
+import { ArrowDownToLine, CloudOff, ListFilter, Pencil } from "lucide-react";
 import { Badge, Button, Popover, PopoverContent, PopoverTrigger, Switch, Tooltip } from "my-you-eye";
 import { useKeepAvailable } from "@/features/offline/keep";
 import { useLibraryUi } from "@/stores/libraryUi";
@@ -11,14 +11,16 @@ interface Props {
   /** Opens the batch-edit screen (its entry point lives in this popover's footer). */
   /** Absent: no Batch Edit (a guest's Shared list). */
   onBatchEdit?: () => void;
+  /** The list is On This Phone beside a server: offers "Only not on the server". */
+  phone?: boolean;
 }
 
 /** Filter button (active-count badge) opening the rule editor; chips render in the toolbar's second row. */
-export function FilterPopover({ items, onBatchEdit }: Props) {
+export function FilterPopover({ items, onBatchEdit, phone = false }: Props) {
   const ui = useLibraryUi();
   const [open, setOpen] = useState(false);
   const canKeep = useKeepAvailable();
-  const count = ui.filters.length + (ui.offlineOnly ? 1 : 0);
+  const count = ui.filters.length + (ui.offlineOnly ? 1 : 0) + (phone && ui.notOnServer ? 1 : 0);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -37,7 +39,14 @@ export function FilterPopover({ items, onBatchEdit }: Props) {
       </Tooltip>
       <PopoverContent align="start" className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3">
         <RuleEditor items={items} initialField="title" onAdd={(f) => ui.patch({ filters: [...ui.filters, f] })} />
-        {canKeep && (
+        {phone && (
+          <label className="flex min-w-0 cursor-pointer items-center gap-2 border-t border-border pt-3 text-sm">
+            <CloudOff aria-hidden className="size-4 shrink-0 text-muted" />
+            <span className="min-w-0 flex-1">Only not on the server</span>
+            <Switch size="sm" aria-label="Only tracks not on the server" checked={ui.notOnServer} onCheckedChange={(on) => ui.patch({ notOnServer: on })} />
+          </label>
+        )}
+        {canKeep && !phone && (
           <label className="flex min-w-0 cursor-pointer items-center gap-2 border-t border-border pt-3 text-sm">
             <ArrowDownToLine aria-hidden className="size-4 shrink-0 text-muted" />
             <span className="min-w-0 flex-1">Only on this device</span>

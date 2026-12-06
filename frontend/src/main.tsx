@@ -33,3 +33,6 @@ createRoot(root).render(
 );
 
 if (!APP_BUILD && !GUEST) registerServiceWorker(); // the app keeps its files itself
+// Waydroid (the Android test box): its WebView draws text inside a backdrop-blurred layer at about half size (fractional
+// screen scale 1.125, Mesa GPU), so the blur is off there (app.css). Real phones keep it.
+if (/WayDroid/i.test(navigator.userAgent)) document.documentElement.dataset.waydroid = "";

@@ -1,4 +1,5 @@
-import { ArrowDownToLine, Link2, EllipsisVertical, FileDown, ListEnd, ListPlus, ListStart, Pencil, Share2, Trash2, Heart, ListMinus, CloudUpload } from "lucide-react";
+import { ArrowDownToLine, Link2, EllipsisVertical, FileDown, FolderDown, ListEnd, ListPlus, ListStart, Pencil, Share2, Trash2, Heart, ListMinus, CloudUpload } from "lucide-react";
+import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
 import { openShare } from "@/features/share/ShareDialog";
 import { useShareAvailable } from "@/features/share/available";
 import {
@@ -40,6 +41,7 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
   // A phone track beside the server's library (docs/plan.md 9c, 15.4b): everything works; what needs the server
   // (playlists, Shared lists, sharing) uploads it first, in the same tap.
   const phoneRow = item.id < 0;
+  const inFolder = !phoneRow && notInFolder([item]).length === 0;
   const uploaded = phoneRow && onServer(key);
   const viaServer = (fn: (it: LibraryItem) => unknown) => () =>
     void (phoneRow ? serverCopy(key, -item.id) : Promise.resolve(item)).then((it) => it && fn(it));
@@ -91,6 +93,11 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
           </DropdownMenuItem>
         )}
         {!phoneRow && <DropdownMenuItem onSelect={() => downloadItem(item)}><FileDown aria-hidden /> Save file</DropdownMenuItem>}
+        {!phoneRow && canSaveToFolder() && (
+          <DropdownMenuItem disabled={inFolder} onSelect={() => void saveToFolder([item], `"${name}"`)}>
+            <FolderDown aria-hidden /> {inFolder ? "In Your Music Folder" : "Save to Music Folder"}
+          </DropdownMenuItem>
+        )}
         {!phoneRow && <DropdownMenuSeparator />}
         {phoneRow ? null : inPlaylistId ? (
           <DropdownMenuItem destructive onSelect={() => void removeItemFromPlaylist(inPlaylistId, item)}>

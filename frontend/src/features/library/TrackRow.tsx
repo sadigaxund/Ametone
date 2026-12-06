@@ -37,7 +37,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   const playing = usePlayer((s) => s.track?.id === item.id && s.playing);
   const name = rowTitle(item);
   const subtitle = [item.artists.join(", "), item.genres.join(", ")].filter(Boolean).join("  ·  ");
-  const offline = useTrackOffline(item.id);
+  const offline = useTrackOffline(item);
   // Server away: only tracks kept on this device can play (docs/plan.md 9b).
   const away = useAway((s) => s.away);
   const kept = useOffline((st) => st.byTrack[item.id]?.state === "stored");

@@ -15,7 +15,8 @@ export type TrackState = "stored" | "downloading" | "waiting";
 export interface TrackStatus {
   state: TrackState;
   /** "kept": you chose it (pink); "auto": an automatic copy (grey). */
-  origin: "kept" | "auto";
+  /** folder: a file in the Music Folder on this phone (linked to the server track): plays from it, never copied. */
+  origin: "kept" | "auto" | "folder";
   /** 0..1 while downloading. */
   progress: number;
 }
