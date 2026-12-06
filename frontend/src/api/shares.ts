@@ -36,6 +36,16 @@ export interface ShareLink {
 export type ShareLook = "fog" | "fireflies" | "aurora" | "motes" | "waves" | "bars" | "image" | "none";
 /** The rest of a link's Display (names as in features/backdrop/prefs.ts and app/rain.ts); unset = the default. */
 export interface ShareDisplay {
+  /** The look's own settings (features/backdrop/prefs.ts), so guests see it as the owner set it (2026-12-06). */
+  waves?: "eased" | "ridgeline" | "swell";
+  ridgeTrue?: boolean;
+  ridgeMirror?: boolean;
+  barsMirrored?: boolean;
+  barsHeight?: number;
+  auroraPosition?: number;
+  auroraSpread?: number;
+  amount?: Partial<Record<"fog" | "fireflies" | "aurora" | "motes" | "waves" | "bars", number>>;
+  reaction?: Partial<Record<"fog" | "fireflies" | "aurora" | "motes" | "waves" | "bars", number>>;
   rain?: "off" | "drizzle" | "steady";
   ripples?: boolean;
   accent?: "rain" | "image" | "cover" | "custom";

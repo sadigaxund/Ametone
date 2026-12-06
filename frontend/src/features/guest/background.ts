@@ -5,7 +5,7 @@ import type { ShareBg } from "@/api";
 import { serverFetch } from "@/api/server";
 import { guestPath } from "@/app/guest";
 import { showImage } from "@/features/backdrop/deviceImage";
-import { useBackdrop } from "@/features/backdrop/prefs";
+import { AMOUNT, MUSIC_LOOKS, useBackdrop } from "@/features/backdrop/prefs";
 import { showRain } from "@/app/rain";
 
 export async function applyShareBackground(bg: ShareBg | undefined) {
@@ -14,8 +14,18 @@ export async function applyShareBackground(bg: ShareBg | undefined) {
   const d = useBackdrop.getState();
   const pick = <K extends keyof ShareBg>(k: K, fallback: NonNullable<ShareBg[K]>) => (bg[k] ?? fallback) as NonNullable<ShareBg[K]>;
   // The owner's Display for this link (unset rows keep the page's defaults); setState only, so nothing is stored.
+  // Each look's Amount and Reaction within the page's own ranges (prefs.ts AMOUNT); unset ones keep the defaults.
+  const amount = { ...d.amount }, reaction = { ...d.reaction };
+  for (const k of MUSIC_LOOKS) {
+    const a = bg.amount?.[k], r = bg.reaction?.[k];
+    if (typeof a === "number" && Number.isFinite(a)) amount[k] = Math.min(AMOUNT[k].max, Math.max(AMOUNT[k].min, a));
+    if (typeof r === "number" && Number.isFinite(r)) reaction[k] = Math.min(1, Math.max(0, r));
+  }
   useBackdrop.setState({
     look: bg.look === "image" && !bg.image ? "fog" : bg.look,
+    waves: pick("waves", "eased"), ridgeTrue: pick("ridgeTrue", false), ridgeMirror: pick("ridgeMirror", false),
+    barsMirrored: pick("barsMirrored", false), barsHeight: pick("barsHeight", 0.3),
+    auroraPosition: pick("auroraPosition", 0.5), auroraSpread: pick("auroraSpread", 0.5), amount, reaction,
     ripples: pick("ripples", true),
     accent: pick("accent", "image"), accentHue: pick("accentHue", d.accentHue),
     image: {

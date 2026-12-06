@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster, TooltipProvider } from "my-you-eye";
-import { Logo } from "@/app/Logo";
+import { NowPlayingLogo } from "@/app/NowPlayingLogo";
 import { queryClient } from "@/app/queryClient";
 import { ToastBridge } from "@/app/toast";
 import { useAccent } from "@/features/backdrop/accent";
@@ -22,7 +22,8 @@ export function GuestApp() {
             <Backdrop />
             <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
               <div className="mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-2.5 px-3 sm:px-6">
-                <Logo className="size-9" />
+                {/* The live logo, as in the app: its bars follow the music, a tap pauses or resumes (owner, 2026-12-06). */}
+                <NowPlayingLogo home={location.hash} homeLabel="Ametone" className="size-9" />
                 <span className="font-display text-lg font-extrabold">Ametone</span>
               </div>
             </header>

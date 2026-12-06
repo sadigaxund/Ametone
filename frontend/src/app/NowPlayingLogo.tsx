@@ -30,7 +30,7 @@ function target(mode: Mode, i: number, t: number): number {
   return mode === "dots" ? 5.5 : STILL[i]!;
 }
 
-export function NowPlayingLogo({ home, className }: { home: string; className?: string }) {
+export function NowPlayingLogo({ home, homeLabel = "Ametone, go to the Library", className }: { home: string; homeLabel?: string; className?: string }) {
   const playing = usePlayer((s) => s.playing);
   const loaded = usePlayer((s) => !!s.track);
   const ambient = useAmbient((s) => s.playing);
@@ -85,7 +85,7 @@ export function NowPlayingLogo({ home, className }: { home: string; className?: 
       if (was ? was.music : loaded) togglePlay();
     } else location.hash = home;
   };
-  const label = mode === "music" || mode === "ambient" ? "Pause everything" : mode === "dots" ? "Resume" : "Ametone, go to the Library";
+  const label = mode === "music" || mode === "ambient" ? "Pause everything" : mode === "dots" ? "Resume" : homeLabel;
   return (
     <button type="button" aria-label={label} title={mode === "still" ? undefined : label} onClick={onClick}
       className={`grid shrink-0 cursor-pointer place-items-center rounded-ui focus-visible:outline-2 focus-visible:outline-ring ${className ?? ""}`}>

@@ -88,9 +88,15 @@ BG_LOOKS = ("fog", "fireflies", "aurora", "motes", "waves", "bars", "image", "no
 # The rest of a link's Display (owner, 2026-12-05: the dialog's Display section and Copy My Display), checked here so
 # a guest page never gets values it cannot draw. Names and ranges are features/backdrop/prefs.ts's and app/rain.ts's.
 _BG_CHOICE = {"rain": ("off", "drizzle", "steady"), "accent": ("rain", "image", "cover", "custom"),
-              "fit": ("fill", "fit"), "readability": ("off", "band", "auto", "both")}
-_BG_NUMBER = {"accentHue": (0, 360), "focusX": (0, 100), "focusY": (0, 100), "zoom": (1, 3), "blur": (0, 40), "dim": (0, 0.9),
-              "bandStart": (0, 1), "bandEase": (0, 1), "bandRound": (0, 1), "bandDark": (0, 1)}
+              "fit": ("fill", "fit"), "readability": ("off", "band", "auto", "both"), "waves": ("eased", "ridgeline", "swell")}
+_BG_SWITCH = ("ripples", "ridgeTrue", "ridgeMirror", "barsMirrored")
+# Each look's Amount and Reaction ({look: number}); the page keeps them within its own ranges (guest/background.ts).
+_BG_PER_LOOK = {"amount": (0, 400), "reaction": (0, 1)}
+_MUSIC_LOOKS = ("fog", "fireflies", "aurora", "motes", "waves", "bars")
+# zoom from 0.1: the app zooms a picture out below 100% (blurred edges, 2026-12-06); the page keeps its own minimum.
+_BG_NUMBER = {"accentHue": (0, 360), "focusX": (0, 100), "focusY": (0, 100), "zoom": (0.1, 3), "blur": (0, 40), "dim": (0, 0.9),
+              "bandStart": (0, 1), "bandEase": (0, 1), "bandRound": (0, 1), "bandDark": (0, 1),
+              "barsHeight": (0.1, 0.6), "auroraPosition": (0, 1), "auroraSpread": (0, 1)}
 
 
 def _bg_settings(given: dict) -> dict:
@@ -101,8 +107,12 @@ def _bg_settings(given: dict) -> dict:
         elif k in _BG_NUMBER and isinstance(v, (int, float)) and not isinstance(v, bool):
             lo, hi = _BG_NUMBER[k]
             out[k] = min(hi, max(lo, float(v)))
-        elif k == "ripples" and isinstance(v, bool):
+        elif k in _BG_SWITCH and isinstance(v, bool):
             out[k] = v
+        elif k in _BG_PER_LOOK and isinstance(v, dict):
+            lo, hi = _BG_PER_LOOK[k]
+            out[k] = {lk: min(hi, max(lo, float(n))) for lk, n in v.items()
+                      if lk in _MUSIC_LOOKS and isinstance(n, (int, float)) and not isinstance(n, bool)}
     return out
 
 

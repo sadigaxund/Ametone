@@ -15,7 +15,8 @@ const LOOK_OPTIONS: { value: ShareLook; label: string }[] = [
   { value: "waves", label: "Waves" }, { value: "bars", label: "Bars" }, { value: "image", label: "Picture" }, { value: "none", label: "None" },
 ];
 const DEFAULTS = { rain: "steady", ripples: true, accent: "image", accentHue: 300, blur: 0, dim: 0.2 } as const;
-const SETTING_KEYS = ["rain", "ripples", "accent", "accentHue", "fit", "focusX", "focusY", "zoom", "blur", "dim", "readability", "bandStart", "bandEase", "bandRound", "bandDark"] as const;
+const SETTING_KEYS = ["rain", "ripples", "accent", "accentHue", "fit", "focusX", "focusY", "zoom", "blur", "dim", "readability", "bandStart", "bandEase", "bandRound", "bandDark",
+  "waves", "ridgeTrue", "ridgeMirror", "barsMirrored", "barsHeight", "auroraPosition", "auroraSpread", "amount", "reaction"] as const;
 const opts = <T extends string>(...p: [T, string][]) => p.map(([value, label]) => ({ value, label }));
 
 /** The dialogs' choice: the look and its settings, and the picture (undefined = as it is, null = remove, a File = new). */
@@ -91,6 +92,9 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
       rain: rainLevel(), ripples: d.ripples, accent: d.accent, accentHue: d.accentHue,
       fit: im.fit, focusX: im.focusX, focusY: im.focusY, zoom: im.zoom, blur: im.blur, dim: im.dim, readability: im.readability,
       bandStart: im.bandStart, bandEase: im.bandEase, bandRound: im.bandRound, bandDark: im.bandDark,
+      // The look's own settings too (Waves' kind, Ridgeline's switches, Bars, Aurora, each look's Amount and Reaction).
+      waves: d.waves, ridgeTrue: d.ridgeTrue, ridgeMirror: d.ridgeMirror, barsMirrored: d.barsMirrored, barsHeight: d.barsHeight,
+      auroraPosition: d.auroraPosition, auroraSpread: d.auroraSpread, amount: { ...d.amount }, reaction: { ...d.reaction },
     };
     const own = d.look === "image" ? await deviceImageFile() : null;
     onChange({ look: d.look, settings, picture: own ?? value.picture });
@@ -100,7 +104,8 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
   const summary = [
     LOOK_OPTIONS.find((o) => o.value === value.look)?.label,
     { off: "No Rain", drizzle: "Drizzle", steady: "Steady Rain" }[s.rain],
-    { rain: "Rain Blue", image: pic ? "From Image" : "Rain Blue", cover: "From Cover", custom: "Custom Colour" }[s.accent],
+    // The app's Colour names (Settings › Display: Native, Image, Cover, Custom).
+    { rain: "Native Colour", image: pic ? "Image Colour" : "Native Colour", cover: "Cover Colour", custom: "Custom Colour" }[s.accent],
   ].filter(Boolean).join(" · ");
 
   return (
@@ -120,6 +125,12 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
               {copied ? <><Check aria-hidden /> Copied</> : <><Copy aria-hidden /> Copy My Display</>}
             </Button>
           </div>
+          {value.look === "waves" && (
+            <Stacked label="Waves">
+              <SegmentedControl fullWidth size="sm" aria-label="Waves kind" value={s.waves ?? "eased"} onValueChange={(waves) => set({ waves })}
+                options={opts<"eased" | "ridgeline" | "swell">(["eased", "Eased"], ["ridgeline", "Ridgeline"], ["swell", "Swell"])} />
+            </Stacked>
+          )}
           {/* Ripples beside the rain they belong to (owner, 2026-12-05): a toggle at the row's end, off with no rain. */}
           <Stacked label="Rain">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
@@ -134,7 +145,7 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
           {pic && <Stacked label="Dim"><Slider size="sm" aria-label="Dim" min={0} max={0.9} step={0.05} value={s.dim} formatValue={(v) => `${Math.round(v * 100)}%`} onValueChange={(dim) => set({ dim })} /></Stacked>}
           <Stacked label="Colour">
             <SegmentedControl fullWidth size="sm" aria-label="Colour" value={pic || s.accent !== "image" ? s.accent : "rain"} onValueChange={(accent) => set({ accent })}
-              options={pic ? opts<"rain" | "image" | "cover" | "custom">(["rain", "Rain Blue"], ["image", "From Image"], ["cover", "From Cover"], ["custom", "Custom"]) : opts<"rain" | "image" | "cover" | "custom">(["rain", "Rain Blue"], ["cover", "From Cover"], ["custom", "Custom"])} />
+              options={pic ? opts<"rain" | "image" | "cover" | "custom">(["rain", "Native"], ["image", "Image"], ["cover", "Cover"], ["custom", "Custom"]) : opts<"rain" | "image" | "cover" | "custom">(["rain", "Native"], ["cover", "Cover"], ["custom", "Custom"])} />
           </Stacked>
           {s.accent === "custom" && (
             <Stacked label="Hue" reveal>
