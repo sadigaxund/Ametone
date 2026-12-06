@@ -1,6 +1,6 @@
-import { Image, AmbientBackdrop } from "my-you-eye";
+import { Button, Image, AmbientBackdrop, Tooltip } from "my-you-eye";
 import { TitleMarquee } from "./TitleMarquee";
-import { Music } from "lucide-react";
+import { Music, X } from "lucide-react";
 import { trackTitle } from "@/api";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { trackCover } from "./NowPlayingBody";
@@ -88,6 +88,13 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
           <StepButtons>
             <PlayPauseButton size="icon-sm" />
           </StepButtons>
+          {/* Close (mock B, owner 2026-12-06): set apart by a divider so it is not hit for Next. */}
+          <span aria-hidden className="mx-1 h-6 w-px bg-border" />
+          <Tooltip content="Close player">
+            <Button type="button" variant="ghost-soft" shape="round" size="icon-sm" aria-label="Close player" onClick={closePlayer}>
+              <X aria-hidden />
+            </Button>
+          </Tooltip>
         </div>
       </AmbientBackdrop>
     </div>
