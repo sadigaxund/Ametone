@@ -199,11 +199,18 @@ Today nothing compares versions (they are only shown), so a newer app against an
 3. A format stamp on the library (`.ametone/format.json`): a server that finds a newer format than it knows starts read-only; an older one is upgraded and restamped.
 4. Between releases the branch carries a `.devN` version so its builds never claim to be the last release.
 
-## Later
-- Import preview and the global controls (owner, 2026-12-06; queued): the preview stays its own (no queue, no stats, the player bar keeps the paused library track), but (1) the logo follows it: bars while it plays, a tap pauses it (today it shows "Resume" and a tap resumes the library track; with the player closed a tap goes to the Library while the preview plays on), and (2) the backdrop reacts to it, measured live from the preview's audio engine.
-- Plugin ideas (owner, 2026-12-06): Internet Archive source (free, no key; public-domain and openly licensed recordings by default) shipped with the app, decision pending on how (see the chat of 2026-12-06: a separate plugin preinstalled in the image vs core); a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS). Later (owner, 2026-12-06): a second source in ametone-archive for the Live Music Archive's concerts by taping-friendly bands (no formal licence: personal listening; keep them off share links first).
+## 17. Queue (owner, 2026-12-06 night; build in this order when the owner says go)
+1. The Import preview drives the logo and the backdrop: the preview stays its own (no queue, no stats, the player bar keeps the paused library track), but the logo shows bars while it plays and a tap pauses it (today it shows "Resume" and a tap resumes the library track; with the player closed a tap goes to the Library while the preview plays on), and the backdrop reacts to it, measured live from the preview's audio engine.
+2. The Live Music Archive as a second source in ametone-archive (same plugin, its own Import choice and switch): concerts by taping-friendly bands, which carry no formal licence (personal listening), so first a way to keep them off share links.
+3. Phone analysis of long tracks in pieces (a few minutes at a time, stitched), so tracks over 15 minutes / 30 MB react to the music too, without the memory spike that got the app killed.
+4. Desktop Import: dropping files anywhere on the page, not only on the drop area.
+5. The track-switch freeze (owner: the whole app pauses about a second on every track switch, even local tracks with animations off): not reproduced in a desktop browser; find where it happens (device, server or phone library) and measure there (long-task observer over CDP while skipping).
+
+## Deferred
+- Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
 - Metadata provider plugins, a new plugin kind (owner: for later): MusicBrainz lookup (free, no key, 1 request a second) and AcoustID fingerprints (free API key for non-commercial use; needs Chromaprint's fpcalc) to fill and fix tags, LRCLIB lyrics; later AI search, and recognising a song you hear (Shazam-style: microphone, other apps' sound on Android 10+, system sound in the desktop app; needs a recognition service such as AudD or ACRCloud, not AcoustID). Deferred (owner, 2026-12-06).
 - Effect preview inside the library editor: started 2026-12-04 (owner: mockups first). (The desktop "use first" button was dropped: dragging the address list is enough.)
 - my-you-eye requests for the owner to file (`.dev/port/my-you-eye-notes.md`): a drop line in SortableList; a muted title suffix in MediaRow (subtitle).
 - TODO.md: sized cover copies, ambience cached offline, Android lock-screen controls (native media service), Play Store, widget, other sites, metadata search.
+- Version compatibility between app and server (section 16).
 - Merge to main and release when the owner says.
