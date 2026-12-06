@@ -6,6 +6,7 @@ import { queryClient } from "./queryClient";
 import { ToastBridge } from "./toast";
 import { ConfirmHost } from "./confirm";
 import { useRoute } from "./router";
+import { KeptPages } from "./KeptPages";
 import { useConfig, useServerSaveMode, useSettingsAvailable } from "./configStore";
 import { Topbar } from "./Topbar";
 import { Backdrop } from "@/features/backdrop/Backdrop";
@@ -73,11 +74,10 @@ function Shell() {
       <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] sm:px-6">
         <AwayBanner />
         <FolderAccessBanner />
-        {view === "import" && <DownloadView />}
-        {view === "library" && <LibraryView />}
-        {view === "stats" && <StatsView />}
-        {view === "settings" && <SettingsView />}
-        {view === "kit" && <KitView />}
+        <KeptPages
+          view={view}
+          pages={{ import: () => <DownloadView />, library: () => <LibraryView />, stats: () => <StatsView />, settings: () => <SettingsView />, kit: () => <KitView /> }}
+        />
       </main>
       <PlayerChrome />
       <SetupDialog />
