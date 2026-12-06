@@ -16,7 +16,7 @@ export async function applyShareBackground(bg: ShareBg | undefined) {
   // The owner's Display for this link (unset rows keep the page's defaults); setState only, so nothing is stored.
   useBackdrop.setState({
     look: bg.look === "image" && !bg.image ? "fog" : bg.look,
-    fog: pick("fog", "mist"), colours: pick("colours", "rain"), react: pick("react", "gently"), ripples: pick("ripples", true),
+    colours: pick("colours", "rain"), ripples: pick("ripples", true),
     accent: pick("accent", "image"), accentHue: pick("accentHue", d.accentHue),
     image: {
       ...d.image, fit: pick("fit", "fill"), focusX: pick("focusX", 50), focusY: pick("focusY", 50), zoom: pick("zoom", 1),

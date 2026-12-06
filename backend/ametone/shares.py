@@ -84,10 +84,10 @@ def set_image(token: str, data: Optional[bytes]) -> None:
 
 # Per-link background (docs/plan.md 15.6): what guests see and hear behind the list. Looks match the page's
 # (features/backdrop/prefs.ts LOOKS); "image" is the link's own picture. No sound: Background Sound is for long sessions in the app, not for a link kept open in a tab (owner, 2026-12-05).
-BG_LOOKS = ("fog", "aurora", "motes", "waves", "image", "none")
+BG_LOOKS = ("fog", "aurora", "motes", "waves", "bars", "image", "none")
 # The rest of a link's Display (owner, 2026-12-05: the dialog's Display section and Copy My Display), checked here so
 # a guest page never gets values it cannot draw. Names and ranges are features/backdrop/prefs.ts's and app/rain.ts's.
-_BG_CHOICE = {"fog": ("still", "glow", "mist"), "colours": ("rain", "cover"), "react": ("off", "gently", "bands"),
+_BG_CHOICE = {"colours": ("rain", "cover"),
               "rain": ("off", "drizzle", "steady"), "accent": ("rain", "image", "custom"),
               "fit": ("fill", "fit"), "readability": ("off", "band", "auto", "both")}
 _BG_NUMBER = {"accentHue": (0, 360), "focusX": (0, 100), "focusY": (0, 100), "zoom": (1, 3), "blur": (0, 40), "dim": (0, 0.9),

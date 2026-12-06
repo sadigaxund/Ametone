@@ -33,12 +33,10 @@ export interface ShareLink {
   bg: ShareBg;
 }
 
-export type ShareLook = "fog" | "aurora" | "motes" | "waves" | "image" | "none";
+export type ShareLook = "fog" | "aurora" | "motes" | "waves" | "bars" | "image" | "none";
 /** The rest of a link's Display (names as in features/backdrop/prefs.ts and app/rain.ts); unset = the default. */
 export interface ShareDisplay {
-  fog?: "still" | "glow" | "mist";
   colours?: "rain" | "cover";
-  react?: "off" | "gently" | "bands";
   rain?: "off" | "drizzle" | "steady";
   ripples?: boolean;
   accent?: "rain" | "image" | "custom";

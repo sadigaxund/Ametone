@@ -12,11 +12,11 @@ import { SharePreview } from "./SharePreview";
 
 const LOOK_OPTIONS: { value: ShareLook; label: string }[] = [
   { value: "fog", label: "Fog" }, { value: "aurora", label: "Aurora" }, { value: "motes", label: "Motes" },
-  { value: "waves", label: "Waves" }, { value: "image", label: "Picture" }, { value: "none", label: "None" },
+  { value: "waves", label: "Waves" }, { value: "bars", label: "Bars" }, { value: "image", label: "Picture" }, { value: "none", label: "None" },
 ];
-const MOVING: ShareLook[] = ["fog", "aurora", "motes", "waves"];
-const DEFAULTS = { fog: "mist", colours: "rain", react: "gently", rain: "steady", ripples: true, accent: "image", accentHue: 300, blur: 0, dim: 0.2 } as const;
-const SETTING_KEYS = ["fog", "colours", "react", "rain", "ripples", "accent", "accentHue", "fit", "focusX", "focusY", "zoom", "blur", "dim", "readability", "bandStart", "bandEase", "bandRound", "bandDark"] as const;
+const MOVING: ShareLook[] = ["fog", "aurora", "motes", "waves", "bars"];
+const DEFAULTS = { colours: "rain", rain: "steady", ripples: true, accent: "image", accentHue: 300, blur: 0, dim: 0.2 } as const;
+const SETTING_KEYS = ["colours", "rain", "ripples", "accent", "accentHue", "fit", "focusX", "focusY", "zoom", "blur", "dim", "readability", "bandStart", "bandEase", "bandRound", "bandDark"] as const;
 const opts = <T extends string>(...p: [T, string][]) => p.map(([value, label]) => ({ value, label }));
 
 /** The dialogs' choice: the look and its settings, and the picture (undefined = as it is, null = remove, a File = new). */
@@ -89,7 +89,7 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
     const d = useBackdrop.getState();
     const im = d.image;
     const settings: ShareDisplay = {
-      fog: d.fog, colours: d.colours, react: d.react, rain: rainLevel(), ripples: d.ripples, accent: d.accent, accentHue: d.accentHue,
+      colours: d.colours, rain: rainLevel(), ripples: d.ripples, accent: d.accent, accentHue: d.accentHue,
       fit: im.fit, focusX: im.focusX, focusY: im.focusY, zoom: im.zoom, blur: im.blur, dim: im.dim, readability: im.readability,
       bandStart: im.bandStart, bandEase: im.bandEase, bandRound: im.bandRound, bandDark: im.bandDark,
     };
@@ -100,7 +100,6 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
   };
   const summary = [
     LOOK_OPTIONS.find((o) => o.value === value.look)?.label,
-    moving && { off: "Still", gently: "Gently", bands: "Bands" }[s.react],
     { off: "No Rain", drizzle: "Drizzle", steady: "Steady Rain" }[s.rain],
     { rain: "Rain Blue", image: pic ? "From Image" : "Rain Blue", custom: "Custom Accent" }[s.accent],
   ].filter(Boolean).join(" · ");
@@ -122,12 +121,6 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
               {copied ? <><Check aria-hidden /> Copied</> : <><Copy aria-hidden /> Copy My Display</>}
             </Button>
           </div>
-          {value.look === "fog" && (
-            <Stacked label="Fog Style"><SegmentedControl fullWidth size="sm" aria-label="Fog style" options={opts<NonNullable<ShareDisplay["fog"]>>(["still", "Still"], ["glow", "Glow"], ["mist", "Mist"])} value={s.fog} onValueChange={(fog) => set({ fog })} /></Stacked>
-          )}
-          {moving && (
-            <Stacked label="Reacts To Music"><SegmentedControl fullWidth size="sm" aria-label="Reacts to music" options={opts<NonNullable<ShareDisplay["react"]>>(["off", "Off"], ["gently", "Gently"], ["bands", "Bands"])} value={s.react} onValueChange={(react) => set({ react })} /></Stacked>
-          )}
           {moving && (
             <Stacked label="Colours"><SegmentedControl fullWidth size="sm" aria-label="Colours" options={opts<NonNullable<ShareDisplay["colours"]>>(["rain", "Rain Blue"], ["cover", "From the Cover"])} value={s.colours} onValueChange={(colours) => set({ colours })} /></Stacked>
           )}

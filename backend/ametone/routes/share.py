@@ -320,11 +320,11 @@ def guest_playlist_cover(token: str, request: Request, s: Optional[int] = Query(
 
 
 @router.get("/share/{token}/api/envelope/{audio_id}")
-def guest_envelope(token: str, audio_id: int, request: Request):
+def guest_envelope(token: str, audio_id: int, request: Request, spectrum: int = Query(0)):
     sh = _share(token, request, audio=True)
     _member(sh, audio_id)
     from .library import library_envelope
-    return library_envelope(audio_id)
+    return library_envelope(audio_id, spectrum)
 
 
 @router.post("/share/{token}/api/listen")

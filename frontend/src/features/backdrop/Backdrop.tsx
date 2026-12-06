@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useRain } from "@/app/rain";
 import { startIdle, useIdle } from "@/util/idle";
-import { MIST_H, MIST_W } from "./mist";
 import { useBackdrop } from "./prefs";
 import { useBackdropLoop } from "./useBackdropLoop";
 import { ImageLayer } from "./ImageLayer";
@@ -36,8 +35,8 @@ const useMotion = () =>
   );
 
 /**
- * The look behind the page (docs/background-design.md; looks since 2026-12-04): fog (Still, Glow or Mist), Aurora,
- * Motes or Waves, in Rain Blue or the cover's colours, reacting to the music (gently, or by lows, mids and highs);
+ * The look behind the page (docs/background-design.md; looks since 2026-12-06, docs/plan.md 15.8): Fog, Aurora (a 3D
+ * sky on the graphics card), Motes, Waves or Bars, in Rain Blue or the cover's colours, moving with the music (music.ts);
  * a fine grain; rain streaks and ripples in one canvas. One fixed layer under everything; cards and panels are
  * opaque, so text contrast stays as it is. Rests while the page is hidden or idle without focus (util/idle.ts);
  * nothing moves under "reduce motion".
@@ -48,23 +47,22 @@ export function Backdrop() {
   const motion = useMotion();
   const awake = useIdle((s) => s.awake);
   const root = useRef<HTMLDivElement>(null);
-  const mist = useRef<HTMLCanvasElement>(null);
+  const sky = useRef<HTMLCanvasElement>(null);
   const pattern = useRef<HTMLCanvasElement>(null);
   const weather = useRef<HTMLCanvasElement>(null);
   useEffect(startIdle, []);
   const rings = prefs.ripples && rain !== "off" && motion ? RIPPLES_PER_SECOND[rain] : 0;
   const streaks = motion ? COUNT[rain] : 0;
   const drops = useMemo(() => ({ streaks, rings }), [streaks, rings]);
-  useBackdropLoop({ root, mist, pattern, weather }, prefs, drops, motion);
+  useBackdropLoop({ root, pattern, sky, weather }, prefs, drops, motion);
   const look = prefs.look;
   if (look === "none" && rain === "off") return null;
   return (
     <div ref={root} aria-hidden className={`backdrop${awake ? "" : " is-resting"}`}>
       {look === "image" && <ImageLayer />}
-      {look === "fog" && prefs.fog === "still" && <div className="fog-still" />}
-      {look === "fog" && prefs.fog === "mist" && <canvas ref={mist} className="fog-mist" width={MIST_W} height={MIST_H} />}
-      {(look === "aurora" || look === "motes" || look === "waves" || (look === "fog" && prefs.fog === "glow")) && (
-        <canvas ref={pattern} key={look === "fog" ? "glow" : look} className="backdrop-pattern" />
+      {look === "aurora" && <canvas ref={sky} key="sky" className="backdrop-pattern" />}
+      {(look === "fog" || look === "motes" || look === "waves" || look === "bars") && (
+        <canvas ref={pattern} key={look === "waves" ? `waves-${prefs.waves}` : look} className="backdrop-pattern" />
       )}
       {look !== "none" && look !== "image" && <div className="fog-grain" style={{ backgroundImage: `url(${grain()})` }} />}
       {(streaks > 0 || rings > 0) && <canvas ref={weather} />}

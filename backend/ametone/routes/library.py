@@ -635,9 +635,10 @@ def library_cover(audio_id: int, s: Optional[int] = Query(None)):
 
 
 @router.get("/library/{audio_id}/envelope")
-def library_envelope(audio_id: int):
-    """Loudness 20 times a second (0-100), for the fog that breathes with the music. Versioned by updated_at,
-    read from the Compact or hot copy when there is one (the HDD stays asleep)."""
+def library_envelope(audio_id: int, spectrum: int = Query(0)):
+    """The music analysis (envelope.py: nine bands, hits, tempo; with `spectrum=1` the 48-point spectrum too), for the
+    backdrops that move with the music. Versioned by the audio's version, read from the Compact or hot copy when there
+    is one (the HDD stays asleep)."""
     _require_library()
     detail = db.get_audio_detail(audio_id)
     if not detail or not detail.get("rel_path"):
@@ -645,7 +646,7 @@ def library_envelope(audio_id: int):
     path = _abs(detail["rel_path"])
     tid = detail.get("track_id") or ""
     sources = [compact.ready(tid, compact.version(detail)), os.path.join(HOT_DIR, tid + os.path.splitext(path)[1]) if tid else None, path]
-    data = envelope.get(tid, compact.version(detail), sources)
+    data = envelope.get(tid, compact.version(detail), sources, spectrum=bool(spectrum))
     if data is None:
         raise HTTPException(status_code=404, detail="No envelope")
     return Response(content=json.dumps(data, separators=(",", ":")), media_type="application/json",

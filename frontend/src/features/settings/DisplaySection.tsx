@@ -3,16 +3,15 @@ import { PHONE_UI_QUERY, setUiScale, UI_SCALES, useUiScale, type UiScale } from 
 import { APP_BUILD } from "@/app/appBuild";
 import { useMediaQuery } from "@/util/useMediaQuery";
 import { setRain, useRain, type RainLevel } from "@/app/rain";
-import { setBackdrop, useBackdrop, type FogColours, type FogMode, type ReactMode } from "@/features/backdrop/prefs";
+import { setBackdrop, useBackdrop, type FogColours } from "@/features/backdrop/prefs";
 import { LookPicker } from "./LookPicker";
+import { LookRows } from "./LookRows";
 import { AccentRows } from "./AccentRows";
 import { ImageRows } from "./ImageRows";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
 const RAIN_OPTIONS = [{ value: "off", label: "Off" }, { value: "drizzle", label: "Drizzle" }, { value: "steady", label: "Steady" }] as const satisfies readonly { value: RainLevel; label: string }[];
-const FOG_OPTIONS = [{ value: "still", label: "Still" }, { value: "glow", label: "Glow" }, { value: "mist", label: "Mist" }] as const satisfies readonly { value: FogMode; label: string }[];
-const REACT_OPTIONS = [{ value: "off", label: "Off" }, { value: "gently", label: "Gently" }, { value: "bands", label: "Bands" }] as const satisfies readonly { value: ReactMode; label: string }[];
 const COLOUR_OPTIONS = [{ value: "rain", label: "Rain Blue" }, { value: "cover", label: "From the Cover" }] as const satisfies readonly { value: FogColours; label: string }[];
 const SCALE_OPTIONS = UI_SCALES.map((v) => ({ value: v, label: v === "auto" ? "Auto" : `${v}%` }));
 
@@ -38,20 +37,13 @@ export function DisplaySection() {
         </SettingsRow>
         <LookPicker value={look.look} />
       </div>
-      {look.look === "fog" && (
-        <SettingsRow label={<InfoLabel info="Still stays put, Glow drifts slowly, Mist flows.">Fog Style</InfoLabel>} description={<Desc>How the fog moves.</Desc>}>
-          <SegmentedControl<FogMode> fullWidth size="sm" aria-label="Fog style" options={FOG_OPTIONS} value={look.fog} onValueChange={(fog) => setBackdrop({ fog })} />
-        </SettingsRow>
-      )}
       {look.look === "image" && <ImageRows />}
       {look.look !== "none" && look.look !== "image" && (
         <>
           <SettingsRow label="Colours" description={<Desc>Rain Blue, or the playing track&apos;s cover.</Desc>}>
             <SegmentedControl<FogColours> fullWidth size="sm" aria-label="Background colours" options={COLOUR_OPTIONS} value={look.colours} onValueChange={(colours) => setBackdrop({ colours })} />
           </SettingsRow>
-          <SettingsRow label={<InfoLabel info="Gently: the whole look brightens on loud moments. Bands: lows, mids and highs each move their own part (the deep, middle and bright clouds, ribbons or lines).">Reacts To Music</InfoLabel>} description={<Desc>While a track plays.</Desc>}>
-            <SegmentedControl<ReactMode> fullWidth size="sm" aria-label="Reacts to music" options={REACT_OPTIONS} value={look.react} onValueChange={(react) => setBackdrop({ react })} />
-          </SettingsRow>
+          <LookRows look={look.look} />
         </>
       )}
       <AccentRows />

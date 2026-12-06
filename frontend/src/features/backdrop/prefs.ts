@@ -1,14 +1,25 @@
-// The look behind the page (Settings › Display; this device; docs/background-design.md). Rain keeps its own key
-// (app/rain.ts). Since 2026-12-04: a look (Fog, Aurora, Motes, Waves or None) with the fog's style kept separately,
-// and Reacts To Music (Off / Gently / Bands) instead of the breathing switch; older saved settings are read over.
+// The look behind the page (Settings › Display; this device; docs/background-design.md, docs/plan.md 15.8). Rain keeps
+// its own key (app/rain.ts). Since 2026-12-06: Fog, Aurora, Motes, Waves, Bars, your image or None; each moving look
+// has its own Amount (clouds, curtains, beams, lines, bars) and Reaction (0 = it does not move with the music); older
+// saved settings are read over (the fog styles and Reacts To Music are gone; "off" became Reaction 0).
 import { create } from "zustand";
+import type { WaveKind } from "./looks/waves";
 
-export const LOOKS = ["fog", "aurora", "motes", "waves", "image", "none"] as const;
+export const LOOKS = ["fog", "aurora", "motes", "waves", "bars", "image", "none"] as const;
 export type Look = (typeof LOOKS)[number];
-export const FOG_MODES = ["still", "glow", "mist"] as const;
-export type FogMode = (typeof FOG_MODES)[number];
+export const MUSIC_LOOKS = ["fog", "aurora", "motes", "waves", "bars"] as const;
+export type MusicLook = (typeof MUSIC_LOOKS)[number];
 export type FogColours = "rain" | "cover";
-export type ReactMode = "off" | "gently" | "bands";
+export const WAVE_KINDS: WaveKind[] = ["eased", "ridgeline", "swell", "ridge-true", "true-mirror", "ridge-mirror"];
+
+/** Each look's Amount: its range, step and default. */
+export const AMOUNT: Record<MusicLook, { name: string; min: number; max: number; step: number; v: number }> = {
+  fog: { name: "Clouds", min: 3, max: 6, step: 3, v: 3 },
+  aurora: { name: "Curtains", min: 1, max: 6, step: 1, v: 3 },
+  motes: { name: "Beams", min: 1, max: 3, step: 1, v: 1 },
+  waves: { name: "Lines", min: 6, max: 24, step: 1, v: 14 },
+  bars: { name: "Bars", min: 16, max: 96, step: 2, v: 48 },
+};
 export type ImageFit = "fill" | "fit";
 export type Readability = "off" | "band" | "auto" | "both";
 
@@ -41,9 +52,17 @@ export interface ImagePrefs {
 
 export interface BackdropPrefs {
   look: Look;
-  fog: FogMode;
   colours: FogColours;
-  react: ReactMode;
+  amount: Record<MusicLook, number>;
+  /** 0-1 per look: how strongly it moves with the music. */
+  reaction: Record<MusicLook, number>;
+  /** Aurora: where the curtains sit (0 low, 1 high) and how far apart they stand, 0-1. */
+  auroraPosition: number;
+  auroraSpread: number;
+  waves: WaveKind;
+  barsMirrored: boolean;
+  /** How high the tallest bar may reach, a share of the screen height (0.1-0.6). */
+  barsHeight: number;
   ripples: boolean;
   image: ImagePrefs;
   /** The highlight colour (features/backdrop/accent.ts): From the Image applies only with the image look. */
@@ -56,7 +75,12 @@ const KEY = "ametone.backdrop";
 const IMAGE_DEFAULTS: ImagePrefs = {
   fit: "fill", focusX: 50, focusY: 50, zoom: 1, blur: 0, dim: 0.2, readability: "band", bandStart: 0.55, bandEase: 0.6, bandRound: 0.3, bandDark: 0.75,
 };
-const DEFAULTS: BackdropPrefs = { look: "fog", fog: "mist", colours: "rain", react: "gently", ripples: true, image: IMAGE_DEFAULTS, accent: "image", accentHue: 300 };
+const each = <T,>(f: (k: MusicLook) => T) => Object.fromEntries(MUSIC_LOOKS.map((k) => [k, f(k)])) as Record<MusicLook, T>;
+const DEFAULTS: BackdropPrefs = {
+  look: "fog", colours: "rain", amount: each((k) => AMOUNT[k].v), reaction: each(() => 0.7), auroraPosition: 0.5, auroraSpread: 0.5,
+  waves: "eased", barsMirrored: false, barsHeight: 0.3, ripples: true, image: IMAGE_DEFAULTS, accent: "image", accentHue: 300,
+};
+const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 
 function read(): BackdropPrefs {
   try {
@@ -64,9 +88,17 @@ function read(): BackdropPrefs {
     const oldOff = v.fog === "off";
     return {
       look: LOOKS.includes(v.look as Look) ? (v.look as Look) : oldOff ? "none" : DEFAULTS.look,
-      fog: FOG_MODES.includes(v.fog as FogMode) ? (v.fog as FogMode) : DEFAULTS.fog,
       colours: v.colours === "cover" ? "cover" : "rain",
-      react: v.react === "off" || v.react === "gently" || v.react === "bands" ? v.react : v.breathe === false ? "off" : DEFAULTS.react,
+      amount: each((k) => {
+        const a = AMOUNT[k], n = num((v.amount as Record<string, unknown> | undefined)?.[k], a.min, a.max, a.v);
+        return a.min + Math.round((n - a.min) / a.step) * a.step;
+      }),
+      reaction: each((k) => num((v.reaction as Record<string, unknown> | undefined)?.[k], 0, 1, v.react === "off" || v.breathe === false ? 0 : 0.7)),
+      auroraPosition: num(v.auroraPosition, 0, 1, 0.5),
+      auroraSpread: num(v.auroraSpread, 0, 1, 0.5),
+      waves: WAVE_KINDS.includes(v.waves as WaveKind) ? (v.waves as WaveKind) : DEFAULTS.waves,
+      barsMirrored: v.barsMirrored === true,
+      barsHeight: num(v.barsHeight, 0.1, 0.6, 0.3),
       ripples: typeof v.ripples === "boolean" ? v.ripples : DEFAULTS.ripples,
       image: (() => {
         const im = { ...IMAGE_DEFAULTS, ...(typeof v.image === "object" && v.image ? (v.image as Partial<ImagePrefs>) : {}) };
