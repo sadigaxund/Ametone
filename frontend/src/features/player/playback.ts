@@ -10,6 +10,9 @@ import { getAudio, loadTrack, seekAudio } from "./engine";
 import { control, handoverBusy } from "./handover";
 import { audibleIntent, softPause, softPlay } from "./fade";
 import { needsTakeover } from "./shared";
+import { nativeStop } from "./nativePlayback";
+import { clearResume } from "./resume";
+import { usePlayerTime } from "@/stores/playerStore";
 
 const state = () => usePlayer.getState();
 const patch = (p: Partial<PlayerState>) => state().patch(p);
@@ -81,6 +84,25 @@ function togglePlayHere() {
 }
 
 /**
+ * Close the player: the sound stops and the track, its list, the queue and what was heard are cleared, so nothing
+ * shows (no island, no bar) and the logo rests. At the end of the list, or swiped away on a phone.
+ */
+export function closePlayer() {
+  const el = getAudio();
+  el.pause();
+  el.removeAttribute("src");
+  el.load(); // lets go of the stream
+  patch({ track: null, playing: false, loading: false, list: [], contextLabel: "", queue: [], order: [], pos: 0, history: [], expanded: false });
+  usePlayerTime.setState({ currentTime: 0, duration: 0 });
+  clearResume();
+  nativeStop();
+  if ("mediaSession" in navigator) {
+    navigator.mediaSession.metadata = null;
+    navigator.mediaSession.playbackState = "none";
+  }
+}
+
+/**
  * Next (`delta` 1) drains the queue first, then follows the play order. At the end: Repeat starts a new pass (a
  * fresh shuffle when Shuffle is on), otherwise playback stops. `auto` is the end of a track: Repeat One replays it.
  * Previous (`delta` -1) walks back through what was heard, then through the order.
@@ -112,7 +134,8 @@ function stepHere(delta: 1 | -1, auto: boolean) {
     let nextOrder = order.length === list.length ? order : identityOrder(list.length);
     if (at + 1 >= nextOrder.length) {
       if (repeat === "off") {
-        if (auto) patch({ playing: false });
+        // The list ran out by itself: the player closes (owner, 2026-12-06), so the island goes and the logo rests.
+        if (auto) closePlayer();
         return;
       }
       nextOrder = shuffle ? shuffledOrder(list.length, null, currentIndex()) : identityOrder(list.length);

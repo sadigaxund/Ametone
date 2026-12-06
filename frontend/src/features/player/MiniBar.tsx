@@ -5,6 +5,8 @@ import { trackTitle } from "@/api";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { trackCover } from "./NowPlayingBody";
 import { PlayPauseButton, StepButtons } from "./Transport";
+import { closePlayer } from "./playback";
+import { useSwipeAway } from "./useSwipeAway";
 
 /** Playback-position sweep behind the bar content. */
 function ProgressSweep() {
@@ -23,10 +25,12 @@ function ProgressSweep() {
  * `sheet` (phones): the floating island (docs/plan.md 15.8, mock D https://claude.ai/artifact/9Mx8sqGhnk5TvndznYN7Eg):
  * 0.5rem from the sides and above the gesture bar, see-through so the backdrop shows behind it; the cover inset with
  * its corners parallel to the island's, the progress as a soft sweep, Play / Pause as the icon alone; a tap anywhere
- * else opens the player. `dock` (desktop views without the panel): a full-width bar with prev/play/next.
+ * else opens the player; a swipe to the right from its left side closes the player. `dock` (desktop views without the panel): a full-width bar with prev/play/next.
  */
 export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen?: () => void }) {
   const track = usePlayer((s) => s.track);
+  // A swipe to the right from its left side closes the player and clears the queue (owner, 2026-12-06).
+  const { ref, ...swipe } = useSwipeAway<HTMLDivElement>(closePlayer);
   if (!track) return null;
   const hit = (
     // A see-through hit area. Not a library Button: its hover background is opaque and would paint over the cover
@@ -45,7 +49,9 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
         aria-label="Now playing"
         data-player-bar
         data-player-island-bar
-        className="backdrop-blur-ui fixed inset-x-2 bottom-[calc(var(--spacing-safe-bottom)+0.5rem)] z-[var(--z-dropdown)] flex h-14 items-center gap-3 overflow-hidden rounded-[var(--radius-island)] border border-border/80 bg-surface-opaque/85 pl-1.5 pr-1.5 shadow-lg"
+        ref={ref}
+        {...swipe}
+        className="backdrop-blur-ui touch-pan-y fixed inset-x-2 bottom-[calc(var(--spacing-safe-bottom)+0.5rem)] z-[var(--z-dropdown)] flex h-14 items-center gap-3 overflow-hidden rounded-[var(--radius-island)] border border-border/80 bg-surface-opaque/85 pl-1.5 pr-1.5 shadow-lg"
       >
         <ProgressSweep />
         <Image src={trackCover(track)} alt="" aspect="square" radius="lg" fallback={<Music aria-hidden className="size-1/3" />} className="relative size-11 shrink-0" />
@@ -54,7 +60,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
           <TitleMarquee className="text-xs text-fg/80">{track.artists.join(", ") || " "}</TitleMarquee>
         </div>
         {hit}
-        <span className="relative shrink-0">
+        <span data-no-swipe className="relative shrink-0">
           <PlayPauseButton bare />
         </span>
       </div>
