@@ -79,8 +79,12 @@ export function ImageLayer() {
     };
   }, [p, data.has]); // the canvas exists only once the image's details are in
   if (!data.has) return null;
+  // Where the image leaves part of the screen open (zoomed out, or Whole Image on another shape): a blurred, darker
+  // copy of it, stretched to cover, so the edges carry its colours instead of bars (owner, 2026-12-06).
+  const gap = at ? at.w < W - 0.5 || at.h < H - 0.5 : p.fit === "fit" && !!data.width && !!data.height && Math.abs(data.width / data.height - W / H) > 0.01;
   return (
     <>
+      {gap && url && <div className="image-edge" style={{ backgroundImage: `url("${url}")` }} />}
       <div
         className="image-bg"
         style={{

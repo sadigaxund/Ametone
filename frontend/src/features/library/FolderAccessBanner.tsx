@@ -1,0 +1,47 @@
+import { useEffect, useState } from "react";
+import { FolderLock } from "lucide-react";
+import { Button, Card, CardContent } from "my-you-eye";
+import { addedText, chooseMusicFolder, lostMusicFolder } from "@/api/local/library";
+import { phonePlugin } from "@/api/local/native";
+import { queryClient } from "@/app/queryClient";
+import { toastError, toastInfo } from "@/app/toast";
+
+/**
+ * The Android app's Music Folder can no longer be opened (after a reinstall Android restores the library from its
+ * backup but not the folder's permission): say so, and Allow Again opens the picker at that same folder. Choosing it
+ * keeps every track's Favorites, plays and edits; the scan reads the files (and their lengths) again.
+ */
+export function FolderAccessBanner() {
+  const [lost, setLost] = useState<{ uri: string; name: string } | null>(null);
+  useEffect(() => {
+    if (!phonePlugin()) return;
+    const check = () => void lostMusicFolder().then(setLost);
+    check();
+    // Coming back to the app (the permission may have been given or taken in system settings meanwhile).
+    const vis = () => { if (document.visibilityState === "visible") check(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => document.removeEventListener("visibilitychange", vis);
+  }, []);
+  if (!lost) return null;
+  const allow = () =>
+    void chooseMusicFolder(lost.uri)
+      .then(async (n) => {
+        if (n === null) return;
+        setLost(await lostMusicFolder());
+        toastInfo("Music Folder open again", n ? addedText(n) : undefined);
+        await queryClient.invalidateQueries();
+      })
+      .catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e)));
+  return (
+    <Card variant="outlined" className="mb-4">
+      <CardContent className="flex items-center gap-3">
+        <FolderLock aria-hidden className="size-5 shrink-0 text-muted" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm font-semibold">Can't Open Your Music Folder</span>
+          <span className="text-sm text-muted">{`Android asks again for "${lost.name}" after the app is reinstalled. Your tracks and Favorites are kept.`}</span>
+        </div>
+        <Button variant="secondary" size="sm" className="shrink-0" onClick={allow}>Allow Again</Button>
+      </CardContent>
+    </Card>
+  );
+}

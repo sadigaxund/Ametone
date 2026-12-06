@@ -34,7 +34,10 @@ export interface FileTags {
 }
 
 interface Plugin {
-  pickFolder(): Promise<{ uri?: string; name?: string }>;
+  /** `initial`: open the picker at this folder. */
+  pickFolder(o?: { initial?: string }): Promise<{ uri?: string; name?: string }>;
+  /** Whether this install may still read / write a folder (lost on a reinstall: the backup brings no permissions). */
+  access?(o: { uri: string }): Promise<{ read: boolean; write: boolean }>;
   scan(o: { uri: string }): Promise<{ files: ScannedFile[] }>;
   copyFolder(o: { uri: string; name: string }): Promise<{ uri: string }>;
   forget(o: { uri: string }): Promise<void>;

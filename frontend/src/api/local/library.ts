@@ -74,10 +74,10 @@ export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
  * The phone's one music folder (docs/plan.md 15.4a/b): pick it; any other folder goes (its files stay on the phone).
  * Returns the tracks read, or null when cancelled. Choosing the same folder again just reads it again.
  */
-export async function chooseMusicFolder(): Promise<number | null> {
+export async function chooseMusicFolder(initial?: string): Promise<number | null> {
   const p = phonePlugin();
   if (!p) throw new Error("A Music Folder on the phone needs the Android app.");
-  const picked = await p.pickFolder();
+  const picked = await p.pickFolder(initial ? { initial } : undefined);
   if (!picked.uri) return null;
   const d = await phoneDoc();
   let folder = d.folders.find((f) => f.uri === picked.uri || f.copiedFrom === picked.uri);
@@ -87,6 +87,18 @@ export async function chooseMusicFolder(): Promise<number | null> {
   }
   for (const f of d.folders.filter((x) => x !== folder)) await removeFolder(f.uri);
   return scanFolder(await phoneDoc(), folder);
+}
+
+/**
+ * The Music Folder this install can no longer read, or null. Android ties folder access to the install, so after a
+ * reinstall the library comes back from the backup but its folder does not open until it is chosen again.
+ */
+export async function lostMusicFolder(): Promise<PhoneFolder | null> {
+  const p = phonePlugin();
+  const folder = await musicFolder();
+  if (!p?.access || !folder) return null;
+  const a = await p.access({ uri: folder.uri }).catch(() => null);
+  return a && !a.read ? folder : null;
 }
 
 /** The phone's music folder (the newest, while an older phone library still lists several). */

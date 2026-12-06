@@ -166,6 +166,10 @@ html[data-lib-locked] #app-main {
 
 /* Your own background image (docs/plan.md phase 11): the image, its dim, the readability layer; rain draws above. */
 .image-bg { position: absolute; inset: 0; background-repeat: no-repeat; background-color: var(--color-bg); }
+/* The image's own colours where it leaves the screen open: a stretched, heavily blurred and darkened copy (the
+   blur's soft rim is pushed past the screen's edges). Over it the image needs no backdrop colour. */
+.image-edge { position: absolute; inset: -10%; background: center / cover no-repeat; filter: blur(48px) brightness(0.6) saturate(1.15); }
+.image-edge + .image-bg { background-color: transparent; }
 .image-dim { position: absolute; inset: 0; background: var(--color-bg); }
 .image-read { position: absolute; inset: 0; width: 100%; height: 100%; }
 

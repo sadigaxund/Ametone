@@ -13,9 +13,10 @@ export function AccentRows() {
   const hue = useBackdrop((s) => s.accentHue);
   const withImage = look === "image";
   const options: { value: Accent; label: string }[] = [
-    { value: "rain", label: "Rain Blue" },
-    ...(withImage ? [{ value: "image" as const, label: "From Image" }] : []),
-    { value: "cover", label: "From Cover" },
+    // Short, so four fit across a phone (owner, 2026-12-06): Native is Rain Blue, the app's own colour.
+    { value: "rain", label: "Native" },
+    ...(withImage ? [{ value: "image" as const, label: "Image" }] : []),
+    { value: "cover", label: "Cover" },
     { value: "custom", label: "Custom" },
   ];
   // From the Image without the image look shows (and behaves) as Rain Blue; the choice comes back with the image.
@@ -23,7 +24,7 @@ export function AccentRows() {
   return (
     <>
       <SettingsRow
-        label={<InfoLabel info="The highlight colour, the logo and the background move together. Only the hue changes for the highlight, so text on it always reads. From Image takes the picture's colours, From Cover the playing track's (a colourless one keeps Rain Blue).">Colour</InfoLabel>}
+        label={<InfoLabel info="The highlight colour, the logo and the background move together. Only the hue changes for the highlight, so text on it always reads. Native is Rain Blue, the app's own. Image takes the picture's colours, Cover the playing track's (a colourless one keeps Native).">Colour</InfoLabel>}
         description={<Desc>Highlights, logo and background.</Desc>}
       >
         <SegmentedControl<Accent> fullWidth size="sm" aria-label="Colour" options={options} value={shown} onValueChange={(a) => setBackdrop({ accent: a })} />
