@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { Badge, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch } from "my-you-eye";
 import { ChoiceCard } from "@/components/local/ChoiceCard";
@@ -41,6 +42,16 @@ export function AmbienceSection() {
   const prefs = useAmbientPrefs();
   const playing = useAmbient((s) => s.playing);
   const narrow = useMediaQuery("(max-width: 359px)"); // a phone too narrow for "All in Turn" in full
+  // The controls box's own width: under 26rem the Play chooser cannot sit beside the names (they would wrap a word a line).
+  const box = useRef<HTMLDivElement>(null);
+  const [stack, setStack] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setStack(el.clientWidth < 26 * parseFloat(getComputedStyle(document.documentElement).fontSize)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
     <SettingsSection title="Ambience" description="This device only.">
       {/* Background Sound and its mixes read as one block, with no lines around the mixes (owner, 2026-12-04). */}
@@ -49,16 +60,17 @@ export function AmbienceSection() {
         <Switch id="ambient-on" size="sm" checked={prefs.on} onCheckedChange={setAmbientOn} />
       </SettingsRow>
       <div className={`flex flex-col gap-3 pt-2 ${prefs.on ? "" : "opacity-60"}`}>
-        {/* One column at every width: names on the left, controls flush right (owner, 2026-12-06). */}
-        {/* The controls' column is as wide as the Play chooser at its natural width; the Volume slider fills it (owner, 2026-12-06). */}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 rounded-ui-lg border border-border p-3 text-sm text-muted">
-          <span>Volume</span>
-          <span className="w-full">
+        {/* Names on the left, controls flush right (owner, 2026-12-06). When the box is too narrow for the Play
+            chooser beside its name (phones), the slider and the chooser take their own full-width line under the name,
+            as phone layout A does; the menus stay beside theirs. */}
+        <div ref={box} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-ui-lg border border-border p-3 text-sm text-muted ${stack ? "gap-y-2" : "gap-y-3"}`}>
+          <span className={stack ? "col-span-2" : undefined}>Volume</span>
+          <span className={stack ? "col-span-2 mb-1" : "w-full"}>
             <Slider size="sm" aria-label="Volume" min={0} max={1} step={0.01} value={prefs.volume} onValueChange={(volume) => setAmbientPrefs({ volume })} />
           </span>
-          <span>Play</span>
-          <span className="justify-self-end">
-            <SegmentedControl<PlayOrder> size="sm" aria-label="Play order" options={orderOptions(narrow)} value={prefs.order} onValueChange={(order) => setAmbientPrefs({ order })} />
+          <span className={stack ? "col-span-2" : undefined}>Play</span>
+          <span className={stack ? "col-span-2 mb-1" : "justify-self-end"}>
+            <SegmentedControl<PlayOrder> size="sm" fullWidth={stack} aria-label="Play order" options={orderOptions(narrow)} value={prefs.order} onValueChange={(order) => setAmbientPrefs({ order })} />
           </span>
           <span>Change Every</span>
           <span className="justify-self-end">
