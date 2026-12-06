@@ -3,6 +3,7 @@ import { addressNote, resolveAddress } from "@/util/address";
 import { Trash2 } from "lucide-react";
 import { Button, Input, StatusDot } from "my-you-eye";
 import { testServer, type ServerCheck, type ServerEntry, type ServerInput } from "@/api";
+import { InfoLabel } from "./InfoLabel";
 
 interface Props {
   /** The address being edited, or null for Add Server. */
@@ -59,9 +60,12 @@ export function ServerEditor({ entry, onSave, onRemove, onCancel, onDone }: Prop
         {addressNote(url) && <span>{addressNote(url)}</span>}
       </label>
       <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs text-muted">
-          <span>Cloudflare Access</span>
-          <span className="truncate">Optional, for this server only</span>
+        {/* Titled with "(Optional)" and its meaning behind the (i) (owner, 2026-12-06): the side note read as a label
+            of the secret field. */}
+        <div className="flex min-w-0 items-center text-xs text-muted">
+          <InfoLabel info="Only when this server sits behind Cloudflare Access: the service token's Client ID and Client Secret, sent with every request to this address only. Leave both empty otherwise.">
+            Cloudflare Access (Optional)
+          </InfoLabel>
         </div>
         <div className="grid min-w-0 gap-2 sm:grid-cols-2">
           <Input size="sm" aria-label="Access client ID" placeholder="Client ID" value={id} onChange={(e) => setId(e.target.value)} autoComplete="off" />

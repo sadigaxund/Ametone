@@ -187,7 +187,7 @@ Mock (all decided items): https://claude.ai/artifact/UpxUCezWZ8enCV9farUxzM (sou
 - [x] One Colour setting (Rain Blue, From the Image, From the Cover, Custom) drives the accent, the logo and the backdrop colours; the separate backdrop "Colours" row goes (Display and the Share background).
 - [x] Logo: its gradient turns with the colour (both stops keep their lightness and their 44° step; at Rain Blue it is today's logo); also the browser tab icon and the desktop window icon. Android: a themed (one-colour) launcher icon; the normal launcher icon stays Rain Blue.
 - [x] Logo as Now Playing: its bars move while music (following lows, mids, highs) or Background Sound (a slow sway) plays; a tap pauses everything playing and the next tap resumes the same; paused by the logo it shows three dots; nothing playing: today's still bars. The state is read from the player and Background Sound stores, never tracked by events.
-- [ ] Server editor: the Cloudflare Access row titled "Cloudflare Access (Optional)", its meaning behind an (i).
+- [x] Server editor: the Cloudflare Access row titled "Cloudflare Access (Optional)", its meaning behind an (i).
 - [ ] Sign-in by pairing: a QR code or short code shown on a signed-in device connects a phone (later: sign-in through an existing login service, then OIDC).
 - [ ] LAST (owner: "might not be what expected"): font-independent vertical centring of labels in buttons, menus, chips and toggles (`text-box: trim-both cap alphabetic`), with a my-you-eye note.
 - Dropped: a Drive / Gmail backup (Android's own backup covers the phone library).
