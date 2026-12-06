@@ -189,7 +189,7 @@ Mock (all decided items): https://claude.ai/artifact/UpxUCezWZ8enCV9farUxzM (sou
 - [x] Logo as Now Playing: its bars move while music (following lows, mids, highs) or Background Sound (a slow sway) plays; a tap pauses everything playing and the next tap resumes the same; paused by the logo it shows three dots; nothing playing: today's still bars. The state is read from the player and Background Sound stores, never tracked by events.
 - [x] Server editor: the Cloudflare Access row titled "Cloudflare Access (Optional)", its meaning behind an (i).
 - [x] Sign-in by pairing: a QR code or short code shown on a signed-in device connects a phone (later: sign-in through an existing login service, then OIDC).
-- [ ] LAST (owner: "might not be what expected"): font-independent vertical centring of labels in buttons, menus, chips and toggles (`text-box: trim-both cap alphabetic`), with a my-you-eye note.
+- [ ] LAST (owner: "might not be what expected"): font-independent vertical centring of labels in buttons, menus, chips and toggles (`text-box: trim-both cap alphabetic`), with a my-you-eye note. Tried 2026-12-06 and not shipped: the library's labels sit straight in flex boxes, which `text-box` cannot trim from the app, and with Inter the capitals are already within 0.4 px of centre (measured at 4x). The library note says how it would work there; open until the owner decides.
 - Dropped: a Drive / Gmail backup (Android's own backup covers the phone library).
 
 ## Later
