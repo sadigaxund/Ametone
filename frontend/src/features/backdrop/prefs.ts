@@ -1,5 +1,5 @@
 // The look behind the page (Settings › Display; this device; docs/background-design.md, docs/plan.md 15.8). Rain keeps
-// its own key (app/rain.ts). Since 2026-12-06: Fog, Aurora, Motes, Waves, Bars, your image or None; each moving look
+// its own key (app/rain.ts). Since 2026-12-06: Fog, Aurora, Beams (id "motes", kept for saved settings), Waves, Bars, your image or None; each moving look
 // has its own Amount (clouds, curtains, beams, lines, bars) and Reaction (0 = it does not move with the music); older
 // saved settings are read over (the fog styles and Reacts To Music are gone; "off" became Reaction 0).
 import { create } from "zustand";

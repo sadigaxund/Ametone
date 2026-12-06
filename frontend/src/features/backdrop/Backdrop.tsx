@@ -36,7 +36,7 @@ const useMotion = () =>
 
 /**
  * The look behind the page (docs/background-design.md; looks since 2026-12-06, docs/plan.md 15.8): Fog, Aurora (a 3D
- * sky on the graphics card), Motes, Waves or Bars, in Rain Blue or the cover's colours, moving with the music (music.ts);
+ * sky on the graphics card), Beams, Waves or Bars, in Rain Blue or the cover's colours, moving with the music (music.ts);
  * a fine grain; rain streaks and ripples in one canvas. One fixed layer under everything; cards and panels are
  * opaque, so text contrast stays as it is. Rests while the page is hidden or idle without focus (util/idle.ts);
  * nothing moves under "reduce motion".

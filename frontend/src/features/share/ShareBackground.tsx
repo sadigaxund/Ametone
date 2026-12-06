@@ -11,7 +11,7 @@ import { accentColour, RAIN_BLUE_HUE } from "@/features/backdrop/accent";
 import { SharePreview } from "./SharePreview";
 
 const LOOK_OPTIONS: { value: ShareLook; label: string }[] = [
-  { value: "fog", label: "Fog" }, { value: "aurora", label: "Aurora" }, { value: "motes", label: "Motes" },
+  { value: "fog", label: "Fog" }, { value: "aurora", label: "Aurora" }, { value: "motes", label: "Beams" },
   { value: "waves", label: "Waves" }, { value: "bars", label: "Bars" }, { value: "image", label: "Picture" }, { value: "none", label: "None" },
 ];
 const DEFAULTS = { rain: "steady", ripples: true, accent: "image", accentHue: 300, blur: 0, dim: 0.2 } as const;

@@ -1,4 +1,4 @@
-// Motes: beams (1-3) and their dust. Each kick throws a burst of bigger sparkles (6 to 20, more with stronger bass),
+// Beams (owner renamed Motes, 2026-12-06; the id stays "motes"): beams (1-3) and their dust. Each kick throws a burst of bigger sparkles (6 to 20, more with stronger bass),
 // each hat a few small ones; the mids stir the dust, the lows and kicks speed it up, the loudness sets how far down
 // the light reaches, the lows widen the beams both ways, and the beams sway once per 16 beats.
 import { band3, music } from "../music";

@@ -20,7 +20,7 @@ export const SKETCH: Record<Look, CSSProperties> = {
 const LOOKS: { id: Look; name: string; line: string }[] = [
   { id: "fog", name: "Fog", line: "Clouds that wander" },
   { id: "aurora", name: "Aurora", line: "Curtains of light in a night sky" },
-  { id: "motes", name: "Motes", line: "Dust in moving beams" },
+  { id: "motes", name: "Beams", line: "Light beams with dust and sparkles" },
   { id: "waves", name: "Waves", line: "Lines that follow the music" },
   { id: "bars", name: "Bars", line: "The music as bars along the bottom" },
   { id: "image", name: "Image", line: "A picture of your own" },
