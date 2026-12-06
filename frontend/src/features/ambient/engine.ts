@@ -153,6 +153,12 @@ export function pickMix(id: string) {
   void apply(PICK_FADE);
 }
 
+/** Hold the sound (the logo's pause, app/NowPlayingLogo.tsx) or let it play again where it would. */
+export function holdAmbient(on: boolean) {
+  useAmbient.setState({ held: on });
+  void apply(PICK_FADE);
+}
+
 export function setAmbientOn(on: boolean) {
   setAmbientPrefs({ on });
   useAmbient.setState({ held: false, idled: false, current: useAmbientPrefs.getState().mix });

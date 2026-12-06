@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ChartColumn, Import, Library, Settings as SettingsIcon } from "lucide-react";
 import { NavList, NavListItem } from "my-you-eye";
-import { Logo } from "@/app/Logo";
+import { NowPlayingLogo } from "./NowPlayingLogo";
 import { useServerSaveMode, useSettingsAvailable } from "./configStore";
 import type { ViewId } from "./router";
 import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
@@ -71,11 +71,12 @@ export function Topbar({ view }: Props) {
   return (
     <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
       <div ref={box} data-fit="full" data-topbar="" className="group/bar relative mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
-        <a href={home} aria-label="Ametone, go to the Library" className="flex shrink-0 items-center gap-2.5 text-fg no-underline">
-          {/* 36 px, the drop alone: at 24 px in its tile the bars blurred together (user 2026-12-02). */}
-          <Logo className="size-9" />
-          <span className="font-display text-lg font-extrabold group-data-[fit=icons]/bar:sr-only group-data-[fit=tight]/bar:sr-only">Ametone</span>
-        </a>
+        <div className="flex shrink-0 items-center gap-2.5">
+          {/* 36 px, the drop alone: at 24 px in its tile the bars blurred together (user 2026-12-02). Its bars show what
+              plays; a tap pauses and resumes everything (docs/plan.md 15.8). */}
+          <NowPlayingLogo home={home} className="size-9" />
+          <a href={home} className="font-display text-lg font-extrabold text-fg no-underline group-data-[fit=icons]/bar:sr-only group-data-[fit=tight]/bar:sr-only">Ametone</a>
+        </div>
         {/* Right-aligned in the same centred column as the logo, so both sit the same distance from the edges. */}
         <NavList orientation="horizontal" aria-label="Main" className="ml-auto min-w-0">
           {tabs.map((t) => {

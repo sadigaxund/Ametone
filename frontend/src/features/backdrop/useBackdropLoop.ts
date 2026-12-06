@@ -112,7 +112,7 @@ function run(
     bars.height = p.barsHeight;
     const ml = isMusicLook(look) ? look : null;
     const reaction = motion && ml ? p.reaction[ml] : 0;
-    if (motion) stepMusic(dt, look === "bars" || (look === "waves" && (p.waves === "ridge-true" || p.waves === "true-mirror")));
+    if (motion) stepMusic(look === "bars" || (look === "waves" && (p.waves === "ridge-true" || p.waves === "true-mirror")));
     if (pctx && pcv && drawer && ml) {
       pctx.globalCompositeOperation = "source-over";
       pctx.fillStyle = css(bg);

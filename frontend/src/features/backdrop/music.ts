@@ -107,8 +107,19 @@ function seek(list: number[], t: number) {
   return lo;
 }
 
-/** Advance by `dt` seconds. `spectrum`: a look needs the 48-point spectrum (Bars, True Shape). */
-export function stepMusic(dt: number, spectrum = false) {
+let lastStep = 0;
+
+/**
+ * Bring the music state up to now. Called each frame by whoever draws with it (the backdrop, the logo); it keeps its
+ * own clock, so two callers in one frame step it once. `spectrum`: a look needs the 48-point spectrum (Bars, True
+ * Shape); once asked for, it is kept for the track.
+ */
+export function stepMusic(spectrum = false) {
+  const nowMs = performance.now();
+  if (nowMs - lastStep < 8 && !(spectrum && !current.spec)) return;
+  const dt = lastStep ? Math.min(0.1, (nowMs - lastStep) / 1000) : 0;
+  lastStep = nowMs;
+  spectrum ||= current.spec;
   const { track, playing } = usePlayer.getState();
   const key = track ? `${track.id}@${track.updated_at}` : "";
   if (current.key !== key || (spectrum && !current.spec)) {
