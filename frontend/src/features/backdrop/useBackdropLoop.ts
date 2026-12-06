@@ -122,7 +122,13 @@ function run(
       pctx.globalCompositeOperation = "source-over";
       pctx.fillStyle = css(bg);
       pctx.fillRect(0, 0, pcv.width, pcv.height);
-      drawer.draw({ x: pctx, w: pcv.width, h: pcv.height, t: motion ? clock : 0, dt: motion ? dt : 0, pal: col.now, bg, amount: p.amount[ml], reaction });
+      // A look that fails on an odd frame (a window with no size yet) skips the frame; the backdrop never takes the
+      // page down (2026-12-06: Bars with a zero-width window stopped the app).
+      try {
+        drawer.draw({ x: pctx, w: pcv.width, h: pcv.height, t: motion ? clock : 0, dt: motion ? dt : 0, pal: col.now, bg, amount: p.amount[ml], reaction });
+      } catch (e) {
+        if (import.meta.env.DEV) console.warn("backdrop look", e);
+      }
     }
     sky?.draw(motion ? dt : 0, col.now, bg, { curtains: p.amount.aurora, position: p.auroraPosition, spread: p.auroraSpread, reaction });
   };
