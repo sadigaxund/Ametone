@@ -37,7 +37,7 @@ export function PhoneEditor() {
         </div>
       </CardContent></Card>
       <MetadataPanel />
-      <ActionBar aria-label="Import">
+      <ActionBar aria-label="Import" className="static!">
         <div className="flex w-full flex-wrap items-center gap-2">
           <DeleteAfterSwitch className="mr-auto" />
           <Button variant="secondary" size="sm" disabled={saving} onClick={cancel}><X aria-hidden /> Cancel</Button>
