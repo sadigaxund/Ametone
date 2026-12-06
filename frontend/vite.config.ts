@@ -5,7 +5,15 @@ import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 
 // Ametone's one version (pyproject.toml), baked in for builds without a server to ask (the phone's own library).
-const version = /^version\s*=\s*"([^"]+)"/m.exec(readFileSync(new URL("../pyproject.toml", import.meta.url), "utf8"))?.[1] ?? "dev";
+// AMETONE_VERSION overrides; a build without the repo beside it (it may not have pyproject.toml) says "dev".
+const readVersion = () => {
+  try {
+    return /^version\s*=\s*"([^"]+)"/m.exec(readFileSync(new URL("../pyproject.toml", import.meta.url), "utf8"))?.[1];
+  } catch {
+    return undefined;
+  }
+};
+const version = process.env.AMETONE_VERSION || readVersion() || "dev";
 
 // AMETONE_BACKEND_URL points the dev proxy at another backend (default the usual :8000).
 const backend = process.env.AMETONE_BACKEND_URL || "http://127.0.0.1:8000";

@@ -4,6 +4,8 @@ WORKDIR /web
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
+# The UI shows Ametone's version from pyproject.toml (vite.config.ts reads ../pyproject.toml).
+COPY pyproject.toml /pyproject.toml
 RUN npm run build
 
 # Stage 2: application
