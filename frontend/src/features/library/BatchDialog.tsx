@@ -10,11 +10,10 @@ import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
 import { GroupedPicker, type PickerGroup } from "@/components/local/GroupedPicker";
 import { fieldSuggest } from "@/features/metadata/suggest";
-import { affectedItems, BATCH_OPS, batchFields, plural, type BatchOp } from "./batch";
+import { affectedItems, BATCH_OPS, BUILT_IN_FIELDS, batchFields, plural, type BatchOp } from "./batch";
 import { libraryKey, useLibrary } from "./data";
 import { fieldLabel } from "./filter";
 
-const LIST_FIELDS = ["artist", "genre", "album", "composer"];
 const PREVIEW = 3;
 
 /**
@@ -38,10 +37,10 @@ export function BatchDialog({ open, onOpenChange }: { open: boolean; onOpenChang
   // Batch edit needs the whole value space visible, not a top 10.
   const suggest = useMemo(() => fieldSuggest(field, 500), [field]);
   const groups: PickerGroup[] = useMemo(() => {
-    const custom = fields.filter((f) => !LIST_FIELDS.includes(f)).map((f) => ({ value: f, label: fieldLabel(f) }));
+    const custom = fields.filter((f) => !BUILT_IN_FIELDS.includes(f)).map((f) => ({ value: f, label: fieldLabel(f) }));
     if (keyOp) return [{ options: custom }];
     return [
-      { options: fields.filter((f) => LIST_FIELDS.includes(f)).map((f) => ({ value: f, label: fieldLabel(f) })) },
+      { options: fields.filter((f) => BUILT_IN_FIELDS.includes(f)).map((f) => ({ value: f, label: fieldLabel(f) })) },
       ...(custom.length ? [{ label: "Custom Tags", collapsible: true, options: custom }] : []),
     ];
   }, [fields, keyOp]);

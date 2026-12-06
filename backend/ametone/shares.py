@@ -487,7 +487,7 @@ def note(s: dict, *, seconds: float = 0, play: str = "", heart: str = "", heart_
 
 # ---- Which tracks a share holds (live) ----
 
-_KIND = {"year": "number", "duration": "duration", "created_at": "date", "favorite": "bool", "play_count": "number",
+_KIND = {"year": "number", "duration": "duration", "created_at": "date", "updated_at": "date", "favorite": "bool", "play_count": "number",
          "listened": "duration", "last_played": "date", "skips": "number", "recent_plays": "number"}
 _UNIT_DAYS = {"d": 1, "w": 7, "m": 30}
 _NUMERIC_SORT = {"year", "duration", "play_count", "listened", "skips", "recent_plays"}
@@ -514,6 +514,8 @@ def _text(it: dict, field: str) -> str:
         return "" if it.get(field) is None else str(it[field])
     if field in ("created_at", "last_played"):
         return it.get(field) or ""
+    if field == "updated_at":
+        return it.get("updated_at") or it.get("created_at") or ""
     if field in ("play_count", "listened", "skips", "recent_plays"):
         return str(it.get(field) or 0)
     if field == "favorite":
@@ -552,7 +554,7 @@ def _match(it: dict, f: dict) -> bool:
             return False
         return n <= want if op == "lte" else n >= want
     if kind == "date":
-        at = _date_ms(it.get(field))
+        at = _date_ms(it.get(field) or (it.get("created_at") if field == "updated_at" else None))
         if op == "never":
             return at is None
         try:

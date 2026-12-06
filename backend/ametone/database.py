@@ -417,12 +417,12 @@ class AudioMetadataDB:
     def suggest_values(self, field: str, q: str = "", limit: int = 10) -> List[str]:
         """
         Distinct value suggestions for a metadata field:
-          album / year       -> audio_files
+          album / year / title / subtitle -> audio_files
           composer / <key>   -> metadata_fields (by field_name)
         """
         q = (q or "").strip()
         with self.get_connection() as conn:
-            if field in ("album", "year"):
+            if field in ("album", "year", "title", "subtitle"):
                 col = field
                 if not q:
                     rows = conn.execute(

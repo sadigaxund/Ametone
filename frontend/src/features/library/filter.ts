@@ -6,11 +6,14 @@ import { LISTENING_FIELDS, matchRule, ruleFieldLabel } from "./rules";
 /** Fields that sort as numbers. */
 export const NUMERIC_SORT = new Set(["year", "duration", "play_count", "listened", "skips", "recent_plays"]);
 
-export const DEFAULT_SORT = "created_at";
+/** New tracks and newly changed ones first (owner, 2026-12-07): a track's `updated_at` moves on every edit of its
+ *  details, cover or audio, never on plays or Favorites. */
+export const DEFAULT_SORT = "updated_at";
 /** Pseudo sort field of a manual playlist: the order of its `track_ids`. */
 export const PLAYLIST_ORDER = "playlist_order";
 
 export const SORT_OPTIONS: { value: string; label: string }[] = [
+  { value: "updated_at", label: "Last Changed" },
   { value: "created_at", label: "Date Added" },
   { value: "title", label: "Title" },
   { value: "artist", label: "Artist" },
@@ -35,6 +38,7 @@ export function fieldText(it: LibraryItem, field: string): string {
     case "year": return it.year != null ? String(it.year) : "";
     case "duration": return it.duration != null ? String(it.duration) : "";
     case "created_at": return it.created_at || "";
+    case "updated_at": return it.updated_at || it.created_at || "";
     case "play_count": return it.play_count != null ? String(it.play_count) : "0";
     case "listened": return String(it.listened || 0);
     case "skips": return String(it.skips || 0);
@@ -46,7 +50,7 @@ export function fieldText(it: LibraryItem, field: string): string {
   }
 }
 
-const BASE_FIELDS = ["title", "subtitle", "artist", "genre", "album", "year", "composer", "created_at", "favorite"];
+const BASE_FIELDS = ["title", "subtitle", "artist", "genre", "album", "year", "composer", "created_at", "updated_at", "favorite"];
 
 /** Built-in filter fields plus every custom key in the library (case-insensitive de-dupe). */
 export function fieldOptions(items: LibraryItem[]): string[] {

@@ -272,7 +272,7 @@ def library_batch_edit(payload: dict = Body(...)):
       rename_key:    {op, key, new_key}          — rename a custom-tag key everywhere
       delete_key:    {op, key}                   — drop a custom-tag key everywhere
       replace_value: {op, field, match, replace} — swap one value for another on
-                     artist/genre/album/composer/<custom key>; an empty replace
+                     title/subtitle/year (the whole value), artist/genre/album/composer/<custom key>; an empty replace
                      removes the value. Matching is exact per value/token,
                      case-insensitive.
 
@@ -322,11 +322,18 @@ def library_batch_edit(payload: dict = Body(...)):
             raise HTTPException(status_code=422, detail="field and match required")
         m = norm(match)
         list_fields = {"artist": "artists", "genre": "genres", "album": "albums"}
+        # One value each (owner, 2026-12-07: Subtitle was missing): the whole value matches, case-insensitive.
+        single_fields = {"title", "subtitle", "year"}
+        if field == "title" and not replace:
+            raise HTTPException(status_code=422, detail="A title cannot be empty.")
         for it in db.get_library():
             if it.get("unresolved"):
                 continue   # limbo tracks wait for manual resolution
             patch = None
-            if field in list_fields:
+            if field in single_fields:
+                if norm(str(it.get(field) or "")) == m:
+                    patch = {field: replace or None}
+            elif field in list_fields:
                 src = it.get(list_fields[field]) or []
                 if any(norm(v) == m for v in src):
                     new_list = []

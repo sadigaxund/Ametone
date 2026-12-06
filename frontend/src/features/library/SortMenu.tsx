@@ -14,7 +14,7 @@ interface Props {
 
 /** What each direction means for a field, in words ("Newest first", "A–Z"). */
 function dirWords(field: string, dir: 1 | -1, numeric: boolean): string {
-  if (field === "created_at" || field === "last_played") return dir < 0 ? "Newest first" : "Oldest first";
+  if (field === "created_at" || field === "updated_at" || field === "last_played") return dir < 0 ? "Newest first" : "Oldest first";
   if (numeric) return dir < 0 ? "High to low" : "Low to high";
   return dir < 0 ? "Z to A" : "A to Z";
 }

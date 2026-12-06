@@ -10,11 +10,15 @@ export const BATCH_OPS: { value: BatchOp; label: string }[] = [
   { value: "delete_key", label: "Delete Key" },
 ];
 
-/** Replace: the list fields plus composer and every custom key. Key operations: custom keys only. */
+/** The built-in fields Replace works on: one value each (the whole value matches), then the lists. */
+export const SINGLE_FIELDS = ["title", "subtitle", "year"];
+export const BUILT_IN_FIELDS = [...SINGLE_FIELDS, "artist", "genre", "album", "composer"];
+
+/** Replace: the built-in fields and every custom key. Key operations: custom keys only. */
 export function batchFields(items: LibraryItem[], op: BatchOp): string[] {
   const keys = customKeys(items);
   if (op !== "replace_value") return keys;
-  return ["artist", "genre", "album", "composer", ...keys.filter((k) => k.toLowerCase() !== "composer")];
+  return [...BUILT_IN_FIELDS, ...keys.filter((k) => k.toLowerCase() !== "composer")];
 }
 
 const hasKey = (it: LibraryItem, key: string) => Object.keys(it.custom_fields ?? {}).some((k) => k.toLowerCase() === key.toLowerCase());
@@ -26,6 +30,9 @@ export function affectedItems(items: LibraryItem[], op: BatchOp, field: string, 
   const m = match.trim().toLowerCase();
   if (!m) return [];
   const lists: Record<string, (it: LibraryItem) => string[]> = {
+    title: (it) => [it.title || ""],
+    subtitle: (it) => [it.subtitle || ""],
+    year: (it) => [it.year != null ? String(it.year) : ""],
     artist: (it) => it.artists ?? [],
     genre: (it) => it.genres ?? [],
     album: (it) => (it.albums?.length ? it.albums : it.album ? [it.album] : []),

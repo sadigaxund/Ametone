@@ -101,7 +101,7 @@ def suggestions(kind: Optional[str] = Query(None), field: Optional[str] = Query(
     """
     Autocomplete sourced from the library.
       kind=artist|genre              -> normalized tags
-      field=album|year|composer|<k>  -> distinct values for that field/custom key
+      field=album|year|title|subtitle|composer|<k>  -> distinct values for that field/custom key
       field=__keys__                 -> distinct custom-tag key names
     limit lets callers that need the full value space (e.g. batch edit)
     request more than the dropdown default.

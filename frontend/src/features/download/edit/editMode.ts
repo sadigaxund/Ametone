@@ -15,7 +15,7 @@ import { useMeta } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
 import { usePreview } from "@/stores/previewStore";
 import { currentFx } from "../preview/mixFx";
-import { applyRange, initRange, loadBars, resetPreviewSession, stopPlayback } from "../preview/controller";
+import { applyRange, initRange, invalidateSilence, loadBars, resetPreviewSession, stopPlayback } from "../preview/controller";
 import { onSourceReady } from "../source/hydrate";
 
 type Plain<T> = { [K in keyof T as T[K] extends (...a: never[]) => unknown ? never : K]: T[K] };
@@ -56,6 +56,9 @@ export async function openInImport(id: number, back: string): Promise<boolean> {
     tags: m.tags, thumbSrc: cover, thumbBase64: null, fnameCustomOn: false, fnameCustom: "",
   });
   useEffects.getState().patch(stateFromTrack(detail.effects));
+  // The track's own cut wins: the silence check Import starts for every new source would land later and move the
+  // handles to the original's silence edges (owner, 2026-12-07: a 31 min original cut to 8 min opened as 0:00-31:57).
+  invalidateSilence();
   if (src.start_time != null || src.end_time != null) applyRange(src.start_time ?? 0, src.end_time ?? src.duration);
   useEditTrack.setState({ editing: { detail, hasOriginal: src.has_original, baseFx: JSON.stringify(currentFx()), baseCut: cutOf(), back } });
   if (!src.has_original) toastInfo("Effects are already in this file", "Its details can change. New effects or a cut need the original, which was not kept.");

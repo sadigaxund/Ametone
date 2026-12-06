@@ -21,6 +21,11 @@ import { startSave } from "./saveFlow";
  * (cache half success, process half primary). From md up the bar is two columns lined up with the Effects and Metadata
  * cards above it. Phone: two rows (joined name control, then the rest).
  */
+/** Each button starts at its label's width and grows (equal halves on phones); 8rem is a minimum, never a cap, and a
+ *  row too narrow for them moves a whole button to the next line: a label never breaks ("Save Changes" did when
+ *  the window was narrowed, 2026-12-07). */
+const BTN = "flex-1 md:flex-auto lg:min-w-32 lg:flex-none";
+
 export function ActionBar() {
   const { cache, process, pct, saving } = usePipeline();
   const editing = useEditTrack((s) => !!s.editing);
@@ -53,25 +58,25 @@ export function ActionBar() {
         <div className="flex min-w-0 flex-1 basis-full items-center gap-2 md:gap-3">
           <ExportFields />
         </div>
-        <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 md:flex-nowrap md:justify-end md:gap-3">
+        <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 md:justify-end md:gap-3">
           <SaveStatus />
           <AdvancedPopover side="top" />
           {!editing && hasOrigin && <DeleteAfterSwitch />}
           {editing ? (
             <>
-              <Button type="button" variant="secondary" size="sm" className="flex-1 lg:w-32 lg:flex-none" disabled={editSaving} onClick={back}>
+              <Button type="button" variant="secondary" size="sm" className={BTN} disabled={editSaving} onClick={back}>
                 <X aria-hidden /> Cancel
               </Button>
-              <Button type="button" size="sm" className="flex-1 lg:w-36 lg:flex-none" loading={editSaving} onClick={() => void saveEdit().then((ok) => ok && back())}>
+              <Button type="button" size="sm" className={BTN} loading={editSaving} onClick={() => void saveEdit().then((ok) => ok && back())}>
                 <Check aria-hidden /> Save Changes
               </Button>
             </>
           ) : (
             <>
-              <Button type="button" variant="secondary" size="sm" className="flex-1 lg:w-32 lg:flex-none" onClick={resetToSearch}>
+              <Button type="button" variant="secondary" size="sm" className={BTN} onClick={resetToSearch}>
                 <RefreshCw aria-hidden /> New
               </Button>
-              <Button type="button" size="sm" className="flex-1 lg:w-32 lg:flex-none" loading={saving} onClick={() => void startSave()}>
+              <Button type="button" size="sm" className={BTN} loading={saving} onClick={() => void startSave()}>
                 <Download aria-hidden /> Download
               </Button>
             </>
