@@ -13,7 +13,9 @@ export function useFlip(ref: RefObject<HTMLElement | null>, dep: unknown) {
     before.current = null;
     if (!el || !old || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const css = getComputedStyle(document.documentElement);
-    const duration = parseFloat(css.getPropertyValue("--duration-glide")) || 220;
+    // The build may write the token in seconds (".22s") or milliseconds: read either.
+    const raw = css.getPropertyValue("--duration-glide").trim();
+    const duration = (raw.endsWith("ms") ? parseFloat(raw) : parseFloat(raw) * 1000) || 220;
     const easing = css.getPropertyValue("--ease-standard").trim() || "ease";
     for (const c of el.querySelectorAll<HTMLElement>("[data-flip]")) {
       const was = old.rects.get(c.dataset.flip!);

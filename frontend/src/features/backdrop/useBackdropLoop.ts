@@ -55,10 +55,10 @@ export function useBackdropLoop(refs: Refs, prefs: BackdropPrefs, rain: { streak
   );
 }
 
-function makeDrawer(p: BackdropPrefs, bars: { mirrored: boolean; height: number }): LookDrawer | null {
+function makeDrawer(p: BackdropPrefs, bars: { mirrored: boolean; height: number }, ridge: { truth: boolean; mirror: boolean }): LookDrawer | null {
   if (p.look === "fog") return fogLook();
   if (p.look === "motes") return motesLook();
-  if (p.look === "waves") return wavesLook(p.waves);
+  if (p.look === "waves") return wavesLook(p.waves, ridge);
   if (p.look === "bars") return barsLook(bars);
   return null;
 }
@@ -79,7 +79,8 @@ function run(
   paint();
   const look = prefs.look;
   const bars = { mirrored: prefs.barsMirrored, height: prefs.barsHeight };
-  const drawer = makeDrawer(prefs, bars);
+  const ridge = { truth: prefs.ridgeTrue, mirror: prefs.ridgeMirror };
+  const drawer = makeDrawer(prefs, bars, ridge);
   const pcv = drawer ? refs.pattern.current : null;
   const pctx = pcv?.getContext("2d") ?? null;
   let sky: ReturnType<typeof nightSky> = null;
@@ -110,9 +111,11 @@ function run(
     const p = live.current;
     bars.mirrored = p.barsMirrored;
     bars.height = p.barsHeight;
+    ridge.truth = p.ridgeTrue;
+    ridge.mirror = p.ridgeMirror;
     const ml = isMusicLook(look) ? look : null;
     const reaction = motion && ml ? p.reaction[ml] : 0;
-    if (motion) stepMusic(look === "bars" || (look === "waves" && (p.waves === "ridge-true" || p.waves === "true-mirror")));
+    if (motion) stepMusic(look === "bars" || (look === "waves" && p.waves === "ridgeline" && p.ridgeTrue));
     if (pctx && pcv && drawer && ml) {
       pctx.globalCompositeOperation = "source-over";
       pctx.fillStyle = css(bg);

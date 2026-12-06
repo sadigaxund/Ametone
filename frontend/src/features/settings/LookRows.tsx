@@ -1,5 +1,4 @@
 import { SegmentedControl, SettingsRow, Slider, Switch } from "my-you-eye";
-import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { AMOUNT, setBackdrop, useBackdrop, type MusicLook } from "@/features/backdrop/prefs";
 import type { WaveKind } from "@/features/backdrop/looks/waves";
 import { Desc } from "./Desc";
@@ -9,13 +8,10 @@ const WAVE_OPTIONS: { value: WaveKind; label: string }[] = [
   { value: "eased", label: "Eased" },
   { value: "ridgeline", label: "Ridgeline" },
   { value: "swell", label: "Swell" },
-  { value: "ridge-true", label: "Ridgeline True Shape" },
-  { value: "true-mirror", label: "True Shape Mirrored" },
-  { value: "ridge-mirror", label: "Ridgeline Mirrored" },
 ];
 const WAVE_INFO =
   "Eased: a line per band, kicked by its hits. Ridgeline: each line is the whole sound at one moment, rising like a mountain range. " +
-  "Swell: one sea lifted by the loudness, a crest on every kick. True Shape measures the ridges like the bars; Mirrored meets in the middle.";
+  "Swell: one sea lifted by the loudness, a crest on every kick.";
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 /** Settings › Display: the chosen look's own rows (docs/plan.md 15.8): its Amount and Reaction, and what only it has. */
@@ -27,8 +23,18 @@ export function LookRows({ look }: { look: MusicLook }) {
     <>
       {look === "waves" && (
         <SettingsRow label={<InfoLabel info={WAVE_INFO}>Kind</InfoLabel>} description={<Desc>How the lines move.</Desc>}>
-          <OptionSelect label="Kind of waves" className="w-full" options={WAVE_OPTIONS} value={p.waves} onChange={(v) => setBackdrop({ waves: v as WaveKind })} />
+          <SegmentedControl<WaveKind> fullWidth size="sm" aria-label="Kind of waves" options={WAVE_OPTIONS} value={p.waves} onValueChange={(waves) => setBackdrop({ waves })} />
         </SettingsRow>
+      )}
+      {look === "waves" && p.waves === "ridgeline" && (
+        <>
+          <SettingsRow label={<InfoLabel info="Each ridge measured like the bars, on one scale: the real shape of the sound (bass hills on the left, highs only when they are there). Off: each band against its own range, livelier.">True Shape</InfoLabel>} controlWidth="auto" htmlFor="ridge-true" description={<Desc>Measured like the bars.</Desc>}>
+            <Switch id="ridge-true" size="sm" checked={p.ridgeTrue} onCheckedChange={(ridgeTrue) => setBackdrop({ ridgeTrue })} />
+          </SettingsRow>
+          <SettingsRow label={<InfoLabel info="Lows at both edges, the highs meeting in the middle.">Mirrored</InfoLabel>} controlWidth="auto" htmlFor="ridge-mirror" description={<Desc>Two halves.</Desc>}>
+            <Switch id="ridge-mirror" size="sm" checked={p.ridgeMirror} onCheckedChange={(ridgeMirror) => setBackdrop({ ridgeMirror })} />
+          </SettingsRow>
+        </>
       )}
       <SettingsRow label={a.name} description={<Desc>How many.</Desc>}>
         {look === "fog" ? (

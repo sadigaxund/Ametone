@@ -10,7 +10,7 @@ export type Look = (typeof LOOKS)[number];
 export type Colour = "rain" | "image" | "cover" | "custom";
 export const MUSIC_LOOKS = ["fog", "aurora", "motes", "waves", "bars"] as const;
 export type MusicLook = (typeof MUSIC_LOOKS)[number];
-export const WAVE_KINDS: WaveKind[] = ["eased", "ridgeline", "swell", "ridge-true", "true-mirror", "ridge-mirror"];
+export const WAVE_KINDS: WaveKind[] = ["eased", "ridgeline", "swell"];
 
 /** Each look's Amount: its range, step and default. */
 export const AMOUNT: Record<MusicLook, { name: string; min: number; max: number; step: number; v: number }> = {
@@ -59,6 +59,9 @@ export interface BackdropPrefs {
   auroraPosition: number;
   auroraSpread: number;
   waves: WaveKind;
+  /** Ridgeline: measured like the bars (one decibel scale), and mirrored (lows at both edges). */
+  ridgeTrue: boolean;
+  ridgeMirror: boolean;
   barsMirrored: boolean;
   /** How high the tallest bar may reach, a share of the screen height (0.1-0.6). */
   barsHeight: number;
@@ -78,7 +81,7 @@ const IMAGE_DEFAULTS: ImagePrefs = {
 const each = <T,>(f: (k: MusicLook) => T) => Object.fromEntries(MUSIC_LOOKS.map((k) => [k, f(k)])) as Record<MusicLook, T>;
 const DEFAULTS: BackdropPrefs = {
   look: "fog", amount: each((k) => AMOUNT[k].v), reaction: each(() => 0.7), auroraPosition: 0.5, auroraSpread: 0.5,
-  waves: "eased", barsMirrored: false, barsHeight: 0.3, ripples: true, image: IMAGE_DEFAULTS, accent: "image", accentHue: 300,
+  waves: "eased", ridgeTrue: false, ridgeMirror: false, barsMirrored: false, barsHeight: 0.3, ripples: true, image: IMAGE_DEFAULTS, accent: "image", accentHue: 300,
 };
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 
@@ -95,7 +98,10 @@ function read(): BackdropPrefs {
       reaction: each((k) => num((v.reaction as Record<string, unknown> | undefined)?.[k], 0, 1, v.react === "off" || v.breathe === false ? 0 : 0.7)),
       auroraPosition: num(v.auroraPosition, 0, 1, 0.5),
       auroraSpread: num(v.auroraSpread, 0, 1, 0.5),
-      waves: WAVE_KINDS.includes(v.waves as WaveKind) ? (v.waves as WaveKind) : DEFAULTS.waves,
+      // Until 2026-12-06 the Ridgeline variants were kinds of their own ("ridge-true", "true-mirror", "ridge-mirror").
+      waves: WAVE_KINDS.includes(v.waves as WaveKind) ? (v.waves as WaveKind) : String(v.waves).includes("-") ? "ridgeline" : DEFAULTS.waves,
+      ridgeTrue: typeof v.ridgeTrue === "boolean" ? v.ridgeTrue : v.waves === "ridge-true" || v.waves === "true-mirror",
+      ridgeMirror: typeof v.ridgeMirror === "boolean" ? v.ridgeMirror : v.waves === "true-mirror" || v.waves === "ridge-mirror",
       barsMirrored: v.barsMirrored === true,
       barsHeight: num(v.barsHeight, 0.1, 0.6, 0.3),
       ripples: typeof v.ripples === "boolean" ? v.ripples : DEFAULTS.ripples,

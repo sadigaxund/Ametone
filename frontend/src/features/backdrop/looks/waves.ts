@@ -8,10 +8,11 @@
 import { band3, measureSpectrum, music, spectrumState, type HitKind } from "../music";
 import { rgba, type LookDrawer, type Scene } from "./common";
 
-export type WaveKind = "eased" | "ridgeline" | "swell" | "ridge-true" | "true-mirror" | "ridge-mirror";
+export type WaveKind = "eased" | "ridgeline" | "swell";
 const RIDGE_HZ = 12;
 
-export function wavesLook(kind: WaveKind): LookDrawer {
+/** `ridge`: Ridgeline's two switches, read every frame. */
+export function wavesLook(kind: WaveKind, ridge: { truth: boolean; mirror: boolean }): LookDrawer {
   const springs: [number, number][] = [];
   const crests: number[] = [];
   const hist: number[][] = [];
@@ -26,7 +27,8 @@ export function wavesLook(kind: WaveKind): LookDrawer {
     }
     return s[0];
   };
-  const ridge = kind !== "eased" && kind !== "swell";
+  const isRidge = kind === "ridgeline";
+  let shape = "";
 
   function kick(k: HitKind, n: number, reaction: number) {
     const group = k === "low" ? 0 : k === "mid" ? 1 : 2;
@@ -65,17 +67,23 @@ export function wavesLook(kind: WaveKind): LookDrawer {
   }
 
   function ridgeline({ x, w, h, dt, pal, bg, amount: n, reaction }: Scene) {
-    const truth = kind === "ridge-true" || kind === "true-mirror", mirror = kind === "true-mirror" || kind === "ridge-mirror";
+    const { truth, mirror } = ridge;
+    if (shape !== `${truth}${mirror}`) {
+      shape = `${truth}${mirror}`;
+      hist.length = 0; // a switch starts the range over
+    }
+    // Tall screens (phones): lower ridges that rise more slowly, in proportion to the width; wide screens as before.
+    const narrow = Math.min(1, w / h);
     const spec = truth ? Array.from(measureSpectrum(st, 48, dt, reaction)) : Array.from(music.lvl, (v) => v * reaction);
     const live = mirror ? [...spec, ...spec.slice().reverse()] : spec;
-    histT += dt * RIDGE_HZ;
+    histT += dt * RIDGE_HZ * narrow;
     if (histT >= 1 || hist.length < 2) {
       histT %= 1;
       hist.splice(1, 0, live);
       hist.length = Math.min(hist.length, n + 1);
     }
     hist[0] = live;
-    const gapY = (h * 0.78) / n, peak = gapY * 4.5;
+    const gapY = (h * 0.78) / n, peak = gapY * 4.5 * narrow;
     for (let k = hist.length - 1; k >= 0; k--) { // oldest (top) first, so newer ridges cover them
       const pos = k === 0 ? 0 : k - 1 + histT, snap = hist[k]!, base = h * 0.92 - pos * gapY, fadeK = Math.max(0, 1 - pos / n);
       const L = snap.length, ys: number[] = [];
@@ -107,7 +115,7 @@ export function wavesLook(kind: WaveKind): LookDrawer {
       hist.length = 0;
     },
     hit(k, { amount, reaction }) {
-      if (ridge) return;
+      if (isRidge) return;
       if (k === "low") {
         crests.push(music.t);
         if (crests.length > 4) crests.shift();
@@ -116,7 +124,7 @@ export function wavesLook(kind: WaveKind): LookDrawer {
     },
     draw(s) {
       s.x.lineWidth = 1.4;
-      if (ridge) ridgeline(s);
+      if (isRidge) ridgeline(s);
       else eased(s);
     },
   };

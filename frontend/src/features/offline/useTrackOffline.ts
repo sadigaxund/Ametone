@@ -13,6 +13,7 @@ const LABEL: Record<string, string> = {
   stream: "Streams from the server",
   folder: "In your Music Folder",
   phone: "Only on this phone, not on the server",
+  both: "On this phone and on the server",
 };
 
 /** `data-offline` value: kept / auto when stored, else the in-between state. */
@@ -23,10 +24,13 @@ export function useTrackOffline(item: { id: number; track_id?: string | null }):
   const id = item.id;
   const s = useOffline((st) => st.byTrack[id]);
   const engine = useKeepAvailable();
-  // A file in the Music Folder beside a server (negative id, On This Phone): marked while it is not on the server,
-  // so what still needs uploading shows (the "Not on Server" filter lists those). The phone's own library: no marks.
+  // A file in the Music Folder beside a server (negative id: On This Phone, its Unresolved files): always marked
+  // (owner, 2026-12-06: the same mark everywhere): a phone when the server has it too, a crossed-out cloud while it
+  // does not (what still needs uploading; the "Not on Server" filter lists those). The phone's own library without a
+  // server: no marks, everything is on the phone.
   if (id < 0) {
-    return !isPhoneLibrary() && !onServer(item.track_id ?? "") ? { rowProps: { "data-offline": "phone" }, label: LABEL.phone! } : { rowProps: {}, label: null };
+    if (isPhoneLibrary()) return { rowProps: {}, label: null };
+    return onServer(item.track_id ?? "") ? { rowProps: { "data-offline": "folder" }, label: LABEL.both! } : { rowProps: { "data-offline": "phone" }, label: LABEL.phone! };
   }
   // A server track whose file is in the Music Folder (uploaded from it, or saved into it): plays from there.
   if (APP_BUILD && linkedFile(item.track_id ?? "")) return { rowProps: { "data-offline": "folder" }, label: LABEL.folder! };

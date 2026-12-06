@@ -36,7 +36,9 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   const current = usePlayer((s) => s.track?.id === item.id);
   const playing = usePlayer((s) => s.track?.id === item.id && s.playing);
   const name = rowTitle(item);
-  const subtitle = [item.artists.join(", "), item.genres.join(", ")].filter(Boolean).join("  ·  ");
+  // Never empty: the state mark is drawn at the start of this line (app.css), so a track without an artist yet
+  // (Unresolved, or saved without one) still shows where it is.
+  const subtitle = [item.artists.join(", "), item.genres.join(", ")].filter(Boolean).join("  ·  ") || "Unknown Artist";
   const offline = useTrackOffline(item);
   // Server away: only tracks kept on this device can play (docs/plan.md 9b).
   const away = useAway((s) => s.away);
