@@ -1,3 +1,4 @@
+import { holdFile } from "./fileHold";
 // Tracks of the phone library: folders scanned into tracks, the user's edits, Favorites and plays.
 import type { LibraryItem, LibraryPatch } from "../library";
 import { phoneDoc, saveSoon, type PhoneDoc, type PhoneFolder, type PhoneTrack } from "./db";
@@ -172,6 +173,7 @@ async function writeIntoFile(t: PhoneTrack, cover?: string) {
     title: g.title ?? "", subtitle: g.subtitle ?? "", album: g.album ?? "", year: g.year ?? "",
     artists: g.artists, genres: g.genres, custom: g.custom, removed, ...(cover ? { cover } : {}),
   };
+  const release = holdFile(t.id);
   try {
     const r = await p.writeTags({ uri: t.uri, name: t.name, tags });
     t.tags = { title: g.title, subtitle: g.subtitle, artists: g.artists, album: g.album, albums: g.albums, genres: g.genres, year: g.year, custom: g.custom };
@@ -181,5 +183,7 @@ async function writeIntoFile(t: PhoneTrack, cover?: string) {
     saveSoon();
   } catch (e) {
     toastError(`Saved in the app, but writing the file failed: ${e instanceof Error ? e.message : String(e)}`);
+  } finally {
+    release();
   }
 }

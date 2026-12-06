@@ -1,5 +1,6 @@
 // The fog's three colours: Rain Blue's, or three taken from the playing track's cover.
 import { coverUrl } from "@/api";
+import { withParam } from "@/api/server";
 
 export type Rgb = [number, number, number];
 
@@ -24,10 +25,12 @@ export function toRgb(css: string): Rgb {
 const cache = new Map<string, Promise<Rgb[] | null>>();
 
 /** Three colours from a cover: the strongest hue groups, made vivid and mid-light. Null for a grey cover or none. */
+// (Not "&rgb=1" pasted on: on the phone a cover is a data: URL or a file, and that broke it: From the Cover was always
+// Rain Blue there, 2026-12-06.)
 export function coverColours(id: number, updatedAt: string): Promise<Rgb[] | null> {
   // Sampled on a 24 px canvas: the small copy is plenty. Its own URL (`&rgb=1`): a copy the page already showed may sit in
   // the browser's cache without the CORS header, and a canvas cannot read that one.
-  const url = `${coverUrl(id, updatedAt, 96)}&rgb=1`;
+  const url = withParam(coverUrl(id, updatedAt, 96), "rgb=1");
   let p = cache.get(url);
   if (!p) {
     p = new Promise((resolve) => {

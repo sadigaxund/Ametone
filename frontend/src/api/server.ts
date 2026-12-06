@@ -84,3 +84,13 @@ export function sendReport(path: string, body: unknown, beacon = false) {
 
 /** Fired when the server answers 401: the app shows the sign-in screen. */
 export const SIGNED_OUT_EVENT = "ametone:signed-out";
+
+/**
+ * `url` with `param` ("name=value") added to its query, or unchanged where a query would break it: a data: URL (the
+ * text would join its image data) and a file on this phone (Capacitor's file paths have no query; "&x=1" became part
+ * of the file name, 2026-12-06).
+ */
+export function withParam(url: string, param: string): string {
+  if (url.startsWith("data:") || url.startsWith("blob:") || url.includes("/_capacitor_")) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}${param}`;
+}

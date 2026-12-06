@@ -13,6 +13,7 @@ import { endListen, flushListens, listenCounted, listenFinished, listenPlaying, 
 import { clearResume, saveResume } from "./resume";
 import { restOutput, routeOutput, wakeOutput } from "./output";
 import { recoverOnce, watchStalls } from "./recover";
+import { setFileHold } from "@/api/local/fileHold";
 import { audibleIntent } from "./fade";
 
 const RESUME_SAVE_MS = 3000;
@@ -84,6 +85,22 @@ export function initPlayer() {
     if (!recoverOnce(el, "error")) failed();
   });
   watchStalls(el, failed);
+  // A phone file being rewritten (new tags or cover): let go of it, then load it again at the same place.
+  setFileHold((id) => {
+    if (usePlayer.getState().track?.id !== id) return () => {};
+    const src = el.getAttribute("src");
+    if (!src) return () => {};
+    const at = el.currentTime, play = !el.paused;
+    el.pause();
+    el.removeAttribute("src");
+    el.load();
+    return () => {
+      if (usePlayer.getState().track?.id !== id || el.getAttribute("src")) return; // moved on meanwhile
+      el.addEventListener("loadedmetadata", () => { try { el.currentTime = at; } catch { /* ignore */ } }, { once: true });
+      el.src = src;
+      if (play) void el.play().catch(() => {});
+    };
+  });
   el.addEventListener("ended", () => {
     listenFinished();
     clearResume(); // finished tracks should not resurrect on reload
