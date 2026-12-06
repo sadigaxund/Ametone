@@ -36,6 +36,7 @@ async function waitForServer() {
 export function PluginsSection() {
   const qc = useQueryClient();
   const reloadConfig = useConfig((s) => s.load);
+  const auth = useConfig((s) => s.config?.auth);
   const [spec, setSpec] = useState("");
   const [details, setDetails] = useState<string | null>(null);
   const { data, error } = useQuery({
@@ -57,7 +58,7 @@ export function PluginsSection() {
 
   if (!data)
     return (
-      <SettingsSection title="Plugins" description="On the server. Sources add links and search to Import.">
+      <SettingsSection title="Plugins" description="Plugins run on the server. A source plugin adds links and search to Import.">
         <p className="m-0 text-sm text-muted">
           {error ? `Could not load the plugins (${error instanceof Error ? error.message : String(error)}). A server older than this page has no plugins yet: restart it after updating.` : "Loading…"}
         </p>
@@ -86,14 +87,14 @@ export function PluginsSection() {
   };
 
   return (
-    <SettingsSection title="Plugins" description="On the server. Sources add links and search to Import.">
+    <SettingsSection title="Plugins" description="Plugins run on the server. A source plugin adds links and search to Import.">
       {data.restart_needed && (
         <SettingsRow label="Restart Needed" controlWidth="auto" description={<Desc>Plugin changes apply after a restart.</Desc>}>
           <Button variant="primary" size="sm" disabled={!data.can_install} onClick={() => void restart()}>Restart Now</Button>
         </SettingsRow>
       )}
       {data.plugins.length === 0 && !data.failures?.length && data.job.state !== "running" && (
-        <p className="m-0 text-sm text-muted">No plugins. Import takes audio files; a source plugin adds links and search.</p>
+        <SettingsRow label="Installed" controlWidth="auto" description={<Desc>None yet, so Import takes audio files only.</Desc>}>{null}</SettingsRow>
       )}
       <SettingsRow label="Update Plugins" controlWidth="auto" description={<Desc>Newest versions, used after a restart.</Desc>}>
         <Button variant="secondary" size="sm" loading={busy} disabled={busy || !data.can_install || !data.plugins.length} onClick={() => void act(updatePlugins)}>Update</Button>
@@ -104,7 +105,8 @@ export function PluginsSection() {
       <SettingsRow
         label={<InfoLabel info={ADD_INFO}>Add Plugin</InfoLabel>}
         controlWidth="auto"
-        description={<Desc>{data.can_install ? "Runs on the server with full access." : "Turned off here: set AMETONE_PLUGINS."}</Desc>}
+        // Why it is off, and what turns it on (owner, 2026-12-06: a greyed field with no reason was confusing).
+        description={<Desc>{data.can_install ? "Runs on the server with full access." : !auth?.enabled ? "Turn on sign-in under Account to add plugins from here." : "Only an admin can add plugins."}</Desc>}
       >
         <span className="flex items-center gap-2">
           <Input

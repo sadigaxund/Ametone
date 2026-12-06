@@ -78,8 +78,10 @@ def parse(text: str) -> tuple:
         if name.endswith(".zip") and "archive" in base:  # github.com/<owner>/<repo>/archive/refs/heads/x.zip
             name = base[base.index("archive") - 1]
         name = re.sub(r"\.git$|\.zip$|@.*$", "", name)
-        if t.startswith("https://github.com/") and "archive" not in base:  # a repo page: take its main branch as zip
-            t = f"https://github.com/{base[3]}/{base[4]}/archive/refs/heads/main.zip"
+        if t.startswith("https://github.com/") and "archive" not in base:
+            # A repo page: its default branch as a zip (HEAD, whatever the branch is called: "main" broke on a repo
+            # whose branch is "master", 2026-12-06).
+            t = f"https://github.com/{base[3]}/{base[4].removesuffix('.git')}/archive/HEAD.zip"
         return name, f"{name} @ {t}"
     if re.match(r"^[A-Za-z0-9._-]+$", t):
         return t, t

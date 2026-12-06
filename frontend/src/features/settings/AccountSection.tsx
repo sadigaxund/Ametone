@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, FormField, Input, SettingsRow, SettingsSection } from "my-you-eye";
@@ -25,7 +26,7 @@ const ago = (t: number) => {
  * under the fields (owner, 2026-12-06): the name's rule is its placeholder, and a repeat that differs shows on the
  * button itself (and on the field's state), so the form never changes height.
  */
-function NewAccountForm({ submitLabel, onSubmit }: { submitLabel: string; onSubmit: (name: string, pw: string) => Promise<void> }) {
+function NewAccountForm({ heading, submitLabel, onSubmit }: { heading?: ReactNode; submitLabel: string; onSubmit: (name: string, pw: string) => Promise<void> }) {
   const [name, setName] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
@@ -33,7 +34,7 @@ function NewAccountForm({ submitLabel, onSubmit }: { submitLabel: string; onSubm
   const mismatch = pw2 !== "" && pw !== pw2;
   return (
     <form
-      className="grid gap-3 sm:grid-cols-3 sm:items-start"
+      className="grid max-w-md gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (mismatch) return;
@@ -41,12 +42,13 @@ function NewAccountForm({ submitLabel, onSubmit }: { submitLabel: string; onSubm
         void onSubmit(name.trim(), pw).finally(() => setBusy(false));
       }}
     >
+      {heading && <span className="text-sm font-medium">{heading}</span>}
       <FormField label="Username"><Input autoComplete="username" autoCapitalize="none" placeholder="Letters, digits, . _ -" pattern="[A-Za-z0-9._\-]+" value={name} onChange={(e) => setName(e.target.value)} required /></FormField>
       <FormField label="Password"><Input type="password" autoComplete="new-password" placeholder="At least 8 characters" minLength={8} value={pw} onChange={(e) => setPw(e.target.value)} required /></FormField>
       <FormField label="Repeat Password">
         <Input type="password" autoComplete="new-password" aria-invalid={mismatch || undefined} value={pw2} onChange={(e) => setPw2(e.target.value)} required />
       </FormField>
-      <Button type="submit" variant="primary" loading={busy} disabled={mismatch} className="sm:col-span-3 sm:justify-self-end">{mismatch ? "Passwords Differ" : submitLabel}</Button>
+      <Button type="submit" variant="primary" loading={busy} disabled={mismatch} className="sm:justify-self-start">{mismatch ? "Passwords Differ" : submitLabel}</Button>
     </form>
   );
 }
@@ -66,15 +68,14 @@ export function AccountSection() {
 
   if (!auth.enabled)
     return (
-      <SettingsSection
-        title="Sign-In"
-        description={
-          <InfoLabel info="The first account you create turns sign-in on and is an admin: it changes the server, adds people and plugins. From then on every device signs in.">
-            Off: anyone who can reach this server can use it.
-          </InfoLabel>
-        }
-      >
+      <SettingsSection title="Sign-In" description="Sign-in is off, so anyone who can reach this server can use it.">
         <NewAccountForm
+          // The (i) on the form's own heading, where it is seen (SettingsSection's title takes text only).
+          heading={
+            <InfoLabel info="The first account you create turns sign-in on and is an admin: it changes the server, adds people and plugins. From then on every device signs in.">
+              Create the Admin Account
+            </InfoLabel>
+          }
           submitLabel="Turn On Sign-In"
           onSubmit={async (name, pw) => {
             try {
