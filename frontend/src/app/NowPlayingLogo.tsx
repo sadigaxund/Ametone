@@ -1,7 +1,8 @@
 // The logo as Now Playing (docs/plan.md 15.8, mock https://claude.ai/artifact/UpxUCezWZ8enCV9farUxzM): its bars move
-// while music plays (lows, mids, highs) or Background Sound plays (a slow sway). A tap pauses everything playing and
-// the next tap resumes the same; paused that way it shows three dots. With nothing playing it is the still logo and
-// a tap goes to the Library, as before. The state is read from the player and Background Sound stores each time,
+// while music plays (lows, mids, highs) or Background Sound plays (a slow sway). It is a global pause button: a tap
+// pauses everything playing and the next tap resumes the same. Paused it shows three dots, however the pause came
+// (the logo, the player, headphones, the notification: owner, 2026-12-06), and a tap resumes. Only with nothing
+// loaded is it the still logo, and a tap goes to the Library. The state is read from the player and Background Sound stores each time,
 // never tracked from events.
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
@@ -31,9 +32,10 @@ function target(mode: Mode, i: number, t: number): number {
 
 export function NowPlayingLogo({ home, className }: { home: string; className?: string }) {
   const playing = usePlayer((s) => s.playing);
+  const loaded = usePlayer((s) => !!s.track);
   const ambient = useAmbient((s) => s.playing);
   const paused = usePaused((s) => s.paused);
-  const mode: Mode = playing ? "music" : ambient ? "ambient" : paused ? "dots" : "still";
+  const mode: Mode = playing ? "music" : ambient ? "ambient" : paused || loaded ? "dots" : "still";
   const bars = useRef<(SVGRectElement | null)[]>([]);
   const heights = useRef([...STILL]);
 
@@ -79,7 +81,8 @@ export function NowPlayingLogo({ home, className }: { home: string; className?: 
       const was = usePaused.getState().paused;
       usePaused.setState({ paused: null });
       holdAmbient(false);
-      if (was?.music) togglePlay();
+      // What the logo paused comes back; a track paused any other way resumes.
+      if (was ? was.music : loaded) togglePlay();
     } else location.hash = home;
   };
   const label = mode === "music" || mode === "ambient" ? "Pause everything" : mode === "dots" ? "Resume" : "Ametone, go to the Library";

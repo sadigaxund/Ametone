@@ -32,10 +32,26 @@ let fadingOut = false;
 /** Playing as far as a press is concerned: a track fading out after Pause counts as paused. */
 export const audibleIntent = (el: HTMLAudioElement) => !el.paused && !fadingOut;
 
+/**
+ * No fade while the page is not on screen (headphones, lock screen, notification): its timers run late or not at all
+ * there, so a fade could hold the pause back for seconds (owner, 2026-12-06).
+ */
+const unseen = () => typeof document !== "undefined" && document.visibilityState !== "visible";
+
 export function softPause(el: HTMLAudioElement) {
   const my = ++gen;
   if (el.paused) return;
   usePlayer.getState().patch({ playing: false }); // the button answers at the press, not after the fade
+  if (unseen()) {
+    fadingOut = false;
+    el.pause();
+    try {
+      el.volume = 1;
+    } catch {
+      /* read-only on iOS */
+    }
+    return;
+  }
   fadingOut = true;
   void fadeTo(el, 0, 350, () => my === gen).then(() => {
     if (my !== gen) return;
@@ -53,8 +69,9 @@ export function softPlay(el: HTMLAudioElement) {
   const my = ++gen;
   fadingOut = false;
   const wasSilent = el.paused;
+  const cut = unseen();
   try {
-    if (wasSilent) el.volume = 0;
+    if (wasSilent) el.volume = cut ? 1 : 0;
   } catch {
     /* read-only on iOS: plays at full volume at once */
   }
@@ -63,5 +80,13 @@ export function softPlay(el: HTMLAudioElement) {
     void el.play().catch(() => {});
   }
   else usePlayer.getState().patch({ playing: true }); // pressed again mid fade-out: it never paused, no play event comes
+  if (cut) {
+    try {
+      el.volume = 1;
+    } catch {
+      /* read-only on iOS */
+    }
+    return;
+  }
   void fadeTo(el, 1, 250, () => my === gen);
 }

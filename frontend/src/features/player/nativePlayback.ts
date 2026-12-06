@@ -48,14 +48,28 @@ export function nativeUpdate(patch: Partial<NativeState>) {
   if (!p) return;
   state = { ...state, ...patch };
   if (state.playing) closed = false;
-  if (closed || timer) return;
+  if (closed) return;
+  // Play / pause goes at once: the system's buttons (headphones, lock screen) decide Play or Pause from what it was
+  // last told, so a late word makes the next press do the wrong thing (owner, 2026-12-06). Other changes (a new
+  // track's details, a seek) are gathered for 250 ms.
+  if (sent && state.playing !== sent.playing) {
+    clearTimeout(timer);
+    timer = undefined;
+    send(p);
+    return;
+  }
+  if (timer) return;
   timer = setTimeout(() => {
     timer = undefined;
-    if (closed || !state.title || !changed(state)) return;
-    sent = { ...state };
-    sentAt = performance.now();
-    void p.update(state).catch(() => {});
+    send(p);
   }, 250);
+}
+
+function send(p: Plugin) {
+  if (closed || !state.title || !changed(state)) return;
+  sent = { ...state };
+  sentAt = performance.now();
+  void p.update(state).catch(() => {});
 }
 
 export function nativeStop() {

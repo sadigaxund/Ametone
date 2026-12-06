@@ -177,6 +177,7 @@ export interface SpectrumState {
   ceil: number;
 }
 const RANGE_DB = 50;
+const CEIL_FLOOR_DB = -30;
 const softTop = (v: number) => 1 - Math.exp(-2.2 * v); // approaches the limit, never reaches it: no flat boxes
 export const spectrumState = (): SpectrumState => ({ lv: new Float32Array(0), ceil: -30 });
 
@@ -201,7 +202,10 @@ export function measureSpectrum(st: SpectrumState, m: number, dt: number, reacti
     db[b] = v + 3 * Math.log2(hz / 1000); // the tilt, as in the mock: highs lifted, lows lowered, 0 at 1 kHz
     loudest = Math.max(loudest, db[b]!);
   }
-  st.ceil += (loudest - st.ceil) * (1 - Math.exp(-dt / (loudest > st.ceil ? 0.05 : 3)));
+  // The ceiling follows quieter passages down, but never past 30 dB under the track's loudest moment (0 dB here):
+  // in near silence it would sink to the noise and lift every bar to the top (owner, 2026-12-06).
+  const aim = Math.max(loudest, CEIL_FLOOR_DB);
+  st.ceil += (aim - st.ceil) * (1 - Math.exp(-dt / (aim > st.ceil ? 0.05 : 3)));
   const gain = 0.55 + reaction * 0.6;
   for (let b = 0; b < m; b++) {
     const v = softTop(Math.min(1, Math.max(0, (db[b]! - (st.ceil - RANGE_DB)) / RANGE_DB)) ** 1.8 * gain);
