@@ -16,7 +16,7 @@ export class NoMusicFolder extends Error {
  * Copy one file into the music folder; returns the new track as a library item. With `tags` (the editor's details)
  * they are written into the copy as it is made and become the track's tags.
  */
-export async function addToMusicFolder(f: Pick<ScannedFile, "uri" | "name" | "cover">, tags?: FileTags): Promise<LibraryItem> {
+export async function addToMusicFolder(f: Pick<ScannedFile, "uri" | "name" | "cover" | "duration">, tags?: FileTags): Promise<LibraryItem> {
   const p = phonePlugin();
   if (!p) throw new Error("Importing on the phone needs the Android app.");
   const folder = await musicFolder();
@@ -27,6 +27,8 @@ export async function addToMusicFolder(f: Pick<ScannedFile, "uri" | "name" | "co
       throw new Error(`Ametone may not write into "${folder.name}". Choose it again in Settings › Library (Change Folder) and allow access.`);
     throw e;
   });
+  // The picked file's length stands in if the copy's could not be read.
+  if (!copy.duration && f.duration) copy.duration = f.duration;
   const d = await phoneDoc();
   const t: PhoneTrack = trackFrom(d, folder, tags ? { ...copy, title: tags.title, artist: tags.artists.join(", "), album: tags.album, genre: tags.genres.join(", "), year: tags.year, cover: f.cover } : copy);
   if (tags) {
