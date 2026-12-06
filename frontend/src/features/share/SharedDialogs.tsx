@@ -1,13 +1,13 @@
 import { ShareBackground, bgDraft, saveShareBackground, type BgDraft } from "./ShareBackground";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, ImagePlus, Link2, RotateCcw, Search } from "lucide-react";
+import { ImagePlus, Link2, RotateCcw } from "lucide-react";
 import { navigate, useRoute } from "@/app/router";
 import { paths } from "@/features/library/route";
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Image, Input, MediaRow } from "my-you-eye";
-import { coverUrl, shareBackgroundUrl, editShare, putShareImage, rowTitle, shareBase, shareImageUrl, sharesKey, type LibraryItem, type ShareLink } from "@/api";
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Image, Input } from "my-you-eye";
+import { shareBackgroundUrl, editShare, putShareImage, shareBase, shareImageUrl, sharesKey, type ShareLink } from "@/api";
 import { toastError } from "@/app/toast";
-import { useLibrary } from "@/features/library/data";
+import { AddTracksDialog } from "@/features/library/AddTracksDialog";
 import { resizeImageFile } from "@/util/image";
 import { useSharedDialogs } from "./actions";
 import { SwitchLine } from "./ShareDialog";
@@ -110,65 +110,16 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
   );
 }
 
-/** Add Tracks (＋): pick tracks from the library; those already in the list show a check and can't be added twice. */
+/** Add Tracks (＋) to a Shared list. */
 function AddTracks({ s, onClose }: { s: ShareLink; onClose: () => void }) {
   const qc = useQueryClient();
-  const { items } = useLibrary();
-  const [q, setQ] = useState("");
-  const [picked, setPicked] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const has = useMemo(() => new Set(s.track_ids), [s.track_ids]);
-  const key = (it: LibraryItem) => it.track_id || it.youtube_id;
-  const shown = useMemo(() => {
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    return items.filter((it) => {
-      const text = `${it.title} ${it.subtitle ?? ""} ${it.artists.join(" ")} ${it.album ?? ""}`.toLowerCase();
-      return words.every((w) => text.includes(w));
-    }).slice(0, 200);
-  }, [items, q]);
-  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
-  const add = async () => {
-    setBusy(true);
-    try {
-      await editShare(s.token, { add: picked });
-      await qc.invalidateQueries({ queryKey: sharesKey });
-      onClose();
-    } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>Add Tracks to “{s.title}”</DialogTitle>
-          <DialogDescription className="sr-only">Pick tracks from your library.</DialogDescription>
-        </DialogHeader>
-        <Input aria-label="Find a track" placeholder="Find a track" leading={<Search aria-hidden className="size-4" />} value={q} onChange={(e) => setQ(e.target.value)} />
-        <div className="flex max-h-[min(24rem,55vh)] min-h-0 flex-col gap-0.5 overflow-y-auto">
-          {shown.map((it) => {
-            const id = key(it);
-            const inList = has.has(id);
-            const on = inList || picked.includes(id);
-            return (
-              <MediaRow
-                key={it.id} size="sm" title={rowTitle(it)} subtitle={it.artists.join(", ")} cover={coverUrl(it.id, it.updated_at, 96)}
-                active={on} onSelect={inList ? undefined : () => toggle(id)}
-                hint={inList ? "Already in this Shared list" : undefined}
-                meta={on ? <Check aria-hidden className="size-4 text-primary" /> : undefined}
-              />
-            );
-          })}
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" loading={busy} disabled={!picked.length} onClick={() => void add()}>
-            {picked.length ? `Add ${picked.length} Track${picked.length === 1 ? "" : "s"}` : "Add Tracks"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <AddTracksDialog
+      title={s.title} has={s.track_ids} already="Already in this Shared list" onClose={onClose}
+      onAdd={async (ids) => {
+        await editShare(s.token, { add: ids });
+        await qc.invalidateQueries({ queryKey: sharesKey });
+      }}
+    />
   );
 }

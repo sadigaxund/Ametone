@@ -50,7 +50,7 @@ export function StatsView() {
           change={change(l.seconds, l.prev_seconds, (n) => fmtListen(n).replace(/ 00 m$/, ""), range)}
           detail={<>Over <b>{l.plays}</b> play{l.plays === 1 ? "" : "s"}</>} />
         <StatTile label="Plays" value={String(l.plays)} icon={<Play />} change={change(l.plays, l.prev_plays, String, range)}
-          detail={<><b>{l.plays ? fmtListen(l.seconds / l.plays) : "0 m"}</b> a play on average</>} />
+          detail={<><b>{l.plays ? fmtListen(l.seconds / l.plays) : "0 m"}</b> per play</>} />
         <StatTile label="Streak" value={`${l.streak} day${l.streak === 1 ? "" : "s"}`} icon={<Flame />}
           detail={<>Best: <b>{l.best_streak} day{l.best_streak === 1 ? "" : "s"}</b></>} />
         <StatTile label="Different tracks" value={String(l.tracks)} icon={<Music />} detail={<>of <b>{playable.length}</b> in the library</>}
