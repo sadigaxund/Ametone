@@ -33,9 +33,28 @@ async function keep(key: string, v: CoreResult) {
 
 let queue: Promise<unknown> = Promise.resolve(); // one file at a time
 
+/**
+ * Longest track analysed on the phone. The whole file is decoded at once, so a long recording (an opera, a mix) took
+ * gigabytes and Android killed the app (2026-12-06); those are left still, the backdrop simply does not react.
+ */
+const MAX_SECONDS = 15 * 60;
+const MAX_BYTES = 30e6;
+
+class TooLong extends Error {}
+
 async function run(track: LibraryItem): Promise<CoreResult> {
-  const buf = await (await fetch(audioUrl(track))).arrayBuffer();
+  if ((track.duration || 0) > MAX_SECONDS) throw new TooLong();
+  const res = await fetch(audioUrl(track));
+  // The size is checked before anything is read (the length may be unknown, the file's size never lies).
+  const size = Number(res.headers.get("content-length") || 0);
+  if (size > MAX_BYTES) {
+    void res.body?.cancel();
+    throw new TooLong();
+  }
+  const buf = await res.arrayBuffer();
+  if (buf.byteLength > MAX_BYTES) throw new TooLong();
   const audio = await new OfflineAudioContext(1, 1, SR).decodeAudioData(buf);
+  if (audio.duration > MAX_SECONDS) throw new TooLong();
   const mono = new Float32Array(audio.length);
   for (let c = 0; c < audio.numberOfChannels; c++) {
     const d = audio.getChannelData(c);

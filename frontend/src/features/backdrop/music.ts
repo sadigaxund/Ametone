@@ -31,14 +31,16 @@ const cache = new Map<string, Promise<Analysis | null>>();
 /** A track's analysis (`spectrum`: with the 48-point spectrum), loaded once and kept for the last 12 tracks. */
 export function loadAnalysis(track: LibraryItem, spectrum: boolean): Promise<Analysis | null> {
   const base = `${track.id}@${track.updated_at}`;
+  const phone = track.id < 0 || isPhoneLibrary();
   const full = cache.get(`${base}@1`);
   if (full) return full; // the one with the spectrum serves both
-  const key = `${base}@${spectrum ? 1 : 0}`;
+  // The phone's own analysis always has the spectrum: one run serves both (it decodes the whole file).
+  const key = `${base}@${spectrum || phone ? 1 : 0}`;
   let p = cache.get(key);
   if (!p) {
     // The phone's own files are analysed here: beside a server (negative ids) and in the phone's library without one
     // (every id; it has no server to ask).
-    p = track.id < 0 || isPhoneLibrary()
+    p = phone
       ? phoneAnalysis(track)
       : serverFetch(`${GUEST ? guestPath(`/api/envelope/${track.id}`) : `/library/${track.id}/envelope`}?v=${encodeURIComponent(track.updated_at || "")}${spectrum ? "&spectrum=1" : ""}`)
           .then((r) => (r.ok ? (r.json() as Promise<Wire>) : null))

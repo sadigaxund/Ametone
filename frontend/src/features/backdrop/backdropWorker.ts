@@ -13,6 +13,8 @@ export type ToWorker =
   | { type: "palette"; colours: Rgb[] }
   | { type: "size"; w: number; h: number; dpr: number }
   | { type: "focus"; focused: boolean }
+  /** On screen or not (screen off, app in the background): hidden, nothing is drawn. */
+  | { type: "visible"; visible: boolean }
   /** The player at `t` seconds, playing or not, as of `at` (ms since the epoch, performance.timeOrigin based). */
   | { type: "clock"; t: number; playing: boolean; at: number }
   | { type: "analysis"; analysis: Analysis | null }
@@ -54,6 +56,9 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       break;
     case "focus":
       engine.setFocus(m.focused);
+      break;
+    case "visible":
+      engine.setVisible(m.visible);
       break;
     case "clock":
       clock = { t: m.t, playing: m.playing, at: m.at };

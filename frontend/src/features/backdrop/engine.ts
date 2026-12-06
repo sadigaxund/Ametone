@@ -49,6 +49,11 @@ export class BackdropEngine {
   private col: { now: Rgb[]; target: Rgb[] } | null = null;
   private size = { w: 1, h: 1, dpr: 1 };
   private focused = true;
+  /** Shown on screen. Hidden (screen off, app in the background), nothing is drawn at all: frames the screen does
+   *  not take piled up in Android's WebView, several GB in seconds (2026-12-06, the app was killed). */
+  private visible = true;
+  private pauseLoop: (() => void) | null = null;
+  private resumeLoop: (() => void) | null = null;
   private stopLoop: (() => void) | null = null;
   private resizeNow: (() => void) | null = null;
   /** Seconds, kept across restarts of the loop so the looks never jump. */
@@ -62,6 +67,12 @@ export class BackdropEngine {
   setSurfaces(s: Surfaces) { this.surfaces = s; }
   setPrefs(p: BackdropPrefs) { this.prefs = p; }
   setFocus(f: boolean) { this.focused = f; }
+  setVisible(v: boolean) {
+    if (v === this.visible) return;
+    this.visible = v;
+    if (v) this.resumeLoop?.();
+    else this.pauseLoop?.();
+  }
   setPalette(target: Rgb[]) {
     this.col ??= { now: target.map((c) => [...c] as Rgb), target };
     this.col.target = target;
@@ -74,6 +85,7 @@ export class BackdropEngine {
     this.stopLoop?.();
     this.stopLoop = null;
     this.resizeNow = null;
+    this.pauseLoop = this.resumeLoop = null;
   }
 
   /** (Re)start the loop for `c`. */
@@ -156,6 +168,7 @@ export class BackdropEngine {
     // Pacing: the browser's own rate from consecutive frames; late frames for 3 s halve the share.
     let id = 0, prev = performance.now(), last = 0, slowFor = 0, calmFor = 0, share = 1;
     const tick = (now: number) => {
+      if (!running) return;
       id = raf(tick);
       const gap = now - prev;
       prev = now;
@@ -186,9 +199,21 @@ export class BackdropEngine {
       if (this.drawn.length > 120) this.drawn.shift();
       weather?.frame(dt, share, rain.rings);
     };
-    id = raf(tick);
-    this.stopLoop = () => {
+    let running = false;
+    this.pauseLoop = () => {
+      if (!running) return;
+      running = false;
       caf(id);
+    };
+    this.resumeLoop = () => {
+      if (running) return;
+      running = true;
+      prev = last = performance.now(); // no catching up on the time away
+      id = raf(tick);
+    };
+    if (this.visible) this.resumeLoop();
+    this.stopLoop = () => {
+      this.pauseLoop?.();
       offHit();
       weather?.clear();
     };

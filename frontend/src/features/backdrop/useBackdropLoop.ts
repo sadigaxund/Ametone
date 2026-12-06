@@ -21,7 +21,9 @@ interface Refs {
   weather: RefObject<HTMLCanvasElement | null>;
 }
 
-const offThread = typeof OffscreenCanvas !== "undefined" && typeof HTMLCanvasElement !== "undefined" && "transferControlToOffscreen" in HTMLCanvasElement.prototype;
+/** `localStorage["ametone.backdrop.thread"] = "page"` keeps the drawing on the page (for comparing). */
+const forcePage = (() => { try { return localStorage.getItem("ametone.backdrop.thread") === "page"; } catch { return false; } })();
+const offThread = !forcePage && typeof OffscreenCanvas !== "undefined" && typeof HTMLCanvasElement !== "undefined" && "transferControlToOffscreen" in HTMLCanvasElement.prototype;
 
 let worker: Worker | null = null;
 function thread(): Worker {
@@ -63,6 +65,7 @@ function post(m: ToWorker, transfer: Transferable[] = []) {
   else if (m.type === "palette") e.setPalette(m.colours);
   else if (m.type === "size") e.resize(m.w, m.h, m.dpr);
   else if (m.type === "focus") e.setFocus(m.focused);
+  else if (m.type === "visible") e.setVisible(m.visible);
   else if (m.type === "stop") e.stop();
 }
 
@@ -133,15 +136,24 @@ export function useBackdropLoop(refs: Refs, prefs: BackdropPrefs, rain: { streak
   useEffect(() => {
     const size = () => post({ type: "size", w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1 });
     const focus = () => post({ type: "focus", focused: document.hasFocus() });
+    // Hidden (screen off, app or tab in the background): the backdrop stops drawing until it shows again.
+    const visible = () => post({ type: "visible", visible: document.visibilityState === "visible" });
     size();
     focus();
+    visible();
     addEventListener("resize", size);
     addEventListener("focus", focus);
     addEventListener("blur", focus);
+    document.addEventListener("visibilitychange", visible);
+    addEventListener("pagehide", visible);
+    addEventListener("pageshow", visible);
     return () => {
       removeEventListener("resize", size);
       removeEventListener("focus", focus);
       removeEventListener("blur", focus);
+      document.removeEventListener("visibilitychange", visible);
+      removeEventListener("pagehide", visible);
+      removeEventListener("pageshow", visible);
     };
   }, []);
   useEffect(() => {
