@@ -1,7 +1,7 @@
 import { useImportPrefs } from "@/stores/importPrefs";
 import { searchSource, sourceSearch, uploadSource } from "@/api";
 import { useConfig } from "@/app/configStore";
-import { toastError } from "@/app/toast";
+import { toastError, toastInfo } from "@/app/toast";
 import { useMeta } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
 import { usePipeline } from "@/stores/pipelineStore";
@@ -52,9 +52,18 @@ export function submitSearch() {
     return;
   }
   if (looksLikeLink(q)) return void runSearch(q);
-  if (!(useConfig.getState().config?.sources ?? []).some((s) => s.search)) {
+  const sources = useConfig.getState().config?.sources ?? [];
+  if (!sources.some((s) => s.search)) {
     toastError("No installed source can search. Paste a link instead.");
     return;
+  }
+  // The picked source takes links only (Spotify): search with one that can, instead of the server's bare "has no
+  // search" (owner, 2026-12-06).
+  const picked = sources.find((s) => s.id === useSource.getState().searchSource) ?? sources[0];
+  if (picked && !picked.search) {
+    const other = sources.find((s) => s.search)!;
+    useSource.getState().patch({ searchSource: other.id });
+    toastInfo(`${picked.name} takes links only`, `Searching ${other.name} instead.`);
   }
   void keywordSearch(q);
 }
