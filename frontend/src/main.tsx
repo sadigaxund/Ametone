@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { APP_BUILD } from "./app/appBuild"; // first: marks the page as the app before anything reads it
+import "./app/fontScale"; // the phone's Font Size as a zoom of the whole page, before the first paint
 import "./styles/fonts.css";
 import "./styles/theme.css";
 import "./styles/app.css";
