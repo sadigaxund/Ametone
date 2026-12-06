@@ -13,6 +13,7 @@ import { nightSky } from "./looks/aurora";
 import { barsLook } from "./looks/bars";
 import type { LookDrawer } from "./looks/common";
 import { fogLook } from "./looks/fog";
+import { firefliesLook } from "./looks/fireflies";
 import { motesLook } from "./looks/motes";
 import { wavesLook } from "./looks/waves";
 import { Weather } from "./weather";
@@ -29,7 +30,7 @@ interface Refs {
 let clock = 40;
 
 const css = (c: Rgb) => `rgb(${c.map(Math.round).join(" ")})`;
-const isMusicLook = (l: string): l is MusicLook => l === "fog" || l === "aurora" || l === "motes" || l === "waves" || l === "bars";
+const isMusicLook = (l: string): l is MusicLook => l === "fog" || l === "fireflies" || l === "aurora" || l === "motes" || l === "waves" || l === "bars";
 
 export function useBackdropLoop(refs: Refs, prefs: BackdropPrefs, rain: { streaks: number; rings: number }, motion: boolean) {
   const awake = useIdle((s) => s.awake);
@@ -57,6 +58,7 @@ export function useBackdropLoop(refs: Refs, prefs: BackdropPrefs, rain: { streak
 
 function makeDrawer(p: BackdropPrefs, bars: { mirrored: boolean; height: number }, ridge: { truth: boolean; mirror: boolean }): LookDrawer | null {
   if (p.look === "fog") return fogLook();
+  if (p.look === "fireflies") return firefliesLook();
   if (p.look === "motes") return motesLook();
   if (p.look === "waves") return wavesLook(p.waves, ridge);
   if (p.look === "bars") return barsLook(bars);

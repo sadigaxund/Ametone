@@ -36,7 +36,7 @@ const useMotion = () =>
 
 /**
  * The look behind the page (docs/background-design.md; looks since 2026-12-06, docs/plan.md 15.8): Fog, Aurora (a 3D
- * sky on the graphics card), Beams, Waves or Bars, in Rain Blue or the cover's colours, moving with the music (music.ts);
+ * sky on the graphics card), Fireflies, Beams, Waves or Bars, in Rain Blue or the cover's colours, moving with the music (music.ts);
  * a fine grain; rain streaks and ripples in one canvas. One fixed layer under everything; cards and panels are
  * opaque, so text contrast stays as it is. Rests while the page is hidden or idle without focus (util/idle.ts);
  * nothing moves under "reduce motion".
@@ -61,7 +61,7 @@ export function Backdrop() {
     <div ref={root} aria-hidden className={`backdrop${awake ? "" : " is-resting"}`}>
       {look === "image" && <ImageLayer />}
       {look === "aurora" && <canvas ref={sky} key="sky" className="backdrop-pattern" />}
-      {(look === "fog" || look === "motes" || look === "waves" || look === "bars") && (
+      {(look === "fog" || look === "fireflies" || look === "motes" || look === "waves" || look === "bars") && (
         <canvas ref={pattern} key={look === "waves" ? `waves-${prefs.waves}` : look} className="backdrop-pattern" />
       )}
       {look !== "none" && look !== "image" && <div className="fog-grain" style={{ backgroundImage: `url(${grain()})` }} />}

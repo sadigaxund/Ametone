@@ -8,6 +8,7 @@ import { useImageUrl } from "@/features/backdrop/deviceImage";
 const P = (pct: number) => `color-mix(in oklab, var(--color-primary) ${pct}%, transparent)`;
 export const SKETCH: Record<Look, CSSProperties> = {
   fog: { background: `radial-gradient(60% 70% at 25% 60%, ${P(45)}, transparent 70%), radial-gradient(50% 60% at 80% 25%, ${P(25)}, transparent 70%), var(--color-bg)` },
+  fireflies: { background: `radial-gradient(circle at 25% 40%, ${P(60)} 0 6%, transparent 18%), radial-gradient(circle at 70% 65%, ${P(45)} 0 5%, transparent 16%), radial-gradient(circle at 60% 22%, ${P(35)} 0 4%, transparent 12%), var(--color-bg)` },
   aurora: { background: `linear-gradient(172deg, transparent 30%, ${P(45)} 38%, transparent 46%), linear-gradient(176deg, transparent 50%, ${P(22)} 56%, transparent 63%), var(--color-bg)` },
   motes: { background: `radial-gradient(circle at 18% 30%, color-mix(in oklab, var(--color-fg) 55%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 34% 70%, color-mix(in oklab, var(--color-fg) 40%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 52% 22%, color-mix(in oklab, var(--color-fg) 70%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 61% 55%, color-mix(in oklab, var(--color-fg) 80%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 70% 80%, color-mix(in oklab, var(--color-fg) 45%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 84% 35%, color-mix(in oklab, var(--color-fg) 50%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 44% 48%, color-mix(in oklab, var(--color-fg) 75%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 90% 68%, color-mix(in oklab, var(--color-fg) 35%, transparent) 0 1.5px, transparent 2px), radial-gradient(circle at 8% 62%, color-mix(in oklab, var(--color-fg) 40%, transparent) 0 1.5px, transparent 2px), linear-gradient(115deg, transparent 35%, ${P(22)} 50%, transparent 65%), var(--color-bg)` },
   waves: { background: `repeating-linear-gradient(176deg, transparent 0 9px, ${P(30)} 9px 10px), var(--color-bg)` },
@@ -18,7 +19,8 @@ export const SKETCH: Record<Look, CSSProperties> = {
 };
 
 const LOOKS: { id: Look; name: string; line: string }[] = [
-  { id: "fog", name: "Fog", line: "Clouds that wander" },
+  { id: "fog", name: "Fog", line: "Mist that flows, lit from behind by the music" },
+  { id: "fireflies", name: "Fireflies", line: "Soft lights that wander" },
   { id: "aurora", name: "Aurora", line: "Curtains of light in a night sky" },
   { id: "motes", name: "Beams", line: "Light beams with dust and sparkles" },
   { id: "waves", name: "Waves", line: "Lines that follow the music" },

@@ -36,13 +36,15 @@ export function LookRows({ look }: { look: MusicLook }) {
           </SettingsRow>
         </>
       )}
-      <SettingsRow label={a.name} description={<Desc>How many.</Desc>}>
-        {look === "fog" ? (
-          <SegmentedControl<"3" | "6"> fullWidth size="sm" aria-label="Clouds" options={[{ value: "3", label: "3" }, { value: "6", label: "6" }]} value={String(p.amount.fog) as "3" | "6"} onValueChange={(v) => setAmount(Number(v))} />
-        ) : (
-          <Slider size="sm" aria-label={a.name} min={a.min} max={a.max} step={a.step} value={p.amount[look]} onValueChange={setAmount} />
-        )}
-      </SettingsRow>
+      {look !== "fog" && (
+        <SettingsRow label={a.name} description={<Desc>How many.</Desc>}>
+          {look === "fireflies" ? (
+            <SegmentedControl<"3" | "6"> fullWidth size="sm" aria-label="Lights" options={[{ value: "3", label: "3" }, { value: "6", label: "6" }]} value={String(p.amount.fireflies) as "3" | "6"} onValueChange={(v) => setAmount(Number(v))} />
+          ) : (
+            <Slider size="sm" aria-label={a.name} min={a.min} max={a.max} step={a.step} value={p.amount[look]} onValueChange={setAmount} />
+          )}
+        </SettingsRow>
+      )}
       <SettingsRow label={<InfoLabel info="How strongly it moves with the music while a track plays. Off at 0.">Reaction</InfoLabel>} description={<Desc>To the music.</Desc>}>
         <Slider size="sm" aria-label="Reaction" min={0} max={1} step={0.05} value={p.reaction[look]} formatValue={pct} onValueChange={(v) => setBackdrop({ reaction: { ...p.reaction, [look]: v } })} />
       </SettingsRow>

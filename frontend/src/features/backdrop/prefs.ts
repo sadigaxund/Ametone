@@ -5,16 +5,17 @@
 import { create } from "zustand";
 import type { WaveKind } from "./looks/waves";
 
-export const LOOKS = ["fog", "aurora", "motes", "waves", "bars", "image", "none"] as const;
+export const LOOKS = ["fog", "fireflies", "aurora", "motes", "waves", "bars", "image", "none"] as const;
 export type Look = (typeof LOOKS)[number];
 export type Colour = "rain" | "image" | "cover" | "custom";
-export const MUSIC_LOOKS = ["fog", "aurora", "motes", "waves", "bars"] as const;
+export const MUSIC_LOOKS = ["fog", "fireflies", "aurora", "motes", "waves", "bars"] as const;
 export type MusicLook = (typeof MUSIC_LOOKS)[number];
 export const WAVE_KINDS: WaveKind[] = ["eased", "ridgeline", "swell"];
 
-/** Each look's Amount: its range, step and default. */
+/** Each look's Amount: its range, step and default (Fog has none: it fills the screen). */
 export const AMOUNT: Record<MusicLook, { name: string; min: number; max: number; step: number; v: number }> = {
-  fog: { name: "Clouds", min: 3, max: 6, step: 3, v: 3 },
+  fog: { name: "", min: 1, max: 1, step: 1, v: 1 },
+  fireflies: { name: "Lights", min: 3, max: 6, step: 3, v: 3 },
   aurora: { name: "Curtains", min: 1, max: 6, step: 1, v: 3 },
   motes: { name: "Beams", min: 1, max: 3, step: 1, v: 1 },
   waves: { name: "Lines", min: 6, max: 24, step: 1, v: 14 },
@@ -92,10 +93,12 @@ function read(): BackdropPrefs {
     return {
       look: LOOKS.includes(v.look as Look) ? (v.look as Look) : oldOff ? "none" : DEFAULTS.look,
       amount: each((k) => {
-        const a = AMOUNT[k], n = num((v.amount as Record<string, unknown> | undefined)?.[k], a.min, a.max, a.v);
+        // Fireflies was Fog's "Wander" until 2026-12-06: it keeps the count chosen then.
+        const saved = v.amount as Record<string, unknown> | undefined;
+        const a = AMOUNT[k], n = num(saved?.[k] ?? (k === "fireflies" ? saved?.fog : undefined), a.min, a.max, a.v);
         return a.min + Math.round((n - a.min) / a.step) * a.step;
       }),
-      reaction: each((k) => num((v.reaction as Record<string, unknown> | undefined)?.[k], 0, 1, v.react === "off" || v.breathe === false ? 0 : 0.7)),
+      reaction: each((k) => num((v.reaction as Record<string, unknown> | undefined)?.[k] ?? (k === "fireflies" ? (v.reaction as Record<string, unknown> | undefined)?.fog : undefined), 0, 1, v.react === "off" || v.breathe === false ? 0 : 0.7)),
       auroraPosition: num(v.auroraPosition, 0, 1, 0.5),
       auroraSpread: num(v.auroraSpread, 0, 1, 0.5),
       // Until 2026-12-06 the Ridgeline variants were kinds of their own ("ridge-true", "true-mirror", "ridge-mirror").
