@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronRight, Copy, Info } from "lucide-react";
-import { Button, SegmentedControl, Slider, Switch, Tooltip } from "my-you-eye";
+import { InfoTip } from "@/features/settings/InfoLabel";
+import { Check, ChevronRight, Copy } from "lucide-react";
+import { Button, SegmentedControl, Slider, Switch } from "my-you-eye";
 import { editShare, putShareBackground, type ShareBg, type ShareDisplay, type ShareLook } from "@/api";
 import { rainLevel } from "@/app/rain";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
@@ -181,9 +182,7 @@ export function HintLine({ label, hint, children }: { label: string; hint: strin
     <div className="flex items-center justify-between gap-4 text-sm">
       <span className="flex items-center gap-1.5">
         {label}
-        <Tooltip content={hint}>
-          <span tabIndex={0} role="img" aria-label={hint} className="inline-flex text-muted"><Info aria-hidden className="size-3.5" /></span>
-        </Tooltip>
+        <InfoTip info={hint} />
       </span>
       {children}
     </div>

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { Tooltip } from "my-you-eye";
-import { Info } from "lucide-react";
+import { InfoTip } from "@/features/settings/InfoLabel";
 
 /**
  * One row of the effects card (option A, approved 2026-11-29; columns revised 2026-11-30, mock R). Every tab uses
@@ -33,11 +32,7 @@ export function FxRow({ label, hint, wide, slot, children }: Props) {
       <span className={LABEL_CELL}>
         <span className="truncate">{label}</span>
         {hint && (
-          <Tooltip content={hint}>
-            <span tabIndex={0} role="img" aria-label={hint} className="inline-flex shrink-0 text-muted">
-              <Info aria-hidden className="size-3.5" />
-            </span>
-          </Tooltip>
+          <InfoTip info={hint} />
         )}
       </span>
       <div className={wide ? "col-span-2 min-w-0" : "min-w-0"}>{children}</div>

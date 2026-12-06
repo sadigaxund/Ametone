@@ -1,9 +1,9 @@
 import { ShareBackground, bgDraft, saveShareBackground, type BgDraft } from "./ShareBackground";
+import { InfoTip } from "@/features/settings/InfoLabel";
 import { useState } from "react";
 import { create } from "zustand";
 import { useQueryClient } from "@tanstack/react-query";
-import { Info } from "lucide-react";
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, SegmentedControl, Switch, Tooltip } from "my-you-eye";
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, SegmentedControl, Switch } from "my-you-eye";
 import { createShare, shareBase, shareIsLocal, shareUrl, sharesKey, type ShareDuration, type ShareKind, type ShareLink } from "@/api";
 import { toastError } from "@/app/toast";
 import { copyLink } from "./sendLink";
@@ -120,9 +120,7 @@ export function SwitchLine({ label, hint, checked, onChange }: { label: string; 
     <div className="flex items-center justify-between gap-4 text-sm">
       <span className="flex items-center gap-1.5">
         {label}
-        <Tooltip content={hint}>
-          <span tabIndex={0} role="img" aria-label={hint} className="inline-flex text-muted"><Info aria-hidden className="size-3.5" /></span>
-        </Tooltip>
+        <InfoTip info={hint} />
       </span>
       <Switch size="sm" checked={checked} onCheckedChange={onChange} aria-label={label} />
     </div>

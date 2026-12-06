@@ -50,12 +50,13 @@ export function AmbienceSection() {
         {/* One column at every width: names on the left, controls flush right (owner, 2026-12-06). */}
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-ui-lg border border-border p-3 text-sm text-muted">
           <span>Volume</span>
-          <span className="w-full max-w-56 justify-self-end">
+          <span className="w-full max-w-64 justify-self-end">
             <Slider size="sm" aria-label="Volume" min={0} max={1} step={0.01} value={prefs.volume} onValueChange={(volume) => setAmbientPrefs({ volume })} />
           </span>
           <span>Play</span>
-          <span className="justify-self-end">
-            <SegmentedControl<PlayOrder> size="sm" aria-label="Play order" options={ORDER_OPTIONS} value={prefs.order} onValueChange={(order) => setAmbientPrefs({ order })} />
+          {/* The same width as the Volume slider above (owner, 2026-12-06). */}
+          <span className="w-full max-w-64 justify-self-end">
+            <SegmentedControl<PlayOrder> fullWidth size="sm" aria-label="Play order" options={ORDER_OPTIONS} value={prefs.order} onValueChange={(order) => setAmbientPrefs({ order })} />
           </span>
           <span>Change Every</span>
           <span className="justify-self-end">
