@@ -25,7 +25,7 @@ export async function phoneFetch(method: string, pathAndQuery: string, body: unk
   const key = `${method} /${a ?? ""}`;
 
   if (key === "GET /config") {
-    return json({ version: "phone", browser_download_mode: false, save_directory: null, library: { mode: "phone" }, sources: [], auth: { enabled: false, user: null } });
+    return json({ version: __AMETONE_VERSION__, browser_download_mode: false, save_directory: null, library: { mode: "phone" }, sources: [], auth: { enabled: false, user: null } });
   }
   if (a === "library") {
     if (method === "GET" && !b) return json({ items: items() });

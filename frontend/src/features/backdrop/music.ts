@@ -5,7 +5,7 @@
 // peak (forgets over ~4 s), quick up and a short fall; hits are jolts that fade in 0.12 to 0.25 s. Never touches the
 // audio itself.
 import type { LibraryItem } from "@/api";
-import { serverFetch } from "@/api/server";
+import { isPhoneLibrary, serverFetch } from "@/api/server";
 import { GUEST, guestPath } from "@/app/guest";
 import { getAudio } from "@/features/player/engine";
 import { usePlayer } from "@/stores/playerStore";
@@ -51,7 +51,9 @@ function load(track: LibraryItem, spectrum: boolean): Promise<Analysis | null> {
   const key = `${base}@${spectrum ? 1 : 0}`;
   let p = cache.get(key);
   if (!p) {
-    p = track.id < 0
+    // The phone's own files are analysed here: beside a server (negative ids) and in the phone's library without one
+    // (every id; it has no server to ask).
+    p = track.id < 0 || isPhoneLibrary()
       ? phoneAnalysis(track)
       : serverFetch(`${GUEST ? guestPath(`/api/envelope/${track.id}`) : `/library/${track.id}/envelope`}?v=${encodeURIComponent(track.updated_at || "")}${spectrum ? "&spectrum=1" : ""}`)
           .then((r) => (r.ok ? (r.json() as Promise<Wire>) : null))
