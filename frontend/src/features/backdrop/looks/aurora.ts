@@ -6,7 +6,7 @@
 // sides that swells in, travels, widens and fades over about a second, brighter with stronger bass.
 // Settings: Curtains (1-6), Position (where they sit), Spread (how far apart they stand).
 import type { Rgb } from "../colours";
-import { band3, music, type HitKind } from "../music";
+import { band3, music, type HitKind } from "../musicCore";
 
 const FS = `precision highp float;
 uniform vec2 R; uniform float T, N, POS, SPREAD, JL; uniform vec4 L, P, K, KS; uniform vec3 C0, C1, C2, BGc;
@@ -54,8 +54,8 @@ const NAMES = ["R", "T", "N", "POS", "SPREAD", "JL", "L", "P", "K", "KS", "C0", 
 export interface AuroraOpts { curtains: number; position: number; spread: number; reaction: number }
 
 /** The sky on its own WebGL canvas; null where WebGL is missing. */
-export function nightSky(cv: HTMLCanvasElement) {
-  const gl = cv.getContext("webgl", { antialias: false, premultipliedAlpha: false });
+export function nightSky(cv: HTMLCanvasElement | OffscreenCanvas) {
+  const gl = cv.getContext("webgl", { antialias: false, premultipliedAlpha: false }) as WebGLRenderingContext | null;
   if (!gl) return null;
   const sh = (type: number, src: string) => {
     const s = gl.createShader(type)!;

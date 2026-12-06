@@ -22,13 +22,11 @@ interface Ring {
   life: number;
 }
 
-let streak: HTMLCanvasElement | null = null;
+let streak: OffscreenCanvas | null = null;
 /** One streak, drawn once: transparent at the top, the rain colour at 16% at the bottom. */
-function sprite(): HTMLCanvasElement {
+function sprite(): OffscreenCanvas {
   if (streak) return streak;
-  streak = document.createElement("canvas");
-  streak.width = 4;
-  streak.height = 128;
+  streak = new OffscreenCanvas(4, 128);
   const x = streak.getContext("2d")!;
   const g = x.createLinearGradient(0, 0, 0, 128);
   g.addColorStop(0, `rgba(${RGB},0)`);
@@ -46,12 +44,13 @@ export class Weather {
   private dpr = 1;
   private clock = 0;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {}
+  constructor(private readonly canvas: HTMLCanvasElement | OffscreenCanvas) {}
 
-  resize() {
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.w = this.canvas.clientWidth;
-    this.h = this.canvas.clientHeight;
+  /** The canvas's size on screen (CSS pixels) and the device's pixel ratio (told by the page). */
+  resize(w: number, h: number, devicePixelRatio: number) {
+    this.dpr = Math.min(2, devicePixelRatio || 1);
+    this.w = w;
+    this.h = h;
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
   }

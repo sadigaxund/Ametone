@@ -1,0 +1,71 @@
+// The backdrop's own thread (2026-12-06): it draws on the canvases the page handed over, so a busy page (a tab switch,
+// a long list) never holds a frame back. The page tells it the settings, colours, size, focus, the player's clock and
+// the track's analysis (bridge.ts); the music is worked out here from those (musicCore.ts).
+import { BackdropEngine, type EngineConfig } from "./engine";
+import { currentAnalysis, music, setAnalysis, stepCore, type Analysis } from "./musicCore";
+import type { Rgb } from "./colours";
+import type { BackdropPrefs } from "./prefs";
+
+export type ToWorker =
+  | { type: "canvas"; id: number; canvas: OffscreenCanvas }
+  | { type: "start"; config: EngineConfig; ids: { pattern: number | null; sky: number | null; weather: number | null } }
+  | { type: "prefs"; prefs: BackdropPrefs }
+  | { type: "palette"; colours: Rgb[] }
+  | { type: "size"; w: number; h: number; dpr: number }
+  | { type: "focus"; focused: boolean }
+  /** The player at `t` seconds, playing or not, as of `at` (ms since the epoch, performance.timeOrigin based). */
+  | { type: "clock"; t: number; playing: boolean; at: number }
+  | { type: "analysis"; analysis: Analysis | null }
+  | { type: "stop" }
+  /** Answered with the times of the last frames drawn (a check that a busy page does not hold frames back). */
+  | { type: "frames" };
+
+const canvases = new Map<number, OffscreenCanvas>();
+let clock = { t: 0, playing: false, at: 0 };
+const now = () => performance.timeOrigin + performance.now();
+/** The player's position now, carried forward from the page's last word (so a busy page does not stall it). */
+const position = () => (clock.playing ? clock.t + Math.max(0, now() - clock.at) / 1000 : clock.t);
+
+const engine = new BackdropEngine({ pattern: null, sky: null, weather: null }, (_spectrum, dt) => stepCore(position(), clock.playing, dt));
+
+self.onmessage = (e: MessageEvent<ToWorker>) => {
+  const m = e.data;
+  switch (m.type) {
+    case "canvas":
+      canvases.set(m.id, m.canvas);
+      break;
+    case "start": {
+      const get = (id: number | null) => (id == null ? null : canvases.get(id) ?? null);
+      // Canvases the page no longer shows are let go.
+      const keep = new Set([m.ids.pattern, m.ids.sky, m.ids.weather]);
+      for (const id of [...canvases.keys()]) if (!keep.has(id)) canvases.delete(id);
+      engine.setSurfaces({ pattern: get(m.ids.pattern), sky: get(m.ids.sky), weather: get(m.ids.weather) });
+      engine.start(m.config);
+      break;
+    }
+    case "prefs":
+      engine.setPrefs(m.prefs);
+      break;
+    case "palette":
+      engine.setPalette(m.colours);
+      break;
+    case "size":
+      engine.resize(m.w, m.h, m.dpr);
+      break;
+    case "focus":
+      engine.setFocus(m.focused);
+      break;
+    case "clock":
+      clock = { t: m.t, playing: m.playing, at: m.at };
+      break;
+    case "analysis":
+      setAnalysis(m.analysis);
+      break;
+    case "stop":
+      engine.stop();
+      break;
+    case "frames":
+      self.postMessage({ type: "frames", drawn: engine.drawn, music: { playing: music.playing, t: music.t, energy: music.energy, analysis: !!currentAnalysis(), spectrum: !!currentAnalysis()?.spec } });
+      break;
+  }
+};

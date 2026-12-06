@@ -1,10 +1,13 @@
 // Shared by the backdrop looks (docs/plan.md 15.8, mock https://claude.ai/artifact/UpxUCezWZ8enCV9farUxzM).
 import type { Rgb } from "../colours";
-import type { HitKind } from "../music";
+import type { HitKind } from "../musicCore";
 
 /** One frame's inputs. `amount`: the look's count (clouds, curtains, beams, lines, bars); `reaction` 0-1. */
+/** A 2D context on the page or in the backdrop's worker. */
+export type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
 export interface Scene {
-  x: CanvasRenderingContext2D;
+  x: Ctx2D;
   w: number;
   h: number;
   /** Seconds since the backdrop started (0 under reduce motion). */

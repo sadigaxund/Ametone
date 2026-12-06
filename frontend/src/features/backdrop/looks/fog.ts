@@ -2,7 +2,7 @@
 // it flows instead of drifting as a block, like a slowly moving height map with no definite shapes. Drawn small
 // (128 x 80) and stretched smoothly. The music: the loudness lets it breathe, and each hit lights a patch of it from
 // behind, like lightning far away: kicks wide and dim, snares smaller and brighter, flickering as they fade.
-import { music, type HitKind } from "../music";
+import { music, type HitKind } from "../musicCore";
 import type { LookDrawer } from "./common";
 
 const MW = 128;
@@ -35,9 +35,7 @@ const sm = (a: number, b: number, x: number) => {
 interface Flash { x: number; y: number; r: number; s: number; age: number }
 
 export function fogLook(): LookDrawer {
-  const small = document.createElement("canvas");
-  small.width = MW;
-  small.height = MH;
+  const small = new OffscreenCanvas(MW, MH); // works on the page and in the backdrop's worker
   const sx = small.getContext("2d");
   const img = sx?.createImageData(MW, MH) ?? null;
   let flashes: Flash[] = [];
