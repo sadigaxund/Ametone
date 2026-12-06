@@ -27,7 +27,7 @@ export function FacetCard({ field, value, className, cover, circular, badge, bad
   const pinned = useIsPinned(field, value);
   const hold = useLongPress(() => setMenu(true));
   return (
-    <div data-facet-card className={`group relative select-none [-webkit-touch-callout:none] ${className}`} onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
+    <div data-facet-card data-flip={value} className={`group relative select-none [-webkit-touch-callout:none] ${className}`} onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
       <MediaCard
         title={value} coverBadge={badge} coverBadgePlacement={badgePlacement} cover={cover}
         shape={circular ? "circle" : "square"} fallbackIcon={fallbackIcon} onSelect={onOpen}

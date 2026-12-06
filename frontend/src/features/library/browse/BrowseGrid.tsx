@@ -1,7 +1,8 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { ChevronDown, ChevronUp, LayoutGrid, Music, User } from "lucide-react";
 import { Button, EmptyState, Badge, ScrollArea, Tooltip } from "my-you-eye";
 import { useDragScroll } from "@/util/useDragScroll";
+import { useFlip } from "@/util/useFlip";
 import type { LibraryItem } from "@/api";
 import { BrowseTabs } from "./BrowseTabs";
 import { FacetCard } from "./FacetCard";
@@ -31,6 +32,8 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
   const all = facetsFor(items, field);
   const shown = open ? all : all.slice(0, ROW_LIMIT);
   useDragScroll(rowRef, !open && shown.length > 0); // mouse: drag or wheel scrolls the card row sideways (mock M1)
+  const capture = useFlip(rowRef, open);
+  const fit = useColumns(rowRef, shown.length > 0);
   const circular = field === "artist";
   const cards = shown.map((f) => (
     <FacetCard
@@ -49,7 +52,10 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
   // Icon only, flipping down/up (user 2026-12-02: the "All 28" label was long and the number told nothing).
   const toggle = (
     <Tooltip content={open ? "Show as a row" : "Show as a grid"}>
-      <Button variant="ghost" size="sm" aria-expanded={open} aria-label={open ? "Show as a row" : "Show as a grid"} onClick={() => onOpenChange(!open)}>
+      <Button variant="ghost" size="sm" aria-expanded={open} aria-label={open ? "Show as a row" : "Show as a grid"} onClick={() => {
+          capture();
+          onOpenChange(!open);
+        }}>
         {open ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
       </Button>
     </Tooltip>
@@ -67,21 +73,39 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
       </div>
       {shown.length === 0 ? (
         <EmptyState icon={<LayoutGrid aria-hidden />} title="Nothing to group yet" description="No saved track has a value for this tag." />
-      ) : open ? (
-        // Fixed card tracks (not 1fr), so the open grid keeps the row's card size. No row gap: each card's own padding
-        // already spaces a title from the next cover. Titles centred under their covers (my-you-eye#146).
-        <div data-browse-cards className="grid grid-cols-[repeat(auto-fill,6rem)] justify-between gap-x-3 sm:grid-cols-[repeat(auto-fill,9rem)]">
-          {cards}
-        </div>
       ) : (
-        // pb-3: the scrollbar gets its own lane under the titles (an overlay scrollbar would otherwise draw over them).
-        // The fade marks the edge that has more cards past it.
-        <ScrollArea ref={rowRef} data-browse-cards orientation="horizontal" fade className="-mx-1 flex snap-x scroll-px-1 gap-3 px-1 pb-3">
+        // One container for the row and the grid (owner, 2026-12-06): only its layout changes, so the cards stay (no
+        // cover blinks) and glide to their places (useFlip). The grid keeps the row's card size in fixed tracks; spread
+        // to both edges only when it has more cards than one row holds, so cards that all fit sit where the row has them.
+        // pb-3 in both: the row's scrollbar lane, so the height is the same too. The fade marks an edge with more cards.
+        <ScrollArea
+          ref={rowRef} data-browse-cards orientation="horizontal" fade
+          className={`-mx-1 scroll-px-1 gap-x-3 px-1 pb-3 ${open ? `grid grid-cols-[repeat(auto-fill,6rem)] sm:grid-cols-[repeat(auto-fill,9rem)] ${shown.length > fit ? "justify-between" : "justify-start"}` : "flex snap-x"}`}
+        >
           {cards}
         </ScrollArea>
       )}
     </section>
   );
+}
+
+/** How many cards one line of the container holds (for the grid's spread). */
+function useColumns(ref: RefObject<HTMLDivElement | null>, any: boolean) {
+  const [n, setN] = useState(Infinity);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      const card = el.querySelector<HTMLElement>("[data-flip]");
+      if (!card) return;
+      const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+      const inner = el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight);
+      setN(Math.max(1, Math.floor((inner + gap) / (card.offsetWidth + gap))));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref, any]);
+  return n;
 }
 
 /** Card width, the same in the row and the open grid: about 3½ cards on a phone, so the cut-off one says "swipe". */
