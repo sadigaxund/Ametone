@@ -1,3 +1,4 @@
+import { useAccentSwatch } from "@/features/backdrop/accentSwatch";
 import type { ReactNode } from "react";
 import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
 import { ArrowDownToLine, ChevronRight, Pencil, Pin, Play, Share2, Shuffle, FolderDown } from "lucide-react";
@@ -76,9 +77,11 @@ export function BarButton({ label, tip, onClick, children, pressed, wide }: { la
  */
 export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, noShuffle }: Props) {
   const n = tracks.length;
+  // No cover (built-in lists, a playlist without a picture): the tint comes from the accent, like the icon tile.
+  const swatch = useAccentSwatch();
   return (
     <header className="@container min-w-0 overflow-hidden rounded-ui border border-border">
-      <AmbientBackdrop src={cover ?? ""} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 p-4 @lg:items-end @lg:gap-x-5 @lg:p-5">
+      <AmbientBackdrop src={cover || swatch} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 p-4 @lg:items-end @lg:gap-x-5 @lg:p-5">
         <Image
           src={cover ?? ""} alt="" aspect="square" radius={round ? "full" : "sm"}
           fallback={<span className="grid size-full place-items-center bg-primary-soft text-primary [&_svg]:size-1/3">{fallbackIcon}</span>}
