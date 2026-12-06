@@ -22,6 +22,7 @@ export class SegmentPlayer {
   blend = 0.15;
   private ctxObj: AudioContext | null = null;
   private master: GainNode | null = null;
+  private meter: AnalyserNode | null = null;
   private store: SegmentStore;
   private lanes: Lane[] = [];
   private mix: Mix | null = null;
@@ -41,6 +42,12 @@ export class SegmentPlayer {
   /** The mix being heard (the bars colour what was heard by it). */
   get mixId(): string | null {
     return this.mix?.id ?? null;
+  }
+
+  /** What is heard, for measuring it (the logo, the backdrop). */
+  get analyser(): AnalyserNode {
+    this.ctx();
+    return this.meter!;
   }
 
   get paused() {
@@ -150,7 +157,10 @@ export class SegmentPlayer {
     if (!this.ctxObj) {
       this.ctxObj = new AudioContext({ latencyHint: "playback" });
       this.master = this.ctxObj.createGain();
-      this.master.connect(this.ctxObj.destination);
+      // Everything heard passes the meter, which the logo and the backdrop read (features/backdrop/live.ts).
+      this.meter = this.ctxObj.createAnalyser();
+      this.master.connect(this.meter);
+      this.meter.connect(this.ctxObj.destination);
     }
     return this.ctxObj;
   }

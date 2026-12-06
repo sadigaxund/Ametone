@@ -200,7 +200,7 @@ Today nothing compares versions (they are only shown), so a newer app against an
 4. Between releases the branch carries a `.devN` version so its builds never claim to be the last release.
 
 ## 17. Queue (owner, 2026-12-06 night; build in this order when the owner says go)
-1. The Import preview drives the logo and the backdrop: the preview stays its own (no queue, no stats, the player bar keeps the paused library track), but the logo shows bars while it plays and a tap pauses it (today it shows "Resume" and a tap resumes the library track; with the player closed a tap goes to the Library while the preview plays on), and the backdrop reacts to it, measured live from the preview's audio engine.
+1. [x] (2026-12-07) The Import preview drives the logo and the backdrop: the preview stays its own (no queue, no stats, the player bar keeps the paused library track), but the logo shows bars while it plays and a tap pauses it (today it shows "Resume" and a tap resumes the library track; with the player closed a tap goes to the Library while the preview plays on), and the backdrop reacts to it, measured live from the preview's audio engine.
 2. The Live Music Archive as a second source in ametone-archive (same plugin, its own Import choice and switch): concerts by taping-friendly bands, which carry no formal licence (personal listening), so first a way to keep them off share links.
 3. Phone analysis of long tracks in pieces (a few minutes at a time, stitched), so tracks over 15 minutes / 30 MB react to the music too, without the memory spike that got the app killed.
 4. Desktop Import: dropping files anywhere on the page, not only on the drop area.

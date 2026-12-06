@@ -7,6 +7,7 @@ import { usePhoneImport } from "@/stores/phoneImport";
 import { MetadataPanel } from "../metadata/MetadataPanel";
 import { DeleteAfterSwitch } from "./DeleteAfterSwitch";
 import { savePhoneFile } from "./phoneImport";
+import { meterElement } from "./meter";
 
 /**
  * Import's editor in the phone's own library (docs/plan.md 15.4c): no server, so no effects; listen to the file, give
@@ -17,12 +18,18 @@ export function PhoneEditor() {
   const saving = usePhoneImport((s) => s.saving);
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
-  useEffect(() => () => audio.current?.pause(), []);
+  const meter = useRef<ReturnType<typeof meterElement> | null>(null);
+  useEffect(() => () => { audio.current?.pause(); meter.current?.close(); }, []);
   const toggle = () => {
-    audio.current ??= Object.assign(new Audio(fileSrc(file.uri)), { onended: () => setPlaying(false) });
+    if (!audio.current) {
+      const el = (audio.current = new Audio(fileSrc(file.uri)));
+      // The logo and the backdrop follow it (docs/plan.md 17.1); its own play / pause events keep the button true.
+      meter.current = meterElement(el, () => void el.play());
+      el.onplay = () => setPlaying(true);
+      el.onpause = el.onended = () => setPlaying(false);
+    }
     if (playing) audio.current.pause();
     else void audio.current.play();
-    setPlaying(!playing);
   };
   const cancel = () => { audio.current?.pause(); usePhoneImport.setState({ file: null }); useMeta.getState().resetFields(); };
   return (

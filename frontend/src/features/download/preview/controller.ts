@@ -11,12 +11,14 @@ import { SegmentPlayer } from "./player";
 import { attachMediaSession } from "./mediaSession";
 import { noteHeard, setSource } from "./bars";
 import { getSourceEnvelope } from "@/api/preview";
+import { setLiveSource, type LiveSource } from "@/features/backdrop/live";
 
 const rangeStart = () => usePreview.getState().start || 0;
 const rangeEnd = () => usePreview.getState().end || usePreview.getState().duration;
 const patch = (p: Parameters<ReturnType<typeof usePreview.getState>["patch"]>[0]) => usePreview.getState().patch(p);
 
 let player: SegmentPlayer | null = null;
+let live: LiveSource | null = null;
 let activateSession: () => void = () => {};
 
 /** Lazily created singleton (the audio clock outlives the view). */
@@ -30,6 +32,8 @@ export function getPlayer(): SegmentPlayer {
     },
     onPlaying: (playing) => {
       patch({ playing, loading: false, pointer: true });
+      // The logo shows it and pauses it, the backdrop moves with it (docs/plan.md 17.1).
+      if (player) setLiveSource((live ??= { analyser: player.analyser, pause: () => player?.pause(), resume: () => player?.paused && togglePreview() }), playing);
       if (playing) activateSession();
     },
     onWaiting: (waiting) => patch({ waiting }),
@@ -39,8 +43,10 @@ export function getPlayer(): SegmentPlayer {
   return player;
 }
 
+/** The view went away: the preview stops, and the logo no longer offers it. */
 export function stopPlayback() {
   player?.pause();
+  setLiveSource(null, false);
 }
 
 /** Apply new thumb positions through the same rules as `updateRangeUI`. */

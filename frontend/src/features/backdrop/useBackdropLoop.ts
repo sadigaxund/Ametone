@@ -10,6 +10,7 @@ import { usePlayer } from "@/stores/playerStore";
 import { rainColours, toRgb } from "./colours";
 import { useColour } from "./accent";
 import { BackdropEngine, type Surfaces } from "./engine";
+import { onLiveFrame } from "./live";
 import { loadAnalysis, stepMusic } from "./music";
 import type { ToWorker } from "./backdropWorker";
 import type { BackdropPrefs } from "./prefs";
@@ -111,6 +112,8 @@ function bridgeMusic(spectrumWanted: () => boolean) {
       analysis();
     }
   });
+  // Import's preview, measured as it plays, takes over while it plays.
+  const offLive = onLiveFrame((frame, hits) => post({ type: "live", frame, hits }));
   clock();
   analysis();
   return {
@@ -118,6 +121,7 @@ function bridgeMusic(spectrumWanted: () => boolean) {
     stop: () => {
       events.forEach((ev) => el.removeEventListener(ev, clock));
       off();
+      offLive();
     },
   };
 }

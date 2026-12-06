@@ -2,18 +2,20 @@
 // while music plays (lows, mids, highs) or Background Sound plays (a slow sway). It is a global pause button: a tap
 // pauses everything playing and the next tap resumes the same. Paused it shows three dots, however the pause came
 // (the logo, the player, headphones, the notification: owner, 2026-12-06), and a tap resumes. Only with nothing
-// loaded is it the still logo, and a tap goes to the Library. The state is read from the player and Background Sound stores each time,
+// loaded is it the still logo, and a tap goes to the Library. Import's preview counts as music here (docs/plan.md
+// 17.1): its bars move with it and a tap pauses it, while the player keeps its own paused track. The state is read from the player and Background Sound stores each time,
 // never tracked from events.
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
 import { useAmbient, holdAmbient } from "@/features/ambient/engine";
 import { band3, music, stepMusic } from "@/features/backdrop/music";
+import { hasLive, pauseLive, resumeLive, useLive } from "@/features/backdrop/live";
 import { togglePlay } from "@/features/player";
 import { usePlayer } from "@/stores/playerStore";
 import { Logo } from "./Logo";
 
 /** What the logo's tap paused, until the next tap (or until something plays again by other means). */
-const usePaused = create<{ paused: { music: boolean } | null }>(() => ({ paused: null }));
+const usePaused = create<{ paused: { music: boolean; preview: boolean } | null }>(() => ({ paused: null }));
 
 type Mode = "music" | "ambient" | "dots" | "still";
 const X = [21.25, 29.25, 37.25];
@@ -31,7 +33,9 @@ function target(mode: Mode, i: number, t: number): number {
 }
 
 export function NowPlayingLogo({ home, homeLabel = "Ametone, go to the Library", className }: { home: string; homeLabel?: string; className?: string }) {
-  const playing = usePlayer((s) => s.playing);
+  const track = usePlayer((s) => s.playing);
+  const preview = useLive((s) => s.playing);
+  const playing = track || preview;
   const loaded = usePlayer((s) => !!s.track);
   const ambient = useAmbient((s) => s.playing);
   const paused = usePaused((s) => s.paused);
@@ -74,15 +78,18 @@ export function NowPlayingLogo({ home, homeLabel = "Ametone, go to the Library",
 
   const onClick = () => {
     if (mode === "music" || mode === "ambient") {
-      usePaused.setState({ paused: { music: playing } });
+      usePaused.setState({ paused: { music: track, preview } });
       holdAmbient(true); // also keeps it from coming back when the music stops
-      if (playing) togglePlay();
+      if (track) togglePlay();
+      if (preview) pauseLive();
     } else if (mode === "dots") {
       const was = usePaused.getState().paused;
       usePaused.setState({ paused: null });
       holdAmbient(false);
       // What the logo paused comes back; a track paused any other way resumes.
-      if (was ? was.music : loaded) togglePlay();
+      // The preview comes back if Import still has it; gone (the view closed), the tap resumes the track instead.
+      if (was?.preview && hasLive()) resumeLive();
+      if (was ? was.music || (was.preview && !hasLive() && loaded) : loaded) togglePlay();
     } else location.hash = home;
   };
   const label = mode === "music" || mode === "ambient" ? "Pause everything" : mode === "dots" ? "Resume" : homeLabel;
