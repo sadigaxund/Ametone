@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { CloudOff } from "lucide-react";
-import { Alert, Button } from "my-you-eye";
+import { Button, Card, CardContent } from "my-you-eye";
 import { retryServer, SERVER_BACK_EVENT, useAway } from "@/api/away";
 import { queryClient } from "./queryClient";
 import { toastInfo } from "./toast";
@@ -28,15 +28,20 @@ export function AwayBanner() {
     return () => window.removeEventListener(SERVER_BACK_EVENT, back);
   }, []);
   if (!away) return null;
+  // A plain outlined card, no coloured side band (owner, 2026-12-06); short words.
   return (
-    <Alert variant="note" size="sm" icon={<CloudOff aria-hidden />} title="The server is not answering" className="mb-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span>
-          {`The library as of ${when(since)}. Tracks kept on this device play; the rest are greyed.`}
-          {pending ? ` ${pending} change${pending === 1 ? "" : "s"} will be sent when it answers.` : ""}
-        </span>
-        <Button variant="secondary" size="sm" onClick={retryServer}>Retry</Button>
-      </div>
-    </Alert>
+    <Card variant="outlined" className="mb-4">
+      <CardContent className="flex items-center gap-3">
+        <CloudOff aria-hidden className="size-5 shrink-0 text-muted" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm font-semibold">Can't Reach the Server</span>
+          <span className="text-sm text-muted">
+            {`Showing your library from ${when(since)}. Only tracks on this device play.`}
+            {pending ? ` ${pending} change${pending === 1 ? "" : "s"} will be sent later.` : ""}
+          </span>
+        </div>
+        <Button variant="secondary" size="sm" className="shrink-0" onClick={retryServer}>Retry</Button>
+      </CardContent>
+    </Card>
   );
 }
