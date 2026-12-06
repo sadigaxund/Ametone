@@ -13,6 +13,7 @@ import { endListen, flushListens, listenCounted, listenFinished, listenPlaying, 
 import { clearResume, saveResume } from "./resume";
 import { restOutput, routeOutput, wakeOutput } from "./output";
 import { recoverOnce, watchStalls } from "./recover";
+import { audibleIntent } from "./fade";
 
 const RESUME_SAVE_MS = 3000;
 const STAT_MAX_SECONDS = 30;
@@ -92,6 +93,10 @@ export function initPlayer() {
     else step(1, true);
   });
   el.addEventListener("timeupdate", () => {
+    // Safety net (2026-12-06): the shown play state follows the sound. Once the phone showed Paused while the track
+    // played on (cause still being looked for); a pause still fading out counts as paused, so it is never undone.
+    const audible = audibleIntent(el);
+    if (audible !== usePlayer.getState().playing && usePlayer.getState().track) patch({ playing: audible });
     if (!el.duration) return;
     usePlayerTime.setState({ currentTime: el.currentTime, duration: el.duration });
     updatePosition();

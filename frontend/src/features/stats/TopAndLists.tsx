@@ -88,10 +88,16 @@ const LIST_DETAIL: Record<string, string> = {
 };
 
 export function ListsCard({ lists, ambience }: { lists: IdList[]; ambience?: Stats["ambience"] }) {
+  // Phones show one column, nothing to keep level with: empty lists are left out, and the card goes when nothing is
+  // left (owner, 2026-12-06). Wider screens keep every row, beside Top.
+  const phone = useIsMobile();
+  const shown = phone ? lists.filter((l) => l.count > 0) : lists;
+  const heard = ambience && (!phone || ambience.seconds > 0) ? ambience : undefined;
+  if (phone && !shown.length && !heard) return null;
   return (
     <Box title="Lists">
       <div className="flex flex-col">
-        {lists.map((l) => {
+        {shown.map((l) => {
                   return (
             <div key={l.key} className={`flex ${ROW} items-center`}>
               <button
@@ -108,16 +114,16 @@ export function ListsCard({ lists, ambience }: { lists: IdList[]; ambience?: Sta
           );
         })}
         {/* Background Sound heard in this range, in the row "Most skipped" had (user 2026-12-02). Not a list: no button. */}
-        {ambience && (
+        {heard && (
           <div className={`flex ${ROW} items-center`}>
             {/* Same icon and label columns as the lists above; the time is wide, so it ends the row. */}
             <div className="grid h-11 w-full grid-cols-[1.375rem_2.125rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-ui bg-secondary px-2.5 text-[0.8125rem]">
               <AudioLines aria-hidden className="size-4 justify-self-center text-muted" />
               <span aria-hidden />
               <span className="truncate">
-                Ambience listened{ambience.top_mix && mixById(ambience.top_mix) ? <span className="text-muted"> · mostly {mixById(ambience.top_mix)!.name}</span> : null}
+                Ambience listened{heard.top_mix && mixById(heard.top_mix) ? <span className="text-muted"> · mostly {mixById(heard.top_mix)!.name}</span> : null}
               </span>
-              <span className="whitespace-nowrap font-extrabold tabular-nums">{fmtLong(ambience.seconds)}</span>
+              <span className="whitespace-nowrap font-extrabold tabular-nums">{fmtLong(heard.seconds)}</span>
             </div>
           </div>
         )}

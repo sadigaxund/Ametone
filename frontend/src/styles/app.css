@@ -241,3 +241,7 @@ textarea, input, [contenteditable] { text-wrap: wrap; }
    browser's broken-image icon before Image's fallback replaces it. Upstream: my-you-eye Image (not filed yet; see
    .dev/port/my-you-eye-notes.md). */
 img:not([data-loaded]) { visibility: hidden; }
+
+/* The page's scroller (the body on wide screens, <main> on phones) keeps its scrollbar's room even when nothing scrolls, so the content never shifts sideways when
+   a list grows or shrinks past the window's height (owner, 2026-12-06: hearting in Browse moved the view). */
+html, body, #app-main { scrollbar-gutter: stable; }

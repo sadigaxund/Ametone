@@ -88,8 +88,9 @@ function hand(el: HTMLCanvasElement | null): number | null {
 function bridgeMusic(spectrumWanted: () => boolean) {
   const el = getAudio();
   const clock = () => {
-    const { track, playing } = usePlayer.getState();
-    post({ type: "clock", t: track ? el.currentTime : 0, playing: !!(playing && track), at: performance.timeOrigin + performance.now() });
+    const { track } = usePlayer.getState();
+    // The sound itself decides (not the shown state, which once disagreed with it).
+    post({ type: "clock", t: track ? el.currentTime : 0, playing: !!track && !el.paused, at: performance.timeOrigin + performance.now() });
   };
   let key = "", spec = false;
   const analysis = () => {
