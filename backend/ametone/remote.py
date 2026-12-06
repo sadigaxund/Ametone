@@ -203,6 +203,12 @@ def status() -> dict:
                 "addresses": urls()}
 
 
+def checked_once() -> bool:
+    """The owner has been looked for at least once since start."""
+    with _lock:
+        return _state["checked"] > 0
+
+
 def owner_config() -> Optional[dict]:
     with _lock:
         return _state["owner"]

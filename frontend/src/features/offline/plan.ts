@@ -79,7 +79,8 @@ export function makePlan(input: {
   const local = new Set<number>();
   if (onPhone) for (const it of items) if (onPhone(it)) { local.add(it.id); taken.add(it.id); }
   for (const k of prefs.kept) {
-    const quality = k.quality ?? prefs.offlineQuality;
+    // One quality for everything kept (a per-item choice from older versions is ignored).
+    const quality = prefs.offlineQuality;
     const stat = { ids: [] as number[], waiting: 0, bytes: 0 };
     keptStats[keptKey(k)] = stat;
     for (const it of resolveKept(k, items, playlists)) {

@@ -21,6 +21,8 @@ export const useConfig = create<ConfigState>((set, get) => ({
       const auth = config.auth;
       if (auth && (!auth.enabled || auth.user) && switchAccountPrefs(auth.enabled ? (auth.user?.id ?? "") : "")) return;
       set({ config, status: "ready" });
+      // Remote library not reached yet (the owner's details, Compact among them, are missing): ask again shortly.
+      if (config.library?.mode === "remote" && !config.owner_version) setTimeout(() => void get().load(), 5000);
     } catch {
       set({ config: null, status: "failed" });
     }

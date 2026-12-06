@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
 import { Alert, Button, Input, SegmentedControl, SettingsRow, SettingsSection, Switch } from "my-you-eye";
 import { confirm } from "@/app/confirm";
 import { useConfig } from "@/app/configStore";
 import { toastInfo } from "@/app/toast";
-import { useKeepAvailable } from "@/features/offline/keep";
+import { useFilesHere, useKeepAvailable } from "@/features/offline/keep";
 import { keptKey } from "@/features/offline/plan";
 import { useOfflinePrefs, type OfflinePrefs } from "@/features/offline/prefs";
 import { useOffline } from "@/features/offline/store";
@@ -33,6 +32,7 @@ const NETWORK = [
 /** Storage & Offline for this browser (Settings rework): usage, the device's choices, and what it keeps. */
 export function StorageSection() {
   const available = useKeepAvailable();
+  const here = useFilesHere();
   const prefs = useOfflinePrefs();
   const usage = useOffline((s) => s.usage);
   const missing = useOffline((s) => s.missingBytes);
@@ -43,6 +43,15 @@ export function StorageSection() {
     queryFn: async () => (navigator.storage?.estimate ? await navigator.storage.estimate() : null),
     refetchInterval: 30_000,
   });
+  if (here) {
+    return (
+      <SettingsSection title="Storage & Offline" description="This device only.">
+        <SettingsRow label="Offline Playback" description={<Desc>Your music is on this device already.</Desc>}>
+          <span className="text-sm text-muted">Always</span>
+        </SettingsRow>
+      </SettingsSection>
+    );
+  }
   if (!available) {
     return (
       <SettingsSection title="Storage & Offline" description="This device only.">
@@ -58,41 +67,33 @@ export function StorageSection() {
 
   const removeAll = async () => {
     const ok = await confirm({
-      title: "Remove everything from this device?",
+      title: "Clear this device?",
       description: `Frees ${fmtBytes(used)}. Nothing stays kept and automatic copies turn off, so nothing downloads again until you keep something or turn automatic copies back on.`,
-      confirmLabel: "Remove All",
+      confirmLabel: "Clear",
       destructive: true,
     });
     if (!ok) return;
     await clearDeviceCache();
-    toastInfo("Removed from this device", "Automatic copies are off.");
+    toastInfo("Cleared this device", "Automatic copies are off.");
   };
 
   return (
-    <SettingsSection
-      title="Storage & Offline"
-      description={
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 truncate">This device only.</span>
-          {/* Beside the description: SettingsSection has no header actions slot (sadigaxund/my-you-eye#136). */}
-          <Button variant="danger" size="sm" className="ms-auto shrink-0" disabled={used === 0} onClick={() => void removeAll()}>
-            <Trash2 aria-hidden /> <span className="whitespace-nowrap">Remove All</span>
-          </Button>
-        </span>
-      }
-    >
+    // Clear sits on the title's line: SettingsSection has no header actions slot (sadigaxund/my-you-eye#136).
+    <div className="relative">
+    <Button variant="secondary" size="sm" className="absolute end-0 -top-1" disabled={used === 0} onClick={() => void removeAll()}>Clear</Button>
+    <SettingsSection title="Storage & Offline" description="This device only.">
       <div className="flex min-w-0 flex-col">
         <OfflineMeter kept={usage.kept} auto={usage.auto} budget={prefs.budgetGb * 1024 ** 3} diskFree={diskFree} />
         {missing > 0 && waitingItem && (
           <Alert variant="warning" size="sm" className="mb-2">
-            {waitingItem.name} needs {fmtBytes(missing)} more. Raise the budget{compact ? ", switch it to Compact" : ""}, or keep fewer items.
+            {waitingItem.name} needs {fmtBytes(missing)} more. Raise the budget{compact ? ", switch Offline Quality to Compact" : ""}, or keep fewer items.
           </Alert>
         )}
       </div>
       <SettingsRow label="Offline Budget" controlWidth="auto" description={<Desc>Kept items first, then automatic copies.</Desc>}>
         <BudgetInput value={prefs.budgetGb} onChange={(budgetGb) => prefs.set({ budgetGb })} />
       </SettingsRow>
-      <SettingsRow label="Offline Quality" controlWidth="auto" description={<Desc>{compact ? "Default for new kept items." : "Compact needs ffmpeg with Opus on the server."}</Desc>}>
+      <SettingsRow label="Offline Quality" controlWidth="auto" description={<Desc>{compact ? "For everything kept on this device." : "Compact needs ffmpeg with Opus on the server."}</Desc>}>
         <Choice value={prefs.offlineQuality} options={QUALITY} label="Offline quality" disabled={!compact} onChange={(offlineQuality) => prefs.set({ offlineQuality })} />
       </SettingsRow>
       <SettingsRow label="Streaming Quality" controlWidth="auto" description={<Desc>For tracks not on this device.</Desc>}>
@@ -104,8 +105,9 @@ export function StorageSection() {
       <SettingsRow label="Download On" controlWidth="auto" description={<Desc>Phones only.</Desc>}>
         <Choice value={prefs.downloadOn} options={NETWORK} label="Download on" onChange={(downloadOn) => prefs.set({ downloadOn })} />
       </SettingsRow>
-      <KeptList compact={compact} />
+      <KeptList />
     </SettingsSection>
+    </div>
   );
 }
 

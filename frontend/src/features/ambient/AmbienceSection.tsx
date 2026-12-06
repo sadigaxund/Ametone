@@ -1,5 +1,5 @@
 import { Pause, Play } from "lucide-react";
-import { Badge, Button, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch, Tooltip } from "my-you-eye";
+import { Badge, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch } from "my-you-eye";
 import { ChoiceCard } from "@/components/local/ChoiceCard";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { Desc } from "@/features/settings/Desc";
@@ -47,23 +47,22 @@ export function AmbienceSection() {
         <Switch id="ambient-on" size="sm" checked={prefs.on} onCheckedChange={setAmbientOn} />
       </SettingsRow>
       <div className={`flex flex-col gap-3 pt-2 ${prefs.on ? "" : "opacity-60"}`}>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-ui-lg border border-border p-3">
-          <label className="flex items-center gap-3 whitespace-nowrap text-sm text-muted">
-            Volume
-            <span className="w-36">
-              <Slider size="sm" aria-label="Volume" min={0} max={1} step={0.01} value={prefs.volume} onValueChange={(volume) => setAmbientPrefs({ volume })} />
-            </span>
-          </label>
-          <span className="flex items-center gap-3 whitespace-nowrap text-sm text-muted">
-            Play
+        {/* One column at every width: names on the left, controls flush right (owner, 2026-12-06). */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-ui-lg border border-border p-3 text-sm text-muted">
+          <span>Volume</span>
+          <span className="w-full max-w-56 justify-self-end">
+            <Slider size="sm" aria-label="Volume" min={0} max={1} step={0.01} value={prefs.volume} onValueChange={(volume) => setAmbientPrefs({ volume })} />
+          </span>
+          <span>Play</span>
+          <span className="justify-self-end">
             <SegmentedControl<PlayOrder> size="sm" aria-label="Play order" options={ORDER_OPTIONS} value={prefs.order} onValueChange={(order) => setAmbientPrefs({ order })} />
           </span>
-          <span className="flex items-center gap-3 whitespace-nowrap text-sm text-muted">
-            Change Every
+          <span>Change Every</span>
+          <span className="justify-self-end">
             <OptionSelect label="Change every" options={EVERY_OPTIONS} value={String(prefs.every)} disabled={prefs.order === "one"} onChange={(v) => setAmbientPrefs({ every: Number(v) })} />
           </span>
-          <span className="flex items-center gap-3 whitespace-nowrap text-sm text-muted">
-            Stop When Idle For
+          <span>Stop When Idle For</span>
+          <span className="justify-self-end">
             <OptionSelect label="Stop when idle for" options={IDLE_OPTIONS} value={String(prefs.idle)} onChange={(v) => setAmbientPrefs({ idle: Number(v) })} />
           </span>
         </div>
@@ -93,12 +92,8 @@ export function AmbienceSection() {
       </div>
       </div>
       <SettingsRow label={<InfoLabel info="At full volume, whatever the volume above. Only while no music plays.">Download Finished Sound</InfoLabel>} controlWidth="auto" description={<Desc>A water drop when a download or a kept track finishes.</Desc>}>
-        <span className="flex items-center gap-2">
-        <Tooltip content="Play It">
-          <Button variant="ghost" size="icon-sm" aria-label="Play the download finished sound" disabled={prefs.doneSound === "off"} onClick={() => void playDoneSound(true)}>
-            <Play aria-hidden className="fill-current" />
-          </Button>
-        </Tooltip>
+        {/* Choosing Tap plays it once, so it can be heard (no separate play button: owner, 2026-12-06). */}
+        <span data-short>
         <SegmentedControl<DoneSound>
           size="sm" aria-label="Download finished sound" options={DONE_OPTIONS} value={prefs.doneSound}
           onValueChange={(doneSound) => {

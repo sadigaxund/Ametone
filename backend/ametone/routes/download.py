@@ -5,6 +5,7 @@ import os
 import shutil
 import tempfile
 import uuid
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
@@ -29,6 +30,10 @@ async def get_config_endpoint(request: Request):
     if sign_in["enabled"] and not u:
         return {"version": __version__, "auth": sign_in, "browser_download_mode": False, "save_directory": None}
     if remote_mode():
+        # Right after start the first look at the owner may still be under way: wait for it, so the page does not
+        # take "no Compact" (and the rest) from an empty answer.
+        if remote.owner_config() is None and not remote.checked_once():
+            await run_in_threadpool(remote.probe)
         owner = remote.owner_config() or {}
         return {"browser_download_mode": False, "save_directory": owner.get("save_directory"),
                 "library": remote.status(), "compact": bool(owner.get("compact")),

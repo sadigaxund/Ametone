@@ -3,6 +3,9 @@ import { confirm } from "@/app/confirm";
 import { keptKey } from "./plan";
 import { sameKept, useOfflinePrefs, type KeptItem } from "./prefs";
 import { useOffline } from "./store";
+import { isPhoneLibrary } from "@/api/server";
+import { desktop } from "@/app/desktop";
+import { useConfig } from "@/app/configStore";
 
 /** Removing a kept item asks first when it frees at least this much. */
 const ASK_FROM_BYTES = 500 * 1024 ** 2;
@@ -10,7 +13,19 @@ const ASK_FROM_BYTES = 500 * 1024 ** 2;
 const fmtGb = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1024 ** 2))} MB`);
 
 /** Keep Offline is offered where the page can store files (browsers on HTTPS or localhost, and the desktop app). */
-export const useKeepAvailable = () => useOffline((s) => s.supported);
+/**
+ * The music is already on this device: the phone's own library, or the desktop app playing a folder on this computer.
+ * Nothing is kept or copied there, and rows carry no offline mark.
+ */
+export const filesHere = (mode: string | undefined) => isPhoneLibrary() || mode === "phone" || (!!desktop && mode === "local");
+
+export const useFilesHere = () => filesHere(useConfig((s) => s.config?.library?.mode));
+
+export const useKeepAvailable = () => {
+  const supported = useOffline((s) => s.supported);
+  const here = useFilesHere();
+  return supported && !here;
+};
 
 export function useIsKept(kind: KeptItem["kind"], key: string): boolean {
   return useOfflinePrefs((s) => s.kept.some((k) => sameKept(k, { kind, key })));

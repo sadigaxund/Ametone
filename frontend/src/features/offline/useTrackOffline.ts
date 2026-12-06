@@ -16,6 +16,8 @@ const markOf = (s: TrackStatus) => (s.state === "stored" ? s.origin : s.state);
 export function useTrackOffline(id: number): { rowProps: { "data-offline"?: string }; label: string | null } {
   const s = useOffline((st) => st.byTrack[id]);
   const engine = useKeepAvailable();
+  // A phone track (negative id) is a file on this phone: no mark, like everything in a library that lives here.
+  if (id < 0) return { rowProps: {}, label: null };
   // Where this device can keep tracks, the rest are marked stream only (a grey cloud).
   if (!s) return engine ? { rowProps: { "data-offline": "stream" }, label: LABEL.stream! } : { rowProps: {}, label: null };
   const mark = markOf(s);

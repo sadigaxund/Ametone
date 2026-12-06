@@ -7,6 +7,7 @@ import { queryClient } from "@/app/queryClient";
 import { usePlayer } from "@/stores/playerStore";
 import { keptKey, makePlan, type Plan } from "./plan";
 import { useOfflinePrefs } from "./prefs";
+import { filesHere } from "./keep";
 import { backgroundBatch } from "./background";
 import { listStored, removeStored, useOffline, type TrackStatus } from "./store";
 import type { FromWorker, Job, ToWorker } from "./worker";
@@ -76,6 +77,8 @@ async function sync() {
   }
   running = true;
   try {
+    // The music is on this device already (phone library, desktop app on a local folder): nothing to copy.
+    if (filesHere((await getConfig()).library?.mode)) return;
     const [{ items }, { sizes, compact: compactSizes }, config] = await Promise.all([listLibrary(), getLibrarySizes(), getConfig()]);
     // Without Compact copies on the server, everything is kept in the original quality.
     const chosen = useOfflinePrefs.getState();
