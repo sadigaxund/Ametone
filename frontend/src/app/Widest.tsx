@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /**
  * Shows `children` at the width of the widest of `labels`: every label sits invisible in the same grid cell, so a
  * menu's trigger keeps one width whatever is picked, with no gap that looks off-centre (owner, 2026-12-06).
- * Workaround for a library gap: my-you-eye's Select has no "as wide as its longest option" (.dev/port/my-you-eye-notes.md).
+ * Workaround for a library gap: my-you-eye's Select has no "as wide as its longest option". Upstream: sadigaxund/my-you-eye#168.
  */
 export function Widest({ labels, children }: { labels: readonly string[]; children: ReactNode }) {
   return (

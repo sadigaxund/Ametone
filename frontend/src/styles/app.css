@@ -109,7 +109,7 @@ html[data-lib-locked] #app-main {
 
 /* Header tabs, "Glide" (app/topbarGlide.ts): tabs animate their measured widths and one underline glides to the
    current tab, on one curve. NavListItem draws a fixed underline inside each item and has no animated indicator,
-   so the app hides it here and draws its own (.dev/port/my-you-eye-notes.md, NavList indicator). */
+   so the app hides it here and draws its own. Upstream: sadigaxund/my-you-eye#165. */
 [data-topbar] [data-nav-list-item] > span.absolute { display: none; }
 [data-topbar] [data-nav-list-item] { transition: width var(--duration-slow) var(--ease-standard), color var(--duration-slow) var(--ease-standard); }
 [data-topbar] [data-glide] { transition: transform var(--duration-slow) var(--ease-standard), width var(--duration-slow) var(--ease-standard); }
@@ -147,7 +147,7 @@ html[data-lib-locked] #app-main {
 
 /* Touch screens: no scrollbar on sideways scrollers (Browse tabs and cards, chip rows). The library styles every
    scrollbar (thin, coloured), and on Android Chrome a styled scrollbar stays drawn instead of fading like the
-   system's own; you swipe these anyway, and the edge fade shows there is more (sadigaxund/my-you-eye notes). */
+   system's own; you swipe these anyway, and the edge fade shows there is more. Upstream: sadigaxund/my-you-eye#149. */
 @media (pointer: coarse) {
   .overflow-x-auto { scrollbar-width: none; }
   .overflow-x-auto::-webkit-scrollbar { display: none; }
@@ -182,7 +182,8 @@ html[data-adjusting] .backdrop ~ * { visibility: hidden; }
   [data-control-width] > div { align-items: center; }
 }
 
-/* Settings rows on phones, layout A (owner, 2026-12-06; mock https://claude.ai/artifact/QaHVnuKcJ9h2GuBDHwc1vE): short
+/* Settings rows on phones, layout A (owner, 2026-12-06; mock https://claude.ai/artifact/QaHVnuKcJ9h2GuBDHwc1vE;
+   upstream: sadigaxund/my-you-eye#166): short
    controls (switch, menu, number, buttons, a chooser marked data-short) sit at the right end of the name's line, wrapping under it, still right,
    when they do not fit; choosers, sliders and text fields take a full-width line under the description. The library
    switches at 24rem to a label | fixed-width control layout that squeezes the text on phones (my-you-eye-notes.md). */
@@ -206,7 +207,7 @@ html[data-adjusting] .backdrop ~ * { visibility: hidden; }
 /* Waydroid only (main.tsx sets data-waydroid): text in a backdrop-blurred layer is drawn at about half size there. */
 html[data-waydroid] .backdrop-blur-ui { -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* Buttons in the floating player: my-you-eye's Button always sets its own backdrop blur, and inside the island's blur
-   that layer shows the unblurred page behind it as a dark box around the icon (.dev/port/my-you-eye-notes.md). */
+   that layer shows the unblurred page behind it as a dark box around the icon. Upstream: sadigaxund/my-you-eye#131. */
 [data-player-island-bar] .backdrop-blur-ui { -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* The floating player is see-through only with the blur behind it; without it list text would read through. */
 html[data-waydroid] [data-player-island-bar] { background-color: var(--color-surface-opaque); }
@@ -228,7 +229,7 @@ textarea, input, [contenteditable] { text-wrap: wrap; }
 [data-facet-card] [role="listitem"] button[title] { text-align: center; }
 
 /* The phone's "› Browse" toggle: its title at the sidebar's label size, the chevron centred on the capitals (it sat
-   1.5 px low on Waydroid). Library gap: Collapsible has no title size (.dev/port/my-you-eye-notes.md, not filed). */
+   1.5 px low on Waydroid). Library gap: Collapsible has no title size. Upstream: sadigaxund/my-you-eye#167. */
 .sources-toggle > * > button[aria-expanded] {
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);
@@ -238,6 +239,5 @@ textarea, input, [contenteditable] { text-wrap: wrap; }
 }
 
 /* Pictures stay invisible until they have loaded (main.tsx marks them), so a missing cover never flashes the
-   browser's broken-image icon before Image's fallback replaces it. Upstream: my-you-eye Image (not filed yet; see
-   .dev/port/my-you-eye-notes.md). */
+   browser's broken-image icon before Image's fallback replaces it. Upstream: sadigaxund/my-you-eye#169. */
 img:not([data-loaded]) { visibility: hidden; }
