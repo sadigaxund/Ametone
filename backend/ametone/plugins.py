@@ -241,18 +241,29 @@ def set_update_on_start(on: bool) -> None:
 # Plugins that come with Ametone (owner, 2026-12-06): still plugins (their own repos and releases), added once on the
 # first start as if added in Settings › Plugins, so they can be removed and stay removed. AMETONE_NO_DEFAULT_PLUGINS=1
 # skips them (a server without internet, say).
+# Pinned to one release's commit (never a moving branch): an update is a new pin here, shipped with Ametone, so what
+# runs on a server is what was reviewed (security audit 2026-12-07).
 DEFAULT_PLUGINS = {
-    "ametone-archive": "ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/HEAD.zip",
+    "ametone-archive": "ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/774fd860c0bc809cd4fed99f4ec0702fb1d2f52b.zip",  # 1.2.0
 }
+# Older pins of the same plugins, moved to the current one at start (a removed plugin stays removed).
+_OLD_DEFAULT_SPECS = {"ametone-archive": ("ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/HEAD.zip",)}
 
 
 def _seed_defaults() -> None:
     if os.environ.get("AMETONE_NO_DEFAULT_PLUGINS", "").strip().lower() in ("1", "true", "yes"):
         return
     st = state()
+    moved = False
+    for n, olds in _OLD_DEFAULT_SPECS.items():
+        if st["specs"].get(n) in olds:
+            st["specs"][n] = DEFAULT_PLUGINS[n]
+            moved = True
     seeded = set(st.get("seeded", []))
     new = [n for n in DEFAULT_PLUGINS if n not in seeded]
     if not new:
+        if moved:
+            save_state(st)
         return
     for n in new:
         st["specs"].setdefault(n, DEFAULT_PLUGINS[n])
