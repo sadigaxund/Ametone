@@ -209,6 +209,16 @@ Today nothing compares versions (they are only shown), so a newer app against an
 7. [x] (2026-12-07) Covers stored once (owner, 2026-12-07): each file keeps its embedded cover (other players read it), but Ametone's own copies are per track today: the sized copies on the cache SSD (`covers.py`, up to four sizes per track) and the copies browsers and the phone keep per track address. Content-address them: the image's hash names one set of sized copies, tracks point at it, and `/library` gives each track its cover hash so a cover's address (and the browser's and offline copies) is shared by every track using the same picture.
 8. [x] (2026-12-07) Tag Separator for the whole library (owner, 2026-12-07; owner said go): one setting on the server (Settings › Library, also in Import's Advanced), `;` by default; changing it offers Rewrite All Files (confirm with the count; HDD busy a while), asked once when the field is left, with Not Now. Each track remembers the separator it was saved with until rewritten. Done already: fields split on the separator (not commas), values read back split on the track's own one, `;` default kept on the device.
 
+## Order of work after 2026-12-07 (owner agreed)
+Design, taste and critical code (sign-in, plugin API, playback/sync, bug diagnosis, mockups) by the main session; long mechanical work by Sonnet workers, every diff checked against docs/spec before commit.
+1. Three small fixes from the audit first (details in local notes).
+2. Section 18 (plugin `cover()`, then the renames).
+3. Investigations: Android Back desync, lost smart playlists, slow SSD tail, Settings first-start flash.
+4. Features: roles (20), Trash and extra headers (24), setup code, plugin updates view (mockups), plugin-only server, storage names and automatic hot copies, multi-value tags, Account devices list, Tap on Save to This Phone, upload limit and chunked uploads (21-22).
+5. Section 23 fixes and the guard tests.
+6. The rest of section 19, in batches.
+7. README: every mode of operation; CHANGELOG; one release at the very end.
+
 ## 18. Queue (owner, 2026-12-07; start after compaction)
 1. Covers come from the plugins: source plugin API gains an optional `cover(url) -> bytes | None` (beside `artist_image`); the core stops downloading `info()["thumbnail"]` itself (downloader.py `urlopen`, which broke "the core fetches nothing from the internet"); a plugin without `cover()` gives no cover from the link (one can still be set). Add `cover()` to ametone-archive, ametone-livemusic, ametone-archive-all, ametone-spotdl, and ametone-ytdlp in its own repo only (nothing in Ametone points to it).
 2. Old YouTube-era names in the core: `downloader.py` -> `render.py`, `download_youtube_audio` -> `render_track`, `youtube_thumbnail_data` -> `source_cover`, the "YouTube" comments, app.py's "High-quality YouTube Audio Downloader". The sidecar key `youtube_id` stays (in every saved track; documented as kept for compatibility).
