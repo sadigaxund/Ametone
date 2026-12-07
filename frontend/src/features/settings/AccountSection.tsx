@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button, FormField, Input, SettingsRow, SettingsSection } from "my-you-eye";
-import { changePassword, endSession, listSessions, roleOf, setServerLink, setupAuth } from "@/api";
+import { changePassword, roleOf, setServerLink, setupAuth } from "@/api";
 import { ROLE_HINT } from "@/app/roles";
 import { signOutHere } from "@/app/AccountMenu";
 import { PictureRow } from "./PictureRow";
-import { confirm } from "@/app/confirm";
 import { useConfig } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
 import { isAppShell } from "@/app/SignIn";
@@ -17,11 +16,7 @@ import { STACK_NARROW } from "./wideControls";
 import { UsersSection } from "./UsersSection";
 import { InfoLabel } from "./InfoLabel";
 import { DeviceNameRow } from "./DeviceNameRow";
-
-const ago = (t: number) => {
-  const d = Math.round((Date.now() / 1000 - t) / 86400);
-  return d <= 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
-};
+import { SignedInDevices } from "./SignedInDevices";
 
 /**
  * Name, password and confirmation; `onSubmit` gets the name and password. Used to set up sign-in. Nothing appears
@@ -72,7 +67,6 @@ export function AccountSection() {
   const load = useConfig((s) => s.load);
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
-  const sessions = useQuery({ queryKey: ["auth-sessions"], queryFn: listSessions, enabled: !!auth?.user });
   if (!auth) return null;
 
   if (!auth.enabled)
@@ -134,32 +128,7 @@ export function AccountSection() {
             <Button variant="secondary" size="sm" disabled={!cur || next.length < 8} onClick={() => void savePassword()}>Change</Button>
           </span>
         </SettingsRow>
-        {(sessions.data?.sessions ?? []).map((s) => {
-          const here = s.id === sessions.data?.current;
-          return (
-            <SettingsRow
-              key={s.id}
-              label={here ? "This Device" : s.kind === "app" ? "App" : "Browser"}
-              controlWidth="auto"
-              description={<Desc>{`${s.label || (s.kind === "app" ? "An app" : "A browser")}, used ${ago(s.last)}.`}</Desc>}
-            >
-              {!here && (
-                <Button
-                  variant="secondary" size="sm"
-                  onClick={() =>
-                    void confirm({ title: "Sign out this device?", confirmLabel: "Sign Out" }).then(async (ok) => {
-                      if (!ok) return;
-                      await endSession(s.id).catch(() => {});
-                      await qc.invalidateQueries({ queryKey: ["auth-sessions"] });
-                    })
-                  }
-                >
-                  Sign Out
-                </Button>
-              )}
-            </SettingsRow>
-          );
-        })}
+        <SignedInDevices />
       </SettingsSection>
       {me.role === "admin" && <UsersSection meId={me.id} />}
     </>
