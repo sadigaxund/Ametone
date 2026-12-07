@@ -77,6 +77,15 @@ def main() -> int:
                 time.sleep(0.5)
         net = lambda ip: {"cf-connecting-ip": ip}  # noqa: E731
 
+        # Sign-in off: only home names and pages from home places or the app (no rebound names, no other sites).
+        for host, ok in (("192.168.1.20:8000", True), ("localhost:8000", True), ("nas.local", True), ("music", True),
+                         ("music.attacker.example", False)):
+            st = c.get("/library", headers={"host": host}).status_code
+            check(f"sign-in off, Host {host}: {'answered' if ok else 'refused'}", (st != 403) == ok, st)
+        for origin, ok in (("http://localhost", True), ("http://192.168.1.20:8000", True), ("https://attacker.example", False)):
+            st = c.get("/library", headers={"origin": origin}).status_code
+            check(f"sign-in off, a page from {origin}: {'answered' if ok else 'refused'}", (st != 403) == ok, st)
+
         r = c.post("/auth/setup", json={"name": "owner", "password": PW}, headers=net("203.0.113.1"))
         check("first admin from the internet is refused", r.status_code == 403, r.status_code)
         r = c.post("/auth/setup", json={"name": "owner", "password": PW, "app": True})

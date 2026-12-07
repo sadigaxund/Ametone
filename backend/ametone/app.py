@@ -162,6 +162,48 @@ def need(method: str, path: str) -> str:
     return "listener"
 
 
+_HOME_SUFFIXES = (".local", ".lan", ".home", ".home.arpa", ".internal", ".localdomain")
+
+
+def _home_host(host: str) -> bool:
+    """A name or address a home server is reached by: an IP address, localhost, a single-label name, a home suffix,
+    the Public Address, or one listed in AMETONE_ALLOWED_HOSTS."""
+    import ipaddress
+    host = (host or "").strip().lower().rstrip(".")
+    if host.startswith("[") and "]" in host:
+        host = host[1:host.index("]")]
+    elif host.count(":") == 1:
+        host = host.split(":")[0]
+    if not host:
+        return False
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        pass
+    if host == "localhost" or "." not in host or host.endswith(_HOME_SUFFIXES):
+        return True
+    from . import settings
+    from urllib.parse import urlparse
+    allowed = {h.strip().lower() for h in os.environ.get("AMETONE_ALLOWED_HOSTS", "").split(",") if h.strip()}
+    pub = urlparse(settings.get_text("public_url") or "").hostname
+    return host in allowed or (pub is not None and host == pub.lower())
+
+
+def _home_request(request) -> bool:
+    """With sign-in off: the Host is a home name, and a page from elsewhere (Origin) is the app or a home place too."""
+    if not _home_host(request.headers.get("host", "")):
+        return False
+    origin = request.headers.get("origin")
+    if not origin or origin == "null":
+        return True
+    from urllib.parse import urlparse
+    o = urlparse(origin)
+    if o.scheme in ("capacitor", "ionic", "app"):  # the Android app's own page
+        return True
+    return _home_host(o.netloc)
+
+
 def _session_user(request):
     """The signed-in account of a request: cookie, Bearer token, or a media key on media GETs."""
     from . import auth
@@ -185,7 +227,15 @@ async def auth_gate(request, call_next):
     path, method = request.url.path, request.method
     user = _session_user(request)
     request.state.user = user
-    if not auth.enabled() or method == "OPTIONS":
+    if not auth.enabled():
+        # Sign-in off: anyone who reaches the server may use it, so it must not be reachable through another site:
+        # only under a home-style name (never a rebound public name) and only for pages of such places or the app.
+        if not path.startswith("/share/") and not _home_request(request):  # guests' pages: scoped by their token
+            from fastapi.responses import JSONResponse
+            return JSONResponse({"detail": "Sign-in is off, so this server answers only on its home addresses. Turn sign-in on, "
+                                           "or add this name to AMETONE_ALLOWED_HOSTS."}, status_code=403)
+        return await call_next(request)
+    if method == "OPTIONS":
         return await call_next(request)
     from fastapi.responses import JSONResponse
     public = (path in ("/", "/sw.js", "/config") or path.lstrip("/") in _ROOT_UI_FILES
