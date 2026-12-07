@@ -275,6 +275,18 @@ Code:
 - Hot copies turn off by themselves when the cache is on the library's drive (locked, owner 2026-12-07).
 Repo hygiene: the click-track probe and the desktop offline check live outside the repo; bring them into frontend/tests so the guards are reproducible.
 
+## 24. Trash and extra headers (owner, 2026-12-07; queued)
+Trash:
+- At the very bottom of the sidebar, below everything, always shown (no jump when it empties).
+- Deleting a track moves it to Trash: hidden everywhere (Browse, playlists, smart playlists, share links, search); its playlist positions and share memberships are remembered; its audio file moves into `.ametone/trash/` so other players scanning the folder stop showing it.
+- Restore puts the file back and the track back in Browse, in the same playlists at the same positions and in its shares; plays and Favorite kept.
+- After 30 days, or Empty Trash, it is deleted for good (file, original, playlist places, share places).
+- With roles (section 20): Editors' deletes go to Trash and Editors can restore; only an Admin empties it. The phone's own library keeps Android's delete.
+Extra headers (mock A, https://claude.ai/artifact/FRkfs9SGVssYVFE2eJsURw):
+- Each server address has an optional "Extra Headers" list (name, value), sent with every request to that address only; a "Cloudflare Access" chip fills in CF-Access-Client-Id and CF-Access-Client-Secret.
+- Android: added natively to every request to that address (page data, audio, covers). Desktop: the backend sends them; its Cloudflare fields become this list and saved tokens move over.
+- The app's first connect screen has the list folded under "Extra Headers", closed by default. Values stay on the device, shown as dots after saving.
+
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
 - Metadata provider plugins, a new plugin kind (owner: for later): MusicBrainz lookup (free, no key, 1 request a second) and AcoustID fingerprints (free API key for non-commercial use; needs Chromaprint's fpcalc) to fill and fix tags, LRCLIB lyrics; later AI search, and recognising a song you hear (Shazam-style: microphone, other apps' sound on Android 10+, system sound in the desktop app; needs a recognition service such as AudD or ACRCloud, not AcoustID). Deferred (owner, 2026-12-06).
