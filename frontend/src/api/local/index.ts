@@ -6,6 +6,7 @@ import type { PlaylistBody, PlaylistDetail } from "../playlists";
 import type { StatsRange } from "../stats";
 import { phoneDoc, saveSoon } from "./db";
 import { asItem, editTrack } from "./library";
+import { phonePlugin } from "./native";
 import { buildReport, recordListen } from "./report";
 
 const NEEDS_SERVER = "This needs an Ametone server: connect one in Settings › Library.";
@@ -48,7 +49,18 @@ export async function phoneFetch(method: string, pathAndQuery: string, body: unk
       await editTrack(t, body as LibraryPatch);
       return json({ ...asItem(t), effects: {} });
     }
-    if (method === "DELETE" && !c) return fail(400, "Files on the phone are removed with their folder (Settings › Library).");
+    if (method === "DELETE" && !c) {
+      // The file goes from the Music Folder (the folder's own permission is enough), then the track from the library.
+      const p = phonePlugin();
+      if (!p?.deleteFiles) return fail(501, "This version of the app cannot delete files: update it.");
+      const r = await p.deleteFiles({ uris: [t.uri] }).catch(() => ({ deleted: false }));
+      if (!r.deleted) return fail(409, "Android did not delete the file. Choose the Music Folder again in Settings › Library and allow it, then try once more.");
+      d.tracks = d.tracks.filter((x) => x !== t);
+      for (const pl of d.playlists) pl.track_ids = pl.track_ids.filter((id) => id !== t.track_id);
+      if (d.links) for (const [k, l] of Object.entries(d.links)) if (l.phone === t.track_id) delete d.links[k];
+      saveSoon();
+      return json({ deleted: true });
+    }
     return fail(501, NEEDS_SERVER);
   }
   if (a === "playlists") return playlists(d, method, b, c, parts[3], body);

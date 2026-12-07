@@ -1,6 +1,7 @@
 // Import in the Android app (docs/plan.md 15.4c): files come from the system picker or the This Phone search.
 // With a server they are uploaded (one opens in the editor with effects; several go straight into the library);
 // in the phone's own library they are copied into the music folder (one through the editor, without effects).
+import { confirm } from "@/app/confirm";
 import { importFiles } from "@/api";
 import { addToMusicFolder } from "@/api/local/importFiles";
 import { fileSrc, phonePlugin, type ScannedFile } from "@/api/local/native";
@@ -49,6 +50,14 @@ export async function openPhoneFile(f: Pick<ScannedFile, "uri" | "name">) {
 export async function savePhoneFile(): Promise<boolean> {
   const f = usePhoneImport.getState().file;
   if (!f) return false;
+  // The same file already in the Music Folder (picked from it, or saved before): a second copy only when asked for
+  // (2026-12-07: two "Turkish March" files, the second named "(1)").
+  const same = (await phoneDoc()).tracks.find((t) => t.name.replace(/ \(\d+\)(\.[^.]+)$/, "$1") === f.name && t.size === f.size);
+  if (same && !(await confirm({
+    title: "Already in your library",
+    description: `"${same.tags?.title || same.name}" is this same file. Save a second copy anyway?`,
+    confirmLabel: "Save a Copy", cancelLabel: "Cancel",
+  }))) return false;
   usePhoneImport.setState({ saving: true });
   try {
     const m = useMeta.getState();

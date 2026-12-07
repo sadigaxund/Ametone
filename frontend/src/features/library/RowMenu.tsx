@@ -98,8 +98,11 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
             <FolderDown aria-hidden /> {inFolder ? "In Your Music Folder" : "Save to Music Folder"}
           </DropdownMenuItem>
         )}
-        {!phoneRow && <DropdownMenuSeparator />}
-        {phoneRow ? null : inPlaylistId ? (
+        <DropdownMenuSeparator />
+        {phoneRow ? (
+          // The file on this phone (its Music Folder's own permission deletes it, docs/plan.md 9c).
+          <DropdownMenuItem destructive onSelect={() => void deleteItem(item)}><Trash2 aria-hidden /> Delete from Phone</DropdownMenuItem>
+        ) : inPlaylistId ? (
           <DropdownMenuItem destructive onSelect={() => void removeItemFromPlaylist(inPlaylistId, item)}>
             <ListMinus aria-hidden /> Remove from playlist
           </DropdownMenuItem>

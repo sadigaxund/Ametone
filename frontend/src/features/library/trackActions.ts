@@ -1,3 +1,4 @@
+import { isPhoneLibrary } from "@/api/server";
 // Row/list mutations. Server state lives in react-query; the player keeps its own copies (synced via
 // `syncLibrary` after each fetch), so mutations that remove a track also scrub the player's list.
 import { addToPlaylist, deleteTrack, removeFromPlaylist, audioUrl, trackTitle, type LibraryItem } from "@/api";
@@ -11,6 +12,7 @@ import { trackKey } from "./filter";
 const refresh = () => Promise.all([
   queryClient.invalidateQueries({ queryKey: libraryKey }),
   queryClient.invalidateQueries({ queryKey: playlistsKey }),
+  queryClient.invalidateQueries({ queryKey: ["phone-folders"] }), // the phone's tracks beside a server
 ]);
 
 /** Optimistic favorite flip in the list cache; the player handles its own copies, rollback and the toast. */
@@ -27,7 +29,9 @@ export async function toggleFav(item: LibraryItem) {
 export async function deleteItem(item: Pick<LibraryItem, "id" | "title" | "filename" | "youtube_id">): Promise<boolean> {
   const ok = await confirm({
     title: `Delete "${trackTitle(item)}"?`,
-    description: "The MP3 and its sidecar are removed (the archived original is kept).",
+    description: isPhoneLibrary() || item.id < 0
+      ? "The file is deleted from your Music Folder on this phone."
+      : "The MP3 and its sidecar are removed (the archived original is kept).",
     confirmLabel: "Delete",
     destructive: true,
   });
