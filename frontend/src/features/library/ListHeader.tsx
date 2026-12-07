@@ -52,6 +52,8 @@ interface Props {
   extra?: ReactNode;
   /** No Shuffle segment (a Shared list's bar is its own actions). */
   noShuffle?: boolean;
+  /** A list that does not play (the Trash): no Play button. */
+  noPlay?: boolean;
 }
 
 /** One segment of the action bar. A plain button: the library Button's backdrop blur shows as a dark square on the
@@ -79,7 +81,7 @@ export function BarButton({ label, tip, onClick, children, pressed, wide, badge 
  * Play and one icon-only group, then stat cards. Under 32rem of its own width (phones, a narrow middle column) the
  * image shrinks, the actions move under it and the cards become one row that scrolls sideways (C2).
  */
-export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, noShuffle }: Props) {
+export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, noShuffle, noPlay }: Props) {
   const n = tracks.length;
   // No cover (built-in lists, a playlist without a picture): the tint comes from the accent, like the icon tile.
   const swatch = useAccentSwatch();
@@ -109,11 +111,13 @@ export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fall
           {sub && <span className="truncate text-sm text-muted">{sub}</span>}
         </div>
         <div className="relative col-span-2 flex items-center gap-2 @lg:col-span-1 @lg:col-start-2">
-          <Tooltip content="Play">
-            <Button variant="secondary" shape="round" size="icon-lg" aria-label={`Play ${title}`} disabled={n === 0} onClick={() => playList(tracks, 0, title, { shuffle: false })}>
-              <Play aria-hidden className="fill-current" />
-            </Button>
-          </Tooltip>
+          {!noPlay && (
+            <Tooltip content="Play">
+              <Button variant="secondary" shape="round" size="icon-lg" aria-label={`Play ${title}`} disabled={n === 0} onClick={() => playList(tracks, 0, title, { shuffle: false })}>
+                <Play aria-hidden className="fill-current" />
+              </Button>
+            </Tooltip>
+          )}
           <div className="flex h-9 items-stretch divide-x divide-fg/10 overflow-hidden rounded-ui border border-fg/10 bg-fg/5 [&:has([data-corner-badge])]:overflow-visible">
             {!noShuffle && <BarButton label="Shuffle" onClick={() => playShuffled(tracks, title)}><Shuffle aria-hidden /></BarButton>}
             {middle ?? (keep && <KeepSegment item={keep} />)}
