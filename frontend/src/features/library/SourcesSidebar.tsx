@@ -6,6 +6,8 @@ import { usePhoneFolders } from "./phoneFolders";
 import { useShareLinks } from "@/features/share/links";
 import { SharedEntry } from "@/features/share/SharedEntry";
 import { Button, MediaRow, Collapsible, SortableList, Separator, Tooltip } from "my-you-eye";
+import { GroupHeading } from "./GroupHeading";
+import { BuiltinEntry } from "./BuiltinEntry";
 import { PinnedEntry } from "./PinnedEntry";
 import { movePin, usePins } from "./pins";
 import type { LibraryItem, PlaylistSummary } from "@/api";
@@ -49,17 +51,6 @@ export function sourceLabel(screen: Screen, playlists: PlaylistSummary[], folder
   return "Browse";
 }
 
-/** A sidebar group's small heading, with an optional button at its end (New Playlist). */
-function GroupHeading({ title, action }: { title: string; action?: React.ReactNode }) {
-  return (
-    // data-readable: the whole row gets the wallpaper's dark backing (Auto readability), not just the word.
-    <div data-readable className="flex min-h-7 items-center justify-between gap-2 pl-3">
-      <h2 className="m-0 text-xs font-medium uppercase tracking-wider text-muted">{title}</h2>
-      {action}
-    </div>
-  );
-}
-
 /** Empty slot as wide as a playlist row's ⋮ button, so every row's count sits in one column (mock R1). */
 const ACTION_SLOT = <span aria-hidden className="block size-6 shrink-0" />;
 
@@ -99,29 +90,29 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         size="sm" title="Browse" actions={ACTION_SLOT} fallbackIcon={<LayoutGrid aria-hidden />} meta={items.length}
         active={isListSource(screen, "all") || (screen.kind === "browse" && !pinnedOpen)} onSelect={() => open(paths.all)}
       />
-      <MediaRow
-        size="sm" title="Favorites" actions={ACTION_SLOT} fallbackIcon={<Heart aria-hidden />} meta={favCount}
-        active={isListSource(screen, "favorites")} onSelect={() => open(paths.favorites)}
-      />
+      <BuiltinEntry title="Favorites" tracks={items.filter((it) => it.favorite)} keep={{ kind: "favorites", key: "favorites", name: "Favorites" }}>
+        {(slot) => (
+          <MediaRow
+            size="sm" title="Favorites" actions={slot} fallbackIcon={<Heart aria-hidden />} meta={favCount}
+            active={isListSource(screen, "favorites")} onSelect={() => open(paths.favorites)}
+          />
+        )}
+      </BuiltinEntry>
       {canKeep && (
-        <MediaRow
-          size="sm" title="On This Device" actions={ACTION_SLOT} fallbackIcon={<ArrowDownToLine aria-hidden />} meta={storedCount}
-          active={isListSource(screen, "offline")} onSelect={() => open(paths.offline)}
-        />
+        <BuiltinEntry title="On This Device" tracks={items.filter((it) => stored.has(it.id))}>
+          {(slot) => (
+            <MediaRow
+              size="sm" title="On This Device" actions={slot} fallbackIcon={<ArrowDownToLine aria-hidden />} meta={storedCount}
+              active={isListSource(screen, "offline")} onSelect={() => open(paths.offline)}
+            />
+          )}
+        </BuiltinEntry>
       )}
       {/* Always there (user 2026-12-04). */}
       <MediaRow
         size="sm" title="Unresolved" actions={ACTION_SLOT} fallbackIcon={<TriangleAlert aria-hidden />} meta={unresolvedCount}
         active={screen.kind === "unresolved"} onSelect={() => open(paths.unresolved)}
       />
-      {/* Beside a server, the phone's music folder is one entry (docs/plan.md 15.4b); in the phone's own library that
-          folder is the whole library, so there is nothing to list. */}
-      {APP_BUILD && !isPhoneLibrary() && folders.slice(-1).map((f) => (
-        <MediaRow
-          key={f.key} size="sm" title="On This Phone" actions={ACTION_SLOT} fallbackIcon={<Smartphone aria-hidden />} meta={f.count}
-          active={screen.kind === "list" && screen.source.type === "folder" && screen.source.id === f.key} onSelect={() => open(paths.folder(f.key))}
-        />
-      ))}
       {/* A thin line between the built-in sources and the playlists; each group below has a small heading, and New
           Playlist sits on the Playlists heading so the groups follow each other without a button between them. */}
       <Separator className="my-1" />
@@ -196,6 +187,19 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           <GroupHeading title="Shared" />
           {links.map((s) => (
             <SharedEntry key={s.token} s={s} active={screen.kind === "shared" && screen.token === s.token} onOpen={() => open(paths.shared(s.token))} />
+          ))}
+        </>
+      )}
+      {/* The phone's Music Folder under its own heading (LIB-10), in the phone's library and beside a server. */}
+      {APP_BUILD && folders.length > 0 && (
+        <>
+          <Separator className="my-1" />
+          <GroupHeading title="Folders" />
+          {folders.slice(-1).map((f) => (
+            <MediaRow
+              key={f.key} size="sm" title="On This Phone" actions={ACTION_SLOT} fallbackIcon={<Smartphone aria-hidden />} meta={f.count}
+              active={screen.kind === "list" && screen.source.type === "folder" && screen.source.id === f.key} onSelect={() => open(paths.folder(f.key))}
+            />
           ))}
         </>
       )}

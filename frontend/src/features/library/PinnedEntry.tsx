@@ -5,6 +5,8 @@ import { itemsForFacet, kindLabel } from "./browse/facets";
 // kindLabel names the group in the row's tooltip; the row itself is one line, like a playlist.
 import { useFacetCovers } from "./browse/useFacetCovers";
 import { togglePin } from "./pins";
+import { useState } from "react";
+import { useLongPress } from "./useLongPress";
 import { RowLink, stopRow } from "./RowLink";
 
 interface Props {
@@ -24,7 +26,10 @@ export function PinnedEntry({ pin, items, active, handleProps, onOpen }: Props) 
   const tracks = itemsForFacet(items, pin.field, pin.value);
   const first = tracks[0];
   const artist = pin.field === "artist";
+  const [menu, setMenu] = useState(false);
+  const hold = useLongPress(() => setMenu(true));
   return (
+    <div onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
     <RowLink label={pin.value} active={active} onOpen={onOpen}>
       <MediaRow
         className="min-w-0"
@@ -39,7 +44,7 @@ export function PinnedEntry({ pin, items, active, handleProps, onOpen }: Props) 
         actions={
           <span data-no-row-drag className="flex items-center" onClick={stopRow} onKeyDown={stopRow}>
             <SortableHandle handleProps={handleProps} />
-            <DropdownMenu>
+            <DropdownMenu open={menu} onOpenChange={setMenu}>
               <Tooltip content="Pinned group actions">
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${pin.value}`}>
@@ -55,5 +60,6 @@ export function PinnedEntry({ pin, items, active, handleProps, onOpen }: Props) 
         }
       />
     </RowLink>
+    </div>
   );
 }

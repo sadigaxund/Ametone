@@ -60,8 +60,8 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
         </DropdownMenuTrigger>
       </Tooltip>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => playNext(item)}><ListStart aria-hidden /> Play next</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => enqueue(item)}><ListEnd aria-hidden /> Add to queue</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => playNext(item)}><ListStart aria-hidden /> Play Next</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => enqueue(item)}><ListEnd aria-hidden /> Add to Queue</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void toggleFav(item)}>
           <Heart aria-hidden className={item.favorite ? "fill-current" : undefined} />
           {item.favorite ? "Unfavorite" : "Favorite"}
@@ -93,10 +93,10 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
         )}
         {canKeep && !phoneRow && (
           <DropdownMenuItem onSelect={() => void toggleKeep({ kind: "track", key: trackKey(item), name })}>
-            <ArrowDownToLine aria-hidden /> {kept ? "Stop keeping offline" : "Keep offline"}
+            <ArrowDownToLine aria-hidden /> {kept ? "Stop Keeping Offline" : "Keep Offline"}
           </DropdownMenuItem>
         )}
-        {!phoneRow && <DropdownMenuItem onSelect={() => downloadItem(item)}><FileDown aria-hidden /> Save file</DropdownMenuItem>}
+        {!phoneRow && <DropdownMenuItem onSelect={() => downloadItem(item)}><FileDown aria-hidden /> Save File</DropdownMenuItem>}
         {!phoneRow && canSaveToFolder() && (
           <DropdownMenuItem disabled={inFolder} onSelect={() => void saveToFolder([item], `"${name}"`)}>
             <FolderDown aria-hidden /> {inFolder ? "In Your Music Folder" : "Save to Music Folder"}
@@ -108,7 +108,7 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
           <DropdownMenuItem destructive onSelect={() => void deleteItem(item)}><Trash2 aria-hidden /> Delete from Phone</DropdownMenuItem>
         ) : inPlaylistId ? (
           <DropdownMenuItem destructive onSelect={() => void removeItemFromPlaylist(inPlaylistId, item)}>
-            <ListMinus aria-hidden /> Remove from playlist
+            <ListMinus aria-hidden /> Remove from Playlist
           </DropdownMenuItem>
         ) : canEdit && (
           <DropdownMenuItem destructive onSelect={() => void deleteItem(item)}><Trash2 aria-hidden /> Delete</DropdownMenuItem>

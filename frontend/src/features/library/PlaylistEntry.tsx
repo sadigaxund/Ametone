@@ -2,6 +2,8 @@ import { ArrowDownToLine, EllipsisVertical, ListMusic, Pencil, Trash2 } from "lu
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip, MediaRow, SortableHandle, type SortableHandleProps } from "my-you-eye";
 import { playlistCoverUrl, type PlaylistSummary } from "@/api";
 import { toggleKeep, useIsKept, useKeepAvailable } from "@/features/offline/keep";
+import { useState } from "react";
+import { useLongPress } from "./useLongPress";
 import { RowLink, stopRow } from "./RowLink";
 
 interface Props {
@@ -22,7 +24,10 @@ interface Props {
 export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen, onEdit, onDelete }: Props) {
   const canKeep = useKeepAvailable();
   const kept = useIsKept("playlist", p.id);
+  const [menu, setMenu] = useState(false);
+  const hold = useLongPress(() => setMenu(true));
   return (
+    <div onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
     <RowLink label={p.name} active={active} onOpen={onOpen}>
       <MediaRow
         className="min-w-0"
@@ -36,7 +41,7 @@ export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen,
         actions={
           <span data-no-row-drag className="flex items-center" onClick={stopRow} onKeyDown={stopRow}>
             <SortableHandle handleProps={handleProps} />
-            <DropdownMenu>
+            <DropdownMenu open={menu} onOpenChange={setMenu}>
               <Tooltip content="Playlist actions">
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon-sm" aria-label={`Actions for playlist ${p.name}`}>
@@ -45,18 +50,19 @@ export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen,
                 </DropdownMenuTrigger>
               </Tooltip>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={onEdit}><Pencil aria-hidden /> Edit playlist</DropdownMenuItem>
+                <DropdownMenuItem onSelect={onEdit}><Pencil aria-hidden /> Edit Playlist</DropdownMenuItem>
                 {canKeep && (
                   <DropdownMenuItem onSelect={() => void toggleKeep({ kind: "playlist", key: p.id, name: p.name })}>
-                    <ArrowDownToLine aria-hidden /> {kept ? "Stop keeping offline" : "Keep offline"}
+                    <ArrowDownToLine aria-hidden /> {kept ? "Stop Keeping Offline" : "Keep Offline"}
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem destructive onSelect={onDelete}><Trash2 aria-hidden /> Delete playlist</DropdownMenuItem>
+                <DropdownMenuItem destructive onSelect={onDelete}><Trash2 aria-hidden /> Delete Playlist</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </span>
         }
       />
     </RowLink>
+    </div>
   );
 }
