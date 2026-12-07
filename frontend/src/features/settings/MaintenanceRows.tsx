@@ -12,7 +12,7 @@ import { InfoLabel } from "./InfoLabel";
 type Job = "scan" | "rebuild";
 
 /**
- * Index repair and adoption of files added outside the app. Scan always includes subfolders (owner, 2026-12-05: imports
+ * Index repair and adoption of files added outside the app. Look for New Files always includes subfolders (owner, 2026-12-05: imports
  * keep their folders; hidden folders, indexed files and exact copies are skipped, so the app's own files never come in). Part of Server
  * Storage since 2026-12-04 (Maintenance merged in); neither touches audio files.
  */
@@ -33,7 +33,7 @@ export function MaintenanceRows() {
   }
 
   const discover = () =>
-    run("scan", async () => `Discovered ${plural((await discoverLibrary(true)).discovered, "file")}`, "Discovery failed");
+    run("scan", async () => `Found ${plural((await discoverLibrary(true)).discovered, "file")}`, "Looking for new files failed");
 
   async function rebuild() {
     const ok = await confirm({
@@ -47,9 +47,9 @@ export function MaintenanceRows() {
 
   return (
     <>
-      <SettingsRow label="Find New Files" controlWidth="auto" description={<Desc>Adds untracked audio, subfolders included.</Desc>}>
+      <SettingsRow label="Look for New Files" controlWidth="auto" description={<Desc>Adds untracked audio, subfolders included.</Desc>}>
         <Button variant="secondary" size="sm" className="w-20" loading={job === "scan"} disabled={job !== null} onClick={() => void discover()}>
-          Scan
+          Look
         </Button>
       </SettingsRow>
       <SettingsRow label={<InfoLabel info="Rebuilds the search index from each track's metadata file. Audio files are never touched.">Rebuild Index</InfoLabel>} controlWidth="auto" description={<Desc>Rereads every track&apos;s metadata file.</Desc>}>
