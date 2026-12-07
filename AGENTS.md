@@ -4,6 +4,10 @@
 
 FastAPI app serving the React single-page frontend built into `frontend/dist`. Two modes: **Browser Download** (streams to browser) and **Server Save** (writes to disk with SQLite index). The Download tab is called **Import** (`#/import`, `#/download` still works); links and search there come from source plugins.
 
+## Behaviour spec (read first)
+
+`docs/spec/` lists every agreed behaviour and design rule, one id per rule (`PLY-16`, `IMP-40`, ...), by area. Before changing an area, read its file. A change that breaks a rule needs the owner's OK, and the rule is updated in the same commit; a new agreed behaviour gets a new rule. Open disagreements between sources are in `docs/spec/conflicts.md`.
+
 ## Frontend (`frontend/`)
 
 Stack: Vite, React 19, TypeScript (strict), Tailwind v4, `my-you-eye` components, react-query for server state, zustand for client state.
