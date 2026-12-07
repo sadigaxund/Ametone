@@ -112,16 +112,20 @@ def remote_check():
 
 @router.post("/remote/test")
 def remote_test(payload: dict = Body(...)):
-    """Test one address with the token typed in the form (or the stored secret when none is typed)."""
+    """Test one address with the extra headers typed in the form (a value of null: the stored one)."""
     url = str(payload.get("url") or "").strip().rstrip("/")
     if not url.startswith(("http://", "https://")):
         raise HTTPException(status_code=400, detail="Start the address with http:// or https://")
-    cid = str(payload.get("access_id") or "").strip()
-    secret = payload.get("access_secret")
-    if secret is None:
-        secret = (remote._tokens().get(url) or {}).get("secret", "")
-    headers = {"CF-Access-Client-Id": cid, "CF-Access-Client-Secret": secret} if cid and secret else {}
-    return remote.check(url, headers=headers)
+    stored = remote._headers_of(remote._tokens().get(url) or {})
+    try:
+        if "headers" in payload:
+            hs = remote.clean_headers(payload.get("headers"), stored)
+        else:  # an older page: the two Cloudflare fields
+            hs = remote.clean_headers([{"name": remote.CF_ID, "value": payload.get("access_id") or ""},
+                                       {"name": remote.CF_SECRET, "value": payload.get("access_secret")}], stored)
+    except settings.SettingError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return remote.check(url, headers={h["name"]: h["value"] for h in hs if h["value"]})
 
 
 @router.post("/cache/refresh")

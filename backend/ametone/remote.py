@@ -16,6 +16,7 @@ owner, while previews, downloads and rendering stay local.
 """
 import hashlib
 import json
+import re
 import logging
 import os
 import threading
@@ -70,8 +71,9 @@ def _tokens_path() -> Optional[str]:
 
 
 def _tokens() -> dict:
-    """Per-address Cloudflare Access tokens: {url: {"id", "secret"}}. The first read after an upgrade copies the old
-    global token onto every address once, so nothing disconnects."""
+    """Per-address extra headers: {url: {"headers": [{"name", "value"}]}} (docs/plan.md 24; older files hold a
+    Cloudflare Access token as {"id", "secret"}, read as its two headers). The first read after an upgrade copies the
+    old global token onto every address once, so nothing disconnects."""
     path = _tokens_path()
     if not path:
         return {}
@@ -173,16 +175,60 @@ def _auth(url: str) -> dict:
     return h
 
 
+CF_ID, CF_SECRET = "CF-Access-Client-Id", "CF-Access-Client-Secret"
+_HEADER_NAME = re.compile(r"^[A-Za-z0-9-]{1,64}$")
+_NOT_EXTRA = {"host", "authorization", "cookie", "content-length", "content-type", "transfer-encoding", "connection"}
+_SECRET_WORDS = ("secret", "token", "key", "password", "auth")
+
+
+def _headers_of(t: dict) -> list:
+    """An address's extra headers as [{"name", "value"}] (the older {"id", "secret"} form too)."""
+    if isinstance(t.get("headers"), list):
+        return [h for h in t["headers"] if isinstance(h, dict) and h.get("name")]
+    out = []
+    if t.get("id"):
+        out.append({"name": CF_ID, "value": t["id"]})
+    if t.get("secret"):
+        out.append({"name": CF_SECRET, "value": t["secret"]})
+    return out
+
+
+def is_secret(name: str) -> bool:
+    """A header whose value is never sent back to the page (shown as dots)."""
+    return any(w in name.lower() for w in _SECRET_WORDS)
+
+
+def clean_headers(given, stored: Optional[list] = None) -> list:
+    """Checked headers from the page: names are header tokens (not ones Ametone sets itself), values one line. A value
+    of null keeps the stored value of that name. Raises settings.SettingError."""
+    old = {h["name"].lower(): h.get("value", "") for h in (stored or [])}
+    out, seen = [], set()
+    for h in given or []:
+        name = str((h or {}).get("name") or "").strip()
+        if not name:
+            continue
+        if not _HEADER_NAME.match(name) or name.lower() in _NOT_EXTRA:
+            raise settings.SettingError(f"{name} can't be an extra header.")
+        if name.lower() in seen:
+            raise settings.SettingError(f"{name} is listed twice.")
+        seen.add(name.lower())
+        value = h.get("value")
+        value = old.get(name.lower(), "") if value is None else str(value).strip()
+        if "\r" in value or "\n" in value or len(value) > 4096:
+            raise settings.SettingError(f"The value of {name} must be one line.")
+        out.append({"name": name, "value": value})
+    return out
+
+
 def _access(url: str) -> dict:
-    """Access headers for one address: its own token, else the REMOTE_ACCESS_* environment token (Docker setups).
-    A server without Cloudflare Access in front simply ignores them."""
-    t = _tokens().get(url) or {}
-    cid, secret = t.get("id") or "", t.get("secret") or ""
-    if not (cid and secret) and settings.locked("remote_access_id"):
+    """Extra headers for one address (a Cloudflare Access token, or any proxy's), else the REMOTE_ACCESS_*
+    environment token (Docker setups). A server without that proxy in front simply ignores them."""
+    hs = {h["name"]: h.get("value", "") for h in _headers_of(_tokens().get(url) or {}) if h.get("value")}
+    if not hs and settings.locked("remote_access_id"):
         cid, secret = settings.get_text("remote_access_id"), settings.get_text("remote_access_secret")
-    if not (cid and secret):
-        return {}
-    return {"CF-Access-Client-Id": cid, "CF-Access-Client-Secret": secret}
+        if cid and secret:
+            hs = {CF_ID: cid, CF_SECRET: secret}
+    return hs
 
 
 def init(cache_root: str) -> None:
@@ -277,7 +323,9 @@ def servers() -> list[dict]:
     for u in urls():
         t = tokens.get(u) or {}
         h = health.get(u) or {}
-        out.append({"url": u, "access_id": t.get("id") or "", "has_secret": bool(t.get("secret")), "in_use": u == active,
+        hs = _headers_of(t)
+        shown = [{"name": h["name"], "value": None if is_secret(h["name"]) else h.get("value", ""), "set": bool(h.get("value"))} for h in hs]
+        out.append({"url": u, "headers": shown, "in_use": u == active,
                     "ok": h.get("ok"), "ms": h.get("ms"), "error": h.get("error"), "checked": h.get("checked")})
     return out
 
@@ -298,11 +346,16 @@ def set_servers(entries: list) -> None:
     old = _tokens()
     new = {}
     for u, e in clean:
-        cid = str(e.get("access_id") or "").strip()
-        secret = e.get("access_secret")
-        secret = (old.get(u) or {}).get("secret", "") if secret is None else str(secret).strip()
-        if cid or secret:
-            new[u] = {"id": cid, "secret": secret}
+        stored = _headers_of(old.get(u) or {})
+        if "headers" in e:
+            hs = clean_headers(e.get("headers"), stored)
+        else:  # an older page: the two Cloudflare fields
+            cid = str(e.get("access_id") or "").strip()
+            secret = e.get("access_secret")
+            hs = clean_headers([{"name": CF_ID, "value": cid}, {"name": CF_SECRET, "value": secret}], stored) if cid or secret else []
+        hs = [h for h in hs if h["value"]]
+        if hs:
+            new[u] = {"headers": hs}
     _write_tokens(new)
     with _lock:
         for u in list(_health):
