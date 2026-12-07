@@ -138,6 +138,7 @@ _EDITOR = [(set(m.split()), re.compile(p)) for m, p in (
     ("POST", r"^/library/(upload|import|import/check|batch-edit)$"),
     ("POST", r"^/library/[^/]+/(edit-source|reprocess)$"),
     ("POST", r"^/library/trash/[^/]+/restore$"),
+    ("POST PUT", r"^/uploads(/[^/]+)?$"),
     ("PATCH DELETE", r"^/library/[^/]+$"),
     ("PUT DELETE", r"^/facets/.+/cover$"),
 )]
@@ -196,6 +197,34 @@ async def auth_gate(request, call_next):
         accounts.reset(mark)
 
 
+# Upload limits (uploads.py): a file larger than Largest Upload, or one that would leave a drive under 2 GB free, is
+# refused before its body is read; a piece of an upload in pieces is at most 64 MB.
+_UPLOAD_PATHS = ("/upload", "/library/import", "/library/upload")
+
+
+@app.middleware("http")
+async def upload_limits(request, call_next):
+    path, method = request.url.path, request.method
+    if method in ("POST", "PUT") and (path in _UPLOAD_PATHS or path.startswith("/uploads/")):
+        from fastapi.responses import JSONResponse
+        from . import uploads
+        try:
+            n = int(request.headers.get("content-length") or -1)
+        except ValueError:
+            n = -1
+        if n < 0:
+            return JSONResponse({"detail": "Send the upload with its length."}, status_code=411)
+        try:
+            if path.startswith("/uploads/"):
+                if n > uploads.PIECE_MAX:
+                    return JSONResponse({"detail": "A piece is at most 64 MB."}, status_code=413)
+            else:
+                uploads.check_size(n)
+        except uploads.UploadError as e:
+            return JSONResponse({"detail": str(e)}, status_code=e.status)
+    return await call_next(request)
+
+
 # Remote-library mode (remote.py): library routes go to the owner; the offline copy answers the hot-tier routes.
 # Added last, so it runs first.
 @app.middleware("http")
@@ -233,6 +262,7 @@ async def launch_token(request, call_next):
 # Routes, one module per area (routes/). The order is the old single file's.
 from .routes import ui, download, library, preview, shared, system, playlists, facets, plugins as plugin_routes, auth as auth_routes, share as share_routes  # noqa: E402
 from .routes import stats as stats_routes  # noqa: E402
+from .routes import uploads as upload_routes  # noqa: E402
 
-for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes, auth_routes, share_routes):
+for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes, auth_routes, share_routes, upload_routes):
     app.include_router(_r.router)

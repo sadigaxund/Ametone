@@ -7,7 +7,7 @@ import tempfile
 import threading
 import uuid
 from starlette.concurrency import run_in_threadpool
-from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
 from .. import settings, __version__, auth, compact, remote, sources
@@ -135,7 +135,7 @@ def search_video(
 
 
 @router.post("/upload")
-async def upload_source(file: UploadFile = File(...)):
+async def upload_source(file: Optional[UploadFile] = File(None), staged: Optional[str] = Form(None)):
     """
     Ingest a manually-uploaded audio file as a generic source: save it into the
     working cache under a non-source id, probe it (duration + lossless), and
@@ -144,6 +144,14 @@ async def upload_source(file: UploadFile = File(...)):
     """
     import secrets
     from ..render import probe_audio, get_audio_duration, read_audio_tags, normalize_cover
+    if file is None:  # a file sent in pieces first (uploads.py)
+        from .. import accounts, uploads
+        if not staged:
+            raise HTTPException(status_code=400, detail="Send a file.")
+        try:
+            file = uploads.take([staged], accounts.me())[0]
+        except uploads.UploadError as e:
+            raise HTTPException(status_code=e.status, detail=str(e))
 
     ext = os.path.splitext(file.filename or "")[1].lower().lstrip(".")
     if ext not in ALLOWED_UPLOAD_EXTS:

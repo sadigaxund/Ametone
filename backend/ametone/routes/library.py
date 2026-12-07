@@ -224,7 +224,7 @@ def library_import_check(payload: dict = Body(...)):
 
 
 @router.post("/library/import")
-async def library_import(files: list[UploadFile] = File(...)):
+async def library_import(files: list[UploadFile] = File(None), staged: list[str] = Form(None)):
     """
     Drop-zone ingest: save uploaded audio files straight into the library (folders keep their subfolders). Tagged
     files (title and artist) are ready at once; the rest wait as unresolved tracks for their details. Unlike
@@ -233,6 +233,15 @@ async def library_import(files: list[UploadFile] = File(...)):
     _require_library()
     import tempfile
     from ..config import CACHE_ROOT
+    from .. import uploads
+    files = list(files or [])
+    if staged:  # files sent in pieces first (uploads.py), with their folder paths
+        try:
+            files += uploads.take(staged, accounts.me())
+        except uploads.UploadError as e:
+            raise HTTPException(status_code=e.status, detail=str(e))
+    if not files:
+        raise HTTPException(status_code=400, detail="Send files.")
     imported, errors, already = [], [], []
     index = dupes.Index()
     folder_images = []   # folder images, brought along only where a track of their folder came in

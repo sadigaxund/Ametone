@@ -31,6 +31,10 @@ SPECS: dict[str, Spec] = {
         env="HOT_CACHE_GB", default=2.0, min=0.0, max=1000.0, label="Hot Tier Budget",
         help="Space for copies of your most-listened tracks on the cache disk. 0 turns the hot tier off.",
     ),
+    "upload_max_gb": Spec(
+        env="UPLOAD_MAX_GB", default=4.0, min=0.1, max=1000.0, label="Largest Upload",
+        help="The largest file this server takes in one upload (imports, phone tracks).",
+    ),
     "preview_cache_gb": Spec(
         env="PREVIEW_CACHE_GB", default=2.0, min=0.5, max=1000.0, label="Preview Cache Size",
         help="Space for rendered preview chunks; the oldest are removed beyond it.",
