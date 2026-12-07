@@ -38,19 +38,19 @@ def cleanup_stale_sidecars():
         except Exception:
             # Unreadable sidecar: keep it, and keep its original too.
             live_video_ids.add(base)
-    # 2. Clean up playlists: drop missing track_ids; delete if empty.
+    # 2. Clean up playlists: drop track_ids whose track is gone. A playlist is never deleted here: a smart playlist
+    #    lists no tracks (its rule picks them) and a new one starts empty; both were lost at every start until
+    #    2026-12-07. Only Delete removes a playlist.
     existing_ids = {os.path.splitext(f)[0] for f in os.listdir(META_DIR) if f.endswith(".json")}
     for path in glob.glob(os.path.join(PLAYLISTS_DIR, "*.json")):
         try:
             with open(path) as f:
                 pl = json.load(f)
-            keep = [tid for tid in pl.get("track_ids", []) if tid in existing_ids]
-            if not keep:
-                os.remove(path)
-                cover = os.path.join(PLAYLISTS_DIR, f"{pl['id']}.jpg")
-                if os.path.exists(cover):
-                    os.remove(cover)
-            elif len(keep) < len(pl.get("track_ids", [])):
+            ids = pl.get("track_ids", [])
+            if not existing_ids:  # no track records at all (a disk not there yet?): never empty the playlists
+                continue
+            keep = [tid for tid in ids if tid in existing_ids]
+            if len(keep) < len(ids):
                 pl["track_ids"] = keep
                 tmp = path + ".tmp"
                 with open(tmp, "w") as f:
