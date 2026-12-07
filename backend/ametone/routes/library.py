@@ -7,7 +7,7 @@ import shutil
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import accounts, compact, covers, dupes, envelope, merge, stats, writeback
+from .. import accounts, compact, covers, dupes, envelope, merge, stats, trash, writeback
 from ..render import clean_effects, find_original, merge_effects, get_audio_duration, read_cover, reprocess_from_original
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
@@ -117,6 +117,40 @@ def library_sizes():
             except OSError:
                 pass
     return {"sizes": out, "compact": small}
+
+
+@router.get("/library/trash")
+def library_trash():
+    """What is in the Trash, newest first, with the days left before it goes for good."""
+    _require_library()
+    return {"items": trash.items(), "days": trash.DAYS}
+
+
+@router.post("/library/trash/{track_id}/restore")
+def library_trash_restore(track_id: str):
+    _require_library()
+    try:
+        return trash.restore(track_id)
+    except trash.TrashError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.delete("/library/trash/{track_id}")
+def library_trash_delete(track_id: str):
+    """Delete one track in the Trash for good (admins)."""
+    _require_library()
+    try:
+        trash.delete_forever(track_id)
+    except trash.TrashError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    return {"deleted": True}
+
+
+@router.post("/library/trash/empty")
+def library_trash_empty():
+    """Empty the Trash (admins): everything in it goes for good."""
+    _require_library()
+    return {"deleted": trash.empty()}
 
 
 @router.get("/library/{audio_id}")
@@ -594,31 +628,13 @@ def library_write_now():
 
 
 @router.delete("/library/{audio_id}")
-def library_delete(audio_id: int, purge_original: bool = Query(False)):
-    """Delete a track: removes the MP3 + sidecar (+ original if purge_original)."""
+def library_delete(audio_id: int):
+    """Delete a track: it goes to the Trash for 30 days (trash.py), restorable from there."""
     _require_library()
-    row = db.delete_audio(audio_id)
-    if not row:
-        raise HTTPException(status_code=404, detail="Track not found")
-    video_id = row["youtube_id"]
-    track_id = row.get("track_id") or video_id
-    writeback.remove(sidecar_path_for(track_id))
-    for path in filter(None, [_abs(row["rel_path"]) if row.get("rel_path") else None]):
-        try:
-            if os.path.exists(path):
-                os.remove(path)
-        except Exception as e:
-            log.warning("Failed to delete %s: %s", path, e)
-    # Only purge the shared original once no other segment of the video
-    # still references it.
-    if purge_original and db.count_tracks_for_video(video_id) == 0:
-        orig = find_original(ORIGINALS_DIR, video_id)
-        if orig and os.path.exists(orig):
-            try:
-                os.remove(orig)
-            except Exception as e:
-                log.warning("Failed to delete original %s: %s", orig, e)
-    return {"deleted": True}
+    try:
+        return {"deleted": True, "trashed": trash.trash(audio_id)}
+    except trash.TrashError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
 
 @router.get("/library/{audio_id}/cover")

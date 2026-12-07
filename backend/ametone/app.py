@@ -45,6 +45,8 @@ async def lifespan(app: FastAPI):
         threading.Thread(target=_hot_start, daemon=True).start()
         compact.start(CACHE_ROOT, db.get_library, _abs)
         stats.init(DOWNLOAD_DIR, db.get_library)
+        from . import trash
+        trash.start()  # tracks 30 days in the Trash go for good (now and daily)
     else:
         # No music folder: remote-library mode, when addresses are set (now or later on the Settings page).
         def _remote_start():
@@ -135,14 +137,24 @@ _EDITOR = [(set(m.split()), re.compile(p)) for m, p in (
     ("POST", r"^/(upload|save|save/peek|preview/focus|preview-cache/clear)$"),
     ("POST", r"^/library/(upload|import|import/check|batch-edit)$"),
     ("POST", r"^/library/[^/]+/(edit-source|reprocess)$"),
+    ("POST", r"^/library/trash/[^/]+/restore$"),
     ("PATCH DELETE", r"^/library/[^/]+$"),
     ("PUT DELETE", r"^/facets/.+/cover$"),
+)]
+
+
+# Only admins delete for good (the Trash, docs/plan.md 24); editors move to the Trash and restore.
+_ADMIN = [(set(m.split()), re.compile(p)) for m, p in (
+    ("DELETE", r"^/library/trash/[^/]+$"),
+    ("POST", r"^/library/trash/empty$"),
 )]
 
 
 def need(method: str, path: str) -> str:
     """The least role a request needs once sign-in is on: listener, editor or admin."""
     if method not in ("GET", "HEAD") and path.startswith(_ADMIN_WRITES):
+        return "admin"
+    if any(method in ms and rx.match(path) for ms, rx in _ADMIN):
         return "admin"
     if any(method in ms and rx.match(path) for ms, rx in _EDITOR):
         return "editor"

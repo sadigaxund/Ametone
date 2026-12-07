@@ -682,7 +682,9 @@ def sync_pending_file(track_id: str) -> None:
     """writeback job: bring one edited track's file in line with its sidecar (rename, tags), then the index."""
     with SIDECAR_LOCK:
         sc = read_sidecar(track_id)
-        if not sc or not sc.pop("file_pending", None):
+        if not sc or sc.get("trashed"):
+            return  # in the Trash: its file waits there as it is; Restore brings it in line (trash.restore)
+        if not sc.pop("file_pending", None):
             return
         new_rel, new_filename = _sync_file(sc.get("rel_path"), sc.get("metadata") or {}, sc.get("effects") or {},
                                            sc.get("source_url", ""))

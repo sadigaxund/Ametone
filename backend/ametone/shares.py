@@ -354,6 +354,36 @@ def delete_owner(owner: str) -> int:
     return len(gone)
 
 
+def take_out_track(track_id: str) -> list:
+    """A track goes to the Trash (trash.py): out of every link that lists it. Returns [[token, position], ...]."""
+    out = []
+    with _lock:
+        doc = _load()
+        for s in doc["shares"]:
+            ids = s.get("track_ids")
+            if isinstance(ids, list) and track_id in ids:
+                out.append([s["token"], ids.index(track_id)])
+                s["track_ids"] = [t for t in ids if t != track_id]
+        if out:
+            _save()
+    return out
+
+
+def put_back_track(track_id: str, places: list) -> None:
+    """A track is restored: back into the links it was in, at the same places (links deleted meanwhile are skipped)."""
+    if not places:
+        return
+    with _lock:
+        doc = _load()
+        by = {s["token"]: s for s in doc["shares"]}
+        for token, at in places:
+            s = by.get(token)
+            if s is None or not isinstance(s.get("track_ids"), list) or track_id in s["track_ids"]:
+                continue
+            s["track_ids"].insert(min(int(at), len(s["track_ids"])), track_id)
+        _save()
+
+
 def fill(s: dict, ids: list, title: str = "") -> None:
     """Give a link made before Shared lists its own tracks (once, from its source as it is now)."""
     with _lock:

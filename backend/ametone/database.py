@@ -519,6 +519,8 @@ class AudioMetadataDB:
                 rel = sc.get("rel_path")
                 if rel and not os.path.exists(os.path.join(save_dir, rel)):
                     continue  # stale sidecar, file removed
+                if sc.get("trashed"):
+                    continue  # in the Trash (trash.py): not in the library until restored
                 self.upsert_from_sidecar(sc, os.path.basename(path))
                 count += 1
             except Exception as e:
