@@ -17,7 +17,7 @@ fs.copyFileSync(path.join(__dirname, "..", "frontend", "public", "icon-rounded-5
 fs.writeFileSync(entry, `[Desktop Entry]
 Type=Application
 Name=Ametone
-Comment=Music library and YouTube audio downloader
+Comment=Music library, player and importer
 Exec=env AMETONE_PYTHON=${python} ${electron} ${__dirname}
 Icon=ametone
 StartupWMClass=ametone
