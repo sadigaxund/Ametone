@@ -4,7 +4,7 @@ import threading
 from fastapi import APIRouter, Body, HTTPException, Query
 from typing import Optional
 from .. import compact, fx_presets, preview_chunks, remote, settings
-from ..config import BROWSER_DOWNLOAD_MODE, HOT_DIR, hot_cache_bytes, remote_mode
+from ..config import BROWSER_DOWNLOAD_MODE, HOT_DIR, cache_on_library_drive, hot_cache_bytes, remote_mode
 from ..hotcache import _js_encode_uri_component, compute_cache_plan, refresh_hot_cache
 from ..store import _require_library
 
@@ -22,7 +22,8 @@ def cache_status():
             count += 1
         except OSError:
             pass
-    return {"budget": hot_cache_bytes(), "used": used, "tracks": count, "compact": compact.status(),
+    return {"budget": hot_cache_bytes(), "used": used, "tracks": count, "same_drive": cache_on_library_drive(),
+            "compact": compact.status(),
             "preview": {"used": preview_chunks.usage(), "budget": preview_chunks.cache_cap()}}
 
 

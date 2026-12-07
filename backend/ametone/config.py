@@ -2,6 +2,7 @@
 import argparse
 import logging
 import os
+from typing import Optional
 import tempfile
 import threading
 from . import __version__, writeback, pins, accounts, auth, shares, covers, envelope, fx_presets, plugins, remote, settings, sources
@@ -166,8 +167,27 @@ plugins.init(CACHE_ROOT)  # before sources.load: puts the plugin folder on sys.p
 sources.load()
 
 
+_same_drive: Optional[bool] = None
+
+
+def cache_on_library_drive() -> bool:
+    """The cache folder is on the same drive (filesystem) as the library: hot copies would only duplicate files on
+    one disk, so there are none (owner, 2026-12-07; Settings says why). Checked once per start."""
+    global _same_drive
+    if _same_drive is None:
+        try:
+            _same_drive = (not BROWSER_DOWNLOAD_MODE and DOWNLOAD_DIR is not None
+                           and os.stat(CACHE_ROOT).st_dev == os.stat(DOWNLOAD_DIR).st_dev)
+        except OSError:
+            _same_drive = False
+    return _same_drive
+
+
 def hot_cache_bytes() -> int:
-    """SSD hot tier budget: HOT_CACHE_GB env > Settings page > 2 GB (read on every use)."""
+    """Hot copies' budget: HOT_CACHE_GB env > Settings page > 2 GB (read on every use); none when the cache shares
+    the library's drive."""
+    if cache_on_library_drive():
+        return 0
     return int(settings.get_number("hot_cache_gb") * (1024 ** 3))
 
 
