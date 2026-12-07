@@ -1,4 +1,5 @@
 import { apiGet, apiPost } from "./client";
+import { PIECES_ABOVE, uploadInPieces } from "./uploads";
 
 export interface SourceSearchResult {
   video_id: string;
@@ -59,9 +60,10 @@ export const sourceSearch = (q: string, source?: string) =>
 export const searchSource = (url: string) => apiGet<SourceInfo>("/search", { query: { url } });
 export const getCacheStatus = (url: string) =>
   apiGet<CacheStatus>("/cache-status", { query: { url } });
-export const uploadSource = (file: File) => {
+export const uploadSource = async (file: File) => {
   const fd = new FormData();
-  fd.append("file", file);
+  if (file.size > PIECES_ABOVE) fd.append("staged", await uploadInPieces(file));
+  else fd.append("file", file);
   return apiPost<UploadInfo>("/upload", fd);
 };
 export const getSilenceInfo = (q: { url?: string; source_id?: string; silence_thresh: number }) =>

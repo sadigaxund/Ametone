@@ -54,8 +54,8 @@ async function request<T>(
   // the system gives up (minutes). Reads only: uploads and saves may take long.
   const signal = opts.signal ?? (serverLink().base && !isPhoneLibrary() && method === "GET" ? AbortSignal.timeout(path.startsWith("/auth/") || path.startsWith("/config") ? 6000 : 15000) : undefined);
   const init: RequestInit = { method, signal, headers: authHeaders() };
-  if (body instanceof FormData) {
-    init.body = body;
+  if (body instanceof FormData || body instanceof Blob) {
+    init.body = body; // raw bytes (an upload piece) or a form: never JSON
   } else if (body !== undefined) {
     init.headers = { ...authHeaders(), "Content-Type": "application/json" };
     init.body = JSON.stringify(body);
@@ -64,9 +64,9 @@ async function request<T>(
   try {
     const side = isPhoneLibrary() ? null : phoneSide(withQuery(path, opts.query));
     res = isPhoneLibrary()
-      ? await phoneFetch(method, withQuery(path, opts.query), body instanceof FormData ? undefined : body)
+      ? await phoneFetch(method, withQuery(path, opts.query), body instanceof FormData || body instanceof Blob ? undefined : body)
       : side
-      ? await phoneSideFetch(method, side, body instanceof FormData ? undefined : body)
+      ? await phoneSideFetch(method, side, body instanceof FormData || body instanceof Blob ? undefined : body)
       : await remoteFetch(method, withQuery(path, opts.query), init, () => fetch(apiUrl(withQuery(path, opts.query)), init));
   } catch (e) {
     if (e instanceof DOMException && e.name === "TimeoutError") throw new ApiError(0, `No answer from ${serverLink().base || "the server"}.`);

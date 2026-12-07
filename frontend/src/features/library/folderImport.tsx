@@ -3,6 +3,7 @@ import { FolderOpen } from "lucide-react";
 import { Button } from "my-you-eye";
 import type { ImportResult } from "@/api";
 import { apiPost } from "@/api/client";
+import { importForm } from "@/api/uploads";
 import { queryClient } from "@/app/queryClient";
 import { navigate } from "@/app/router";
 import { toastError, toastInfo } from "@/app/toast";
@@ -73,8 +74,7 @@ async function sendPicked(keep: Picked[]) {
   const inLibrary: File[] = []; // copied in, or already there: their originals may go (Delete After Import)
   // In batches, so a large folder is not one huge request.
   for (let i = 0; i < keep.length; i += 20) {
-    const fd = new FormData();
-    for (const p of keep.slice(i, i + 20)) fd.append("files", p.file, p.path);
+    const fd = await importForm(keep.slice(i, i + 20).map((p) => ({ file: p.file, name: p.path })));
     const r = await apiPost<ImportResult>("/library/import", fd);
     done += r.imported?.length ?? 0;
     failed += r.errors?.length ?? 0;

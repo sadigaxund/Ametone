@@ -5,6 +5,7 @@ import { isPhoneLibrary, mediaUrl } from "./server";
 import { APP_BUILD } from "@/app/appBuild";
 import { linkedFile } from "./local/links";
 import { fileSrc } from "./local/native";
+import { importForm } from "./uploads";
 import { apiDelete, apiGet, apiPatch, apiPost, enc } from "./client";
 
 export interface CustomTag {
@@ -135,11 +136,8 @@ export const emptyTrash = () => apiPost<{ deleted: number }>("/library/trash/emp
 export const rebuildLibrary = () => apiPost<{ indexed: number }>("/library/rebuild");
 export const discoverLibrary = (recursive: boolean) =>
   apiPost<{ discovered: number }>("/library/discover", undefined, { query: { recursive } });
-export const importFiles = (files: File[]) => {
-  const fd = new FormData();
-  for (const f of files) fd.append("files", f);
-  return apiPost<ImportResult>("/library/import", fd);
-};
+export const importFiles = async (files: File[]) =>
+  apiPost<ImportResult>("/library/import", await importForm(files.map((file) => ({ file }))));
 export const batchEdit = (body: BatchEditBody) =>
   apiPost<{ affected: number; ids: number[] }>("/library/batch-edit", body);
 export const markPlayed = (id: number) =>
