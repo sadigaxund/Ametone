@@ -364,17 +364,29 @@ def fill(s: dict, ids: list, title: str = "") -> None:
 
 
 def open_visit(s: dict, visitor: str) -> bool:
-    """A guest opens the page. A "once" link belongs to the first browser that opens it. False: not for this one."""
+    """A guest opens the page. False: a "once" link another browser has already played (claim)."""
     with _lock:
         st = s.setdefault("stats", {})
-        if s["duration"] == "once":
-            if s.get("visitor") and s["visitor"] != visitor:
-                return False
-            if not s.get("visitor"):
-                s["visitor"], s["visit_at"] = visitor, int(time.time())
+        if s["duration"] == "once" and s.get("visitor") and s["visitor"] != visitor:
+            return False
         st["opens"] = st.get("opens", 0) + 1
         if visitor and visitor not in st.setdefault("listeners", []):
             st["listeners"].append(visitor)
+        _save()
+        return True
+
+
+def claim(s: dict, visitor: str) -> bool:
+    """A guest plays: a "once" link becomes the first playing browser's, and its time starts (owner, 2026-12-07: the
+    first play, not the first open, which is often a chat app fetching a preview of the link). False: someone else's."""
+    if s["duration"] != "once":
+        return True
+    with _lock:
+        if s.get("visitor"):
+            return s["visitor"] == visitor
+        if not visitor:
+            return False
+        s["visitor"], s["visit_at"] = visitor, int(time.time())
         _save()
         return True
 

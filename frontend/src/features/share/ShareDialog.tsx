@@ -28,7 +28,7 @@ export const DURATIONS = [
 ] as const satisfies readonly { value: ShareDuration; label: string }[];
 
 export function worksFor(d: ShareDuration) {
-  return d === "forever" ? "Works until you end it." : d === "once" ? "Works for one visit." : `Works for ${DURATIONS.find((x) => x.value === d)!.label} from now.`;
+  return d === "forever" ? "Works until you end it." : d === "once" ? "Works for the first person to play it." : `Works for ${DURATIONS.find((x) => x.value === d)!.label} from now.`;
 }
 
 /** Share a playlist, Favorites or a track (mock 4): how long, an optional ending, saving files, hearts. */

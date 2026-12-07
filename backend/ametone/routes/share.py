@@ -300,6 +300,8 @@ def _pl_cover(pid: str) -> str:
 def guest_audio(token: str, audio_id: int, request: Request, q: Optional[str] = Query(None)):
     s = _share(token, request, audio=True)
     _member(s, audio_id)
+    if not shares.claim(s, request.cookies.get(GUEST, "")):  # a "once" link is used up by its first play
+        raise HTTPException(status_code=404, detail="This link has ended.")
     from .library import library_audio
     return _forever(library_audio(audio_id, request, q))
 
