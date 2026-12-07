@@ -39,6 +39,13 @@ function VersionLine() {
 }
 
 export function SettingsView() {
+  const loaded = useConfig((s) => s.status === "ready" || s.status === "failed"); // failed: shown as before (server address, sign-in)
+  // Nothing until the server's config is here: its sections depend on it, and so do the header's tabs, which decide
+  // whether the side index shows (before, a phone's first start showed the index for a moment, 2026-12-07).
+  return loaded ? <SettingsPage /> : null;
+}
+
+function SettingsPage() {
   const library = useServerSaveMode();
   const remote = useRemoteLibrary();
   const libMode = useConfig((s) => s.config?.library?.mode);
