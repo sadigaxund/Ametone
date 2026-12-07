@@ -5,6 +5,7 @@ import { phoneDoc, saveSoon, type PhoneDoc, type PhoneFolder, type PhoneTrack } 
 import { phonePlugin, type FileTags, type ScannedFile } from "./native";
 import { toastError } from "@/app/toast";
 import { pruneLinks } from "./links";
+import { measureMissing } from "./measure";
 
 const now = () => new Date().toISOString().slice(0, 19);
 
@@ -51,7 +52,7 @@ export function trackFrom(d: PhoneDoc, folder: PhoneFolder, f: ScannedFile, prev
     ...(prev ?? { id: d.nextId++, favorite: false, play_count: 0, last_played: null, created_at: now() }),
     track_id: prev?.track_id ?? `ph${hash(folder.copiedFrom ?? folder.uri)}${hash(f.rel)}`,
     uri: f.uri, folder: folder.uri, rel: f.rel, name: f.name, size: f.size, cover: f.cover ?? null,
-    duration: Math.round(f.duration ?? 0), tags: tagsOf(f), untagged: !(f.title?.trim() && f.artist?.trim()), updated_at: prev && prev.updated_at >= updated ? prev.updated_at : updated,
+    duration: f.duration ? Math.round(f.duration) : prev && prev.size === f.size ? prev.duration : 0, tags: tagsOf(f), untagged: !(f.title?.trim() && f.artist?.trim()), updated_at: prev && prev.updated_at >= updated ? prev.updated_at : updated,
   };
 }
 
@@ -68,6 +69,7 @@ export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
   pruneLinks(d);
   folder.scanned = now();
   saveSoon();
+  measureMissing(d); // lengths the tags lack, in the background (PHN-05)
   return kept.length;
 }
 
