@@ -42,6 +42,8 @@ docker run -d --name ametone -p 8000:8000 \
 
 Open `http://localhost:8000`. With Compose, edit the paths in [`docker-compose.yml`](docker-compose.yml) and run `docker compose up -d`.
 
+**Create the admin account first** (Settings › Account), from your home network, with the setup code the server prints at the start (`docker logs ametone`). Until then anyone who can reach the server can use it.
+
 **Links and search** come from source plugins. Ametone itself imports audio files; add source plugins with `-e AMETONE_PLUGINS=<package name or Git address>` to fetch from links and search, for example `https://github.com/sadigaxund/ametone-spotdl` for Spotify links. Plugins install themselves on start and are listed in **Settings › Plugins**.
 
 **Desktop app** (Linux, with Nix)
