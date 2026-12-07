@@ -109,10 +109,44 @@ def effect_numbers():
     check("nothing but digits reaches a filter", not any(isinstance(v, str) and any(c in v for c in ",:;=[]") for v in e.values()), e)
 
 
+def plugin_cover():
+    """Covers come from the source plugin's cover(url); the core fetches nothing itself."""
+    from ametone import sources
+
+    class Fake:
+        api, id, name = 1, "fake", "Fake"
+        def __init__(self, data): self.data = data
+        def item_id(self, url): return "fake-1" if url.startswith("fake:") else None
+        def cover(self, url):
+            if isinstance(self.data, Exception):
+                raise self.data
+            return self.data
+    saved = dict(sources._sources)
+    try:
+        for label, data, want in (("a plugin's picture is used", b"\xff\xd8pic", b"\xff\xd8pic"),
+                                  ("a failing plugin gives no cover", RuntimeError("down"), None),
+                                  ("something not a picture gives no cover", "text", None),
+                                  ("an empty answer gives no cover", b"", None)):
+            sources._sources.clear()
+            sources._sources["fake"] = Fake(data)
+            check(label, sources.cover("fake:1") == want)
+        nocover = Fake(b"x")
+        del Fake.cover
+        sources._sources["fake"] = nocover
+        check("a plugin without cover() gives no cover", sources.cover("fake:1") is None)
+    finally:
+        sources._sources.clear()
+        sources._sources.update(saved)
+    import inspect
+    from ametone import downloader
+    check("the core opens no web address for covers", "urlopen" not in inspect.getsource(downloader))
+
+
 def main() -> int:
     accounts_file()
     browser_download()
     effect_numbers()
+    plugin_cover()
     print(f"\n{sum(results)}/{len(results)} passed")
     return 0 if all(results) else 1
 

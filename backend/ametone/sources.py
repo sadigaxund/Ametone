@@ -22,6 +22,8 @@ The class (instantiated once, without arguments) has:
                                   #   return the path
     search(query, limit) -> list  # optional: [{id, url, title, author, duration, thumbnail}]
     artist_image(ref) -> bytes | None   # optional: a picture of the artist, any image format
+    cover(url) -> bytes | None    # optional: the item's cover picture, any image format (used when a track is saved
+                                  #   without a cover of its own; without it a linked track gets no cover)
     friendly_error(exc) -> str | None   # optional: one plain sentence for a failure, None if not its own
 
 The core keeps all the UI, so plugins ship no UI code. Disabled plugins (Settings › Plugins) are loaded but unused.
@@ -194,6 +196,21 @@ def artist_image(source_id: Optional[str], ref) -> Optional[bytes]:
         return fn(ref) if callable(fn) else None
     except Exception:
         return None
+
+
+COVER_MAX = 20 * 1024 * 1024
+
+
+def cover(url: str) -> Optional[bytes]:
+    """The item's cover from its source plugin (`cover(url)`), or None: no such method, a failure, or not a picture
+    of a sensible size. The core itself fetches nothing (the plugin does)."""
+    try:
+        s, _ = resolve(url)
+        fn = getattr(s, "cover", None)
+        data = fn(url) if callable(fn) else None
+    except Exception:
+        return None
+    return bytes(data) if isinstance(data, (bytes, bytearray)) and 0 < len(data) <= COVER_MAX else None
 
 
 def friendly_error(e) -> Optional[str]:

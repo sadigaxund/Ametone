@@ -502,19 +502,12 @@ def download_youtube_audio(
 
     # 3. Metadata + cover art.
     if os.path.exists(output_path):
-        # Fetch the source's thumbnail only for linked sources without a custom cover.
+        # The source's cover, from its plugin, only for linked sources without a custom cover.
         if not is_upload and not user_metadata.get('thumbnail_base64'):
-            try:
-                from . import sources
-                info = sources.info(url)
-                # Web addresses only: a page could name file:// (or another scheme) and have the server read its own
-                # files into the cover (bandit B310, 2026-12-07).
-                if str(info.get('thumbnail') or '').lower().startswith(('http://', 'https://')):
-                    import urllib.request
-                    with urllib.request.urlopen(info['thumbnail'], timeout=10) as response:
-                        user_metadata['youtube_thumbnail_data'] = response.read()
-            except Exception as e:
-                print(f"Warning: Could not download YouTube thumbnail: {e}")
+            from . import sources
+            data = sources.cover(url)
+            if data:
+                user_metadata['youtube_thumbnail_data'] = data
 
         try:
             embed_metadata(
