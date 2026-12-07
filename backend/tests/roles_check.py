@@ -29,7 +29,7 @@ def main() -> int:
     os.makedirs(os.path.join(lib, ".ametone"))
     # An account saved before roles: "member" must act as an editor.
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
-    env = {**os.environ, "SAVE_DIRECTORY": lib, "CACHE_DIRECTORY": cache, "AMETONE_NO_DEFAULT_PLUGINS": "1"}
+    env = {**os.environ, "SAVE_DIRECTORY": lib, "CACHE_DIRECTORY": cache, "AMETONE_SETUP_CODE": "TEST2345", "AMETONE_NO_DEFAULT_PLUGINS": "1"}
     srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "ametone.app:app", "--app-dir", ROOT, "--port", str(port)],
                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     c = httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=30)
@@ -40,7 +40,7 @@ def main() -> int:
                 break
             except httpx.HTTPError:
                 time.sleep(0.5)
-        r = c.post("/auth/setup", json={"name": "owner", "password": "owner-pass-1", "app": True})
+        r = c.post("/auth/setup", json={"name": "owner", "password": "owner-pass-1", "app": True, "code": "TEST-2345"})
         admin = {"authorization": f"Bearer {r.json()['token']}"}
         r = c.post("/auth/users", json={"name": "lisa", "password": "lisa-pass-1"}, headers=admin)
         check("a new account is a listener by default", r.json().get("role") == "listener", r.text)

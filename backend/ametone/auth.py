@@ -280,6 +280,32 @@ def _new_session(u: dict, app: bool, label: str) -> dict:
     return {"token": token, "media_key": mk, "user": _public(u), "expires": s["expires"], "session": s["id"]}
 
 
+# The first admin needs a one-time setup code (docs/plan.md 21; owner 2026-12-07): printed in the server's log at the
+# start, new at every start, so only someone who can read the server's log (its owner) can claim a fresh server, even
+# when the home-network rule is fooled (a container network, a proxy on the same machine). AMETONE_SETUP_CODE sets it.
+# The desktop app's local server skips it (its window carries the launch token).
+_setup_code: Optional[str] = None
+
+
+def setup_code() -> str:
+    global _setup_code
+    if _setup_code is None:
+        given = "".join(ch for ch in os.environ.get("AMETONE_SETUP_CODE", "").upper() if ch.isalnum())
+        _setup_code = given or "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
+    return _setup_code
+
+
+def setup_code_ok(given: str) -> bool:
+    key = "".join(ch for ch in str(given or "").upper() if ch.isalnum())
+    return bool(key) and hmac.compare_digest(key, setup_code())
+
+
+def announce_setup_code(log) -> None:
+    """At the start of a server without accounts: the code, where the owner looks (the log)."""
+    c = setup_code()
+    log.warning("Sign-in is off. To create the admin account (Settings › Account), use the setup code %s-%s", c[:4], c[4:])
+
+
 # Sign-in by pairing (docs/plan.md 15.8): a signed-in device shows a short code; another device (a phone) types it and
 # gets its own session for the same account. Codes live in memory only, are single-use, end after PAIR_SECONDS, and
 # every wrong try counts against the code (PAIR_TRIES) and, by its address, against the guesser.

@@ -143,6 +143,7 @@ Settings come from the command line, then environment variables, then the **Sett
 | | `PUID`, `PGID` | `568` | Docker only. The user and group that own written files. |
 | | `AMETONE_PLUGINS` | none | Source plugins to install, space-separated, as package names (from PyPI), Git or zip links, e.g. `https://github.com/sadigaxund/ametone-spotdl`. They live in the cache folder. |
 | | `AMETONE_ALLOW_PLUGIN_INSTALL` | `0` | `1` lets **Settings › Plugins** add, update and remove plugins from any device (that runs code on the server; until sign-in exists it is allowed only from the server's own machine). |
+| | `AMETONE_SETUP_CODE` | random | The one-time code for creating the first account (Settings › Account). Without it a new code is printed in the log at every start. |
 | | `YTDLP_AUTO_UPDATE` | `1` | Docker only. `0` skips updating plugins on start. |
 | | `LIBRARY_WRITE_DELAY` | `15` | Minutes small edits (titles, plays, playlists) wait on the cache disk before they are written to the music disk together; sooner when it is awake anyway. `0` writes each at once. |
 | | `LIBRARY_WRITE_BATCH` | `50` | Write the waiting edits once this many have collected. |
@@ -175,7 +176,7 @@ From a checkout: `cd desktop && npm install && AMETONE_PYTHON=$(which python) np
 <summary><b>Reaching the server from outside (Cloudflare)</b></summary>
 <br>
 
-Publish the server with a Cloudflare Tunnel and let Ametone's own sign-in guard it (Settings › Account: make the first account from your home network; strangers cannot make it through the tunnel).
+Publish the server with a Cloudflare Tunnel and let Ametone's own sign-in guard it (Settings › Account: make the first account from your home network, with the setup code the server prints in its log at the start, e.g. `docker logs ametone`; strangers cannot make it through the tunnel).
 
 1. **Access:** if the address is behind Cloudflare Access, add a **Bypass** policy (Include: Everyone) for it. The Android app, the web client on another host and guests cannot get through Access's login page, and Ametone's sign-in protects everything but its sign-in page, its own files and share links.
 2. **Rate limit:** under Security › WAF › Rate limiting rules, add a rule for URI Path starting with `/auth/`, for example 20 requests per minute per IP, action Block for 10 minutes. Ametone slows password and pairing-code guessing on its own (per address and per account; behind the tunnel it reads `CF-Connecting-IP`); the rule stops floods before they reach your server.

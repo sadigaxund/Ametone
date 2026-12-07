@@ -34,7 +34,7 @@ export interface SessionInfo {
 }
 
 export const authStatus = () => apiGet<{ enabled: boolean; user: AuthUser | null }>("/auth/status");
-export const setupAuth = (name: string, password: string, app = false) => apiPost<SignedIn>("/auth/setup", { name, password, app });
+export const setupAuth = (name: string, password: string, app = false, code = "") => apiPost<SignedIn>("/auth/setup", { name, password, app, code });
 export const signIn = (name: string, password: string, app = false, label = "") =>
   apiPost<SignedIn>("/auth/login", { name, password, app, label });
 /** Sign-in by pairing (docs/plan.md 15.8): a short code for another device (5 minutes, single use)… */

@@ -41,7 +41,7 @@ def main() -> int:
         subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", f"sine=frequency={f}:duration=3",
                         os.path.join(lib, f"Tone {i}.mp3")], check=True)
     port = free_port()
-    env = {**os.environ, "SAVE_DIRECTORY": lib, "CACHE_DIRECTORY": cache, "LIBRARY_WRITE_DELAY": "0"}
+    env = {**os.environ, "SAVE_DIRECTORY": lib, "CACHE_DIRECTORY": cache, "AMETONE_SETUP_CODE": "TEST2345", "LIBRARY_WRITE_DELAY": "0"}
     srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "ametone.app:app", "--app-dir", ROOT, "--port", str(port)],
                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     base = f"http://127.0.0.1:{port}"
@@ -62,7 +62,7 @@ def main() -> int:
         a.patch(f"/library/{t0['id']}/favorite", json={"favorite": True})
         a.put("/pins", json={"items": [{"field": "album", "value": "Old Pin"}]})
         # Sign-in on: Ann is the first admin, Ben a member.
-        a.post("/auth/setup", json={"name": "ann", "password": "password-ann"}).raise_for_status()
+        a.post("/auth/setup", json={"name": "ann", "password": "password-ann", "code": "TEST-2345"}).raise_for_status()
         a.post("/auth/users", json={"name": "ben", "password": "password-ben", "role": "member"}).raise_for_status()
         b.post("/auth/login", json={"name": "ben", "password": "password-ben"}).raise_for_status()
 

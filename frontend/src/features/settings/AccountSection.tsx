@@ -8,6 +8,7 @@ import { signOutHere } from "@/app/AccountMenu";
 import { PictureRow } from "./PictureRow";
 import { confirm } from "@/app/confirm";
 import { useConfig } from "@/app/configStore";
+import { desktop } from "@/app/desktop";
 import { isAppShell } from "@/app/SignIn";
 import { toastError, toastInfo } from "@/app/toast";
 import { Desc } from "./Desc";
@@ -27,7 +28,8 @@ const ago = (t: number) => {
  * under the fields (owner, 2026-12-06): the name's rule is its placeholder, and a repeat that differs shows on the
  * button itself (and on the field's state), so the form never changes height.
  */
-function NewAccountForm({ heading, submitLabel, onSubmit }: { heading?: ReactNode; submitLabel: string; onSubmit: (name: string, pw: string) => Promise<void> }) {
+function NewAccountForm({ heading, submitLabel, onSubmit }: { heading?: ReactNode; submitLabel: string; onSubmit: (name: string, pw: string, code: string) => Promise<void> }) {
+  const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
@@ -40,10 +42,16 @@ function NewAccountForm({ heading, submitLabel, onSubmit }: { heading?: ReactNod
         e.preventDefault();
         if (mismatch) return;
         setBusy(true);
-        void onSubmit(name.trim(), pw).finally(() => setBusy(false));
+        void onSubmit(name.trim(), pw, code.trim()).finally(() => setBusy(false));
       }}
     >
       {heading && <span className="text-sm font-medium">{heading}</span>}
+      {/* The one-time code the server prints in its log at the start (auth.py); the desktop app's own server needs none. */}
+      {!desktop && (
+        <FormField label="Setup Code">
+          <Input autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="From the server's log" value={code} onChange={(e) => setCode(e.target.value)} required />
+        </FormField>
+      )}
       <FormField label="Username"><Input autoComplete="username" autoCapitalize="none" placeholder="Letters, digits, . _ -" pattern="[A-Za-z0-9._\-]+" value={name} onChange={(e) => setName(e.target.value)} required /></FormField>
       <FormField label="Password"><Input type="password" autoComplete="new-password" placeholder="At least 8 characters" minLength={8} value={pw} onChange={(e) => setPw(e.target.value)} required /></FormField>
       <FormField label="Repeat Password">
@@ -73,14 +81,14 @@ export function AccountSection() {
         <NewAccountForm
           // The (i) on the form's own heading, where it is seen (SettingsSection's title takes text only).
           heading={
-            <InfoLabel info="The first account you create turns sign-in on and is an admin: it changes the server, adds people and plugins. From then on every device signs in.">
+            <InfoLabel info="The first account you create turns sign-in on and is an admin: it changes the server, adds people and plugins. From then on every device signs in. The setup code is printed in the server's log each time it starts (docker logs, or the terminal running it).">
               Create the Admin Account
             </InfoLabel>
           }
           submitLabel="Turn On Sign-In"
-          onSubmit={async (name, pw) => {
+          onSubmit={async (name, pw, code) => {
             try {
-              const s = await setupAuth(name, pw, isAppShell());
+              const s = await setupAuth(name, pw, isAppShell(), code);
               if (isAppShell()) setServerLink({ token: s.token, mediaKey: s.media_key });
               toastInfo("Sign-in is on", `Signed in as ${s.user.name}.`);
               await load();

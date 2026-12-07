@@ -62,7 +62,7 @@ def main() -> int:
     lib, cache = os.path.join(tmp, "music"), os.path.join(tmp, "cache")
     os.makedirs(lib)
     port = free_port()
-    env = {**os.environ, "SAVE_DIRECTORY": lib, "CACHE_DIRECTORY": cache, "AMETONE_NO_DEFAULT_PLUGINS": "1"}
+    env = {**os.environ, "SAVE_DIRECTORY": lib, "CACHE_DIRECTORY": cache, "AMETONE_SETUP_CODE": "TEST2345", "AMETONE_NO_DEFAULT_PLUGINS": "1"}
     env.pop("AMETONE_ALLOW_REMOTE_SETUP", None)
     srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "ametone.app:app", "--app-dir", ROOT, "--port", str(port)],
                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -80,7 +80,11 @@ def main() -> int:
         r = c.post("/auth/setup", json={"name": "owner", "password": PW}, headers=net("203.0.113.1"))
         check("first admin from the internet is refused", r.status_code == 403, r.status_code)
         r = c.post("/auth/setup", json={"name": "owner", "password": PW, "app": True})
-        check("first admin from this machine", r.status_code == 200, r.text)
+        check("first admin without the setup code is refused", r.status_code == 403, r.status_code)
+        r = c.post("/auth/setup", json={"name": "owner", "password": PW, "app": True, "code": "WRONG234"})
+        check("first admin with a wrong setup code is refused", r.status_code == 403, r.status_code)
+        r = c.post("/auth/setup", json={"name": "owner", "password": PW, "app": True, "code": "test-2345"})
+        check("first admin from this machine with the code from the log", r.status_code == 200, r.text)
         admin = {"authorization": f"Bearer {r.json().get('token', '')}"}
         c.post("/auth/users", json={"name": "victim", "password": PW}, headers=admin)
 

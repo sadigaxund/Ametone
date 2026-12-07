@@ -18,7 +18,9 @@ from .store import _abs, cleanup_stale_sidecars, heal_db_if_needed, remember_db_
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    from . import plugins
+    from . import auth, plugins
+    if not _LAUNCH_TOKEN and not auth.enabled():
+        auth.announce_setup_code(log)
     plugins.startup()  # AMETONE_PLUGINS / added plugins: install missing ones, or stage updates for the next start
     # Rebuild the DB index from the on-disk sidecars so the DB is fully
     # disposable. Globals below are defined later at module load but resolved
