@@ -214,6 +214,9 @@ Today nothing compares versions (they are only shown), so a newer app against an
 1. Covers come from the plugins: source plugin API gains an optional `cover(url) -> bytes | None` (beside `artist_image`); the core stops downloading `info()["thumbnail"]` itself (downloader.py `urlopen`, which broke "the core fetches nothing from the internet"); a plugin without `cover()` gives no cover from the link (one can still be set). Add `cover()` to ametone-archive, ametone-livemusic, ametone-archive-all, ametone-spotdl, and ametone-ytdlp in its own repo only (nothing in Ametone points to it).
 2. Old YouTube-era names in the core: `downloader.py` -> `render.py`, `download_youtube_audio` -> `render_track`, `youtube_thumbnail_data` -> `source_cover`, the "YouTube" comments, app.py's "High-quality YouTube Audio Downloader". The sidecar key `youtube_id` stays (in every saved track; documented as kept for compatibility).
 
+## 19. Security audit (owner, 2026-12-07; queued)
+Findings from the owner's audit kit are kept out of this public repo until fixed (local notes). Fix when the owner says, each fix with a check that reproduces the problem first; then the remaining audit batches.
+
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
 - Metadata provider plugins, a new plugin kind (owner: for later): MusicBrainz lookup (free, no key, 1 request a second) and AcoustID fingerprints (free API key for non-commercial use; needs Chromaprint's fpcalc) to fill and fix tags, LRCLIB lyrics; later AI search, and recognising a song you hear (Shazam-style: microphone, other apps' sound on Android 10+, system sound in the desktop app; needs a recognition service such as AudD or ACRCloud, not AcoustID). Deferred (owner, 2026-12-06).
