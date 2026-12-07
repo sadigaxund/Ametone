@@ -15,7 +15,7 @@ export const ago = (t: number) => {
 /** A browser's user-agent string as "Chrome on Linux" (sessions keep the raw string their sign-in sent). */
 function browserName(ua: string): string | null {
   if (!/^Mozilla\/|AppleWebKit|Gecko\//.test(ua)) return null;
-  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "A browser";
+  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
   const os = /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iPhone" : /Mac OS/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux|X11/.test(ua) ? "Linux" : "";
   const name = os ? `${browser} on ${os}` : browser;
   return /Electron\//.test(ua) ? "Desktop App" : name;
