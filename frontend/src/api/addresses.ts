@@ -5,6 +5,7 @@
 // every address. A switch back to an earlier address waits while music plays from a working one.
 import { create } from "zustand";
 import { REMOTE_PAGE } from "@/app/appBuild";
+import { extraHeadersFor } from "./extraHeaders";
 import { isPhoneLibrary, serverLink, setServerLink } from "./server";
 
 export interface AddressCheck {
@@ -27,7 +28,7 @@ export const onAddressSwitch = (fn: () => void) => (moved.add(fn), () => void mo
 export async function probeAddress(url: string, timeout = 4000): Promise<AddressCheck & { id?: string }> {
   const t0 = performance.now();
   try {
-    const r = await fetch(`${url}/config`, { signal: AbortSignal.timeout(timeout) });
+    const r = await fetch(`${url}/config`, { headers: extraHeadersFor(url), signal: AbortSignal.timeout(timeout) });
     const ms = Math.round(performance.now() - t0);
     if (!r.ok) return { ok: false, ms, error: `Answers ${r.status}` };
     const c = (await r.json()) as { server_id?: string; version?: string };

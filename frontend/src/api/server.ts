@@ -1,6 +1,7 @@
 import { phoneFetch, phoneSide, phoneSideFetch } from "./local";
 import { phoneMedia } from "./local/media";
 import { remoteFetch } from "./away";
+import { extraHeadersFor } from "./extraHeaders";
 /**
  * Which server this page talks to, and how it proves who is signed in.
  *
@@ -87,7 +88,11 @@ export function mediaUrl(path: string) {
   return link.mediaKey ? `${url}${url.includes("?") ? "&" : "?"}key=${encodeURIComponent(link.mediaKey)}` : url;
 }
 
-export const authHeaders = (): Record<string, string> => (link.token ? { Authorization: `Bearer ${link.token}` } : {});
+/** The sign-in token, and this address's extra headers (api/extraHeaders.ts) for a page that talks to another address. */
+export const authHeaders = (): Record<string, string> => ({
+  ...(link.base && link.base !== PHONE ? extraHeadersFor(link.base) : {}),
+  ...(link.token ? { Authorization: `Bearer ${link.token}` } : {}),
+});
 
 /** fetch() against the server, with the token when there is one. */
 export function serverFetch(path: string, init: RequestInit = {}) {

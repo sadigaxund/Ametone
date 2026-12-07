@@ -1,7 +1,10 @@
 import { useState } from "react";
-import { Button, Card, CardContent, FormField, Input, SegmentedControl } from "my-you-eye";
+import { Button, Card, CardContent, Collapsible, FormField, Input, SegmentedControl } from "my-you-eye";
 import { authStatus, claimPairCode, serverLink, setServerLink, signIn } from "@/api";
 import { PHONE } from "@/api/server";
+import { extraHeadersFor } from "@/api/extraHeaders";
+import type { HeaderRow } from "@/components/local/HeaderListEditor";
+import { ExtraHeaders, saveRowsToDevice } from "@/features/settings/ExtraHeaders";
 import { APP_BUILD } from "./appBuild";
 import { switchToPhoneLibrary, useConnect } from "./connect";
 import { addressNote, resolveAddress } from "@/util/address";
@@ -20,7 +23,7 @@ export const isAppShell = () => !!(globalThis as { __AMETONE_APP__?: boolean }).
  * of it (Cloudflare Access and the like), which an app cannot get through (2026-12-07).
  */
 async function whyNoAnswer(base: string): Promise<string> {
-  const r = await fetch(`${base}/config`, { redirect: "manual", signal: AbortSignal.timeout(6000) }).catch(() => null);
+  const r = await fetch(`${base}/config`, { headers: extraHeadersFor(base), redirect: "manual", signal: AbortSignal.timeout(6000) }).catch(() => null);
   if (r && (r.type === "opaqueredirect" || (r.status >= 300 && r.status < 400)))
     return "This address leads to a login page in front of Ametone (Cloudflare Access, for example), which the app cannot get through. Let Ametone through it: in Cloudflare Zero Trust, a Bypass policy for this address.";
   return "No Ametone server answers at this address.";
@@ -38,6 +41,7 @@ export function SignIn() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [rows, setRows] = useState<HeaderRow[]>([]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -50,6 +54,7 @@ export function SignIn() {
     try {
       if (app) {
         const base = resolveAddress(server);
+        if (rows.length) saveRowsToDevice(base, rows); // before the first request: the server may sit behind a login proxy
         setServerLink({ base, token: "", mediaKey: "" });
         // A server without sign-in needs no name: connect and go.
         const st = await authStatus().catch(async () => {
@@ -84,6 +89,11 @@ export function SignIn() {
               <FormField label="Server Address" hint={addressNote(server) || undefined}>
                 <Input inputMode="url" autoComplete="url" placeholder="e.g. music.example.com or 192.168.1.10:8000" value={server} onChange={(e) => setServer(e.target.value)} required />
               </FormField>
+            )}
+            {app && (
+              <Collapsible title={<span className="text-sm">Extra Headers (Optional)</span>}>
+                <div className="pt-2"><ExtraHeaders rows={rows} onChange={setRows} /></div>
+              </Collapsible>
             )}
             {app && (
               <SegmentedControl<"password" | "code"> fullWidth size="sm" aria-label="Sign in with" value={how} onValueChange={setHow}

@@ -7,11 +7,11 @@ import { toastError } from "@/app/toast";
 import { Desc } from "./Desc";
 import { ServerEditor } from "./ServerEditor";
 
-const keepSecrets = (list: ServerEntry[]): ServerInput[] => list.map((s) => ({ url: s.url, access_id: s.access_id }));
+const keepSecrets = (list: ServerEntry[]): ServerInput[] => list.map((s) => ({ url: s.url, headers: s.headers.map((h) => ({ name: h.name, value: h.value })) }));
 
 /**
  * Library server addresses (Settings rework): tried from the top, every one tested each minute, the one in use
- * highlighted. Click a row to edit it in place (address and its own Access token); drag to reorder.
+ * highlighted. Click a row to edit it in place (address and its own Extra Headers); drag to reorder.
  */
 export function ServerList() {
   const qc = useQueryClient();
@@ -116,9 +116,9 @@ function Row({ s, handle, onOpen }: { s: ServerEntry; handle: React.ReactNode; o
       <StatusDot size="sm" variant={s.ok === null ? "neutral" : s.ok ? "success" : "danger"} aria-label={state} />
       <button type="button" disabled={!onOpen} onClick={onOpen} className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 text-start text-sm disabled:cursor-default">
         <span className="min-w-0 flex-1 truncate">{s.url}</span>
-        {s.access_id && s.has_secret && (
-          <Tooltip content="Cloudflare Access token set">
-            <KeyRound aria-label="Access token set" className="size-4 shrink-0 text-muted" />
+        {s.headers.some((h) => h.set) && (
+          <Tooltip content="Extra headers set">
+            <KeyRound aria-label="Extra headers set" className="size-4 shrink-0 text-muted" />
           </Tooltip>
         )}
         <span className={`shrink-0 text-xs tabular-nums ${s.ok === false ? "text-danger" : "text-muted"}`}>
