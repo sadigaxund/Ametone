@@ -245,6 +245,18 @@ Investigate / decide:
 - Plugin-only server: a server without a library (exists as browser-download mode) used by the app as a processor: search and render there, save into the phone's Music Folder, edit later by a round trip. Design with mockups.
 - Docs: one behaviour spec (docs/spec/, a rule id per behaviour, conflicts listed for the owner), AGENTS.md rule to read and keep it, guard tests for the rules the owner picks.
 
+## 22. Owner decisions (2026-12-07, after the spec)
+- Plugin updates (TrueNAS-like): mockups first.
+- Android Back: moves back through the app's screens; on the start view set by Library Opens On, the next Back leaves the app and the music keeps playing (fix the stop and the "other device with my name" desync). No new setting.
+- Settings › Account: the activity list moves to the bottom, and its entries stop looking like setting rows. Mockups first.
+- Storage names by role: Library, Cache, This Device. "One Drive" switch turns off hot copies only (the cache folder stays: index, work files, preview pieces, Compact copies, cover sizes).
+- Tags: artists and genres written as native multi-value tags (ID3v2.4 frames with several values, repeated Vorbis fields), readable by Jellyfin, Navidrome, Picard, foobar; the separator stays only for typing and showing. Older files are read as before.
+- Comment / Source: the source address in one tag (Source); Comment keeps only the effects summary or goes.
+- Tap sound when Save to This Phone finishes.
+- Plugin-only server: the app uses a library-less server as a processor without confusing it with a library server; README explains every mode of operation at the end of this round.
+- Guard tests: PLY-16 swipe to close, PLY-15 player closes when the list ends, IMP-40 trimmed edit keeps its cut, LIB-21 newest edits first.
+- docs/spec conflicts C-01 to C-18: all as recommended; unresolved answers kept as the owner's preferences.
+
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
 - Metadata provider plugins, a new plugin kind (owner: for later): MusicBrainz lookup (free, no key, 1 request a second) and AcoustID fingerprints (free API key for non-commercial use; needs Chromaprint's fpcalc) to fill and fix tags, LRCLIB lyrics; later AI search, and recognising a song you hear (Shazam-style: microphone, other apps' sound on Android 10+, system sound in the desktop app; needs a recognition service such as AudD or ACRCloud, not AcoustID). Deferred (owner, 2026-12-06).
