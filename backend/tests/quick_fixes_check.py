@@ -60,8 +60,40 @@ def _refused(fn):
     return False
 
 
+def browser_download():
+    import asyncio
+    from fastapi import BackgroundTasks, HTTPException
+    from ametone.routes import download as dl
+
+    def fetch(path):
+        tasks = BackgroundTasks()
+        try:
+            asyncio.run(dl.download_file(path=path, filename="x.mp3", background_tasks=tasks))
+        except HTTPException as e:
+            return e.status_code
+        asyncio.run(tasks())
+        return 200
+    # Someone else's folder in the system temp folder, reached directly and by a path that climbs out and back.
+    other = tempfile.mkdtemp(prefix="ametone-other-")
+    victim = os.path.join(other, "keep.txt")
+    open(victim, "w").write("x")
+    tmp = tempfile.gettempdir()
+    check("a file this server did not make is refused", fetch(victim) == 404)
+    check("a path climbing out of the temp folder is refused", fetch(os.path.join(tmp, "..", tmp.lstrip("/"), os.path.basename(other), "keep.txt")) == 404)
+    check("the other folder is still there", os.path.exists(victim))
+    # A real browser download: served once, then its own work folder goes.
+    work = tempfile.mkdtemp(prefix="yt2mp3_")
+    song = os.path.join(work, "Song - Artist.mp3")
+    open(song, "wb").write(b"ID3")
+    dl._ready[os.path.realpath(song)] = work
+    check("a finished browser download is served", fetch(song) == 200)
+    check("then its work folder is deleted", not os.path.exists(work))
+    check("and it is not served twice", fetch(song) == 404)
+
+
 def main() -> int:
     accounts_file()
+    browser_download()
     print(f"\n{sum(results)}/{len(results)} passed")
     return 0 if all(results) else 1
 

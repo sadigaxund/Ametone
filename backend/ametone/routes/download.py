@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import tempfile
+import threading
 import uuid
 from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query, Request, UploadFile
@@ -411,6 +412,8 @@ def save_audio(
         }
 
         if browser_download:
+            with _ready_lock:
+                _ready[os.path.realpath(output_path)] = output_dir
             return {
                 "status": "success",
                 "message": "Ready for download",
@@ -487,35 +490,33 @@ def save_peek(
             "filename": (sc or {}).get("filename")}
 
 
+# Browser downloads waiting to be fetched: real file path -> its own work folder (made by /save with mkdtemp).
+_ready: dict = {}
+_ready_lock = threading.Lock()
+
+
 @router.get("/download-file")
 async def download_file(
     path: str = Query(..., description="Path to the file to download"),
     filename: str = Query(..., description="Filename for the download"),
     background_tasks: BackgroundTasks = None
 ):
-    """
-    Stream a file to browser for download (used in browser download mode).
-    Cleans up temp file after download.
-    """
-    if not os.path.exists(path):
+    """Stream a finished browser download (browser download mode) once, then delete its own work folder. Only a file
+    this server has just made for that (`_ready`, filled by /save) is served; any other path is refused."""
+    real = os.path.realpath(path)
+    with _ready_lock:
+        work_dir = _ready.pop(real, None)
+    if not work_dir or not os.path.isfile(real):
         raise HTTPException(status_code=404, detail="File not found")
-    
-    # Security check - only allow files from temp directory
-    if not path.startswith(tempfile.gettempdir()):
-        raise HTTPException(status_code=403, detail="Access denied")
-    
+    path = real
+
     def cleanup_temp():
-        try:
-            parent_dir = os.path.dirname(path)
-            if parent_dir.startswith(tempfile.gettempdir()) and os.path.exists(parent_dir):
-                shutil.rmtree(parent_dir)
-        except Exception as e:
-            log.warning("Failed to cleanup temp dir: %s", e)
-    
+        shutil.rmtree(work_dir, ignore_errors=True)
+
     # Schedule cleanup after response is sent
     if background_tasks:
         background_tasks.add_task(cleanup_temp)
-    
+
     import urllib.parse
     encoded_filename = urllib.parse.quote(filename)
     mime = {"flac": "audio/flac", "wav": "audio/wav", "mp3": "audio/mpeg"}.get(
