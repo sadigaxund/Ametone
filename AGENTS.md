@@ -70,7 +70,7 @@ The preview must sound like one continuous playback: no gap, no time slip, no au
 - **Render lazily, in chunks.** The server renders a mix only around where the listener is (about 30 s ahead, each chunk with pre-roll), never the whole track per change. Track length must not matter, so there is no preview length limit; a size cap on the preview cache keeps disk use bounded.
 - **Loudness without state.** Chunks must sound the same however they were cut, so loudness is a measured, fixed gain (the source's integrated loudness, measured once) followed by a true-peak limiter, in preview and export alike. Not single-pass `loudnorm`, whose gain drifts with history.
 - **Turning things off is one click:** Before / After in the preview card (the Original switch), an × on each active-effect pill, and an on/off switch per group. Each is just another switch (it blends like any change).
-- **Proof before merge.** Run the click-track probe in Chromium and Firefox with audio routed to a null sink (never audible): no dropout, 0 ms slip when a render finishes, at most 2 ms at a switch.
+- **Proof before merge.** Run the click-track probe (`frontend/tests/preview-click-probe.mjs`, usage in `frontend/tests/README.md`) in Chromium and Firefox with audio routed to a null sink (never audible): no dropout, 0 ms slip when a render finishes, at most 2 ms at a switch.
 - Reference demo with the agreed behaviour (one clock, 2 s segments, Ametone's EQ presets): https://claude.ai/artifact/5RozZThHtsWpu5B9hHru1R
 
 **Dev workflow:**
