@@ -1,6 +1,6 @@
 {
   "name": "ametone-desktop",
-  "version": "3.9.0",
+  "version": "3.10.0",
   "private": true,
   "description": "Ametone desktop app: a window around the Ametone backend",
   "main": "main.js",
