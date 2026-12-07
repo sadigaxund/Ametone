@@ -20,5 +20,5 @@ Resolved 2026-12-07 (owner: all as recommended). The affected rules and source d
 - C-16: desktop design doc: built state; Ametone's own sign-in is the wall, Cloudflare Access in front is optional.
 - C-17: Settings order is Daily Stories, Library Opens On, then the device name (only with sign-in off).
 - C-18: descriptions are one line on a computer, may wrap to two on a phone, never cut.
-- C-19: artists and genres are written as native multi-value tags; the separator is only for typing and showing; the source address lives in one tag (Source), Comment keeps only the effects summary or goes (queued).
+- C-19: artists and genres are written as native multi-value tags; the separator is only for typing and showing; the source address lives in one tag (Source), Comment keeps only the effects summary or goes (built 2026-12-07, IMP-50).
 - C-20: LIB-45, SET-34, PLY-25, SET-30, SRV-16, PHN-16, SRV-23, IMP-54 and STA-08 stay rules, marked queued or open until built.

@@ -784,16 +784,14 @@ def embed_custom_metadata(
             if album_list:
                 tags.add(TALB(encoding=3, text=album_list[0]))
                 if len(album_list) > 1:
-                    tags.add(TXXX(encoding=3, desc='ALBUMS', text=delim.join(album_list)))
+                    tags.add(TXXX(encoding=3, desc='ALBUMS', text=album_list))  # one value each (ID3v2.4)
         if user_metadata.get('genre'):
-            # Use configured delimiter, do not split (User preference)
-            # Force Title Case for all genres
-            genre_str = user_metadata['genre']
+            # One value per genre (ID3v2.4 keeps several values in one frame; Jellyfin, Navidrome, Picard and foobar
+            # read them as separate genres), in Title Case. The separator is only for typing (owner, 2026-12-07).
             delim = user_metadata.get('delimiter', '|')
-            # Reconstruct title case while preserving delimiter
-            capitalized_genres = [g.strip().title() for g in genre_str.split(delim) if g.strip()]
-            final_genre_str = delim.join(capitalized_genres)
-            tags.add(TCON(encoding=3, text=final_genre_str))
+            genres = [g.strip().title() for g in user_metadata['genre'].split(delim) if g.strip()]
+            if genres:
+                tags.add(TCON(encoding=3, text=genres))
         if user_metadata.get('year'):
             tags.add(TDRC(encoding=3, text=user_metadata['year']))
         if user_metadata.get('composer'):
@@ -805,8 +803,12 @@ def embed_custom_metadata(
         # Build processing description for comment
         processing_info = _processing_summary(eq_preset, mbc_preset, normalize,
                                               normalize_i, enhance_mode, trim_silence, original)
-        tags.add(COMM(encoding=3, lang='eng', desc='', text=f"Source: {source_url} | Processing: {processing_info}"))
-        tags.add(TXXX(encoding=3, desc='source_url', text=source_url))
+        # The source address lives in one tag (TXXX source_url); Comment says only how the audio was processed, and
+        # is left out when nothing was (owner, 2026-12-07).
+        if processing_info != "No processing":
+            tags.add(COMM(encoding=3, lang='eng', desc='', text=f"Processing: {processing_info}"))
+        if source_url:
+            tags.add(TXXX(encoding=3, desc='source_url', text=source_url))
         
         # Custom tags — map known keys to proper ID3 frames, rest as TXXX
         for tag in user_metadata.get('custom_tags', []):
@@ -914,13 +916,16 @@ def embed_flac_metadata(
         setc('SUBTITLE', user_metadata.get('subtitle'))
         if user_metadata.get('genre'):
             delim = user_metadata.get('delimiter', '|')
-            audio['GENRE'] = delim.join(g.strip().title()
-                                        for g in user_metadata['genre'].split(delim) if g.strip())
+            genres = [g.strip().title() for g in user_metadata['genre'].split(delim) if g.strip()]
+            if genres:
+                audio['GENRE'] = genres  # repeated GENRE fields: one per genre
 
         processing_info = _processing_summary(eq_preset, mbc_preset, normalize,
                                               normalize_i, enhance_mode, trim_silence, original)
-        audio['COMMENT'] = f"Source: {source_url} | Processing: {processing_info}"
-        audio['SOURCE_URL'] = source_url
+        if processing_info != "No processing":  # Comment: only how it was processed (the source: SOURCE_URL)
+            audio['COMMENT'] = f"Processing: {processing_info}"
+        if source_url:
+            audio['SOURCE_URL'] = source_url
 
         for tag in user_metadata.get('custom_tags', []):
             key = (tag.get('key') or '').strip()
@@ -1022,7 +1027,8 @@ def read_audio_tags(path: str) -> dict:
             out["tracknumber"] = (g("tracknumber") or "").split("/")[0] or None
             out["discnumber"] = (g("discnumber") or "").split("/")[0] or None
             out["album"] = g("album")
-            out["genre"] = g("genre")
+            genres = [x for x in (easy.get("genre") or []) if x]
+            out["genre"] = "|".join(genres) if len(genres) > 1 else g("genre")  # several values: one each
             out["composer"] = g("composer")
             date = g("date") or g("year")
             if date:
