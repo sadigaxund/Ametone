@@ -3,6 +3,7 @@ import { Button, Separator, AutocompleteInput, TagInput } from "my-you-eye";
 import { Copy, Plus, X } from "lucide-react";
 import { fieldSuggest, tagKeySuggest } from "./suggest";
 import type { TagRow } from "./tags";
+import { useSeparators } from "@/stores/downloadMeta";
 
 interface RowProps {
   row: TagRow;
@@ -11,6 +12,7 @@ interface RowProps {
 }
 
 export function Row({ row, onUpdate, onRemove }: RowProps) {
+  const seps = useSeparators();
   // Values are suggested from the library values stored under this row's key.
   const key = row.key.trim();
   const suggest = useMemo(() => fieldSuggest(key), [key]);
@@ -24,7 +26,7 @@ export function Row({ row, onUpdate, onRemove }: RowProps) {
       </div>
       <div className="min-w-0 flex-1">
         <TagInput
-          size="sm" aria-label={`Values for ${key || "tag"}`} placeholder="Value" value={row.values}
+          size="sm" aria-label={`Values for ${key || "tag"}`} placeholder="Value" value={row.values} separators={seps}
           onChange={(values) => onUpdate(row.id, { values })} suggest={suggest}
         />
       </div>

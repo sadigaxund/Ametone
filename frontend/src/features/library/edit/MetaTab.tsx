@@ -32,7 +32,7 @@ export function MetaTab({ draft, onChange, ownCover, saving, onSave, trackId }: 
       genres: [...(d.genres ?? [])],
       albums: albumsOf(d),
       year: d.year == null ? "" : String(d.year),
-      tags: rowsFromFields(d.custom_fields),
+      tags: rowsFromFields(d.custom_fields, d.delimiter),
     });
 
   return (

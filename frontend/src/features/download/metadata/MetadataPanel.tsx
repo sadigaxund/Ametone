@@ -18,7 +18,7 @@ function applyCopied(d: LibraryItemDetail) {
     genres: [...(d.genres ?? [])],
     albums: d.albums && d.albums.length ? [...d.albums] : d.album ? [d.album] : [],
     year: d.year == null ? "" : String(d.year),
-    tags: rowsFromFields(d.custom_fields),
+    tags: rowsFromFields(d.custom_fields, d.delimiter),
   });
 }
 

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { create } from "zustand";
 import { newTagRow, type TagRow } from "@/features/metadata/tags";
 
@@ -24,6 +25,10 @@ export interface MetaState {
 }
 
 
+/** The tag separator, kept on this device (`;` by default: most players split on it; owner, 2026-12-07). */
+const DELIM_KEY = "ametone.tagSeparator";
+export const savedDelimiter = () => { try { return localStorage.getItem(DELIM_KEY) || ";"; } catch { return ";"; } };
+
 const initial: MetaState = {
   title: "",
   subtitle: "",
@@ -32,7 +37,7 @@ const initial: MetaState = {
   genres: [],
   year: "",
   tags: [],
-  delimiter: "|",
+  delimiter: savedDelimiter(),
   thumbSrc: "",
   thumbBase64: null,
   format: "auto",
@@ -53,7 +58,10 @@ interface MetaActions {
 
 export const useMeta = create<MetaState & MetaActions>((set) => ({
   ...initial,
-  patch: (p) => set(p),
+  patch: (p) => {
+    if (p.delimiter !== undefined) try { localStorage.setItem(DELIM_KEY, p.delimiter); } catch { /* this session only */ }
+    set(p);
+  },
   updateTag: (id, p) => set((s) => ({ tags: s.tags.map((t) => (t.id === id ? { ...t, ...p } : t)) })),
   removeTag: (id) => set((s) => ({ tags: s.tags.filter((t) => t.id !== id) })),
   addTag: () => set((s) => ({ tags: [...s.tags, newTagRow()] })),
@@ -64,3 +72,9 @@ export const useMeta = create<MetaState & MetaActions>((set) => ({
       fnameCustomOn: false, fnameCustom: "",
     }),
 }));
+
+/** The separator as a TagInput's `separators`: typing or pasting it commits a value (never a comma). */
+export function useSeparators(): string[] {
+  const d = useMeta((s) => s.delimiter) || ";";
+  return useMemo(() => [d], [d]);
+}

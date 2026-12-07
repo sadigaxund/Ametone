@@ -18,7 +18,7 @@ export function buildSaveParams(sessionId: string): SaveParams {
   const m = useMeta.getState();
   const src = useSource.getState();
   const pv = usePreview.getState();
-  const delim = m.delimiter || "|";
+  const delim = m.delimiter || ";";
   const p: SaveParams = {
     start_time: pv.start,
     end_time: pv.end,

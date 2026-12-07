@@ -57,6 +57,8 @@ export interface TrackEffects {
 
 export interface LibraryItemDetail extends LibraryItem {
   effects: TrackEffects;
+  /** The tag separator the track was saved with (its custom tags' values are joined with it). */
+  delimiter?: string;
 }
 
 export interface LibraryPatch {

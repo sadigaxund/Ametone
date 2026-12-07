@@ -19,7 +19,7 @@ export function AdvancedPopover({ side = "top" }: Props) {
         </Button>
       </PopoverTrigger>
       <PopoverContent side={side} align="end" className="w-64 max-w-[calc(100vw-2rem)]">
-        <FormField label="Tag Separator" hint="Between values of multi-value tags.">
+        <FormField label="Tag Separator" hint="Between the values of a field with several (Artist, Album, Genre, custom tags): typing it in a field adds a value, and files are written with it.">
           <Input size="sm" maxLength={5} autoComplete="off" value={delimiter} onChange={(e) => patch({ delimiter: e.target.value })} />
         </FormField>
       </PopoverContent>

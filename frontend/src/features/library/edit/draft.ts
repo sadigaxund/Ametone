@@ -32,7 +32,7 @@ export const metaFrom = (d: LibraryItemDetail, coverSrc: string): MetaDraft => (
   genres: [...(d.genres ?? [])],
   albums: albumsOf(d),
   year: d.year == null ? "" : String(d.year),
-  tags: rowsFromFields(d.custom_fields),
+  tags: rowsFromFields(d.custom_fields, d.delimiter),
   coverSrc,
   coverBase64: null,
 });
@@ -48,7 +48,7 @@ export function toPatch(m: MetaDraft, delimiter: string): LibraryPatch {
     album: m.albums[0] ?? "",
     year: m.year.trim(),
     custom_tags: rowsToTags(m.tags, delimiter),
-    delimiter: delimiter || "|",
+    delimiter: delimiter || ";",
   };
   if (m.coverBase64) body.thumbnail_base64 = m.coverBase64;
   return body;

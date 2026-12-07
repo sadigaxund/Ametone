@@ -120,7 +120,9 @@ def library_detail(audio_id: int):
     detail = db.get_audio_detail(audio_id)
     if not detail:
         raise HTTPException(status_code=404, detail="Track not found")
-    return accounts.overlay([detail])[0]
+    # The separator the track was saved with: its custom tags' values are joined with it.
+    meta = (read_sidecar(detail.get("track_id") or "") or {}).get("metadata") or {}
+    return {**accounts.overlay([detail])[0], "delimiter": meta.get("delimiter") or "|"}
 
 
 @router.post("/library/rebuild")
