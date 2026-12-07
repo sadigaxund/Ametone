@@ -4,7 +4,7 @@ import os
 from fastapi import APIRouter, Body, HTTPException, Query, Response
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import covers
+from .. import writeback, covers
 from .. import sources
 from ..render import normalize_cover
 from ..config import FACETS_DIR, db, log
@@ -27,12 +27,13 @@ def facets_list():
 @router.get("/facets/{field}/{value}/cover")
 def facet_cover(field: str, value: str, s: Optional[int] = Query(None)):
     _require_library()
-    path = facet_cover_path(field, value)
-    if not os.path.exists(path):
+    lib_path = facet_cover_path(field, value)
+    if not writeback.exists(lib_path):
         raise HTTPException(status_code=404, detail="No cover")
+    path = writeback.path(lib_path)  # a picture waiting to be written is read from the cache
     size = covers.snap(s)
     if size:
-        data = covers.sized("fc-" + os.path.basename(path), str(os.path.getmtime(path)), size, lambda: open(path, "rb").read())
+        data = covers.sized("fc-" + os.path.basename(lib_path), str(writeback.mtime(lib_path)), size, lambda: open(path, "rb").read())
         if data:
             return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
     return FileResponse(path, media_type="image/jpeg",
@@ -61,11 +62,10 @@ def facet_cover_delete(field: str, value: str):
     _require_library()
     slug = _facet_slug(value)
     path = os.path.join(_facet_dir(field), f"{slug}.jpg")
-    if os.path.exists(path):
-        try:
-            os.remove(path)
-        except OSError as e:
-            raise HTTPException(status_code=500, detail=str(e))
+    try:
+        writeback.remove(path)
+    except OSError as e:
+        raise HTTPException(status_code=500, detail=str(e))
     idx = _facet_index_read(field)
     if slug in idx:
         idx.pop(slug)
@@ -81,7 +81,7 @@ def fetch_artist_pfp_task(url: str, artist: str):
     just means the facet keeps its track-cover fallback.
     """
     try:
-        if os.path.exists(facet_cover_path("artist", artist)):
+        if writeback.exists(facet_cover_path("artist", artist)):
             return
         info = sources.info(url)
         if (info.get("author") or "").strip().lower() != artist.strip().lower():

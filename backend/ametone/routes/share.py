@@ -11,7 +11,7 @@ import secrets
 from typing import Optional
 from fastapi import APIRouter, Body, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
-from .. import shares
+from .. import writeback, shares
 from ..config import DIST_DIR, UI_DIR, db
 from ..store import _abs, _require_library
 
@@ -45,7 +45,7 @@ def _group_cover(s: dict) -> Optional[str]:
         return None
     from ..store import facet_cover_path
     p = facet_cover_path(*s["ref"].split("\0", 1))
-    return p if p and os.path.exists(p) else None
+    return p if p and writeback.exists(p) else None
 
 
 @router.get("/shares")
@@ -122,9 +122,9 @@ def owner_share_background(token: str):
     """The link's background picture, for the owner's preview in Edit."""
     _require_library()
     path = shares.bg_image_path(token) if shares.get_mine(token) else None
-    if not path or not os.path.exists(path):
+    if not path or not writeback.exists(path):
         raise HTTPException(status_code=404, detail="No picture.")
-    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
+    return FileResponse(writeback.path(path), media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
 
 
 @router.put("/shares/{token}/background")
@@ -164,10 +164,10 @@ def _image(s: dict, items: list, size: Optional[int]):
     """A Shared list's image: its own, else the playlist's, else (one track) the artist's Browse image or the track's
     cover. Favorites has none here (the page draws the heart tile)."""
     own = shares.image_path(s["token"])
-    if own and os.path.exists(own):
-        return FileResponse(own, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
-    if s["kind"] == "playlist" and os.path.exists(_pl_cover(s["ref"])):
-        return FileResponse(_pl_cover(s["ref"]), media_type="image/jpeg")
+    if own and writeback.exists(own):
+        return FileResponse(writeback.path(own), media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
+    if s["kind"] == "playlist" and writeback.exists(_pl_cover(s["ref"])):
+        return FileResponse(writeback.path(_pl_cover(s["ref"])), media_type="image/jpeg")
     if _group_cover(s):
         from .facets import facet_cover
         return facet_cover(*s["ref"].split("\0", 1), size)
@@ -176,7 +176,7 @@ def _image(s: dict, items: list, size: Optional[int]):
         if it:
             from ..store import facet_cover_path
             artist = (it.get("artists") or [""])[0]
-            if artist and os.path.exists(facet_cover_path("artist", artist)):
+            if artist and writeback.exists(facet_cover_path("artist", artist)):
                 from .facets import facet_cover
                 return facet_cover("artist", artist, size)
             from .library import library_cover
@@ -273,9 +273,9 @@ def guest_info(token: str, request: Request):
     mine = shares.hearts_of(st, visitor) if s.get("show_hearts", True) and visitor else {}
     whole = {"count": shares.list_hearts(st), "mine": bool(visitor and shares.list_hearts(st, visitor))} if s.get("show_hearts", True) else None
     own = shares.image_path(token)
-    version = str(int(os.path.getmtime(own))) if own and os.path.exists(own) else (
-        str(int(os.path.getmtime(_pl_cover(s["ref"])))) if s["kind"] == "playlist" and os.path.exists(_pl_cover(s["ref"])) else
-        str(int(os.path.getmtime(_group_cover(s)))) if _group_cover(s) else "")
+    version = str(int(writeback.mtime(own))) if own and writeback.exists(own) else (
+        str(int(writeback.mtime(_pl_cover(s["ref"])))) if s["kind"] == "playlist" and writeback.exists(_pl_cover(s["ref"])) else
+        str(int(writeback.mtime(_group_cover(s)))) if _group_cover(s) else "")
     return {
         "token": token, "kind": s["kind"], "title": s.get("title") or (pl or {}).get("name") or "Shared",
         "description": "", "has_cover": s["kind"] == "track" or bool(version), "cover_version": version or "1",
@@ -290,9 +290,9 @@ def guest_background(token: str, request: Request):
     """The link's background picture (its address carries the version, so it is kept for good)."""
     _share(token, request)
     path = shares.bg_image_path(token)
-    if not path or not os.path.exists(path):
+    if not path or not writeback.exists(path):
         raise HTTPException(status_code=404, detail="No picture.")
-    return _forever(FileResponse(path, media_type="image/jpeg"))
+    return _forever(FileResponse(writeback.path(path), media_type="image/jpeg"))
 
 
 def _forever(r: Response) -> Response:

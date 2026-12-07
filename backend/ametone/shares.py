@@ -22,6 +22,8 @@ import time
 from datetime import datetime, timezone
 from typing import Optional
 
+from . import writeback
+
 DURATIONS = {"once": None, "15m": 900, "1h": 3600, "24h": 86400, "7d": 7 * 86400, "forever": None}
 GRACE = 15 * 60  # an ended link still serves audio this long, so a listener mid-song hears it out
 ONCE_VISIT = 12 * 3600  # a "once" link stays open this long for the browser that opened it
@@ -71,15 +73,11 @@ def set_image(token: str, data: Optional[bytes]) -> None:
     path = image_path(token)
     if not path:
         raise ShareError("Share links need a library.")
+    from . import writeback  # batched with the other library files (spec SRV-06)
     if data is None:
-        try:
-            os.remove(path)
-        except FileNotFoundError:
-            pass
+        writeback.remove(path)
         return
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "wb") as fh:
-        fh.write(data)
+    writeback.write_bytes(path, data)
 
 
 # Per-link background (docs/plan.md 15.6): what guests see and hear behind the list. Looks match the page's
@@ -130,19 +128,18 @@ def set_bg_image(token: str, data: Optional[bytes]) -> dict:
         if not path:
             raise ShareError("Share links need a library.")
         bg = s.setdefault("bg", {})
+        from . import writeback
         if data is None:
-            try:
-                os.remove(path)
-            except FileNotFoundError:
-                pass
+            writeback.remove(path)
             bg.pop("image", None)
         else:
             import io
             from PIL import Image, ImageOps, ImageStat
             img = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
             img.thumbnail((3840, 3840))
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            img.save(path, "JPEG", quality=88)
+            buf = io.BytesIO()
+            img.save(buf, "JPEG", quality=88)
+            writeback.write_bytes(path, buf.getvalue())
             small = img.copy()
             small.thumbnail((64, 64))
             bg["image"] = {"v": secrets.token_hex(4), "width": img.width, "height": img.height,
@@ -156,12 +153,20 @@ def _bg(s: dict) -> dict:
     return {"look": bg.get("look") or "fog", "image": bg.get("image"), **(bg.get("settings") or {})}
 
 
+def _version(path: Optional[str]) -> str:
+    from . import writeback
+    try:
+        return str(int(writeback.mtime(path))) if path and writeback.exists(path) else ""
+    except OSError:
+        return ""
+
+
 def _public(s: dict) -> dict:
     st = s.get("stats", {})
     img = image_path(s["token"])
     return {
         "track_ids": list(s.get("track_ids") or []),
-        "image_v": str(int(os.path.getmtime(img))) if img and os.path.exists(img) else "",
+        "image_v": _version(img),
         "token": s["token"], "kind": s["kind"], "ref": s["ref"], "title": s.get("title", ""),
         "created": s["created"], "expires": s.get("expires"), "duration": s["duration"], "ended": s.get("ended"),
         "allow_save": s.get("allow_save", False), "show_hearts": s.get("show_hearts", True), "bg": _bg(s),
@@ -269,8 +274,8 @@ def update(token: str, *, extend: Optional[str] = None, end: bool = False, allow
             if any(x["token"] == new for x in doc["shares"]):
                 raise ShareError("That ending is already used by another link.")
             for old_path, new_path in ((image_path(token), image_path(new)), (bg_image_path(token), bg_image_path(new))):
-                if old_path and new_path and os.path.exists(old_path):
-                    os.replace(old_path, new_path)
+                if old_path and new_path and writeback.exists(old_path):
+                    writeback.move(old_path, new_path)
             s["token"] = new
         if end:
             s["ended"] = int(time.time())
@@ -326,7 +331,7 @@ def delete(token: str) -> None:
     for path in (image_path(token), bg_image_path(token)):
         try:
             if path:
-                os.remove(path)
+                writeback.remove(path)
         except FileNotFoundError:
             pass
 
@@ -348,7 +353,7 @@ def delete_owner(owner: str) -> int:
         for path in (image_path(token), bg_image_path(token)):
             try:
                 if path:
-                    os.remove(path)
+                    writeback.remove(path)
             except FileNotFoundError:
                 pass
     return len(gone)

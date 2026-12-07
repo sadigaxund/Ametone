@@ -402,8 +402,7 @@ def _facet_index_write(field: str, index: dict):
 def save_facet_cover(field: str, value: str, jpeg_bytes: bytes):
     """Write a facet cover image + register it in the field's index."""
     slug = _facet_slug(value)
-    with open(os.path.join(_facet_dir(field), f"{slug}.jpg"), "wb") as fh:
-        fh.write(jpeg_bytes)
+    writeback.write_bytes(os.path.join(_facet_dir(field), f"{slug}.jpg"), jpeg_bytes)  # batched (spec SRV-06)
     idx = _facet_index_read(field)
     idx[slug] = value
     _facet_index_write(field, idx)

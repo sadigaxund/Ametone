@@ -114,22 +114,19 @@ def picture_path(uid: str) -> Optional[str]:
 
 def picture_version(uid: str) -> str:
     p = picture_path(uid)
-    return str(int(os.path.getmtime(p))) if p and os.path.exists(p) else ""
+    from . import writeback
+    return str(int(writeback.mtime(p))) if p and writeback.exists(p) else ""
 
 
 def set_picture(uid: str, data: Optional[bytes]) -> None:
     p = picture_path(uid)
     if not p:
         raise AuthError("No place to keep it.")
+    from . import writeback  # batched with the other library files (spec SRV-06)
     if data is None:
-        try:
-            os.remove(p)
-        except FileNotFoundError:
-            pass
+        writeback.remove(p)
         return
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, "wb") as fh:
-        fh.write(data)
+    writeback.write_bytes(p, data)
 
 
 ROLES = ("admin", "editor", "listener")

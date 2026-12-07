@@ -66,7 +66,10 @@ def configure(library_dir: Optional[str], cache_root: str, job_runner: Optional[
         now = time.monotonic()
         with _lock:
             for path, e in (doc.get("files") or {}).items():
-                _pending[path] = {"text": e["text"], "mode": e.get("mode"), "at": now}
+                if e.get("shadow") and os.path.exists(e["shadow"]):
+                    _pending[path] = {"shadow": e["shadow"], "mode": e.get("mode"), "at": now, "wall": e.get("wall") or time.time()}
+                elif "text" in e:
+                    _pending[path] = {"text": e["text"], "mode": e.get("mode"), "at": now}
             for key in doc.get("jobs") or []:
                 _jobs[key] = now
         if _pending or _jobs:
@@ -87,20 +90,87 @@ def _deferred(path: str) -> bool:
     return bool(_root) and os.path.abspath(path).startswith(_root) and delay_s() > 0
 
 
-def _write_now(path: str, text: str, mode: Optional[int]) -> None:
+def _write_now(path: str, text, mode: Optional[int]) -> None:
+    """Write a file whole (via a temporary name). `text` is str, or bytes for a picture."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode or 0o644)
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        fh.write(text)
+    if isinstance(text, bytes):
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(text)
+    else:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
     os.replace(tmp, path)
+
+
+def _shadow_dir() -> str:
+    return os.path.join(os.path.dirname(_journal), "files") if _journal else ""
+
+
+def _drop_shadow(e: Optional[dict]) -> None:
+    if e and e.get("shadow"):
+        try:
+            os.remove(e["shadow"])
+        except OSError:
+            pass
+
+
+def write_bytes(path: str, data: bytes, mode: Optional[int] = None) -> None:
+    """A binary library file (a picture), batched like the JSON files: until it is written, it waits as a file in the
+    cache (`path()` names it), so serving it never wakes the music disk either."""
+    if not _deferred(path) or not _journal:
+        with _lock:
+            _drop_shadow(_pending.pop(path, None))
+        _write_now(path, data, mode)
+        return
+    import hashlib
+    shadow = os.path.join(_shadow_dir(), hashlib.sha256(path.encode()).hexdigest() + os.path.splitext(path)[1])
+    _write_now(shadow, data, 0o600)
+    with _lock:
+        old = _pending.get(path)
+        _pending[path] = {"shadow": shadow, "mode": mode, "at": old["at"] if old else time.monotonic(), "wall": time.time()}
+        full = len(_pending) + len(_jobs) >= batch()
+    _save_journal()
+    if full:
+        _wake.set()
+
+
+def path(p: str) -> str:
+    """Where a library file can be read now: its waiting copy in the cache, else the file itself."""
+    with _lock:
+        e = _pending.get(p)
+    return e["shadow"] if e and e.get("shadow") else p
+
+
+def mtime(p: str) -> float:
+    """When a library file last changed (a waiting write counts). OSError when it does not exist."""
+    with _lock:
+        e = _pending.get(p)
+    if e is not None:
+        return e.get("wall") or time.time()
+    return os.path.getmtime(p)
+
+
+def move(src: str, dest: str) -> None:
+    """Rename a library file (a waiting write moves along)."""
+    with _lock:
+        e = _pending.pop(src, None)
+    if e is not None:
+        with _lock:
+            _pending[dest] = e
+        _save_journal()
+    if os.path.exists(src):
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        os.replace(src, dest)
 
 
 def _save_journal() -> None:
     if not _journal:
         return
     with _lock:
-        doc = {"files": {p: {"text": e["text"], "mode": e["mode"]} for p, e in _pending.items()}, "jobs": list(_jobs)}
+        doc = {"files": {p: ({"shadow": e["shadow"], "mode": e["mode"], "wall": e.get("wall")} if e.get("shadow") else {"text": e["text"], "mode": e["mode"]})
+                         for p, e in _pending.items()}, "jobs": list(_jobs)}
     if not doc["files"] and not doc["jobs"]:
         try:
             os.remove(_journal)
@@ -135,8 +205,10 @@ def read_text(path: str) -> Optional[str]:
     """The file as it will be: a waiting write, else the disk. None when neither exists."""
     with _lock:
         e = _pending.get(path)
-    if e is not None:
+    if e is not None and "text" in e:
         return e["text"]
+    if e is not None:
+        path = e["shadow"]
     try:
         with open(path, encoding="utf-8") as fh:
             return fh.read()
@@ -154,7 +226,7 @@ def exists(path: str) -> bool:
 def remove(path: str) -> None:
     """Delete a library file (and any waiting write of it)."""
     with _lock:
-        _pending.pop(path, None)
+        _drop_shadow(_pending.pop(path, None))
     _save_journal()
     try:
         os.remove(path)
@@ -217,13 +289,18 @@ def flush() -> int:
             files = dict(_pending)
         for path, e in files.items():
             try:
-                _write_now(path, e["text"], e["mode"])
+                if e.get("shadow"):
+                    with open(e["shadow"], "rb") as fh:
+                        _write_now(path, fh.read(), e["mode"])
+                else:
+                    _write_now(path, e["text"], e["mode"])
             except OSError as err:
                 log.warning("Could not write %s: %s", path, err)
                 continue
             with _lock:
                 if _pending.get(path) is e:  # unless it changed again meanwhile
                     _pending.pop(path, None)
+                    _drop_shadow(e)
             done += 1
         _save_journal()
         if done:

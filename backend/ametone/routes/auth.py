@@ -75,9 +75,10 @@ def put_picture(request: Request, body: dict = Body(...)):
 def picture(uid: str):
     """Any signed-in account may see another's picture (the gate has checked the session or media key)."""
     p = auth.picture_path(uid)
-    if not p or not os.path.exists(p):
+    from .. import writeback
+    if not p or not writeback.exists(p):
         raise HTTPException(status_code=404)
-    return FileResponse(p, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
+    return FileResponse(writeback.path(p), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
 
 
 @router.post("/auth/setup")
