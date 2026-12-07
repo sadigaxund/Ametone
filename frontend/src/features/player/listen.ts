@@ -12,7 +12,9 @@ interface Listen {
   played: boolean;
   finished: boolean;
   source: "device" | "compact" | "server";
-  started: number;
+  /** When Play was asked for: at load for a track that starts playing, else at the first play (a track restored
+   *  paused waits for the user; that wait is not time to first sound). */
+  started: number | null;
   ttfs: number | null;
   last: number | null;
   duration: number;
@@ -22,19 +24,24 @@ interface Listen {
 let cur: Listen | null = null;
 
 /** A track was loaded. Sends the previous listen first. */
-export function beginListen(track: LibraryItem, compact: boolean) {
+export function beginListen(track: LibraryItem, compact: boolean, autoplay = true) {
   endListen();
   const stored = useOffline.getState().byTrack[track.id]?.state === "stored";
   cur = {
     trackId: track.track_id || track.youtube_id, seconds: 0, played: false, finished: false,
     source: stored ? "device" : compact ? "compact" : "server",
-    started: performance.now(), ttfs: null, last: null, duration: 0, position: 0,
+    started: autoplay ? performance.now() : null, ttfs: null, last: null, duration: 0, position: 0,
   };
+}
+
+/** Play was asked for (the `play` event): a paused track's clock starts here. */
+export function listenPlayAsked() {
+  if (cur && cur.started === null) cur.started = performance.now();
 }
 
 /** First sound of this listen (the `playing` event). */
 export function listenPlaying() {
-  if (cur && cur.ttfs === null) cur.ttfs = Math.round(performance.now() - cur.started);
+  if (cur && cur.ttfs === null && cur.started !== null) cur.ttfs = Math.round(performance.now() - cur.started);
 }
 
 /** Playback moved on: count the time heard (seeks and pauses are not counted). */

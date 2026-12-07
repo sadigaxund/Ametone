@@ -22,13 +22,14 @@ from typing import Callable, Optional
 SOURCES = ("device", "ssd", "hdd", "compact")
 TTFS_BUCKETS = 24          # log-spaced from 10 ms to 10 s
 HDD_IDLE_S = 600           # an HDD read after this long without one counts as a wake-up
+PLAY_GAP_S = 120           # requests of one track this close together belong to one play
 SERVED_TTL_S = 900         # how long "this track was last served from X" is trusted for a listen report
 
 _path: Optional[str] = None
 _lock = threading.Lock()
 _data: dict = {}
 _dirty = False
-_served: dict = {}         # track_id -> (source, monotonic time)
+_served: dict = {}         # track_id -> (source of the play's first request, its time, the last request's time)
 _last_hdd = 0.0
 
 
@@ -195,8 +196,11 @@ def record_listen(track_id: str, seconds: float, played: bool, finished: bool, s
         except ValueError:
             pass
     if source == "server":
+        # Where the server says it served this play from; not known (a restart since, or too long ago): counted in
+        # neither the sources nor the first-sound times (it was counted as SSD until 2026-12-07, which made the
+        # SSD's slow end look like ~10 s).
         hit = _served.get(track_id)
-        source = hit[0] if hit and time.monotonic() - hit[1] < SERVED_TTL_S else "ssd"
+        source = hit[0] if hit and time.monotonic() - hit[2] < SERVED_TTL_S else "unknown"
     with _lock:
         d = _mine()
         if listen_id:
@@ -250,7 +254,14 @@ def note_served(track_id: str, source: str, nbytes: int, saved: int = 0) -> None
     global _last_hdd
     if not _path:
         return
-    _served[track_id] = (source, time.monotonic())
+    now_m = time.monotonic()
+    hit = _served.get(track_id)
+    # One play's first request decides its source: later range requests of the same play may come from a hot copy
+    # made meanwhile, and must not relabel a slow start from the HDD as the SSD's.
+    if not hit or now_m - hit[2] > PLAY_GAP_S:
+        _served[track_id] = (source, now_m, now_m)
+    else:
+        _served[track_id] = (hit[0], hit[1], now_m)
     month = datetime.now().strftime("%Y-%m")
     with _lock:
         c = _data["counters"]

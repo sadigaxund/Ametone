@@ -9,7 +9,7 @@ import { getMediaOwner } from "@/util/mediaOwner";
 import { disarmStat, getArmedStatId, getAudio } from "./engine";
 import { claimSession, markPaused, updateMetadata, updatePosition } from "./mediaSession";
 import { setSleep, step, updateTrack } from "./playback";
-import { endListen, flushListens, listenCounted, listenFinished, listenPlaying, listenTime } from "./listen";
+import { endListen, flushListens, listenCounted, listenFinished, listenPlayAsked, listenPlaying, listenTime } from "./listen";
 import { clearResume, saveResume } from "./resume";
 import { restOutput, routeOutput, wakeOutput } from "./output";
 import { recoverOnce, watchStalls } from "./recover";
@@ -54,6 +54,7 @@ export function initPlayer() {
   window.addEventListener("keydown", route, true);
 
   el.addEventListener("play", () => {
+    listenPlayAsked();
     wakeOutput();
     patch({ playing: true });
     stopPreview(); // one player audible at a time
