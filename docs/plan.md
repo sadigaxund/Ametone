@@ -217,6 +217,15 @@ Today nothing compares versions (they are only shown), so a newer app against an
 ## 19. Security audit (owner, 2026-12-07; queued)
 Findings from the owner's audit kit are kept out of this public repo until fixed (local notes). Fix when the owner says, each fix with a check that reproduces the problem first; then the remaining audit batches.
 
+## 20. Roles: Admin, Editor, Listener (owner, 2026-12-07; queued)
+The library stays shared (everyone sees every track, no duplication); roles decide who may change it.
+- Admin: as now (settings, plugins, users, server).
+- Editor: today's member rights: edit tags, import, reprocess, batch edit, delete.
+- Listener: play, own playlists, Favorites, pins, stats, Looks/EQ, share links; no tag edits, import, reprocess, batch edit or delete.
+- Existing members become Editors (nothing changes for them); the role is picked when creating a user, new accounts default to Listener; an admin can change it later (Settings › Users).
+- Server checks per route (not only hidden buttons); the client hides what the role cannot do.
+- Offered, not decided: a Trash (deleted tracks kept 30 days, restorable).
+
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
 - Metadata provider plugins, a new plugin kind (owner: for later): MusicBrainz lookup (free, no key, 1 request a second) and AcoustID fingerprints (free API key for non-commercial use; needs Chromaprint's fpcalc) to fill and fix tags, LRCLIB lyrics; later AI search, and recognising a song you hear (Shazam-style: microphone, other apps' sound on Android 10+, system sound in the desktop app; needs a recognition service such as AudD or ACRCloud, not AcoustID). Deferred (owner, 2026-12-06).
