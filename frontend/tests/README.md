@@ -1,0 +1,13 @@
+# Guard tests
+
+Node ESM scripts that drive a real browser (Playwright). Playwright is not a dependency of the app: point `PLAYWRIGHT=<path to playwright's index.mjs>` at an install (each script has a default fallback). Run them one at a time, after `npm run build` in `frontend/` (the built UI is what the backend serves). Every script prints PASS / FAIL lines and exits 1 on any FAIL.
+
+Scripts marked "own backend" start a backend on a free port with a throwaway library in a temp folder (needs ffmpeg and a Python with the backend's packages: `AMETONE_PYTHON`, default `python3`) and stop only that process. The others need a server you started yourself. Shared helpers: `guard-lib.mjs` (own backend, uploads) and `preview-probe-lib.mjs` (click-track probe).
+
+- `layout-equal-height.mjs [baseUrl]`: Audio effects and Metadata cards are always equal height (AGENTS.md layout rules). Server you started, default `http://localhost:8765`.
+- `ply-16-swipe-away.mjs`: PLY-16, on a phone (390x844, touch) swiping the island from its left side to the right closes the player and clears the queue; a right-side start or a short swipe does not. Own backend.
+- `ply-15-close-at-end.mjs`: PLY-15, the player closes when the list runs out (last 2 s track played to its end). Own backend.
+- `imp-40-edit-keeps-cut.mjs`: IMP-40, editing a trimmed track shows its saved cut and Save Changes leaves the cut unchanged, in place. Own backend.
+- `lib-21-default-sort.mjs`: LIB-21, the default sort puts new and newly edited tracks first. Own backend.
+- `preview-click-probe.mjs [baseUrl] [joins|switch|seek|stall ...]`: the proof for the Preview playback rules (IMP-29): a click every 250 ms is recorded from the page's AudioContext; no dropout, at most 1 ms slip over segment and chunk joins, at most 2 ms at an effect switch or after a seek. Server you started (it uploads its own click track to Import). Run it in Chromium and in Firefox (`BROWSER=firefox`), with the audio to a null sink: `M=$(pactl load-module module-null-sink sink_name=probe); PULSE_SINK=probe PROBE_NO_MUTE=1 node frontend/tests/preview-click-probe.mjs <url>; pactl unload-module $M`. Without `PROBE_NO_MUTE` Chromium runs with `--mute-audio`, which can starve the recorder and give false failures. `PROBE_DEBUG=1` prints the preview's state after each step.
+- `desktop-offline.mjs <ownerUrl> [dataDir]`: the desktop app (Electron) on a remote library: Keep Offline stores Favorites in the page's storage and they survive a restart. Needs a running owner server with a Favorite, Electron installed in `desktop/node_modules` (or `ELECTRON=<binary>`), `AMETONE_PYTHON` for the app's backend, a display (`xvfb-run` when headless).

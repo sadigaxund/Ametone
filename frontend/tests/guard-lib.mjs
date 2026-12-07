@@ -1,0 +1,87 @@
+// Shared helpers for the guard tests that run against their own throwaway backend (ply-*, imp-*, lib-*):
+// start the app on a free port with an empty library in a temp folder, upload small tracks, stop only that process.
+// Needs ffmpeg, a Python with the backend's packages (AMETONE_PYTHON, default python3), and a built UI (npm run build).
+import { execFileSync, spawn } from "node:child_process";
+import fs from "node:fs";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const REPO = path.resolve(HERE, "../..");
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export async function loadPlaywright() {
+  return import(process.env.PLAYWRIGHT ?? "/home/sakhund/Personal/Projects/Portfolio/node_modules/playwright/index.mjs");
+}
+
+/** A tiny pass/fail reporter: `check(cond, message)`, `finish()` prints the verdict and exits. */
+export function reporter() {
+  let failures = 0, total = 0;
+  return {
+    check(cond, msg) { total++; console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if (!cond) failures++; },
+    finish(after) {
+      console.log(failures ? `FAILED (${failures} of ${total})` : `ALL PASSED (${total})`);
+      Promise.resolve(after?.()).finally(() => process.exit(failures ? 1 : 0));
+    },
+  };
+}
+
+const freePort = () => new Promise((res, rej) => {
+  const s = net.createServer();
+  s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => res(port)); });
+  s.on("error", rej);
+});
+
+export function tone(file, seconds, freq = 440) {
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", `sine=frequency=${freq}:duration=${seconds}`, file]);
+}
+
+/** Start the backend on a free port with an empty library; resolves { base, dir, upload, api, stop }. */
+export async function startBackend(label) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `ametone-guard-${label}-`));
+  const lib = path.join(dir, "music"), cache = path.join(dir, "cache");
+  fs.mkdirSync(lib);
+  const port = await freePort();
+  const env = { ...process.env, SAVE_DIRECTORY: lib, CACHE_DIRECTORY: cache, AMETONE_NO_DEFAULT_PLUGINS: "1", LIBRARY_WRITE_DELAY: "0" };
+  delete env.REMOTE_URLS;
+  const child = spawn(process.env.AMETONE_PYTHON || "python3",
+    ["-m", "uvicorn", "ametone.app:app", "--app-dir", path.join(REPO, "backend"), "--host", "127.0.0.1", "--port", String(port)],
+    { env, stdio: ["ignore", fs.openSync(path.join(dir, "server.log"), "a"), fs.openSync(path.join(dir, "server.log"), "a")] });
+  const base = `http://127.0.0.1:${port}`;
+  let up = false;
+  for (let i = 0; i < 120 && !up; i++) {
+    try { up = (await fetch(`${base}/config`, { signal: AbortSignal.timeout(1000) })).ok; } catch { await sleep(500); }
+  }
+  if (!up) { child.kill(); throw new Error(`backend did not start (see ${dir}/server.log)`); }
+  const api = async (method, url, body) => {
+    const r = await fetch(base + url, { method, headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    if (!r.ok) throw new Error(`${method} ${url}: ${r.status} ${await r.text()}`);
+    return r.json();
+  };
+  /** POST /library/upload: `audio` (+ optional `original`) files, `meta` fields (title, artist, ...), `cut` {start_time, end_time}. */
+  const upload = async ({ id, title, artist = "Tester", audio, original, cut = {} }) => {
+    const form = new FormData();
+    form.set("meta", JSON.stringify({ video_id: id, filename_base: `${title} - ${artist}`, ...cut, effects: { ...cut }, meta: { title, artist } }));
+    form.set("audio", new Blob([fs.readFileSync(audio)]), path.basename(audio));
+    if (original) form.set("original", new Blob([fs.readFileSync(original)]), path.basename(original));
+    const r = await fetch(`${base}/library/upload`, { method: "POST", body: form });
+    if (!r.ok) throw new Error(`upload ${title}: ${r.status} ${await r.text()}`);
+  };
+  const items = async () => (await api("GET", "/library")).items;
+  const stop = async () => {
+    try { await fetch(`${base}/library/write-now`, { method: "POST" }); } catch {}
+    child.kill("SIGTERM");
+    await new Promise((r) => { child.once("exit", r); setTimeout(r, 8000); });
+    fs.rmSync(dir, { recursive: true, force: true });
+  };
+  return { base, dir, api, upload, items, stop };
+}
+
+/** A context that never shows the daily stories (they open full screen on the first visit of the day). */
+export async function newContext(browser, opts) {
+  const ctx = await browser.newContext(opts);
+  await ctx.addInitScript(() => localStorage.setItem("ametone.stories.seen", new Date().toLocaleDateString("en-CA")));
+  return ctx;
+}
