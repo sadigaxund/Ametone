@@ -49,21 +49,39 @@ def configure(library_dir: Optional[str], cache_root: str) -> None:
     _doc = None
 
 
+UNREADABLE = ("The accounts file (.ametone/auth.json) cannot be read, so sign-in stays on and nobody can sign in. "
+              "Restore it from a backup or fix it; it is read again on the next request.")
+_warned = False
+
+
 def _load() -> dict:
-    global _doc
+    """The accounts document. No file yet: an empty one (a new server, sign-in off). A file that exists but cannot be
+    read or is damaged must never turn sign-in off: the answer is a locked document (sign-in on, no accounts, nothing
+    written over the file), not kept, so the file is read again on the next request."""
+    global _doc, _warned
     if _doc is None:
+        from . import writeback
         try:
-            from . import writeback
-            _doc = json.loads(writeback.read_text(_path) or "")
-        except (OSError, ValueError, TypeError):
-            _doc = {}
-        _doc.setdefault("users", [])
-        _doc.setdefault("sessions", [])
+            text = writeback.read_text(_path) if _path else None
+            doc = {} if text is None else json.loads(text)
+            if not isinstance(doc, dict) or not isinstance(doc.get("users", []), list) or not isinstance(doc.get("sessions", []), list):
+                raise ValueError("not an accounts document")
+        except (OSError, ValueError, TypeError) as e:
+            if not _warned:  # once, not on every request
+                _warned = True
+                import logging
+                logging.getLogger("ametone").error("auth.json: %s. %s", e, UNREADABLE)
+            return {"users": [], "sessions": [], "locked": True}
+        doc.setdefault("users", [])
+        doc.setdefault("sessions", [])
+        _doc, _warned = doc, False
     return _doc
 
 
 def _save() -> None:
     from . import writeback  # batched with the other library files; mode 600 kept (and in the journal)
+    if _doc is None:  # the file could not be read (_load): never write over it
+        raise AuthError(UNREADABLE)
     writeback.write_json(_path, _doc, indent=1, mode=0o600)
 
 
@@ -117,7 +135,8 @@ def _public(u: dict) -> dict:
 
 def enabled() -> bool:
     with _lock:
-        return any(u["role"] == "admin" for u in _load()["users"])
+        doc = _load()
+        return bool(doc.get("locked")) or any(u["role"] == "admin" for u in doc["users"])
 
 
 USERNAME = re.compile(r"[A-Za-z0-9._-]{3,32}")
@@ -215,6 +234,8 @@ def sign_in(name: str, password: str, app: bool = False, label: str = "", who: s
     throttle.begin(who, f"name:{key}")
     with _lock:
         doc = _load()
+        if doc.get("locked"):
+            raise AuthError(UNREADABLE)
         u = next((u for u in doc["users"] if u["name"].lower() == key), None)
         ok = bool(u) and _check_pw(str(password or ""), u["pw"])
     if not ok:
