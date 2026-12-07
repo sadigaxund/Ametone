@@ -11,7 +11,7 @@ from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query
 from fastapi.responses import FileResponse
 from typing import Optional
 from .. import settings, __version__, auth, compact, remote, sources
-from ..downloader import archive_original, download_youtube_audio, find_cache_file, get_audio_duration
+from ..render import archive_original, render_track, find_cache_file, get_audio_duration
 from ..fx_chain import Fx
 from ..config import BROWSER_DOWNLOAD_MODE, CACHE_DIR, DOWNLOAD_DIR, ORIGINALS_DIR, ensure_cache_dirs, log, remote_mode
 from ..hotcache import cleanup_cache, clear_other_video_cache
@@ -138,12 +138,12 @@ def search_video(
 async def upload_source(file: UploadFile = File(...)):
     """
     Ingest a manually-uploaded audio file as a generic source: save it into the
-    working cache under a non-YouTube id, probe it (duration + lossless), and
+    working cache under a non-source id, probe it (duration + lossless), and
     read its embedded tags + cover so the form can be pre-filled. The returned
     shape mirrors /search so the frontend treats it like any other source.
     """
     import secrets
-    from ..downloader import probe_audio, get_audio_duration, read_audio_tags, normalize_cover
+    from ..render import probe_audio, get_audio_duration, read_audio_tags, normalize_cover
 
     ext = os.path.splitext(file.filename or "")[1].lower().lstrip(".")
     if ext not in ALLOWED_UPLOAD_EXTS:
@@ -237,8 +237,8 @@ def save_audio(
     Downloads and saves audio directly to /mnt/Apps.
     """
     try:
-        # 1. Resolve the source: YouTube url OR an already-cached upload.
-        from ..downloader import resolve_output_format
+        # 1. Resolve the source: a link OR an already-cached upload.
+        from ..render import resolve_output_format
         video_id, source_path = resolve_source(url, source_id)
         is_upload = source_path is not None
         out_fmt = resolve_output_format(output_format, source_path) if is_upload \
@@ -250,7 +250,7 @@ def save_audio(
         
         download_progress[session_id] = {"status": "starting", "phase": "cache", "progress": 0}
 
-        # Unified progress: the downloader reports (phase, percent) for both the
+        # Unified progress: the renderer reports (phase, percent) for both the
         # cache download and the single FFmpeg processing pass.
         proc_log = {"step": 0, "span": None}
 
@@ -332,7 +332,7 @@ def save_audio(
             fx_obj = Fx.from_json(fx) if fx else None
         except (ValueError, TypeError) as e:
             raise HTTPException(status_code=400, detail=f"Bad effect settings: {e}")
-        output_path = download_youtube_audio(
+        output_path = render_track(
             url=url,
             source_path=source_path,
             output_format=out_fmt,
@@ -558,7 +558,7 @@ def silence_info(
     Returns leading and trailing silence offsets for the cached audio.
     Returns defaults (0, 0) if analysis fails to avoid blocking playback.
     """
-    from ..downloader import get_silence_offsets
+    from ..render import get_silence_offsets
     import traceback
     try:
         video_id, source_path = resolve_source(url, source_id)

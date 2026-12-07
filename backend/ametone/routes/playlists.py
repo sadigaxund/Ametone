@@ -6,7 +6,7 @@ from fastapi import APIRouter, Body, HTTPException, Query, Response
 from typing import Optional
 from fastapi.responses import FileResponse
 from .. import accounts, covers
-from ..downloader import normalize_cover
+from ..render import normalize_cover
 from .. import writeback
 from ..config import db, log
 from ..store import _require_library, _save_playlist, playlist_cover_path, playlist_sidecar_path

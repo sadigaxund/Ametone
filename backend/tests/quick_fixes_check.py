@@ -92,7 +92,7 @@ def browser_download():
 
 
 def effect_numbers():
-    from ametone.downloader import clean_effects, merge_effects
+    from ametone.render import clean_effects, merge_effects
     bad = {"silence_thresh": "-40dB,anullsrc", "normalize_i": "-16:print_format=json,volume=9", "start_time": "0,volume=9",
            "end_time": "nan", "enhance_intensity": "inf", "eq_preset": "x,volume=9", "enhance_mode": ["Vocal"],
            "trim_silence": "yes", "fx": {"bass": 99, "reverb": "x,volume=9"}}
@@ -138,8 +138,8 @@ def plugin_cover():
         sources._sources.clear()
         sources._sources.update(saved)
     import inspect
-    from ametone import downloader
-    check("the core opens no web address for covers", "urlopen" not in inspect.getsource(downloader))
+    from ametone import render
+    check("the core opens no web address for covers", "urlopen" not in inspect.getsource(render))
 
 
 def main() -> int:

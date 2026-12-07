@@ -137,7 +137,7 @@ def put_share_image(token: str, body: dict = Body(...)):
     if body.get("cover_base64") is None:
         shares.set_image(token, None)
         return {"ok": True}
-    from ..downloader import normalize_cover
+    from ..render import normalize_cover
     try:
         data, _ = normalize_cover(base64.b64decode(body["cover_base64"]), max_side=600)
     except Exception:

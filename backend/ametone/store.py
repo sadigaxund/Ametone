@@ -11,7 +11,7 @@ from typing import Optional
 from . import writeback
 from . import compact, stats
 from . import sources
-from .downloader import get_audio_duration, read_cover, retag_mp3_in_place
+from .render import get_audio_duration, read_cover, retag_mp3_in_place
 from .config import BROWSER_DOWNLOAD_MODE, DB_PATH, DOWNLOAD_DIR, FACETS_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, ensure_cache_dirs, log
 from .jobs import ALLOWED_UPLOAD_EXTS
 
@@ -78,7 +78,7 @@ def adopt_file(abs_path: str, rel_path: str) -> str:
     metadata editor. Deterministic id: re-discovering the same path is an
     update, not a duplicate.
     """
-    from .downloader import read_audio_tags
+    from .render import read_audio_tags
     track_id = "loc" + hashlib.sha1(rel_path.encode("utf-8")).hexdigest()[:12]
     try:
         tags = read_audio_tags(abs_path) or {}

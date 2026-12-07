@@ -52,7 +52,7 @@ def resolve_source(url: Optional[str], source_id: Optional[str]):
     (source_id set) returns the cached file path; for a link returns
     (item id, None) and the caller fetches it through its source plugin.
     """
-    from .downloader import find_cache_file
+    from .render import find_cache_file
     if source_id:
         path = find_cache_file(CACHE_DIR, source_id)
         if not path:

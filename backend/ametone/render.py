@@ -404,7 +404,7 @@ def _fx_export_cmd(input_path: str, fx, kw: dict) -> list:
             '-filter_complex', g, '-map', '[out]']
 
 
-def download_youtube_audio(
+def render_track(
     url: str,
     output_dir: str = ".",
     filename: Optional[str] = None,
@@ -427,7 +427,7 @@ def download_youtube_audio(
     fx=None,
 ) -> str:
     """
-    Produces a processed audio file from a YouTube URL — or, when `source_path`
+    Produces a processed audio file from a source link — or, when `source_path`
     is given, from an already-cached source (e.g. an uploaded file) — using the
     unified pipeline:
 
@@ -454,7 +454,7 @@ def download_youtube_audio(
     user_metadata = user_metadata or {}
     is_upload = source_path is not None
 
-    # 1. Get the source: an uploaded/cached file as-is, or YouTube bestaudio.
+    # 1. Get the source: an uploaded/cached file as-is, or the best audio the source plugin gives.
     if is_upload:
         cache_file = source_path
         if _phase('cache'):
@@ -507,7 +507,7 @@ def download_youtube_audio(
             from . import sources
             data = sources.cover(url)
             if data:
-                user_metadata['youtube_thumbnail_data'] = data
+                user_metadata['source_cover'] = data
 
         try:
             embed_metadata(
@@ -592,7 +592,7 @@ def normalize_cover(raw: bytes, max_side: int = 1000):
     Standardize cover art for embedding: convert to JPEG, keep aspect ratio
     (no crop, no distortion), cap the longest side at max_side. This avoids the
     webp/format/resolution issues some players (incl. Jellyfin) hit with raw
-    YouTube thumbnails.
+    source thumbnails.
 
     Returns (bytes, mime). Falls back to (raw, sniffed_mime) if Pillow is
     unavailable or the image can't be decoded.
@@ -744,7 +744,7 @@ def embed_custom_metadata(
         carried_cover = None
         if replace and tags is not None:
             if not (user_metadata.get('thumbnail_base64') or
-                    user_metadata.get('youtube_thumbnail_data')):
+                    user_metadata.get('source_cover')):
                 apic = tags.getall('APIC')
                 if apic:
                     carried_cover = apic[0]
@@ -820,7 +820,7 @@ def embed_custom_metadata(
                 else:
                     tags.add(TXXX(encoding=3, desc=key, text=value))
         
-        # Cover art - custom upload takes priority over YouTube thumbnail.
+        # Cover art - custom upload takes priority over the source cover.
         # All art is normalized to JPEG (aspect kept, capped ~1000px) so
         # players like Jellyfin get a consistent, well-formed cover.
         raw_cover = None
@@ -830,8 +830,8 @@ def embed_custom_metadata(
             except Exception as e:
                 print(f"Warning: Custom thumbnail decode failed: {e}")
                 raw_cover = None
-        if not raw_cover and user_metadata.get('youtube_thumbnail_data'):
-            raw_cover = user_metadata['youtube_thumbnail_data']
+        if not raw_cover and user_metadata.get('source_cover'):
+            raw_cover = user_metadata['source_cover']
 
         if raw_cover:
             cover_data, cover_mime = normalize_cover(raw_cover)
@@ -880,7 +880,7 @@ def embed_flac_metadata(
         carried = None
         if replace:
             if not (user_metadata.get('thumbnail_base64') or
-                    user_metadata.get('youtube_thumbnail_data')) and audio.pictures:
+                    user_metadata.get('source_cover')) and audio.pictures:
                 carried = audio.pictures[0]
             audio.clear()
             audio.clear_pictures()
@@ -929,15 +929,15 @@ def embed_flac_metadata(
                 continue
             audio['COMPOSER' if key.lower() == 'composer' else key.upper()] = value
 
-        # Cover: custom upload > YouTube thumbnail > carried-forward.
+        # Cover: custom upload > source cover > carried-forward.
         raw_cover = None
         if user_metadata.get('thumbnail_base64'):
             try:
                 raw_cover = base64.b64decode(user_metadata['thumbnail_base64'])
             except Exception:
                 raw_cover = None
-        if not raw_cover and user_metadata.get('youtube_thumbnail_data'):
-            raw_cover = user_metadata['youtube_thumbnail_data']
+        if not raw_cover and user_metadata.get('source_cover'):
+            raw_cover = user_metadata['source_cover']
 
         if raw_cover:
             data, mime = normalize_cover(raw_cover)
@@ -1137,11 +1137,11 @@ def reprocess_from_original(original_path: str, output_path: str, *, source_url:
     # The cover lives in the existing MP3, not the sidecar — carry it forward so
     # a reprocess doesn't strip album art. (Skipped if the caller supplies one.)
     if not (user_metadata.get('thumbnail_base64') or
-            user_metadata.get('youtube_thumbnail_data')) and os.path.exists(output_path):
+            user_metadata.get('source_cover')) and os.path.exists(output_path):
         try:
             cover = read_audio_tags(output_path).get("cover")   # any format (ID3, FLAC pictures, MP4)
             if cover:
-                user_metadata['youtube_thumbnail_data'] = cover[0]
+                user_metadata['source_cover'] = cover[0]
         except Exception as e:
             print(f"Warning: could not read existing cover for reprocess: {e}")
 

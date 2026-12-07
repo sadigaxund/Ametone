@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from typing import Optional
 from .. import covers
 from .. import sources
-from ..downloader import normalize_cover
+from ..render import normalize_cover
 from ..config import FACETS_DIR, db, log
 from ..store import FACET_FIELDS, _facet_dir, _facet_index_read, _facet_index_write, _facet_slug, _require_library, facet_cover_path, save_facet_cover
 
@@ -76,7 +76,7 @@ def facet_cover_delete(field: str, value: str):
 def fetch_artist_pfp_task(url: str, artist: str):
     """
     Background task at save time: if the saved track's first artist IS the
-    uploader on the source (a YouTube channel, say) and that artist has no facet cover yet, ask the source plugin
+    uploader on the source (a channel, say) and that artist has no facet cover yet, ask the source plugin
     for the artist's picture as their default image. Best-effort — any failure
     just means the facet keeps its track-cover fallback.
     """

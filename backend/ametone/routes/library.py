@@ -8,7 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException,
 from fastapi.responses import FileResponse
 from typing import Optional
 from .. import accounts, compact, covers, dupes, envelope, merge, stats, writeback
-from ..downloader import clean_effects, find_original, merge_effects, get_audio_duration, read_cover, reprocess_from_original
+from ..render import clean_effects, find_original, merge_effects, get_audio_duration, read_cover, reprocess_from_original
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
 from .facets import fetch_artist_pfp_task
@@ -465,7 +465,7 @@ def library_edit_source(audio_id: int):
     """
     import hashlib
     from ..config import CACHE_DIR, ensure_cache_dirs
-    from ..downloader import find_cache_file, probe_audio
+    from ..render import find_cache_file, probe_audio
     _require_library()
     detail = db.get_audio_detail(audio_id)
     if not detail:

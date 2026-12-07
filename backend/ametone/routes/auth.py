@@ -60,7 +60,7 @@ def put_picture(request: Request, body: dict = Body(...)):
     if body.get("cover_base64") is None:
         auth.set_picture(u["id"], None)
         return {"picture": ""}
-    from ..downloader import normalize_cover
+    from ..render import normalize_cover
     try:
         data, _ = normalize_cover(base64.b64decode(body["cover_base64"]), max_side=256)
     except Exception:

@@ -10,8 +10,8 @@ The class (instantiated once, without arguments) has:
 
     api: int                      # must equal API below
     id: str                       # short and stable, e.g. "example"; one plugin per id
-    name: str                     # shown on its chip, e.g. "YouTube"
-    hint: str                     # placeholder for the link box, e.g. "YouTube link or search terms"
+    name: str                     # shown on its chip, e.g. "Internet Archive"
+    hint: str                     # placeholder for the link box, e.g. "Link or search terms"
     item_id(url) -> str | None    # None: not our link. ValueError: our link, but broken. Else the item's id:
                                   #   [A-Za-z0-9_-]{1,64}, stable and unique among all sources (it names cache files
                                   #   and becomes part of a track's identity), so a new source prefixes its ids.
@@ -155,7 +155,7 @@ def search(query: str, limit: int = 30, source_id: Optional[str] = None) -> list
 
 def fetch_to_cache(url: str, cache_dir: str, progress_cb: Optional[Callable[[float], None]] = None) -> str:
     """The item's audio in cache_dir as <item id>.<ext>, downloaded once (one download per item at a time)."""
-    from .downloader import find_cache_file, get_video_lock, is_partial_download
+    from .render import find_cache_file, get_video_lock, is_partial_download
     s, iid = resolve(url)
     os.makedirs(cache_dir, exist_ok=True)
     with get_video_lock(iid):
@@ -167,7 +167,7 @@ def fetch_to_cache(url: str, cache_dir: str, progress_cb: Optional[Callable[[flo
         # Already in the library's originals (an earlier save of this item, e.g. another part of a long video): a
         # local copy instead of downloading it again (owner, 2026-12-04).
         from .config import ORIGINALS_DIR
-        from .downloader import find_original
+        from .render import find_original
         kept = find_original(ORIGINALS_DIR, iid) if ORIGINALS_DIR and os.path.isdir(ORIGINALS_DIR) else None
         if kept:
             dest = os.path.join(cache_dir, os.path.basename(kept))

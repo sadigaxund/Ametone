@@ -21,7 +21,7 @@ from dataclasses import asdict, dataclass, fields
 
 from typing import Optional
 
-from .downloader import EQ_PRESETS, MBC_PRESETS, build_enhance_filter
+from .render import EQ_PRESETS, MBC_PRESETS, build_enhance_filter
 
 SR = 48000
 REVERBS = {"room": (0.7, 0.35), "plate": (1.6, 0.05), "hall": (2.8, 0.55)}   # length s, smoothing

@@ -58,7 +58,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Ametone",
-    description="High-quality YouTube Audio Downloader",
+    description="Music library, player and importer",
     version=__version__,
     lifespan=lifespan,
 )

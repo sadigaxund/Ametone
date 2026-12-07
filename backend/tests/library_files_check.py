@@ -131,7 +131,7 @@ def main() -> int:
     # Written tags (the save path): separate artists, album artist, track number.
     sys.path.insert(0, ROOT)
     os.environ.update({"SAVE_DIRECTORY": lib, "CACHE_DIRECTORY": cache})
-    from ametone.downloader import embed_custom_metadata, embed_flac_metadata
+    from ametone.render import embed_custom_metadata, embed_flac_metadata
     md = {"title": "Song", "artist": "Ann|Ben", "album": "Rec", "delimiter": "|",
           "custom_tags": [{"key": "Track", "value": "3"}]}
     out = os.path.join(src, "w.mp3")
