@@ -4,6 +4,7 @@
 import { create } from "zustand";
 import { REMOTE_PAGE } from "@/app/appBuild";
 import { apiUrl, authHeaders } from "../server";
+import { pickAddress } from "../addresses";
 import { recall, remember } from "./store";
 import { AWAY_DETAIL, flushAway, pendingCount, writeAway } from "./writes";
 
@@ -29,6 +30,7 @@ async function goAway() {
 
 /** Is the server back? Then send what waited and tell the page to load everything again. */
 async function check() {
+  await pickAddress(true); // another address of the server may answer
   const ok = await fetch(apiUrl("/config"), { headers: authHeaders(), signal: AbortSignal.timeout(4000) }).then((r) => r.ok).catch(() => false);
   if (!ok) return;
   const send = (method: string, path: string, body?: unknown) =>
@@ -68,6 +70,7 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
     const r = await real();
     if (m === "GET" && r.ok && KEEP.test(path) && (r.headers.get("content-type") ?? "").includes("json")) void r.clone().text().then((t) => remember(path, t));
     if (DOWN.has(r.status) && (await recall("/config"))) {
+      if (await pickAddress(true)) return remoteFetch(method, path, init, real); // another address answers
       await goAway();
       return remoteFetch(method, path, init, real);
     }
@@ -76,6 +79,7 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
     const gone = e instanceof TypeError || (e instanceof DOMException && e.name === "TimeoutError");
     // Away only after this server was seen once (its lists are here); a first connection fails as before.
     if (!gone || !(await recall("/config"))) throw e;
+    if (await pickAddress(true)) return remoteFetch(method, path, init, real); // another address answers
     await goAway();
     return remoteFetch(method, path, init, real);
   }

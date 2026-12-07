@@ -18,6 +18,8 @@ from ..jobs import ALLOWED_UPLOAD_EXTS, cache_progress, download_progress, frien
 from .facets import fetch_artist_pfp_task
 from ..store import get_unique_path, read_sidecar, record_saved_track, resolve_track_id, save_filename_base, split_multi
 
+from ..instance import server_id
+
 router = APIRouter()
 
 
@@ -28,14 +30,14 @@ async def get_config_endpoint(request: Request):
     u = getattr(request.state, "user", None)
     sign_in = {"enabled": auth.enabled(), "user": u and {**{k: u[k] for k in ("id", "name", "role")}, "picture": auth.picture_version(u["id"])}}
     if sign_in["enabled"] and not u:
-        return {"version": __version__, "auth": sign_in, "browser_download_mode": False, "save_directory": None}
+        return {"version": __version__, "server_id": server_id(), "auth": sign_in, "browser_download_mode": False, "save_directory": None}
     if remote_mode():
         # Right after start the first look at the owner may still be under way: wait for it, so the page does not
         # take "no Compact" (and the rest) from an empty answer.
         if remote.owner_config() is None and not remote.checked_once():
             await run_in_threadpool(remote.probe)
         owner = remote.owner_config() or {}
-        return {"browser_download_mode": False, "save_directory": owner.get("save_directory"),
+        return {"server_id": server_id(), "browser_download_mode": False, "save_directory": owner.get("save_directory"),
                 "library": remote.status(), "compact": bool(owner.get("compact")),
                 "version": __version__, "owner_version": owner.get("version"), "sources": sources.describe(), "auth": sign_in,
                 "owner_auth": owner.get("auth"),
@@ -43,6 +45,7 @@ async def get_config_endpoint(request: Request):
                 "public_url": owner.get("public_url"), "share_base": remote._active()}
     return {
         "version": __version__,
+        "server_id": server_id(),
         "browser_download_mode": BROWSER_DOWNLOAD_MODE,
         "save_directory": DOWNLOAD_DIR,
         "library": {"mode": "none" if BROWSER_DOWNLOAD_MODE else "local"},

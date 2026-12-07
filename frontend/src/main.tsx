@@ -21,10 +21,14 @@ import { applyStartView } from "./features/library/startView";
 import { applyUiScale } from "./app/uiScale";
 import { PHONE, serverLink, setServerLink } from "./api/server";
 import { phoneDoc } from "./api/local/db";
+import { watchAddresses } from "./api/addresses";
+import "./features/player/addressMove";
 
 applyUiScale(); // before the first paint, so the UI never jumps size
 // The Android app opens on the phone's own library until a server is connected (docs/plan.md phase 9).
 if (APP_BUILD && !serverLink().base) setServerLink({ base: PHONE });
+// The app: use the first of the server's addresses that answers (docs/plan.md 17.6).
+watchAddresses();
 if (APP_BUILD) void phoneDoc(); // the phone's folders and upload links are read synchronously later (docs/plan.md 9c)
 if (!APP_BUILD && !GUEST) takeSharedLink(); // a link shared to the installed app opens the Import tab (before the router reads the hash)
 if (!GUEST) applyStartView(); // the Library view chosen in Settings › Display

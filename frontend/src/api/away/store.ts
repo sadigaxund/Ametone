@@ -1,6 +1,6 @@
 // The server's lists as last seen, and the changes waiting for it (docs/plan.md 9b, "Server away"): one IndexedDB
 // database per app, keyed by server address and sign-in so two servers or accounts never mix.
-import { serverLink } from "../server";
+import { serverHome, serverLink } from "../server";
 
 export interface Op {
   n?: number;
@@ -34,7 +34,8 @@ function hash(s: string): string {
   return (h >>> 0).toString(36);
 }
 
-const scope = () => `${serverLink().base}|${hash(serverLink().token)}|`;
+// Under the server's first address, so its other addresses share what was remembered (docs/plan.md 17.6).
+const scope = () => `${serverHome()}|${hash(serverLink().token)}|`;
 
 function req<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest): Promise<T> {
   return db().then((d) => new Promise<T>((ok, bad) => {

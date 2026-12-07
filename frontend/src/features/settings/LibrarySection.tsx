@@ -9,6 +9,8 @@ import { desktop } from "@/app/desktop";
 import { toastError } from "@/app/toast";
 import { Desc } from "./Desc";
 import { ServerList } from "./ServerList";
+import { AppAddresses } from "./AppAddresses";
+import { REMOTE_PAGE } from "@/app/appBuild";
 import { ServerSignIn } from "./ServerSignIn";
 
 type Where = "computer" | "server";
@@ -64,6 +66,8 @@ export function LibrarySection() {
 
   return (
     <SettingsSection title="Library" controlWidth="lg" description="Where your tracks and playlists live.">
+      {/* The web client talks to its server at another address, like the app: the same address list. */}
+      {REMOTE_PAGE && !desktop && <AppAddresses />}
       <DailyStoriesRow />
       {/* Full width of the section's control column, so it lines up with Change Folder below (owner, 2026-12-04). */}
       {desktop && (

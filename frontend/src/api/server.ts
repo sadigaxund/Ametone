@@ -15,17 +15,30 @@ export interface ServerLink {
   base: string;
   token: string;
   mediaKey: string;
+  /** Every address of this server, in the order to try them (home first, say, then the public one); `base` is the one
+   *  in use (docs/plan.md 17.6). A new server (another sign-in) starts the list over. */
+  addresses: string[];
+  /** The server's id from /config (`server_id`): an address is used only when it answers with the same. */
+  serverId: string;
 }
 
+/** The Android app without a server: the phone's own library (api/local/) answers instead (docs/plan.md phase 9). */
+export const PHONE = "phone:";
+
 const KEY = "ametone.server";
-const NONE: ServerLink = { base: "", token: "", mediaKey: "" };
+const NONE: ServerLink = { base: "", token: "", mediaKey: "", addresses: [], serverId: "" };
+const trim = (u: string) => (u || "").replace(/\/+$/, "");
 
 function read(): ServerLink {
   const fromShell = (globalThis as { __AMETONE_SERVER__?: Partial<ServerLink> }).__AMETONE_SERVER__;
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "null") as Partial<ServerLink> | null;
     const l = { ...NONE, ...(saved ?? {}), ...(fromShell ?? {}) };
-    return { base: (l.base || "").replace(/\/+$/, ""), token: l.token || "", mediaKey: l.mediaKey || "" };
+    const base = trim(l.base);
+    const addresses = (Array.isArray(l.addresses) ? l.addresses.map(trim) : []).filter(Boolean);
+    // Saved before there was a list: the one address is the list.
+    if (base && base !== PHONE && !addresses.includes(base)) addresses.unshift(base);
+    return { base, token: l.token || "", mediaKey: l.mediaKey || "", addresses, serverId: l.serverId || "" };
   } catch {
     return { ...NONE, ...(fromShell ?? {}) };
   }
@@ -36,7 +49,13 @@ let link: ServerLink = typeof window === "undefined" ? NONE : read();
 export const serverLink = () => link;
 
 export function setServerLink(next: Partial<ServerLink>) {
-  link = { ...link, ...next, base: (next.base ?? link.base).replace(/\/+$/, "") };
+  const base = trim(next.base ?? link.base);
+  // An address outside the list is another server (a new sign-in): the list starts over with it. The phone's own
+  // library keeps the list, so going back to the same server finds its addresses again.
+  const known = base === PHONE || link.addresses.includes(base);
+  const addresses = next.addresses ?? (known ? link.addresses : base ? [base] : []);
+  const serverId = next.serverId ?? (known ? link.serverId : "");
+  link = { ...link, ...next, base, addresses: addresses.map(trim), serverId };
   try {
     localStorage.setItem(KEY, JSON.stringify(link));
   } catch {
@@ -44,9 +63,17 @@ export function setServerLink(next: Partial<ServerLink>) {
   }
 }
 
-/** The Android app without a server: the phone's own library (api/local/) answers instead (docs/plan.md phase 9). */
-export const PHONE = "phone:";
 export const isPhoneLibrary = () => link.base === PHONE;
+
+/** The server's identity on this device: its first address (lists remembered for away mode are kept under it, so
+ *  switching between its addresses keeps them). */
+export const serverHome = () => link.addresses[0] || link.base;
+
+/** `url` on the address in use, when it points at another address of this server (a track loaded before a switch). */
+export function rebase(url: string): string {
+  for (const a of link.addresses) if (a !== link.base && url.startsWith(a + "/")) return link.base + url.slice(a.length);
+  return url;
+}
 
 /** A server path as a full URL for fetch (base + path). */
 export const apiUrl = (path: string) => (/^https?:\/\//.test(path) ? path : link.base + path);
