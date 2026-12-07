@@ -67,11 +67,6 @@ function fileOf(track: LibraryItem): string | undefined {
   return own?.uri ?? linkedFile(track.track_id || track.youtube_id)?.uri;
 }
 
-const pcm16 = (b64: string) => {
-  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-  return new Int16Array(bytes.buffer, 0, bytes.length >> 1);
-};
-
 /** The file decoded by the app a piece at a time, each piece handed to the worker and dropped. */
 async function runPieces(dec: Decode, uri: string): Promise<CoreResult> {
   const { id, duration } = await dec.open({ uri, rate: SR });
@@ -85,10 +80,10 @@ async function runPieces(dec: Decode, uri: string): Promise<CoreResult> {
     for (let done = false, read = 0; !done; ) {
       const r = await dec.next({ id, seconds: PIECE_SECONDS });
       done = r.done;
-      const piece = pcm16(r.pcm);
-      read += piece.length / SR;
+      // The text goes to the worker as it came: decoding it here held the page up on every new track.
+      read += (r.pcm.length * 3) / 4 / 2 / SR;
       if (read > MAX_PIECED_SECONDS) throw new TooLong();
-      w.postMessage({ piece } satisfies ToAnalyse, [piece.buffer]);
+      w.postMessage({ piece64: r.pcm } satisfies ToAnalyse);
     }
     w.postMessage({ end: true } satisfies ToAnalyse);
     return await result;
@@ -119,17 +114,14 @@ async function run(track: LibraryItem): Promise<CoreResult> {
   if (buf.byteLength > MAX_BYTES) throw new TooLong();
   const audio = await new OfflineAudioContext(1, 1, SR).decodeAudioData(buf);
   if (audio.duration > MAX_SECONDS) throw new TooLong();
-  const mono = new Float32Array(audio.length);
-  for (let c = 0; c < audio.numberOfChannels; c++) {
-    const d = audio.getChannelData(c);
-    for (let i = 0; i < d.length; i++) mono[i]! += d[i]! / audio.numberOfChannels;
-  }
+  // Mixed to mono in the worker, not here (a page-side loop over every sample paused the app on a new track).
+  const channels = Array.from({ length: audio.numberOfChannels }, (_, c) => audio.getChannelData(c).slice());
   const w = new Worker(new URL("./analyseWorker.ts", import.meta.url), { type: "module" });
   try {
     return await new Promise<CoreResult>((ok, fail) => {
       w.onmessage = (e: MessageEvent<CoreResult>) => ok(e.data);
       w.onerror = (e) => fail(new Error(e.message));
-      w.postMessage(mono, [mono.buffer]);
+      w.postMessage({ channels } satisfies ToAnalyse, channels.map((c) => c.buffer));
     });
   } finally {
     w.terminate();
