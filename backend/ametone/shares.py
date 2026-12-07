@@ -59,7 +59,7 @@ def _save() -> None:
     if not _path:
         raise ShareError("Share links need a library.")
     from . import writeback
-    writeback.write_json(_path, _doc, indent=1)
+    writeback.write_json(_path, _doc, indent=1, mode=0o600)  # link tokens: owner-readable only
 
 
 def image_path(token: str) -> Optional[str]:

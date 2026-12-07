@@ -25,6 +25,16 @@ except Exception:
 
 log = logging.getLogger("ametone")
 
+# Pictures from outside (covers in imported files, uploaded images): a few KB can declare a huge image and allocate
+# gigabytes when decoded. Over this many pixels Pillow refuses it (its default only warns up to twice its limit).
+try:
+    from PIL import Image as _Image
+    _Image.MAX_IMAGE_PIXELS = 40_000_000  # e.g. 6300 x 6300; covers are made at most ~1000 px
+    import warnings as _w
+    _w.simplefilter("error", _Image.DecompressionBombWarning)
+except ImportError:
+    pass
+
 
 class _QuietPolling(logging.Filter):
     """Drop uvicorn access lines for the UI's polling endpoints; failed (>= 400) requests are still logged."""

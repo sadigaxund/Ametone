@@ -188,5 +188,6 @@ def update(changes: dict) -> list[dict]:
         tmp = _path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
+        os.chmod(tmp, 0o600)  # may hold secrets (settings of kind "secret")
         os.replace(tmp, _path)
     return describe()

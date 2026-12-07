@@ -120,5 +120,5 @@ def save(doc) -> dict:
     if not _path:
         raise PresetError("Presets are not available here.")
     with _lock:
-        writeback.write_json(_path, data, indent=1)
+        writeback.write_json(_path, data, indent=1, mode=0o600)
     return data

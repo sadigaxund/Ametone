@@ -616,6 +616,9 @@ def normalize_cover(raw: bytes, max_side: int = 1000):
         buf = BytesIO()
         img.save(buf, format='JPEG', quality=88, optimize=True)
         return buf.getvalue(), 'image/jpeg'
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning) as e:
+        print(f"Warning: cover refused, too many pixels: {e}")
+        return None, None  # never kept as it is: everything that shows it would decode it
     except Exception as e:
         print(f"Warning: cover normalization failed, embedding raw: {e}")
         return raw, _sniff_mime(raw)
