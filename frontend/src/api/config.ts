@@ -14,6 +14,8 @@ export interface AppConfig {
   sources?: SourceDesc[];
   /** Settings › Sharing › Public Address: the base of every share link (null: the address this page uses). */
   public_url?: string | null;
+  /** The library's tag separator (docs/plan.md 17.8). */
+  tag_separator?: string;
   /** Remote mode: the library server's address, for share links when it has no Public Address. */
   share_base?: string | null;
   /** Sign-in: on once the first admin exists. Signed out, the rest of this config is left out. */

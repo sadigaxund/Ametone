@@ -53,6 +53,7 @@ async def get_config_endpoint(request: Request):
         "sources": sources.describe(),
         "auth": sign_in,
         "public_url": settings.get_text("public_url").strip().rstrip("/") or None,
+        "tag_separator": settings.tag_separator(),
     }
 
 

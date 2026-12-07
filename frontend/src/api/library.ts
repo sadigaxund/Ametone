@@ -172,3 +172,6 @@ export const getSuggestions = (
 ) => apiGet<{ suggestions: string[] }>("/suggestions", { query: q, signal });
 
 export { enc };
+
+/** Tracks saved with another tag separator than the library's (`dryRun`), or write them again with it. */
+export const rewriteSeparator = (dryRun: boolean) => apiPost<{ tracks: number }>(`/library/rewrite-separator?dry_run=${dryRun}`, {});

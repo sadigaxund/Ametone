@@ -40,6 +40,11 @@ SPECS: dict[str, Spec] = {
         help="The address people outside your home use to reach this server (e.g. https://music.example.com). "
              "Share links always use it, whichever address you opened Ametone at.",
     ),
+    "tag_separator": Spec(
+        env="TAG_SEPARATOR", default=";", kind="text", unit="", label="Tag Separator",
+        help="Between the values of a field with several (artists, genres, custom tags) where a file holds them as one "
+             "text. Most players split on \";\".",
+    ),
     "library_write_delay": Spec(
         env="LIBRARY_WRITE_DELAY", default=15.0, min=0.0, max=1440.0, unit="min", label="Library Write Delay",
         help="Small edits (titles, plays, playlists) wait on the cache disk up to this long and reach the music disk "
@@ -125,6 +130,12 @@ def get_number(key: str) -> float:
 
 def get_text(key: str) -> str:
     return str(get(key))
+
+
+def tag_separator() -> str:
+    """The library's tag separator (docs/plan.md 17.8): never empty, at most 5 characters."""
+    v = str(_env(SPECS["tag_separator"]) or _file().get("tag_separator") or "")[:5]
+    return v if v.strip() or v == " " else ";"
 
 
 def describe() -> list[dict]:

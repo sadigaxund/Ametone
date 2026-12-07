@@ -648,6 +648,16 @@ def library_cover(audio_id: int, s: Optional[int] = Query(None)):
                     headers={"Cache-Control": "public, max-age=604800"})
 
 
+@router.post("/library/rewrite-separator")
+def library_rewrite_separator(dry_run: bool = Query(False)):
+    """Write every track again with the library's Tag Separator (Settings, docs/plan.md 17.8). `dry_run`: only count
+    the tracks saved with another one. The files follow in the batched library writes."""
+    _require_library()
+    from .. import settings
+    from ..store import separator_rewrites
+    return {"tracks": separator_rewrites(settings.tag_separator(), apply=not dry_run)}
+
+
 @router.get("/covers/{h}")
 def cover_by_hash(h: str, s: Optional[int] = Query(None)):
     """A track picture by its hash (`cover_hash` in /library), shared by every track that uses it. The address never

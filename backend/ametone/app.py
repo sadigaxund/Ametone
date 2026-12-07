@@ -125,7 +125,7 @@ async def heal_db_middleware(request, call_next):
 _PUBLIC_PREFIXES = ("/assets/", "/ambient/", "/auth/", "/share/")  # /share/: scoped by its token (routes/share.py)
 _MEDIA_GET = re.compile(r"^/(library/[^/]+/(audio|cover)|covers/[^/]+|playlists/[^/]+/cover|facets/.+/cover|playback/events|users/[^/]+/picture|shares/[^/]+/image)$")
 # Only admins change the server, once sign-in is on.
-_ADMIN_WRITES = ("/settings", "/plugins", "/remote", "/library/discover", "/library/rebuild")
+_ADMIN_WRITES = ("/settings", "/plugins", "/remote", "/library/discover", "/library/rebuild", "/library/rewrite-separator")
 
 
 @app.middleware("http")

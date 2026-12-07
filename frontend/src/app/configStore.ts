@@ -1,3 +1,5 @@
+import { useMeta } from "@/stores/downloadMeta";
+import { isPhoneLibrary } from "@/api/server";
 import { create } from "zustand";
 import { getConfig, type AppConfig } from "@/api";
 import { desktop } from "./desktop";
@@ -21,6 +23,8 @@ export const useConfig = create<ConfigState>((set, get) => ({
       const auth = config.auth;
       if (auth && (!auth.enabled || auth.user) && switchAccountPrefs(auth.enabled ? (auth.user?.id ?? "") : "")) return;
       set({ config, status: "ready" });
+      // The library's Tag Separator is the one every device uses (docs/plan.md 17.8).
+      if (config.tag_separator && !isPhoneLibrary()) useMeta.getState().patch({ delimiter: config.tag_separator });
       // Remote library not reached yet (the owner's details, Compact among them, are missing): ask again shortly.
       if (config.library?.mode === "remote" && !config.owner_version) setTimeout(() => void get().load(), 5000);
     } catch {

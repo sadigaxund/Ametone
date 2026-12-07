@@ -536,8 +536,9 @@ def _abs(rel_path: str) -> str:
     return os.path.join(DOWNLOAD_DIR, rel_path)
 
 
-def apply_metadata_edit(detail: dict, payload: dict) -> dict:
-    """Single-track metadata edit core, shared by PATCH and batch edits."""
+def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False) -> dict:
+    """Single-track metadata edit core, shared by PATCH and batch edits. `keep_time`: not the user's edit (a library-wide
+    separator rewrite), so the track keeps its place in Last Changed."""
     audio_id = detail["id"]
     video_id = detail["youtube_id"]
     track_id = detail.get("track_id") or video_id
@@ -587,7 +588,8 @@ def apply_metadata_edit(detail: dict, payload: dict) -> dict:
     sidecar["metadata"] = meta
     # The audio is unchanged: copies made from it (Compact, envelope, hot tier) keep their version (audio_at).
     sidecar.setdefault("audio_at", sidecar.get("updated_at") or detail.get("updated_at"))
-    sidecar["updated_at"] = datetime.datetime.now().isoformat()
+    if not keep_time or not sidecar.get("updated_at"):
+        sidecar["updated_at"] = datetime.datetime.now().isoformat()
     # Saving metadata is what "resolving" a discovered/imported track means.
     sidecar.pop("unresolved", None)
     write_sidecar(track_id, sidecar)
@@ -607,6 +609,31 @@ def apply_metadata_edit(detail: dict, payload: dict) -> dict:
     else:
         compact.kick()
     return db.get_audio_detail(audio_id)
+
+
+def separator_rewrites(new: str, apply: bool) -> int:
+    """Tracks saved with another tag separator than `new` (docs/plan.md 17.8); with `apply`, their tags are joined
+    with `new` again and their files rewritten in the next batch of library writes."""
+    n = 0
+    for it in db.get_library():
+        if it.get("unresolved"):
+            continue
+        tid = it.get("track_id") or it.get("youtube_id") or ""
+        meta = (read_sidecar(tid) or {}).get("metadata") or {}
+        old = meta.get("delimiter") or "|"
+        if old == new:
+            continue
+        n += 1
+        if apply:
+            detail = db.get_audio_detail(it["id"])
+            if not detail:
+                continue
+            tags = [{"key": k, "value": new.join(split_multi(str(v or ""), old))}
+                    for k, v in (detail.get("custom_fields") or {}).items()]
+            # The lists in the order the user gave them (the index keeps them sorted).
+            keep = {k: meta[k] for k in ("artists", "genres", "albums") if isinstance(meta.get(k), list)}
+            apply_metadata_edit(detail, {"delimiter": new, "custom_tags": tags, **keep}, keep_time=True)
+    return n
 
 
 def _sync_file(old_rel: Optional[str], meta: dict, eff: dict, source_url: str, thumbnail: Optional[str] = None) -> tuple:
