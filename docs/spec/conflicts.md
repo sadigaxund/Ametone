@@ -14,7 +14,7 @@ Resolved 2026-12-07 (owner: all as recommended). The affected rules and source d
 - C-10: one Offline Quality for everything kept; no per-item override.
 - C-11: old design docs carry short "Superseded" notes (Maintenance merged into Server Storage, descriptions may wrap on a phone, Fog Colours and Breathes with the Music replaced, ten mixes).
 - C-12: the logo follows the accent colour.
-- C-13: Fog is the original mist; the wandering lights are the Lights look.
+- C-13: Fog is the original mist; the wandering lights are the Fireflies look.
 - C-14: storage is named by role: Library, Cache, This Device; paths only in Settings, admins only (queued).
 - C-15: in this repo work is committed and pushed along the way.
 - C-16: desktop design doc: built state; Ametone's own sign-in is the wall, Cloudflare Access in front is optional.

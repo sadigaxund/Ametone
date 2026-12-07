@@ -73,7 +73,7 @@ Ametone's own accounts are the wall (since 2026-12-07; auth.py): sign-in is requ
 Electron is only a window around the existing app; all logic stays in the Python backend.
 
 - **Start:** Electron picks a free port on `127.0.0.1`, starts the bundled backend with a cache folder under the user's app-data directory, waits for `GET /config`, then loads the UI from it. Closing the window stops the backend.
-- **What is bundled:** the backend, `ffmpeg`, Rubber Band, Deno and `yt-dlp`.
+- **What is bundled:** the backend, `ffmpeg`, Rubber Band and Deno. Source plugins are installed by the backend itself (Settings › Plugins), not bundled.
 - **Rendering stays local:** previews, effects and exports run on the desktop's CPU, so a slow NAS is never in the audio path. The finished file is uploaded to the owner.
 - **Offline tracks:** the same offline engine as in a browser (Settings › Storage & Offline): kept items, then automatic copies within a budget. The desktop shell keeps the same port across starts, because the page's storage belongs to that address.
 - **Security:** the backend listens on `127.0.0.1` only and requires a random per-launch token from the window, so other local programs cannot drive it.
@@ -84,7 +84,7 @@ Electron is only a window around the existing app; all logic stays in the Python
 
 Nix is for the desktop app only; the NAS server runs in Docker, as today. The flake has one output, `packages.ametone-desktop`: Electron around the backend and the built frontend, with ffmpeg, Rubber Band and Deno on its `PATH`.
 
-`yt-dlp`: the app ships a known version and, on start, updates it to the latest stable release (never nightly) in its app-data folder. If that update fails, it keeps the shipped one. Updates are what keep downloads working when YouTube changes; a pinned `yt-dlp` stops working within weeks or months.
+Source plugins: the desktop bundles no downloader and updates none; the backend installs and updates source plugins itself (Settings › Plugins), into its cache folder.
 
 ## Build order
 
@@ -99,7 +99,7 @@ Each step ships on its own and is useful before the next one exists.
 | Question | Answer |
 | --- | --- |
 | Where does the NAS server run? | Docker. No NixOS module. |
-| `yt-dlp` under Nix | Ship a known version, update to the latest stable release on start, fall back to the shipped one. |
+| Source plugins under Nix | Installed by the backend into its cache folder (Settings › Plugins); nothing bundled or updated by the app. |
 | Save straight to the NAS folder when at home? | No. One way to save: the desktop uploads the finished file to the server (home address at home, public URL away), and the server writes it to its own disk. Same bytes over the network as a Samba write, and the server stays the only writer. |
 | Several libraries in one app? | No. One library at a time. |
 | Platforms | Linux only for now. |
