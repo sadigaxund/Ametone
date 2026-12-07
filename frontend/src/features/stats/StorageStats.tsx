@@ -4,12 +4,12 @@ import { StatTile, TileBar } from "@/components/local/StatTile";
 import { Box, fmtGb, MonthBars, monthLetter, monthName, pct, SectionHead } from "./parts";
 
 const SOURCES = [
-  { id: "device", label: "On this device", tone: "bg-primary" },
-  { id: "ssd", label: "Server SSD", tone: "bg-chart-7" },
-  { id: "hdd", label: "Server HDD", tone: "bg-muted" },
-  { id: "compact", label: "Compact stream", tone: "bg-chart-3" },
+  { id: "device", label: "This Device", tone: "bg-primary" },
+  { id: "ssd", label: "Hot Copies (Cache)", tone: "bg-chart-7" },
+  { id: "hdd", label: "Library", tone: "bg-muted" },
+  { id: "compact", label: "Compact (Cache)", tone: "bg-chart-3" },
 ] as const;
-const SHORT = { device: "Device", ssd: "SSD", hdd: "HDD", compact: "Compact" } as const;
+const SHORT = { device: "Device", ssd: "Hot", hdd: "Library", compact: "Compact" } as const;
 const lx = (ms: number) => (Math.log10(Math.min(10_000, Math.max(10, ms))) - 1) / 3; // 10 ms .. 10 s
 const fmtMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
 
@@ -20,7 +20,7 @@ export function StorageStats({ st }: { st: Stats["storage"] }) {
     <section aria-label="Storage and speed" className="flex min-w-0 flex-col gap-3.5">
       <SectionHead title="Storage and speed" />
       {/* Stacked share bar with a legend: my-you-eye Meter when it ships (my-you-eye#138). */}
-      <Box title="Where plays came from" wrapNote note={`${plays} plays · ${st.wakeups} HDD wake-up${st.wakeups === 1 ? "" : "s"}`}>
+      <Box title="Where plays came from" wrapNote note={`${plays} plays · ${st.wakeups} library drive wake-up${st.wakeups === 1 ? "" : "s"}`}>
         <div className="my-2 mb-1.5 flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-secondary">
           {SOURCES.map((s) => (st.sources[s.id] ? <i key={s.id} className={`block h-full ${s.tone}`} style={{ width: `${(st.sources[s.id] / plays) * 100}%` }} /> : null))}
         </div>

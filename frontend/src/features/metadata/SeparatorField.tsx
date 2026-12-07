@@ -34,7 +34,7 @@ async function commit(sep: string) {
   if (!tracks) return;
   const ok = await confirm({
     title: `Write ${tracks} track${tracks === 1 ? "" : "s"} with "${sep}"?`,
-    description: "They were saved with another separator. Their artists, genres and custom tags are joined with the new one, and their files are written again with the next batch of library writes, so the music disk is busy for a while.",
+    description: "They were saved with another separator. Their artists, genres and custom tags are joined with the new one, and their files are written again with the next batch of library writes, so the library drive is busy for a while.",
     confirmLabel: "Rewrite All Files",
     cancelLabel: "Not Now",
   });

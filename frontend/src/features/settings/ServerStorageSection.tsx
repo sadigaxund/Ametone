@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Progress, SettingsSection, Skeleton } from "my-you-eye";
+import { Progress, SettingsRow, SettingsSection, Skeleton } from "my-you-eye";
 import { getHotCacheStatus } from "@/api";
 import { fmtBytes, plural } from "./format";
+import { Desc } from "./Desc";
 import { SettingRow } from "./SettingRow";
 import { MaintenanceRows } from "./MaintenanceRows";
 
@@ -14,7 +15,7 @@ export function ServerStorageSection() {
   const refresh = () => setTimeout(() => void qc.invalidateQueries({ queryKey: statusKey }), 1500); // the server re-syncs in the background
   const meters = data
     ? [
-        { label: "Hot Tier", used: data.used, budget: data.budget, right: `${fmtBytes(data.used)} of ${fmtBytes(data.budget)} · ${plural(data.tracks, "track")}` },
+        { label: "Hot Copies", used: data.used, budget: data.budget, right: `${fmtBytes(data.used)} of ${fmtBytes(data.budget)} · ${plural(data.tracks, "track")}` },
         ...(data.compact?.available
           ? [{ label: "Compact Copies", used: data.compact.tracks, budget: data.compact.total, right: `${fmtBytes(data.compact.used)} · ${data.compact.tracks} of ${data.compact.total} tracks` }]
           : []),
@@ -37,10 +38,15 @@ export function ServerStorageSection() {
           </div>
         ))}
       </div>
-      <SettingRow settingKey="hot_cache_gb" label="Hot Tier Size" help="SSD copies, so the HDD can sleep." onSaved={refresh} short />
+      {data?.same_drive ? (
+        <SettingsRow label="Hot Copies" description={<Desc>Off: the cache is on the same drive as the library, so copies would not help.</Desc>}><span className="text-sm text-muted">Off</span></SettingsRow>
+      ) : (
+        <SettingRow settingKey="hot_cache_gb" label="Hot Copies" help="Copies in the Cache, so the library drive can sleep." onSaved={refresh} short />
+      )}
       </div>
       <SettingRow settingKey="preview_cache_gb" label="Preview Cache Size" help="Oldest previews go first." onSaved={refresh} short />
-      <SettingRow settingKey="library_write_delay" label="Library Write Delay" help="Lets the music disk sleep." info="Edits (titles, covers, playlists, plays) wait on the cache disk and reach the music disk together: after this many minutes, when 50 are waiting, when the music disk wakes up to play anyway, or when the server stops. 0 writes each one at once." onSaved={refresh} short />
+      <SettingRow settingKey="upload_max_gb" label="Largest Upload" help="The largest file this server takes in one upload." onSaved={refresh} short />
+      <SettingRow settingKey="library_write_delay" label="Library Write Delay" help="Lets the library drive sleep." info="Edits (titles, covers, playlists, plays) wait in the Cache and reach the Library together: after this many minutes, when 50 are waiting, when the library drive wakes up to play anyway, or when the server stops. 0 writes each one at once." onSaved={refresh} short />
       <MaintenanceRows />
     </SettingsSection>
   );

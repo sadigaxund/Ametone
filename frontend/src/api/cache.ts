@@ -2,9 +2,11 @@ import { apiGet, apiPost } from "./client";
 
 export interface HotCacheStatus {
   budget: number;
+  /** The cache folder is on the library's drive: hot copies are off by themselves. */
+  same_drive?: boolean;
   used: number;
   tracks: number;
-  /** Compact (Opus) copies on the cache SSD: bytes, copies made, playable tracks. */
+  /** Compact (Opus) copies in the Cache: bytes, copies made, playable tracks. */
   compact?: { used: number; tracks: number; total: number; available: boolean };
   /** Rendered effect previews against their size limit. */
   preview?: { used: number; budget: number };
@@ -16,7 +18,7 @@ export interface CachePlan {
 
 export const getHotCacheStatus = () => apiGet<HotCacheStatus>("/cache/status");
 export const refreshHotCache = () => apiPost<unknown>("/cache/refresh");
-/** Favorites, then most played, then recent, greedy-filled into `budgetGb` (the server's hot tier budget when omitted). */
+/** Favorites, then most played, then recent, greedy-filled into `budgetGb` (the server's Hot Copies size when omitted). */
 export const getCachePlan = (budgetGb?: number) =>
   apiGet<CachePlan>("/cache-plan", budgetGb == null ? {} : { query: { budget_gb: budgetGb } });
 /** Bytes per track id, for planning what fits on a device. */
