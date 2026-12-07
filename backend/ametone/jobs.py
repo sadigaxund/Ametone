@@ -54,6 +54,8 @@ def resolve_source(url: Optional[str], source_id: Optional[str]):
     """
     from .render import find_cache_file
     if source_id:
+        if not sources.valid_id(source_id):  # it names cache files (a glob) and, saved, the track's files
+            raise HTTPException(status_code=400, detail="Not a source id.")
         path = find_cache_file(CACHE_DIR, source_id)
         if not path:
             raise HTTPException(status_code=404, detail="Uploaded source not found (cache may have been cleared — re-upload).")

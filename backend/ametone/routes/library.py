@@ -21,6 +21,9 @@ router = APIRouter()
 def library_original_exists(video_id: str):
     """Whether the owner already archived this source (a remote backend then skips uploading it)."""
     _require_library()
+    from .. import sources
+    if not sources.valid_id(video_id):
+        raise HTTPException(status_code=400, detail="Not a source id.")
     return {"exists": find_original(ORIGINALS_DIR, video_id) is not None}
 
 
@@ -38,7 +41,8 @@ def library_upload(
         video_id, filename_base = str(m["video_id"]), str(m["filename_base"])
     except (ValueError, KeyError, TypeError) as e:
         raise HTTPException(status_code=400, detail=f"Bad upload metadata: {e}")
-    if not video_id or "/" in video_id or "/" in filename_base or filename_base.startswith("."):
+    from .. import sources
+    if not sources.valid_id(video_id) or "/" in filename_base or "\\" in filename_base or filename_base.startswith("."):
         raise HTTPException(status_code=400, detail="Bad upload metadata")
     ext = os.path.splitext(audio.filename or "")[1].lower()
     if ext not in (".mp3", ".flac", ".wav"):

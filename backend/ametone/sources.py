@@ -41,6 +41,11 @@ _problems: list = []  # [{package, version, message}] for Settings › Plugins
 _lock = threading.Lock()
 
 
+def valid_id(item_id) -> bool:
+    """An item id as plugins must give them (it names cache files and archived originals)."""
+    return isinstance(item_id, str) and bool(_ID.match(item_id))
+
+
 class NoSource(ValueError):
     """No enabled source plugin handles this link (or none is installed)."""
 

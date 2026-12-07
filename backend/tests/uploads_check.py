@@ -83,6 +83,12 @@ def main() -> int:
         check("Import's /upload takes a staged file too", r.status_code == 200 and r.json().get("title"), r.text[:300])
         check("a made-up id is refused", c.put("/uploads/../../etc?offset=0", content=b"x").status_code in (404, 405)
               and c.post("/upload", data={"staged": "zzzz"}).status_code == 404)
+        import json as _j
+        for vid in ("*", "a?b", "../x", "[ab]"):
+            r = c.post("/library/upload", data={"meta": _j.dumps({"video_id": vid, "filename_base": "X - Y"})}, files={"audio": ("a.flac", data)})
+            check(f"an uploaded track's id {vid!r} is refused", r.status_code == 400, r.status_code)
+        check("a source id that is not one is refused", c.get("/preview/info", params={"source_id": "*"}).status_code == 400)
+        check("so is an originals check by pattern", c.get("/library/originals/*").status_code == 400)
     finally:
         srv.terminate(); srv.wait(10)
     print(f"\n{sum(results)}/{len(results)} passed")
