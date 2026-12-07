@@ -188,9 +188,15 @@ def library_discover(recursive: bool = Query(False)):
 
 def _import_folder(raw: str) -> str:
     """Where an imported file goes: a dropped or chosen folder keeps its subfolders ("Album/CD1/01.flac"), a loose
-    file goes to the library's top folder. Each part is cleaned; hidden and ".." parts are dropped."""
-    parts = [sanitize(p) for p in raw.split("/")[:-1] if p and not p.startswith(".") and p != ".."]
-    return os.path.join(DOWNLOAD_DIR, *[p for p in parts if p])
+    file goes to the library's top folder. Each part is cleaned first, then hidden and ".." parts are dropped (in the
+    other order, "\t.." became ".." after cleaning), and the result must stay inside the library."""
+    parts = [sanitize(p) for p in raw.split("/")[:-1]]
+    parts = [p for p in parts if p and not p.startswith(".")]
+    folder = os.path.realpath(os.path.join(DOWNLOAD_DIR, *parts))
+    root = os.path.realpath(DOWNLOAD_DIR)
+    if folder != root and not folder.startswith(root + os.sep):
+        raise HTTPException(status_code=400, detail="That folder is outside the library.")
+    return folder
 
 
 def _import_folder_image(raw: str, data: bytes) -> None:

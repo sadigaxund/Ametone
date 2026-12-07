@@ -142,11 +142,24 @@ def plugin_cover():
     check("the core opens no web address for covers", "urlopen" not in inspect.getsource(render))
 
 
+def import_folders():
+    """Imported files keep their subfolders, never outside the library or inside its hidden data folder."""
+    from ametone.routes.library import _import_folder
+    from ametone.config import DOWNLOAD_DIR
+    root = os.path.realpath(DOWNLOAD_DIR)
+    for raw in ("\t../\t../etc/x.mp3", " ../x.mp3", "A/\t.ametone/meta/x.mp3", "../../x.mp3"):
+        f = os.path.realpath(_import_folder(raw))
+        check(f"import folder {raw!r} stays inside the library", f == root or f.startswith(root + os.sep), f)
+        check(f"import folder {raw!r} is not in a hidden folder", ".ametone" not in f.split(os.sep), f)
+    check("subfolders kept", _import_folder("Album/CD1/01.flac").endswith(os.path.join("Album", "CD1")))
+
+
 def main() -> int:
     accounts_file()
     browser_download()
     effect_numbers()
     plugin_cover()
+    import_folders()
     print(f"\n{sum(results)}/{len(results)} passed")
     return 0 if all(results) else 1
 
