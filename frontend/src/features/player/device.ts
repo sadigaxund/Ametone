@@ -1,4 +1,6 @@
-// This device for shared playback: an id per browser tab (two tabs are two devices), a name and a kind.
+// This device for shared playback: an id per browser tab (two tabs are two devices), a name and a kind. The Android
+// and desktop apps have one page each, so their id is kept for good: a page the system reloaded (Android may stop a
+// backgrounded app) is still the same device, never "another device" with this device's name.
 import { APP_BUILD } from "@/app/appBuild";
 import { desktop } from "@/app/desktop";
 
@@ -9,11 +11,12 @@ function makeId(): string {
   return crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
-/** Stays the same across reloads of this tab (sessionStorage), new in every other tab. */
+/** Stays the same across reloads of this tab (sessionStorage), new in every other tab; in the apps, for good. */
 export function deviceId(): string {
   try {
-    let id = sessionStorage.getItem(TAB_KEY);
-    if (!id) sessionStorage.setItem(TAB_KEY, (id = makeId()));
+    const store = APP_BUILD || desktop ? localStorage : sessionStorage;
+    let id = store.getItem(TAB_KEY);
+    if (!id) store.setItem(TAB_KEY, (id = makeId()));
     return id;
   } catch {
     return (window as unknown as { __ytDev?: string }).__ytDev ??= makeId();

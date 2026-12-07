@@ -23,6 +23,7 @@ import { PHONE, serverLink, setServerLink } from "./api/server";
 import { phoneDoc } from "./api/local/db";
 import { watchAddresses } from "./api/addresses";
 import "./features/player/addressMove";
+import { installAndroidBack } from "./app/androidBack";
 
 applyUiScale(); // before the first paint, so the UI never jumps size
 // The Android app opens on the phone's own library until a server is connected (docs/plan.md phase 9).
@@ -47,6 +48,7 @@ if (!APP_BUILD && !GUEST) registerServiceWorker();
 // The Android app has no service worker; the offline engine still keeps copies, played by the player itself
 // (features/offline/appCopy.ts). It plans nothing in the phone's own library (filesHere).
 if (APP_BUILD) startOffline();
+if (APP_BUILD) installAndroidBack(); // the native Back asks the page first
 // Waydroid (the Android test box): its WebView draws text inside a backdrop-blurred layer at about half size (fractional
 // screen scale 1.125, Mesa GPU), so the blur is off there (app.css). Real phones keep it.
 if (/WayDroid/i.test(navigator.userAgent)) document.documentElement.dataset.waydroid = "";
