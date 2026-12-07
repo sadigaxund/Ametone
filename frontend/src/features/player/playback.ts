@@ -1,9 +1,5 @@
-import { GUEST } from "@/app/guest";
-import { guestHeart } from "@/features/guest/hearts";
 // Player actions (the public surface for the Library view). State lives in `usePlayer`.
-import { setFavorite, type LibraryItem } from "@/api";
-import { toastError } from "@/app/toast";
-import { queryClient } from "@/app/queryClient";
+import type { LibraryItem } from "@/api";
 import { saveModes, usePlayer, type PlayerState } from "@/stores/playerStore";
 import { HISTORY_MAX, identityOrder, shuffledOrder, startOrder } from "./order";
 import { getAudio, loadTrack, seekAudio } from "./engine";
@@ -216,45 +212,4 @@ export function setSleep(mode: "off" | number | "eot") {
   }
 }
 
-// ---- Favorites / library sync ----
-const mapTrack = (t: LibraryItem, id: number, fn: (t: LibraryItem) => LibraryItem) => (t.id === id ? fn(t) : t);
-
-/** Apply a change to every copy of a track the player holds (current, list, queue). */
-export function updateTrack(id: number, fn: (t: LibraryItem) => LibraryItem) {
-  const s = state();
-  patch({
-    track: s.track ? mapTrack(s.track, id, fn) : null,
-    list: s.list.map((t) => mapTrack(t, id, fn)),
-    queue: s.queue.map((e) => ({ ...e, track: mapTrack(e.track, id, fn) })),
-  });
-}
-
-/**
- * Call after the library list is (re)fetched: refreshes the player's copies (favorite, play stats,
- * updated_at) and drops queued tracks that no longer exist. A playing track that was deleted keeps
- * playing, like the legacy player.
- */
-export function syncLibrary(items: LibraryItem[]) {
-  const byId = new Map(items.map((t) => [t.id, t]));
-  const s = state();
-  patch({
-    track: s.track ? (byId.get(s.track.id) ?? s.track) : null,
-    list: s.list.map((t) => byId.get(t.id) ?? t),
-    queue: s.queue.flatMap((e) => { const t = byId.get(e.track.id); return t ? [{ ...e, track: t }] : []; }),
-  });
-}
-
-/** Optimistic favorite toggle with rollback (`toggleFavorite`). Defaults to the playing track. */
-export async function toggleFavorite(track: LibraryItem | null = state().track) {
-  if (!track) return;
-  if (GUEST) return void guestHeart(track); // a guest's heart counts on the link, never on the owner's Favorites
-  const next = !track.favorite;
-  updateTrack(track.id, (t) => ({ ...t, favorite: next }));
-  try {
-    await setFavorite(track.id, next);
-    void queryClient.invalidateQueries({ queryKey: ["library"] });
-  } catch {
-    updateTrack(track.id, (t) => ({ ...t, favorite: !next }));
-    toastError("Could not update favorite");
-  }
-}
+export { syncLibrary, toggleFavorite, updateTrack } from "./trackSync";

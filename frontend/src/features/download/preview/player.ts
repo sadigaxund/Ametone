@@ -3,20 +3,8 @@
 // switching starts the new mix at the identical sample and ramps both gains in AudioContext time.
 import { getMixInfo, focusMix, type Fx, type PreviewSource } from "@/api/preview";
 import { closeLane, fillLane, openLane, type Lane } from "./lanes";
+import { LOOKAHEAD, SEEK_FADE, START_DELAY, TICK_MS, type PlayerHooks } from "./playerConfig";
 import { SegmentStore, type Mix } from "./segments";
-
-const LOOKAHEAD = 1.2; // seconds of audio scheduled ahead
-const START_DELAY = 0.06; // a scheduled change lands this far after "now"
-const SEEK_FADE = 0.005;
-const TICK_MS = 40;
-
-export interface PlayerHooks {
-  range(): { start: number; end: number };
-  onTime(songSeconds: number): void;
-  onPlaying(playing: boolean): void;
-  onWaiting(waiting: boolean): void;
-  onError(message: string): void;
-}
 
 export class SegmentPlayer {
   blend = 0.15;
