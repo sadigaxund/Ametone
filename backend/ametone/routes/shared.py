@@ -1,22 +1,27 @@
 """Shared playback across devices (playback.py): events stream and the handover."""
 from fastapi import APIRouter, Body, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
-from .. import playback
+from .. import accounts, playback
 from ..store import _require_library
 
 router = APIRouter()
 
 
-def _refused() -> JSONResponse:
+def _room() -> playback.Room:
+    """This account's shared playback (one per account: nobody sees or takes over another's music)."""
+    return playback.room(accounts.me())
+
+
+def _refused(r: playback.Room) -> JSONResponse:
     """409 with the current shared playback, so the device catches up and the user can press again."""
-    return JSONResponse(playback.snapshot(), status_code=409)
+    return JSONResponse(playback.snapshot(r), status_code=409)
 
 
 @router.get("/playback/events")
 async def playback_events(request: Request, device: str = Query(...), name: str = Query(""), kind: str = Query("")):
     """Shared playback: the state on connect, then every change (server-sent events), with a ping every 15 s."""
     _require_library()
-    return StreamingResponse(playback.events(device, name, kind, request.is_disconnected), media_type="text/event-stream",
+    return StreamingResponse(playback.events(_room(), device, name, kind, request.is_disconnected), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
@@ -24,51 +29,55 @@ async def playback_events(request: Request, device: str = Query(...), name: str 
 async def playback_list():
     """The shared play list (track_ids), fetched when `list_version` changes."""
     _require_library()
-    return playback.get_list()
+    return playback.get_list(_room())
 
 
 @router.post("/playback/report")
 async def playback_report(payload: dict = Body(...)):
     """The active device reports what it plays (position, playing, track, order...; `list` only when it changed)."""
     _require_library()
+    r = _room()
     try:
-        return playback.report(str(payload.get("device") or ""), payload)
+        return playback.report(r, str(payload.get("device") or ""), payload)
     except playback.Refused:
-        return _refused()
+        return _refused(r)
 
 
 @router.post("/playback/take")
 async def playback_take(payload: dict = Body(...)):
     """A device starts taking over (a player control was used on it); refused when its view is stale."""
     _require_library()
+    r = _room()
     try:
-        return playback.take(str(payload.get("device") or ""), int(payload.get("version", -1)))
+        return playback.take(r, str(payload.get("device") or ""), int(payload.get("version", -1)))
     except playback.Refused:
-        return _refused()
+        return _refused(r)
 
 
 @router.post("/playback/started")
 async def playback_started(payload: dict = Body(...)):
     """The incoming device plays (or is ready, for a pause): it becomes active and the old one stops."""
     _require_library()
+    r = _room()
     try:
-        return playback.started(str(payload.get("device") or ""), payload)
+        return playback.started(r, str(payload.get("device") or ""), payload)
     except playback.Refused:
-        return _refused()
+        return _refused(r)
 
 
 @router.post("/playback/transfer")
 async def playback_transfer(payload: dict = Body(...)):
     """Ask another device to take over (choosing it in the device list)."""
     _require_library()
+    r = _room()
     try:
-        return playback.transfer(str(payload.get("device") or ""), str(payload.get("target") or ""), int(payload.get("version", -1)))
+        return playback.transfer(r, str(payload.get("device") or ""), str(payload.get("target") or ""), int(payload.get("version", -1)))
     except playback.Refused:
-        return _refused()
+        return _refused(r)
 
 
 @router.post("/playback/cancel")
 async def playback_cancel(payload: dict = Body(...)):
     """The incoming device could not play: the music stays where it was."""
     _require_library()
-    return playback.cancel(str(payload.get("device") or ""))
+    return playback.cancel(_room(), str(payload.get("device") or ""))

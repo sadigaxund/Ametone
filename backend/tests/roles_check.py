@@ -75,6 +75,14 @@ def main() -> int:
         uid = next(u["id"] for u in c.get("/auth/users", headers=admin).json()["users"] if u["name"] == "lisa")
         c.patch(f"/auth/users/{uid}", json={"role": "editor"}, headers=admin)
         check("an admin makes a listener an editor, at once", c.delete("/facets/artist/X/cover", headers=lisa).status_code != 403)
+        # Shared playback is per account: eddie's devices never see or take over the admin's.
+        c.post("/playback/take", json={"device": "admin-phone", "version": 0}, headers=admin)
+        c.post("/playback/started", json={"device": "admin-phone", "playing": True, "track_id": "t1"}, headers=admin)
+        r = c.post("/playback/take", json={"device": "eddie-laptop", "version": 0}, headers=eddie)
+        check("another account's playback is its own (no stale-version refusal)", r.status_code == 200, r.status_code)
+        devs = [d["id"] for d in r.json().get("devices", [])]
+        check("another account sees none of the admin's devices", "admin-phone" not in devs, devs)
+        check("nor what the admin plays", r.json().get("track_id") is None, r.json().get("track_id"))
         sh = c.post("/shares", json={"kind": "favorites", "ref": "", "title": "Lisa's", "duration": "24h"}, headers=lisa)
         token = sh.json().get("token")
         check("a listener's link works for guests", token and c.get(f"/share/{token}/api/info").status_code == 200, sh.text[:200])

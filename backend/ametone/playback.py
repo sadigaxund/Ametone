@@ -13,7 +13,9 @@ state itself and reports it once it plays).
   devices can never both believe they are active
 - devices: id -> name, kind, connected streams, last seen, last report (online = connected, and reporting while it plays)
 
-In memory only: a restart forgets it like a paused player.
+Per account (owner, 2026-12-07): each account has its own room (state, list, devices); one person's devices never
+see or take over another's. Without sign-in there is one room. In memory only: a restart forgets it like a paused
+player.
 """
 import asyncio
 import json
@@ -26,13 +28,26 @@ PING_S = 15.0
 
 STATE_KEYS = ("track_id", "pos", "order", "queue", "playing", "shuffle", "repeat", "label", "duration", "position")
 
-_state: dict = {"version": 0, "active": None, "incoming": None, "ask": None, "at": 0.0, "position": 0.0, "playing": False,
-                "track_id": None, "pos": 0, "order": [], "queue": [], "shuffle": False, "repeat": "off", "label": "",
-                "duration": 0.0, "list_version": 0}
-_list: list = []
-_devices: dict = {}
-_streams: set = set()     # asyncio.Queue per open events stream
+
+class Room:
+    """One account's shared playback."""
+
+    def __init__(self):
+        self.state: dict = {"version": 0, "active": None, "incoming": None, "ask": None, "at": 0.0, "position": 0.0,
+                            "playing": False, "track_id": None, "pos": 0, "order": [], "queue": [], "shuffle": False,
+                            "repeat": "off", "label": "", "duration": 0.0, "list_version": 0}
+        self.list: list = []
+        self.devices: dict = {}
+        self.streams: set = set()  # asyncio.Queue per open events stream
+        self.last_online: Optional[tuple] = None
+
+
+_rooms: dict = {}  # account id ("" without sign-in) -> Room
 _watch: Optional[asyncio.Task] = None
+
+
+def room(account: Optional[str]) -> Room:
+    return _rooms.setdefault(account or "", Room())
 
 
 class Refused(Exception):
@@ -43,33 +58,33 @@ def _now() -> float:
     return time.time()
 
 
-def _online(dev_id: Optional[str]) -> bool:
-    d = _devices.get(dev_id or "")
+def _online(r: Room, dev_id: Optional[str]) -> bool:
+    d = r.devices.get(dev_id or "")
     if not d or d["streams"] <= 0 and _now() - d["seen"] > GONE_S:
         return False
-    if dev_id == _state["active"] and _state["playing"] and _now() - d.get("reported", 0) > GONE_S:
+    if dev_id == r.state["active"] and r.state["playing"] and _now() - d.get("reported", 0) > GONE_S:
         return False  # connected, but no reports while it should be playing: not answering
     return True
 
 
-def snapshot() -> dict:
+def snapshot(r: Room) -> dict:
     """The state every device sees (without the play list itself)."""
-    devices = [{"id": k, "name": d["name"], "kind": d["kind"], "online": _online(k)} for k, d in _devices.items()]
-    return {**_state, "now": _now(), "devices": devices}
+    devices = [{"id": k, "name": d["name"], "kind": d["kind"], "online": _online(r, k)} for k, d in r.devices.items()]
+    return {**r.state, "now": _now(), "devices": devices}
 
 
-def _broadcast() -> None:
-    msg = json.dumps(snapshot())
-    for q in list(_streams):
+def _broadcast(r: Room) -> None:
+    msg = json.dumps(snapshot(r))
+    for q in list(r.streams):
         q.put_nowait(msg)
 
 
-def _bump() -> None:
-    _state["version"] += 1
+def _bump(r: Room) -> None:
+    r.state["version"] += 1
 
 
-def _seen(device: str, name: str = "", kind: str = "") -> dict:
-    d = _devices.setdefault(device, {"name": name or "Device", "kind": kind or "browser", "streams": 0, "seen": _now()})
+def _seen(r: Room, device: str, name: str = "", kind: str = "") -> dict:
+    d = r.devices.setdefault(device, {"name": name or "Device", "kind": kind or "browser", "streams": 0, "seen": _now()})
     if name:
         d["name"] = name[:60]
     if kind:
@@ -78,82 +93,81 @@ def _seen(device: str, name: str = "", kind: str = "") -> dict:
     return d
 
 
-def get_list() -> dict:
-    return {"list_version": _state["list_version"], "list": _list}
+def get_list(r: Room) -> dict:
+    return {"list_version": r.state["list_version"], "list": r.list}
 
 
-def report(device: str, data: dict) -> dict:
+def report(r: Room, device: str, data: dict) -> dict:
     """The active device says what it plays (every 5 s and on every change)."""
-    _seen(device)
-    if device != _state["active"]:
+    _seen(r, device)
+    if device != r.state["active"]:
         raise Refused()
-    _apply(data)
-    _devices[device]["reported"] = _now()
-    _broadcast()
-    return snapshot()
+    _apply(r, data)
+    r.devices[device]["reported"] = _now()
+    _broadcast(r)
+    return snapshot(r)
 
 
-def _apply(data: dict) -> None:
-    global _list
+def _apply(r: Room, data: dict) -> None:
     for k in STATE_KEYS:
         if k in data:
-            _state[k] = data[k]
+            r.state[k] = data[k]
     if "position" in data:
-        _state["at"] = _now()
+        r.state["at"] = _now()
     if isinstance(data.get("list"), list):
-        _list = [str(x) for x in data["list"]][:20000]
-        _state["list_version"] += 1
+        r.list = [str(x) for x in data["list"]][:20000]
+        r.state["list_version"] += 1
 
 
-def take(device: str, version: int) -> dict:
+def take(r: Room, device: str, version: int) -> dict:
     """A device wants to make the sound. Refused when the device's view is stale."""
-    _seen(device)
-    if version != _state["version"]:
+    _seen(r, device)
+    if version != r.state["version"]:
         raise Refused()
-    if device == _state["active"]:
-        return snapshot()
-    _state["incoming"] = {"device": device, "since": _now()}
-    if (_state["ask"] or {}).get("device") == device:
-        _state["ask"] = None
-    _bump()
-    _broadcast()
+    if device == r.state["active"]:
+        return snapshot(r)
+    r.state["incoming"] = {"device": device, "since": _now()}
+    if (r.state["ask"] or {}).get("device") == device:
+        r.state["ask"] = None
+    _bump(r)
+    _broadcast(r)
     _ensure_watch()
-    return snapshot()
+    return snapshot(r)
 
 
-def started(device: str, data: dict) -> dict:
+def started(r: Room, device: str, data: dict) -> dict:
     """The incoming device plays (or, for a pause, is ready): it becomes the active one; the old one stops."""
-    _seen(device)
-    inc = _state["incoming"]
+    _seen(r, device)
+    inc = r.state["incoming"]
     if not inc or inc["device"] != device:
         raise Refused()
-    _state["active"], _state["incoming"] = device, None
-    _apply(data)
-    _devices[device]["reported"] = _now()
-    _bump()
-    _broadcast()
-    return snapshot()
+    r.state["active"], r.state["incoming"] = device, None
+    _apply(r, data)
+    r.devices[device]["reported"] = _now()
+    _bump(r)
+    _broadcast(r)
+    return snapshot(r)
 
 
-def transfer(device: str, target: str, version: int) -> dict:
+def transfer(r: Room, device: str, target: str, version: int) -> dict:
     """Ask another device to take over (the device list: "play on Desktop"). The target does the handover itself."""
-    _seen(device)
-    if version != _state["version"] or target not in _devices or target == _state["active"]:
+    _seen(r, device)
+    if version != r.state["version"] or target not in r.devices or target == r.state["active"]:
         raise Refused()
-    _state["ask"] = {"device": target, "since": _now(), "by": device}
-    _broadcast()
+    r.state["ask"] = {"device": target, "since": _now(), "by": device}
+    _broadcast(r)
     _ensure_watch()
-    return snapshot()
+    return snapshot(r)
 
 
-def cancel(device: str) -> dict:
+def cancel(r: Room, device: str) -> dict:
     """The incoming device could not play: the old device keeps the music."""
-    inc = _state["incoming"]
+    inc = r.state["incoming"]
     if inc and inc["device"] == device:
-        _state["incoming"] = None
-        _bump()
-        _broadcast()
-    return snapshot()
+        r.state["incoming"] = None
+        _bump(r)
+        _broadcast(r)
+    return snapshot(r)
 
 
 def _ensure_watch() -> None:
@@ -162,41 +176,45 @@ def _ensure_watch() -> None:
         _watch = asyncio.get_event_loop().create_task(_watchdog())
 
 
+def _tick(r: Room) -> None:
+    changed = False
+    inc = r.state["incoming"]
+    if inc and _now() - inc["since"] > HANDOVER_S:
+        r.state["incoming"] = None
+        _bump(r)
+        changed = True
+    ask = r.state["ask"]
+    if ask and _now() - ask["since"] > HANDOVER_S:
+        r.state["ask"] = None  # the asked device did not answer
+        changed = True
+    for k in [k for k, d in r.devices.items() if d["streams"] <= 0 and _now() - d["seen"] > GONE_S * 3 and k != r.state["active"]]:
+        r.devices.pop(k, None)
+        changed = True
+    online = tuple(_online(r, k) for k in r.devices)
+    if online != r.last_online:
+        r.last_online, changed = online, True
+    if changed:
+        _broadcast(r)
+
+
 async def _watchdog() -> None:
-    """Handover timeouts, gone devices, and the 'not answering' flag (sent as a change)."""
-    last = None
+    """Handover timeouts, gone devices, and the 'not answering' flag (sent as a change), in every room."""
     while True:
         await asyncio.sleep(1.0)
-        changed = False
-        inc = _state["incoming"]
-        if inc and _now() - inc["since"] > HANDOVER_S:
-            _state["incoming"] = None
-            _bump()
-            changed = True
-        ask = _state["ask"]
-        if ask and _now() - ask["since"] > HANDOVER_S:
-            _state["ask"] = None  # the asked device did not answer
-            changed = True
-        for k in [k for k, d in _devices.items() if d["streams"] <= 0 and _now() - d["seen"] > GONE_S * 3 and k != _state["active"]]:
-            _devices.pop(k, None)
-            changed = True
-        online = tuple(_online(k) for k in _devices)
-        if online != last:
-            last, changed = online, True
-        if changed:
-            _broadcast()
+        for r in list(_rooms.values()):
+            _tick(r)
 
 
-async def events(device: str, name: str, kind: str, disconnected):
+async def events(r: Room, device: str, name: str, kind: str, disconnected):
     """Server-sent events: the state now, then every change, and a ping. `disconnected()` is the request's check."""
-    d = _seen(device, name, kind)
+    d = _seen(r, device, name, kind)
     d["streams"] += 1
     q: asyncio.Queue = asyncio.Queue()
-    _streams.add(q)
+    r.streams.add(q)
     _ensure_watch()
-    _broadcast()  # everyone sees the new device
+    _broadcast(r)  # everyone sees the new device
     try:
-        yield f"event: state\ndata: {json.dumps(snapshot())}\n\n"
+        yield f"event: state\ndata: {json.dumps(snapshot(r))}\n\n"
         while True:
             try:
                 msg = await asyncio.wait_for(q.get(), timeout=PING_S)
@@ -206,7 +224,7 @@ async def events(device: str, name: str, kind: str, disconnected):
                     break
                 yield ": ping\n\n"
     finally:
-        _streams.discard(q)
+        r.streams.discard(q)
         d["streams"] -= 1
         d["seen"] = _now()
-        _broadcast()
+        _broadcast(r)
