@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import { Button, EmptyState } from "my-you-eye";
 import { CircleAlert, ListX } from "lucide-react";
 import { useRoute } from "@/app/router";
+import { useCanEdit } from "@/app/configStore";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { useIsMobile } from "@/util/useMediaQuery";
 import { useLibrary, usePlaylists } from "./data";
@@ -107,13 +108,14 @@ export function LibraryView() {
 
   // The old #/library/batch link: back to the last list, with the Batch Edit dialog open over it.
   const { go } = useRoute();
+  const canEdit = useCanEdit();
   const returnPath = useLibraryUi((st) => st.returnPath);
   const batchOpen = useLibraryUi((st) => st.batchOpen);
   useEffect(() => {
     if (screen.kind !== "batch") return;
-    patchUi({ batchOpen: true });
+    if (canEdit) patchUi({ batchOpen: true });
     go(returnPath);
-  }, [screen.kind, returnPath, go, patchUi]);
+  }, [screen.kind, returnPath, go, patchUi, canEdit]);
 
   // Each screen starts at the top (legacy `showView` reset the scroll).
   useEffect(() => {
@@ -141,7 +143,7 @@ export function LibraryView() {
         playlistsLoaded={plStatus !== "pending"}
       />
       <div className="min-w-0 flex-1">{body}</div>
-      <BatchDialog open={batchOpen} onOpenChange={(o) => patchUi({ batchOpen: o })} />
+      {canEdit && <BatchDialog open={batchOpen} onOpenChange={(o) => patchUi({ batchOpen: o })} />}
       <SharedDialogs />
     </div>
   );

@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Music, Trash2, Upload, User } from "lucide-react";
 import { DropdownMenuItem } from "my-you-eye";
 import type { LibraryItem } from "@/api";
+import { useCanEdit } from "@/app/configStore";
 import { trackKey } from "../filter";
 import { useShareAvailable } from "@/features/share/available";
 import type { KeptItem } from "@/features/offline/prefs";
@@ -27,6 +28,7 @@ interface Props {
 export function FacetHero({ field, value, cover, hasCustomCover, visible, all }: Props) {
   const canShare = useShareAvailable();
   const edit = useFacetCoverEdit(field, value);
+  const canEdit = useCanEdit();
   const input = useRef<HTMLInputElement>(null);
   const stats = useListStats(visible);
   const c = useCrumbs();
@@ -46,14 +48,14 @@ export function FacetHero({ field, value, cover, hasCustomCover, visible, all }:
         keep={keep}
         pin={{ pinned, onToggle: () => togglePin({ field, value }) }}
         share={canShare ? { kind: "group", ref: `${field}\u0000${value}`, title: value, trackIds: all.map(trackKey) } : undefined}
-        menu={
+        menu={canEdit ? (
           <>
             <DropdownMenuItem onSelect={() => input.current?.click()}><Upload aria-hidden /> Upload cover image…</DropdownMenuItem>
             {hasCustomCover && (
               <DropdownMenuItem destructive onSelect={() => void edit.remove()}><Trash2 aria-hidden /> Remove custom image</DropdownMenuItem>
             )}
           </>
-        }
+        ) : undefined}
       />
       <input
         ref={input} type="file" accept="image/*" className="hidden" aria-label="Cover image file"

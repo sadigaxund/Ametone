@@ -4,6 +4,7 @@ import { CircleAlert } from "lucide-react";
 import { Button, EmptyState, Skeleton } from "my-you-eye";
 import { getTrack } from "@/api";
 import { useRoute } from "@/app/router";
+import { useCanEdit } from "@/app/configStore";
 import { isPhoneLibrary } from "@/api/server";
 import { APP_BUILD } from "@/app/appBuild";
 import { openInImport } from "@/features/download/edit/editMode";
@@ -27,6 +28,14 @@ function EditSkeleton() {
  * this editor until Import comes to the phone (15.4).
  */
 export function EditScreen({ id }: { id: number }) {
+  const canEdit = useCanEdit();
+  const { go } = useRoute();
+  const returnPath = useLibraryUi((s) => s.returnPath);
+  const refused = id > 0 && !canEdit; // a listener cannot edit a server track: back to the Library
+  useEffect(() => {
+    if (refused) go(returnPath);
+  }, [refused, returnPath, go]);
+  if (refused) return <EditSkeleton />;
   const inImport = id > 0 && !isPhoneLibrary() && !APP_BUILD;
   return inImport ? <ToImport id={id} /> : <LibraryEditor id={id} />;
 }

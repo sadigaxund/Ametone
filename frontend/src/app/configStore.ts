@@ -45,13 +45,15 @@ export const useSettingsAvailable = () => {
 
 /** May change the shared library (import, tag edits, reprocess, batch edit, delete): sign-in off, the phone's own
  *  library, or an admin or editor (docs/plan.md 20). The server checks every request too; this only hides buttons. */
-export const useCanEdit = () =>
-  useConfig((s) => {
-    const auth = s.config?.auth;
-    if (s.config?.library?.mode === "phone" || !auth?.enabled || !auth.user) return true;
-    const r = auth.user.role;
-    return r === "admin" || r === "editor" || r === "member";
-  });
+const canEditIn = (s: { config: { auth?: { enabled?: boolean; user?: { role?: string } | null }; library?: { mode?: string } } | null }) => {
+  const auth = s.config?.auth;
+  if (s.config?.library?.mode === "phone" || !auth?.enabled || !auth.user) return true;
+  const r = auth.user.role;
+  return r === "admin" || r === "editor" || r === "member";
+};
+export const useCanEdit = () => useConfig(canEditIn);
+/** The same answer outside React. */
+export const canEdit = () => canEditIn(useConfig.getState());
 
 /** The backend uses another Ametone server's library (remote.py). */
 export const useRemoteLibrary = () => useConfig((s) => s.config?.library?.mode === "remote");

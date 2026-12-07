@@ -9,6 +9,7 @@ import {
 import { trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
 import { onServer, serverCopy, uploadPhone } from "./uploadPhone";
 import { useRoute } from "@/app/router";
+import { useCanEdit } from "@/app/configStore";
 import { toggleKeep, useIsKept, useKeepAvailable } from "@/features/offline/keep";
 import { enqueue, playNext } from "@/features/player";
 import { trackKey } from "./filter";
@@ -31,6 +32,7 @@ interface Props {
 /** Per-track kebab menu (legacy `openRowMenu`; no Play, the row click already plays). */
 export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChange }: Props) {
   const { go } = useRoute();
+  const canEdit = useCanEdit();
   const name = trackTitle(item);
   const canKeep = useKeepAvailable();
   const kept = useIsKept("track", trackKey(item));
@@ -46,6 +48,8 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
   const viaServer = (fn: (it: LibraryItem) => unknown) => () =>
     void (phoneRow ? serverCopy(key, -item.id) : Promise.resolve(item)).then((it) => it && fn(it));
   const up = phoneRow && !uploaded ? "Upload and " : "";
+  // A listener cannot put a phone track on the server, so it offers no list or share that needs one.
+  const viaUpload = !phoneRow || uploaded || canEdit;
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <Tooltip content="More">
@@ -62,7 +66,7 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
           <Heart aria-hidden className={item.favorite ? "fill-current" : undefined} />
           {item.favorite ? "Unfavorite" : "Favorite"}
         </DropdownMenuItem>
-        {(
+        {viaUpload && (
         <DropdownSubmenu>
           {/* Layout gap the library omits on the trigger: see .dev/port/my-you-eye-notes.md (DropdownSubmenuTrigger). */}
           <DropdownSubmenuTrigger><ListPlus aria-hidden /> {up ? "Upload and Add to…" : "Add to…"}</DropdownSubmenuTrigger>
@@ -80,9 +84,9 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
           </DropdownSubmenuContent>
         </DropdownSubmenu>
         )}
-        {canShare && <DropdownMenuItem onSelect={viaServer((it) => openShare({ kind: "track", ref: trackKey(it), title: trackTitle(it) }))}><Share2 aria-hidden /> {up ? "Upload and Share…" : "Share…"}</DropdownMenuItem>}
-        <DropdownMenuItem onSelect={() => go(paths.edit(item.id))}><Pencil aria-hidden /> Edit</DropdownMenuItem>
-        {phoneRow && (
+        {canShare && viaUpload && <DropdownMenuItem onSelect={viaServer((it) => openShare({ kind: "track", ref: trackKey(it), title: trackTitle(it) }))}><Share2 aria-hidden /> {up ? "Upload and Share…" : "Share…"}</DropdownMenuItem>}
+        {(canEdit || phoneRow) && <DropdownMenuItem onSelect={() => go(paths.edit(item.id))}><Pencil aria-hidden /> Edit</DropdownMenuItem>}
+        {phoneRow && canEdit && (
           <DropdownMenuItem disabled={uploaded} onSelect={() => void uploadPhone([-item.id])}>
             <CloudUpload aria-hidden /> {uploaded ? "On the Server" : "Upload to Server"}
           </DropdownMenuItem>
@@ -98,7 +102,7 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
             <FolderDown aria-hidden /> {inFolder ? "In Your Music Folder" : "Save to Music Folder"}
           </DropdownMenuItem>
         )}
-        <DropdownMenuSeparator />
+        {(phoneRow || inPlaylistId || canEdit) && <DropdownMenuSeparator />}
         {phoneRow ? (
           // The file on this phone (its Music Folder's own permission deletes it, docs/plan.md 9c).
           <DropdownMenuItem destructive onSelect={() => void deleteItem(item)}><Trash2 aria-hidden /> Delete from Phone</DropdownMenuItem>
@@ -106,7 +110,7 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
           <DropdownMenuItem destructive onSelect={() => void removeItemFromPlaylist(inPlaylistId, item)}>
             <ListMinus aria-hidden /> Remove from playlist
           </DropdownMenuItem>
-        ) : (
+        ) : canEdit && (
           <DropdownMenuItem destructive onSelect={() => void deleteItem(item)}><Trash2 aria-hidden /> Delete</DropdownMenuItem>
         )}
       </DropdownMenuContent>

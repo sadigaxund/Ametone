@@ -7,7 +7,7 @@ import { ToastBridge } from "./toast";
 import { ConfirmHost } from "./confirm";
 import { useRoute } from "./router";
 import { KeptPages } from "./KeptPages";
-import { useConfig, useServerSaveMode, useSettingsAvailable } from "./configStore";
+import { useCanEdit, useConfig, useServerSaveMode, useSettingsAvailable } from "./configStore";
 import { Topbar } from "./Topbar";
 import { Backdrop } from "@/features/backdrop/Backdrop";
 import { startAmbient } from "@/features/ambient/engine";
@@ -52,10 +52,14 @@ function Shell() {
 
   // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.
   const known = status !== "idle" && status !== "loading";
+  const canEdit = useCanEdit();
   const blocked = known && (((view === "library" || view === "stats") && !serverSave) || (view === "settings" && !settings));
+  // A listener has no Import: they land in the Library.
+  const noImport = known && !canEdit && view === "import" && serverSave;
   useEffect(() => {
-    if (blocked) go("import");
-  }, [blocked, go]);
+    if (noImport) go("library");
+    else if (blocked) go("import");
+  }, [blocked, noImport, go]);
 
   const connecting = useConnect((s) => s.open);
   if (signedOut || noServer || connecting)

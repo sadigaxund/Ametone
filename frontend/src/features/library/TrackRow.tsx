@@ -3,6 +3,7 @@ import { HeartIcon } from "@/features/player/Transport";
 import { Button, Tooltip, MediaRow } from "my-you-eye";
 import { trackCoverUrl, rowTitle, type LibraryItem, type PlaylistSummary } from "@/api";
 import { navigate } from "@/app/router";
+import { useCanEdit } from "@/app/configStore";
 import { toggleTrack, usePlayer } from "@/features/player";
 import { useTrackOffline } from "@/features/offline/useTrackOffline";
 import { useOffline } from "@/features/offline/store";
@@ -31,7 +32,9 @@ interface Props {
 }
 
 /** One library track: cover, title, artists/genres, duration, favorite and menu. */
-export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel, manualPlaylists, inPlaylistId, leading, editOnSelect }: Props) {
+export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel, manualPlaylists, inPlaylistId, leading, editOnSelect: editWanted }: Props) {
+  const canEdit = useCanEdit();
+  const editOnSelect = editWanted && canEdit; // a listener plays an Unresolved track instead
   // Per-row selectors: a track change re-renders only the rows whose state flips.
   const current = usePlayer((s) => s.track?.id === item.id);
   const playing = usePlayer((s) => s.track?.id === item.id && s.playing);

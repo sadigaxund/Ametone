@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ChartColumn, Import, Library, Settings as SettingsIcon } from "lucide-react";
 import { NavList, NavListItem } from "my-you-eye";
 import { NowPlayingLogo } from "./NowPlayingLogo";
-import { useServerSaveMode, useSettingsAvailable } from "./configStore";
+import { useCanEdit, useServerSaveMode, useSettingsAvailable } from "./configStore";
 import type { ViewId } from "./router";
 import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
 import { layoutBar } from "./topbarGlide";
@@ -54,9 +54,10 @@ interface Tab {
 export function Topbar({ view }: Props) {
   const serverSave = useServerSaveMode();
   const settings = useSettingsAvailable();
+  const canEdit = useCanEdit();
   const tabs: Tab[] = [
     // The Android app imports files from Library › Unresolved (its Import would be files only, the same thing twice).
-    { id: "import" as const, label: "Import", icon: <Import aria-hidden className="size-4" /> }, // in the app too (docs/plan.md 15.4f)
+    ...(canEdit || !serverSave ? [{ id: "import" as const, label: "Import", icon: <Import aria-hidden className="size-4" /> }] : []), // in the app too (docs/plan.md 15.4f); a listener has none (20)
     ...(serverSave
       ? [
           { id: "library" as const, label: "Library", icon: <Library aria-hidden className="size-4" /> },

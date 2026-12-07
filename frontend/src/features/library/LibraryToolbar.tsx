@@ -1,6 +1,7 @@
 import { Heart, Search } from "lucide-react";
 import { Button, Input, Tooltip } from "my-you-eye";
 import { useRoute } from "@/app/router";
+import { useCanEdit } from "@/app/configStore";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { FilterChips } from "./FilterChips";
 import { FilterPopover } from "./FilterPopover";
@@ -32,6 +33,7 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
   const { go, rest } = useRoute();
   const onFavRoute = rest[0] === "favorites";
   const ui = useLibraryUi();
+  const canEdit = useCanEdit();
   const sortOptions = playlistOrder ? [{ value: PLAYLIST_ORDER, label: orderLabel }, ...SORT_OPTIONS] : SORT_OPTIONS;
   const favOn = v.favOnly;
 
@@ -51,7 +53,7 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
         </div>
         {/* Filter · sort field (the only one with text; takes the spare width) · direction · favorites (mock T2). */}
         <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-          <FilterPopover items={items} phone={v.phoneList} onBatchEdit={guest ? undefined : () => ui.patch({ batchOpen: true })} />
+          <FilterPopover items={items} phone={v.phoneList} onBatchEdit={guest || !canEdit ? undefined : () => ui.patch({ batchOpen: true })} />
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:w-44 sm:flex-none">
             <SortControls field={v.sortField} options={sortOptions} items={items} />
           </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { isPhoneLibrary } from "@/api/server";
+import { useCanEdit } from "@/app/configStore";
 import { linkMatches } from "@/api/local/links";
 import { useLibrary } from "./data";
 import { onServer, uploadPhone } from "./uploadPhone";
@@ -32,6 +33,7 @@ export function FolderHeader({ id, tracks }: { id: string; tracks: LibraryItem[]
   const [busy, setBusy] = useState(false);
   // On a server (docs/plan.md 9c): which of these files the server has, and Upload for the rest.
   const server = !isPhoneLibrary();
+  const canEdit = useCanEdit();
   const serverItems = useLibrary().items;
   useEffect(() => {
     if (server && serverItems.length) void linkMatches(serverItems).then((n) => { if (n) void queryClient.invalidateQueries(); });
@@ -52,7 +54,7 @@ export function FolderHeader({ id, tracks }: { id: string; tracks: LibraryItem[]
           <RefreshCw aria-hidden />
         </BarButton>
       }
-      extra={server && up < tracks.length ? (
+      extra={server && canEdit && up < tracks.length ? (
         <BarButton label={sending ? "Uploading…" : "Upload Folder to Server"} onClick={() => {
           if (sending) return;
           setSending(true);
