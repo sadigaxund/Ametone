@@ -42,7 +42,8 @@ STORE_CAP = 256 * 1024 ** 2  # offline answers (JSON, covers) kept on disk
 STORE_MAX_ITEM = 8 * 1024 ** 2
 # Hop-by-hop and per-connection headers are not passed on; cookies belong to this backend's origin, not the owner.
 _DROP_REQ = {"host", "connection", "keep-alive", "transfer-encoding", "te", "upgrade", "content-length",
-             "cookie", "proxy-authorization", "cf-access-client-id", "cf-access-client-secret"}
+             "cookie", "proxy-authorization", "cf-access-client-id", "cf-access-client-secret",
+             "cf-connecting-ip", "x-forwarded-for", "x-real-ip", "forwarded"}  # the owner judges this backend, not a header
 _DROP_RESP = {"connection", "keep-alive", "transfer-encoding", "te", "upgrade", "set-cookie"}
 
 _root = ""
@@ -467,7 +468,13 @@ def _http() -> httpx.AsyncClient:
 
 
 def proxied(path: str) -> bool:
-    return path.startswith(PROXIED)
+    """A library route that goes to the owner. Only a plain path: one with "." or ".." parts, empty parts or
+    backslashes is never sent on (the HTTP client would fold /library/../settings into /settings, an owner route this
+    backend's own checks never saw)."""
+    parts = path.split("/")[1:]
+    if any(p in ("", ".", "..") or "\\" in p for p in parts[:-1]) or (parts and parts[-1] in (".", "..")) or "\\" in path:
+        return False
+    return any(path == p.rstrip("/") or path.startswith(p.rstrip("/") + "/") for p in PROXIED)
 
 
 async def forward(request: Request) -> Response:

@@ -162,12 +162,9 @@ def need(method: str, path: str) -> str:
     return "listener"
 
 
-@app.middleware("http")
-async def auth_gate(request, call_next):
+def _session_user(request):
+    """The signed-in account of a request: cookie, Bearer token, or a media key on media GETs."""
     from . import auth
-    request.state.user = None
-    if _LAUNCH_TOKEN:
-        return await call_next(request)
     token = request.cookies.get("ametone_session") or ""
     authz = request.headers.get("authorization", "")
     if authz.lower().startswith("bearer "):
@@ -176,6 +173,17 @@ async def auth_gate(request, call_next):
     user = auth.session_user(token=token) if token else None
     if not user and method in ("GET", "HEAD") and request.query_params.get("key") and _MEDIA_GET.match(path):
         user = auth.session_user(media_key=request.query_params["key"])
+    return user
+
+
+@app.middleware("http")
+async def auth_gate(request, call_next):
+    from . import auth
+    request.state.user = None
+    if _LAUNCH_TOKEN:
+        return await call_next(request)
+    path, method = request.url.path, request.method
+    user = _session_user(request)
     request.state.user = user
     if not auth.enabled() or method == "OPTIONS":
         return await call_next(request)
@@ -234,6 +242,16 @@ async def remote_library(request, call_next):
     path, method = request.url.path, request.method
     from fastapi.responses import JSONResponse
     if remote.proxied(path):
+        # This runs before the sign-in gate, and the owner trusts this backend's stored sign-in: only someone this
+        # backend would let in gets through (its window in the desktop app; else a session here, or with sign-in
+        # off this machine or its network, never through a tunnel or proxy).
+        if not _LAUNCH_TOKEN:
+            from . import auth, throttle
+            if auth.enabled():
+                if not _session_user(request):
+                    return JSONResponse({"detail": "Sign in to use this server."}, status_code=401)
+            elif not throttle.is_local(request):
+                return JSONResponse({"detail": "This server passes its library on only to this machine and its network."}, status_code=403)
         return await remote.forward(request)
     if path == "/remote/probe" and method == "POST":  # e.g. the desktop shell on a network change, or Check Now
         await run_in_threadpool(remote.probe)
