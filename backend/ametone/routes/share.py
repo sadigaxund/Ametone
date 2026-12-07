@@ -63,10 +63,22 @@ def list_shares():
     return {"shares": out}
 
 
+_PL_ID = re.compile(r"^[0-9a-f]{12}$")
+_TRACK_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+
+
 @router.post("/shares")
 def create_share(body: dict = Body(...)):
     _require_library()
     kind, ref = str(body.get("kind") or ""), str(body.get("ref") or "")
+    # The thing shared must be the requester's own: a playlist of this account (its id also names its cover file),
+    # a track by its id.
+    if kind == "playlist":
+        from .playlists import _mine
+        if not _PL_ID.match(ref) or not _mine(ref):
+            raise HTTPException(status_code=404, detail="Playlist not found")
+    elif kind == "track" and not _TRACK_ID.match(ref):
+        raise HTTPException(status_code=400, detail="Not a track.")
     try:
         return shares.create(kind, ref, str(body.get("title") or ""), str(body.get("duration") or ""),
                              str(body.get("slug") or ""), bool(body.get("allow_save")),
@@ -293,7 +305,7 @@ def _forever(r: Response) -> Response:
 
 def _pl_cover(pid: str) -> str:
     from ..store import playlist_cover_path
-    return playlist_cover_path(pid)
+    return playlist_cover_path(pid) if _PL_ID.match(str(pid or "")) else "/nonexistent"  # an older link's ref unchecked
 
 
 @router.get("/share/{token}/api/audio/{audio_id}")

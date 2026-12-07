@@ -155,6 +155,8 @@ def playlist_remove_track(pid: str, track_id: str):
 @router.get("/playlists/{pid}/cover")
 def playlist_cover(pid: str, s: Optional[int] = Query(None)):
     _require_library()
+    if not _mine(pid):  # another account's playlist is as good as missing
+        raise HTTPException(status_code=404, detail="No cover")
     path = playlist_cover_path(pid)
     if not os.path.exists(path):
         raise HTTPException(status_code=404, detail="No cover")

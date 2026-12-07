@@ -87,6 +87,12 @@ def main() -> int:
         devs = [d["id"] for d in r.json().get("devices", [])]
         check("another account sees none of the admin's devices", "admin-phone" not in devs, devs)
         check("nor what the admin plays", r.json().get("track_id") is None, r.json().get("track_id"))
+        r = c.post("/shares", json={"kind": "playlist", "ref": "../../../../etc/x", "duration": "24h"}, headers=lisa)
+        check("a playlist link must name one of your playlists", r.status_code == 404, r.status_code)
+        adm_pl = c.post("/playlists", json={"name": "Admin's"}, headers=admin).json()["id"]
+        r = c.post("/shares", json={"kind": "playlist", "ref": adm_pl, "duration": "24h"}, headers=lisa)
+        check("not another account's playlist", r.status_code == 404, r.status_code)
+        check("nor its cover", c.get(f"/playlists/{adm_pl}/cover", headers=lisa).status_code == 404)
         sh = c.post("/shares", json={"kind": "favorites", "ref": "", "title": "Lisa's", "duration": "24h"}, headers=lisa)
         token = sh.json().get("token")
         check("a listener's link works for guests", token and c.get(f"/share/{token}/api/info").status_code == 200, sh.text[:200])
