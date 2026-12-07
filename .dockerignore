@@ -5,3 +5,11 @@ frontend/dist
 .dev
 __pycache__
 *.log
+# Not part of the server image (security audit 2026-12-07): secrets, agent and planning files, the desktop shell.
+.env
+.env.*
+.claude
+skills
+TODO.md
+desktop
+frontend/tests
