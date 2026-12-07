@@ -130,6 +130,25 @@ Your music folder holds the audio files and a hidden `.ametone/` folder. That fo
 
 The effect preview plays 2-second lossless segments on one audio clock. The server renders them in 10-second chunks around the playhead, through the same filter graph the export uses. A change starts the new mix at the same sample and crossfades to it. The design notes are in [`docs/`](docs/).
 
+### Ways to run it
+
+| Setup | What it is | Where the music lives |
+|---|---|---|
+| **Server** (Docker, Python) | One server owns the library and serves the app to every device. | Its music folder (`SAVE_DIRECTORY`). |
+| **Server without a library** | No music folder: imports render on the server and download to the browser. | Nowhere on the server. |
+| **Desktop app, own folder** | The app runs its own private server for one computer. | A folder on that computer. |
+| **Desktop app, with a server** | The app shows your server's library; imports render on the computer and upload to the server. Offline copies are kept on the computer. | The server. |
+| **Android app, phone only** | No server: the app plays and tags the files in one Music Folder on the phone. | The phone's Music Folder. |
+| **Android app, with a server** | The app shows your server's library and keeps offline copies; the phone's Music Folder shows beside it as On This Phone. | The server, plus the phone's folder. |
+| **Web client** (`npm run build:client`) | The full app on any static host, asking for your server's address. | The server. |
+| **Demo** (`python backend/main.py --demo`) | A made-up library with a year of listening, in the cache folder. | A throwaway folder. |
+
+Storage has three places: **Library** (your music folder and its `.ametone/` folder: back it up), **Cache** (disposable: index, hot copies, Compact copies, preview pieces; rebuilt when lost) and **This Device** (offline copies in a browser or app). Hot copies are made only when the cache is on another drive than the library.
+
+Behind a login proxy such as Cloudflare Access, give each server address its **Extra Headers** (Settings › Library › Server Addresses, or Extra Headers on the app's connect screen); the Cloudflare Access preset fills in the two header names.
+
+**Accounts.** The first account is the admin (it needs the setup code from the server's log). Admins add people as **Editors** (import, edit and delete tracks) or **Listeners** (play, with their own playlists, Favorites and share links). Deleted tracks wait 30 days in the **Trash**.
+
 ## Configuration
 
 Settings come from the command line, then environment variables, then the **Settings** page. Cache sizes can be changed on the page; a value set by environment shows there read-only.

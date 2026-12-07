@@ -10,11 +10,38 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [Unreleased]
 
 ### Added
+- Roles: Admin, Editor and Listener. Editors import, edit and delete tracks; Listeners play, with their own playlists, Favorites and share links. Existing members become Editors; new accounts start as Listeners.
+- Trash: deleted tracks wait 30 days at the bottom of the Library sidebar. Restore puts a track back in its playlists and share links at the same places; admins empty it.
+- Extra Headers per server address (desktop, Android app, the app's connect screen), with a Cloudflare Access preset, for servers behind a login proxy.
+- Uploads: a Largest Upload setting (4 GB by default) and a free-space floor; big files go up in pieces, so they pass tunnels that limit one request to 100 MB.
+- The first account needs a one-time setup code printed in the server's log.
+- Settings › Account: signed-in devices as a plain list with Sign Out All Other Devices.
+- Library sidebar entries open their menu on right-click and long-press; a Folders heading for On This Phone.
+- The Share dialog's preview switches between Phone and Computer.
+- The Tap sound when Save to This Phone finishes.
 - Sign-in: limits on password and pairing-code guessing; first admin only from the home network.
 - The app names a login page in front of the server (Cloudflare Access) instead of saying "no server".
 
 ### Changed
-- Documentation: behaviour spec by area, build plan and README updates.
+- Covers come from the source plugins (a plugin's `cover()`); Ametone itself fetches nothing from the internet. The Internet Archive plugin is pinned to a release.
+- Artists, genres and extra albums are written as native multi-value tags; the source address is in one tag and Comment holds only the processing summary.
+- Storage is named by role: Library, Cache and This Device. Hot copies turn off by themselves when the cache shares the library's drive.
+- Shared playback is per account.
+- A "once" share link is used up by its first play, not by a chat app's link preview.
+- Android: Back moves through the app's screens; on the start view it sends the app to the background and the music keeps playing.
+- The older effects path measures loudness and applies a fixed gain and limiter, like the preview.
+- One server per library folder: a second one on the same folder does not start.
+- Pictures next to the library wait with the batched library writes.
+- Documentation: behaviour spec by area, build plan, README (ways to run it).
+
+### Fixed
+- Smart playlists and new empty playlists were deleted when the server started.
+- Android: after the app was in the background, it could show "another device" with its own name playing.
+- Stats: time to first sound now runs from Play; a play's source is the one its first request came from.
+- Settings showed its side index for a moment on a phone's first start.
+- Stats: the plays line wraps on a phone.
+- Phone tracks without a length in their tags get it measured.
+- Security fixes in the server, the desktop app and the Android app (details in the release notes once all are out).
 
 ## [3.10.0 – 3.10.1] - 2026-12-07
 
