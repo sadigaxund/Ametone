@@ -1,6 +1,6 @@
 # Ametone desktop and storage design
 
-Status: agreed 2026-11-29, not built. Working copy: https://claude.ai/artifact/5wnoUN45gGEr3aQmnem5Go
+Status: built (remote-library mode, save to the owner, the Electron shell and the Nix flake; see Build order). Agreed 2026-11-29.
 
 The desktop app runs the same backend as the server, and its UI only ever talks to that local backend. A library has exactly one owner that writes to it; every other device reaches it through the owner's API, on the home network first and through Cloudflare when away.
 
@@ -15,12 +15,12 @@ flowchart LR
     S["Ametone server<br/>library owner, only writer"] --> F["Music folder<br/>.ametone sidecars, originals"]
   end
   LB -- "1. home address first" --> S
-  LB -- "2. away: service token" --> CF["Cloudflare Access<br/>public URL"]
-  B["Browser or phone<br/>Google sign-in"] --> CF
+  LB -- "2. away: public URL" --> CF["Cloudflare Access<br/>public URL"]
+  B["Browser or phone<br/>Ametone sign-in"] --> CF
   CF --> S
 ```
 
-Only the NAS server writes the library. The desktop renders locally and reaches the NAS on the home network first, through Cloudflare when away; browsers sign in with Google.
+Only the NAS server writes the library. The desktop renders locally and reaches the NAS on the home network first, through Cloudflare when away; browsers sign in with Ametone's own accounts.
 
 ## Decisions
 
@@ -31,7 +31,7 @@ Only the NAS server writes the library. The desktop renders locally and reaches 
 | Writers | One owner per library | Two backends writing sidecars and `metadata.db` over a network share corrupt each other; locks over SMB are unreliable. |
 | Storage access | OS mounts or rclone, no built-in protocols | Samba, SSH, Google Drive are solved by the OS and rclone; the backend just sees a folder. |
 | Reaching home | Home address first, public URL as fallback | Fast and free at home, still works away. |
-| Sign-in | Cloudflare Access: Google SSO in browsers, a service token from the desktop backend | Browsers get a normal login; the desktop needs no browser flow and the token never reaches the UI. |
+| Sign-in | Ametone's own sign-in is the wall; Cloudflare Access in front is optional, not required | Works for every client (browsers, the app, guests); an Access service token is still sent to addresses that use Access. |
 | Offline | The page's offline storage, as in a browser (Keep Offline, automatic copies, quality) | Built 2026-12-01; replaced the backend's audio copy. |
 | Settings | `settings.py`: env var > settings file > default | Already built; remote-library settings are added to it. |
 
@@ -66,14 +66,7 @@ The desktop backend keeps a short list of addresses for the owner and uses the f
 3. Probe again when the OS reports a network change, and every 60 s while on the public URL, so it moves back home on its own.
 4. If neither answers, stay up in offline mode: play what the page stores offline and show the rest of the library as unavailable.
 
-**Changed 2026-12-07 (owner):** Ametone has its own accounts now (auth.py), and Access in front stopped every client that is not a browser on that domain: the Android app, the web client on another host, guests. The public address lets Ametone through Access (Bypass) and Ametone's sign-in is the wall: limits on guessing per address and per account (`throttle.py`, the visitor's address from `CF-Connecting-IP` when the request comes through the tunnel), the first admin made from the home network only, and a Cloudflare rate-limiting rule on `/auth/*` in front (README, "Reaching the server from outside"). The desktop's Access token (below) still works for setups that keep Access. The original plan:
-
-Sign-in, using Cloudflare Access in front of the public URL only:
-
-- **Browsers:** an Access application with Google as the login.
-- **Desktop app:** an Access service token. The desktop backend sends it as the `CF-Access-Client-Id` and `CF-Access-Client-Secret` headers to every address in its list (a server without Access ignores them). It is stored in the desktop's settings, never sent to the UI.
-- **Home network:** no Access in the path, as today.
-- **Tunnel:** `cloudflared` on the NAS publishes port 8000. Twingate or Tailscale would also work, but browsers away from home would need their client installed.
+Ametone's own accounts are the wall (since 2026-12-07; auth.py): sign-in is required for everything but the page, share links and the sign-in routes, and guessing is limited per address and per account (`throttle.py`). Cloudflare Access in front of the public address is optional and not required; if it is used, it must let Ametone through (Bypass), because Access stops every client that is not a browser on that domain (the Android app, the web client on another host, guests). A desktop backend sends an Access service token (`CF-Access-Client-Id`, `CF-Access-Client-Secret`) to each address that has one; a server without Access ignores it. The token is stored in the desktop's settings, never sent to the UI. At home no Access is in the path. `cloudflared` on the NAS can publish port 8000; see the README, "Reaching the server from outside".
 
 ## Desktop app
 

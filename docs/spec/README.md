@@ -7,8 +7,8 @@ One place that lists every agreed behaviour and design rule of the app, so a lat
 - Before changing an area, read its file here. A change must keep every rule in it.
 - A change that breaks a rule needs the owner's OK. Update or remove the rule in the same commit as the change, with the date and the owner's words.
 - New agreed behaviour is added as a rule in the same commit that builds it. Behaviour the owner calls "locked" gets a rule here, not only a note in a design doc or an assistant memory.
-- Where two sources disagree, the newest one is written as the rule and the disagreement is listed in `conflicts.md`. Do not settle a conflict without the owner.
-- Owner answers that could not be tied to a decision are in `unresolved.md`.
+- Where two sources disagree, the newest one is written as the rule and the disagreement is listed in `conflicts.md`. Do not settle a conflict without the owner (the first 20 were settled 2026-12-07).
+- Owner preferences read from answers that could not be tied to a decision are in `preferences.md`.
 
 ## Rule format
 
@@ -32,8 +32,8 @@ Ids are per area and numbered in reading order. An id is never reused; a removed
 | [server.md](server.md) | SRV | Modes, storage tiers, plugins, accounts, compatibility, deployment |
 | [visual-language.md](visual-language.md) | VIS | Rules that apply to every screen |
 | [process.md](process.md) | PRC | How work is done: mockups, guards, commits, releases |
-| [conflicts.md](conflicts.md) | C | Disagreements between sources for the owner to settle |
-| [unresolved.md](unresolved.md) | | Owner answers that could not be mapped |
+| [conflicts.md](conflicts.md) | C | Disagreements between sources, and how the owner settled them |
+| [preferences.md](preferences.md) | | Owner preferences read from answers to mockups that are gone |
 
 ## Source documents
 

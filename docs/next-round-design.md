@@ -30,6 +30,7 @@ Status: **agreed and locked** (2026-12-03). Mocks: https://claude.ai/artifact/AS
 ## Users, auth, sharing
 
 - Accounts per server: passwords + sessions, long-lived tokens for apps, invite links later. Roles: admin, member.
+  *Superseded (2026-12-07, owner): roles are Admin / Editor / Listener (docs/plan.md section 20); existing members become Editors.*
 - Each user's library holds the tracks they saved; the audio is stored once even if two users save the same track. A built-in **Shared** collection: anything put there is visible and playable to every user, who can add it to their own library without a copy.
 - One server process is the design (household scale). Multiple processes or a load balancer would split in-memory state (download progress, shared playback, stats totals, workers) and SQLite writes; not planned. Scale = one server per household.
 
@@ -37,11 +38,13 @@ Status: **agreed and locked** (2026-12-03). Mocks: https://claude.ai/artifact/AS
 
 - Buttons (mock 3): playlist header ⋮ becomes a pencil (its menu is editing only); row = Shuffle · Download · Share · Edit; Favorites = Shuffle · Download · Share; track ⋮ gains "Share…".
 - Dialog (mock 4): works for Once (one visit) / 15 min / 1 hour / 24 hours / 7 days / Forever; when it ends a listener mid-song hears the song out. Optional custom ending, else random. "Let Listeners Save Files" off by default (sharing files is the legally risky part). "Show Hearts" on.
-- Everything a guest loads lives under `/share/<token>/…` (page, API, audio, covers, app files, ambience) so one Cloudflare exception `/share/*` covers it and nothing else is exposed. The token scopes the API to that share's tracks only.
+- Everything a guest loads lives under `/share/<token>/…` (page, API, audio, covers, app files) so one Cloudflare exception `/share/*` covers it and nothing else is exposed. The token scopes the API to that share's tracks only.
 - Guest view (mock 6) is the **existing playlist view in a guest mode**, not a new view: same header, track list and player components, fed by the share API; hidden: tabs, sidebar, edit buttons, editing menu items; hearts go to the link.
-- Guest view details (mock 6): logo header, no tabs; playlist read-only; track menu = Play Next, Add to Queue (+ Save File if allowed); player, fog, rain, ambience. Guest hearts count on the link, never the owner's Favorites. A single-track share opens the full-screen player.
+- Guest view details (mock 6): logo header, no tabs; playlist read-only; track menu = Play Next, Add to Queue (+ Save File if allowed); player, fog, rain; no ambience (owner, 2026-12-04). Guest hearts count on the link, never the owner's Favorites. A single-track share opens the full-screen player.
 - Links are **live**: the share points at the playlist, so a dynamic or edited playlist shows its current tracks. **No server-side snapshot or cache**; guests get ordinary browser caching of covers and audio, nothing offline.
+  *Superseded (2026-12-03, owner): each share is its own list, filled from its source when made, then edited on its own (docs/plan.md section 5). Links no longer follow the playlist.*
 - Where links are managed (mock 5): **both**. A "Shared Links" section in the Library sidebar like playlists, numbers on top (ends in, opens, distinct listeners, minutes listened, hearts, plays per track) with Copy, Extend, End Now; and a full "Shared Links" table in the Stats tab (room for more sharing numbers later).
+  *Superseded (2026-12-03, owner): Shared lists are a sidebar group of their own, and there is no global Shared collection; music files are shared, the lists belong to accounts.*
 - Desktop full-screen player (mock 7, **locked** 2026-12-03): tapping the player opens a full-window Now Playing, replacing the slide-out panel; the player uses the full width; **Up Next is hidden** until the queue button (bottom right, next to Devices) is pressed, then slides in over the right side; the same button, ✕ or a click outside closes it. Esc or the ⌄ arrow goes back; the fog stays visible behind.
 
 ## Covers and caching
@@ -53,7 +56,7 @@ Status: **agreed and locked** (2026-12-03). Mocks: https://claude.ai/artifact/AS
 ## Smaller items
 
 - Header tab growing from icon to label animates (mock 1, v2): each tab animates its real measured width over 0.3 s on one curve (v1 animated max-width, which stalled and looked jerky). **Locked 2026-12-03: C Glide** (the underline glides to the new tab while it widens and its label fades in).
-- Download-finished sound (mock 2, v2): quiet (peaks -18 dB), trimmed only before the drop, tail kept. **Locked 2026-12-03: Tap** ("Water_drop_9", Freesound 166325, CC0, tail kept, peaks -18 dB); the setting is Off / Tap. It is ambience, not music: it plays through the Background Sound audio at its volume, and only while no music or preview plays (it never sounds over a track, never touches the player or the system media controls). v1 sounded lo-fi (previews over-processed, tails cut). Row in Settings › Ambience.
+- Download-finished sound (mock 2, v2): quiet (peaks -18 dB), trimmed only before the drop, tail kept. **Locked 2026-12-03: Tap** ("Water_drop_9", Freesound 166325, CC0, tail kept, peaks -18 dB); the setting is Off / Tap. It is ambience, not music: it plays at full level (the Background Sound volume does not affect it), and only while no music or preview plays (it never sounds over a track, never touches the player or the system media controls). v1 sounded lo-fi (previews over-processed, tails cut). Row in Settings › Ambience.
 - Stats: "Most skipped" replaced by **Ambience Listened** (Background Sound time per range; the client reports it like listens).
 - Share target (built, ac84f18): the installed web app (Chrome install) registers in Android's share sheet; a shared link opens the Download tab and resolves on your server. It matters until the native app exists, and for anyone using the web install. After the plugin split: a shared link resolves only when the server has a source plugin (else a short message), and shared audio files go to Import. The Play Store app handles shares natively: files only, never links.
 - Library start view setting: All, Favorites, Browse or a chosen playlist, per device.
