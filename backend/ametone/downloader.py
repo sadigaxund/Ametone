@@ -450,7 +450,9 @@ def download_youtube_audio(
             try:
                 from . import sources
                 info = sources.info(url)
-                if info.get('thumbnail'):
+                # Web addresses only: a page could name file:// (or another scheme) and have the server read its own
+                # files into the cover (bandit B310, 2026-12-07).
+                if str(info.get('thumbnail') or '').lower().startswith(('http://', 'https://')):
                     import urllib.request
                     with urllib.request.urlopen(info['thumbnail'], timeout=10) as response:
                         user_metadata['youtube_thumbnail_data'] = response.read()

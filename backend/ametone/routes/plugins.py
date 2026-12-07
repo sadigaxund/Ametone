@@ -20,6 +20,10 @@ def may_install(request: Request) -> bool:
         return bool(u and u["role"] == "admin")
     if os.environ.get("AMETONE_ALLOW_PLUGIN_INSTALL", "").strip().lower() in ("1", "true", "yes"):
         return True
+    # Through a proxy or tunnel on this machine (cloudflared, nginx) the internet would arrive from loopback: a request
+    # that carries a forwarding header is never this machine (installing runs code on the server).
+    if any(request.headers.get(h) for h in ("cf-connecting-ip", "x-forwarded-for", "x-real-ip", "forwarded")):
+        return False
     host = request.client.host if request.client else ""
     try:
         return ipaddress.ip_address(host).is_loopback

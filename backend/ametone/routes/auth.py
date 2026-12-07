@@ -3,7 +3,8 @@ import base64
 import os
 from fastapi import APIRouter, Body, HTTPException, Request, Response
 from fastapi.responses import FileResponse
-from .. import auth
+from .. import auth, throttle
+from ..throttle import client_address
 
 router = APIRouter()
 COOKIE = "ametone_session"
@@ -33,9 +34,15 @@ def _set_cookie(request: Request, response: Response, token: str) -> None:
     response.set_cookie(COOKIE, token, max_age=auth.BROWSER_DAYS * 86400, httponly=True, samesite="lax", secure=secure, path="/")
 
 
+def _too_many(e: throttle.TooMany) -> HTTPException:
+    return HTTPException(status_code=429, detail=str(e), headers={"Retry-After": str(e.wait)})
+
+
 def _guard(fn, *a, **kw):
     try:
         return fn(*a, **kw)
+    except throttle.TooMany as e:
+        raise _too_many(e)
     except auth.AuthError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -78,8 +85,12 @@ def setup(request: Request, response: Response, body: dict = Body(...)):
     """The first admin account; it turns sign-in on. Allowed only while there is none."""
     if auth.enabled():
         raise HTTPException(status_code=409, detail="Sign-in is already set up.")
+    # A fresh server reachable from the internet must not be claimed by a stranger: the first admin is made from this
+    # machine or its network (AMETONE_ALLOW_REMOTE_SETUP=1 allows it from anywhere).
+    if not throttle.is_local(request) and os.environ.get("AMETONE_ALLOW_REMOTE_SETUP") != "1":
+        raise HTTPException(status_code=403, detail="Create the first account from your home network (or set AMETONE_ALLOW_REMOTE_SETUP=1 on the server).")
     _guard(auth.create_user, body.get("name"), body.get("password"), "admin")
-    s = _guard(auth.sign_in, body.get("name"), body.get("password"), bool(body.get("app")), str(body.get("label") or ""))
+    s = _guard(auth.sign_in, body.get("name"), body.get("password"), bool(body.get("app")), str(body.get("label") or ""), client_address(request))
     if not body.get("app"):
         _set_cookie(request, response, s["token"])
     return s
@@ -89,7 +100,9 @@ def setup(request: Request, response: Response, body: dict = Body(...)):
 def login(request: Request, response: Response, body: dict = Body(...)):
     """`app: true` for an app: a year-long session whose token the app keeps (Bearer); otherwise a cookie."""
     try:
-        s = auth.sign_in(body.get("name"), body.get("password"), bool(body.get("app")), str(body.get("label") or request.headers.get("user-agent", ""))[:80])
+        s = auth.sign_in(body.get("name"), body.get("password"), bool(body.get("app")), str(body.get("label") or request.headers.get("user-agent", ""))[:80], client_address(request))
+    except throttle.TooMany as e:
+        raise _too_many(e)
     except auth.AuthError as e:
         raise HTTPException(status_code=401, detail=str(e))
     if not body.get("app"):
@@ -106,9 +119,10 @@ def pair_code(request: Request):
 @router.post("/auth/pair/claim")
 def pair_claim(request: Request, body: dict = Body(...)):
     """The other side: trade the code for an app session (open in the sign-in gate, like /auth/login)."""
-    who = request.client.host if request.client else "?"
     try:
-        return auth.claim_pair_code(body.get("code"), who, str(body.get("label") or request.headers.get("user-agent", ""))[:80])
+        return auth.claim_pair_code(body.get("code"), client_address(request), str(body.get("label") or request.headers.get("user-agent", ""))[:80])
+    except throttle.TooMany as e:
+        raise _too_many(e)
     except auth.AuthError as e:
         raise HTTPException(status_code=401, detail=str(e))
 
@@ -126,10 +140,10 @@ def logout(request: Request, response: Response):
 def change_password(request: Request, response: Response, body: dict = Body(...)):
     """Your own password; signs you out everywhere, then in again here."""
     u = _me(request)
-    if not auth.check_password(u["id"], str(body.get("current") or "")):
+    if not _guard(auth.check_password, u["id"], str(body.get("current") or ""), client_address(request)):
         raise HTTPException(status_code=400, detail="The current password is wrong.")
     _guard(auth.update_user, u["id"], password=body.get("new"))
-    s = _guard(auth.sign_in, u["name"], body.get("new"), bool(body.get("app")))
+    s = _guard(auth.sign_in, u["name"], body.get("new"), bool(body.get("app")), "", client_address(request))
     if not body.get("app"):
         _set_cookie(request, response, s["token"])
     return s

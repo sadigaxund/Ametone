@@ -15,6 +15,17 @@ export const isAppShell = () => !!(globalThis as { __AMETONE_APP__?: boolean }).
  * The sign-in page (auth.py): shown instead of the app while the server has sign-in on and this device is signed
  * out. In the Android app it also asks for the server's address, and keeps a year-long session as a token.
  */
+/**
+ * Why an address gave no Ametone answer. Ametone never redirects /config, so a redirect means a login page in front
+ * of it (Cloudflare Access and the like), which an app cannot get through (2026-12-07).
+ */
+async function whyNoAnswer(base: string): Promise<string> {
+  const r = await fetch(`${base}/config`, { redirect: "manual", signal: AbortSignal.timeout(6000) }).catch(() => null);
+  if (r && (r.type === "opaqueredirect" || (r.status >= 300 && r.status < 400)))
+    return "This address leads to a login page in front of Ametone (Cloudflare Access, for example), which the app cannot get through. Let Ametone through it: in Cloudflare Zero Trust, a Bypass policy for this address.";
+  return "No Ametone server answers at this address.";
+}
+
 export function SignIn() {
   const app = isAppShell();
   const load = useConfig((s) => s.load);
@@ -41,9 +52,9 @@ export function SignIn() {
         const base = resolveAddress(server);
         setServerLink({ base, token: "", mediaKey: "" });
         // A server without sign-in needs no name: connect and go.
-        const st = await authStatus().catch(() => {
+        const st = await authStatus().catch(async () => {
           if (before === PHONE) setServerLink({ base: PHONE }); // keep the phone library until a server answers
-          throw new Error("No Ametone server answers at this address.");
+          throw new Error(await whyNoAnswer(base));
         });
         if (!st.enabled) return void (await done());
       }

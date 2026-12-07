@@ -66,6 +66,8 @@ The desktop backend keeps a short list of addresses for the owner and uses the f
 3. Probe again when the OS reports a network change, and every 60 s while on the public URL, so it moves back home on its own.
 4. If neither answers, stay up in offline mode: play what the page stores offline and show the rest of the library as unavailable.
 
+**Changed 2026-12-07 (owner):** Ametone has its own accounts now (auth.py), and Access in front stopped every client that is not a browser on that domain: the Android app, the web client on another host, guests. The public address lets Ametone through Access (Bypass) and Ametone's sign-in is the wall: limits on guessing per address and per account (`throttle.py`, the visitor's address from `CF-Connecting-IP` when the request comes through the tunnel), the first admin made from the home network only, and a Cloudflare rate-limiting rule on `/auth/*` in front (README, "Reaching the server from outside"). The desktop's Access token (below) still works for setups that keep Access. The original plan:
+
 Sign-in, using Cloudflare Access in front of the public URL only:
 
 - **Browsers:** an Access application with Google as the login.

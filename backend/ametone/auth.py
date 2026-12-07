@@ -29,12 +29,13 @@ import time
 import uuid
 from typing import Optional
 
+from . import throttle
+
 BROWSER_DAYS = 90
 APP_DAYS = 365
 _lock = threading.Lock()
 _path: Optional[str] = None
 _doc: Optional[dict] = None
-_fail_at: dict = {}  # name -> last failed sign-in time (a short pause after each failure)
 
 
 class AuthError(ValueError):
@@ -196,26 +197,29 @@ def delete_user(uid: str) -> None:
         _save()
 
 
-def check_password(uid: str, password: str) -> bool:
+def check_password(uid: str, password: str, who: str = "?") -> bool:
+    """The account's password (changing it asks for the current one: counted like a sign-in, throttle.py)."""
+    throttle.begin(who, f"id:{uid}")
     with _lock:
         u = next((u for u in _load()["users"] if u["id"] == uid), None)
-        return bool(u) and _check_pw(password, u["pw"])
+        ok = bool(u) and _check_pw(password, u["pw"])
+    if ok:
+        throttle.succeeded(who, f"id:{uid}")
+    return ok
 
 
-def sign_in(name: str, password: str, app: bool = False, label: str = "") -> dict:
-    """A new session: {token, media_key, user, expires}. Wrong username or password: AuthError after a short pause."""
+def sign_in(name: str, password: str, app: bool = False, label: str = "", who: str = "?") -> dict:
+    """A new session: {token, media_key, user, expires}. Wrong username or password: AuthError; too many wrong tries
+    from this address or for this account: throttle.TooMany (throttle.py), before the password is even checked."""
     key = str(name or "").strip().lower()
-    last = _fail_at.get(key, 0)
-    if time.time() - last < 1:
-        time.sleep(1)
+    throttle.begin(who, f"name:{key}")
     with _lock:
         doc = _load()
         u = next((u for u in doc["users"] if u["name"].lower() == key), None)
         ok = bool(u) and _check_pw(str(password or ""), u["pw"])
     if not ok:
-        _fail_at[key] = time.time()
-        time.sleep(0.5)
         raise AuthError("Wrong username or password.")
+    throttle.succeeded(who, f"name:{key}")
     return _new_session(u, app, label)
 
 
@@ -240,7 +244,6 @@ PAIR_SECONDS = 300
 PAIR_TRIES = 5
 _PAIR_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I
 _pairs: dict = {}
-_pair_fails: dict = {}
 
 
 def new_pair_code(uid: str) -> dict:
@@ -258,9 +261,7 @@ def claim_pair_code(code: str, who: str, label: str = "") -> dict:
     """Trade a code for an app session (as sign_in with app=True). AuthError when wrong, used or expired."""
     key = "".join(ch for ch in str(code or "").upper() if ch.isalnum())
     now = time.time()
-    fails = [t for t in _pair_fails.get(who, []) if now - t < 600]
-    if len(fails) >= 10:
-        raise AuthError("Too many tries. Wait a few minutes and get a new code.")
+    throttle.begin(who, "pair-code")  # wrong codes count per address like wrong passwords
     with _lock:
         p = _pairs.get(key)
         ok = bool(p) and p["expires"] > now
@@ -273,9 +274,8 @@ def claim_pair_code(code: str, who: str, label: str = "") -> dict:
                     _pairs.pop(key, None)
         u = next((u for u in _load()["users"] if p and u["id"] == p["user"]), None) if ok else None
     if not u:
-        _pair_fails[who] = fails + [now]
-        time.sleep(0.5)
         raise AuthError("That code is wrong or has ended. Get a new one on the signed-in device.")
+    throttle.succeeded(who, "pair-code")
     return _new_session(u, True, label)
 
 

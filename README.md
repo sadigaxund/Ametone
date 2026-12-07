@@ -172,12 +172,23 @@ From a checkout: `cd desktop && npm install && AMETONE_PYTHON=$(which python) np
 </details>
 
 <details>
+<summary><b>Reaching the server from outside (Cloudflare)</b></summary>
+<br>
+
+Publish the server with a Cloudflare Tunnel and let Ametone's own sign-in guard it (Settings › Account: make the first account from your home network; strangers cannot make it through the tunnel).
+
+1. **Access:** if the address is behind Cloudflare Access, add a **Bypass** policy (Include: Everyone) for it. The Android app, the web client on another host and guests cannot get through Access's login page, and Ametone's sign-in protects everything but its sign-in page, its own files and share links.
+2. **Rate limit:** under Security › WAF › Rate limiting rules, add a rule for URI Path starting with `/auth/`, for example 20 requests per minute per IP, action Block for 10 minutes. Ametone slows password and pairing-code guessing on its own (per address and per account; behind the tunnel it reads `CF-Connecting-IP`); the rule stops floods before they reach your server.
+
+</details>
+
+<details>
 <summary><b>Sharing over the internet (Cloudflare)</b></summary>
 <br>
 
-A Shared list is opened at `<Public Address>/share/<name>/`. Guests only ever load paths under `/share/`, so behind Cloudflare Tunnel and Access one rule is enough:
+A Shared list is opened at `<Public Address>/share/<name>/`. Guests only ever load paths under `/share/`:
 
-1. **Access:** add a Bypass policy (or a separate application) for `your.domain/share/*`. Everything else stays behind sign-in.
+1. **Access:** if you keep Cloudflare Access in front of the server anyway, add a Bypass policy (or a separate application) for `your.domain/share/*`.
 2. **Cache:** under Caching › Cache Rules, add a rule for URI Path matching `/share/*/api/audio/*` or `/share/*/api/cover/*` or `/share/*/api/playlist-cover`, with **Eligible for cache** and Edge TTL **Use cache-control header if present**. Ametone sends `public, max-age=31536000, immutable` for those answers, and their addresses carry the track's version, so a changed track gets a new address. Each track then leaves your server once per Cloudflare location, not once per guest.
 
 Set **Settings › Sharing › Public Address** to the Cloudflare address, so copied links use it. Copies already in a cache can outlive a link you end; the page and the track list stop at once.
