@@ -15,6 +15,7 @@ import { LibraryToolbar } from "./LibraryToolbar";
 import { paths, parseScreen, type ListSource } from "./route";
 import { BrowseBand, BrowseScreen } from "./browse/BrowseScreen";
 import { UnresolvedScreen } from "./UnresolvedScreen";
+import { TrashScreen } from "./TrashScreen";
 import { SourceHeader } from "./SourceHeader";
 import { SourcesSidebar } from "./SourcesSidebar";
 import { TrackList, TrackListSkeleton } from "./TrackList";
@@ -126,6 +127,7 @@ export function LibraryView() {
   let body;
   switch (screen.kind) {
     case "list": body = <SourceList key={key} source={screen.source} data={data} playlists={playlists} />; break;
+    case "trash": body = <TrashScreen />; break;
     case "unresolved": body = <UnresolvedScreen />; break;
     case "browse": body = <BrowseScreen key={key} field={screen.field} value={screen.value} />; break;
     case "edit": body = <EditScreen key={key} id={screen.id} />; break;

@@ -6,6 +6,7 @@
 //   #/library/playlist/<id>        a playlist
 //   #/library/folder/<key>         a folder on the phone (phone library)
 //   #/library/shared/<token>       one share link's numbers (mock 5 A)
+//   #/library/trash                deleted tracks, kept 30 days
 //   #/library/unresolved | browse[/<field>[/<value>]] | edit/<id> | batch     (step 5b screens)
 
 export type ListSource = { type: "all" } | { type: "favorites" } | { type: "offline" } | { type: "stats" } | { type: "playlist"; id: string } | { type: "folder"; id: string };
@@ -13,6 +14,7 @@ export type ListSource = { type: "all" } | { type: "favorites" } | { type: "offl
 export type Screen =
   | { kind: "list"; source: ListSource }
   | { kind: "unresolved" }
+  | { kind: "trash" }
   | { kind: "browse"; field?: string; value?: string }
   | { kind: "edit"; id: number }
   | { kind: "batch" }
@@ -27,6 +29,7 @@ export function parseScreen(rest: string[]): Screen {
     case "playlist": return a ? { kind: "list", source: { type: "playlist", id: a } } : { kind: "list", source: { type: "all" } };
     case "folder": return a ? { kind: "list", source: { type: "folder", id: a } } : { kind: "list", source: { type: "all" } };
     case "unresolved": return { kind: "unresolved" };
+    case "trash": return { kind: "trash" };
     case "browse": return { kind: "browse", field: a, value: b };
     case "edit": return Number.isFinite(Number(a)) && a ? { kind: "edit", id: Number(a) } : { kind: "list", source: { type: "all" } };
     case "batch": return { kind: "batch" };
@@ -46,6 +49,7 @@ export const paths = {
   offline: "library/offline",
   stats: "library/stats",
   unresolved: "library/unresolved",
+  trash: "library/trash",
   browse: "library/browse",
   batch: "library/batch",
   browseField: (field: string) => `library/browse/${seg(field)}`,

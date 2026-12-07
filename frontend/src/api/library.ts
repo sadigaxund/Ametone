@@ -114,8 +114,24 @@ export const listLibrary = async () => {
 export const getTrack = async (id: number) => normalise(await apiGet<LibraryItemDetail>(`/library/${id}`));
 export const patchTrack = async (id: number, body: LibraryPatch) =>
   normalise(await apiPatch<LibraryItemDetail>(`/library/${id}`, body));
-export const deleteTrack = (id: number, purgeOriginal?: boolean) =>
-  apiDelete<{ deleted: boolean }>(`/library/${id}`, { query: { purge_original: purgeOriginal } });
+/** Moves the track to the Trash (a phone's own library deletes the file). */
+export const deleteTrack = (id: number) => apiDelete<{ deleted: boolean }>(`/library/${id}`);
+
+export interface TrashItem {
+  track_id: string;
+  title: string;
+  artists: string[];
+  album: string;
+  duration: number;
+  /** Unix seconds when it was deleted. */
+  at: number;
+  days_left: number;
+  youtube_id: string;
+}
+export const listTrash = () => apiGet<{ items: TrashItem[]; days: number }>("/library/trash");
+export const restoreTrack = (trackId: string) => apiPost<unknown>(`/library/trash/${encodeURIComponent(trackId)}/restore`);
+export const deleteForever = (trackId: string) => apiDelete<unknown>(`/library/trash/${encodeURIComponent(trackId)}`);
+export const emptyTrash = () => apiPost<{ deleted: number }>("/library/trash/empty");
 export const rebuildLibrary = () => apiPost<{ indexed: number }>("/library/rebuild");
 export const discoverLibrary = (recursive: boolean) =>
   apiPost<{ discovered: number }>("/library/discover", undefined, { query: { recursive } });

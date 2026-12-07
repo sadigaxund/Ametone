@@ -1,6 +1,6 @@
 import { APP_BUILD } from "@/app/appBuild";
 import { useState } from "react";
-import { ArrowDownToLine, Heart, LayoutGrid, ListMusic, Plus, Smartphone, TriangleAlert } from "lucide-react";
+import { ArrowDownToLine, Heart, LayoutGrid, ListMusic, Plus, Smartphone, Trash2, TriangleAlert } from "lucide-react";
 import { isPhoneLibrary } from "@/api/server";
 import { usePhoneFolders } from "./phoneFolders";
 import { useShareLinks } from "@/features/share/links";
@@ -35,6 +35,7 @@ type FormState = { open: false } | { open: true; playlist: PlaylistSummary | nul
 /** Current source's name: the mobile picker label (legacy `plToggle`). */
 export function sourceLabel(screen: Screen, playlists: PlaylistSummary[], folders: { key: string; name: string }[] = []): string {
   if (screen.kind === "unresolved") return "Unresolved";
+  if (screen.kind === "trash") return "Trash";
   if (screen.kind === "browse") return "Browse";
   if (screen.kind === "shared") return "Shared";
   if (screen.kind !== "list") return "Browse";
@@ -196,6 +197,16 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           {links.map((s) => (
             <SharedEntry key={s.token} s={s} active={screen.kind === "shared" && screen.token === s.token} onOpen={() => open(paths.shared(s.token))} />
           ))}
+        </>
+      )}
+      {/* The very bottom, always there on a server library so the sidebar never jumps. */}
+      {!isPhoneLibrary() && (
+        <>
+          <Separator className="my-1" />
+          <MediaRow
+            size="sm" title="Trash" actions={ACTION_SLOT} fallbackIcon={<Trash2 aria-hidden />}
+            active={screen.kind === "trash"} onSelect={() => open(paths.trash)}
+          />
         </>
       )}
     </nav>

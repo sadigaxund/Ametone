@@ -4,7 +4,7 @@ import { isPhoneLibrary } from "@/api/server";
 import { addToPlaylist, deleteTrack, removeFromPlaylist, audioUrl, trackTitle, type LibraryItem } from "@/api";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
-import { toastError } from "@/app/toast";
+import { toastError, toastInfo } from "@/app/toast";
 import { toggleFavorite, usePlayer } from "@/features/player";
 import { libraryKey, playlistsKey } from "./data";
 import { trackKey } from "./filter";
@@ -25,14 +25,13 @@ export async function toggleFav(item: LibraryItem) {
   await queryClient.invalidateQueries({ queryKey: libraryKey });
 }
 
-/** Confirm, then delete the track (MP3 + sidecar; the archived original is kept). Resolves true once deleted. */
+/** Confirm, then move the track to the Trash (a phone file is deleted). Resolves true once deleted. */
 export async function deleteItem(item: Pick<LibraryItem, "id" | "title" | "filename" | "youtube_id">): Promise<boolean> {
+  const local = isPhoneLibrary() || item.id < 0;
   const ok = await confirm({
-    title: `Delete "${trackTitle(item)}"?`,
-    description: isPhoneLibrary() || item.id < 0
-      ? "The file is deleted from your Music Folder on this phone."
-      : "The MP3 and its sidecar are removed (the archived original is kept).",
-    confirmLabel: "Delete",
+    title: local ? `Delete "${trackTitle(item)}"?` : `Move "${trackTitle(item)}" to the Trash?`,
+    description: local ? "The file is deleted from your Music Folder on this phone." : "It stays there 30 days; you can restore it.",
+    confirmLabel: local ? "Delete" : "Move to Trash",
     destructive: true,
   });
   if (!ok) return false;
@@ -42,6 +41,8 @@ export async function deleteItem(item: Pick<LibraryItem, "id" | "title" | "filen
     const { list, patch } = usePlayer.getState();
     patch({ list: list.filter((t) => t.id !== item.id) });
     await refresh();
+    void queryClient.invalidateQueries({ queryKey: ["trash"] });
+    if (!local) toastInfo("Moved to the Trash");
     return true;
   } catch (e) {
     toastError(e instanceof Error ? e.message : "Delete failed");

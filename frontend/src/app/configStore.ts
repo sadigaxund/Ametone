@@ -51,6 +51,11 @@ const canEditIn = (s: { config: { auth?: { enabled?: boolean; user?: { role?: st
   const r = auth.user.role;
   return r === "admin" || r === "editor" || r === "member";
 };
+/** Admin-only actions (Empty Trash, delete for good): an admin, or sign-in off. */
+export const useIsAdmin = () => useConfig((s) => {
+  const auth = s.config?.auth;
+  return !auth?.enabled || !auth.user || auth.user.role === "admin";
+});
 export const useCanEdit = () => useConfig(canEditIn);
 /** The same answer outside React. */
 export const canEdit = () => canEditIn(useConfig.getState());
