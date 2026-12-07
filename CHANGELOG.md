@@ -1,11 +1,142 @@
 # Changelog
 
-All notable changes to Youtify are documented here.
+All notable changes to Ametone are documented here. The project was called Youtify up to 3.3.0.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are cut by pushing a `vX.Y.Z` git tag, which builds and publishes the
-Docker image (`sakhund/youtify:<version>` + `:latest`).
+Docker image (`sakhund/ametone:<version>` + `:latest`).
+
+## [Unreleased]
+
+### Added
+- Sign-in: limits on password and pairing-code guessing; first admin only from the home network.
+- The app names a login page in front of the server (Cloudflare Access) instead of saying "no server".
+
+### Changed
+- Documentation: behaviour spec by area, build plan and README updates.
+
+## [3.10.0 – 3.10.1] - 2026-12-07
+
+### Added
+- Android: Server Addresses (Settings › Library): several addresses for one server, tried in your order; the app switches when the one in use stops answering, and the playing track moves along. The web client has the same list.
+- Library: sort by Last Changed (now the default); Batch Edit also replaces Title, Subtitle and Year, and can remove a value from a field on every track.
+- One Tag Separator for the library (`;` by default); fields no longer split on commas. Changing it offers Rewrite All Files for older tracks.
+- Android: Delete works for the phone's own tracks (and Delete from Phone beside a server); saving a file already in the Music Folder asks first.
+
+### Changed
+- Covers are kept once per picture on the server, with one address each.
+
+### Fixed
+- Android: the pause when switching to a new track is gone.
+- Editing a track in Import keeps its cut.
+
+## [3.9.0] - 2026-12-06
+
+### Added
+- The Import preview moves the logo and the backdrop while it plays; files can be dropped anywhere on the page.
+- Internet Archive (openly licensed music) comes with Ametone, removable in Settings › Plugins.
+- Android: the backdrop reacts to long tracks (decoded a minute at a time).
+- Shared lists: Display follows the app's Colour names and look settings, guests get the live logo.
+
+### Fixed
+- A GitHub repository link installs from its default branch.
+- Add Plugin says why it is off; Sign-In and Add Plugin read in sentences.
+
+## [3.8.0] - 2026-12-06
+
+### Changed
+- Import has two cards, Files and Search, the same on computer and phone; the editor's Cancel / Save bar ends the page.
+- Metadata fields re-arranged (Artist, Album beside Year, Genre); smaller cover on phones.
+- Lists without a picture get an accent-coloured header tint.
+
+### Fixed
+- Android: Font Size enlarges the whole page; writing tags into the playing track no longer stops it; the Cover colour works in the phone's own library; the backdrop keeps moving on WebViews that stop giving frames.
+- Fog, Waves and Beams fit upright phone screens; the extra right margin on pages is gone.
+
+## [3.7.0 – 3.7.1] - 2026-12-06
+
+### Added
+- Accounts and sign-in (off until the first admin is created), each with their own playlists, Favorites, stats, pins and Looks; phones sign in with an 8-character code.
+- Share links for a playlist, Favorites, a Browse group or one track, with their own image, background and end date; Stats › Shared.
+- Android app that works on its own with a Music Folder or beside a server, with Import, lock-screen controls, offline copies and a floating player.
+- Backdrops that move with the music (Fog, Fireflies, Aurora, Beams, Waves, Bars), your own background image and one Colour setting.
+- Library: subtitles, pins, Add tracks, Unresolved as a list, import review, editing a library track in Import; batched library writes.
+- Downloading moved into source plugins (Settings › Plugins).
+
+### Fixed
+- 3.7.1 fixes the Docker build (3.7.0 has no image).
+
+## [3.6.0] - 2026-12-03
+
+### Added
+- Full-window player on desktop with Up Next sliding in.
+- Download Finished Sound, Library Opens On, and Ambience Listened in Stats.
+- Sharing a link to the installed web app (Android Chrome) opens Download.
+
+### Changed
+- Header tabs glide; lists and Browse load small covers made once on the server.
+- Background Sound files are kept by the app after the first play.
+- Only `sakhund/ametone` is published from now on.
+
+### Fixed
+- Browse titles centred under covers; no permanent scrollbar on touch screens.
+
+## [3.5.0] - 2026-12-02
+
+### Added
+- Fog background (Still, Glow, Mist) that breathes with the music.
+- Background Sound: ten CC0 mixes, with their own volume and idle timeout.
+
+### Changed
+- Pause and play fade softly; the header always shows every tab whole.
+
+### Fixed
+- Chrome on Linux no longer opens a new audio stream on every Play and Next.
+- A track's first play no longer stalls the server; Play during a fading pause keeps playing.
+
+## [3.4.0] - 2026-12-02
+
+### Changed
+- Youtify is now Ametone: new name, raindrop logo, Rain Blue colours. Existing data moves over by itself on first start; the image is `sakhund/ametone`.
+
+### Added
+- Rain in the background (Off, Drizzle, Steady).
+
+### Fixed
+- The app no longer goes blank when the library server drops; automatic offline copies are off until turned on.
+
+## [3.3.0] - 2026-12-01
+
+### Added
+- Listening fields (Plays, Time Listened, Last Played, Skips) to sort, filter and build dynamic playlists, with comparisons.
+- Dynamic playlist starting points, Sort by and Limit.
+- Version shown in Settings.
+
+### Changed
+- Stats Top card shows number one large with its cover; the phone player's cover reaches the title.
+
+### Fixed
+- Shared playback: play/pause is right after taking over.
+
+## [3.2.0 – 3.2.2] - 2026-12-01
+
+### Added
+- Offline listening: keep tracks, playlists, albums or artists on a device, plus automatic copies within a budget.
+- Stats tab, shared playback across devices, reworked Settings, and a demo mode (`--demo`).
+
+### Changed
+- Source installs: the backend lives in `backend/`.
+- Layout follows the interface size and browser zoom; Unresolved and Browse line up with other lists.
+
+### Fixed
+- 3.2.0's Docker image did not start; 3.2.1 fixes it.
+- Remove All empties the device for good.
+
+## [3.1.0] - 2026-11-29
+
+### Added
+- First release of the rebuilt interface: live effect preview, Library, player, Settings and a Linux desktop app (see 3.0.0 below).
 
 #  [v3.0.0] - 2026-11-29
 
