@@ -35,6 +35,8 @@ let backend = null;
 let port = 0;
 let win = null;
 let quitting = false;
+let recovering = false; // a backend that went down is being brought back (DSK-07)
+let restarting = false; // a deliberate restart is running: its stop is not a crash
 
 // ---------------------------------------------------------------------------------------------- preferences
 
@@ -124,10 +126,7 @@ async function startBackend() {
   child.on("error", () => {});
   child.on("exit", (code) => {
     if (backend === child) backend = null;
-    if (!quitting && !child.stopping && win) {
-      dialog.showErrorBox("Ametone", `The Ametone backend stopped (exit code ${code}). See ${path.join(data, "backend.log")}.`);
-      app.quit();
-    }
+    if (!quitting && !child.stopping && win) void recover(`The Ametone backend stopped (exit code ${code}).`);
   });
   for (let i = 0; i < 120; i++) {
     if ((await get("/config")) === 200) return;
@@ -135,6 +134,32 @@ async function startBackend() {
     await new Promise((r) => setTimeout(r, 250));
   }
   throw new Error(`The backend did not start. See ${path.join(data, "backend.log")}.`);
+}
+
+/**
+ * The window found its backend down (DSK-07): start it again if it exited, wait up to 30 s for /config to answer
+ * (every second), then reload the window. Only when that fails does the error box appear and the app quit.
+ */
+async function recover(reason) {
+  if (recovering || restarting || quitting || !win) return;
+  recovering = true;
+  try {
+    let ok = true;
+    if (!backend) ok = await startBackend().then(() => true, () => false);
+    for (let i = 0; ok && i < 30; i++) {
+      if ((await get("/config")) === 200) {
+        if (!win || win.isDestroyed()) return;
+        await session.defaultSession.cookies.set({ url: `http://127.0.0.1:${port}/`, name: COOKIE, value: TOKEN, httpOnly: true, sameSite: "strict" });
+        await win.loadURL(`http://127.0.0.1:${port}/?started=${Date.now()}`);
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    dialog.showErrorBox("Ametone", `${reason} See ${path.join(data, "backend.log")}.`);
+    app.quit();
+  } finally {
+    recovering = false;
+  }
 }
 
 function stopBackend() {
@@ -164,6 +189,10 @@ async function openWindow() {
   win.webContents.setWindowOpenHandler(({ url: u }) => { if (/^https?:/.test(u)) shell.openExternal(u); return { action: "deny" }; });
   win.webContents.on("will-navigate", (e, u) => { if (!u.startsWith(url)) { e.preventDefault(); if (/^https?:/.test(u)) shell.openExternal(u); } });
   win.on("closed", () => { win = null; });
+  // A page that cannot reach its backend (connection refused and the like; -3 is a navigation that was replaced).
+  win.webContents.on("did-fail-load", (_e, code, _desc, failed, isMainFrame) => {
+    if (isMainFrame && code !== -3 && failed.startsWith("http://127.0.0.1:")) void recover("The window could not reach the Ametone backend.");
+  });
   watchRenderer(win);
   await win.loadURL(url);
 }
@@ -190,8 +219,13 @@ function watchRenderer(w) {
 
 async function restart() {
   const old = win;
-  await stopBackend();
-  await startBackend();
+  restarting = true;
+  try {
+    await stopBackend();
+    await startBackend();
+  } finally {
+    restarting = false;
+  }
   if (old) {
     await session.defaultSession.cookies.set({ url: `http://127.0.0.1:${port}/`, name: COOKIE, value: TOKEN, httpOnly: true, sameSite: "strict" });
     // A fresh address: loading the same one (same port, only the #hash) would be a jump inside the page, not a
