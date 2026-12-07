@@ -247,13 +247,15 @@ Investigate / decide:
 ## 22. Owner decisions (2026-12-07, after the spec)
 - Plugin updates (TrueNAS-like): mockups first.
 - Android Back: moves back through the app's screens; on the start view set by Library Opens On, the next Back leaves the app and the music keeps playing (fix the stop and the "other device with my name" desync). No new setting.
-- Settings › Account: the activity list moves to the bottom, and its entries stop looking like setting rows. Mockups first.
+- Settings › Account: the activity list moves to the bottom, and its entries stop looking like setting rows: mock A chosen (plain list under "Signed-In Devices", icon, name, last used, sign-out icon), https://claude.ai/artifact/KskkSjpDYWd9vSccd754C3.
 - Storage names by role: Library, Cache, This Device. "One Drive" switch turns off hot copies only (the cache folder stays: index, work files, preview pieces, Compact copies, cover sizes).
 - Tags: artists and genres written as native multi-value tags (ID3v2.4 frames with several values, repeated Vorbis fields), readable by Jellyfin, Navidrome, Picard, foobar; the separator stays only for typing and showing. Older files are read as before.
 - Comment / Source: the source address in one tag (Source); Comment keeps only the effects summary or goes.
 - Tap sound when Save to This Phone finishes.
 - Plugin-only server: the app uses a library-less server as a processor without confusing it with a library server; README explains every mode of operation at the end of this round.
 - Guard tests: PLY-16 swipe to close, PLY-15 player closes when the list ends, IMP-40 trimmed edit keeps its cut, LIB-21 newest edits first.
+- Stats › Storage and Speed: the line after "Where plays came from" (plays, HDD wake-ups) is cut off on a phone; it wraps instead (never cut). The SSD's slowest 5% to first sound reaches ~10 s on the owner's server: find why (a hot copy being made on that play, or counted under the wrong source).
+- Hot copies stay on two-drive servers (they kept 40% of plays off the HDD in the owner's first days); the One Drive switch turns them off only where library and cache share a drive.
 - docs/spec conflicts C-01 to C-18: all as recommended; unresolved answers kept as the owner's preferences.
 
 ## Deferred
