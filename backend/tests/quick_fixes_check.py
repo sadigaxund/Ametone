@@ -91,9 +91,28 @@ def browser_download():
     check("and it is not served twice", fetch(song) == 404)
 
 
+def effect_numbers():
+    from ametone.downloader import clean_effects, merge_effects
+    bad = {"silence_thresh": "-40dB,anullsrc", "normalize_i": "-16:print_format=json,volume=9", "start_time": "0,volume=9",
+           "end_time": "nan", "enhance_intensity": "inf", "eq_preset": "x,volume=9", "enhance_mode": ["Vocal"],
+           "trim_silence": "yes", "fx": {"bass": 99, "reverb": "x,volume=9"}}
+    e = clean_effects(bad)
+    check("effect numbers become numbers", all(isinstance(e.get(k), float) for k in ("silence_thresh", "normalize_i", "enhance_intensity")), e)
+    check("text in a number gives the default", e["silence_thresh"] == -40.0 and e["normalize_i"] == -16.0, e)
+    check("a cut that is not a number is dropped", "start_time" not in e and "end_time" not in e, e)
+    check("infinity gives the default", e["enhance_intensity"] == 1.5, e)
+    check("unknown preset names are dropped", e["eq_preset"] is None and e["enhance_mode"] is None, e)
+    check("the full effect set is clamped", e["fx"]["bass"] == 12 and e["fx"].get("reverb", "") == "", e["fx"])
+    check("numbers out of range are clamped", clean_effects({"silence_thresh": -500, "normalize_i": 40})["silence_thresh"] == -90, "")
+    m = merge_effects({"start_time": 5, "eq_preset": "Bass Boost", "note": "kept"}, {"normalize_i": "x", "start_time": None, "silly": 1})
+    check("a merge keeps other stored keys and drops unknown changes", m.get("note") == "kept" and "silly" not in m and "start_time" not in m, m)
+    check("nothing but digits reaches a filter", not any(isinstance(v, str) and any(c in v for c in ",:;=[]") for v in e.values()), e)
+
+
 def main() -> int:
     accounts_file()
     browser_download()
+    effect_numbers()
     print(f"\n{sum(results)}/{len(results)} passed")
     return 0 if all(results) else 1
 

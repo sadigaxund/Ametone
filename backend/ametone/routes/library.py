@@ -8,7 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException,
 from fastapi.responses import FileResponse
 from typing import Optional
 from .. import accounts, compact, covers, dupes, envelope, merge, stats, writeback
-from ..downloader import find_original, get_audio_duration, read_cover, reprocess_from_original
+from ..downloader import clean_effects, find_original, merge_effects, get_audio_duration, read_cover, reprocess_from_original
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
 from .facets import fetch_artist_pfp_task
@@ -56,11 +56,12 @@ def library_upload(
         with open(original_dest + ".part", "wb") as f:
             shutil.copyfileobj(original.file, f, 1024 * 1024)
         os.replace(original_dest + ".part", original_dest)
-    meta_d = m.get("meta") or {}
+    meta_d = m.get("meta") if isinstance(m.get("meta"), dict) else {}
+    cut = clean_effects({"start_time": m.get("start_time"), "end_time": m.get("end_time")})
     final_path, final_filename = record_saved_track(
-        video_id=video_id, url=m.get("url"), start_time=m.get("start_time"), end_time=m.get("end_time"),
+        video_id=video_id, url=m.get("url"), start_time=cut.get("start_time"), end_time=cut.get("end_time"),
         filename_base=filename_base, final_path=final_path, original_dest=original_dest,
-        effects=m.get("effects") or {}, meta=meta_d)
+        effects=clean_effects(m.get("effects")), meta=meta_d)
     first_artist = (split_multi(meta_d.get("artist"), meta_d.get("delimiter") or "|") or [None])[0]
     if m.get("url") and first_artist:
         background_tasks.add_task(fetch_artist_pfp_task, m["url"], first_artist)
@@ -521,10 +522,8 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
     prev_eff = sidecar.get("effects", detail.get("effects", {})) or {}
     # Merge incoming effect overrides over the stored set.
     # A new cut ("start_time"/"end_time", from Import's edit mode) is rendered in place: the track keeps its id.
-    effects = {**prev_eff, **{k: v for k, v in payload.items() if k in (
-        "start_time", "end_time", "trim_silence", "silence_thresh", "eq_preset",
-        "mbc_preset", "enhance_mode", "enhance_intensity", "normalize",
-        "normalize_i", "original")}}
+    # Every value is checked (kind and range) before it reaches a filter graph or the sidecar.
+    effects = merge_effects(prev_eff, {k: v for k, v in payload.items() if k != "fx"})
 
     meta = sidecar.get("metadata", {})
     delimiter = meta.get("delimiter", "|")

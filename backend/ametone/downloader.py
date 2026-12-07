@@ -80,6 +80,63 @@ MBC_PRESETS = {
 ENHANCE_MODES = ('Restore', 'Vocal', 'Crisp', 'Warmth')
 
 
+def _num(v, default, lo, hi):
+    """A finite number within lo..hi; anything else (text, NaN, infinity) gives the default."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return default
+    if f != f or f in (float("inf"), float("-inf")):
+        return default
+    return min(hi, max(lo, f))
+
+
+EFFECT_KEYS = ("start_time", "end_time", "trim_silence", "silence_thresh", "eq_preset", "mbc_preset", "enhance_mode",
+               "enhance_intensity", "normalize", "normalize_i", "original", "fx")
+
+
+def merge_effects(stored: Optional[dict], changes: Optional[dict]) -> dict:
+    """A stored effect set with changes over it, every known value checked (clean_effects); other keys kept."""
+    stored = stored if isinstance(stored, dict) else {}
+    merged = {**stored, **{k: v for k, v in (changes or {}).items() if k in EFFECT_KEYS}}
+    return {**{k: v for k, v in stored.items() if k not in EFFECT_KEYS}, **clean_effects(merged)}
+
+
+def clean_effects(eff: Optional[dict]) -> dict:
+    """The stored effect set (sidecar `effects`, reprocess, uploads from a remote backend) with every value of the
+    right kind and range, before it reaches a filter graph or a sidecar. Unknown keys are dropped; `fx` is kept only
+    as the clamped Fx set."""
+    eff = eff if isinstance(eff, dict) else {}
+    out: dict = {}
+    for k in ("start_time", "end_time"):
+        if eff.get(k) is not None:
+            v = _num(eff[k], None, 0, 7 * 24 * 3600)
+            if v is not None:
+                out[k] = v
+    if "start_time" in out and "end_time" in out and out["end_time"] <= out["start_time"]:
+        out.pop("end_time")
+    for k in ("trim_silence", "normalize", "original"):
+        if k in eff:
+            out[k] = bool(eff[k])
+    if "silence_thresh" in eff:
+        out["silence_thresh"] = _num(eff["silence_thresh"], -40.0, -90, 0)
+    if "normalize_i" in eff:
+        out["normalize_i"] = _num(eff["normalize_i"], -16.0, -70, -5)
+    if "enhance_intensity" in eff:
+        out["enhance_intensity"] = _num(eff["enhance_intensity"], 1.5, 0, 3)
+    for k, allowed in (("eq_preset", EQ_PRESETS), ("mbc_preset", MBC_PRESETS), ("enhance_mode", ENHANCE_MODES)):
+        if k in eff:
+            out[k] = eff[k] if isinstance(eff[k], str) and eff[k] in allowed else None
+    if isinstance(eff.get("fx"), dict):
+        from .fx_chain import Fx
+        try:
+            f = Fx.from_json(json.dumps(eff["fx"]))
+            out["fx"] = {**f.render_dict(), "fade_in": f.fade_in, "fade_out": f.fade_out}
+        except (ValueError, TypeError):
+            pass
+    return out
+
+
 def build_enhance_filter(mode: Optional[str], intensity: float = 1.5) -> Optional[str]:
     """
     Returns the FFmpeg filter string for an enhancement mode, or None if disabled.
@@ -151,8 +208,8 @@ def build_filter_chain(
 
     # 1. Range clip first — so normalization analyses only the kept audio.
     if include_range and (start_time is not None or end_time is not None):
-        t_start = start_time if start_time else 0
-        t_end = f":end={end_time}" if end_time else ""
+        t_start = float(start_time) if start_time else 0
+        t_end = f":end={float(end_time)}" if end_time else ""
         filters.append(f"atrim=start={t_start}{t_end},asetpts=PTS-STARTPTS")
 
     # "Original" bypasses all tonal/dynamic processing (range clip still applies).
@@ -163,7 +220,7 @@ def build_filter_chain(
     #    end, which the UI snaps to the detected silence boundary).
     if trim_silence:
         filters.append(
-            f"silenceremove=start_periods=1:start_threshold={silence_thresh}dB:detection=peak"
+            f"silenceremove=start_periods=1:start_threshold={float(silence_thresh)}dB:detection=peak"
         )
 
     # 3. Corrective EQ
@@ -181,7 +238,7 @@ def build_filter_chain(
 
     # 6. Loudness normalization + true-peak limiter (final stage)
     if normalize:
-        filters.append(f"loudnorm=I={normalize_i}:LRA=11:TP=-1.5")
+        filters.append(f"loudnorm=I={float(normalize_i)}:LRA=11:TP=-1.5")
 
     return filters
 
@@ -319,9 +376,9 @@ def _fx_export_cmd(input_path: str, fx, kw: dict) -> list:
     pre = []
     start, end = kw.get('start_time'), kw.get('end_time')
     if start is not None or end is not None:
-        pre.append(f"atrim=start={start or 0}{f':end={end}' if end else ''},asetpts=PTS-STARTPTS")
+        pre.append(f"atrim=start={float(start or 0)}{f':end={float(end)}' if end else ''},asetpts=PTS-STARTPTS")
     if kw.get('trim_silence') and not fx.original:
-        pre.append(f"silenceremove=start_periods=1:start_threshold={kw.get('silence_thresh', -40.0)}dB:detection=peak")
+        pre.append(f"silenceremove=start_periods=1:start_threshold={float(kw.get('silence_thresh', -40.0))}dB:detection=peak")
     if not fx.original and (fx.speed != 1.0 or fx.tempo != 1.0 or fx.key or fx.hp3d):
         pre.append(f"aresample={SR}")   # these stages assume the 48 kHz the preview runs at
     gain = preview_chunks.export_gain(input_path, fx)
