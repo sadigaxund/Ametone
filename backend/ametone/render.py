@@ -196,6 +196,7 @@ def build_filter_chain(
     trim_silence: bool = False,
     silence_thresh: float = -40.0,
     include_range: bool = True,
+    gain_db: Optional[float] = None,
 ) -> list:
     """
     Builds the ordered list of FFmpeg `-af` filters for a given set of effects.
@@ -236,11 +237,31 @@ def build_filter_chain(
     if enh:
         filters.append(enh)
 
-    # 6. Loudness normalization + true-peak limiter (final stage)
+    # 6. Loudness: a measured, fixed gain and a true-peak limiter (final stage), as in the preview and the effects
+    #    export; never single-pass loudnorm, whose gain drifts with history (spec IMP-27). The gain comes from
+    #    measured_gain() on this same chain; without one (`gain_db` None) only the limiter runs.
     if normalize:
-        filters.append(f"loudnorm=I={float(normalize_i)}:LRA=11:TP=-1.5")
+        from .fx_chain import LIMIT_TP
+        if gain_db is not None:
+            filters.append(f"volume={float(gain_db):.2f}dB")
+        filters.append(f"alimiter=limit={LIMIT_TP}:attack=5:release=50:level=disabled:latency=1")
 
     return filters
+
+
+def measured_gain(input_path: str, filters: list, target_lufs: float) -> Optional[float]:
+    """The fixed gain (dB) that brings the processed audio (input through `filters`) to `target_lufs`, measured over
+    the whole of it (ebur128). None when it cannot be measured or is silent."""
+    import subprocess
+    cmd = ["ffmpeg", "-hide_banner", "-nostats", "-i", input_path, "-af", ",".join([*filters, "ebur128=framelog=quiet"]), "-f", "null", "-"]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr or "")
+    if not m or float(m[-1]) <= -69:
+        return None
+    return max(-20.0, min(20.0, float(target_lufs) - float(m[-1])))
 
 
 def get_audio_duration(path: str) -> Optional[float]:
@@ -341,6 +362,11 @@ def process_audio(
         cmd = _fx_export_cmd(input_path, fx, {**effect_kwargs, '_source_duration': get_audio_duration(input_path)})
     else:
         filters = build_filter_chain(**effect_kwargs)
+        if effect_kwargs.get('normalize', True) and not effect_kwargs.get('original'):
+            # Loudness: measure the processed audio first, then a fixed gain before the limiter (IMP-27).
+            plain = build_filter_chain(**{**effect_kwargs, 'normalize': False})
+            gain = measured_gain(input_path, plain, effect_kwargs.get('normalize_i', -16.0))
+            filters = build_filter_chain(**{**effect_kwargs, 'gain_db': gain})
         cmd = ['ffmpeg', '-y', '-i', input_path]
         if filters:
             cmd.extend(['-af', ",".join(filters)])
