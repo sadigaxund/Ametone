@@ -47,6 +47,22 @@ def _guard(fn, *a, **kw):
         raise HTTPException(status_code=400, detail=str(e))
 
 
+def _device_label(body: dict, request: Request) -> str:
+    """A session's name in Settings › Account: what the app sent, else "Chrome on Linux" from the browser's string."""
+    given = str(body.get("label") or "").strip()
+    if given:
+        return given[:80]
+    ua = request.headers.get("user-agent", "")
+    if "Electron/" in ua:
+        return "Desktop App"
+    browser = next((n for k, n in (("Edg/", "Edge"), ("Firefox/", "Firefox"), ("Chrome/", "Chrome"), ("Safari/", "Safari")) if k in ua), "")
+    os_name = next((n for k, n in (("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"), ("Mac OS", "Mac"),
+                                    ("Windows", "Windows"), ("Linux", "Linux")) if k in ua), "")
+    if browser:
+        return f"{browser} on {os_name}" if os_name else browser
+    return ua[:80]
+
+
 @router.get("/auth/status")
 def status(request: Request):
     u = current(request)
@@ -111,7 +127,7 @@ def setup(request: Request, response: Response, body: dict = Body(...)):
 def login(request: Request, response: Response, body: dict = Body(...)):
     """`app: true` for an app: a year-long session whose token the app keeps (Bearer); otherwise a cookie."""
     try:
-        s = auth.sign_in(body.get("name"), body.get("password"), bool(body.get("app")), str(body.get("label") or request.headers.get("user-agent", ""))[:80], client_address(request))
+        s = auth.sign_in(body.get("name"), body.get("password"), bool(body.get("app")), _device_label(body, request), client_address(request))
     except throttle.TooMany as e:
         raise _too_many(e)
     except auth.AuthError as e:
@@ -131,7 +147,7 @@ def pair_code(request: Request):
 def pair_claim(request: Request, body: dict = Body(...)):
     """The other side: trade the code for an app session (open in the sign-in gate, like /auth/login)."""
     try:
-        return auth.claim_pair_code(body.get("code"), client_address(request), str(body.get("label") or request.headers.get("user-agent", ""))[:80])
+        return auth.claim_pair_code(body.get("code"), client_address(request), _device_label(body, request))
     except throttle.TooMany as e:
         raise _too_many(e)
     except auth.AuthError as e:

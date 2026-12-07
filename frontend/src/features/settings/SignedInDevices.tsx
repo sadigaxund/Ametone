@@ -12,7 +12,16 @@ export const ago = (t: number) => {
   return d <= 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
 };
 
-const nameOf = (s: SessionInfo) => s.label || (s.kind === "app" ? "An app" : "A browser");
+/** A browser's user-agent string as "Chrome on Linux" (sessions keep the raw string their sign-in sent). */
+function browserName(ua: string): string | null {
+  if (!/^Mozilla\/|AppleWebKit|Gecko\//.test(ua)) return null;
+  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "A browser";
+  const os = /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iPhone" : /Mac OS/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux|X11/.test(ua) ? "Linux" : "";
+  const name = os ? `${browser} on ${os}` : browser;
+  return /Electron\//.test(ua) ? "Desktop App" : name;
+}
+
+const nameOf = (s: SessionInfo) => browserName(s.label) ?? (s.label || (s.kind === "app" ? "An app" : "A browser"));
 const iconOf = (s: SessionInfo) => (/desktop/i.test(s.label) ? Monitor : s.kind === "app" ? Smartphone : Globe);
 
 /**

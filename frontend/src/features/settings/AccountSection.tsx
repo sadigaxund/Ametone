@@ -130,7 +130,7 @@ export function AccountSection() {
         </SettingsRow>
         <SignedInDevices />
       </SettingsSection>
-      {me.role === "admin" && <UsersSection meId={me.id} />}
+      {me.role === "admin" && <div className="mt-6"><UsersSection meId={me.id} /></div>}
     </>
   );
 }
