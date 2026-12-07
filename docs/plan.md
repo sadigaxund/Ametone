@@ -219,6 +219,16 @@ Design, taste and critical code (sign-in, plugin API, playback/sync, bug diagnos
 6. The rest of section 19, in batches.
 7. README: every mode of operation; CHANGELOG; one release at the very end.
 
+Status 2026-12-07 (late):
+- [x] 1. The three small fixes.
+- [x] 2. Section 18 (covers from plugins; the renames).
+- [x] 3. Investigations, all fixed: Android Back (a new device id after Android restarted the page; Back now goes through the screens and backgrounds the app), lost smart playlists (the start-up clean-up deleted every playlist without listed tracks), slow SSD tail (time measured from load, not Play; unknown sources counted as SSD), Settings first-start flash (Settings drew before the server's config, with fewer header tabs).
+- [x] 4. Features: roles, Trash, extra headers (tested through a header-checking proxy on Waydroid), setup code, upload limit and pieces, storage names and automatic hot copies, multi-value tags, Comment/Source, Account devices list, Tap on Save to This Phone, once links at first play, a deleted user's links, playback per account, Android Back, Stats line.
+  Waiting on the owner: plugin updates view and plugin-only server, mockups https://claude.ai/artifact/KukJ28hGFCwqhc93gtH7CM (pick one of each).
+- [x] 5. Section 23 fixes; guard tests being written (frontend/tests).
+- [x] 6. Section 19: every high and medium item fixed (list in the local notes); lows and infos left for later.
+- [x] 7. README (Ways to run it), CHANGELOG, AGENTS.md. Release: after the two picks above are built.
+
 ## 18. Queue (owner, 2026-12-07; start after compaction)
 1. [x] (2026-12-07) Covers come from the plugins: source plugin API gains an optional `cover(url) -> bytes | None` (beside `artist_image`); the core stops downloading `info()["thumbnail"]` itself (downloader.py `urlopen`, which broke "the core fetches nothing from the internet"); a plugin without `cover()` gives no cover from the link (one can still be set). Added to ametone-archive 1.2.0, ametone-livemusic 1.1.0, ametone-spotdl 1.1.0 and the owner's other plugins in their own repos. Check: `backend/tests/quick_fixes_check.py`.
 2. [x] (2026-12-07, 05e7d49) Old YouTube-era names in the core: `downloader.py` -> `render.py`, `download_youtube_audio` -> `render_track`, `youtube_thumbnail_data` -> `source_cover`, the "YouTube" comments, app.py's "High-quality YouTube Audio Downloader". The sidecar key `youtube_id` stays (in every saved track; documented as kept for compatibility).
