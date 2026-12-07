@@ -207,7 +207,7 @@ cd frontend && npm ci && npm run build:client    # writes dist-client/
 
 Upload `dist-client/`. The page asks for your server's address on its sign-in page and signs in with a token, like the Android app. Everything works as on the server's own page: links, effects, offline copies (they belong to the static site's address).
 
-The server must be on **https** (a page on https cannot reach a plain http address). A Cloudflare Tunnel gives it one: `cloudflared tunnel --url http://localhost:8000` for a quick test, or a named tunnel with your domain. Behind Cloudflare Access, the client's requests need the same sign-in as any browser.
+The server must be on **https** (a page on https cannot reach a plain http address). A Cloudflare Tunnel gives it one: `cloudflared tunnel --url http://localhost:8000` for a quick test, or a named tunnel with your domain. Cloudflare Access in front of the server stops the client (it cannot pass Access's login page): let Ametone through it, see "Reaching the server from outside".
 
 </details>
 
