@@ -1,7 +1,7 @@
 // OS media integration for library playback (updateMediaSession / bindMediaHandlers in library.js).
 // Coordinated with the download preview through `mediaOwner`: whoever plays last re-applies its
 // own metadata + handlers, and only the owner may change `playbackState`.
-import { coverUrl, trackTitle, type LibraryItem } from "@/api";
+import { trackCoverUrl, trackTitle, type LibraryItem } from "@/api";
 import { getMediaOwner, setMediaOwner } from "@/util/mediaOwner";
 import { usePlayer } from "@/stores/playerStore";
 import { getAudio, seekAudio } from "./engine";
@@ -14,7 +14,7 @@ const supported = () => "mediaSession" in navigator;
 
 export function updateMetadata(track: LibraryItem | null = usePlayer.getState().track) {
   if (!track) return;
-  const src = new URL(coverUrl(track.id, track.updated_at, 600), window.location.href).href; // absolute; the app's page is elsewhere
+  const src = new URL(trackCoverUrl(track, 600), window.location.href).href; // absolute; the app's page is elsewhere
   nativeUpdate({ title: trackTitle(track), artist: track.artists.join(", "), album: track.album || "", artwork: src });
   if (!supported()) return;
   // Firefox can throw on artwork shapes it dislikes; never let that break playback.

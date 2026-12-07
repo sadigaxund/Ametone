@@ -1,7 +1,7 @@
 import type { Fx } from "./preview";
 import type { UploadInfo } from "./source";
 import { GUEST, guestPath } from "@/app/guest";
-import { mediaUrl } from "./server";
+import { isPhoneLibrary, mediaUrl } from "./server";
 import { APP_BUILD } from "@/app/appBuild";
 import { linkedFile } from "./local/links";
 import { fileSrc } from "./local/native";
@@ -40,6 +40,8 @@ export interface LibraryItem {
   folder?: string;
   created_at: string;
   updated_at: string;
+  /** The cover picture's own address on the server, once it was seen (docs/plan.md 17.7). */
+  cover_hash?: string;
   custom_fields: Record<string, string | string[]>;
 }
 
@@ -139,6 +141,12 @@ export const reprocessTrack = (id: number, body: ReprocessBody | { fx: Fx; start
 /** A track's cover. `size`: a small copy about that many pixels across (lists 96, cards 300); omit for the original. */
 export const coverUrl = (id: number, updatedAt: string, size?: number) =>
   mediaUrl(`${GUEST ? guestPath("/api") : "/library"}/${GUEST ? "cover/" : ""}${id}${GUEST ? "" : "/cover"}?v=${enc(updatedAt || "")}${size ? `&s=${size}` : ""}`);
+/** A track's cover: the picture's shared address when the server gave one (tracks with one picture share a copy in
+ *  browsers and offline), else the track's own. Editors use `coverUrl`: they show exactly that file's picture. */
+export const trackCoverUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "cover_hash">, size?: number) =>
+  it.cover_hash && !GUEST && it.id > 0 && !isPhoneLibrary()
+    ? mediaUrl(`/covers/${it.cover_hash}${size ? `?s=${size}` : ""}`)
+    : coverUrl(it.id, it.updated_at || "", size);
 /**
  * `t` (the stable track_id; numeric ids are renumbered when the index is rebuilt) and `v` name the offline copy the
  * service worker may answer with (features/offline/names.ts). The server ignores `t`.

@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import { Button, Tooltip, MediaRow, SortableHandle, SortableList } from "my-you-eye";
-import { coverUrl, trackTitle } from "@/api";
+import { trackCoverUrl, trackTitle } from "@/api";
 import { usePlayer } from "@/stores/playerStore";
 import { clearQueue, playFromQueue, removeFromQueue, reorderQueue } from "./playback";
 
@@ -44,7 +44,7 @@ export function QueuePanel({ fill, onClose }: { fill?: boolean; onClose?: () => 
               size="sm"
               title={trackTitle(e.track)}
               subtitle={e.track.artists.join(", ")}
-              cover={coverUrl(e.track.id, e.track.updated_at, 96)}
+              cover={trackCoverUrl(e.track, 96)}
               hint="Play now"
               onSelect={() => playFromQueue(state.index)}
               actions={

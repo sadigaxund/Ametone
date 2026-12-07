@@ -1,4 +1,4 @@
-import { coverUrl, trackTitle, type LibraryItem } from "@/api";
+import { trackCoverUrl, trackTitle, type LibraryItem } from "@/api";
 import { Music } from "lucide-react";
 import { Image, cn } from "my-you-eye";
 import { PlayingElsewhere } from "./DevicesMenu";
@@ -8,7 +8,7 @@ import { QueuePanel } from "./QueuePanel";
 import { SeekBar } from "./SeekBar";
 import { FavoriteButton, Transport } from "./Transport";
 
-export const trackCover = (t: LibraryItem) => coverUrl(t.id, t.updated_at);
+export const trackCover = (t: LibraryItem) => trackCoverUrl(t);
 
 /**
  * The cover, edge to edge and square, fading out at the bottom into whatever is behind it (mock P2): no frame.

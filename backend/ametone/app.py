@@ -123,7 +123,7 @@ async def heal_db_middleware(request, call_next):
 # everyone but its window (launch_token), so it skips this. Defined before remote_library and launch_token, so it runs
 # after them.
 _PUBLIC_PREFIXES = ("/assets/", "/ambient/", "/auth/", "/share/")  # /share/: scoped by its token (routes/share.py)
-_MEDIA_GET = re.compile(r"^/(library/[^/]+/(audio|cover)|playlists/[^/]+/cover|facets/.+/cover|playback/events|users/[^/]+/picture|shares/[^/]+/image)$")
+_MEDIA_GET = re.compile(r"^/(library/[^/]+/(audio|cover)|covers/[^/]+|playlists/[^/]+/cover|facets/.+/cover|playback/events|users/[^/]+/picture|shares/[^/]+/image)$")
 # Only admins change the server, once sign-in is on.
 _ADMIN_WRITES = ("/settings", "/plugins", "/remote", "/library/discover", "/library/rebuild")
 

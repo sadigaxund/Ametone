@@ -1,7 +1,7 @@
 import { memo, useState, type ReactNode } from "react";
 import { HeartIcon } from "@/features/player/Transport";
 import { Button, Tooltip, MediaRow } from "my-you-eye";
-import { coverUrl, rowTitle, type LibraryItem, type PlaylistSummary } from "@/api";
+import { trackCoverUrl, rowTitle, type LibraryItem, type PlaylistSummary } from "@/api";
 import { navigate } from "@/app/router";
 import { toggleTrack, usePlayer } from "@/features/player";
 import { useTrackOffline } from "@/features/offline/useTrackOffline";
@@ -62,7 +62,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
         className="min-w-0 flex-1"
         title={name}
         subtitle={subtitle}
-        cover={coverUrl(item.id, item.updated_at, 96)}
+        cover={trackCoverUrl(item, 96)}
         meta={fmtDuration(item.duration)}
         active={current}
         playing={playing ? true : current ? "paused" : false}

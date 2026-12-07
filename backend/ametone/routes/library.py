@@ -80,6 +80,10 @@ def library_list():
         it["listened"] = round(h.get("s", 0))
         it["skips"] = h.get("k", 0)
         it["recent_plays"] = h.get("r", 0)
+        # The picture's own address once it was seen (docs/plan.md 17.7): tracks sharing a picture share one copy.
+        ch = covers.known_hash(it.get("track_id") or "", it.get("updated_at") or "")
+        if ch:
+            it["cover_hash"] = ch
     return {"items": items}
 
 
@@ -626,21 +630,34 @@ def library_cover(audio_id: int, s: Optional[int] = Query(None)):
     detail = db.get_audio_detail(audio_id)
     if not detail or not detail.get("rel_path"):
         raise HTTPException(status_code=404, detail="Track not found")
+    # Each picture is kept once (covers.py): the music disk is read once per picture version, not per track.
+    h = covers.hash_for(detail.get("track_id") or str(audio_id), detail.get("updated_at") or "",
+                        lambda: (read_cover(_abs(detail["rel_path"])) or (None,))[0])
+    if not h:
+        raise HTTPException(status_code=404, detail="No cover")
     size = covers.snap(s)
     if size:
-        data = covers.sized(detail.get("track_id") or str(audio_id), detail.get("updated_at") or "", size,
-                            lambda: (read_cover(_abs(detail["rel_path"])) or (None,))[0])
+        data = covers.sized_hash(h, size)
         if not data:
             raise HTTPException(status_code=404, detail="No cover")
         return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"})
-    cover = read_cover(_abs(detail["rel_path"]))
-    if not cover:
+    data, mime = covers.original(h) or (None, None)
+    if not data:
         raise HTTPException(status_code=404, detail="No cover")
-    data, mime = cover
-    # URL is versioned with ?v=updated_at, so cache hard (avoids the Media
-    # Session artwork re-fetching the cover repeatedly during playback).
     return Response(content=data, media_type=mime,
                     headers={"Cache-Control": "public, max-age=604800"})
+
+
+@router.get("/covers/{h}")
+def cover_by_hash(h: str, s: Optional[int] = Query(None)):
+    """A track picture by its hash (`cover_hash` in /library), shared by every track that uses it. The address never
+    changes its picture, so it is cached for a year."""
+    size = covers.snap(s)
+    data = covers.sized_hash(h, size) if size else (covers.original(h) or (None,))[0]
+    if not data:
+        raise HTTPException(status_code=404, detail="No cover")
+    mime = "image/jpeg" if size else (covers.original(h) or (None, "image/jpeg"))[1]
+    return Response(content=data, media_type=mime, headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 @router.get("/library/{audio_id}/envelope")

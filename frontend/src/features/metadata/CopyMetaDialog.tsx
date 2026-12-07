@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, EmptyState, FormField, Input, Skeleton, MediaRow } from "my-you-eye";
 import { SearchX } from "lucide-react";
-import { getTrack, listLibrary, coverUrl, type LibraryItem, type LibraryItemDetail } from "@/api";
+import { getTrack, listLibrary, trackCoverUrl, type LibraryItem, type LibraryItemDetail } from "@/api";
 import { toastError } from "@/app/toast";
 
 const MAX_ROWS = 50;
@@ -56,7 +56,7 @@ export function CopyMetaDialog({ open, onOpenChange, onPick, excludeId }: Props)
               size="sm"
               title={it.title || it.filename || String(it.id)}
               subtitle={(it.artists || []).join(", ")}
-              cover={coverUrl(it.id, it.updated_at || "", 96)}
+              cover={trackCoverUrl(it, 96)}
               onSelect={() => void pick(it.id)}
             />
           ))}

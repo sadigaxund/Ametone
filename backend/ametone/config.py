@@ -161,6 +161,7 @@ settings.init(CACHE_ROOT)
 remote.init(CACHE_ROOT)
 envelope.init(CACHE_ROOT)
 covers.init(CACHE_ROOT)
+covers.drop_per_track()  # once: the hashed copies replace them (2026-12-07)
 plugins.init(CACHE_ROOT)  # before sources.load: puts the plugin folder on sys.path
 sources.load()
 

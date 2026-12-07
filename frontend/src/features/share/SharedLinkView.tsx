@@ -4,7 +4,7 @@ import { useVisible } from "@/features/library/useVisible";
 import { shortCount } from "@/util/count";
 import { CircleX, Clock, Heart, Link2, Pencil, Play, Plus, X } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Tooltip } from "my-you-eye";
-import { coverUrl, rowTitle, shareImageUrl, shareUrl, type LibraryItem, type ShareLink } from "@/api";
+import { trackCoverUrl, rowTitle, shareImageUrl, shareUrl, type LibraryItem, type ShareLink } from "@/api";
 import { toggleTrack, usePlayer } from "@/features/player";
 import { BarButton, ListHeader, type Stat } from "@/features/library/ListHeader";
 import { fmtTotal } from "@/features/library/listMeta";
@@ -102,7 +102,7 @@ function SharedRow({ it, list, index, s, onRemove }: { it: LibraryItem; list: Li
   const hearts = s.hearts[id] ?? 0;
   return (
     <MediaRow
-      title={rowTitle(it)} subtitle={it.artists.join(", ")} cover={coverUrl(it.id, it.updated_at, 96)}
+      title={rowTitle(it)} subtitle={it.artists.join(", ")} cover={trackCoverUrl(it, 96)}
       active={current} playing={playing ? true : current ? "paused" : false}
       onSelect={() => toggleTrack(list, index, s.title)}
       meta={

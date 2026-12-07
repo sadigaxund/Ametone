@@ -72,3 +72,140 @@ def sized(key: str, version: str, size: int, load: Callable[[], Optional[bytes]]
                     except OSError:
                         pass
     return data
+
+
+# ---- Track covers, each picture once (docs/plan.md 17.7) ----
+# A picture used by many tracks (an album's) is kept once: `h/<hash>.<ext>` (the embedded original, so the music disk
+# is read once per picture version) and `h/<hash>_<size>.jpg`; `index.json` maps each track to its hash for the
+# version it has. `/library` gives that hash, so the app asks for `/covers/<hash>` and browsers and offline copies
+# share one copy too. Every file here is a cache: deleting the folder only costs one read per picture.
+import json
+
+_index: Optional[dict] = None
+
+
+def _hdir() -> str:
+    return os.path.join(_dir or "", "h")
+
+
+def _load_index() -> dict:
+    global _index
+    if _index is None:
+        try:
+            with open(os.path.join(_dir or "", "index.json")) as fh:
+                _index = json.load(fh)
+        except (OSError, ValueError):
+            _index = {}
+    return _index
+
+
+def _save_index() -> None:
+    path = os.path.join(_dir or "", "index.json")
+    os.makedirs(_dir or "", exist_ok=True)
+    with open(path + ".tmp", "w") as fh:
+        json.dump(_index, fh, separators=(",", ":"))
+    os.replace(path + ".tmp", path)
+
+
+def _ext(raw: bytes) -> str:
+    return "png" if raw[:8] == b"\x89PNG\r\n\x1a\n" else "webp" if raw[8:12] == b"WEBP" else "jpg"
+
+
+def _original_path(h: str) -> Optional[str]:
+    for e in ("jpg", "png", "webp"):
+        p = os.path.join(_hdir(), f"{h}.{e}")
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def known_hash(track_id: str, version: str) -> Optional[str]:
+    """The track's cover hash, when it was seen at this version (no disk read)."""
+    if not _dir or not track_id:
+        return None
+    e = _load_index().get(track_id)
+    return e[1] or None if e and e[0] == (version or "") else None
+
+
+def hash_for(track_id: str, version: str, load: Callable[[], Optional[bytes]]) -> Optional[str]:
+    """The track's cover hash, reading the original (`load`) only when this version was not seen yet. None: no cover."""
+    if not _dir or not track_id:
+        return None
+    with _lock:
+        idx = _load_index()
+        e = idx.get(track_id)
+        if e and e[0] == (version or ""):
+            return e[1] or None
+    raw = load()
+    h = hashlib.sha1(raw).hexdigest()[:20] if raw else ""
+    with _lock:
+        idx = _load_index()
+        old = (idx.get(track_id) or [None, ""])[1]
+        if h and not _original_path(h):
+            os.makedirs(_hdir(), exist_ok=True)
+            p = os.path.join(_hdir(), f"{h}.{_ext(raw)}")
+            with open(p + ".tmp", "wb") as fh:
+                fh.write(raw)
+            os.replace(p + ".tmp", p)
+        idx[track_id] = [version or "", h]
+        _save_index()
+        # The track's old picture goes when no other track uses it.
+        if old and old != h and not any(v[1] == old for v in idx.values()):
+            for name in os.listdir(_hdir()):
+                if name.startswith(old):
+                    try:
+                        os.remove(os.path.join(_hdir(), name))
+                    except OSError:
+                        pass
+    return h or None
+
+
+def original(h: str) -> Optional[tuple]:
+    """(bytes, mime) of the picture `h`, if kept."""
+    p = _original_path(h) if _dir and h.isalnum() else None
+    if not p:
+        return None
+    with open(p, "rb") as fh:
+        data = fh.read()
+    return data, {"png": "image/png", "webp": "image/webp"}.get(p.rsplit(".", 1)[1], "image/jpeg")
+
+
+def sized_hash(h: str, size: int) -> Optional[bytes]:
+    """The picture `h` at `size` px, made once from the kept original."""
+    if not _dir or not h.isalnum():
+        return None
+    path = os.path.join(_hdir(), f"{h}_{size}.jpg")
+    try:
+        with open(path, "rb") as fh:
+            return fh.read()
+    except OSError:
+        pass
+    o = original(h)
+    if not o:
+        return None
+    try:
+        from PIL import Image
+        img = Image.open(BytesIO(o[0])).convert("RGB")
+        img.thumbnail((size, size), Image.LANCZOS)
+        buf = BytesIO()
+        img.save(buf, format="JPEG", quality=82, optimize=True, progressive=True)
+        data = buf.getvalue()
+    except Exception:
+        return None
+    with open(path + ".tmp", "wb") as fh:
+        fh.write(data)
+    os.replace(path + ".tmp", path)
+    return data
+
+
+def drop_per_track() -> None:
+    """Sized copies kept per track before 2026-12-07 (`<track>__<version>_<size>.jpg`): the hashed ones replace them.
+    Playlist and Browse covers (`pl-`, `fc-`) stay."""
+    if not _dir or not os.path.isdir(_dir):
+        return
+    for name in os.listdir(_dir):
+        if name.endswith(".jpg") and "__" in name and not name.startswith(("pl-", "fc-")):
+            try:
+                os.remove(os.path.join(_dir, name))
+            except OSError:
+                pass
