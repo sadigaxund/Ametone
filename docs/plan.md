@@ -120,7 +120,7 @@ The Android app is in one of two worlds: a window onto a server, or its own phon
 ## 14. Queue for the Next Session (owner, 2026-12-04; nothing started)
 In this order:
 1. - [x] Publish `ametone-spotdl` to GitHub as `sadigaxund/ametone-spotdl`. Done 2026-12-04 (history squashed to one commit; no mention of other plugins).
-2. - [x] Nothing may point to the YouTube source plugin: no PyPI release, no mention in this repo or the Android app; the owner decides later how people learn about it. Done 2026-12-04 (only the old setting name `YTDLP_AUTO_UPDATE` stays, for compatibility).
+2. - [x] Plugins the owner keeps private are never named or linked from this repo or the Android app. Done 2026-12-04 (only the old setting name `YTDLP_AUTO_UPDATE` stays, for compatibility).
 3. - [x] Shared list header option A (13).
 4. - [x] Q1: phone data inside the app with backup and Export / Import (9b).
 5. - [x] Button labels optically centred (done for "Use Phone Library"; noted for my-you-eye): "Use Phone Library" (Settings › Library on a server) reads high, like "Date Added" and the avatar "S" did. The label is my-you-eye Button's own text: note it, and use the cap-trimmed span where the label is ours.
@@ -257,6 +257,23 @@ Investigate / decide:
 - Stats › Storage and Speed: the line after "Where plays came from" (plays, HDD wake-ups) is cut off on a phone; it wraps instead (never cut). The SSD's slowest 5% to first sound reaches ~10 s on the owner's server: find why (a hot copy being made on that play, or counted under the wrong source).
 - Hot copies stay on two-drive servers (they kept 40% of plays off the HDD in the owner's first days).
 - docs/spec conflicts C-01 to C-18: all as recommended; unresolved answers kept as the owner's preferences.
+
+## 23. Fixes from the code check against the spec (2026-12-07; queued)
+Code:
+- LIB-08: right-click and long-press menus on sidebar entries (playlists, pinned, built-ins), like track rows.
+- LIB-10: a Folders heading for On This Phone in the phone's sidebar.
+- LIB-31: track menu items in Title Case (Keep Offline, Stop Keeping Offline, Save File).
+- SET-18: one name, "Look for New Files", in Settings (now "Find New Files" / "Scan") and in Unresolved.
+- SET-15 / SET-02: Server Addresses description without "at home", short enough for one line on a computer.
+- SRV-06: share, playlist and user pictures written through the batched library writes like the JSON files.
+- SRV-28: a lock so two backends never own one library folder at once.
+- PHN-05: phone tracks with no duration in their tags get it measured from the audio (not 0:00).
+- DSK-07: the desktop app reloads when it finds its backend down, instead of only an error box.
+- SHR-14: the Share dialog's display preview offers Phone and Computer.
+- IMP-27: the old reprocess path drops single-pass loudnorm (done with the reprocess fix in section 19).
+- VIS-04: preview/player.ts and player/playback.ts back under 250 lines; VIS-03: one stand-in header wording.
+- Hot copies turn off by themselves when the cache is on the library's drive (locked, owner 2026-12-07).
+Repo hygiene: the click-track probe and the desktop offline check live outside the repo; bring them into frontend/tests so the guards are reproducible.
 
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
