@@ -12,6 +12,7 @@ import { APP_BUILD } from "@/app/appBuild";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
+import { playDoneSound } from "@/features/ambient/done";
 import { scheduleSync } from "@/features/offline/sync";
 
 /** Save to Music Folder is offered: the Android app, on a server. */
@@ -76,6 +77,7 @@ export async function saveToFolder(items: LibraryItem[], what: string) {
   }
   await queryClient.invalidateQueries();
   scheduleSync(300); // offline copies of what is now in the folder are not needed any more
+  if (saved) void playDoneSound(); // the same drop as a finished Import (IMP-57); silent while music plays
   if (saved) toastInfo(`Saved ${saved} track${saved === 1 ? "" : "s"} to your Music Folder`, `In "${folder.name}". They play from there now.`);
   if (errors.length) toastError(`Not saved: ${errors.slice(0, 3).join("; ")}${errors.length > 3 ? ` and ${errors.length - 3} more` : ""}`);
 }
