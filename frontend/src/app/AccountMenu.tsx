@@ -1,6 +1,7 @@
 import { LogOut, UserRound } from "lucide-react";
 import { Avatar, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip } from "my-you-eye";
-import { pictureUrl, serverLink, setServerLink, signOut } from "@/api";
+import { pictureUrl, roleOf, serverLink, setServerLink, signOut } from "@/api";
+import { ROLE_NAME } from "./roles";
 import { useConfig } from "./configStore";
 import { navigate } from "./router";
 
@@ -45,7 +46,7 @@ export function AccountMenu() {
         <DropdownMenuContent align="end">
           <div className="flex flex-col px-2 py-1.5">
             <span className="text-sm font-semibold">{me.name}</span>
-            <span className="text-xs text-muted">{me.role === "admin" ? "Admin" : "Member"}</span>
+            <span className="text-xs text-muted">{ROLE_NAME[roleOf(me.role)]}</span>
           </div>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={openAccount}><UserRound aria-hidden /> Account</DropdownMenuItem>

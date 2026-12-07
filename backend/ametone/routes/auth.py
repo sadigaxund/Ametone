@@ -18,7 +18,7 @@ def require_admin(request: Request) -> None:
     """Admins only, once sign-in is on (before that, everyone, as before)."""
     if auth.enabled():
         u = current(request)
-        if not u or u["role"] != "admin":
+        if not auth.at_least(u, "admin"):
             raise HTTPException(status_code=403, detail="Only an admin can do this.")
 
 
@@ -173,7 +173,7 @@ def add_user(request: Request, body: dict = Body(...)):
     require_admin(request)
     if not auth.enabled():
         raise HTTPException(status_code=409, detail="Set up sign-in (the first admin) first.")
-    return _guard(auth.create_user, body.get("name"), body.get("password"), body.get("role") or "member")
+    return _guard(auth.create_user, body.get("name"), body.get("password"), body.get("role") or "listener")
 
 
 @router.patch("/auth/users/{uid}")

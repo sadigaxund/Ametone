@@ -1,10 +1,15 @@
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "./client";
 import { mediaUrl } from "./server";
 
+/** Roles (docs/plan.md 20): admin changes the server; editor changes the shared library; listener plays. */
+export type Role = "admin" | "editor" | "listener";
+export const roleOf = (r: string | undefined | null): Role => (r === "admin" || r === "listener" ? r : r === "editor" || r === "member" ? "editor" : "listener");
+
 export interface AuthUser {
   id: string;
   name: string;
-  role: "admin" | "member";
+  /** "member" comes from servers before 3.11 and means editor (`roleOf`). */
+  role: Role | "member";
   created?: number;
   /** Version of the account's picture; empty: none (the initial shows). */
   picture?: string;
@@ -45,7 +50,7 @@ export const changePassword = (current: string, next: string, app = false) =>
 export const listSessions = () => apiGet<{ current: string; sessions: SessionInfo[] }>("/auth/sessions");
 export const endSession = (id: string) => apiDelete<{ ok: boolean }>(`/auth/sessions/${encodeURIComponent(id)}`);
 export const listUsers = () => apiGet<{ users: AuthUser[] }>("/auth/users");
-export const addUser = (name: string, password: string, role: AuthUser["role"]) => apiPost<AuthUser>("/auth/users", { name, password, role });
-export const editUser = (id: string, patch: { role?: AuthUser["role"]; password?: string }) =>
+export const addUser = (name: string, password: string, role: Role) => apiPost<AuthUser>("/auth/users", { name, password, role });
+export const editUser = (id: string, patch: { role?: Role; password?: string }) =>
   apiPatch<AuthUser>(`/auth/users/${encodeURIComponent(id)}`, patch);
 export const removeUser = (id: string) => apiDelete<{ ok: boolean }>(`/auth/users/${encodeURIComponent(id)}`);

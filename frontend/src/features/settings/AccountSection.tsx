@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, FormField, Input, SettingsRow, SettingsSection } from "my-you-eye";
-import { changePassword, endSession, listSessions, setServerLink, setupAuth } from "@/api";
+import { changePassword, endSession, listSessions, roleOf, setServerLink, setupAuth } from "@/api";
+import { ROLE_HINT } from "@/app/roles";
 import { signOutHere } from "@/app/AccountMenu";
 import { PictureRow } from "./PictureRow";
 import { confirm } from "@/app/confirm";
@@ -109,7 +110,7 @@ export function AccountSection() {
   return (
     <>
       <SettingsSection title="Account" description="On the server.">
-        <SettingsRow label="Signed In As" controlWidth="auto" description={<Desc>{me.role === "admin" ? "Admin: can change the server." : "Member."}</Desc>}>
+        <SettingsRow label="Signed In As" controlWidth="auto" description={<Desc>{ROLE_HINT[roleOf(me.role)]}</Desc>}>
           <span className="flex items-center gap-3">
             <span className="text-sm font-medium">{me.name}</span>
             <Button variant="secondary" size="sm" onClick={() => void out()}>Sign Out</Button>

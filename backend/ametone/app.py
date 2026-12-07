@@ -126,6 +126,25 @@ _PUBLIC_PREFIXES = ("/assets/", "/ambient/", "/auth/", "/share/")  # /share/: sc
 _MEDIA_GET = re.compile(r"^/(library/[^/]+/(audio|cover)|covers/[^/]+|playlists/[^/]+/cover|facets/.+/cover|playback/events|users/[^/]+/picture|shares/[^/]+/image)$")
 # Only admins change the server, once sign-in is on.
 _ADMIN_WRITES = ("/settings", "/plugins", "/remote", "/library/discover", "/library/rebuild", "/library/rewrite-separator")
+# Editors and admins change the shared library (docs/plan.md 20): import (links, search, preview, files), tag edits,
+# reprocess, batch edit, delete, Browse pictures. Listeners play and keep their own lists, Favorites, pins and links.
+_EDITOR = [(set(m.split()), re.compile(p)) for m, p in (
+    ("GET HEAD", r"^/(info|search|source-search|yt-search|cache-status|silence-info|progress/[^/]+|preview/(info|envelope|segment))$"),
+    ("POST", r"^/(upload|save|save/peek|preview/focus|preview-cache/clear)$"),
+    ("POST", r"^/library/(upload|import|import/check|batch-edit)$"),
+    ("POST", r"^/library/[^/]+/(edit-source|reprocess)$"),
+    ("PATCH DELETE", r"^/library/[^/]+$"),
+    ("PUT DELETE", r"^/facets/.+/cover$"),
+)]
+
+
+def need(method: str, path: str) -> str:
+    """The least role a request needs once sign-in is on: listener, editor or admin."""
+    if method not in ("GET", "HEAD") and path.startswith(_ADMIN_WRITES):
+        return "admin"
+    if any(method in ms and rx.match(path) for ms, rx in _EDITOR):
+        return "editor"
+    return "listener"
 
 
 @app.middleware("http")
@@ -150,8 +169,11 @@ async def auth_gate(request, call_next):
               or path.startswith(_PUBLIC_PREFIXES))
     if not user and not public:
         return JSONResponse({"detail": "Sign in to use this server."}, status_code=401)
-    if user and user["role"] != "admin" and method not in ("GET", "HEAD") and path.startswith(_ADMIN_WRITES):
-        return JSONResponse({"detail": "Only an admin can change the server."}, status_code=403)
+    if user:
+        role = need(method, path)
+        if not auth.at_least(user, role):
+            msg = "Only an admin can change the server." if role == "admin" else "Listeners can't change the library; an admin can make you an editor (Settings › Users)."
+            return JSONResponse({"detail": msg}, status_code=403)
     from . import accounts  # whose playlists, Favorites, stats... (accounts.py)
     mark = accounts.set_current(user["id"] if user else None)
     try:

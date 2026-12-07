@@ -11,7 +11,10 @@ request needs a signed-in session, except the app's own files and /auth (the gat
   `?key=`. <audio>, <img> and EventSource cannot send headers, and an app page is on another origin than the server,
   so its cookies would not travel. A leaked media key can play and show, never change anything. Same-origin browser
   pages need none: their cookie travels with <audio> and <img>.
-- Roles: admin (everything, including server settings and plugins) and member.
+- Roles (docs/plan.md 20): admin (everything, including server settings, plugins and users), editor (changes the
+  shared library: import, tag edits, reprocess, batch edit, delete) and listener (plays; own playlists, Favorites,
+  pins, stats, Looks and share links). Accounts saved as "member" (before 2026-12-07) are editors. The gate in app.py
+  checks every request against `need()`.
 
 Stored next to the library (`<save dir>/.ametone/auth.json`, mode 600) so it survives a wiped cache; a server
 without a library keeps it in its cache root.
@@ -129,8 +132,29 @@ def set_picture(uid: str, data: Optional[bytes]) -> None:
         fh.write(data)
 
 
+ROLES = ("admin", "editor", "listener")
+_RANK = {"listener": 0, "editor": 1, "admin": 2}
+
+
+def role_of(u: Optional[dict]) -> str:
+    """An account's role; "member" (the old name) is an editor."""
+    r = (u or {}).get("role")
+    return "editor" if r == "member" else r if r in ROLES else "listener"
+
+
+def at_least(u: Optional[dict], role: str) -> bool:
+    return bool(u) and _RANK[role_of(u)] >= _RANK[role]
+
+
+def _role(role) -> str:
+    role = "editor" if role == "member" else role
+    if role not in ROLES:
+        raise AuthError("The role is admin, editor or listener.")
+    return role
+
+
 def _public(u: dict) -> dict:
-    return {"id": u["id"], "name": u["name"], "role": u["role"], "created": u.get("created"), "picture": picture_version(u["id"])}
+    return {"id": u["id"], "name": u["name"], "role": role_of(u), "created": u.get("created"), "picture": picture_version(u["id"])}
 
 
 def enabled() -> bool:
@@ -157,10 +181,9 @@ def _valid_pw(pw: str) -> str:
     return pw
 
 
-def create_user(name: str, password: str, role: str = "member") -> dict:
+def create_user(name: str, password: str, role: str = "listener") -> dict:
     name, password = _valid_name(name), _valid_pw(password)
-    if role not in ("admin", "member"):
-        raise AuthError("The role is admin or member.")
+    role = _role(role)
     with _lock:
         doc = _load()
         if any(u["name"].lower() == name.lower() for u in doc["users"]):
@@ -191,8 +214,7 @@ def update_user(uid: str, *, role: Optional[str] = None, password: Optional[str]
         if not u:
             raise AuthError("No such account.")
         if role is not None:
-            if role not in ("admin", "member"):
-                raise AuthError("The role is admin or member.")
+            role = _role(role)
             if u["role"] == "admin" and role != "admin" and sum(x["role"] == "admin" for x in doc["users"]) == 1:
                 raise AuthError("The last admin stays an admin.")
             u["role"] = role

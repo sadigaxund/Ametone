@@ -1,0 +1,85 @@
+"""
+Roles (docs/plan.md 20): admin, editor, listener. The server refuses what a role may not do, whatever the page shows.
+
+Starts its own server on a throwaway folder; your library and server are not touched.
+Usage: python backend/tests/roles_check.py
+"""
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+import httpx
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+results = []
+
+
+def check(name, ok, detail=""):
+    results.append(bool(ok))
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  ({detail})"))
+
+
+def main() -> int:
+    tmp = tempfile.mkdtemp(prefix="ametone-roles-")
+    lib, cache = os.path.join(tmp, "music"), os.path.join(tmp, "cache")
+    os.makedirs(os.path.join(lib, ".ametone"))
+    # An account saved before roles: "member" must act as an editor.
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+    env = {**os.environ, "SAVE_DIRECTORY": lib, "CACHE_DIRECTORY": cache, "AMETONE_NO_DEFAULT_PLUGINS": "1"}
+    srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "ametone.app:app", "--app-dir", ROOT, "--port", str(port)],
+                           env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    c = httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=30)
+    try:
+        for _ in range(60):
+            try:
+                c.get("/config", timeout=1)
+                break
+            except httpx.HTTPError:
+                time.sleep(0.5)
+        r = c.post("/auth/setup", json={"name": "owner", "password": "owner-pass-1", "app": True})
+        admin = {"authorization": f"Bearer {r.json()['token']}"}
+        r = c.post("/auth/users", json={"name": "lisa", "password": "lisa-pass-1"}, headers=admin)
+        check("a new account is a listener by default", r.json().get("role") == "listener", r.text)
+        c.post("/auth/users", json={"name": "eddie", "password": "eddie-pass-1", "role": "editor"}, headers=admin)
+        r = c.post("/auth/users", json={"name": "old", "password": "old-pass-12", "role": "member"}, headers=admin)
+        check("the old role name 'member' is an editor", r.json().get("role") == "editor", r.text)
+        r = c.post("/auth/users", json={"name": "bad", "password": "bad-pass-12", "role": "owner"}, headers=admin)
+        check("an unknown role is refused", r.status_code == 400, r.status_code)
+
+        def who(name, pw):
+            t = c.post("/auth/login", json={"name": name, "password": pw, "app": True}).json()["token"]
+            return {"authorization": f"Bearer {t}"}
+        lisa, eddie = who("lisa", "lisa-pass-1"), who("eddie", "eddie-pass-1")
+        edits = [("PATCH", "/library/1", {"json": {"title": "x"}}), ("DELETE", "/library/1", {}),
+                 ("POST", "/library/1/reprocess", {"json": {}}), ("POST", "/library/1/edit-source", {}),
+                 ("POST", "/library/batch-edit", {"json": {}}), ("POST", "/library/import", {"files": {"files": ("a.mp3", b"x")}}),
+                 ("POST", "/library/import/check", {"json": {}}), ("POST", "/library/upload", {"data": {"meta": "{}"}}),
+                 ("POST", "/save", {}), ("POST", "/upload", {"files": {"file": ("a.mp3", b"x")}}),
+                 ("GET", "/info?url=x", {}), ("GET", "/search?url=x", {}), ("GET", "/source-search?q=x", {}),
+                 ("GET", "/preview/info?url=x", {}), ("PUT", "/facets/artist/X/cover", {"json": {}}),
+                 ("DELETE", "/facets/artist/X/cover", {})]
+        refused = [(m, p) for m, p, kw in edits if c.request(m, p, headers=lisa, **kw).status_code != 403]
+        check("a listener is refused every library change and import", not refused, refused)
+        through = [(m, p) for m, p, kw in edits if c.request(m, p, headers=eddie, **kw).status_code == 403]
+        check("an editor gets through every one", not through, through)
+        r = c.post("/playlists", json={"name": "Mine"}, headers=lisa)
+        check("a listener keeps their own playlists", r.status_code == 200, r.status_code)
+        check("a listener has pins", c.put("/pins", json={"pins": []}, headers=lisa).status_code == 200)
+        check("a listener can list the library", c.get("/library", headers=lisa).status_code == 200)
+        check("an editor cannot change settings", c.patch("/settings", json={}, headers=eddie).status_code == 403)
+        check("an editor cannot add users", c.post("/auth/users", json={"name": "zed", "password": "zed-pass-123"}, headers=eddie).status_code == 403)
+        uid = next(u["id"] for u in c.get("/auth/users", headers=admin).json()["users"] if u["name"] == "lisa")
+        c.patch(f"/auth/users/{uid}", json={"role": "editor"}, headers=admin)
+        check("an admin makes a listener an editor, at once", c.delete("/facets/artist/X/cover", headers=lisa).status_code != 403)
+    finally:
+        srv.terminate(); srv.wait(10)
+    print(f"\n{sum(results)}/{len(results)} passed")
+    return 0 if all(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
