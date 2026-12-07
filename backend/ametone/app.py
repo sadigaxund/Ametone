@@ -26,6 +26,9 @@ async def lifespan(app: FastAPI):
     # disposable. Globals below are defined later at module load but resolved
     # here at startup time.
     if not BROWSER_DOWNLOAD_MODE:
+        from . import libraryLock
+        from .instance import server_id
+        libraryLock.acquire(DOWNLOAD_DIR, server_id())  # LibraryInUse stops the start, with who holds it
         try:
             cleanup_stale_sidecars()
             n = db.rebuild_from_sidecars(META_DIR, DOWNLOAD_DIR)
