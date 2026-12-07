@@ -226,6 +226,25 @@ The library stays shared (everyone sees every track, no duplication); roles deci
 - Server checks per route (not only hidden buttons); the client hides what the role cannot do.
 - Offered, not decided: a Trash (deleted tracks kept 30 days, restorable).
 
+## 21. Owner items (2026-12-07; queued)
+Decisions:
+- First admin needs a one-time setup code printed in the server log at first start (the desktop app skips it); the home-only rule stays as a second layer.
+- Largest Upload setting (default 4 GB) and a refusal when the disk would fall under ~2 GB free; chunked uploads so files over Cloudflare's 100 MB request limit go through the tunnel.
+- Plugin updates like TrueNAS apps: installed version, newest release, changelog link, Update button; installs pinned to releases, checked on start, never installed by themselves. Mockups first.
+- Deleting a user deletes their share links.
+- Shared playback per account (privacy, no syncing by mistake).
+- "Once" share links are claimed at the first play, not the first open (chat apps' link previews open it first).
+- Release APK (signed) later: changing the signing key needs one uninstall (app data lost; music files stay); owner fine with rebuilding.
+Investigate / decide:
+- Android Back: the app closes, audio stops, and on reopening the player shows "another device" with this device's own name playing (likely a new device id after the page reloads). Reproduce on Waydroid.
+- Storage names by role, not disk type: Library, Cache, This Device (paths only in Settings, admins only), Stats "Where the plays come from" too. A "One Drive" switch: no hot copies when library and cache share a drive (the cache itself stays: index, work files, preview).
+- Tag separator in the files: native multi-value tags (ID3v2.4, Vorbis) so files need no separator (recommended), or a marker tag. Comment carries "Source: <url> | Processing: ..." and nothing reads it; keep the source URL in one tag only.
+- Tap sound when Save to This Phone finishes (as for Import saves and kept offline copies; silent while music plays).
+- Two smart playlists (rule: Reference contains a value), with covers and pins, were gone the next day while track cover edits were kept. Find why.
+- Settings on the first start shows the side list for a moment, breaking the layout, then corrects itself.
+- Plugin-only server: a server without a library (exists as browser-download mode) used by the app as a processor: search and render there, save into the phone's Music Folder, edit later by a round trip. Design with mockups.
+- Docs: one behaviour spec (docs/spec/, a rule id per behaviour, conflicts listed for the owner), AGENTS.md rule to read and keep it, guard tests for the rules the owner picks.
+
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
 - Metadata provider plugins, a new plugin kind (owner: for later): MusicBrainz lookup (free, no key, 1 request a second) and AcoustID fingerprints (free API key for non-commercial use; needs Chromaprint's fpcalc) to fill and fix tags, LRCLIB lyrics; later AI search, and recognising a song you hear (Shazam-style: microphone, other apps' sound on Android 10+, system sound in the desktop app; needs a recognition service such as AudD or ACRCloud, not AcoustID). Deferred (owner, 2026-12-06).
