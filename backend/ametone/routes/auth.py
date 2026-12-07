@@ -199,7 +199,8 @@ def remove_user(uid: str, request: Request):
     if u and u["id"] == uid:
         raise HTTPException(status_code=400, detail="You cannot remove your own account.")
     _guard(auth.delete_user, uid)
-    from .. import accounts
+    from .. import accounts, shares
+    shares.delete_owner(uid)  # their links stop working for guests at once
     accounts.drop(uid)
     auth.set_picture(uid, None)
     return {"ok": True}

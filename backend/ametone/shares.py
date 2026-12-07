@@ -331,6 +331,29 @@ def delete(token: str) -> None:
             pass
 
 
+def delete_owner(owner: str) -> int:
+    """An account was removed (routes/auth.py): every link it made ends at once and goes, with its pictures and its
+    numbers (owner, 2026-12-07). Returns how many."""
+    if not owner:
+        return 0
+    with _lock:
+        doc = _load()
+        gone = [s["token"] for s in doc["shares"] if s.get("owner") == owner]
+        if not gone:
+            return 0
+        doc["shares"] = [s for s in doc["shares"] if s.get("owner") != owner]
+        doc.get("totals", {}).pop(owner, None)
+        _save()
+    for token in gone:
+        for path in (image_path(token), bg_image_path(token)):
+            try:
+                if path:
+                    os.remove(path)
+            except FileNotFoundError:
+                pass
+    return len(gone)
+
+
 def fill(s: dict, ids: list, title: str = "") -> None:
     """Give a link made before Shared lists its own tracks (once, from its source as it is now)."""
     with _lock:

@@ -75,6 +75,12 @@ def main() -> int:
         uid = next(u["id"] for u in c.get("/auth/users", headers=admin).json()["users"] if u["name"] == "lisa")
         c.patch(f"/auth/users/{uid}", json={"role": "editor"}, headers=admin)
         check("an admin makes a listener an editor, at once", c.delete("/facets/artist/X/cover", headers=lisa).status_code != 403)
+        sh = c.post("/shares", json={"kind": "favorites", "ref": "", "title": "Lisa's", "duration": "24h"}, headers=lisa)
+        token = sh.json().get("token")
+        check("a listener's link works for guests", token and c.get(f"/share/{token}/api/info").status_code == 200, sh.text[:200])
+        c.delete(f"/auth/users/{uid}", headers=admin)
+        check("removing the account ends its links at once", c.get(f"/share/{token}/api/info").status_code in (404, 410))
+        check("and they are gone from the server", all(x["token"] != token for x in c.get("/shares", headers=admin).json().get("shares", [])))
     finally:
         srv.terminate(); srv.wait(10)
     print(f"\n{sum(results)}/{len(results)} passed")
