@@ -20,13 +20,13 @@ export function fmtGb(bytes: number): string {
 export const pct = (x: number | null) => (x == null ? "–" : `${Math.round(x * 100)}%`);
 
 /** A card with a 28 px header row: bold title, a muted note, optional controls on the right. */
-export function Box({ title, note, right, children, className = "" }: { title: string; note?: string; right?: ReactNode; children: ReactNode; className?: string }) {
+export function Box({ title, note, wrapNote, right, children, className = "" }: { title: string; note?: string; wrapNote?: boolean; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <Card className={`min-w-0 ${className}`}>
       <CardContent size="md" className="flex h-full min-w-0 flex-col">
-        <div className="mb-2.5 flex h-7 min-w-0 items-center gap-2.5">
+        <div className="mb-2.5 flex min-h-7 min-w-0 items-center gap-2.5">
           <b className="shrink-0 text-[0.9375rem]">{title}</b>
-          {note && <span className="truncate text-xs text-muted">{note}</span>}
+          {note && <span className={`${wrapNote ? "" : "truncate "}text-xs text-muted`}>{note}</span>}
           {right && <span className="ms-auto">{right}</span>}
         </div>
         {children}

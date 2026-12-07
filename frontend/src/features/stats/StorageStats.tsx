@@ -20,7 +20,7 @@ export function StorageStats({ st }: { st: Stats["storage"] }) {
     <section aria-label="Storage and speed" className="flex min-w-0 flex-col gap-3.5">
       <SectionHead title="Storage and speed" />
       {/* Stacked share bar with a legend: my-you-eye Meter when it ships (my-you-eye#138). */}
-      <Box title="Where plays came from" note={`${plays} plays · ${st.wakeups} HDD wake-up${st.wakeups === 1 ? "" : "s"}`}>
+      <Box title="Where plays came from" wrapNote note={`${plays} plays · ${st.wakeups} HDD wake-up${st.wakeups === 1 ? "" : "s"}`}>
         <div className="my-2 mb-1.5 flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-secondary">
           {SOURCES.map((s) => (st.sources[s.id] ? <i key={s.id} className={`block h-full ${s.tone}`} style={{ width: `${(st.sources[s.id] / plays) * 100}%` }} /> : null))}
         </div>
