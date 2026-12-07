@@ -221,7 +221,7 @@ Design, taste and critical code (sign-in, plugin API, playback/sync, bug diagnos
 
 ## 18. Queue (owner, 2026-12-07; start after compaction)
 1. [x] (2026-12-07) Covers come from the plugins: source plugin API gains an optional `cover(url) -> bytes | None` (beside `artist_image`); the core stops downloading `info()["thumbnail"]` itself (downloader.py `urlopen`, which broke "the core fetches nothing from the internet"); a plugin without `cover()` gives no cover from the link (one can still be set). Added to ametone-archive 1.2.0, ametone-livemusic 1.1.0, ametone-spotdl 1.1.0 and the owner's other plugins in their own repos. Check: `backend/tests/quick_fixes_check.py`.
-2. Old YouTube-era names in the core: `downloader.py` -> `render.py`, `download_youtube_audio` -> `render_track`, `youtube_thumbnail_data` -> `source_cover`, the "YouTube" comments, app.py's "High-quality YouTube Audio Downloader". The sidecar key `youtube_id` stays (in every saved track; documented as kept for compatibility).
+2. [x] (2026-12-07, 05e7d49) Old YouTube-era names in the core: `downloader.py` -> `render.py`, `download_youtube_audio` -> `render_track`, `youtube_thumbnail_data` -> `source_cover`, the "YouTube" comments, app.py's "High-quality YouTube Audio Downloader". The sidecar key `youtube_id` stays (in every saved track; documented as kept for compatibility).
 
 ## 19. Security audit (owner, 2026-12-07; queued)
 Findings from the owner's audit kit are kept out of this public repo until fixed (local notes). Fix when the owner says, each fix with a check that reproduces the problem first; then the remaining audit batches.
