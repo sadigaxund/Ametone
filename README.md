@@ -212,14 +212,6 @@ The server must be on **https** (a page on https cannot reach a plain http addre
 </details>
 
 <details>
-<summary><b>Upgrading from Youtify</b></summary>
-<br>
-
-Ametone was called Youtify before 3.4.0. Coming from Youtify 3.3 or older, run any 3.5.x release once first: it moves `.youtify/` in the library to `.ametone/` (one rename, nothing copied or deleted). Later releases no longer carry that move. The image is `sakhund/ametone`.
-
-</details>
-
-<details>
 <summary><b>Development</b></summary>
 <br>
 
