@@ -21,7 +21,7 @@ const FORMATS: { value: Format; label: string }[] = [
 
 /**
  * Bar control: ONE joined control, [file name | ".ext v" dropdown]. The extension trigger sits in the Input's trailing slot
- * so a long name truncates before it, never under it. GAP: my-you-eye has no input-group/addon pattern and `Input`'s
+ * so a long name truncates before it, never under it. GAP (Upstream: sadigaxund/my-you-eye#173): my-you-eye has no input-group/addon pattern and `Input`'s
  * trailing slot reserves a fixed `pr-11`, so the right padding is widened with a layout class to fit ".flac v". Button `xs` is an icon-only tier (size-5), so `sm` is used.
  */
 export function ExportFields() {

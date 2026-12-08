@@ -15,6 +15,8 @@ import {
 import { selRemoveFromShare } from "./otherActions";
 import { PhoneSelectionBar, TrashSelectionBar, useEscClears } from "./OtherBars";
 
+// Built from Buttons until the library has a selection bar. Upstream: sadigaxund/my-you-eye#175
+
 /** An icon button in the bar, with its name as a tooltip. */
 function Icon({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (

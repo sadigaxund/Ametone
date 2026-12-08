@@ -1,3 +1,4 @@
+// MediaRow has no selection mode yet. Upstream: sadigaxund/my-you-eye#174
 import { Check } from "lucide-react";
 
 /** A selecting row's right end (rows never move, mock S1): filled when picked, an empty circle when not. */
