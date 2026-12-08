@@ -107,12 +107,21 @@ def _first_start(request: Request, body: dict) -> None:
     if not os.environ.get("AMETONE_LAUNCH_TOKEN"):
         who = client_address(request)
         try:
-            throttle.begin(who, "setup-code")
+            mark = throttle.begin(who, "setup-code")
         except throttle.TooMany as e:
             raise _too_many(e)
         if not auth.setup_code_ok(str(body.get("code") or "")):
             raise HTTPException(status_code=403, detail="Enter the setup code from the server's log (it is printed when the server starts).")
-        throttle.succeeded(who, "setup-code")
+        throttle.succeeded(who, "setup-code", mark)
+
+
+def _answer(request: Request, response: Response, body: dict, s: dict) -> dict:
+    """A browser keeps its session as an HttpOnly cookie, so the answer leaves the token and media key out (a page
+    script never sees them); an app (`app: true`) gets them to keep."""
+    if body.get("app"):
+        return s
+    _set_cookie(request, response, s["token"])
+    return {k: v for k, v in s.items() if k not in ("token", "media_key")}
 
 
 @router.post("/auth/setup")
@@ -121,11 +130,9 @@ def setup(request: Request, response: Response, body: dict = Body(...)):
     if auth.enabled():
         raise HTTPException(status_code=409, detail="Sign-in is already set up.")
     _first_start(request, body)
-    _guard(auth.create_user, body.get("name"), body.get("password"), "admin")
+    _guard(auth.create_user, body.get("name"), body.get("password"), "admin", True)
     s = _guard(auth.sign_in, body.get("name"), body.get("password"), bool(body.get("app")), str(body.get("label") or ""), client_address(request))
-    if not body.get("app"):
-        _set_cookie(request, response, s["token"])
-    return s
+    return _answer(request, response, body, s)
 
 
 @router.post("/auth/open")
@@ -147,9 +154,7 @@ def login(request: Request, response: Response, body: dict = Body(...)):
         raise _too_many(e)
     except auth.AuthError as e:
         raise HTTPException(status_code=401, detail=str(e))
-    if not body.get("app"):
-        _set_cookie(request, response, s["token"])
-    return s
+    return _answer(request, response, body, s)
 
 
 @router.post("/auth/pair")
@@ -186,9 +191,7 @@ def change_password(request: Request, response: Response, body: dict = Body(...)
         raise HTTPException(status_code=400, detail="The current password is wrong.")
     _guard(auth.update_user, u["id"], password=body.get("new"))
     s = _guard(auth.sign_in, u["name"], body.get("new"), bool(body.get("app")), "", client_address(request))
-    if not body.get("app"):
-        _set_cookie(request, response, s["token"])
-    return s
+    return _answer(request, response, body, s)
 
 
 @router.get("/auth/sessions")

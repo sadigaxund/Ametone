@@ -80,9 +80,9 @@ def _recent(times: list, window: float, now: float) -> list:
     return [t for t in times if now - t < window]
 
 
-def begin(address: str, account: str) -> None:
+def begin(address: str, account: str) -> float:
     """Before checking a password or code: raise TooMany when this try must wait; else the try counts as a failure
-    until `succeeded` says otherwise (so parallel tries are counted)."""
+    until `succeeded` says otherwise (so parallel tries are counted). Returns this try's mark, for `succeeded`."""
     now = time.time()
     key = (address, account)
     with _lock:
@@ -100,19 +100,23 @@ def begin(address: str, account: str) -> None:
         _pair[key] = [n + 1, now]
         _addr[address] = addr + [now]
         _acct[account] = acct + [now]
+        # Old entries go now and then, so the maps stay small whoever sends tries.
+        if len(_addr) > 5000 or len(_acct) > 5000:
+            for m, window in ((_addr, ADDR_WINDOW), (_acct, ACCT_WINDOW)):
+                for k in [k for k, v in m.items() if not v or now - v[-1] > window]:
+                    m.pop(k, None)
+    return now
 
 
-def succeeded(address: str, account: str) -> None:
-    """The right password or code: this try was not a failure, and this address starts over for the account."""
+def succeeded(address: str, account: str, mark: float) -> None:
+    """The right password or code: this try (`mark`, from `begin`) was not a failure, and this address starts over
+    for the account. Only its own mark goes: a wrong try sent meanwhile stays counted."""
     now = time.time()
     with _lock:
         _pair.pop((address, account), None)
-        addr = _addr.get(address, [])
-        if addr:
-            addr.pop()  # this try's mark
-        acct = _acct.get(account, [])
-        if acct:
-            acct.pop()
+        for times in (_addr.get(address, []), _acct.get(account, [])):
+            if mark in times:
+                times.remove(mark)
         # Old entries go now and then, so the maps stay small.
         if len(_pair) > 5000:
             for k in [k for k, v in _pair.items() if now - v[1] > PAIR_MAX_WAIT]:

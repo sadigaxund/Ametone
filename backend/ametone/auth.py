@@ -88,19 +88,45 @@ def _save() -> None:
     writeback.write_json(_path, _doc, indent=1, mode=0o600)
 
 
+# scrypt cost: 2^15 (32 MB, about 0.1 s) since 2026-12-09; a password stored with less is stored again at its next
+# sign-in (the parameters are kept in each hash, so older ones still check).
+SCRYPT_N = 2 ** 15
+
+
 def _hash_pw(pw: str) -> str:
     salt = secrets.token_bytes(16)
-    h = hashlib.scrypt(pw.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32)
-    return f"scrypt$16384$8$1${salt.hex()}${h.hex()}"
+    h = hashlib.scrypt(pw.encode(), salt=salt, n=SCRYPT_N, r=8, p=1, dklen=32, maxmem=64 * 1024 * 1024)
+    return f"scrypt${SCRYPT_N}$8$1${salt.hex()}${h.hex()}"
+
+
+def _weaker(stored: str) -> bool:
+    try:
+        return int(stored.split("$")[1]) < SCRYPT_N
+    except (IndexError, ValueError):
+        return False
+
+
+def _rehash(uid: str, pw: str) -> None:
+    new = _hash_pw(pw)
+    with _lock:
+        u = next((u for u in _load()["users"] if u["id"] == uid), None)
+        if u and _weaker(u["pw"]):
+            u["pw"] = new
+            _save()
 
 
 def _check_pw(pw: str, stored: str) -> bool:
     try:
         _, n, r, p, salt, h = stored.split("$")
-        got = hashlib.scrypt(pw.encode(), salt=bytes.fromhex(salt), n=int(n), r=int(r), p=int(p), dklen=len(h) // 2)
+        got = hashlib.scrypt(pw.encode(), salt=bytes.fromhex(salt), n=int(n), r=int(r), p=int(p), dklen=len(h) // 2,
+                             maxmem=64 * 1024 * 1024)
         return hmac.compare_digest(got.hex(), h)
     except (ValueError, TypeError):
         return False
+
+
+# Checked against when the name is unknown, so that answer takes as long as a wrong password.
+_DUMMY = _hash_pw(secrets.token_urlsafe(12))
 
 
 def _sha(v: str) -> str:
@@ -207,16 +233,20 @@ def _valid_pw(pw: str) -> str:
     return pw
 
 
-def create_user(name: str, password: str, role: str = "listener") -> dict:
+def create_user(name: str, password: str, role: str = "listener", first: bool = False) -> dict:
+    """`first`: the first-start setup; refused once any admin exists (two setups sent together make one admin)."""
     name, password = _valid_name(name), _valid_pw(password)
     role = _role(role)
+    pw = _hash_pw(password)  # before the lock: a hash takes a moment
     with _lock:
         doc = _load()
+        if first and any(u["role"] == "admin" for u in doc["users"]):
+            raise AuthError("Sign-in is already set up.")
         if any(u["name"].lower() == name.lower() for u in doc["users"]):
             raise AuthError(f"The username {name} is taken.")
         if not any(u["role"] == "admin" for u in doc["users"]) and role != "admin":
             raise AuthError("The first account is an admin.")
-        u = {"id": uuid.uuid4().hex[:12], "name": name, "role": role, "pw": _hash_pw(password), "created": int(time.time())}
+        u = {"id": uuid.uuid4().hex[:12], "name": name, "role": role, "pw": pw, "created": int(time.time())}
         doc["users"].append(u)
         _save()
         return _public(u)
@@ -266,12 +296,13 @@ def delete_user(uid: str) -> None:
 
 def check_password(uid: str, password: str, who: str = "?") -> bool:
     """The account's password (changing it asks for the current one: counted like a sign-in, throttle.py)."""
-    throttle.begin(who, f"id:{uid}")
+    mark = throttle.begin(who, f"id:{uid}")
     with _lock:
         u = next((u for u in _load()["users"] if u["id"] == uid), None)
-        ok = bool(u) and _check_pw(password, u["pw"])
-    if ok:
-        throttle.succeeded(who, f"id:{uid}")
+    ok = _check_pw(password, u["pw"] if u else _DUMMY)
+    if ok and u:
+        throttle.succeeded(who, f"id:{uid}", mark)
+    ok = ok and bool(u)
     return ok
 
 
@@ -279,16 +310,20 @@ def sign_in(name: str, password: str, app: bool = False, label: str = "", who: s
     """A new session: {token, media_key, user, expires}. Wrong username or password: AuthError; too many wrong tries
     from this address or for this account: throttle.TooMany (throttle.py), before the password is even checked."""
     key = str(name or "").strip().lower()
-    throttle.begin(who, f"name:{key}")
+    mark = throttle.begin(who, f"name:{key}")
     with _lock:
         doc = _load()
         if doc.get("locked"):
             raise AuthError(UNREADABLE)
         u = next((u for u in doc["users"] if u["name"].lower() == key), None)
-        ok = bool(u) and _check_pw(str(password or ""), u["pw"])
+    # Outside the lock (a hash takes a moment), and as long for an unknown name as for a wrong password, so the time
+    # taken does not tell which names exist.
+    ok = _check_pw(str(password or ""), u["pw"] if u else _DUMMY) and u is not None
     if not ok:
         raise AuthError("Wrong username or password.")
-    throttle.succeeded(who, f"name:{key}")
+    throttle.succeeded(who, f"name:{key}", mark)
+    if _weaker(u["pw"]):
+        _rehash(u["id"], str(password or ""))
     return _new_session(u, app, label)
 
 
@@ -360,7 +395,7 @@ def claim_pair_code(code: str, who: str, label: str = "") -> dict:
     """Trade a code for an app session (as sign_in with app=True). AuthError when wrong, used or expired."""
     key = "".join(ch for ch in str(code or "").upper() if ch.isalnum())
     now = time.time()
-    throttle.begin(who, "pair-code")  # wrong codes count per address like wrong passwords
+    mark = throttle.begin(who, "pair-code")  # wrong codes count per address like wrong passwords
     with _lock:
         p = _pairs.get(key)
         ok = bool(p) and p["expires"] > now
@@ -374,7 +409,7 @@ def claim_pair_code(code: str, who: str, label: str = "") -> dict:
         u = next((u for u in _load()["users"] if p and u["id"] == p["user"]), None) if ok else None
     if not u:
         raise AuthError("That code is wrong or has ended. Get a new one on the signed-in device.")
-    throttle.succeeded(who, "pair-code")
+    throttle.succeeded(who, "pair-code", mark)
     return _new_session(u, True, label)
 
 
