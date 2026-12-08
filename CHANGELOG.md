@@ -9,6 +9,8 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [3.11.1] - 2026-12-08
+
 ### Fixed
 - Docker: a fresh, empty music volume (created owned by root) is handed to the app user at start, so a new install gets its library instead of falling back to Import only. A folder with files in it is never touched.
 
