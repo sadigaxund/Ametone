@@ -1,3 +1,4 @@
+import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { useState } from "react";
 import { ArrowDownToLine, CloudOff, ListFilter, Pencil } from "lucide-react";
 import { Badge, Button, Popover, PopoverContent, PopoverTrigger, Switch, Tooltip } from "my-you-eye";
@@ -37,7 +38,7 @@ export function FilterPopover({ items, onBatchEdit, phone = false }: Props) {
           </Button>
         </PopoverTrigger>
       </Tooltip>
-      <PopoverContent align="start" className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3">
+      <PopoverContent onCloseAutoFocus={keepTooltipShut} align="start" className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3">
         <RuleEditor items={items} initialField="title" onAdd={(f) => ui.patch({ filters: [...ui.filters, f] })} />
         {phone && (
           <label className="flex min-w-0 cursor-pointer items-center gap-2 border-t border-border pt-3 text-sm">

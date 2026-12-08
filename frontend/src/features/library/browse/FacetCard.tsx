@@ -1,3 +1,4 @@
+import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { useState, type ReactNode } from "react";
 import { Pin, PinOff } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, MediaCard, Tooltip } from "my-you-eye";
@@ -54,7 +55,7 @@ export function FacetCard({ field, value, className, cover, circular, badge, bad
         <DropdownMenuTrigger asChild>
           <span aria-hidden tabIndex={-1} className="pointer-events-none absolute left-1/2 top-1/2 size-0" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="center">
+        <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="center">
           <DropdownMenuItem onSelect={() => togglePin({ field, value })}>
             {pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />} {pinned ? "Unpin from Sidebar" : "Pin to Sidebar"}
           </DropdownMenuItem>

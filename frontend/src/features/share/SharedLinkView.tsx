@@ -1,3 +1,4 @@
+import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { useMemo } from "react";
 import { LibraryToolbar } from "@/features/library/LibraryToolbar";
 import { useVisible } from "@/features/library/useVisible";
@@ -70,7 +71,7 @@ export function SharedLinkView({ token, items }: { token: string; items: Library
                   </button>
                 </DropdownMenuTrigger>
               </Tooltip>
-              <DropdownMenuContent align="start">
+              <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="start">
                 {EXTEND.map((d) => <DropdownMenuItem key={d.value} onSelect={() => a.extend(d.value)}>{d.label}</DropdownMenuItem>)}
               </DropdownMenuContent>
             </DropdownMenu>

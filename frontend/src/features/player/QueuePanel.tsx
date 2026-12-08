@@ -30,11 +30,11 @@ export function QueuePanel({ fill, onClose }: { fill?: boolean; onClose?: () => 
           )}
         </span>
       </div>
-      {!queue.length && <p className="m-0 text-sm text-muted">Nothing up next. Add tracks with Play Next or Add to Queue.</p>}
       <div className={`min-w-0 overflow-y-auto ${fill ? "min-h-0 flex-1" : "max-h-48"}`}>
         <SortableList
           className="gap-1"
           label="Up next queue"
+          empty={<p className="m-0 text-sm text-muted">Nothing up next.</p>}
           items={queue}
           getKey={(e) => String(e.qid)}
           getLabel={(e) => trackTitle(e.track)}

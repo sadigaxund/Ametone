@@ -1,3 +1,4 @@
+import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { useState, type ReactNode } from "react";
 import { Button, Input, Popover, PopoverContent, PopoverTrigger, Tooltip } from "my-you-eye";
 
@@ -43,7 +44,7 @@ export function NamePopover({ title, note, fieldLabel, children, align = "end", 
       ) : (
         <PopoverTrigger asChild>{children}</PopoverTrigger>
       )}
-      <PopoverContent align={align} className="w-72 max-w-[calc(100vw-2rem)]">
+      <PopoverContent onCloseAutoFocus={keepTooltipShut} align={align} className="w-72 max-w-[calc(100vw-2rem)]">
         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-semibold">{title}</span>

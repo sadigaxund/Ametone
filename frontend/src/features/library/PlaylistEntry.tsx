@@ -1,3 +1,4 @@
+import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { ArrowDownToLine, EllipsisVertical, ListMusic, Pencil, Trash2 } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip, MediaRow, SortableHandle, type SortableHandleProps } from "my-you-eye";
 import { playlistCoverUrl, type PlaylistSummary } from "@/api";
@@ -49,7 +50,7 @@ export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen,
                   </Button>
                 </DropdownMenuTrigger>
               </Tooltip>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end">
                 <DropdownMenuItem onSelect={onEdit}><Pencil aria-hidden /> Edit Playlist</DropdownMenuItem>
                 {canKeep && (
                   <DropdownMenuItem onSelect={() => void toggleKeep({ kind: "playlist", key: p.id, name: p.name })}>

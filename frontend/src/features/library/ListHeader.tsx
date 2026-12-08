@@ -1,3 +1,4 @@
+import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { useAccentSwatch } from "@/features/backdrop/accentSwatch";
 import type { ReactNode } from "react";
 import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
@@ -138,7 +139,7 @@ export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fall
                     </button>
                   </DropdownMenuTrigger>
                 </Tooltip>
-                <DropdownMenuContent align="start">{menu}</DropdownMenuContent>
+                <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="start">{menu}</DropdownMenuContent>
               </DropdownMenu>
             )}
           </div>

@@ -1,3 +1,4 @@
+import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { Globe, Monitor, Smartphone, Speaker } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, Tooltip } from "my-you-eye";
 import { postShared, type SharedDevice } from "@/api";
@@ -38,7 +39,7 @@ export function DevicesMenu() {
           </Button>
         </DropdownMenuTrigger>
       </Tooltip>
-      <DropdownMenuContent align="end" className="w-64">
+      <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end" className="w-64">
         <DropdownMenuLabel>Play On</DropdownMenuLabel>
         {devices.map((d) => {
           const playing = d.id === state.active;
@@ -49,9 +50,10 @@ export function DevicesMenu() {
                 <DeviceIcon kind={d.kind} className="size-4" />
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-medium">{d.name}{d.id === me ? " · This device" : ""}</span>
+                <span className="truncate text-sm font-medium">{d.name}</span>
+                {/* "This device" on the second line: beside the name it cut the name off (owner, 2026-12-08). */}
                 <span className={`truncate text-xs ${playing ? "text-primary" : "text-muted"}`}>
-                  {playing ? (d.online ? "Playing now" : "Not answering") : kind}
+                  {[d.id === me ? "This device" : "", playing ? (d.online ? "Playing now" : "Not answering") : d.id === me ? "" : kind].filter(Boolean).join(" · ")}
                 </span>
               </span>
               {playing && d.online ? <Bars /> : <i aria-hidden className={`block size-2 shrink-0 rounded-full ${d.online ? "bg-success" : "bg-fg/25"}`} />}

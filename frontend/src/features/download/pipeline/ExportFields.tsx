@@ -1,3 +1,4 @@
+import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { ChevronDown, RotateCcw } from "lucide-react";
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, Input, Tooltip,
@@ -47,7 +48,7 @@ export function ExportFields() {
                   <ChevronDown aria-hidden className="shrink-0" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" side="top">
+              <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end" side="top">
                 <DropdownMenuRadioGroup value={m.format}>
                   {FORMATS.map((f) => (
                     <DropdownMenuRadioItem
