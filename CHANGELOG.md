@@ -9,6 +9,22 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [3.12.0] - 2026-12-08
+
+### Upgrading
+- A server without any account now opens on a setup card and answers nothing else until you either create the admin account or choose **Continue without accounts** (both need the setup code from the server's log). To keep running without accounts and skip the card, set `AMETONE_AUTH=off`. Servers that already have an admin are not affected; the desktop app and `--demo` never show it.
+
+### Added
+- First start: a fresh server shows one setup card (Username, Password, Setup Code) to create the admin account before anything else, or Continue without accounts.
+- `AMETONE_AUTH=off`: run the server without accounts.
+- Server Storage: an (i) on Hot Copies, Compact Copies and Preview Cache saying what each holds.
+
+### Changed
+- Import: Search is above Files again, so a search no longer moves the search field up the page.
+
+### Fixed
+- Closing the player (swiping the phone's island away, or the bar's ×) closes it on every device of the account; another device's playback, or the app's next start, no longer brings it back.
+
 ## [3.11.1] - 2026-12-08
 
 ### Fixed
