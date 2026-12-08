@@ -9,7 +9,12 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.0] - 2026-12-09
+
+Versions are calendar versions from now on (year.month.release); this release follows 3.12.0.
+
 ### Upgrading
+- The Internet Archive plugin that comes with Ametone moves to 1.2.1.
 - Plugins no longer update by themselves at start, and the "Update Plugins on Start" switch is gone. Settings › Plugins shows a newer release on each plugin's row with an Update button. Plugins added by package name are pinned to the version installed now.
 - The API pages (`/docs`, `/redoc`, `/openapi.json`) are off unless `AMETONE_API_DOCS=1`.
 - Docker: the container refuses to run as root (`PUID` or `PGID` 0), and the app's own files stay read-only to it. The Compose file drops capabilities it does not need.

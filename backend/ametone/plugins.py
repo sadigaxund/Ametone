@@ -295,10 +295,13 @@ def set_enabled(source_id: str, on: bool) -> None:
 # Pinned to one release's commit (never a moving branch): an update is a new pin here, shipped with Ametone, so what
 # runs on a server is what was reviewed (security audit 2026-12-07).
 DEFAULT_PLUGINS = {
-    "ametone-archive": "ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/774fd860c0bc809cd4fed99f4ec0702fb1d2f52b.zip",  # 1.2.0
+    "ametone-archive": "ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/974a7f2d9938e82de07981b90c51f2cc814e4aca.zip",  # 1.2.1
 }
 # Older pins of the same plugins, moved to the current one at start (a removed plugin stays removed).
-_OLD_DEFAULT_SPECS = {"ametone-archive": ("ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/HEAD.zip",)}
+_OLD_DEFAULT_SPECS = {"ametone-archive": (
+    "ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/HEAD.zip",
+    "ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/774fd860c0bc809cd4fed99f4ec0702fb1d2f52b.zip",  # 1.2.0
+)}
 
 
 def _seed_defaults() -> None:
