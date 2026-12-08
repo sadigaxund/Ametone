@@ -90,12 +90,17 @@ async def get_progress(session_id: str):
 
 @router.get("/search")
 def search_video(
+    request: Request,
     background_tasks: BackgroundTasks,
     url: str = Query(..., description="A link a source plugin handles")
 ):
     """
     Validates URL, extracts info, and triggers pre-caching in the background.
     """
+    # It starts a download: only for the app's own calls, never for a link opened from another page (the browser
+    # marks those as a navigation, and would send the sign-in cookie with it).
+    if request.headers.get("sec-fetch-mode") == "navigate" or request.headers.get("sec-fetch-dest") == "document":
+        raise HTTPException(status_code=403, detail="Search from Ametone's Import tab.")
     try:
         # 1. Which source, and its item id
         video_id = sources.item_id(url)

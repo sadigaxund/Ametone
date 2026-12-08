@@ -2,7 +2,7 @@
 Checks for the smaller hardening fixes of 2026-12-09: picture answers for signed-in pages are never cacheable by a
 shared cache; listens for tracks the library does not have add no per-track keys; sign-in throttle marks; one first
 admin; an unknown name takes as long as a wrong password; the password hash cost (older hashes upgraded at sign-in);
-a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log. Runs on throwaway folders and its own server; nothing of yours is touched.
+a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link. Runs on throwaway folders and its own server; nothing of yours is touched.
 
 Usage: python backend/tests/lows_check.py   (project venv or /usr/bin/python3 with the deps; about half a minute)
 """
@@ -144,6 +144,8 @@ def server():
         r = c.post("/auth/login", json={"name": "owner", "password": PW, "app": True})
         check("app sign-in: the token in the answer", bool(r.json().get("token")))
 
+        r = c.get("/search?url=https://example.org/x", headers={**bearer, "sec-fetch-mode": "navigate", "sec-fetch-dest": "document"})
+        check("a link to /search opened as a page starts nothing", r.status_code == 403, r.status_code)
         for i in range(3):
             c.post("/stats/listen", json={"track_id": f"made-up-{i}", "seconds": 30, "played": True}, headers=bearer)
         r = c.get("/stats?range=all", headers=bearer)
