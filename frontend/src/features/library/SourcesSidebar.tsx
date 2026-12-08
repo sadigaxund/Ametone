@@ -1,7 +1,6 @@
 import { APP_BUILD } from "@/app/appBuild";
 import { useState } from "react";
 import { ArrowDownToLine, Heart, LayoutGrid, ListMusic, Plus, Smartphone, Trash2, TriangleAlert } from "lucide-react";
-import { isPhoneLibrary } from "@/api/server";
 import { usePhoneFolders } from "./phoneFolders";
 import { useShareLinks } from "@/features/share/links";
 import { SharedEntry } from "@/features/share/SharedEntry";
@@ -203,16 +202,12 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           ))}
         </>
       )}
-      {/* The very bottom, always there on a server library so the sidebar never jumps. */}
-      {!isPhoneLibrary() && (
-        <>
-          <Separator className="my-1" />
-          <MediaRow
-            size="sm" title="Trash" actions={ACTION_SLOT} fallbackIcon={<Trash2 aria-hidden />}
-            active={screen.kind === "trash"} onSelect={() => open(paths.trash)}
-          />
-        </>
-      )}
+      {/* The very bottom, always there so the sidebar never jumps (the phone's own library has a Trash too, 2026-12-08). */}
+      <Separator className="my-1" />
+      <MediaRow
+        size="sm" title="Trash" actions={ACTION_SLOT} fallbackIcon={<Trash2 aria-hidden />}
+        active={screen.kind === "trash"} onSelect={() => open(paths.trash)}
+      />
     </nav>
   );
 

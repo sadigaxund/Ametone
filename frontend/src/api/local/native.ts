@@ -62,6 +62,9 @@ interface Plugin {
   downloadInto(o: { folder: string; url: string; name: string; headers?: Record<string, string>; tags?: FileTags }): Promise<ScannedFile>;
   /** Delete originals after an import (the phone's media: one system dialog for the batch). */
   deleteFiles(o: { uris: string[] }): Promise<{ deleted: boolean }>;
+  /** The phone's Trash: move a Music Folder file into its hidden .trash, and back to `rel` (newer apps only). */
+  trashFile?(o: { folder: string; uri: string }): Promise<{ uri: string }>;
+  restoreFile?(o: { folder: string; uri: string; rel: string }): Promise<{ uri: string }>;
 }
 
 /** A This Phone search result (MediaStore). */

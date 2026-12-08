@@ -1,6 +1,7 @@
 // The phone library's data (docs/plan.md phase 9), kept in this app's IndexedDB: one document, loaded once and
 // written back shortly after each change.
 import type { PlaylistDetail } from "../playlists";
+import type { PhoneTrashed } from "./trash";
 import type { Pin } from "../pins";
 
 export interface PhoneTrack {
@@ -54,6 +55,8 @@ export interface PhoneDoc {
   seen: string[];
   /** Uploaded phone files (docs/plan.md 9c): server track_id -> the phone track it came from, as it was then. */
   links?: Record<string, { phone: string; size: number; updated_at: string }>;
+  /** Deleted tracks, their files in the Music Folder's .trash for 30 days (trash.ts). */
+  trash?: PhoneTrashed[];
 }
 
 const empty = (): PhoneDoc => ({

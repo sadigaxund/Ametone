@@ -5,6 +5,7 @@ import { isPhoneLibrary, mediaUrl } from "./server";
 import { APP_BUILD } from "@/app/appBuild";
 import { linkedFile } from "./local/links";
 import { fileSrc } from "./local/native";
+import { phoneFetch } from "./local";
 import { importForm } from "./uploads";
 import { apiDelete, apiGet, apiPatch, apiPost, enc } from "./client";
 
@@ -128,11 +129,38 @@ export interface TrashItem {
   at: number;
   days_left: number;
   youtube_id: string;
+  /** "phone": a Music Folder file in the phone's Trash (api/local/trash.ts); else the server's. */
+  where?: "phone" | "server";
 }
-export const listTrash = () => apiGet<{ items: TrashItem[]; days: number }>("/library/trash");
-export const restoreTrack = (trackId: string) => apiPost<unknown>(`/library/trash/${encodeURIComponent(trackId)}/restore`);
-export const deleteForever = (trackId: string) => apiDelete<unknown>(`/library/trash/${encodeURIComponent(trackId)}`);
-export const emptyTrash = () => apiPost<{ deleted: number }>("/library/trash/empty");
+type TrashList = { items: TrashItem[]; days: number };
+// Beside a server, the Android app's Trash also holds Music Folder files (owner, 2026-12-08): one list, each item
+// going back to where it lives. A phone track's id starts with "ph".
+const besideServer = () => APP_BUILD && !isPhoneLibrary();
+const phoneCall = async <T>(method: string, path: string): Promise<T> => {
+  const r = await phoneFetch(method, path, undefined);
+  const v = (await r.json()) as T & { detail?: string };
+  if (!r.ok) throw new Error(v.detail || `Failed (${r.status})`);
+  return v;
+};
+const onPhone = (trackId: string) => besideServer() && trackId.startsWith("ph");
+export async function listTrash(): Promise<TrashList> {
+  const main = await apiGet<TrashList>("/library/trash");
+  if (!besideServer()) return main;
+  const phone = await phoneCall<TrashList>("GET", "/library/trash").catch(() => ({ items: [], days: main.days }));
+  if (!phone.items.length) return main;
+  return { days: main.days, items: [...main.items.map((i) => ({ ...i, where: "server" as const })), ...phone.items].sort((a, b) => b.at - a.at) };
+}
+export const restoreTrack = (trackId: string) => onPhone(trackId)
+  ? phoneCall<unknown>("POST", `/library/trash/${encodeURIComponent(trackId)}/restore`)
+  : apiPost<unknown>(`/library/trash/${encodeURIComponent(trackId)}/restore`);
+export const deleteForever = (trackId: string) => onPhone(trackId)
+  ? phoneCall<unknown>("DELETE", `/library/trash/${encodeURIComponent(trackId)}`)
+  : apiDelete<unknown>(`/library/trash/${encodeURIComponent(trackId)}`);
+export async function emptyTrash() {
+  const r = await apiPost<{ deleted: number }>("/library/trash/empty");
+  if (besideServer()) r.deleted += (await phoneCall<{ deleted: number }>("POST", "/library/trash/empty").catch(() => ({ deleted: 0 }))).deleted;
+  return r;
+}
 export const rebuildLibrary = () => apiPost<{ indexed: number }>("/library/rebuild");
 export const discoverLibrary = (recursive: boolean) =>
   apiPost<{ discovered: number }>("/library/discover", undefined, { query: { recursive } });

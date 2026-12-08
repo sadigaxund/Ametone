@@ -1,4 +1,3 @@
-import { isPhoneLibrary } from "@/api/server";
 // Row/list mutations. Server state lives in react-query; the player keeps its own copies (synced via
 // `syncLibrary` after each fetch), so mutations that remove a track also scrub the player's list.
 import { addToPlaylist, deleteTrack, removeFromPlaylist, audioUrl, trackTitle, type LibraryItem } from "@/api";
@@ -25,13 +24,12 @@ export async function toggleFav(item: LibraryItem) {
   await queryClient.invalidateQueries({ queryKey: libraryKey });
 }
 
-/** Confirm, then move the track to the Trash (a phone file is deleted). Resolves true once deleted. */
+/** Confirm, then move the track to the Trash (a phone file into its Music Folder's .trash). Resolves true once done. */
 export async function deleteItem(item: Pick<LibraryItem, "id" | "title" | "filename" | "youtube_id">): Promise<boolean> {
-  const local = isPhoneLibrary() || item.id < 0;
   const ok = await confirm({
-    title: local ? `Delete "${trackTitle(item)}"?` : `Move "${trackTitle(item)}" to the Trash?`,
-    description: local ? "The file is deleted from your Music Folder on this phone." : "You can restore it from the Trash for 30 days.",
-    confirmLabel: local ? "Delete" : "Move to Trash",
+    title: `Move "${trackTitle(item)}" to the Trash?`,
+    description: "You can restore it from the Trash for 30 days.",
+    confirmLabel: "Move to Trash",
     destructive: true,
   });
   if (!ok) return false;
@@ -42,7 +40,7 @@ export async function deleteItem(item: Pick<LibraryItem, "id" | "title" | "filen
     patch({ list: list.filter((t) => t.id !== item.id) });
     await refresh();
     void queryClient.invalidateQueries({ queryKey: ["trash"] });
-    if (!local) toastInfo("Moved to the Trash");
+    toastInfo("Moved to the Trash");
     return true;
   } catch (e) {
     toastError(e instanceof Error ? e.message : "Delete failed");

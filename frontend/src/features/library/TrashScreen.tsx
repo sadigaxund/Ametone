@@ -23,6 +23,8 @@ export function TrashScreen() {
   const q = useQuery({ queryKey: ["trash"], queryFn: listTrash, refetchOnMount: "always" });
   const items = q.data?.items ?? [];
   const days = q.data?.days ?? 30;
+  // Beside a server the list holds both kinds: each says where it lives (owner, 2026-12-08).
+  const mixed = items.some((t) => t.where === "phone") && items.some((t) => t.where !== "phone");
 
   const refresh = () => Promise.all([
     qc.invalidateQueries({ queryKey: ["trash"] }),
@@ -67,11 +69,12 @@ export function TrashScreen() {
             <li key={t.track_id} className="flex min-w-0 items-center gap-3 rounded-ui px-3 py-2 hover:bg-fg/5">
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-semibold">{t.title}</span>
-                <span className="truncate text-xs text-muted">{[t.artists.join(", "), t.album].filter(Boolean).join(" · ")}</span>
+                <span className="truncate text-xs text-muted">{[t.artists.join(", "), t.album, mixed && (t.where === "phone" ? "Music Folder" : "Server")].filter(Boolean).join(" · ")}</span>
               </div>
               <span className="shrink-0 text-xs text-muted">{daysLeft(t.days_left)}</span>
-              {canEdit && <Button variant="secondary" size="sm" onClick={() => restore(t)}>Restore</Button>}
-              {admin && (
+              {/* A Music Folder file is this phone's own: its owner restores and deletes it whatever the server role. */}
+              {(canEdit || t.where === "phone") && <Button variant="secondary" size="sm" onClick={() => restore(t)}>Restore</Button>}
+              {(admin || t.where === "phone") && (
                 <Tooltip content="Delete for Good">
                   <Button variant="ghost" size="icon-sm" aria-label="Delete for good" onClick={() => void forever(t)}><X aria-hidden /></Button>
                 </Tooltip>
