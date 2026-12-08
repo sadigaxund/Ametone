@@ -9,6 +9,14 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [3.11.0] - 2026-12-08
+
+### Upgrading
+- Nothing to migrate by hand: new sidecar keys are additive, old "member" accounts read as Editors, and the Internet Archive plugin moves to its pinned release on start.
+- With sign-in off, the server now answers only on home names (an IP address, localhost, a name without dots, `.local`/`.lan`/`.home`-style names, the Public Address). Reached under another domain without sign-in, list it in `AMETONE_ALLOWED_HOSTS` or turn sign-in on.
+- One server per library folder: a second server (or the desktop app) on the same folder now refuses to start and says which one holds it.
+- Tracks saved before keep their old Comment and source tags until they are saved again.
+
 ### Added
 - **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Roles: Admin, Editor and Listener. Editors import, edit and delete tracks; Listeners play, with their own playlists, Favorites and share links. Existing members become Editors; new accounts start as Listeners.
@@ -17,7 +25,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Uploads: a Largest Upload setting (4 GB by default) and a free-space floor; big files go up in pieces, so they pass tunnels that limit one request to 100 MB.
 - The first account needs a one-time setup code printed in the server's log.
 - Settings › Account: signed-in devices as a plain list with Sign Out All Other Devices.
-- Library sidebar entries open their menu on right-click and long-press; a Folders heading for On This Phone.
+- Library sidebar entries open their menu on right-click and long-press; a Folders heading for the Music Folder.
 - The Share dialog's preview switches between Phone and Computer.
 - The Tap sound when Save to This Phone finishes.
 - Sign-in: limits on password and pairing-code guessing; first admin only from the home network.
@@ -44,6 +52,10 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Settings showed its side index for a moment on a phone's first start.
 - Stats: the plays line wraps on a phone.
 - Phone tracks without a length in their tags get it measured.
+- The desktop app on another server's library answered slowly (about 30 s a request) while that server was away; it now answers at once.
+- A menu's tooltip no longer opens after the menu closes.
+- Import's action bar no longer covers the cards above the player bar.
+- The demo keeps its tracks' versions across restarts, so kept copies are not downloaded again; a newer version of a kept track arrives without the drop sound.
 - Security fixes in the server, the desktop app and the Android app (details in the release notes once all are out).
 
 ## [3.10.0 – 3.10.1] - 2026-12-07
