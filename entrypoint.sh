@@ -7,6 +7,13 @@ PGID=${PGID:-568}
 
 echo "Starting with PUID: $PUID and PGID: $PGID"
 
+# Never as root: the server runs plugin code and ffmpeg on files from the internet; a container that is broken into
+# must not hold root as well.
+if [ "$PUID" = "0" ] || [ "$PGID" = "0" ]; then
+    echo "ERROR: PUID and PGID must not be 0 (root). Set them to the owner of your music folder (id -u, id -g)."
+    exit 1
+fi
+
 # Create group if it doesn't exist
 if ! getent group $PGID > /dev/null 2>&1; then
     groupadd -g $PGID apps
@@ -20,8 +27,7 @@ if ! getent passwd $PUID > /dev/null 2>&1; then
     useradd -u $PUID -g $PGID -m -s /bin/bash apps
 fi
 
-# Only chown the app directory (never mounted media volumes)
-chown -R $PUID:$PGID /app
+# /app (the code and the built page) stays root's: the server only reads it, so it cannot change its own code.
 
 # Working cache + metadata.db. Unlike the media library this is disposable
 # (the DB rebuilds from the sidecars), so we ensure it's writable by the app

@@ -13,3 +13,7 @@ skills
 TODO.md
 desktop
 frontend/tests
+docs
+backend/tests
+flake.nix
+flake.lock

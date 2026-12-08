@@ -67,6 +67,10 @@ RUN pip install --no-cache-dir .
 # Expose the port the app runs on
 EXPOSE 8000
 
+# Healthy when the server answers its config (a fresh or signed-out server answers it too).
+HEALTHCHECK --interval=60s --timeout=5s --start-period=60s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/config', timeout=4)" || exit 1
+
 # Use entrypoint to handle user setup at runtime
 ENTRYPOINT ["/entrypoint.sh"]
 

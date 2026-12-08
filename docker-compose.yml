@@ -5,6 +5,11 @@ services:
     image: sakhund/ametone:latest
     container_name: ametone
     restart: unless-stopped
+    # Hardening: no new privileges, and only what the start needs (hand the cache to PUID, then drop to it).
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE, FOWNER]
     ports:
       - "8000:8000"
     volumes:
