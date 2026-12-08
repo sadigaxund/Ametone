@@ -114,6 +114,13 @@ def access_log():
     check("the access log hides media keys", "SECRET123" not in line and "key=***" in line, line)
 
 
+def cover_names():
+    from ametone import covers
+    covers.init(os.path.join(TMP, "covers-cache"))
+    h = covers.hash_for("t1", "v1", lambda: b"\xff\xd8\xff picture bytes")
+    check("cover addresses are 32 hex digits of SHA-256", bool(h and re.fullmatch(r"[0-9a-f]{32}", h)) and covers.original(h) is not None, h)
+
+
 def free_port() -> int:
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -177,6 +184,7 @@ def main() -> int:
     throttle_marks()
     accounts()
     access_log()
+    cover_names()
     server()
     print(f"\n{sum(results)}/{len(results)} passed")
     return 0 if all(results) else 1

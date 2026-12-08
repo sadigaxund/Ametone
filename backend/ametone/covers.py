@@ -137,7 +137,9 @@ def hash_for(track_id: str, version: str, load: Callable[[], Optional[bytes]]) -
         if e and e[0] == (version or ""):
             return e[1] or None
     raw = load()
-    h = hashlib.sha1(raw).hexdigest()[:20] if raw else ""
+    # SHA-256, 32 hex digits (128 bits) since 2026-12-09: a cut-down SHA-1 could be collided on purpose, putting one
+    # picture in place of another. Older 20-digit names stay valid until their track's cover changes.
+    h = hashlib.sha256(raw).hexdigest()[:32] if raw else ""
     with _lock:
         idx = _load_index()
         old = (idx.get(track_id) or [None, ""])[1]
