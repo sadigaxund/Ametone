@@ -26,6 +26,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Android app: Import shows Search above Files, as on a computer.
 
 ### Fixed
+- On a computer, the empty now-playing card is as tall as the list header beside it.
 - A server still on its setup card or sign-in no longer gets library and offline requests from the page: it shows only the background until the server answers, and offline copies start only on a library you may use.
 
 ## [3.12.0] - 2026-12-08
