@@ -380,8 +380,8 @@ class AudioMetadataDB:
         with self.get_connection() as conn:
             if q:
                 # Prefix matches first, then contains; merged + de-duped.
-                like_prefix = q.replace("%", r"\%").replace("_", r"\_") + "%"
-                like_contains = "%" + q.replace("%", r"\%").replace("_", r"\_") + "%"
+                like_prefix = q.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_") + "%"
+                like_contains = "%" + q.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_") + "%"
                 rows = conn.execute('''
                     SELECT value FROM tags WHERE kind=? AND value LIKE ? ESCAPE '\\'
                     ORDER BY value LIMIT ?''', (kind, like_prefix, limit)).fetchall()
@@ -407,7 +407,7 @@ class AudioMetadataDB:
     @staticmethod
     def _prefix_then_contains(conn, sql, params_for, q, limit):
         """Run a value query prefix-first then contains, deduped (ci)."""
-        esc = q.replace("%", r"\%").replace("_", r"\_")
+        esc = q.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
         out, seen = [], set()
         for pat in (esc + "%", "%" + esc + "%"):
             if len(out) >= limit:

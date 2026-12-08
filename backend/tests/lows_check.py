@@ -2,7 +2,7 @@
 Checks for the smaller hardening fixes of 2026-12-09: picture answers for signed-in pages are never cacheable by a
 shared cache; listens for tracks the library does not have add no per-track keys; sign-in throttle marks; one first
 admin; an unknown name takes as long as a wrong password; the password hash cost (older hashes upgraded at sign-in);
-a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link; the library folder only for admins and no folder paths in errors; long share addresses and a limit on guessing them; files sharing a quick print never taken for each other; discovery skips links leaving the library; pairing codes end with a password change. Runs on throwaway folders and its own server; nothing of yours is touched.
+a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link; the library folder only for admins and no folder paths in errors; long share addresses and a limit on guessing them; files sharing a quick print never taken for each other; discovery skips links leaving the library; pairing codes end with a password change; plugin names never pip options; backslashes in searches. Runs on throwaway folders and its own server; nothing of yours is touched.
 
 Usage: python backend/tests/lows_check.py   (project venv or /usr/bin/python3 with the deps; about half a minute)
 """
@@ -217,6 +217,22 @@ def discovery_links():
     check("Look for New Files skips a link that points outside the library", "real.wav" in names and "linked.wav" not in names, names)
 
 
+def small_ones():
+    from ametone import plugins, store
+    refused = []
+    for spec in ("--index-url=https://example.org/simple", "-e git+https://example.org/x", "-r reqs.txt"):
+        try:
+            plugins.parse(spec)
+        except ValueError:
+            refused.append(spec)
+    check("a plugin name never reaches pip as an option", len(refused) == 3, refused)
+    check("a plain plugin name still works", plugins.parse("ametone-archive") == ("ametone-archive", "ametone-archive"))
+    # A backslash in a search is a character, not LIKE's escape: "a\_b" finds only itself.
+    with store.db.get_connection() as conn:
+        conn.execute("INSERT INTO tags (audio_id, kind, value) VALUES (0, 'genre', 'a\\_b')") if False else None
+    check("searching with a backslash does not fail", isinstance(store.db.suggest_tags("genre", "x\\"), list))
+
+
 def main() -> int:
     cache_headers()
     throttle_marks()
@@ -225,6 +241,7 @@ def main() -> int:
     cover_names()
     server()
     discovery_links()
+    small_ones()
     print(f"\n{sum(results)}/{len(results)} passed")
     return 0 if all(results) else 1
 

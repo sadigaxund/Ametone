@@ -73,7 +73,8 @@ def save_state(st: dict) -> None:
 def parse(text: str) -> tuple:
     """(package name, pip requirement) for what a user typed."""
     t = text.strip()
-    m = re.match(r"^([A-Za-z0-9._-]+)\s*@\s*(\S+)$", t)
+    # A name starts with a letter or digit: "-..." would reach pip as one of its options.
+    m = re.match(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s*@\s*(\S+)$", t)
     if m:
         return m.group(1), t
     if re.match(r"^(https?|git\+\w+)://", t):
@@ -87,7 +88,7 @@ def parse(text: str) -> tuple:
             # whose branch is "master", 2026-12-06).
             t = f"https://github.com/{base[3]}/{base[4].removesuffix('.git')}/archive/HEAD.zip"
         return name, f"{name} @ {t}"
-    if re.match(r"^[A-Za-z0-9._-]+$", t):
+    if re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*$", t):
         return t, t
     raise ValueError("Enter a package name, a Git address or a zip address.")
 
