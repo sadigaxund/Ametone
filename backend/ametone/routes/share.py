@@ -8,12 +8,14 @@ import base64
 import os
 import re
 import secrets
+import time
 from typing import Optional
 from fastapi import APIRouter, Body, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from .. import writeback, shares
 from ..config import DIST_DIR, UI_DIR, db
 from ..store import _abs, _require_library
+from ..throttle import client_address
 
 router = APIRouter()
 GUEST = "ametone_guest"
@@ -201,8 +203,30 @@ place-items:center;background:#0f1115;color:#e7e9ee;font:16px system-ui,sans-ser
 <body><div><h1>This link has ended.</h1><p>Ask whoever shared it for a new one.</p></div></body></html>"""
 
 
-def _share(token: str, request: Request, audio: bool = False) -> dict:
+# Guessing addresses: unknown tokens are counted per visitor address; past 30 in 10 minutes it waits (a real guest
+# never meets an unknown token more than now and then, an ended link is not unknown).
+_MISSES: dict = {}
+MISS_LIMIT, MISS_WINDOW = 30, 600
+
+
+def _lookup(token: str, request: Request) -> Optional[dict]:
+    who = client_address(request)
+    now = time.time()
+    seen = [t for t in _MISSES.get(who, []) if now - t < MISS_WINDOW]
+    if len(seen) >= MISS_LIMIT:
+        raise HTTPException(status_code=429, detail="Too many unknown links. Try again later.",
+                            headers={"Retry-After": str(int(MISS_WINDOW - (now - seen[0])) + 1)})
     s = shares.get(token)
+    if s is None:
+        _MISSES[who] = seen + [now]
+        if len(_MISSES) > 5000:
+            for k in [k for k, v in _MISSES.items() if not v or now - v[-1] > MISS_WINDOW]:
+                _MISSES.pop(k, None)
+    return s
+
+
+def _share(token: str, request: Request, audio: bool = False) -> dict:
+    s = _lookup(token, request)
     if not s or not shares.allowed(s, request.cookies.get(GUEST, ""), audio):
         raise HTTPException(status_code=404, detail="This link has ended.")
     return s
@@ -230,7 +254,7 @@ def guest_root(token: str):
 @router.get("/share/{token}/")
 def guest_page(token: str, request: Request):
     """The app's own page, its file paths moved under this share, in guest mode (it reads the path)."""
-    s = shares.get(token)
+    s = _lookup(token, request)
     visitor = request.cookies.get(GUEST) or secrets.token_urlsafe(12)
     if s and shares.state(s) != "live":
         shares.note_late(s)

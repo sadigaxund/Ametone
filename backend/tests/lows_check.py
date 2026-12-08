@@ -2,7 +2,7 @@
 Checks for the smaller hardening fixes of 2026-12-09: picture answers for signed-in pages are never cacheable by a
 shared cache; listens for tracks the library does not have add no per-track keys; sign-in throttle marks; one first
 admin; an unknown name takes as long as a wrong password; the password hash cost (older hashes upgraded at sign-in);
-a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link; the library folder only for admins and no folder paths in errors. Runs on throwaway folders and its own server; nothing of yours is touched.
+a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link; the library folder only for admins and no folder paths in errors; long share addresses and a limit on guessing them. Runs on throwaway folders and its own server; nothing of yours is touched.
 
 Usage: python backend/tests/lows_check.py   (project venv or /usr/bin/python3 with the deps; about half a minute)
 """
@@ -161,6 +161,12 @@ def server():
             c.post("/stats/listen", json={"track_id": f"made-up-{i}", "seconds": 30, "played": True}, headers=bearer)
         r = c.get("/stats?range=all", headers=bearer)
         check("listens for tracks the library lacks add no per-track keys", r.status_code == 200 and "made-up-" not in r.text, r.text[:200])
+
+        r = c.post("/shares", json={"kind": "favorites", "ref": "", "duration": "7d"}, headers=bearer)
+        tok = r.json().get("token", "")
+        check("a new Shared list's address has 16 letters and digits", bool(re.fullmatch(r"[a-z0-9]{16}", tok)), tok)
+        codes = [c.get(f"/share/nosuch{i:04d}x/api/info").status_code for i in range(32)]
+        check("guessing link addresses: unknown ones wait after 30", codes[:30].count(404) == 30 and codes[-1] == 429, codes)
     finally:
         srv.terminate()
         srv.wait(10)

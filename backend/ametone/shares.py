@@ -198,6 +198,14 @@ def state(s: dict, now: Optional[float] = None) -> str:
     return "live"
 
 
+_TOKEN_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789"
+
+
+def new_token() -> str:
+    """A link's address: 16 letters and digits (about 82 bits; links made before 2026-12-09 have 8 and keep working)."""
+    return "".join(secrets.choice(_TOKEN_CHARS) for _ in range(16))
+
+
 def create(kind: str, ref: str, title: str, duration: str, slug: str = "", allow_save: bool = False,
            show_hearts: bool = True, track_ids: Optional[list] = None) -> dict:
     # "group": a Browse group (an artist, album, genre or tag value; ref "field\0value"), filled with its tracks now.
@@ -216,9 +224,9 @@ def create(kind: str, ref: str, title: str, duration: str, slug: str = "", allow
                 raise ShareError("That ending is already used by another link.")
             token = slug
         else:
-            token = secrets.token_urlsafe(6).replace("_", "x").replace("-", "y").lower()
+            token = new_token()
             while token in taken:
-                token = secrets.token_urlsafe(6).lower()
+                token = new_token()
         now = int(time.time())
         secs = DURATIONS[duration]
         s = {"token": token, "kind": kind, "ref": ref, "title": str(title or "")[:120], "created": now,
