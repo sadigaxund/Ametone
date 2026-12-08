@@ -228,6 +228,7 @@ Status 2026-12-07 (late):
   Queued 2026-12-08 (owner): a Trash on the phone too. Deleting a Music Folder track moves the file into a hidden `.trash` folder inside the Music Folder for 30 days (other players stop seeing it); Restore moves it back; the Trash screen lists phone and server tracks together, each marked where it lives. Today a phone delete is final.
   Queued 2026-12-08 (owner): a first-start setup (the admin account before anything else, with "Use without accounts" as a deliberate choice). Mock https://claude.ai/artifact/DA5o5yDmNacgBz52DgDtgH (A one card, B three-step wizard, C dialog): waiting for the pick.
   Queued 2026-12-08 (owner): the page draws nothing but the background until /config answers, and the offline planner starts only on a library you may use (today the Library screen and the planner send requests to a server still on its setup card or sign-in page, refused with 403/401).
+  Open 2026-12-08: Crossfade (a Playback section in Settings) waits for the owner: timer fades stall with the phone's screen off; scheduling on the audio clock needs a test on the Samsung first.
 - [x] 5. Section 23 fixes; guard tests being written (frontend/tests).
 - [x] 6. Section 19: every high and medium item fixed (list in the local notes); lows and infos left for later.
 - [x] 7. README (Ways to run it), CHANGELOG, AGENTS.md. Release: after the two picks above are built.
