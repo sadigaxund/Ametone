@@ -2,7 +2,7 @@
 Checks for the smaller hardening fixes of 2026-12-09: picture answers for signed-in pages are never cacheable by a
 shared cache; listens for tracks the library does not have add no per-track keys; sign-in throttle marks; one first
 admin; an unknown name takes as long as a wrong password; the password hash cost (older hashes upgraded at sign-in);
-a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link; the library folder only for admins and no folder paths in errors; long share addresses and a limit on guessing them. Runs on throwaway folders and its own server; nothing of yours is touched.
+a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link; the library folder only for admins and no folder paths in errors; long share addresses and a limit on guessing them; files sharing a quick print never taken for each other. Runs on throwaway folders and its own server; nothing of yours is touched.
 
 Usage: python backend/tests/lows_check.py   (project venv or /usr/bin/python3 with the deps; about half a minute)
 """
@@ -168,6 +168,22 @@ def server():
             c.post("/stats/listen", json={"track_id": f"made-up-{i}", "seconds": 30, "played": True}, headers=bearer)
         r = c.get("/stats?range=all", headers=bearer)
         check("listens for tracks the library lacks add no per-track keys", r.status_code == 200 and "made-up-" not in r.text, r.text[:200])
+
+        # Two files with the same size and the same first and last 64 KB, different in the middle.
+        a_path, b_path = os.path.join(TMP, "a.wav"), os.path.join(TMP, "b.wav")
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=f=440:d=4", a_path], check=True)
+        data = bytearray(open(a_path, "rb").read())
+        data[len(data) // 2] ^= 0xFF
+        open(b_path, "wb").write(bytes(data))
+        from ametone import dupes
+        check("the two test files share the quick print", dupes.fingerprint(a_path) == dupes.fingerprint(b_path))
+        ida = c.post("/upload", files={"file": ("a.wav", open(a_path, "rb"), "audio/wav")}, headers=bearer).json().get("video_id")
+        idb = c.post("/upload", files={"file": ("b.wav", open(b_path, "rb"), "audio/wav")}, headers=bearer).json().get("video_id")
+        kept = open(os.path.join(cache, "work", f"{ida}.wav"), "rb").read() == open(a_path, "rb").read()
+        check("an upload sharing another's print gets its own id and leaves that file alone", ida and idb and ida != idb and kept, (ida, idb, kept))
+        ida2 = c.post("/upload", files={"file": ("a.wav", open(a_path, "rb"), "audio/wav")}, headers=bearer).json().get("video_id")
+        check("the same file again is the same source", ida2 == ida, (ida, ida2))
+        check("copies are confirmed byte for byte", not dupes.same_bytes(a_path, b_path) and dupes.same_bytes(a_path, a_path))
 
         r = c.post("/shares", json={"kind": "favorites", "ref": "", "duration": "7d"}, headers=bearer)
         tok = r.json().get("token", "")

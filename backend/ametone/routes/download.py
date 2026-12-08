@@ -182,6 +182,10 @@ async def upload_source(file: Optional[UploadFile] = File(None), staged: Optiona
         await file.close()
     source_id = "up" + dupes.fingerprint(tmp)[:12]
     dest = os.path.join(CACHE_DIR, f"{source_id}.{ext}")
+    if os.path.exists(dest) and not dupes.same_bytes(tmp, dest):
+        # Another file with the same size and ends (the print reads only those): never put it in place of that one.
+        source_id = "up" + dupes.full_hash(tmp)[:12]
+        dest = os.path.join(CACHE_DIR, f"{source_id}.{ext}")
     os.replace(tmp, dest)
 
     duration = get_audio_duration(dest)
