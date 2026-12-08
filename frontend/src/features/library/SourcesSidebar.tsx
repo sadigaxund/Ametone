@@ -42,7 +42,7 @@ export function sourceLabel(screen: Screen, playlists: PlaylistSummary[], folder
   if (screen.kind === "shared") return "Shared";
   if (screen.kind !== "list") return "Browse";
   if (screen.source.type === "favorites") return "Favorites";
-  if (screen.source.type === "offline") return "On This Device";
+  if (screen.source.type === "offline") return "Kept Offline";
   if (screen.source.type === "folder") { const id = screen.source.id; return folders.find((f) => f.key === id)?.name ?? "Folder"; }
   if (screen.source.type === "playlist") {
     const id = screen.source.id;
@@ -99,10 +99,10 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         )}
       </BuiltinEntry>
       {canKeep && (
-        <BuiltinEntry title="On This Device" tracks={items.filter((it) => stored.has(it.id))}>
+        <BuiltinEntry title="Kept Offline" tracks={items.filter((it) => stored.has(it.id))}>
           {(slot) => (
             <MediaRow
-              size="sm" title="On This Device" actions={slot} fallbackIcon={<ArrowDownToLine aria-hidden />} meta={storedCount}
+              size="sm" title="Kept Offline" actions={slot} fallbackIcon={<ArrowDownToLine aria-hidden />} meta={storedCount}
               active={isListSource(screen, "offline")} onSelect={() => open(paths.offline)}
             />
           )}
@@ -197,7 +197,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           <GroupHeading title="Folders" />
           {folders.slice(-1).map((f) => (
             <MediaRow
-              key={f.key} size="sm" title="On This Phone" actions={ACTION_SLOT} fallbackIcon={<Smartphone aria-hidden />} meta={f.count}
+              key={f.key} size="sm" title="Music Folder" actions={ACTION_SLOT} fallbackIcon={<Smartphone aria-hidden />} meta={f.count}
               active={screen.kind === "list" && screen.source.type === "folder" && screen.source.id === f.key} onSelect={() => open(paths.folder(f.key))}
             />
           ))}

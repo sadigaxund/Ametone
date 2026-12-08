@@ -80,7 +80,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
     return (
       <EmptyState
         icon={<ArrowDownToLine aria-hidden />}
-        title="Nothing on this device yet"
+        title="Nothing kept offline yet"
         description="Keep a track or playlist offline from its menu, or turn on Automatic Copies in Settings."
       />
     );

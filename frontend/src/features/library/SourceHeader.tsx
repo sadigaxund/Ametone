@@ -47,7 +47,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
   if (source.type === "offline") {
     return (
       <ListHeader
-        crumbs={[library]} kind="Built-in" title="On This Device" cover={null} fallbackIcon={<ArrowDownToLine aria-hidden />} tracks={tracks}
+        crumbs={[library]} kind="Built-in" title="Kept Offline" cover={null} fallbackIcon={<ArrowDownToLine aria-hidden />} tracks={tracks}
         stats={[stats[0]!, stats[1]!, { label: "Used", value: usage.kept + usage.auto ? fmtSize(usage.kept + usage.auto) : "" }]}
         middle={<BarButton label="Storage settings" onClick={() => go("settings")}><Settings2 aria-hidden /></BarButton>}
       />

@@ -43,7 +43,7 @@ export function FolderHeader({ id, tracks }: { id: string; tracks: LibraryItem[]
   const shownStats = server ? [...stats.slice(0, 2), { label: "On the Server", value: `${up} / ${tracks.length}` }] : stats;
   return (
     <ListHeader
-      crumbs={[library]} kind="Built-in" title="On This Phone" sub={folder?.name} stats={shownStats} cover={null}
+      crumbs={[library]} kind="Built-in" title="Music Folder" sub={folder?.name} stats={shownStats} cover={null}
       fallbackIcon={<Smartphone aria-hidden />} tracks={tracks}
       middle={
         <BarButton label={busy ? "Reading…" : "Rescan"} onClick={() => {

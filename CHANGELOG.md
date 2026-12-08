@@ -23,6 +23,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - The app names a login page in front of the server (Cloudflare Access) instead of saying "no server".
 
 ### Changed
+- "On This Device" is now **Kept Offline** and "On This Phone" is now **Music Folder**: on a phone the two names read as the same thing.
 - Covers come from the source plugins (a plugin's `cover()`); Ametone itself fetches nothing from the internet. The Internet Archive plugin is pinned to a release.
 - Artists, genres and extra albums are written as native multi-value tags; the source address is in one tag and Comment holds only the processing summary.
 - Storage is named by role: Library, Cache and This Device. Hot copies turn off by themselves when the cache shares the library's drive.

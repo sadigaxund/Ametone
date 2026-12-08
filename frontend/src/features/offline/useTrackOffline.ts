@@ -7,13 +7,13 @@ import { useOffline, type TrackStatus } from "./store";
 
 const LABEL: Record<string, string> = {
   kept: "Kept offline",
-  auto: "On this device",
+  auto: "Kept offline automatically",
   waiting: "Waiting for space",
   downloading: "Downloading for offline",
   stream: "Streams from the server",
   folder: "In your Music Folder",
-  phone: "Only on this phone, not on the server",
-  both: "On this phone and on the server",
+  phone: "Only in your Music Folder, not on the server",
+  both: "In your Music Folder and on the server",
 };
 
 /** `data-offline` value: kept / auto when stored, else the in-between state. */

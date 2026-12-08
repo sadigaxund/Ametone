@@ -139,7 +139,7 @@ The effect preview plays 2-second lossless segments on one audio clock. The serv
 | **Desktop app, own folder** | The app runs its own private server for one computer. | A folder on that computer. |
 | **Desktop app, with a server** | The app shows your server's library; imports render on the computer and upload to the server. Offline copies are kept on the computer. | The server. |
 | **Android app, phone only** | No server: the app plays and tags the files in one Music Folder on the phone. | The phone's Music Folder. |
-| **Android app, with a server** | The app shows your server's library and keeps offline copies; the phone's Music Folder shows beside it as On This Phone. | The server, plus the phone's folder. |
+| **Android app, with a server** | The app shows your server's library and keeps offline copies; the phone's Music Folder shows beside it as Music Folder. | The server, plus the phone's folder. |
 | **Web client** (`npm run build:client`) | The full app on any static host, asking for your server's address. | The server. |
 | **Demo** (`python backend/main.py --demo`) | A made-up library with a year of listening, in the cache folder. | A throwaway folder. |
 

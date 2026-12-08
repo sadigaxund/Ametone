@@ -49,8 +49,8 @@ export function FilterPopover({ items, onBatchEdit, phone = false }: Props) {
         {canKeep && !phone && (
           <label className="flex min-w-0 cursor-pointer items-center gap-2 border-t border-border pt-3 text-sm">
             <ArrowDownToLine aria-hidden className="size-4 shrink-0 text-muted" />
-            <span className="min-w-0 flex-1">Only on this device</span>
-            <Switch size="sm" aria-label="Only tracks on this device" checked={ui.offlineOnly} onCheckedChange={(on) => ui.patch({ offlineOnly: on })} />
+            <span className="min-w-0 flex-1">Only kept offline</span>
+            <Switch size="sm" aria-label="Only tracks kept offline" checked={ui.offlineOnly} onCheckedChange={(on) => ui.patch({ offlineOnly: on })} />
           </label>
         )}
         {/* -mb-2: the ghost button's own padding would otherwise add ~10px under its text, so the bottom read deeper

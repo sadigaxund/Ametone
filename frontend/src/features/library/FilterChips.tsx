@@ -41,10 +41,10 @@ export function FilterChips({ count, phone = false }: { count: string | null; ph
         {ui.offlineOnly && (
           <li className="flex min-w-0 max-w-full">
             <Badge variant="neutral" tone="soft" className="min-w-0 max-w-full gap-1 pr-1">
-              <span className="min-w-0 truncate">On this device</span>
+              <span className="min-w-0 truncate">Kept offline</span>
               <Button
                 type="button" variant="ghost" size="xs" className="size-4 min-h-0 shrink-0 p-0"
-                aria-label="Remove the on this device filter" onClick={() => ui.patch({ offlineOnly: false })}
+                aria-label="Remove the kept offline filter" onClick={() => ui.patch({ offlineOnly: false })}
               >
                 <X aria-hidden className="size-3" />
               </Button>

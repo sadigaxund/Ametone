@@ -22,7 +22,7 @@ export function StartViewPicker({ value }: { value: string }) {
       options: [
         { value: "all", label: "Browse" },
         { value: "favorites", label: "Favorites" },
-        ...(canKeep ? [{ value: "offline", label: "On This Device" }] : []),
+        ...(canKeep ? [{ value: "offline", label: "Kept Offline" }] : []),
         { value: "unresolved", label: "Unresolved" },
       ],
     },
