@@ -1,0 +1,153 @@
+"""
+Checks for the smaller hardening fixes of 2026-12-09: picture answers for signed-in pages are never cacheable by a
+shared cache; listens for tracks the library does not have add no per-track keys; sign-in throttle marks; one first
+admin; an unknown name takes as long as a wrong password; the password hash cost (older hashes upgraded at sign-in);
+a browser sign-in answers without the token. Runs on throwaway folders and its own server; nothing of yours is touched.
+
+Usage: python backend/tests/lows_check.py   (project venv or /usr/bin/python3 with the deps; about half a minute)
+"""
+import os
+import re
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+import httpx
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+TMP = tempfile.mkdtemp(prefix="ametone-lows-")
+PW = "correct-horse-battery"
+results = []
+
+
+def check(name, ok, detail=""):
+    results.append(bool(ok))
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  ({detail})"))
+
+
+def cache_headers():
+    """Only a Shared list's guest answers (routes/share.py) may be cached by Cloudflare or another shared cache."""
+    routes = os.path.join(ROOT, "ametone", "routes")
+    bad = []
+    for f in sorted(os.listdir(routes)):
+        if f.endswith(".py") and f != "share.py":
+            text = open(os.path.join(routes, f)).read()
+            bad += [f"{f}: {m}" for m in re.findall(r'"Cache-Control":\s*"(public[^"]*)"', text)]
+    check("signed-in pictures say private, not public", not bad, bad)
+
+
+def throttle_marks():
+    from ametone import throttle
+    throttle.reset()
+    right = throttle.begin("198.51.100.9", "name:x")
+    time.sleep(0.01)
+    throttle.begin("198.51.100.9", "name:x")  # a wrong try sent meanwhile
+    throttle.succeeded("198.51.100.9", "name:x", right)
+    left = throttle._addr.get("198.51.100.9", [])
+    check("a right password removes its own mark, not a later wrong try's", len(left) == 1 and left[0] != right, left)
+    throttle.reset()
+
+
+def accounts():
+    from ametone import auth
+    d = os.path.join(TMP, "acct")
+    os.makedirs(d)
+    auth.configure(d, d)
+    made, errors = [], []
+
+    def setup(name):
+        try:
+            made.append(auth.create_user(name, PW, "admin", first=True))
+        except auth.AuthError as e:
+            errors.append(str(e))
+    ts = [threading.Thread(target=setup, args=(f"admin{i}",)) for i in range(4)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    check("four first-admin setups at once make one admin", len(made) == 1 and len(errors) == 3, (made, errors))
+
+    # The time a sign-in takes does not tell whether the name exists.
+    def took(name):
+        t0 = time.perf_counter()
+        try:
+            auth.sign_in(name, "wrong-password", who=f"203.0.113.{len(name)}")
+        except Exception:
+            pass
+        return time.perf_counter() - t0
+    from ametone import throttle
+    known = min(took(made[0]["name"]) for _ in range(2))
+    throttle.reset()
+    unknown = min(took("nobody-here") for _ in range(2))
+    throttle.reset()
+    check(f"unknown name {unknown * 1000:.0f} ms, wrong password {known * 1000:.0f} ms (same work)", 0.5 < unknown / known < 2, (unknown, known))
+
+    # New hashes at the current cost; an older, cheaper one is stored again at the next sign-in.
+    check("new passwords hashed at scrypt 2^15", auth._load()["users"][0]["pw"].split("$")[1] == str(2 ** 15))
+    import hashlib
+    import secrets
+    salt = secrets.token_bytes(16)
+    old = f"scrypt$16384$8$1${salt.hex()}${hashlib.scrypt(PW.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32).hex()}"
+    with auth._lock:
+        auth._load()["users"][0]["pw"] = old
+        auth._save()
+    auth.sign_in(made[0]["name"], PW, who="192.0.2.1")
+    check("an older hash still signs in and is upgraded", auth._load()["users"][0]["pw"].split("$")[1] == str(2 ** 15))
+
+
+def free_port() -> int:
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+def server():
+    lib, cache = os.path.join(TMP, "music"), os.path.join(TMP, "cache")
+    os.makedirs(lib)
+    port = free_port()
+    env = {**os.environ, "SAVE_DIRECTORY": lib, "CACHE_DIRECTORY": cache, "AMETONE_SETUP_CODE": "TEST2345", "AMETONE_NO_DEFAULT_PLUGINS": "1"}
+    srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "ametone.app:app", "--app-dir", ROOT, "--port", str(port)],
+                           env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    c = httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=30)
+    try:
+        for _ in range(60):
+            try:
+                c.get("/config", timeout=1)
+                break
+            except httpx.HTTPError:
+                time.sleep(0.5)
+        r = c.post("/auth/setup", json={"name": "owner", "password": PW, "app": True, "code": "TEST2345"})
+        bearer = {"authorization": f"Bearer {r.json().get('token', '')}"}
+        r = c.post("/auth/login", json={"name": "owner", "password": PW})
+        body = r.json()
+        check("browser sign-in: a cookie, and no token or media key in the answer",
+              r.status_code == 200 and "ametone_session" in r.headers.get("set-cookie", "") and "token" not in body and "media_key" not in body, body)
+        r = c.post("/auth/login", json={"name": "owner", "password": PW, "app": True})
+        check("app sign-in: the token in the answer", bool(r.json().get("token")))
+
+        for i in range(3):
+            c.post("/stats/listen", json={"track_id": f"made-up-{i}", "seconds": 30, "played": True}, headers=bearer)
+        r = c.get("/stats?range=all", headers=bearer)
+        check("listens for tracks the library lacks add no per-track keys", r.status_code == 200 and "made-up-" not in r.text, r.text[:200])
+    finally:
+        srv.terminate()
+        srv.wait(10)
+
+
+def main() -> int:
+    cache_headers()
+    throttle_marks()
+    accounts()
+    server()
+    print(f"\n{sum(results)}/{len(results)} passed")
+    return 0 if all(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
