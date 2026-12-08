@@ -1,6 +1,6 @@
 """
 Setting a server up from files (docs/plan.md, declarative setup): AMETONE_ADMIN_USER with AMETONE_ADMIN_PASSWORD_FILE
-makes the admin at the first start (no setup card), and never changes an existing account; AMETONE_REMOTE_HEADERS_FILE
+(or AMETONE_ADMIN_PASSWORD) makes the admin at the first start (no setup card), and never changes an existing account; AMETONE_REMOTE_HEADERS_FILE
 adds extra headers per library-server address, winning over stored ones. Runs its own servers on throwaway folders.
 
 Usage: python backend/tests/declarative_check.py   (project venv or /usr/bin/python3 with the deps; about 20 s)
@@ -75,6 +75,21 @@ def admin_from_files():
         srv.wait(10)
 
 
+def admin_from_plain_env():
+    global TMP
+    keep, TMP = TMP, tempfile.mkdtemp(prefix="ametone-declare-plain-")
+    srv, c = start({"AMETONE_ADMIN_USER": "lazy", "AMETONE_ADMIN_PASSWORD": "plain-password-789"})
+    try:
+        a = c.get("/config").json().get("auth", {})
+        check("plain password: sign-in is on, no setup card", a.get("enabled") and not a.get("setup"), a)
+        r = c.post("/auth/login", json={"name": "lazy", "password": "plain-password-789", "app": True})
+        check("the admin from AMETONE_ADMIN_PASSWORD signs in, as admin", r.status_code == 200 and r.json()["user"]["role"] == "admin", r.text)
+    finally:
+        srv.terminate()
+        srv.wait(10)
+        TMP = keep
+
+
 def declared_headers():
     f = os.path.join(TMP, "headers.json")
     json.dump({"https://music.example/": {"CF-Access-Client-Id": "abc.access", "Authorization": "never", "bad name": "x"}}, open(f, "w"))
@@ -89,6 +104,7 @@ def declared_headers():
 
 def main() -> int:
     admin_from_files()
+    admin_from_plain_env()
     declared_headers()
     print(f"\n{sum(results)}/{len(results)} passed")
     return 0 if all(results) else 1

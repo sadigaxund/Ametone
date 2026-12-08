@@ -29,5 +29,6 @@ wiki at each release.
 
 - **Library**: your music folder. Its hidden `.ametone/` folder keeps each track's details, playlists, accounts,
   stats and share links. Back it up.
-- **Cache**: working files and the database index. Disposable: rebuilt when lost.
+- **Cache**: working files, the database index, settings and plugins. Mostly rebuilt when lost; keep it as a volume
+  ([Server](server.md), Two Folders).
 - **This Device**: copies a browser or app keeps for offline listening.

@@ -49,6 +49,36 @@ python backend/main.py --save-dir ~/Music   # from the checkout, so it finds the
 
 The container never runs as root: `PUID` and `PGID` must be the owner of the music folder, not 0.
 
+### What These Lines Do
+
+- **`PUID`, `PGID`**: the user and group the server runs as (`id -u`, `id -g` on the host). Every file it writes is
+  theirs. The container starts as root only to make that user, hand it the cache folder (and an empty music folder;
+  one with music in it is never touched), and switch to it for good. Keep them the same later: if they change, the new
+  user cannot read the old files (`chown -R <PUID>:<PGID>` on both folders fixes it).
+- **`security_opt: no-new-privileges:true`**: nothing in the container can gain more rights later (through a setuid
+  program, say). If a plugin or a crafted file ever got code running, it stays the plain user.
+- **`cap_drop: [ALL]`**: takes away root's special powers inside the container (raw network, mounting and the rest).
+- **`cap_add`**: gives back only what the start needs while it is still root: `CHOWN` and `FOWNER` to hand the
+  folders over, `SETUID` and `SETGID` to switch to your user, `DAC_OVERRIDE` to check folders it does not own yet.
+  The server itself, after the switch, has none of them.
+
+All of them can be left out and Ametone still runs; they limit the damage if something ever goes wrong.
+
+### Two Folders
+
+- **`/music`**, the library: your audio files and the hidden `.ametone/` folder (details, playlists, accounts, stats).
+- **`/cache`**, the working folder: the index database, settings changed on the Settings page, installed plugins,
+  the server's id, edits waiting to be written, and copies (hot, Compact, previews).
+
+They are apart for a library on a big, slow disk (an HDD or a NAS share) with the cache on an SSD: the database stays
+fast, small edits wait on the SSD so the music disk can sleep (`LIBRARY_WRITE_DELAY`), and favourite tracks play from
+hot copies without waking it.
+
+**Library on an SSD already?** Keep both volumes anyway, side by side on the same disk (`./music`, `./cache`): without
+`/cache` the settings, plugins and the server's id live inside the container and are lost when it is recreated (an
+update), and the apps then see a new server. Ametone notices the shared disk and makes no hot copies;
+`LIBRARY_WRITE_DELAY: "0"` writes edits at once, since there is no disk to let sleep.
+
 ## First Start
 
 Open `http://<server>:8000` in a browser on your home network. A fresh server shows only a setup card:

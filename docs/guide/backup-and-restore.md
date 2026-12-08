@@ -5,8 +5,10 @@
 - **The music folder, `.ametone/` included.** It is the whole library: the audio files, and in `.ametone/` each
   track's details and original, playlists, accounts and sign-ins (`auth.json`), stats, share links, pins, Looks and the
   Trash. Back it up like any folder (restic, Borg, rsync, your NAS's snapshots).
-- **Not the cache folder.** The index, hot copies, Compact copies and previews are rebuilt from the library. Plugins
-  reinstall themselves from the list in Settings › Plugins (keep `AMETONE_PLUGINS` in your Compose file to be sure).
+- **From the cache folder, three things:** `settings.json` (what you changed on the Settings page), `server_id` (the
+  apps know the server by it) and `plugins/` (or keep `AMETONE_PLUGINS` in your Compose file, and they reinstall). The
+  rest (the index, hot, Compact and preview copies) is rebuilt from the library, so backing up the whole cache is
+  fine but not needed.
 
 Small edits (titles, plays, playlist changes) wait on the cache disk for up to 15 minutes before reaching the music
 folder (`LIBRARY_WRITE_DELAY`), so the music disk can sleep. Stopping the server writes them all, so for a complete copy
@@ -16,7 +18,8 @@ misses the last minutes of edits.
 ## Restore
 
 1. Put the music folder back where it was, owned by the same user (`PUID`, `PGID`): `chown -R 1000:1000 music`.
-2. Start the server. The index rebuilds itself from `.ametone/` on the first request.
+2. Put back `settings.json`, `server_id` and `plugins/` into the cache folder, if you kept them.
+3. Start the server. The index rebuilds itself from `.ametone/` on the first request.
 
 If `.ametone/auth.json` comes back damaged or unreadable (another owner, a partial copy), Ametone keeps sign-in on and
 lets nobody in, rather than opening the server to anyone: it says so in the log and on the sign-in page. Fix the file's

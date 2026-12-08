@@ -364,18 +364,26 @@ def setup_code_ok(given: str) -> bool:
 
 
 def declare_admin(log) -> None:
-    """The admin account from the environment (a container set up by a file, no setup card): AMETONE_ADMIN_USER and
-    AMETONE_ADMIN_PASSWORD_FILE (a file holding the password, e.g. a Docker secret; never the password itself in the
-    environment). Made only while there are no accounts; an existing account is never changed from here."""
+    """The admin account from the environment (a container set up by a file, no setup card): AMETONE_ADMIN_USER with
+    AMETONE_ADMIN_PASSWORD_FILE (a file holding the password, e.g. a Docker secret) or AMETONE_ADMIN_PASSWORD (the
+    password itself, for a plain Compose file; the file wins when both are set). Made only while there are no accounts;
+    an existing account is never changed from here."""
     name = os.environ.get("AMETONE_ADMIN_USER", "").strip()
     if not name:
         return
     pf = os.environ.get("AMETONE_ADMIN_PASSWORD_FILE", "").strip()
-    try:
-        with open(pf, encoding="utf-8") as fh:
-            pw = fh.read().rstrip("\r\n")
-    except OSError as e:
-        log.error("AMETONE_ADMIN_USER is set, but its password file (AMETONE_ADMIN_PASSWORD_FILE) cannot be read: %s", e)
+    plain = os.environ.get("AMETONE_ADMIN_PASSWORD", "")
+    if pf:
+        try:
+            with open(pf, encoding="utf-8") as fh:
+                pw = fh.read().rstrip("\r\n")
+        except OSError as e:
+            log.error("AMETONE_ADMIN_USER is set, but its password file (AMETONE_ADMIN_PASSWORD_FILE) cannot be read: %s", e)
+            return
+    elif plain:
+        pw = plain
+    else:
+        log.error("AMETONE_ADMIN_USER is set without AMETONE_ADMIN_PASSWORD or AMETONE_ADMIN_PASSWORD_FILE")
         return
     with _lock:
         doc = _load()
@@ -384,6 +392,9 @@ def declare_admin(log) -> None:
     try:
         create_user(name, pw, "admin", first=True)
         log.warning("Admin account %s made from AMETONE_ADMIN_USER; sign-in is on.", name)
+        if not pf:
+            log.warning("The admin's password came from AMETONE_ADMIN_PASSWORD: change it in Settings › Account and "
+                        "remove it from your Compose file (it is only read at the first start).")
     except AuthError as e:
         log.error("AMETONE_ADMIN_USER: %s", e)
 

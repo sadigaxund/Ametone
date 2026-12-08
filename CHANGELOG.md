@@ -22,7 +22,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Android app: choosing a new Music Folder asks once whether to add every track as it is or review them first.
 - Desktop app packages for Linux on every release: an AppImage, a Flatpak bundle and a plain tarball; `docker-compose.yml` is attached too.
 - A guide for every setup (`docs/guide/`, also the wiki), including Writing a Plugin.
-- Set a server up from files: the admin account from `AMETONE_ADMIN_USER` and a password file, extra headers per library address from `AMETONE_REMOTE_HEADERS_FILE`.
+- Set a server up from its environment: the admin account from `AMETONE_ADMIN_USER` with `AMETONE_ADMIN_PASSWORD` (or a password file), extra headers per library address from `AMETONE_REMOTE_HEADERS_FILE`.
 - The app tells you when it and the server do not fit together ("This Server Needs an Update" or "Update This App"), and hides what an older server lacks.
 - Unresolved: pick several and choose Add as They Are, Review One by One (the editor walks through them: "Reviewing 2 of 5", Skip, Save) or Fill In From File Names.
 - Select several tracks: long-press on a phone; on a computer the checkbox on a cover, Ctrl-click or Shift-click. The top bar then offers Play Next, Add to Queue, Add To, Favorite, Keep Offline and Move to Trash for all of them.

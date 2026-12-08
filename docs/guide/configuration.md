@@ -19,7 +19,7 @@ shows on the page read-only.
 | | `AMETONE_NO_PLUGIN_UPDATE` | `0` | `1` skips looking for plugin updates (a server without internet). `YTDLP_AUTO_UPDATE=0` does the same. |
 | | `AMETONE_ALLOW_PLUGIN_INSTALL` | `0` | `1` lets Settings › Plugins add, update and remove plugins from any device (that runs code on the server; until an admin exists it is allowed only from the server's own machine). |
 | | `AMETONE_SETUP_CODE` | random | The first start's one-time code. Without it a new one is printed in the log at every start. |
-| | `AMETONE_ADMIN_USER`, `AMETONE_ADMIN_PASSWORD_FILE` | none | The admin from files ([Set Up From Files](setup-from-files.md)). |
+| | `AMETONE_ADMIN_USER`, `AMETONE_ADMIN_PASSWORD` or `AMETONE_ADMIN_PASSWORD_FILE` | none | The admin at the first start, no setup card ([Set Up From Files](setup-from-files.md)). |
 | | `AMETONE_AUTH` | on | `off`: no accounts and no setup card (for a server that stays at home). An admin can still be made in Settings › Account. |
 | | `AMETONE_ALLOWED_HOSTS` | none | With sign-in off the server answers only on home names (IP addresses, `localhost`, single names, `.local`, `.lan`, `.home.arpa`, `.internal`) and its Public Address. List other names here, comma-separated. |
 | | `SERVE_UI` | `1` | `0`: no web page at the server's address ([API Only](api-only.md)). |
