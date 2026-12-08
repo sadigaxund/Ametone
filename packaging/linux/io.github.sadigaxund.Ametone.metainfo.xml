@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.sadigaxund.Ametone</id>
+  <name>Ametone</name>
+  <summary>Your music library: import, tag, play and keep music offline</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <developer id="io.github.sadigaxund">
+    <name>Ametone</name>
+  </developer>
+  <description>
+    <p>
+      Ametone keeps your music library on this computer or on your own Ametone server. Import files, give them their
+      details, shape the sound with effects, and listen with a player that keeps going offline.
+    </p>
+    <ul>
+      <li>Import audio files and folders; tags, covers and file names written for you</li>
+      <li>Effects with a live preview: tone, space, speed and loudness</li>
+      <li>Browse by artist, album, genre and year; playlists and favourites</li>
+      <li>Use a library on your own Ametone server, with copies kept for offline listening</li>
+      <li>Source plugins add links and search, such as the Internet Archive's openly licensed music</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.sadigaxund.Ametone.desktop</launchable>
+  <url type="homepage">https://github.com/sadigaxund/Ametone</url>
+  <url type="bugtracker">https://github.com/sadigaxund/Ametone/issues</url>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+  </categories>
+  <!-- Flathub needs screenshots before the first submission: packaging/flatpak/README.md. -->
+  <releases>
+    <!-- packaging/build-desktop.sh puts the version being built here. -->
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

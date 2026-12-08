@@ -1,0 +1,5 @@
+#!/bin/sh
+# The backend on 127.0.0.1, at the port the window chose ($1). Python from AMETONE_PYTHON, else python3.
+HERE=$(dirname "$(readlink -f "$0")")
+exec "${AMETONE_PYTHON:-python3}" -m uvicorn ametone.app:app --app-dir "$HERE/app/backend" \
+    --host 127.0.0.1 --port "$1" --timeout-graceful-shutdown 2 --no-server-header

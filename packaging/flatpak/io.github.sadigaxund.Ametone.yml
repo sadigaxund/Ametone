@@ -1,0 +1,103 @@
+# Ametone as a Flatpak (Flathub id io.github.sadigaxund.Ametone). The desktop app is the release's
+# ametone-desktop-<version>-linux-x64.tar.gz (packaging/build-desktop.sh); Python's packages come from
+# python3-deps.json (made in CI, packaging/flatpak/README.md); ffmpeg is built here with rubberband (speed and key
+# effects) and libmysofa (headphone 3D). The Ametone source below is filled by render.py: the release's tarball for Flathub,
+# the one just built in CI.
+id: io.github.sadigaxund.Ametone
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '25.08'
+command: ametone
+separate-locales: false
+finish-args:
+  - --share=ipc
+  # Talking to your Ametone servers, and source plugins fetching what you import.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=pulseaudio
+  # The music folder (the library's usual home) and Downloads (files imported from there; Delete After Import).
+  # Any other folder comes through the system's folder picker.
+  - --filesystem=xdg-music
+  - --filesystem=xdg-download
+  - --env=ELECTRON_OZONE_PLATFORM_HINT=auto
+modules:
+  - python3-deps.json
+
+  - name: rubberband
+    buildsystem: meson
+    config-opts:
+      - -Dfft=fftw
+      - -Dresampler=libsamplerate
+      - -Dladspa=disabled
+      - -Dlv2=disabled
+      - -Dvamp=disabled
+      - -Dcmdline=disabled
+      - -Dtests=disabled
+    sources:
+      - type: archive
+        url: https://breakfastquay.com/files/releases/rubberband-4.0.0.tar.bz2
+        sha256: af050313ee63bc18b35b2e064e5dce05b276aaf6d1aa2b8a82ced1fe2f8028e9
+
+  - name: ffmpeg
+    config-opts:
+      - --enable-gpl
+      - --enable-shared
+      - --disable-static
+      - --disable-doc
+      - --disable-debug
+      - --disable-ffplay
+      - --disable-avdevice
+      - --enable-librubberband
+      - --enable-libmysofa
+      - --enable-libmp3lame
+      - --enable-libopus
+      - --enable-libvorbis
+    cleanup:
+      - /include
+      - /lib/pkgconfig
+      - /share/ffmpeg/examples
+    sources:
+      - type: archive
+        url: https://ffmpeg.org/releases/ffmpeg-7.1.2.tar.xz
+        sha256: 089bc60fb59d6aecc5d994ff530fd0dcb3ee39aa55867849a2bbc4e555f9c304
+
+  - name: deno
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 deno /app/bin/deno
+    sources:
+      - type: archive
+        url: https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip
+        sha256: e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609
+        strip-components: 0
+        x-checker-data:
+          type: json
+          url: https://api.github.com/repos/denoland/deno/releases/latest
+          version-query: .tag_name | sub("^v"; "")
+          url-query: '"https://github.com/denoland/deno/releases/download/v" + $version + "/deno-x86_64-unknown-linux-gnu.zip"'
+
+  - name: ametone
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/ametone
+      - cp -r electron app ametone ametone-backend LICENSE /app/ametone/
+      - install -Dm644 share/applications/io.github.sadigaxund.Ametone.desktop /app/share/applications/io.github.sadigaxund.Ametone.desktop
+      - install -Dm644 share/metainfo/io.github.sadigaxund.Ametone.metainfo.xml /app/share/metainfo/io.github.sadigaxund.Ametone.metainfo.xml
+      - install -Dm644 share/icons/hicolor/512x512/apps/io.github.sadigaxund.Ametone.png /app/share/icons/hicolor/512x512/apps/io.github.sadigaxund.Ametone.png
+      - install -Dm755 flatpak-launch /app/bin/ametone
+    sources:
+      @AMETONE_SOURCE@
+      - type: script
+        dest-filename: flatpak-launch
+        commands:
+          # Electron runs through zypak (its sandbox inside Flatpak's); Python is the runtime's, with the packages
+          # from python3-deps.json.
+          - export AMETONE_ELECTRON="zypak-wrapper /app/ametone/electron/electron"
+          - export AMETONE_PYTHON=/usr/bin/python3
+          # The window's id matches the desktop file, so docks show its icon (Wayland's app id).
+          - export CHROME_DESKTOP=io.github.sadigaxund.Ametone.desktop
+          - exec /app/ametone/ametone "$@"

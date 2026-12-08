@@ -1,0 +1,10 @@
+#!/bin/sh
+# Ametone desktop: the Electron window around the Ametone backend (desktop/main.js). This script sits at the top of
+# the desktop folder packaging/build-desktop.sh makes: electron/, app/ (backend, frontend, desktop), ametone-backend.
+# AMETONE_ELECTRON runs another Electron (the Flatpak's zypak wrapper); AMETONE_PYTHON another Python.
+HERE=$(dirname "$(readlink -f "$0")")
+export AMETONE_BACKEND="$HERE/ametone-backend"
+if [ -n "$AMETONE_ELECTRON" ]; then
+    exec $AMETONE_ELECTRON "$HERE/app/desktop" "$@"
+fi
+exec "$HERE/electron/electron" "$HERE/app/desktop" "$@"
