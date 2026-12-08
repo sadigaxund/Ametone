@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Pause, Play, X } from "lucide-react";
+import { Check, Pause, Play, SkipForward, X } from "lucide-react";
 import { ActionBar, Button, Card, CardContent } from "my-you-eye";
 import { fileSrc } from "@/api/local/native";
 import { useMeta } from "@/stores/downloadMeta";
@@ -8,6 +8,7 @@ import { MetadataPanel } from "../metadata/MetadataPanel";
 import { DeleteAfterSwitch } from "./DeleteAfterSwitch";
 import { savePhoneFile } from "./phoneImport";
 import { meterElement } from "./meter";
+import { endPhoneReview, nextPhoneFile, usePhoneReviewPlace } from "./phoneReview";
 
 /**
  * Import's editor in the phone's own library (docs/plan.md 15.4c): no server, so no effects; listen to the file, give
@@ -31,7 +32,15 @@ export function PhoneEditor() {
     if (playing) audio.current.pause();
     else void audio.current.play();
   };
-  const cancel = () => { audio.current?.pause(); usePhoneImport.setState({ file: null }); useMeta.getState().resetFields(); };
+  const cancel = () => { audio.current?.pause(); endPhoneReview(); usePhoneImport.setState({ file: null }); useMeta.getState().resetFields(); };
+  // Several picked in This Phone search (mock S1): Skip and Save move to the next file.
+  const review = usePhoneReviewPlace();
+  const next = () => {
+    audio.current?.pause();
+    meter.current?.close();
+    audio.current = meter.current = null; // the next file plays its own audio
+    void nextPhoneFile();
+  };
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Card><CardContent className="flex items-center gap-3">
@@ -47,8 +56,10 @@ export function PhoneEditor() {
       <ActionBar aria-label="Import" className="relative! bottom-auto!">
         <div className="flex w-full flex-wrap items-center gap-2">
           <DeleteAfterSwitch className="mr-auto" />
+          {review && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {review.at} of {review.n}</span>}
           <Button variant="secondary" size="sm" disabled={saving} onClick={cancel}><X aria-hidden /> Cancel</Button>
-          <Button size="sm" loading={saving} onClick={() => void savePhoneFile()}><Check aria-hidden /> Save</Button>
+          {review && <Button variant="secondary" size="sm" disabled={saving} onClick={next}><SkipForward aria-hidden /> Skip</Button>}
+          <Button size="sm" loading={saving} onClick={() => void savePhoneFile().then((ok) => ok && review && next())}><Check aria-hidden /> Save</Button>
         </div>
       </ActionBar>
     </div>

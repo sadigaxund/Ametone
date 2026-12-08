@@ -1,10 +1,15 @@
+import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2, X } from "lucide-react";
 import { deleteForever, emptyTrash, listTrash, restoreTrack, type TrashItem } from "@/api";
 import { confirm } from "@/app/confirm";
 import { useCanEdit, useIsAdmin } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
-import { Button, EmptyState, Tooltip } from "my-you-eye";
+import { Button, EmptyState, MediaRow, Tooltip } from "my-you-eye";
+import type { SelectionContext } from "@/stores/selection";
+import { HoverCheck, SelectTick } from "./select/RowParts";
+import type { TrashRow } from "./select/otherActions";
+import { useRowSelect } from "./select/useRowSelect";
 import { BarButton, ListHeader } from "./ListHeader";
 import { useCrumbs } from "./crumbs";
 import { libraryKey, playlistsKey } from "./data";
@@ -21,7 +26,8 @@ export function TrashScreen() {
   const canEdit = useCanEdit();
   const admin = useIsAdmin();
   const q = useQuery({ queryKey: ["trash"], queryFn: listTrash, refetchOnMount: "always" });
-  const items = q.data?.items ?? [];
+  // Rows for selecting several (mock S1): a Trash entry's id is its track id.
+  const items: TrashRow[] = useMemo(() => (q.data?.items ?? []).map((t) => ({ ...t, id: t.track_id })), [q.data]);
   const days = q.data?.days ?? 30;
   // Beside a server the list holds both kinds: each says where it lives (owner, 2026-12-08).
   const mixed = items.some((t) => t.where === "phone") && items.some((t) => t.where !== "phone");
@@ -64,25 +70,47 @@ export function TrashScreen() {
       {q.status === "pending" ? null : items.length === 0 ? (
         <EmptyState icon={<Trash2 aria-hidden />} title="Nothing in the Trash." />
       ) : (
-        <ul className="m-0 flex list-none flex-col p-0">
-          {items.map((t) => (
-            <li key={t.track_id} className="flex min-w-0 items-center gap-3 rounded-ui px-3 py-2 hover:bg-fg/5">
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-semibold">{t.title}</span>
-                <span className="truncate text-xs text-muted">{[t.artists.join(", "), t.album, mixed && (t.where === "phone" ? "Music Folder" : "Server")].filter(Boolean).join(" · ")}</span>
-              </div>
-              <span className="shrink-0 text-xs text-muted">{daysLeft(t.days_left)}</span>
-              {/* A Music Folder file is this phone's own: its owner restores and deletes it whatever the server role. */}
-              {(canEdit || t.where === "phone") && <Button variant="secondary" size="sm" onClick={() => restore(t)}>Restore</Button>}
-              {(admin || t.where === "phone") && (
-                <Tooltip content="Delete for Good">
-                  <Button variant="ghost" size="icon-sm" aria-label="Delete for good" onClick={() => void forever(t)}><X aria-hidden /></Button>
-                </Tooltip>
-              )}
-            </li>
+        <div role="list" className="flex min-w-0 flex-col gap-0.5">
+          {items.map((t, i) => (
+            <TrashEntry key={t.id} t={t} index={i} list={items} mixed={mixed} canEdit={canEdit} admin={admin} onRestore={() => restore(t)} onForever={() => void forever(t)} />
           ))}
-        </ul>
+        </div>
       )}
+    </div>
+  );
+}
+
+interface EntryProps {
+  t: TrashRow; index: number; list: TrashRow[]; mixed: boolean; canEdit: boolean; admin: boolean;
+  onRestore: () => void; onForever: () => void;
+}
+
+/** One deleted track. Not playable: a tap only picks it while selecting. */
+function TrashEntry({ t, index, list, mixed, canEdit, admin, onRestore, onForever }: EntryProps) {
+  const ctx: SelectionContext = { kind: "trash", list, inPlaylistId: null, manualPlaylists: [] };
+  const { selecting, selected, pick, rowProps } = useRowSelect(t, index, ctx);
+  return (
+    <div className="group/row relative flex min-w-0 select-none [-webkit-touch-callout:none]" {...rowProps}>
+      <MediaRow
+        className="min-w-0 flex-1"
+        title={t.title}
+        subtitle={[t.artists.join(", "), t.album, mixed && (t.where === "phone" ? "Music Folder" : "Server")].filter(Boolean).join(" · ")}
+        meta={daysLeft(t.days_left)}
+        active={selecting && selected}
+        onSelect={selecting ? pick : undefined}
+        actions={selecting ? <SelectTick selected={selected} /> : (
+          <>
+            {/* A Music Folder file is this phone's own: its owner restores and deletes it whatever the server role. */}
+            {(canEdit || t.where === "phone") && <Button variant="secondary" size="sm" onClick={onRestore}>Restore</Button>}
+            {(admin || t.where === "phone") && (
+              <Tooltip content="Delete for Good">
+                <Button variant="ghost" size="icon-sm" aria-label="Delete for good" onClick={onForever}><X aria-hidden /></Button>
+              </Tooltip>
+            )}
+          </>
+        )}
+      />
+      {!selecting && <HoverCheck label={`Select ${t.title}`} onPick={pick} />}
     </div>
   );
 }

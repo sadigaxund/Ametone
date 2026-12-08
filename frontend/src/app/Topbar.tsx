@@ -70,7 +70,7 @@ export function Topbar({ view }: Props) {
   ];
   const home = startHash(useStartView((s) => s.view));
   const box = useRef<HTMLDivElement>(null);
-  const selecting = useSelecting();
+  const selecting = useSelecting("tracks"); // Up Next has its own bar (QueuePanel)
   // The selection bar replaces the tabs: lay the bar out again either way (the underline hides with no tab).
   useFit(box, `${view}:${tabs.length}:${selecting}`);
   return (

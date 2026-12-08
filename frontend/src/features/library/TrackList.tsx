@@ -119,7 +119,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
 export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, editOnSelect, selectKind }: Props) {
   const qc = useQueryClient();
   // While selecting, a playlist's drag handle stays where it is but does not respond (owner, 2026-12-08).
-  const selecting = useSelecting();
+  const selecting = useSelecting("tracks");
   if (v.visible.length === 0) return <Zero v={v} libraryCount={libraryCount} />;
   const pid = v.playlist?.kind === "manual" ? v.playlist.id : null;
   const row = (it: LibraryItem, i: number, leading?: React.ReactNode) => (

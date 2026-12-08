@@ -29,7 +29,7 @@ export function asItem(t: PhoneTrack): LibraryItem {
     id: t.id, track_id: t.track_id, youtube_id: t.track_id, title: g.title, subtitle: g.subtitle ?? null,
     album: g.album, albums: g.albums, artists: g.artists, genres: g.genres, year: g.year, duration: t.duration,
     rel_path: t.rel, filename: t.name, play_count: t.play_count, last_played: t.last_played, favorite: t.favorite,
-    unresolved: !!t.untagged && !t.resolved && !t.edit, folder: folderKey(t.folder), created_at: t.created_at, updated_at: t.updated_at, custom_fields: g.custom,
+    unresolved: (!!t.untagged || !!t.held) && !t.resolved && !t.edit, folder: folderKey(t.folder), created_at: t.created_at, updated_at: t.updated_at, custom_fields: g.custom,
     listened: 0, skips: 0, recent_plays: 0,
   };
 }
@@ -84,12 +84,43 @@ export async function chooseMusicFolder(initial?: string): Promise<number | null
   if (!picked.uri) return null;
   const d = await phoneDoc();
   let folder = d.folders.find((f) => f.uri === picked.uri || f.copiedFrom === picked.uri);
+  const isNew = !folder;
   if (!folder) {
     folder = { uri: picked.uri, name: picked.name ?? "Folder" };
     d.folders.push(folder);
   }
   for (const f of d.folders.filter((x) => x !== folder)) await removeFolder(f.uri);
-  return scanFolder(await phoneDoc(), folder);
+  const n = await scanFolder(await phoneDoc(), folder);
+  // A new folder with music in it: the Library asks once what to do with it (FolderQuestion.tsx).
+  if (isNew && n > 0) {
+    folder.ask = true;
+    saveSoon();
+  }
+  return n;
+}
+
+/** The new Music Folder whose question is still open: its name and how many tracks it brought. */
+export async function folderQuestion(): Promise<{ uri: string; name: string; count: number } | null> {
+  const d = await phoneDoc();
+  const f = d.folders.find((x) => x.ask);
+  return f ? { uri: f.uri, name: f.name, count: d.tracks.filter((t) => t.folder === f.uri).length } : null;
+}
+
+/**
+ * The answer, once (owner, 2026-12-08): Add All to Library takes every track as it is (no title or artist split);
+ * Review Them First puts every one in Unresolved, where the selection bar adds or reviews them.
+ */
+export async function answerFolder(uri: string, addAll: boolean) {
+  const d = await phoneDoc();
+  const f = d.folders.find((x) => x.uri === uri);
+  if (!f) return;
+  for (const t of d.tracks) {
+    if (t.folder !== uri || t.resolved || t.edit) continue;
+    if (addAll) t.resolved = true;
+    else t.held = true;
+  }
+  delete f.ask;
+  saveSoon();
 }
 
 /**

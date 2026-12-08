@@ -27,6 +27,7 @@ import { AwayBanner } from "./AwayBanner";
 import { FirstStart } from "./FirstStart";
 import { AddToSheet } from "@/features/library/AddToSheet";
 import { FolderAccessBanner } from "@/features/library/FolderAccessBanner";
+import { FolderQuestion } from "@/features/library/FolderQuestion";
 import { useAccent } from "@/features/backdrop/accent";
 import { useLogoIcons } from "@/app/Logo";
 import { serverLink } from "@/api";
@@ -96,6 +97,7 @@ function Shell() {
       <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] sm:px-6">
         <AwayBanner />
         <FolderAccessBanner />
+        <FolderQuestion />
         <KeptPages
           view={view}
           pages={{ import: () => <DownloadView />, library: () => <LibraryView />, stats: () => <StatsView />, settings: () => <SettingsView />, kit: () => <KitView /> }}

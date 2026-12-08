@@ -14,6 +14,7 @@ import { resetToSearch } from "../source/actions";
 import { ExportFields } from "./ExportFields";
 import { SaveStatus } from "./SaveStatus";
 import { startSave } from "./saveFlow";
+import { endPhoneReview, nextPhoneFile, usePhoneReviewPlace } from "../phone/phoneReview";
 
 /**
  * The Download view's bottom action bar (plan R5), at the end of the page, not floating (owner, 2026-12-06: pinned
@@ -41,6 +42,8 @@ export function ActionBar() {
   const reviewAt = useReviewQueue((s) => s.at);
   const reviewN = useReviewQueue((s) => s.ids.length);
   const review = reviewN ? { at: reviewAt + 1, n: reviewN } : null;
+  // Files picked in This Phone search, reviewed one by one: Skip opens the next, a finished save too (saveFlow).
+  const phoneReview = usePhoneReviewPlace();
   const next = () => { leaveEdit(); const id = nextInReview(); go(id == null ? useReviewQueue.getState().back : paths.edit(id)); };
   const cachePct = Math.min(100, pct * 2);
   const processPct = Math.max(0, (pct - 50) * 2);
@@ -86,9 +89,15 @@ export function ActionBar() {
             </>
           ) : (
             <>
-              <Button type="button" variant="secondary" size="sm" className={BTN} onClick={resetToSearch}>
-                <RefreshCw aria-hidden /> New
+              {phoneReview && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {phoneReview.at} of {phoneReview.n}</span>}
+              <Button type="button" variant="secondary" size="sm" className={BTN} onClick={() => { endPhoneReview(); resetToSearch(); }}>
+                {phoneReview ? <><X aria-hidden /> Cancel</> : <><RefreshCw aria-hidden /> New</>}
               </Button>
+              {phoneReview && (
+                <Button type="button" variant="secondary" size="sm" className={BTN} disabled={saving} onClick={() => void nextPhoneFile()}>
+                  <SkipForward aria-hidden /> Skip
+                </Button>
+              )}
               <Button type="button" size="sm" className={BTN} loading={saving} onClick={() => void startSave()}>
                 <Download aria-hidden /> Download
               </Button>

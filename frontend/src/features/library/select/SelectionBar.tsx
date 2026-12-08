@@ -1,8 +1,8 @@
-import { useEffect } from "react";
 import { ArrowDownToLine, CheckCheck, EllipsisVertical, FileText, Heart, ListChecks, ListEnd, ListMinus, ListPlus, ListStart, SquareCheckBig, Trash2, X } from "lucide-react";
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip,
 } from "my-you-eye";
+import type { LibraryItem } from "@/api";
 import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { useCanEdit } from "@/app/configStore";
 import { useKeepAvailable } from "@/features/offline/keep";
@@ -12,6 +12,8 @@ import { openAddTo } from "../AddToSheet";
 import {
   selAddAsTheyAre, selAddToPlaylist, selEnqueue, selFavorite, selFillFromNames, selKeepOffline, selNewPlaylist, selPlayNext, selRemoveFromPlaylist, selReview, selTrash,
 } from "./selectActions";
+import { selRemoveFromShare } from "./otherActions";
+import { PhoneSelectionBar, TrashSelectionBar, useEscClears } from "./OtherBars";
 
 /** An icon button in the bar, with its name as a tooltip. */
 function Icon({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
@@ -27,16 +29,17 @@ function Icon({ label, onClick, children }: { label: string; onClick: () => void
  * Next, Add to Queue, Add To), the rest under ⋮. Esc ends the selection, as × does.
  */
 export function SelectionBar() {
-  const items = useSelection((s) => s.items);
+  const kind = useSelection((s) => s.ctx?.kind);
+  useEscClears();
+  return kind === "trash" ? <TrashSelectionBar /> : kind === "phone" ? <PhoneSelectionBar /> : <TracksBar />;
+}
+
+function TracksBar() {
+  const items = useSelection((s) => s.items) as LibraryItem[];
   const ctx = useSelection((s) => s.ctx);
   const canEdit = useCanEdit();
   const canKeep = useKeepAvailable();
   const phone = useMediaQuery("(max-width: 40rem)");
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") clearSelection(); };
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, []);
   const playlists = ctx?.manualPlaylists ?? [];
   const allFav = items.length > 0 && items.every((t) => t.favorite);
   const unresolved = ctx?.kind === "unresolved";
@@ -93,8 +96,10 @@ export function SelectionBar() {
             </DropdownMenuItem>
           )}
           {canKeep && !unresolved && <DropdownMenuItem onSelect={selKeepOffline}><ArrowDownToLine aria-hidden /> Keep Offline</DropdownMenuItem>}
-          {(ctx?.inPlaylistId || canEdit) && <DropdownMenuSeparator />}
-          {ctx?.inPlaylistId ? (
+          {(ctx?.inPlaylistId || ctx?.shareToken || canEdit) && <DropdownMenuSeparator />}
+          {ctx?.shareToken ? (
+            <DropdownMenuItem destructive onSelect={() => void selRemoveFromShare(ctx.shareToken!)}><ListMinus aria-hidden /> Remove from This Shared List</DropdownMenuItem>
+          ) : ctx?.inPlaylistId ? (
             <DropdownMenuItem destructive onSelect={() => void selRemoveFromPlaylist(ctx.inPlaylistId!)}><ListMinus aria-hidden /> Remove from Playlist</DropdownMenuItem>
           ) : canEdit && (
             <DropdownMenuItem destructive onSelect={() => void selTrash()}><Trash2 aria-hidden /> Move to Trash</DropdownMenuItem>

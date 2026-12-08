@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { SelectionContext } from "@/stores/selection";
+import type { PhoneRow } from "@/features/library/select/otherActions";
 import { ArrowRight, FileAudio, Music, Search, Smartphone } from "lucide-react";
 import { Button, EmptyState, Input, SegmentedControl } from "my-you-eye";
 import { phonePlugin, type PhoneAudio } from "@/api/local/native";
@@ -53,6 +55,9 @@ export function PhoneSourcePanel() {
     else if (files.length > 1) await reviewPhoneFiles(files);
   });
   const granted = access === "granted";
+  // Several can be picked (mock S1): each file is a row whose id is its uri; adding them looks again.
+  const rows: PhoneRow[] = useMemo(() => (results ?? []).map((r) => ({ ...r, id: r.uri })), [results]);
+  const ctx: SelectionContext = { kind: "phone", list: rows, inPlaylistId: null, manualPlaylists: [], after: () => void search() };
   // The server's sources have their own Search card above (owner, 2026-12-08): this one is named for the phone.
   const serverSearch = useConfig((s) => !!s.config?.sources?.length);
   const filesInfo = isPhoneLibrary()
@@ -87,7 +92,7 @@ export function PhoneSourcePanel() {
             {results && results.length === 0 && <EmptyState icon={<Music aria-hidden />} title="No music found" description={query ? "Nothing matches those words." : all ? "No audio files on this phone." : "No music on this phone. All Audio also lists recordings and other sounds."} />}
             {results && results.length > 0 && (
               <div role="list" aria-label="This phone's music" className="flex min-w-0 flex-col">
-                {results.map((r) => <PhoneAudioRow key={r.uri} r={r} onSelect={() => void run(() => openPhoneFile(r))} />)}
+                {rows.map((r, i) => <PhoneAudioRow key={r.id} r={r} index={i} ctx={ctx} onSelect={() => void run(() => openPhoneFile(r))} />)}
               </div>
             )}
           </>

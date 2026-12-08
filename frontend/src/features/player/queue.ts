@@ -15,6 +15,8 @@ export const playNext = (track: LibraryItem) => control(() => patch({ queue: [en
 export const clearQueue = () => control(() => patch({ queue: [] }));
 export const removeFromQueue = (index: number) => control(() => dropQueued(index));
 const dropQueued = (index: number) => patch({ queue: state().queue.filter((_, i) => i !== index) });
+/** Several entries at once (the selection bar): `next` gets the queue and gives it back changed. */
+export const reorderQueueTo = (next: (q: QueueEntry[]) => QueueEntry[]) => control(() => patch({ queue: next(state().queue) }));
 export function reorderQueue(from: number, to: number) {
   control(() => reorderHere(from, to));
 }

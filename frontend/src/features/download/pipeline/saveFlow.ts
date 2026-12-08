@@ -10,6 +10,7 @@ import { useSource } from "@/stores/downloadSource";
 import { usePipeline } from "@/stores/pipelineStore";
 import { stopPlayback } from "../preview/controller";
 import { buildSaveBody, buildSaveParams } from "./saveParams";
+import { nextPhoneFile, phoneReviewing } from "../phone/phoneReview";
 
 const POLL_MS = 500;
 let poll: ReturnType<typeof setInterval> | null = null;
@@ -32,6 +33,9 @@ function triggerBrowserDownload(path: string, filename: string) {
 }
 
 const randomSession = () => Math.random().toString(36).substring(7);
+
+/** Reviewing files from this phone one by one: a finished save opens the next (phone/phoneReview.ts). */
+const afterSaved = () => { if (phoneReviewing()) void nextPhoneFile(); };
 
 /** The Download button: peek, confirm overwrite, poll `/progress/{id}`, POST `/save`. */
 export async function startSave() {
@@ -115,16 +119,18 @@ export async function startSave() {
             // A processing-only server: the finished file goes into this phone's Music Folder.
             const name = data.filename ?? "";
             keepProcessed(data.path, name).then(
-              (folder) => { deleteOpenOriginal(); p.patch({ success: true }); toastInfo("Saved to Your Music Folder", `${name}, in "${folder}".`); },
+              (folder) => { deleteOpenOriginal(); p.patch({ success: true }); toastInfo("Saved to Your Music Folder", `${name}, in "${folder}".`); afterSaved(); },
               (e: unknown) => toastError(e instanceof Error ? e.message : String(e)),
             );
           } else if (data.browser_download && data.path) {
             const name = data.filename ?? "";
             triggerBrowserDownload(data.path, name);
             toastInfo("File Saved", `Downloading: ${name}`);
+            afterSaved();
           } else {
             p.patch({ success: true });
             toastInfo("File Saved", data.path);
+            afterSaved();
           }
         } else if (data.status === "error") {
           stopSavePoll();

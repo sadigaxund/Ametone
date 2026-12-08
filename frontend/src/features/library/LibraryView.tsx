@@ -132,7 +132,7 @@ export function LibraryView() {
     case "browse": body = <BrowseScreen key={key} field={screen.field} value={screen.value} />; break;
     case "edit": body = <EditScreen key={key} id={screen.id} />; break;
     case "batch": body = null; break; // redirects (above)
-    case "shared": body = <SharedLinkView key={key} token={screen.token} items={[...data.items, ...data.unresolved]} />; break; // guests get Unresolved tracks too
+    case "shared": body = <SharedLinkView key={key} token={screen.token} items={[...data.items, ...data.unresolved]} manualPlaylists={playlists.filter((p) => p.kind !== "dynamic")} />; break; // guests get Unresolved tracks too
   }
 
   return (

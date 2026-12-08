@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Music } from "lucide-react";
 import { MediaRow } from "my-you-eye";
-import { phonePlugin, type PhoneAudio } from "@/api/local/native";
+import { phonePlugin } from "@/api/local/native";
+import type { SelectionContext } from "@/stores/selection";
+import { HoverCheck, SelectTick } from "@/features/library/select/RowParts";
+import type { PhoneRow } from "@/features/library/select/otherActions";
+import { useRowSelect } from "@/features/library/select/useRowSelect";
 
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
@@ -10,9 +14,11 @@ const thumbs = new Map<string, string>();
 
 /**
  * One This Phone search result. Its picture is looked up only once the row scrolls into view (owner, 2026-12-08):
- * a search can list 200 files, and reading every file's cover up front would make the list wait.
+ * a search can list 200 files, and reading every file's cover up front would make the list wait. Several can be picked
+ * (mock S1): a long-press, then Add as They Are or Review One by One in the selection bar.
  */
-export function PhoneAudioRow({ r, onSelect }: { r: PhoneAudio; onSelect: () => void }) {
+export function PhoneAudioRow({ r, index, ctx, onSelect }: { r: PhoneRow; index: number; ctx: SelectionContext; onSelect: () => void }) {
+  const { selecting, selected, pick, rowProps } = useRowSelect(r, index, ctx);
   const box = useRef<HTMLDivElement>(null);
   const [cover, setCover] = useState<string | null>(thumbs.get(r.uri) || null);
   useEffect(() => {
@@ -32,11 +38,14 @@ export function PhoneAudioRow({ r, onSelect }: { r: PhoneAudio; onSelect: () => 
     return () => { gone = true; io.disconnect(); };
   }, [r.uri]);
   return (
-    <div ref={box} role="listitem" className="min-w-0">
+    <div ref={box} role="listitem" className="group/row relative flex min-w-0 select-none [-webkit-touch-callout:none]" {...rowProps}>
       <MediaRow
+        className="min-w-0 flex-1" active={selecting && selected}
         title={r.title || r.name} subtitle={[r.artist, r.where].filter(Boolean).join(" · ")} cover={cover}
-        fallbackIcon={<Music aria-hidden />} meta={time(r.duration)} onSelect={onSelect}
+        fallbackIcon={<Music aria-hidden />} meta={selecting ? undefined : time(r.duration)} onSelect={selecting ? pick : onSelect}
+        actions={selecting ? <SelectTick selected={selected} /> : undefined}
       />
+      {!selecting && <HoverCheck label={`Select ${r.title || r.name}`} onPick={pick} />}
     </div>
   );
 }

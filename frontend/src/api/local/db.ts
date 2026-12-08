@@ -25,6 +25,8 @@ export interface PhoneTrack {
   untagged?: boolean;
   /** Its details were saved here once: it stays out of Unresolved, as on the server. */
   resolved?: boolean;
+  /** Review Them First was chosen for its folder's first scan: it waits in Unresolved, tagged or not. */
+  held?: boolean;
   favorite: boolean;
   play_count: number;
   last_played: string | null;
@@ -36,6 +38,8 @@ export interface PhoneFolder {
   /** Copied into the app (the original may be gone); the original's address. */
   copiedFrom?: string;
   scanned?: string;
+  /** Chosen and read for the first time: the Library asks once, Add All to Library or Review Them First. */
+  ask?: boolean;
 }
 
 export interface PhoneStats {

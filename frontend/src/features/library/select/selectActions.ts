@@ -13,7 +13,8 @@ import { libraryKey, playlistsKey } from "../data";
 import { trackKey } from "../filter";
 import { addItemToPlaylist, removeItemFromPlaylist } from "../trackActions";
 
-const picked = () => useSelection.getState().items;
+/** Library lists, Unresolved and Shared lists hold tracks (the Trash and Up Next have their own, otherActions.ts). */
+const picked = () => useSelection.getState().items as LibraryItem[];
 const n = (k: number) => `${k} track${k === 1 ? "" : "s"}`;
 const refresh = () => Promise.all([
   queryClient.invalidateQueries({ queryKey: libraryKey }),
@@ -23,7 +24,8 @@ const refresh = () => Promise.all([
 
 /** In the order they are listed, so they play in that order. */
 const inListOrder = () => {
-  const { items, ctx } = useSelection.getState();
+  const { ctx } = useSelection.getState();
+  const items = picked();
   if (!ctx) return items;
   const at = new Map(ctx.list.map((t, i) => [t.id, i]));
   return [...items].sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
