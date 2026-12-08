@@ -17,14 +17,16 @@ import type { Visible } from "./useVisible";
 
 export function TrackListSkeleton() {
   return (
-    <div className="flex flex-col gap-1" aria-busy="true" aria-label="Loading tracks">
+    <div className="flex w-full flex-col gap-1" aria-busy="true" aria-label="Loading tracks">
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className="flex items-center gap-3 p-1.5">
           <Skeleton shape="rect" className="size-12 shrink-0" />
+          {/* Spans the row like a track (title, details, length at the end), so it follows the toolbar's width. */}
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <Skeleton shape="text" width="45%" />
-            <Skeleton shape="text" width="30%" />
+            <Skeleton shape="text" />
+            <Skeleton shape="text" width="55%" />
           </div>
+          <Skeleton shape="text" className="w-10 shrink-0" />
         </div>
       ))}
     </div>

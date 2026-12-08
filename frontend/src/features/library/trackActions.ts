@@ -30,7 +30,7 @@ export async function deleteItem(item: Pick<LibraryItem, "id" | "title" | "filen
   const local = isPhoneLibrary() || item.id < 0;
   const ok = await confirm({
     title: local ? `Delete "${trackTitle(item)}"?` : `Move "${trackTitle(item)}" to the Trash?`,
-    description: local ? "The file is deleted from your Music Folder on this phone." : "It stays there 30 days; you can restore it.",
+    description: local ? "The file is deleted from your Music Folder on this phone." : "You can restore it from the Trash for 30 days.",
     confirmLabel: local ? "Delete" : "Move to Trash",
     destructive: true,
   });
