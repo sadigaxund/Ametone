@@ -35,9 +35,9 @@ def facet_cover(field: str, value: str, s: Optional[int] = Query(None)):
     if size:
         data = covers.sized("fc-" + os.path.basename(lib_path), str(writeback.mtime(lib_path)), size, lambda: open(path, "rb").read())
         if data:
-            return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+            return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
     return FileResponse(path, media_type="image/jpeg",
-                        headers={"Cache-Control": "public, max-age=86400"})
+                        headers={"Cache-Control": "private, max-age=86400"})
 
 
 @router.put("/facets/{field}/{value}/cover")

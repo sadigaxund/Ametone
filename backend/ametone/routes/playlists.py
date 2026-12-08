@@ -159,6 +159,6 @@ def playlist_cover(pid: str, s: Optional[int] = Query(None)):
     if size:
         data = covers.sized("pl-" + pid, str(writeback.mtime(lib_path)), size, lambda: open(path, "rb").read())
         if data:
-            return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"})
+            return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
     return FileResponse(path, media_type="image/jpeg",
-                        headers={"Cache-Control": "public, max-age=604800"})
+                        headers={"Cache-Control": "private, max-age=604800"})

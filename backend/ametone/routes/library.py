@@ -674,12 +674,12 @@ def library_cover(audio_id: int, s: Optional[int] = Query(None)):
         data = covers.sized_hash(h, size)
         if not data:
             raise HTTPException(status_code=404, detail="No cover")
-        return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"})
+        return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
     data, mime = covers.original(h) or (None, None)
     if not data:
         raise HTTPException(status_code=404, detail="No cover")
     return Response(content=data, media_type=mime,
-                    headers={"Cache-Control": "public, max-age=604800"})
+                    headers={"Cache-Control": "private, max-age=604800"})
 
 
 @router.post("/library/rewrite-separator")
@@ -701,7 +701,7 @@ def cover_by_hash(h: str, s: Optional[int] = Query(None)):
     if not data:
         raise HTTPException(status_code=404, detail="No cover")
     mime = "image/jpeg" if size else (covers.original(h) or (None, "image/jpeg"))[1]
-    return Response(content=data, media_type=mime, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+    return Response(content=data, media_type=mime, headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
 
 @router.get("/library/{audio_id}/envelope")
@@ -720,7 +720,7 @@ def library_envelope(audio_id: int, spectrum: int = Query(0)):
     if data is None:
         raise HTTPException(status_code=404, detail="No envelope")
     return Response(content=json.dumps(data, separators=(",", ":")), media_type="application/json",
-                    headers={"Cache-Control": "public, max-age=604800"})
+                    headers={"Cache-Control": "private, max-age=604800"})
 
 
 @router.get("/library/{audio_id}/audio")
