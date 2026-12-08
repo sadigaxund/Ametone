@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, FileAudio, Music, Search, Smartphone } from "lucide-react";
-import { Button, EmptyState, Input, MediaRow } from "my-you-eye";
+import { Button, EmptyState, Input, SegmentedControl } from "my-you-eye";
 import { phonePlugin, type PhoneAudio } from "@/api/local/native";
 import { isPhoneLibrary } from "@/api/server";
 import { musicFolderPath } from "@/api/local/library";
 import { toastError } from "@/app/toast";
 import { DeleteAfterSwitch } from "./DeleteAfterSwitch";
+import { PhoneAudioRow } from "./PhoneAudioRow";
 import { ImportCard } from "../source/ImportCard";
 import { SourceSearchCard } from "../source/SourceSearchCard";
 import { useConfig } from "@/app/configStore";
 import { openPhoneFile, reviewPhoneFiles } from "./phoneImport";
 
-const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const ALL_KEY = "ametone.phoneSearch.all";
 
 /**
  * Import in the Android app (docs/plan.md 15.4), the cards of mock A (owner, 2026-12-06), in the computer's order
@@ -24,6 +25,8 @@ export function PhoneSourcePanel() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PhoneAudio[] | null>(null);
   const [busy, setBusy] = useState(false);
+  // Music (Android's music, without recordings) or All Audio (owner, 2026-12-08); remembered on this device.
+  const [all, setAll] = useState(() => localStorage.getItem(ALL_KEY) === "1");
   useEffect(() => { void p?.audioAccess().then((r) => setAccess(r.state)).catch(() => setAccess("denied")); }, [p]);
 
   const run = async (fn: () => Promise<unknown>) => {
@@ -32,11 +35,17 @@ export function PhoneSourcePanel() {
   };
   // Files already in the Music Folder are in the library: left out of the search.
   const exclude = async () => { const f = await musicFolderPath(); return f ? [f] : []; };
-  const search = () => run(async () => setResults((await p!.listAudio({ query: query.trim(), exclude: await exclude() })).files));
+  const search = (everything = all) => run(async () => setResults((await p!.listAudio({ query: query.trim(), exclude: await exclude(), all: everything })).files));
+  const pickKind = (v: "music" | "all") => {
+    const everything = v === "all";
+    setAll(everything);
+    try { localStorage.setItem(ALL_KEY, everything ? "1" : "0"); } catch { /* this session only */ }
+    if (results) void search(everything);
+  };
   const allow = () => run(async () => {
     const r = await p!.requestAudioAccess();
     setAccess(r.state);
-    if (r.state === "granted") setResults((await p!.listAudio({ query: "", exclude: await exclude() })).files);
+    if (r.state === "granted") setResults((await p!.listAudio({ query: "", exclude: await exclude(), all })).files);
   });
   const choose = () => run(async () => {
     const { files } = await p!.pickAudio({ multiple: true });
@@ -71,15 +80,14 @@ export function PhoneSourcePanel() {
                 </span>
               }
             />
-            {results && results.length === 0 && <EmptyState icon={<Music aria-hidden />} title="No music found" description={query ? "Nothing matches those words." : "No audio files on this phone."} />}
+            <SegmentedControl<"music" | "all">
+              size="sm" fullWidth aria-label="What to search" value={all ? "all" : "music"} onValueChange={pickKind}
+              options={[{ value: "music", label: "Music" }, { value: "all", label: "All Audio" }]}
+            />
+            {results && results.length === 0 && <EmptyState icon={<Music aria-hidden />} title="No music found" description={query ? "Nothing matches those words." : all ? "No audio files on this phone." : "No music on this phone. All Audio also lists recordings and other sounds."} />}
             {results && results.length > 0 && (
               <div role="list" aria-label="This phone's music" className="flex min-w-0 flex-col">
-                {results.map((r) => (
-                  <MediaRow
-                    key={r.uri} title={r.title || r.name} subtitle={[r.artist, r.where].filter(Boolean).join(" · ")}
-                    fallbackIcon={<Music aria-hidden />} meta={time(r.duration)} onSelect={() => void run(() => openPhoneFile(r))}
-                  />
-                ))}
+                {results.map((r) => <PhoneAudioRow key={r.uri} r={r} onSelect={() => void run(() => openPhoneFile(r))} />)}
               </div>
             )}
           </>

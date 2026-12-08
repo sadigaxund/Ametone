@@ -51,7 +51,10 @@ interface Plugin {
   requestAudioAccess(): Promise<{ state: string }>;
   /** Audio on the phone matching the words (title, artist, album, file name), newest first, at most 200. */
   /** `exclude`: folders (storage-relative, e.g. "Music/Ametone/") whose files are left out. */
-  listAudio(o: { query: string; exclude?: string[] }): Promise<{ files: PhoneAudio[] }>;
+  /** `all`: every audio file; otherwise music only, without recordings (newer apps; older ones list everything). */
+  listAudio(o: { query: string; exclude?: string[]; all?: boolean }): Promise<{ files: PhoneAudio[] }>;
+  /** A search result's picture as a data URL ("" when none; newer apps only). */
+  thumb?(o: { uri: string; size?: number }): Promise<{ url: string }>;
   /** The system picker for audio files; each comes back with its tags. */
   pickAudio(o: { multiple: boolean }): Promise<{ files: ScannedFile[] }>;
   describeFile(o: { uri: string }): Promise<ScannedFile>;
