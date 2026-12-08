@@ -5,6 +5,8 @@ export interface ServerEntry {
   url: string;
   /** Extra headers sent to this address: `value` is null for a secret one (never sent back), `set` says it is stored. */
   headers: { name: string; value: string | null; set: boolean }[];
+  /** Headers set on the server itself (AMETONE_REMOTE_HEADERS_FILE): sent too, winning over these; not editable here. */
+  fixed_headers?: string[];
   in_use: boolean;
   /** Last check: answers as a library server (null: not checked yet). */
   ok: boolean | null;

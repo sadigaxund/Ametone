@@ -363,6 +363,31 @@ def setup_code_ok(given: str) -> bool:
     return bool(key) and hmac.compare_digest(key, setup_code())
 
 
+def declare_admin(log) -> None:
+    """The admin account from the environment (a container set up by a file, no setup card): AMETONE_ADMIN_USER and
+    AMETONE_ADMIN_PASSWORD_FILE (a file holding the password, e.g. a Docker secret; never the password itself in the
+    environment). Made only while there are no accounts; an existing account is never changed from here."""
+    name = os.environ.get("AMETONE_ADMIN_USER", "").strip()
+    if not name:
+        return
+    pf = os.environ.get("AMETONE_ADMIN_PASSWORD_FILE", "").strip()
+    try:
+        with open(pf, encoding="utf-8") as fh:
+            pw = fh.read().rstrip("\r\n")
+    except OSError as e:
+        log.error("AMETONE_ADMIN_USER is set, but its password file (AMETONE_ADMIN_PASSWORD_FILE) cannot be read: %s", e)
+        return
+    with _lock:
+        doc = _load()
+        if doc.get("locked") or doc["users"]:
+            return
+    try:
+        create_user(name, pw, "admin", first=True)
+        log.warning("Admin account %s made from AMETONE_ADMIN_USER; sign-in is on.", name)
+    except AuthError as e:
+        log.error("AMETONE_ADMIN_USER: %s", e)
+
+
 def announce_setup_code(log) -> None:
     """At the start of a server without accounts: the code, where the owner looks (the log)."""
     c = setup_code()

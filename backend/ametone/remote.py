@@ -222,6 +222,33 @@ def clean_headers(given, stored: Optional[list] = None) -> list:
     return out
 
 
+_declared_cache: list = [None, None]  # [mtime, data]
+
+
+def declared_headers() -> dict:
+    """Extra headers set on the server, not in Settings (AMETONE_REMOTE_HEADERS_FILE: a JSON file
+    {"https://address": {"Header-Name": "value"}}, e.g. a Docker secret): {url: {name: value}}. They win over the
+    ones stored for that address. Read again when the file changes."""
+    path = os.environ.get("AMETONE_REMOTE_HEADERS_FILE", "").strip()
+    if not path:
+        return {}
+    try:
+        mtime = os.path.getmtime(path)
+        if _declared_cache[0] != mtime:
+            with open(path, encoding="utf-8") as f:
+                raw = json.load(f)
+            data = {}
+            for u, hs in (raw.items() if isinstance(raw, dict) else []):
+                if isinstance(hs, dict):
+                    data[str(u).strip().rstrip("/")] = {str(k): str(v) for k, v in hs.items()
+                                                        if _HEADER_NAME.match(str(k)) and str(k).lower() not in _NOT_EXTRA}
+            _declared_cache[:] = [mtime, data]
+        return _declared_cache[1] or {}
+    except (OSError, ValueError) as e:
+        log.error("AMETONE_REMOTE_HEADERS_FILE (%s) cannot be read: %s", path, e)
+        return {}
+
+
 def _access(url: str) -> dict:
     """Extra headers for one address (a Cloudflare Access token, or any proxy's), else the REMOTE_ACCESS_*
     environment token (Docker setups). A server without that proxy in front simply ignores them."""
@@ -230,6 +257,7 @@ def _access(url: str) -> dict:
         cid, secret = settings.get_text("remote_access_id"), settings.get_text("remote_access_secret")
         if cid and secret:
             hs = {CF_ID: cid, CF_SECRET: secret}
+    hs.update(declared_headers().get(url.rstrip("/"), {}))
     return hs
 
 
@@ -327,7 +355,7 @@ def servers() -> list[dict]:
         h = health.get(u) or {}
         hs = _headers_of(t)
         shown = [{"name": h["name"], "value": None if is_secret(h["name"]) else h.get("value", ""), "set": bool(h.get("value"))} for h in hs]
-        out.append({"url": u, "headers": shown, "in_use": u == active,
+        out.append({"url": u, "headers": shown, "fixed_headers": sorted(declared_headers().get(u, {})), "in_use": u == active,
                     "ok": h.get("ok"), "ms": h.get("ms"), "error": h.get("error"), "checked": h.get("checked")})
     return out
 

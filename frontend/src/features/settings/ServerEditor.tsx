@@ -55,6 +55,9 @@ export function ServerEditor({ entry, onSave, onRemove, onCancel, onDone }: Prop
         {addressNote(url) && <span>{addressNote(url)}</span>}
       </label>
       <ExtraHeaders rows={rows} onChange={setRows} />
+      {!!entry?.fixed_headers?.length && (
+        <p className="m-0 text-xs text-muted">{`Also sent, set on the server: ${entry.fixed_headers.join(", ")}.`}</p>
+      )}
       <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
         <span className="flex min-w-0 basis-full items-center gap-2 text-xs sm:me-auto sm:basis-auto" aria-live="polite">
           {result ? (

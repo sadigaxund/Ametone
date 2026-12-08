@@ -27,4 +27,7 @@ services:
       # PREVIEW_CACHE_GB: "2"       # size cap of the preview chunk cache
       # LIBRARY_WRITE_DELAY: "15"   # minutes small edits wait on the cache disk before reaching /music (0 = at once)
       # AMETONE_PLUGINS: "<package name or Git address> ..."   # source plugins for links and search, installed on start
+      # Set up from files instead of the setup card: the admin account at the first start (password in a file).
+      # AMETONE_ADMIN_USER: "admin"
+      # AMETONE_ADMIN_PASSWORD_FILE: /run/secrets/ametone_admin
       LOG_LEVEL: INFO
