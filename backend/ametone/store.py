@@ -166,6 +166,9 @@ def discover_unindexed(recursive: bool = False) -> int:
             rel = os.path.normpath(os.path.relpath(abs_path, DOWNLOAD_DIR))
             if rel in referenced:
                 continue
+            # A link to a file outside the library is not taken in (it would be served from wherever it points).
+            if os.path.islink(abs_path) and os.path.commonpath([os.path.realpath(abs_path), os.path.realpath(DOWNLOAD_DIR)]) != os.path.realpath(DOWNLOAD_DIR):
+                continue
             try:
                 if index.find(abs_path):
                     copies += 1

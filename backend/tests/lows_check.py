@@ -2,7 +2,7 @@
 Checks for the smaller hardening fixes of 2026-12-09: picture answers for signed-in pages are never cacheable by a
 shared cache; listens for tracks the library does not have add no per-track keys; sign-in throttle marks; one first
 admin; an unknown name takes as long as a wrong password; the password hash cost (older hashes upgraded at sign-in);
-a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link; the library folder only for admins and no folder paths in errors; long share addresses and a limit on guessing them; files sharing a quick print never taken for each other. Runs on throwaway folders and its own server; nothing of yours is touched.
+a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link; the library folder only for admins and no folder paths in errors; long share addresses and a limit on guessing them; files sharing a quick print never taken for each other; discovery skips links leaving the library. Runs on throwaway folders and its own server; nothing of yours is touched.
 
 Usage: python backend/tests/lows_check.py   (project venv or /usr/bin/python3 with the deps; about half a minute)
 """
@@ -195,6 +195,19 @@ def server():
         srv.wait(10)
 
 
+def discovery_links():
+    """Look for New Files: a link to a file outside the library is not taken in; a real file is."""
+    from ametone import store
+    lib = os.environ["SAVE_DIRECTORY"]
+    outside = os.path.join(TMP, "outside.wav")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=f=300:d=2", outside], check=True)
+    os.symlink(outside, os.path.join(lib, "linked.wav"))
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=f=500:d=2", os.path.join(lib, "real.wav")], check=True)
+    store.discover_unindexed()
+    names = [it.get("rel_path") for it in store.db.get_library()]
+    check("Look for New Files skips a link that points outside the library", "real.wav" in names and "linked.wav" not in names, names)
+
+
 def main() -> int:
     cache_headers()
     throttle_marks()
@@ -202,6 +215,7 @@ def main() -> int:
     access_log()
     cover_names()
     server()
+    discovery_links()
     print(f"\n{sum(results)}/{len(results)} passed")
     return 0 if all(results) else 1
 
