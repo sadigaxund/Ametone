@@ -20,6 +20,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Settings › Account: Signed In As shows your name with a role badge.
 - Menu items are in Title Case, without a trailing "…".
 - The Share dialog's display preview is a phone again, without the Phone / Computer switch.
+- Android app: Import shows Search above Files, as on a computer.
 
 ## [3.12.0] - 2026-12-08
 

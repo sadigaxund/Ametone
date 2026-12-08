@@ -12,9 +12,9 @@ import { openPhoneFile, reviewPhoneFiles } from "./phoneImport";
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
 /**
- * Import in the Android app (docs/plan.md 15.4), the cards of mock A (owner, 2026-12-06): Files (the system picker,
- * Delete After Import) and Search (This Phone: all audio on the phone, searched like a source's results; without
- * access it asks for it instead of showing a disabled field). One file opens in the editor; several go straight in.
+ * Import in the Android app (docs/plan.md 15.4), the cards of mock A (owner, 2026-12-06), in the computer's order
+ * (owner, 2026-12-08): Search (This Phone: all audio on the phone, searched like a source's results; without
+ * access it asks for it instead of showing a disabled field), then Files (the system picker, Delete After Import). One file opens in the editor; several go straight in.
  */
 export function PhoneSourcePanel() {
   const p = phonePlugin();
@@ -47,10 +47,6 @@ export function PhoneSourcePanel() {
     : "A file you pick goes to the server with its details and effects. Several at once go straight into the library.";
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <ImportCard title="Files" info={filesInfo}>
-        <Button variant="secondary" className="w-full" disabled={busy} onClick={() => void choose()}><FileAudio aria-hidden /> Choose Files</Button>
-        <DeleteAfterSwitch className="w-full justify-between" />
-      </ImportCard>
       <ImportCard title="Search" label="Search this phone" info="Music already on this phone, outside your Music Folder. Pick a track to import it.">
         {!granted ? (
           <div className="flex flex-col items-center gap-3 py-1 text-center">
@@ -83,6 +79,10 @@ export function PhoneSourcePanel() {
             )}
           </>
         )}
+      </ImportCard>
+      <ImportCard title="Files" info={filesInfo}>
+        <Button variant="secondary" className="w-full" disabled={busy} onClick={() => void choose()}><FileAudio aria-hidden /> Choose Files</Button>
+        <DeleteAfterSwitch className="w-full justify-between" />
       </ImportCard>
     </div>
   );
