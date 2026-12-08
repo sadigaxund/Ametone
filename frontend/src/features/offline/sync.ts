@@ -1,4 +1,5 @@
 import { playDoneSound } from "@/features/ambient/done";
+import { aheadIds, aheadKey, aheadReady } from "./ahead";
 import { ApiError } from "@/api/client";
 import { APP_BUILD } from "@/app/appBuild";
 import { linkedFile } from "@/api/local/links";
@@ -46,6 +47,14 @@ export function startOffline() {
     else release = setTimeout(() => send({ type: "hold", on: false }), PLAYBACK_GRACE_MS);
   });
   useOfflinePrefs.subscribe(() => scheduleSync(300));
+  // The play-ahead copies follow the player (ahead.ts).
+  let aheadAt = aheadKey();
+  usePlayer.subscribe(() => {
+    const k = aheadKey();
+    if (k === aheadAt) return;
+    aheadAt = k;
+    scheduleSync(1500);
+  });
   queryClient.getQueryCache().subscribe((ev) => {
     if (ev.type === "updated" && ev.action.type === "success" && ev.query.queryKey[0] === "library") scheduleSync(3000);
   });
@@ -106,7 +115,8 @@ async function sync() {
       }
     }
     const autoOrder = prefs.autoCopies && prefs.budgetGb > 0 ? (await getCachePlan(prefs.budgetGb)).tracks.map((t) => t.id) : [];
-    plan = makePlan({ items, playlists, sizes, compactSizes, autoOrder, prefs, onPhone: APP_BUILD ? (it) => !!linkedFile(it.track_id || it.youtube_id) : undefined });
+    const aheadQuality = config.compact && chosen.streamingQuality === "compact" ? "compact" as const : "original" as const;
+    plan = makePlan({ items, playlists, sizes, compactSizes, autoOrder, prefs, onPhone: APP_BUILD ? (it) => !!linkedFile(it.track_id || it.youtube_id) : undefined, ahead: aheadIds(), aheadQuality });
     useOffline.getState().patch({ sizes });
 
     const wanted = new Map(plan.entries.map((e) => [e.base, e]));
@@ -148,8 +158,13 @@ async function sync() {
 function publish(have: Map<string, { have: number; complete: boolean }>) {
   if (!plan) return;
   const byTrack: Record<number, TrackStatus> = {};
+  aheadReady.clear();
   const usage = { kept: 0, auto: 0 };
   for (const e of plan.entries) {
+    if (e.origin === "ahead") { // play-ahead copies are the player's, not shown as kept
+      if (have.get(e.base)?.complete) aheadReady.add(e.item.id);
+      continue;
+    }
     const f = have.get(e.base);
     const complete = !!f?.complete;
     byTrack[e.item.id] = { state: complete ? "stored" : "downloading", origin: e.origin, progress: e.size ? Math.min(1, (f?.have ?? 0) / e.size) : 0 };
@@ -168,6 +183,10 @@ function onWorker(m: FromWorker) {
   if (!plan) return;
   const entry = plan.entries.find((e) => e.base === ("base" in m ? m.base : ""));
   if (!entry) return;
+  if (entry.origin === "ahead") { // not shown (publish() skips them too); playable once complete
+    if (m.type === "done") aheadReady.add(entry.item.id);
+    return;
+  }
   const s = useOffline.getState();
   if (m.type === "progress") {
     s.patch({ byTrack: { ...s.byTrack, [entry.item.id]: { state: "downloading", origin: entry.origin, progress: Math.min(1, m.have / (m.size || entry.size || Infinity)) } } });

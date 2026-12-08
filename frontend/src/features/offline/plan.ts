@@ -7,7 +7,8 @@ import type { KeptItem, OfflinePrefs } from "./prefs";
 export interface PlanEntry {
   item: LibraryItem;
   quality: Quality;
-  origin: "kept" | "auto";
+  /** "ahead": a play-ahead copy (ahead.ts), never shown as kept. */
+  origin: "kept" | "auto" | "ahead";
   size: number;
   base: string;
 }
@@ -64,8 +65,11 @@ export function makePlan(input: {
   prefs: OfflinePrefs;
   /** Is this track on the phone as its own file? */
   onPhone?: (it: LibraryItem) => boolean;
+  /** Play-ahead tracks (ahead.ts), in the quality the player streams: first in line, outside the budget (four at most). */
+  ahead?: number[];
+  aheadQuality?: Quality;
 }): Plan {
-  const { items, playlists, sizes, compactSizes = {}, autoOrder, prefs, onPhone } = input;
+  const { items, playlists, sizes, compactSizes = {}, autoOrder, prefs, onPhone, ahead = [], aheadQuality = "original" } = input;
   const sizeOf = (it: LibraryItem, q: Quality) =>
     q === "compact" ? (compactSizes[it.id] ?? Math.round((it.duration || 0) * 20000)) : sizes[it.id];
   const budget = Math.max(0, prefs.budgetGb) * 1024 ** 3;
@@ -110,5 +114,15 @@ export function makePlan(input: {
       entries.push({ item: it, quality: prefs.offlineQuality, origin: "auto", size, base: fileBase(trackKey(it), it.updated_at, prefs.offlineQuality) });
     }
   }
-  return { entries, waiting, keptStats, missingBytes: missing, local };
+  // Play-ahead copies first in the queue: small, and wanted soonest. A track kept or copied anyway needs none (its
+  // stored copy plays in either quality).
+  const soon: PlanEntry[] = [];
+  for (const id of ahead.slice(0, 4)) {
+    const it = byId.get(id);
+    const size = it && sizeOf(it, aheadQuality);
+    if (!it || size == null || taken.has(id)) continue;
+    taken.add(id);
+    soon.push({ item: it, quality: aheadQuality, origin: "ahead", size, base: fileBase(trackKey(it), it.updated_at, aheadQuality) });
+  }
+  return { entries: [...soon, ...entries], waiting, keptStats, missingBytes: missing, local };
 }

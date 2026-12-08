@@ -13,6 +13,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Plugins no longer update by themselves at start, and the "Update Plugins on Start" switch is gone. Settings › Plugins shows a newer release on each plugin's row with an Update button. Plugins added by package name are pinned to the version installed now.
 
 ### Added
+- Play-ahead: the next two tracks and the last two played are kept on the device while you listen, so skipping or a change of server address does not pause the music.
 - Android app: a server without a library works as a processing server. The app keeps its own library (the Music Folder); Import uses the server's sources, preview and effects, and a saved track lands in the Music Folder. Settings › Library says which kind of server it is.
 - Android app: a Trash for the phone's own tracks. Deleting a Music Folder track moves the file into a hidden `.trash` folder there for 30 days (other players stop seeing it); Restore puts it back. Beside a server, the Trash lists both.
 - Android app: Import shows the connected server's sources (links and search) above This Phone and Files.
