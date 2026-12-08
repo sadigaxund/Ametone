@@ -121,6 +121,24 @@ if SERVE_UI and os.path.isdir(os.path.join(DIST_DIR, "ambient")):
     app.mount("/ambient", StaticFiles(directory=os.path.join(DIST_DIR, "ambient")), name="ambient")
 
 
+# The page may run only its own scripts (no inline ones, none from elsewhere), and is never framed: a slip that put
+# user text into the page as markup could not run code (on the desktop app that would reach its file and plugin
+# installs). Pictures may come from anywhere (search results show the source's thumbnails).
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src * data: blob:; "
+       "media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; font-src 'self' data:; "
+       "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+
+
+@app.middleware("http")
+async def safety_headers(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    if response.headers.get("content-type", "").startswith("text/html"):
+        response.headers.setdefault("Content-Security-Policy", CSP)
+    return response
+
+
 # Without explicit cache headers browsers heuristically cache the JS/CSS for
 # days (10% of file age), so UI fixes don't reach clients until a hard reload.
 # no-cache = revalidate every load; unchanged files still answer as cheap 304s.

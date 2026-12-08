@@ -2,7 +2,7 @@
 Checks for the smaller hardening fixes of 2026-12-09: picture answers for signed-in pages are never cacheable by a
 shared cache; listens for tracks the library does not have add no per-track keys; sign-in throttle marks; one first
 admin; an unknown name takes as long as a wrong password; the password hash cost (older hashes upgraded at sign-in);
-a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link; the library folder only for admins and no folder paths in errors; long share addresses and a limit on guessing them; files sharing a quick print never taken for each other; discovery skips links leaving the library; pairing codes end with a password change; plugin names never pip options; backslashes in searches. Runs on throwaway folders and its own server; nothing of yours is touched.
+a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link; the library folder only for admins and no folder paths in errors; long share addresses and a limit on guessing them; files sharing a quick print never taken for each other; discovery skips links leaving the library; pairing codes end with a password change; plugin names never pip options; backslashes in searches; the page CSP. Runs on throwaway folders and its own server; nothing of yours is touched.
 
 Usage: python backend/tests/lows_check.py   (project venv or /usr/bin/python3 with the deps; about half a minute)
 """
@@ -152,6 +152,10 @@ def server():
                 break
             except httpx.HTTPError:
                 time.sleep(0.5)
+        h = c.get("/").headers
+        check("the page runs only its own scripts and is never framed (CSP), nosniff on answers",
+              "script-src 'self'" in h.get("content-security-policy", "") and "frame-ancestors 'none'" in h.get("content-security-policy", "")
+              and h.get("x-content-type-options") == "nosniff", dict(h))
         check("no server name in the answers", "server" not in c.get("/config").headers, dict(c.get("/config").headers))
         r = c.post("/auth/setup", json={"name": "owner", "password": PW, "app": True, "code": "TEST2345"})
         bearer = {"authorization": f"Bearer {r.json().get('token', '')}"}
