@@ -56,8 +56,8 @@ export function CoverUploader({ src, onPick, onReset }: CoverProps) {
           </DropdownMenuTrigger>
         </Tooltip>
         <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end">
-          <DropdownMenuItem onSelect={() => input.current?.click()}><Upload aria-hidden /> Upload image…</DropdownMenuItem>
-          <DropdownMenuItem onSelect={onReset}><RotateCcw aria-hidden /> Back to original</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => input.current?.click()}><Upload aria-hidden /> Upload Image</DropdownMenuItem>
+          <DropdownMenuItem onSelect={onReset}><RotateCcw aria-hidden /> Back to Original</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

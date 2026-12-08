@@ -19,14 +19,14 @@ export function InfoLabel({ children, info }: { children: ReactNode; info: strin
   );
 }
 
-/** The (i) alone: a tooltip on hover, a small popup on a tap (touch screens). */
-export function InfoTip({ info }: { info: string }) {
+/** The (i) alone: a tooltip on hover, a small popup on a tap (touch screens). `children` replaces the (i) (a role badge). */
+export function InfoTip({ info, children }: { info: string; children?: ReactNode }) {
   const trigger = (
     <button
-      type="button" aria-label={info} className="-m-1 inline-flex shrink-0 p-1 text-muted"
+      type="button" aria-label={info} className={children ? "inline-flex shrink-0" : "-m-1 inline-flex shrink-0 p-1 text-muted"}
       onClick={(e) => e.stopPropagation()}
     >
-      <Info aria-hidden className="size-3.5" />
+      {children ?? <Info aria-hidden className="size-3.5" />}
     </button>
   );
   return touch() ? (

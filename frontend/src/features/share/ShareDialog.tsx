@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@/util/useMediaQuery";
 import { ShareBackground, bgDraft, saveShareBackground, type BgDraft } from "./ShareBackground";
 import { InfoTip } from "@/features/settings/InfoLabel";
 import { useState } from "react";
@@ -26,6 +27,21 @@ export const DURATIONS = [
   { value: "once", label: "Once" }, { value: "15m", label: "15 min" }, { value: "1h", label: "1 h" },
   { value: "24h", label: "24 h" }, { value: "7d", label: "7 days" }, { value: "forever", label: "Forever" },
 ] as const satisfies readonly { value: ShareDuration; label: string }[];
+
+/** Phone labels: room for whole words in two rows (mock D1, owner 2026-12-08). */
+const PHONE_LABEL: Partial<Record<ShareDuration, string>> = { "1h": "1 hour", "24h": "24 hours" };
+
+/** How long the link works: one row on a computer; on a phone two rows of three (one row cut its labels). */
+function DurationChooser({ value, onChange }: { value: ShareDuration; onChange: (d: ShareDuration) => void }) {
+  const phone = useMediaQuery("(max-width: 40rem)");
+  if (!phone) return <SegmentedControl<ShareDuration> size="sm" fullWidth aria-label="How long the link works" options={DURATIONS} value={value} onValueChange={onChange} />;
+  const opts = DURATIONS.map((d) => ({ value: d.value, label: PHONE_LABEL[d.value] ?? d.label }));
+  const row = (part: typeof opts, n: number) => {
+    const here = part.some((o) => o.value === value);
+    return <SegmentedControl<ShareDuration> size="sm" fullWidth aria-label={`How long the link works (${n} of 2)`} options={part} value={here ? value : undefined} onValueChange={onChange} />;
+  };
+  return <div className="flex flex-col gap-2">{row(opts.slice(0, 3), 1)}{row(opts.slice(3), 2)}</div>;
+}
 
 export function worksFor(d: ShareDuration) {
   return d === "forever" ? "Works until you end it." : d === "once" ? "Works for the first person to play it." : `Works for ${DURATIONS.find((x) => x.value === d)!.label} from now.`;
@@ -88,7 +104,7 @@ export function ShareDialog() {
         ) : (
           <div className="flex max-h-[calc(100dvh-12rem)] min-w-0 flex-col gap-4 overflow-y-auto -mx-1 px-1 py-1">
             {/* The dialog has no scrolling body (my-you-eye gap, .dev/port/my-you-eye-notes.md): the title and buttons stay, this scrolls. */}
-            <SegmentedControl<ShareDuration> size="sm" fullWidth aria-label="How long the link works" options={DURATIONS} value={duration} onValueChange={setDuration} />
+            <DurationChooser value={duration} onChange={setDuration} />
             <Input
               aria-label="Link ending (empty: random)"
               leading={<span aria-hidden className="whitespace-nowrap text-sm text-muted">{shareBase().replace(/^https?:\/\//, "")}/share/</span>}

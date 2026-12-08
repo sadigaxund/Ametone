@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { InfoTip } from "@/features/settings/InfoLabel";
 import { Check, ChevronRight, Copy } from "lucide-react";
-import { Button, SegmentedControl, Slider, Switch } from "my-you-eye";
+import { Button, SegmentedControl, Slider } from "my-you-eye";
+import { fromRainChoice, RAIN_CHOICES, rainChoice, type RainChoice } from "@/app/rain";
 import { editShare, putShareBackground, type ShareBg, type ShareDisplay, type ShareLook } from "@/api";
 import { rainLevel } from "@/app/rain";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
@@ -131,15 +132,10 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
                 options={opts<"eased" | "ridgeline" | "swell">(["eased", "Eased"], ["ridgeline", "Ridgeline"], ["swell", "Swell"])} />
             </Stacked>
           )}
-          {/* Ripples beside the rain they belong to (owner, 2026-12-05): a toggle at the row's end, off with no rain. */}
+          {/* Rain and Ripples in one chooser (mock R2, owner 2026-12-08): no row of its own for one switch. */}
           <Stacked label="Rain">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-              <SegmentedControl fullWidth size="sm" aria-label="Rain" options={opts<NonNullable<ShareDisplay["rain"]>>(["off", "Off"], ["drizzle", "Drizzle"], ["steady", "Steady"])} value={s.rain} onValueChange={(rain) => set({ rain })} />
-              <label className={`flex h-8 cursor-pointer items-center gap-2.5 rounded-ui border border-border px-3 text-sm ${s.rain === "off" ? "opacity-50" : ""}`}>
-                Ripples
-                <Switch size="sm" aria-label="Ripples" checked={s.ripples && s.rain !== "off"} disabled={s.rain === "off"} onCheckedChange={(ripples) => set({ ripples })} />
-              </label>
-            </div>
+            <SegmentedControl<RainChoice> fullWidth size="sm" aria-label="Rain" options={RAIN_CHOICES} value={rainChoice(s.rain, s.ripples)}
+              onValueChange={(c) => set(fromRainChoice(c))} />
           </Stacked>
           {pic && <Stacked label="Blur"><Slider size="sm" aria-label="Blur" min={0} max={40} step={2} value={s.blur} onValueChange={(blur) => set({ blur })} /></Stacked>}
           {pic && <Stacked label="Dim"><Slider size="sm" aria-label="Dim" min={0} max={0.9} step={0.05} value={s.dim} formatValue={(v) => `${Math.round(v * 100)}%`} onValueChange={(dim) => set({ dim })} /></Stacked>}

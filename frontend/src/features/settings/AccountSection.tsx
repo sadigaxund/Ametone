@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, FormField, Input, SettingsRow, SettingsSection } from "my-you-eye";
+import { Badge, Button, FormField, Input, SettingsRow, SettingsSection } from "my-you-eye";
 import { changePassword, roleOf, setServerLink, setupAuth } from "@/api";
-import { ROLE_HINT } from "@/app/roles";
+import { ROLE_NAME, roleDoes } from "@/app/roles";
 import { signOutHere } from "@/app/AccountMenu";
 import { PictureRow } from "./PictureRow";
 import { useConfig } from "@/app/configStore";
@@ -14,7 +14,7 @@ import { Desc } from "./Desc";
 import { PairRow } from "./PairRow";
 import { STACK_NARROW } from "./wideControls";
 import { UsersSection } from "./UsersSection";
-import { InfoLabel } from "./InfoLabel";
+import { InfoLabel, InfoTip } from "./InfoLabel";
 import { DeviceNameRow } from "./DeviceNameRow";
 import { SignedInDevices } from "./SignedInDevices";
 
@@ -112,9 +112,13 @@ export function AccountSection() {
   return (
     <>
       <SettingsSection title="Account" description="On the server.">
-        <SettingsRow label="Signed In As" controlWidth="auto" description={<Desc>{ROLE_HINT[roleOf(me.role)]}</Desc>}>
+        {/* Compact (owner, 2026-12-08): the name and a role badge; tapping the badge says what the role may do. */}
+        <SettingsRow label="Signed In As" controlWidth="auto">
           <span className="flex items-center gap-3">
-            <span className="text-sm font-medium">{me.name}</span>
+            <span className="flex items-center gap-2">
+              <span className="text-sm font-medium">{me.name}</span>
+              <InfoTip info={roleDoes(roleOf(me.role))}><Badge variant="neutral" tone="soft">{ROLE_NAME[roleOf(me.role)]}</Badge></InfoTip>
+            </span>
             <Button variant="secondary" size="sm" onClick={() => void out()}>Sign Out</Button>
           </span>
         </SettingsRow>

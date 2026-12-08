@@ -25,6 +25,7 @@ import { REMOTE_PAGE } from "./appBuild";
 import { useConnect } from "./connect";
 import { AwayBanner } from "./AwayBanner";
 import { FirstStart } from "./FirstStart";
+import { AddToSheet } from "@/features/library/AddToSheet";
 import { FolderAccessBanner } from "@/features/library/FolderAccessBanner";
 import { useAccent } from "@/features/backdrop/accent";
 import { useLogoIcons } from "@/app/Logo";
@@ -95,6 +96,7 @@ function Shell() {
       <PlayerChrome />
       <SetupDialog />
       <ShareDialog />
+      <AddToSheet />
       <ImportReview />
     </div>
   );
