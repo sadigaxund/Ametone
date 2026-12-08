@@ -49,7 +49,6 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [3.10.0 – 3.10.1] - 2026-12-07
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Android: Server Addresses (Settings › Library): several addresses for one server, tried in your order; the app switches when the one in use stops answering, and the playing track moves along. The web client has the same list.
 - Library: sort by Last Changed (now the default); Batch Edit also replaces Title, Subtitle and Year, and can remove a value from a field on every track.
 - One Tag Separator for the library (`;` by default); fields no longer split on commas. Changing it offers Rewrite All Files for older tracks.
@@ -59,21 +58,18 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Covers are kept once per picture on the server, with one address each.
 
 ### Fixed
-- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Android: the pause when switching to a new track is gone.
 - Editing a track in Import keeps its cut.
 
 ## [3.9.0] - 2026-12-06
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - The Import preview moves the logo and the backdrop while it plays; files can be dropped anywhere on the page.
 - Internet Archive (openly licensed music) comes with Ametone, removable in Settings › Plugins.
 - Android: the backdrop reacts to long tracks (decoded a minute at a time).
 - Shared lists: Display follows the app's Colour names and look settings, guests get the live logo.
 
 ### Fixed
-- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - A GitHub repository link installs from its default branch.
 - Add Plugin says why it is off; Sign-In and Add Plugin read in sentences.
 
@@ -85,14 +81,12 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Lists without a picture get an accent-coloured header tint.
 
 ### Fixed
-- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Android: Font Size enlarges the whole page; writing tags into the playing track no longer stops it; the Cover colour works in the phone's own library; the backdrop keeps moving on WebViews that stop giving frames.
 - Fog, Waves and Beams fit upright phone screens; the extra right margin on pages is gone.
 
 ## [3.7.0 – 3.7.1] - 2026-12-06
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Accounts and sign-in (off until the first admin is created), each with their own playlists, Favorites, stats, pins and Looks; phones sign in with an 8-character code.
 - Share links for a playlist, Favorites, a Browse group or one track, with their own image, background and end date; Stats › Shared.
 - Android app that works on its own with a Music Folder or beside a server, with Import, lock-screen controls, offline copies and a floating player.
@@ -101,13 +95,11 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Downloading moved into source plugins (Settings › Plugins).
 
 ### Fixed
-- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - 3.7.1 fixes the Docker build (3.7.0 has no image).
 
 ## [3.6.0] - 2026-12-03
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Full-window player on desktop with Up Next sliding in.
 - Download Finished Sound, Library Opens On, and Ambience Listened in Stats.
 - Sharing a link to the installed web app (Android Chrome) opens Download.
@@ -118,13 +110,11 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Only `sakhund/ametone` is published from now on.
 
 ### Fixed
-- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Browse titles centred under covers; no permanent scrollbar on touch screens.
 
 ## [3.5.0] - 2026-12-02
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Fog background (Still, Glow, Mist) that breathes with the music.
 - Background Sound: ten CC0 mixes, with their own volume and idle timeout.
 
@@ -132,7 +122,6 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Pause and play fade softly; the header always shows every tab whole.
 
 ### Fixed
-- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Chrome on Linux no longer opens a new audio stream on every Play and Next.
 - A track's first play no longer stalls the server; Play during a fading pause keeps playing.
 
@@ -142,17 +131,14 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Youtify is now Ametone: new name, raindrop logo, Rain Blue colours. Existing data moves over by itself on first start; the image is `sakhund/ametone`.
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Rain in the background (Off, Drizzle, Steady).
 
 ### Fixed
-- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - The app no longer goes blank when the library server drops; automatic offline copies are off until turned on.
 
 ## [3.3.0] - 2026-12-01
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Listening fields (Plays, Time Listened, Last Played, Skips) to sort, filter and build dynamic playlists, with comparisons.
 - Dynamic playlist starting points, Sort by and Limit.
 - Version shown in Settings.
@@ -161,13 +147,11 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Stats Top card shows number one large with its cover; the phone player's cover reaches the title.
 
 ### Fixed
-- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Shared playback: play/pause is right after taking over.
 
 ## [3.2.0 – 3.2.2] - 2026-12-01
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Offline listening: keep tracks, playlists, albums or artists on a device, plus automatic copies within a budget.
 - Stats tab, shared playback across devices, reworked Settings, and a demo mode (`--demo`).
 
@@ -176,14 +160,12 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Layout follows the interface size and browser zoom; Unresolved and Browse line up with other lists.
 
 ### Fixed
-- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - 3.2.0's Docker image did not start; 3.2.1 fixes it.
 - Remove All empties the device for good.
 
 ## [3.1.0] - 2026-11-29
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - First release of the rebuilt interface: live effect preview, Library, player, Settings and a Linux desktop app (see 3.0.0 below).
 
 #  [v3.0.0] - 2026-11-29
@@ -367,7 +349,6 @@ docker pull sakhund/youtify:2.3.2
 ## [2.2.4] - 2026-06-09
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - **Browse by Album / Artist / Genre / Year** in the library — a cover-art card
   grid on "All Tracks" (responsive; circular cards for artists, square for the
   rest, with track counts). Clicking a card opens a hero view (cover + name +
@@ -406,7 +387,6 @@ docker pull sakhund/youtify:2.3.2
   that effect off.
 
 ### Fixed
-- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Custom-tag value suggestions open on mobile tap (native `<datalist>` didn't).
 - Tag separator input no longer triggers browser autofill.
 - Generate dialog: opaque (was see-through), tidy layout, enhance "Off" was
@@ -446,7 +426,6 @@ docker pull sakhund/youtify:2.3.2
 ## [2.2.2] - 2026-06-09
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - **Manual file upload** — drop (or browse to) a local audio file in the download
   view to use it as a source instead of YouTube. Embedded tags (title/artist/
   album/year/genre/composer) and cover art are auto-read to pre-fill the editor;
@@ -487,7 +466,6 @@ docker pull sakhund/youtify:2.3.2
   a **Download** action (saves the library file with its proper name).
 
 ### Fixed
-- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - **Library "Add to playlist…" menu** opened and closed instantly — the outside-
   click closer fired on the same click; menu-item clicks no longer bubble to it.
 - **FLAC/WAV library tracks** now play and download with the correct content type
@@ -504,7 +482,6 @@ docker pull sakhund/youtify:2.3.2
 ## [2.2.1] - 2026-06-08
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - **Autocomplete on all metadata** — Album, Year, Composer, and custom-tag **keys
   and values** now suggest from the library (generalized `GET /suggestions?field=`),
   via native datalists on the download form and the library editor.
@@ -534,7 +511,6 @@ docker pull sakhund/youtify:2.3.2
 - Log lines + the startup banner/config box are colorized to match uvicorn.
 
 ### Fixed
-- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - **Scroll jitter** — removed `position: sticky` everywhere (it fought the scroll,
   worse under CSS `zoom`): the top bar is a fixed overlay and the now-playing
   panel / action bar are normal flow. The global `zoom` is off by default for the
@@ -552,7 +528,6 @@ docker pull sakhund/youtify:2.3.2
 ## [2.2.0] - 2026-06-07
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - **Music-library app shell.** A persistent top bar (Download / Library) with
   full-width, capped (~1200px) pages — the floating card/modal layout is gone.
 - **Now-playing panel** in the library: cover, marquee title/artist, seek bar,
@@ -586,7 +561,6 @@ docker pull sakhund/youtify:2.3.2
 - Removed the PayPal donation footer. App version bumped to 2.2.0.
 
 ### Fixed
-- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Effect/mix switches no longer randomly reset playback or fail to apply.
 - `416 Range Not Satisfiable` on combo switch — the resume seek is now clamped
   inside the file and only after duration is known.
@@ -598,7 +572,6 @@ docker pull sakhund/youtify:2.3.2
 ## [2.1.0] - 2026-06-06
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - **Library (server-save mode).** Browse every saved track and edit it from the UI:
   a Library modal listing tracks with filter, plus per-track Edit / Effects / Delete.
   Endpoints: `GET /library`, `GET /library/{id}`, `PATCH /library/{id}`,
@@ -630,7 +603,6 @@ docker pull sakhund/youtify:2.3.2
 - Improved restoration/quality processing in the audio pipeline.
 
 ### Fixed
-- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - **A/B switching is now instant** for already-rendered combos — `/stream` no longer
   makes a per-request yt-dlp metadata call (the old 3–6s lag).
 - Range-input blur no longer triggers a redundant `/silence-info` ffmpeg scan;
@@ -643,7 +615,6 @@ docker pull sakhund/youtify:2.3.2
 ## [2.0.0] - 2026-02-14
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Option to save downloads directly to a server directory instead of streaming to
   the browser (`--save-dir` / `SAVE_DIRECTORY`).
 
@@ -654,7 +625,6 @@ docker pull sakhund/youtify:2.3.2
 ## [1.0.0] - 2026-02-01
 
 ### Added
-- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Initial working version: YouTube → 320 kbps MP3 with EQ presets, loudness
   normalization, enhancement modes, range select, live seekable preview, and
   ID3 + cover-art metadata embedding.
