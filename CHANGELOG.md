@@ -13,6 +13,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Plugins no longer update by themselves at start, and the "Update Plugins on Start" switch is gone. Settings › Plugins shows a newer release on each plugin's row with an Update button. Plugins added by package name are pinned to the version installed now.
 
 ### Added
+- Select several tracks: long-press on a phone; on a computer the checkbox on a cover, Ctrl-click or Shift-click. The top bar then offers Play Next, Add to Queue, Add To, Favorite, Keep Offline and Move to Trash for all of them.
 - Browse: Albums, Artists, Genres and Years each end with a "No …" card for the tracks missing that tag.
 - Play-ahead: the next two tracks and the last two played are kept on the device while you listen, so skipping or a change of server address does not pause the music.
 - Android app: a server without a library works as a processing server. The app keeps its own library (the Music Folder); Import uses the server's sources, preview and effects, and a saved track lands in the Music Folder. Settings › Library says which kind of server it is.

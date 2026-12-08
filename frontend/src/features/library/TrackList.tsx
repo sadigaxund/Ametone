@@ -1,4 +1,5 @@
 import { APP_BUILD } from "@/app/appBuild";
+import { useSelecting } from "@/stores/selection";
 import { isPhoneLibrary } from "@/api/server";
 import { addedText, chooseMusicFolder } from "@/api/local/library";
 import { openConnect } from "@/app/connect";
@@ -115,6 +116,8 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
  */
 export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, editOnSelect }: Props) {
   const qc = useQueryClient();
+  // While selecting, a playlist's drag handle stays where it is but does not respond (owner, 2026-12-08).
+  const selecting = useSelecting();
   if (v.visible.length === 0) return <Zero v={v} libraryCount={libraryCount} />;
   const pid = v.playlist?.kind === "manual" ? v.playlist.id : null;
   const row = (it: LibraryItem, i: number, leading?: React.ReactNode) => (
@@ -156,7 +159,7 @@ export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, edit
       getLabel={(it) => it.title || it.filename}
       onReorder={(f, t) => void reorder(f, t)}
       className="gap-0.5"
-      renderItem={(it, { index, handleProps }) => row(it, index, <SortableHandle handleProps={handleProps} />)}
+      renderItem={(it, { index, handleProps }) => row(it, index, <span inert={selecting} className={selecting ? "opacity-40" : undefined}><SortableHandle handleProps={handleProps} /></span>)}
     />
   );
 }

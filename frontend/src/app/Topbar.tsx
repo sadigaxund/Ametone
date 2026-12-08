@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useSelecting } from "@/stores/selection";
+import { SelectionBar } from "@/features/library/select/SelectionBar";
 import { ChartColumn, Import, Library, Settings as SettingsIcon } from "lucide-react";
 import { NavList, NavListItem } from "my-you-eye";
 import { NowPlayingLogo } from "./NowPlayingLogo";
@@ -68,10 +70,14 @@ export function Topbar({ view }: Props) {
   ];
   const home = startHash(useStartView((s) => s.view));
   const box = useRef<HTMLDivElement>(null);
-  useFit(box, `${view}:${tabs.length}`);
+  const selecting = useSelecting();
+  // The selection bar replaces the tabs: lay the bar out again either way (the underline hides with no tab).
+  useFit(box, `${view}:${tabs.length}:${selecting}`);
   return (
     <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
       <div ref={box} data-fit="full" data-topbar="" className="group/bar relative mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
+        {/* Tracks selected: the bar turns into the selection bar (mock S1, owner 2026-12-08). */}
+        {selecting ? <SelectionBar /> : <>
         <div className="flex shrink-0 items-center gap-2.5">
           {/* 36 px, the drop alone: at 24 px in its tile the bars blurred together (user 2026-12-02). Its bars show what
               plays; a tap pauses and resumes everything (docs/plan.md 15.8). */}
@@ -95,6 +101,7 @@ export function Topbar({ view }: Props) {
           })}
         </NavList>
         <AccountMenu />
+        </>}
         <span data-glide="" aria-hidden className="pointer-events-none absolute left-0 h-0.5 rounded-full bg-primary opacity-0" />
       </div>
     </header>
