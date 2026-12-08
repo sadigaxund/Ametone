@@ -40,15 +40,11 @@ export function setRain(level: RainLevel) {
 export const useRain = () => useSyncExternalStore((cb) => (listeners.add(cb), () => listeners.delete(cb)), read, () => "steady" as RainLevel);
 
 /**
- * Rain and Ripples as one chooser (mock R2, owner 2026-12-08: no row of its own for one switch): Off, Drizzle, Steady,
- * and "+ Ripples" = Steady with drops landing along the bottom. Ripples come with Steady only.
+ * The Rain chooser: Off · Drizzle · Steady. Ripples is a switch on its own row (owner, 2026-12-09: a one-pick chooser
+ * read "+ Ripples" as a fourth kind of rain, and it did not fit a computer's column); it works with Steady only.
  */
-export type RainChoice = RainLevel | "ripples";
-export const RAIN_CHOICES = [
-  { value: "off", label: "Off" }, { value: "drizzle", label: "Drizzle" }, { value: "steady", label: "Steady" }, { value: "ripples", label: "+ Ripples" },
-] as const satisfies readonly { value: RainChoice; label: string }[];
-export const rainChoice = (rain: RainLevel, ripples: boolean): RainChoice => (rain === "steady" && ripples ? "ripples" : rain);
-export const fromRainChoice = (c: RainChoice): { rain: RainLevel; ripples: boolean } =>
-  c === "ripples" ? { rain: "steady", ripples: true } : { rain: c, ripples: false };
+export const RAIN_OPTIONS = [
+  { value: "off", label: "Off" }, { value: "drizzle", label: "Drizzle" }, { value: "steady", label: "Steady" },
+] as const satisfies readonly { value: RainLevel; label: string }[];
 /** Ripples show with Steady rain only (an older Drizzle with ripples on shows none). */
 export const ripplesOn = (rain: RainLevel, ripples: boolean) => rain === "steady" && ripples;

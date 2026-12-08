@@ -1,8 +1,8 @@
-import { SegmentedControl, SettingsRow, SettingsSection } from "my-you-eye";
+import { SegmentedControl, SettingsRow, SettingsSection, Switch } from "my-you-eye";
 import { PHONE_UI_QUERY, setUiScale, UI_SCALES, useUiScale, type UiScale } from "@/app/uiScale";
 import { APP_BUILD } from "@/app/appBuild";
 import { useMediaQuery } from "@/util/useMediaQuery";
-import { fromRainChoice, RAIN_CHOICES, rainChoice, setRain, useRain, type RainChoice } from "@/app/rain";
+import { RAIN_OPTIONS, ripplesOn, setRain, useRain, type RainLevel } from "@/app/rain";
 import { setBackdrop, useBackdrop } from "@/features/backdrop/prefs";
 import { LookPicker } from "./LookPicker";
 import { LookRows } from "./LookRows";
@@ -42,10 +42,12 @@ export function DisplaySection() {
         </>
       )}
       <AccentRows />
-      {/* Rain and Ripples in one chooser (mock R2, owner 2026-12-08). */}
-      <SettingsRow label={<InfoLabel info="Off when your system asks for less motion. + Ripples is Steady rain with drops landing along the bottom.">Rain</InfoLabel>} description={<Desc>Falls behind the page.</Desc>}>
-        <SegmentedControl<RainChoice> fullWidth size="sm" aria-label="Rain" options={RAIN_CHOICES} value={rainChoice(rain, look.ripples)}
-          onValueChange={(c) => { const { rain: r, ripples } = fromRainChoice(c); setRain(r); setBackdrop({ ripples }); }} />
+      <SettingsRow label={<InfoLabel info="Off when your system asks for less motion.">Rain</InfoLabel>} description={<Desc>Falls behind the page.</Desc>}>
+        <SegmentedControl<RainLevel> fullWidth size="sm" aria-label="Rain" options={RAIN_OPTIONS} value={rain} onValueChange={setRain} />
+      </SettingsRow>
+      {/* Its own row again (owner, 2026-12-09); with Steady rain only. */}
+      <SettingsRow label={<InfoLabel info="With Steady rain only.">Ripples</InfoLabel>} controlWidth="auto" htmlFor="rain-ripples" description={<Desc>Drops landing along the bottom.</Desc>}>
+        <Switch id="rain-ripples" size="sm" checked={ripplesOn(rain, look.ripples)} disabled={rain !== "steady"} onCheckedChange={(ripples) => setBackdrop({ ripples })} />
       </SettingsRow>
     </SettingsSection>
   );
