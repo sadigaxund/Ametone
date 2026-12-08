@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Input, SettingsRow, SettingsSection, Switch } from "my-you-eye";
-import { addPlugin, dismissPlugin, getPlugins, patchPlugins, pluginsKey, removePlugin, restartServer, updatePlugins, type PluginsStatus } from "@/api";
+import { Button, Input, SettingsRow, SettingsSection } from "my-you-eye";
+import { addPlugin, dismissPlugin, getPlugins, patchPlugins, pluginsKey, removePlugin, restartServer, updatePlugin, type PluginsStatus } from "@/api";
 import { confirm } from "@/app/confirm";
 import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
@@ -29,8 +29,9 @@ async function waitForServer() {
 }
 
 /**
- * Settings › Plugins (docs/next-round-design.md, mock 9): the source plugins on the server, a switch per source,
- * Update / Remove, Update Plugins on Start, and Add Plugin with a warning. Changes build in the background and most
+ * Settings › Plugins (docs/next-round-design.md, mock 9; updates: mock A / A1, 2026-12-08): the source plugins on the
+ * server, a switch per source, each with its newer release and Update (never installed by itself), Remove, and Add
+ * Plugin with a warning. Changes build in the background and most
  * apply after a restart (plugins.py).
  */
 export function PluginsSection() {
@@ -87,7 +88,7 @@ export function PluginsSection() {
   };
 
   return (
-    <SettingsSection title="Plugins" description="Plugins run on the server. A source plugin adds links and search to Import.">
+    <SettingsSection title="Plugins" description={data.check_off ? "Plugins run on the server. A source plugin adds links and search to Import." : "Plugins run on the server. A source plugin adds links and search to Import. Checked for updates when the server starts."}>
       {data.restart_needed && (
         <SettingsRow label="Restart Needed" controlWidth="auto" description={<Desc>Plugin changes apply after a restart.</Desc>}>
           <Button variant="primary" size="sm" disabled={!data.can_install} onClick={() => void restart()}>Restart Now</Button>
@@ -96,12 +97,6 @@ export function PluginsSection() {
       {data.plugins.length === 0 && !data.failures?.length && data.job.state !== "running" && (
         <SettingsRow label="Installed" controlWidth="auto" description={<Desc>None yet, so Import takes audio files only.</Desc>}>{null}</SettingsRow>
       )}
-      <SettingsRow label="Update Plugins" controlWidth="auto" description={<Desc>Newest versions, used after a restart.</Desc>}>
-        <Button variant="secondary" size="sm" loading={busy} disabled={busy || !data.can_install || !data.plugins.length} onClick={() => void act(updatePlugins)}>Update</Button>
-      </SettingsRow>
-      <SettingsRow label="Update Plugins on Start" controlWidth="auto" htmlFor="plugins-auto" description={<Desc>Keeps sources working when sites change.</Desc>}>
-        <Switch id="plugins-auto" size="sm" checked={data.update_on_start} onCheckedChange={(on) => void act(() => patchPlugins({ update_on_start: on }))} />
-      </SettingsRow>
       <SettingsRow
         label={<InfoLabel info={ADD_INFO}>Add Plugin</InfoLabel>}
         controlWidth="auto"
@@ -124,6 +119,7 @@ export function PluginsSection() {
       <PluginRows
         data={data}
         onRemove={(pkg) => void remove(pkg)}
+        onUpdate={(pkg) => void act(() => updatePlugin(pkg))}
         onDismiss={(pkg) => void act(() => dismissPlugin(pkg))}
         onDetails={setDetails}
         onSource={(id, on) => void act(async () => { const d = await patchPlugins({ sources: { [id]: on } }); void reloadConfig(); return d; })}

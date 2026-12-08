@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { Badge, Button, SettingsRow, Spinner, Switch } from "my-you-eye";
+import { Badge, Button, Link, SettingsRow, Spinner, Switch } from "my-you-eye";
 import type { PluginsStatus } from "@/api";
-import { Desc } from "./Desc";
 
 const MANAGED = { env: "From AMETONE_PLUGINS", added: "Added here", server: "Installed with the server" } as const;
 const norm = (n: string) => n.toLowerCase().replace(/[-_.]+/g, "-");
@@ -9,20 +8,47 @@ const norm = (n: string) => n.toLowerCase().replace(/[-_.]+/g, "-");
 interface Props {
   data: PluginsStatus;
   onRemove: (pkg: string) => void;
+  onUpdate: (pkg: string) => void;
   onDismiss: (pkg: string) => void;
   onDetails: (pkg: string) => void;
   onSource: (id: string, on: boolean) => void;
 }
 
-/** Every row has the same slots (mock 8): name, version and state badge; one line; actions; the switch slot. */
-function Row({ name, version, badge, line, actions, slot }: { name: string; version?: string; badge?: ReactNode; line: string; actions?: ReactNode; slot: ReactNode }) {
+/**
+ * Every row has the same slots (mock 8; updates mock A / A1, 2026-12-08): name, version, then the newer release
+ * ("→ 1.2.0") or a state badge; one line, with What's New when there is a newer release; actions; the switch slot.
+ * On a computer the actions and the switch end the row. On a narrow row (A1) the switch sits on the name line and the
+ * actions get their own line under the text, from the left edge.
+ */
+function Row({ name, version, latest, notes, badge, line, actions, slot, dim }: {
+  name: string; version?: string; latest?: string; notes?: string; badge?: ReactNode; line: string; actions?: ReactNode; slot: ReactNode; dim?: boolean;
+}) {
+  const fade = dim ? "opacity-60" : undefined;
   return (
     <SettingsRow
-      label={<span className="inline-flex flex-wrap items-center gap-2">{name}{version && <span className="text-muted">{version}</span>}{badge}</span>}
+      label={
+        <span className="flex items-start justify-between gap-3">
+          <span className={`inline-flex flex-wrap items-center gap-2 ${fade ?? ""}`}>
+            {name}
+            {version && <span className="font-normal text-muted">{version}</span>}
+            {latest && <span className="font-normal text-primary">→ {latest}</span>}
+            {badge}
+          </span>
+          <span className="grid w-10 shrink-0 place-items-center @sm/settings-row:hidden">{slot}</span>
+        </span>
+      }
       controlWidth="auto"
-      description={<Desc>{line}</Desc>}
+      description={
+        <>
+          <span className={`block text-xs [overflow-wrap:anywhere] ${fade ?? ""}`}>
+            {line}
+            {notes && <> <Link href={notes} target="_blank" rel="noreferrer">What's New</Link></>}
+          </span>
+          {actions && <span className="mt-2 flex flex-wrap gap-2 @sm/settings-row:hidden">{actions}</span>}
+        </>
+      }
     >
-      <span className="flex items-center gap-3">
+      <span className="hidden items-center gap-3 @sm/settings-row:flex">
         {actions}
         <span className="grid w-10 place-items-center">{slot}</span>
       </span>
@@ -33,7 +59,7 @@ function Row({ name, version, badge, line, actions, slot }: { name: string; vers
 const offSwitch = (name: string) => <Switch size="sm" disabled checked={false} aria-label={`Use ${name}`} />;
 
 /** Settings › Plugins rows: installed, installing, failed to install, failed to load. */
-export function PluginRows({ data, onRemove, onDismiss, onDetails, onSource }: Props) {
+export function PluginRows({ data, onRemove, onUpdate, onDismiss, onDetails, onSource }: Props) {
   const busy = data.job.state === "running";
   const can = data.can_install;
   const broken = new Map(data.problems.map((p) => [norm(p.package), p]));
@@ -64,14 +90,18 @@ export function PluginRows({ data, onRemove, onDismiss, onDetails, onSource }: P
             />
           );
         const loaded = p.sources.length > 0;
+        const update = p.latest && p.can_update && (
+          <Button variant="primary" size="sm" disabled={busy || !can} onClick={() => onUpdate(p.package)}>Update</Button>
+        );
         return (
           <Row
-            key={p.package} name={p.package} version={p.version}
-            badge={loaded
-              ? p.sources.some((s) => s.enabled) && <Badge size="sm" variant="primary" tone="soft">Active</Badge>
-              : <Badge size="sm" variant="warning" tone="soft">Restart Needed</Badge>}
-            line={`${loaded ? `Source: ${p.sources.map((s) => s.name).join(", ")}.` : "Installed; it loads at the next restart."} ${MANAGED[p.managed]}.`}
-            actions={remove}
+            key={p.package} name={p.package} version={p.version} latest={p.latest} notes={p.notes_url}
+            badge={!loaded
+              ? <Badge size="sm" variant="warning" tone="soft">Restart Needed</Badge>
+              : !p.latest && p.up_to_date && <Badge size="sm" variant="success" tone="soft">Up to Date</Badge>}
+            line={`${loaded ? `Source: ${p.sources.map((s) => s.name).join(", ")}.` : "Installed; it loads at the next restart."} ${MANAGED[p.managed]}.${p.latest && p.managed === "env" ? " Change the version in AMETONE_PLUGINS to update." : ""}`}
+            actions={(update || remove) && <>{update}{remove}</>}
+            dim={loaded && !p.sources.some((s) => s.enabled)}
             slot={loaded
               ? p.sources.map((s) => <Switch key={s.id} size="sm" aria-label={`Use ${s.name}`} checked={s.enabled} onCheckedChange={(on) => onSource(s.id, on)} />)
               : offSwitch(p.package)}

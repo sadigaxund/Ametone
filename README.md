@@ -167,7 +167,7 @@ Settings come from the command line, then environment variables, then the **Sett
 | | `AMETONE_SETUP_CODE` | random | The one-time code for the first start (the admin account, or Continue without accounts). Without it a new code is printed in the log at every start. |
 | | `AMETONE_AUTH` | (on) | `off` runs the server without accounts and skips the first-start setup (anyone who reaches it on a home name can use it). An admin can still be made later in Settings › Account. |
 | | `AMETONE_ALLOWED_HOSTS` | (none) | While sign-in is off the server answers only on home names (IP addresses, `localhost`, single names, `.local`, `.lan`, `.home.arpa`, `.internal`) and its Public Address. List other names here, comma-separated. |
-| | `YTDLP_AUTO_UPDATE` | `1` | Docker only. `0` skips updating plugins on start. |
+| | `YTDLP_AUTO_UPDATE` | `1` | Docker only. `0` skips looking for plugin updates. |
 | | `LIBRARY_WRITE_DELAY` | `15` | Minutes small edits (titles, plays, playlists) wait on the cache disk before they are written to the music disk together; sooner when it is awake anyway. `0` writes each at once. |
 | | `LIBRARY_WRITE_BATCH` | `50` | Write the waiting edits once this many have collected. |
 | | `SERVE_UI` | `1` | `0` runs the server for the apps only: no web app at its address (share links still work). |
@@ -189,7 +189,7 @@ Its files live in `~/.config/ametone-desktop`. You can edit them while the app i
 | Environment | Effect |
 |---|---|
 | `AMETONE_PYTHON` | The Python that runs the server, from a checkout. The Nix package brings its own. |
-| `AMETONE_NO_PLUGIN_UPDATE` | `1` skips updating plugins on start. Add plugins in **Settings › Plugins**. |
+| `AMETONE_NO_PLUGIN_UPDATE` | `1` skips looking for plugin updates (for a server without internet). Plugins never update by themselves: **Settings › Plugins** shows a newer release and its Update button. |
 
 From a checkout: `cd desktop && npm install && AMETONE_PYTHON=$(which python) npm start`.
 

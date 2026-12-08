@@ -13,6 +13,10 @@ plugin anywhere: what to install is the user's choice.
 
 A plugin is remembered only once its install worked; a failed one is listed under `failures` (with pip's log) until
 dismissed, and is never added to the plugins to have.
+
+Plugins are pinned (docs/plan.md §21, like app updates): a package name is remembered as `name==<installed version>`,
+a GitHub address as its newest release's tag when it has one. `plugin_updates` looks up newer releases at start; one
+is installed only by Update in Settings (`update(name)`), never by itself.
 """
 import json
 import os
@@ -55,7 +59,6 @@ def state() -> dict:
         st = {}
     st.setdefault("specs", {})
     st.setdefault("disabled", [])
-    st.setdefault("update_on_start", True)
     return st
 
 
@@ -194,17 +197,44 @@ def _all_specs(st: dict) -> list:
     return list({**st["specs"], **env_specs()}.values())
 
 
+def _built_version(name: str) -> str:
+    """The version of `name` in the newest build (plugins/next, else the folder in use)."""
+    from importlib.metadata import distributions
+    site, nxt, _ = _paths()
+    for folder in (nxt, site):
+        for d in distributions(path=[folder]):
+            if _norm(d.metadata["Name"] or "") == _norm(name):
+                return d.version
+    return ""
+
+
+def _pinned(name: str, spec: str) -> str:
+    """A plain package name pinned to what was installed (`name==1.2.0`); other specs unchanged."""
+    if spec.strip() == name:
+        ver = _built_version(name)
+        if ver:
+            return f"{name}=={ver}"
+    return spec
+
+
 def add(text: str) -> bool:
-    """Install a plugin with the ones already had; it is remembered only when that worked."""
+    """Install a plugin with the ones already had; it is remembered only when that worked, pinned (module docstring)."""
+    from . import plugin_updates
     name, spec = parse(text)
+    if spec.endswith("/archive/HEAD.zip") and not plugin_updates.off():
+        try:  # a GitHub repo: its newest release rather than whatever its branch holds today
+            spec = plugin_updates.look_up(name, spec, "").get("spec") or spec
+        except Exception:
+            pass
     st = state()
     specs = list({**st["specs"], **env_specs(), name: spec}.values())
 
     def ok():
         cur = state()
-        cur["specs"][name] = spec
+        cur["specs"][name] = _pinned(name, spec)
         save_state(cur)
         failures.pop(_norm(name), None)
+        _recheck()
 
     return _run(f"Installing {name}", specs, package=name, on_ok=ok, on_fail=lambda e: _failed([name], e))
 
@@ -220,8 +250,34 @@ def remove(name: str) -> bool:
     return _run(f"Removing {name}", _all_specs(st))
 
 
-def update() -> bool:
-    return _run("Updating plugins", _all_specs(state()))
+def update(name: str) -> bool:
+    """Install the newest release `plugin_updates` found for `name` (one added here or with the server)."""
+    from . import plugin_updates
+    st = state()
+    key = next((k for k in st["specs"] if _norm(k) == _norm(name)), None)
+    new = plugin_updates.found(name).get("spec")
+    if key is None:
+        raise ValueError(f"{name} is set by AMETONE_PLUGINS: change the version there." if _norm(name) in map(_norm, env_specs()) else f"{name} was not added here.")
+    if not new:
+        raise ValueError(f"No newer release of {name} is known.")
+    specs = list({**st["specs"], **env_specs(), key: new}.values())
+
+    def ok():
+        cur = state()
+        cur["specs"][key] = new
+        save_state(cur)
+        _recheck()
+
+    return _run(f"Updating {name}", specs, package=name, on_ok=ok)
+
+
+def _have() -> dict:
+    return {_norm(p["package"]): p["version"] for p in installed()}
+
+
+def _recheck() -> None:
+    from . import plugin_updates
+    plugin_updates.check_soon({**state()["specs"], **env_specs()}, _have(), force=True)
 
 
 def set_enabled(source_id: str, on: bool) -> None:
@@ -229,12 +285,6 @@ def set_enabled(source_id: str, on: bool) -> None:
     off = set(st["disabled"])
     (off.discard if on else off.add)(source_id)
     st["disabled"] = sorted(off)
-    save_state(st)
-
-
-def set_update_on_start(on: bool) -> None:
-    st = state()
-    st["update_on_start"] = bool(on)
     save_state(st)
 
 
@@ -292,8 +342,15 @@ def startup() -> None:
                 cur["specs"] = {k: v for k, v in cur["specs"].items() if _norm(k) not in {_norm(n) for n in missing} or _norm(k) in keep}
                 save_state(cur)
         _run("Installing " + ", ".join(missing), list(specs.values()), on_fail=fail)
-    elif st["update_on_start"] and not os.environ.get("AMETONE_NO_PLUGIN_UPDATE"):
-        _run("Updating plugins (used from the next start)", list(specs.values()), quiet=True)
+    else:
+        # Specs remembered before pinning (a bare package name) are pinned to what is installed, so the next build
+        # does not move them; then the newest releases are looked up (shown in Settings, never installed here).
+        pins = {k: _pinned(k, v) for k, v in st["specs"].items()}
+        if pins != st["specs"]:
+            st["specs"] = pins
+            save_state(st)
+        from . import plugin_updates
+        plugin_updates.check_soon(specs, _have())
 
 
 def restart(delay: float = 0.5) -> None:
@@ -307,8 +364,9 @@ def restart(delay: float = 0.5) -> None:
 
 
 def status() -> dict:
-    from . import sources
+    from . import sources, plugin_updates
     st = state()
+    plugin_updates.check_soon({**st["specs"], **env_specs()}, _have())  # at most every CHECK_EVERY_S
     env = {_norm(n) for n in env_specs()}
     added = {_norm(n) for n in st["specs"]}
     pkgs = {}
@@ -319,6 +377,12 @@ def status() -> dict:
         pkgs.setdefault(_norm(p["package"]), {**p, "sources": []})
     for n, p in pkgs.items():
         p["managed"] = "env" if n in env else "added" if n in added else "server"
+        up = plugin_updates.found(p["package"])
+        if plugin_updates.newer(up.get("latest", ""), p["version"]):
+            p["latest"], p["notes_url"] = up["latest"], up.get("url", "")
+            p["can_update"] = p["managed"] == "added" and bool(up.get("spec"))
+        elif up.get("latest"):
+            p["up_to_date"] = True
     for n in (added | env) - set(pkgs):
         name = next((k for k in {**st["specs"], **env_specs()} if _norm(k) == n), n)
         pkgs[n] = {"package": name, "version": "", "sources": [], "managed": "env" if n in env else "added"}
@@ -326,7 +390,8 @@ def status() -> dict:
         "api": sources.API,
         "plugins": sorted(pkgs.values(), key=lambda p: p["package"].lower()),
         "problems": sources.problems(),
-        "update_on_start": st["update_on_start"],
+        "checked_at": plugin_updates.checked_at(),
+        "check_off": plugin_updates.off(),
         "job": dict(job),
         "restart_needed": restart_needed,
         "failures": [{k: v for k, v in f.items() if k != "log"} for f in failures.values()],

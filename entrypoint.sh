@@ -69,8 +69,9 @@ if [ -n "$SAVE_DIRECTORY" ]; then
     fi
 fi
 
-# Source plugins (AMETONE_PLUGINS) are installed and updated by Ametone itself, into /cache/plugins, in the
-# background. YTDLP_AUTO_UPDATE=0 (the setting from before plugins) still turns the updates at start off.
+# Source plugins (AMETONE_PLUGINS) are installed by Ametone itself, into /cache/plugins, in the background; newer
+# releases are only looked up (Update in Settings installs one). YTDLP_AUTO_UPDATE=0 (the setting from before plugins)
+# still turns that lookup off.
 if [ "${YTDLP_AUTO_UPDATE:-1}" = "0" ]; then
     export AMETONE_NO_PLUGIN_UPDATE=1
 fi

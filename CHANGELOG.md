@@ -9,6 +9,18 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Upgrading
+- Plugins no longer update by themselves at start, and the "Update Plugins on Start" switch is gone. Settings › Plugins shows a newer release on each plugin's row with an Update button. Plugins added by package name are pinned to the version installed now.
+
+### Added
+- Settings › Plugins: each plugin shows its version, a newer release with What's New, and Update; checked when the server starts and twice a day.
+
+### Changed
+- Phones: a track's Add To opens a sheet from the bottom; the share durations sit in two rows; Rain and Ripples are one chooser.
+- Settings › Account: Signed In As shows your name with a role badge.
+- Menu items are in Title Case, without a trailing "…".
+- The Share dialog's display preview is a phone again, without the Phone / Computer switch.
+
 ## [3.12.0] - 2026-12-08
 
 ### Upgrading

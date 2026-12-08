@@ -88,17 +88,20 @@ def plugin_log(request: Request, package: str):
 
 
 @router.post("/plugins/update")
-def update_plugins(request: Request):
+def update_plugin(request: Request, body: dict = Body(...)):
+    """Install the newest release shown on one plugin's row (never all at once, never by itself)."""
     _guard(request)
-    if not plugins.update():
+    try:
+        started = plugins.update(str(body.get("package") or ""))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not started:
         raise HTTPException(status_code=409, detail="Another plugin change is still running.")
     return _state(request)
 
 
 @router.patch("/plugins")
 def patch_plugins(request: Request, body: dict = Body(...)):
-    if "update_on_start" in body:
-        plugins.set_update_on_start(bool(body["update_on_start"]))
     for sid, on in (body.get("sources") or {}).items():
         plugins.set_enabled(str(sid), bool(on))
     return _state(request)
