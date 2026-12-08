@@ -1,3 +1,4 @@
+import { facetName, isNone } from "./facets";
 import { useRef } from "react";
 import { Music, Trash2, Upload, User } from "lucide-react";
 import { DropdownMenuItem } from "my-you-eye";
@@ -34,21 +35,24 @@ export function FacetHero({ field, value, cover, hasCustomCover, visible, all }:
   const c = useCrumbs();
   const pinned = useIsPinned(field, value);
   // Every group can be kept offline: artists and albums by name (as before), any other group by field and value.
-  const keep: KeptItem = field === "artist" || field === "album" ? { kind: field, key: value, name: value } : { kind: "group", key: `${field}\u0000${value}`, name: value };
+  const none = isNone(value);
+  const name = facetName(field, value);
+  const keep: KeptItem = !none && (field === "artist" || field === "album") ? { kind: field, key: value, name: value } : { kind: "group", key: `${field}\u0000${value}`, name };
   return (
     <>
       <ListHeader
         crumbs={[c.library, c.browse, c.field(field)]}
-        title={value}
+        title={name}
         stats={stats}
         cover={cover || null}
         round={field === "artist"}
         fallbackIcon={field === "artist" ? <User aria-hidden /> : <Music aria-hidden />}
         tracks={visible}
         keep={keep}
-        pin={{ pinned, onToggle: () => togglePin({ field, value }) }}
-        share={canShare ? { kind: "group", ref: `${field}\u0000${value}`, title: value, trackIds: all.map(trackKey) } : undefined}
-        menu={canEdit ? (
+        // The built-in "No …" group is not pinned, shared or given a picture (facets.ts NONE).
+        pin={none ? undefined : { pinned, onToggle: () => togglePin({ field, value }) }}
+        share={canShare && !none ? { kind: "group", ref: `${field}\u0000${value}`, title: value, trackIds: all.map(trackKey) } : undefined}
+        menu={canEdit && !none ? (
           <>
             <DropdownMenuItem onSelect={() => input.current?.click()}><Upload aria-hidden /> Upload Cover Image</DropdownMenuItem>
             {hasCustomCover && (

@@ -10,7 +10,7 @@ import { paths } from "../route";
 import { TrackList, TrackListSkeleton } from "../TrackList";
 import { useVisible } from "../useVisible";
 import { BrowseGrid } from "./BrowseGrid";
-import { facetsFor, itemsForFacet } from "./facets";
+import { facetName, facetsFor, itemsForFacet } from "./facets";
 import { FacetHero } from "./FacetHero";
 import { useFacetCovers } from "./useFacetCovers";
 
@@ -49,7 +49,7 @@ function FacetView({ field, value }: { field: string; value: string }) {
   }, [missing, field, value, go]);
   if (missing) {
     return (
-      <EmptyState icon={<SearchX aria-hidden />} title={`${value} isn't in this library`} description="Nothing here has it any more."
+      <EmptyState icon={<SearchX aria-hidden />} title={`${facetName(field, value)} isn't in this library`} description="Nothing here has it any more."
         action={<Button variant="secondary" onClick={() => go(paths.all)}>Go to Browse</Button>} />
     );
   }
@@ -71,7 +71,7 @@ function FacetView({ field, value }: { field: string; value: string }) {
       {status === "pending" ? (
         <TrackListSkeleton />
       ) : (
-        <TrackList v={v} libraryCount={facetItems.length} contextLabel={value} manualPlaylists={playlists.filter((p) => p.kind !== "dynamic")} />
+        <TrackList v={v} libraryCount={facetItems.length} contextLabel={facetName(field, value)} manualPlaylists={playlists.filter((p) => p.kind !== "dynamic")} />
       )}
     </div>
   );
