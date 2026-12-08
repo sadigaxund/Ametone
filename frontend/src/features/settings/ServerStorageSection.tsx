@@ -3,6 +3,7 @@ import { Progress, SettingsRow, SettingsSection, Skeleton } from "my-you-eye";
 import { getHotCacheStatus } from "@/api";
 import { fmtBytes, plural } from "./format";
 import { Desc } from "./Desc";
+import { InfoLabel } from "./InfoLabel";
 import { SettingRow } from "./SettingRow";
 import { MaintenanceRows } from "./MaintenanceRows";
 
@@ -15,11 +16,11 @@ export function ServerStorageSection() {
   const refresh = () => setTimeout(() => void qc.invalidateQueries({ queryKey: statusKey }), 1500); // the server re-syncs in the background
   const meters = data
     ? [
-        { label: "Hot Copies", used: data.used, budget: data.budget, right: `${fmtBytes(data.used)} of ${fmtBytes(data.budget)} · ${plural(data.tracks, "track")}` },
+        { label: "Hot Copies", info: "Copies of the tracks you play most, kept on the Cache drive (usually an SSD), so they play without waking the library drive. Picked from your listening; the size is set below.", used: data.used, budget: data.budget, right: `${fmtBytes(data.used)} of ${fmtBytes(data.budget)} · ${plural(data.tracks, "track")}` },
         ...(data.compact?.available
-          ? [{ label: "Compact Copies", used: data.compact.tracks, budget: data.compact.total, right: `${fmtBytes(data.compact.used)} · ${data.compact.tracks} of ${data.compact.total} tracks` }]
+          ? [{ label: "Compact Copies", info: "A smaller copy of every track (Opus, about 160 kbps), made in the background. Phones and slow connections can stream it, and offline copies can use it to save space. Your original files are never changed.", used: data.compact.tracks, budget: data.compact.total, right: `${fmtBytes(data.compact.used)} · ${data.compact.tracks} of ${data.compact.total} tracks` }]
           : []),
-        ...(data.preview ? [{ label: "Preview Cache", used: data.preview.used, budget: data.preview.budget, right: `${fmtBytes(data.preview.used)} of ${fmtBytes(data.preview.budget)}` }] : []),
+        ...(data.preview ? [{ label: "Preview Cache", info: "Audio rendered while you try effects in Import, kept so going back to a setting is instant. The oldest goes first when it is full; clearing it loses nothing.", used: data.preview.used, budget: data.preview.budget, right: `${fmtBytes(data.preview.used)} of ${fmtBytes(data.preview.budget)}` }] : []),
       ]
     : [];
   return (
@@ -31,7 +32,7 @@ export function ServerStorageSection() {
         {meters.map((m) => (
           <div key={m.label} className="flex min-w-0 flex-col gap-1.5">
             <div className="flex min-w-0 items-baseline justify-between gap-3 text-sm">
-              <span className="font-medium">{m.label}</span>
+              <span className="font-medium"><InfoLabel info={m.info}>{m.label}</InfoLabel></span>
               <span className="truncate text-xs tabular-nums text-muted">{m.right}</span>
             </div>
             <Progress size="sm" showLabel={false} label={`${m.label} used`} value={m.budget > 0 ? Math.min(100, (m.used / m.budget) * 100) : 0} />

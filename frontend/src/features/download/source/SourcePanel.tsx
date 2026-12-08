@@ -50,30 +50,8 @@ export function SourcePanel() {
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
       {!dropHidden && <PageDrop library={library} />}
       <SetupBanner />
-      {!dropHidden && (
-        <ImportCard title="Files" info={filesInfo}>
-          <FolderDrop off={!library}>
-            <FileDrop
-              size="sm"
-              accept={AUDIO_ACCEPT}
-              multiple={library}
-              busy={busy}
-              busyLabel="Uploading…"
-              aria-label="Drop audio files here, or browse"
-              hint={library ? "One opens here; several files or a folder go straight into your library." : "Lossless files stay lossless."}
-              // One file opens here to edit; several (or a folder) go straight into the library (docs/plan.md 15.3).
-              onDrop={(files) => openDropped(files, library)}
-              onReject={(r) => toastError(rejectMessage(r))}
-            />
-          </FolderDrop>
-          {library && (
-            <div className="flex flex-wrap items-center gap-3">
-              <ChooseFolder after="library" />
-              {canDeleteOriginals() && <DeleteAfterSwitch className="ml-auto" />}
-            </div>
-          )}
-        </ImportCard>
-      )}
+      {/* Search above Files (owner, 2026-12-08): a search hides Files, and with Files on top the search card jumped
+          up the page each time. */}
       {current && (
         <ImportCard
           title="Search"
@@ -111,6 +89,30 @@ export function SourcePanel() {
             />
           )}
           <SearchResults />
+        </ImportCard>
+      )}
+      {!dropHidden && (
+        <ImportCard title="Files" info={filesInfo}>
+          <FolderDrop off={!library}>
+            <FileDrop
+              size="sm"
+              accept={AUDIO_ACCEPT}
+              multiple={library}
+              busy={busy}
+              busyLabel="Uploading…"
+              aria-label="Drop audio files here, or browse"
+              hint={library ? "One opens here; several files or a folder go straight into your library." : "Lossless files stay lossless."}
+              // One file opens here to edit; several (or a folder) go straight into the library (docs/plan.md 15.3).
+              onDrop={(files) => openDropped(files, library)}
+              onReject={(r) => toastError(rejectMessage(r))}
+            />
+          </FolderDrop>
+          {library && (
+            <div className="flex flex-wrap items-center gap-3">
+              <ChooseFolder after="library" />
+              {canDeleteOriginals() && <DeleteAfterSwitch className="ml-auto" />}
+            </div>
+          )}
         </ImportCard>
       )}
     </div>
