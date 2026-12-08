@@ -36,6 +36,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Documentation: behaviour spec by area, build plan, README (ways to run it).
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Smart playlists and new empty playlists were deleted when the server started.
 - Android: after the app was in the background, it could show "another device" with its own name playing.
 - Stats: time to first sound now runs from Play; a play's source is the one its first request came from.
@@ -56,6 +57,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Covers are kept once per picture on the server, with one address each.
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Android: the pause when switching to a new track is gone.
 - Editing a track in Import keeps its cut.
 
@@ -68,6 +70,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Shared lists: Display follows the app's Colour names and look settings, guests get the live logo.
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - A GitHub repository link installs from its default branch.
 - Add Plugin says why it is off; Sign-In and Add Plugin read in sentences.
 
@@ -79,6 +82,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Lists without a picture get an accent-coloured header tint.
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Android: Font Size enlarges the whole page; writing tags into the playing track no longer stops it; the Cover colour works in the phone's own library; the backdrop keeps moving on WebViews that stop giving frames.
 - Fog, Waves and Beams fit upright phone screens; the extra right margin on pages is gone.
 
@@ -93,6 +97,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Downloading moved into source plugins (Settings › Plugins).
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - 3.7.1 fixes the Docker build (3.7.0 has no image).
 
 ## [3.6.0] - 2026-12-03
@@ -108,6 +113,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Only `sakhund/ametone` is published from now on.
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Browse titles centred under covers; no permanent scrollbar on touch screens.
 
 ## [3.5.0] - 2026-12-02
@@ -120,6 +126,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Pause and play fade softly; the header always shows every tab whole.
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Chrome on Linux no longer opens a new audio stream on every Play and Next.
 - A track's first play no longer stalls the server; Play during a fading pause keeps playing.
 
@@ -132,6 +139,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Rain in the background (Off, Drizzle, Steady).
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - The app no longer goes blank when the library server drops; automatic offline copies are off until turned on.
 
 ## [3.3.0] - 2026-12-01
@@ -145,6 +153,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Stats Top card shows number one large with its cover; the phone player's cover reaches the title.
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Shared playback: play/pause is right after taking over.
 
 ## [3.2.0 – 3.2.2] - 2026-12-01
@@ -158,6 +167,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Layout follows the interface size and browser zoom; Unresolved and Browse line up with other lists.
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - 3.2.0's Docker image did not start; 3.2.1 fixes it.
 - Remove All empties the device for good.
 
@@ -385,6 +395,7 @@ docker pull sakhund/youtify:2.3.2
   that effect off.
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Custom-tag value suggestions open on mobile tap (native `<datalist>` didn't).
 - Tag separator input no longer triggers browser autofill.
 - Generate dialog: opaque (was see-through), tidy layout, enhance "Off" was
@@ -464,6 +475,7 @@ docker pull sakhund/youtify:2.3.2
   a **Download** action (saves the library file with its proper name).
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - **Library "Add to playlist…" menu** opened and closed instantly — the outside-
   click closer fired on the same click; menu-item clicks no longer bubble to it.
 - **FLAC/WAV library tracks** now play and download with the correct content type
@@ -509,6 +521,7 @@ docker pull sakhund/youtify:2.3.2
 - Log lines + the startup banner/config box are colorized to match uvicorn.
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - **Scroll jitter** — removed `position: sticky` everywhere (it fought the scroll,
   worse under CSS `zoom`): the top bar is a fixed overlay and the now-playing
   panel / action bar are normal flow. The global `zoom` is off by default for the
@@ -559,6 +572,7 @@ docker pull sakhund/youtify:2.3.2
 - Removed the PayPal donation footer. App version bumped to 2.2.0.
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - Effect/mix switches no longer randomly reset playback or fail to apply.
 - `416 Range Not Satisfiable` on combo switch — the resume seek is now clamped
   inside the file and only after duration is known.
@@ -601,6 +615,7 @@ docker pull sakhund/youtify:2.3.2
 - Improved restoration/quality processing in the audio pipeline.
 
 ### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
 - **A/B switching is now instant** for already-rendered combos — `/stream` no longer
   makes a per-request yt-dlp metadata call (the old 3–6s lag).
 - Range-input blur no longer triggers a redundant `/silence-info` ffmpeg scan;

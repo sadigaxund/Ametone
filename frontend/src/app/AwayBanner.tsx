@@ -36,7 +36,7 @@ export function AwayBanner() {
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="text-sm font-semibold">Can't Reach the Server</span>
           <span className="text-sm text-muted">
-            {`Showing your library from ${when(since)}. Only tracks on this device play.`}
+            {`Showing your library ${since ? `from ${when(since)}` : "as last seen"}. Only tracks on this device play.`}
             {pending ? ` ${pending} change${pending === 1 ? "" : "s"} will be sent later.` : ""}
           </span>
         </div>
