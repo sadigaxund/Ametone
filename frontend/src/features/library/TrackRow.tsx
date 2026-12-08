@@ -1,6 +1,6 @@
 import { memo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Check } from "lucide-react";
-import { selectRange, toggleSelected, useIsSelected, useSelecting, type SelectionContext } from "@/stores/selection";
+import { selectRange, toggleSelected, useIsSelected, useSelecting, type SelectionContext, type SelectionKind } from "@/stores/selection";
 import { HeartIcon } from "@/features/player/Transport";
 import { Button, Tooltip, MediaRow } from "my-you-eye";
 import { trackCoverUrl, rowTitle, type LibraryItem, type PlaylistSummary } from "@/api";
@@ -31,10 +31,12 @@ interface Props {
   leading?: ReactNode;
   /** Unresolved view: a click opens the editor instead of playing. */
   editOnSelect?: boolean;
+  /** Which actions the selection bar offers for this list (Unresolved has its own). */
+  selectKind?: SelectionKind;
 }
 
 /** One library track: cover, title, artists/genres, duration, favorite and menu. */
-export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel, manualPlaylists, inPlaylistId, leading, editOnSelect: editWanted }: Props) {
+export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel, manualPlaylists, inPlaylistId, leading, editOnSelect: editWanted, selectKind = "tracks" }: Props) {
   const canEdit = useCanEdit();
   const editOnSelect = editWanted && canEdit; // a listener plays an Unresolved track instead
   // Per-row selectors: a track change re-renders only the rows whose state flips.
@@ -54,7 +56,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   // checkbox, Ctrl-click or Shift-click. While it is on, a tap toggles the row, and its right end is the tick.
   const selecting = useSelecting();
   const selected = useIsSelected(item.id);
-  const ctx: SelectionContext = { kind: "tracks", list, inPlaylistId, manualPlaylists };
+  const ctx: SelectionContext = { kind: selectKind, list, inPlaylistId, manualPlaylists };
   const pick = () => toggleSelected(item, index, ctx);
   // Right-click (a mouse) opens the row's ⋮ menu; the visible button stays. A touch's long press selects instead
   // (Android also sends contextmenu then: ignored for touch). Not selectable text, so a hold never shows Copy.

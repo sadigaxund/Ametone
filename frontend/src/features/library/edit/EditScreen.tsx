@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { paths } from "../route";
+import { endReview, nextInReview, useReviewQueue } from "@/stores/reviewQueue";
 import { useQuery } from "@tanstack/react-query";
 import { CircleAlert } from "lucide-react";
 import { Button, EmptyState, Skeleton } from "my-you-eye";
@@ -59,7 +61,12 @@ function LibraryEditor({ id }: { id: number }) {
   const { go } = useRoute();
   const returnPath = useLibraryUi((s) => s.returnPath);
   const query = useQuery({ queryKey: ["library", "detail", id], queryFn: () => getTrack(id), gcTime: 0, staleTime: Infinity });
-  const close = () => go(returnPath);
+  // Review One by One (mock I3): saving (or Skip) moves to the next picked track.
+  const reviewAt = useReviewQueue((s) => s.at);
+  const reviewN = useReviewQueue((s) => s.ids.length);
+  const review = reviewN ? { at: reviewAt + 1, n: reviewN } : null;
+  const next = () => { const n = nextInReview(); go(n == null ? useReviewQueue.getState().back : paths.edit(n)); };
+  const close = () => (review ? next() : go(returnPath));
   if (query.status === "pending") return <EditSkeleton />;
   if (query.status === "error" || !query.data) {
     return (
@@ -71,5 +78,16 @@ function LibraryEditor({ id }: { id: number }) {
       />
     );
   }
-  return <EditForm key={query.data.id} detail={query.data} onClose={close} />;
+  return (
+    <>
+      {review && (
+        <div className="mb-3 flex items-center gap-3" aria-live="polite">
+          <span className="min-w-0 flex-1 text-sm text-muted">Reviewing {review.at} of {review.n}</span>
+          <Button variant="ghost" size="sm" onClick={() => { endReview(); go(useReviewQueue.getState().back); }}>Stop</Button>
+          <Button variant="secondary" size="sm" onClick={next}>Skip</Button>
+        </div>
+      )}
+      <EditForm key={query.data.id} detail={query.data} onClose={close} />
+    </>
+  );
 }

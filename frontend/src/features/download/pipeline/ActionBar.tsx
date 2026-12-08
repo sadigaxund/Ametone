@@ -1,7 +1,9 @@
 import { useImportPrefs } from "@/stores/importPrefs";
 import { canDeleteOriginals } from "../phone/deleteOriginals";
 import { DeleteAfterSwitch } from "../phone/DeleteAfterSwitch";
-import { Check, Download, RefreshCw, X } from "lucide-react";
+import { Check, Download, RefreshCw, SkipForward, X } from "lucide-react";
+import { endReview, nextInReview, useReviewQueue } from "@/stores/reviewQueue";
+import { paths } from "@/features/library/route";
 import { ActionBar as LibActionBar, Button, Progress } from "my-you-eye";
 import { AdvancedPopover } from "@/features/metadata/AdvancedPopover";
 import { useRoute } from "@/app/router";
@@ -35,6 +37,11 @@ export function ActionBar() {
   const { go } = useRoute();
   // Edit mode (docs/plan.md 15.2): Cancel and Save take you back to where Edit was pressed.
   const back = () => { const to = useEditTrack.getState().editing?.back ?? "library"; leaveEdit(); go(to); };
+  // Review One by One (mock I3): Skip and Save move to the next picked track; Cancel ends the review.
+  const reviewAt = useReviewQueue((s) => s.at);
+  const reviewN = useReviewQueue((s) => s.ids.length);
+  const review = reviewN ? { at: reviewAt + 1, n: reviewN } : null;
+  const next = () => { leaveEdit(); const id = nextInReview(); go(id == null ? useReviewQueue.getState().back : paths.edit(id)); };
   const cachePct = Math.min(100, pct * 2);
   const processPct = Math.max(0, (pct - 50) * 2);
   return (
@@ -64,10 +71,16 @@ export function ActionBar() {
           {!editing && hasOrigin && <DeleteAfterSwitch />}
           {editing ? (
             <>
-              <Button type="button" variant="secondary" size="sm" className={BTN} disabled={editSaving} onClick={back}>
+              {review && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {review.at} of {review.n}</span>}
+              <Button type="button" variant="secondary" size="sm" className={BTN} disabled={editSaving} onClick={() => { endReview(); back(); }}>
                 <X aria-hidden /> Cancel
               </Button>
-              <Button type="button" size="sm" className={BTN} loading={editSaving} onClick={() => void saveEdit().then((ok) => ok && back())}>
+              {review && (
+                <Button type="button" variant="secondary" size="sm" className={BTN} disabled={editSaving} onClick={next}>
+                  <SkipForward aria-hidden /> Skip
+                </Button>
+              )}
+              <Button type="button" size="sm" className={BTN} loading={editSaving} onClick={() => void saveEdit().then((ok) => ok && (review ? next() : back()))}>
                 <Check aria-hidden /> Save
               </Button>
             </>

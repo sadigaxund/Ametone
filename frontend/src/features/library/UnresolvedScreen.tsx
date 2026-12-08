@@ -62,7 +62,7 @@ export function UnresolvedScreen() {
         <>
           <LibraryToolbar items={data.unresolved} v={v} playlistOrder={false} />
           <TrackList
-            v={v} libraryCount={data.unresolved.length} contextLabel="Unresolved" editOnSelect
+            v={v} libraryCount={data.unresolved.length} contextLabel="Unresolved" editOnSelect selectKind="unresolved"
             manualPlaylists={playlists.filter((p) => p.kind !== "dynamic")}
           />
         </>

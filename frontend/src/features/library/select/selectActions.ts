@@ -1,5 +1,8 @@
 // What the selection bar does to the picked tracks (mock S1). One step for all of them, one toast, one confirm.
-import { createPlaylist, deleteTrack, trackTitle, type LibraryItem } from "@/api";
+import { createPlaylist, deleteTrack, patchTrack, trackTitle, type LibraryItem } from "@/api";
+import { navigate } from "@/app/router";
+import { startReview } from "@/stores/reviewQueue";
+import { paths } from "../route";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
@@ -111,6 +114,58 @@ export async function selTrash() {
   void queryClient.invalidateQueries({ queryKey: ["trash"] });
   if (done) toastInfo(`Moved ${n(done)} to the Trash`);
   clearSelection();
+}
+
+// Unresolved (mock I4: the same bar, its own actions).
+
+const base = (t: LibraryItem) => (t.filename || "").split("/").pop()!.replace(/\.[^.]+$/, "").trim();
+
+/** Each picked track keeps the details it has (its file name as the title when it has none) and leaves Unresolved. */
+export async function selAddAsTheyAre() {
+  const list = inListOrder();
+  let done = 0;
+  for (const t of list) {
+    try {
+      await patchTrack(t.id, { title: t.title?.trim() || base(t) || "Untitled" });
+      done++;
+    } catch (e) {
+      toastError(`${trackTitle(t)}: ${e instanceof Error ? e.message : "not saved"}`);
+    }
+  }
+  await refresh();
+  if (done) toastInfo(`Added ${n(done)} as they are`);
+  clearSelection();
+}
+
+/** "Artist - Title.mp3" gives both; any other name becomes the title. Tags a track already has are kept. */
+export async function selFillFromNames() {
+  const list = inListOrder();
+  let done = 0;
+  for (const t of list) {
+    const m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(base(t));
+    const artists = t.artists.length ? t.artists : m ? [m[1]!.trim()] : [];
+    // A file brought in without tags has its file name as the title: that counts as none.
+    const own = t.title?.trim() && t.title.trim() !== base(t) ? t.title.trim() : "";
+    const title = own || (m ? m[2]!.trim() : base(t)) || "Untitled";
+    try {
+      await patchTrack(t.id, { title, artists });
+      done++;
+    } catch (e) {
+      toastError(`${trackTitle(t)}: ${e instanceof Error ? e.message : "not saved"}`);
+    }
+  }
+  await refresh();
+  if (done) toastInfo(`Filled in ${n(done)} from their file names`);
+  clearSelection();
+}
+
+/** Open the picked tracks in the editor one after another ("Reviewing 2 of 5"). */
+export function selReview() {
+  const ids = inListOrder().map((t) => t.id);
+  if (!ids.length) return;
+  startReview(ids, window.location.hash.replace(/^#\/?/, "") || "library");
+  clearSelection();
+  navigate(paths.edit(ids[0]!));
 }
 
 export type { LibraryItem };

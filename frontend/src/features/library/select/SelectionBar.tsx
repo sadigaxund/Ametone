@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ArrowDownToLine, CheckCheck, EllipsisVertical, Heart, ListEnd, ListMinus, ListPlus, ListStart, Trash2, X } from "lucide-react";
+import { ArrowDownToLine, CheckCheck, EllipsisVertical, FileText, Heart, ListChecks, ListEnd, ListMinus, ListPlus, ListStart, SquareCheckBig, Trash2, X } from "lucide-react";
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip,
 } from "my-you-eye";
@@ -10,7 +10,7 @@ import { useMediaQuery } from "@/util/useMediaQuery";
 import { clearSelection, selectAll, useSelection } from "@/stores/selection";
 import { openAddTo } from "../AddToSheet";
 import {
-  selAddToPlaylist, selEnqueue, selFavorite, selKeepOffline, selNewPlaylist, selPlayNext, selRemoveFromPlaylist, selTrash,
+  selAddAsTheyAre, selAddToPlaylist, selEnqueue, selFavorite, selFillFromNames, selKeepOffline, selNewPlaylist, selPlayNext, selRemoveFromPlaylist, selReview, selTrash,
 } from "./selectActions";
 
 /** An icon button in the bar, with its name as a tooltip. */
@@ -39,6 +39,7 @@ export function SelectionBar() {
   }, []);
   const playlists = ctx?.manualPlaylists ?? [];
   const allFav = items.length > 0 && items.every((t) => t.favorite);
+  const unresolved = ctx?.kind === "unresolved";
   const addTo = () => openAddTo({
     title: `Add ${items.length} Track${items.length === 1 ? "" : "s"} To`,
     playlists: playlists.map((p) => ({ key: p.id, label: p.name, onSelect: () => void selAddToPlaylist(p.id, p.name) })),
@@ -49,6 +50,14 @@ export function SelectionBar() {
     <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2" role="toolbar" aria-label="Selected tracks">
       <Icon label="Clear Selection" onClick={clearSelection}><X aria-hidden /></Icon>
       <span className="min-w-0 flex-1 truncate font-semibold" aria-live="polite">{items.length} Selected</span>
+      {unresolved ? (
+        // Unresolved (mock I4): the same bar, its own actions.
+        <>
+          <Icon label="Add as They Are" onClick={() => void selAddAsTheyAre()}><CheckCheck aria-hidden /></Icon>
+          <Icon label="Review One by One" onClick={selReview}><ListChecks aria-hidden /></Icon>
+          <Icon label="Fill In From File Names" onClick={() => void selFillFromNames()}><FileText aria-hidden /></Icon>
+        </>
+      ) : (<>
       <Icon label="Play Next" onClick={selPlayNext}><ListStart aria-hidden /></Icon>
       <Icon label="Add to Queue" onClick={selEnqueue}><ListEnd aria-hidden /></Icon>
       {phone ? (
@@ -69,6 +78,7 @@ export function SelectionBar() {
           </DropdownMenuContent>
         </DropdownMenu>
       )}
+      </>)}
       <DropdownMenu>
         <Tooltip content="More">
           <DropdownMenuTrigger asChild>
@@ -76,11 +86,13 @@ export function SelectionBar() {
           </DropdownMenuTrigger>
         </Tooltip>
         <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end">
-          {ctx && items.length < ctx.list.length && <DropdownMenuItem onSelect={selectAll}><CheckCheck aria-hidden /> Select All</DropdownMenuItem>}
-          <DropdownMenuItem onSelect={() => void selFavorite()}>
-            <Heart aria-hidden className={allFav ? "fill-current" : undefined} /> {allFav ? "Unfavorite" : "Favorite"}
-          </DropdownMenuItem>
-          {canKeep && <DropdownMenuItem onSelect={selKeepOffline}><ArrowDownToLine aria-hidden /> Keep Offline</DropdownMenuItem>}
+          {ctx && items.length < ctx.list.length && <DropdownMenuItem onSelect={selectAll}><SquareCheckBig aria-hidden /> Select All</DropdownMenuItem>}
+          {!unresolved && (
+            <DropdownMenuItem onSelect={() => void selFavorite()}>
+              <Heart aria-hidden className={allFav ? "fill-current" : undefined} /> {allFav ? "Unfavorite" : "Favorite"}
+            </DropdownMenuItem>
+          )}
+          {canKeep && !unresolved && <DropdownMenuItem onSelect={selKeepOffline}><ArrowDownToLine aria-hidden /> Keep Offline</DropdownMenuItem>}
           {(ctx?.inPlaylistId || canEdit) && <DropdownMenuSeparator />}
           {ctx?.inPlaylistId ? (
             <DropdownMenuItem destructive onSelect={() => void selRemoveFromPlaylist(ctx.inPlaylistId!)}><ListMinus aria-hidden /> Remove from Playlist</DropdownMenuItem>

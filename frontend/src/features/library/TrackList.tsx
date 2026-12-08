@@ -1,5 +1,5 @@
 import { APP_BUILD } from "@/app/appBuild";
-import { useSelecting } from "@/stores/selection";
+import { useSelecting, type SelectionKind } from "@/stores/selection";
 import { isPhoneLibrary } from "@/api/server";
 import { addedText, chooseMusicFolder } from "@/api/local/library";
 import { openConnect } from "@/app/connect";
@@ -42,6 +42,8 @@ interface Props {
   manualPlaylists: PlaylistSummary[];
   /** Rows open the editor instead of playing (unresolved view). */
   editOnSelect?: boolean;
+  /** The selection bar's actions for this list (selection.ts). */
+  selectKind?: SelectionKind;
 }
 
 function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
@@ -114,7 +116,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
  * The rendered list. Plain (non-virtualised) like the legacy list: rows have lazy covers, and the page
  * (or `#app-main` on mobile) is the scroll container, which a fixed-height VirtualList would replace.
  */
-export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, editOnSelect }: Props) {
+export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, editOnSelect, selectKind }: Props) {
   const qc = useQueryClient();
   // While selecting, a playlist's drag handle stays where it is but does not respond (owner, 2026-12-08).
   const selecting = useSelecting();
@@ -123,7 +125,7 @@ export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, edit
   const row = (it: LibraryItem, i: number, leading?: React.ReactNode) => (
     <TrackRow
       key={it.id} item={it} list={v.visible} index={i} contextLabel={contextLabel}
-      manualPlaylists={manualPlaylists} inPlaylistId={pid} leading={leading} editOnSelect={editOnSelect}
+      manualPlaylists={manualPlaylists} inPlaylistId={pid} leading={leading} editOnSelect={editOnSelect} selectKind={selectKind}
     />
   );
 

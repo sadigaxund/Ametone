@@ -5,7 +5,7 @@ import { create } from "zustand";
 import type { LibraryItem, PlaylistSummary } from "@/api";
 
 /** What the selected rows are, which sets the bar's actions. */
-export type SelectionKind = "tracks";
+export type SelectionKind = "tracks" | "unresolved";
 
 export interface SelectionContext {
   kind: SelectionKind;
