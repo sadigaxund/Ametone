@@ -1,4 +1,4 @@
-import type { LibraryItem, PlaylistDetail } from "@/api";
+import { audioVersion, type LibraryItem, type PlaylistDetail } from "@/api";
 import { itemsForFacet } from "@/features/library/browse/facets";
 import { dynamicTracks, trackKey } from "@/features/library/filter";
 import { fileBase, type Quality } from "./names";
@@ -101,7 +101,7 @@ export function makePlan(input: {
       }
       taken.add(it.id);
       used += size;
-      entries.push({ item: it, quality, origin: "kept", size, base: fileBase(trackKey(it), it.updated_at, quality) });
+      entries.push({ item: it, quality, origin: "kept", size, base: fileBase(trackKey(it), audioVersion(it), quality) });
     }
   }
   if (prefs.autoCopies) {
@@ -111,7 +111,7 @@ export function makePlan(input: {
       if (!it || size == null || taken.has(id) || waiting.has(id) || used + size > budget) continue;
       taken.add(id);
       used += size;
-      entries.push({ item: it, quality: prefs.offlineQuality, origin: "auto", size, base: fileBase(trackKey(it), it.updated_at, prefs.offlineQuality) });
+      entries.push({ item: it, quality: prefs.offlineQuality, origin: "auto", size, base: fileBase(trackKey(it), audioVersion(it), prefs.offlineQuality) });
     }
   }
   // Play-ahead copies first in the queue: small, and wanted soonest. A track kept or copied anyway needs none (its
@@ -122,7 +122,7 @@ export function makePlan(input: {
     const size = it && sizeOf(it, aheadQuality);
     if (!it || size == null || taken.has(id)) continue;
     taken.add(id);
-    soon.push({ item: it, quality: aheadQuality, origin: "ahead", size, base: fileBase(trackKey(it), it.updated_at, aheadQuality) });
+    soon.push({ item: it, quality: aheadQuality, origin: "ahead", size, base: fileBase(trackKey(it), audioVersion(it), aheadQuality) });
   }
   return { entries: [...soon, ...entries], waiting, keptStats, missingBytes: missing, local };
 }

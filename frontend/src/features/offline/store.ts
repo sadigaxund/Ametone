@@ -72,7 +72,7 @@ export async function listStored(): Promise<StoredFile[]> {
 /** Delete a track file and its completion mark. */
 export async function removeStored(base: string): Promise<void> {
   const dir = await offlineDir();
-  for (const name of [`${base}.ok`, base]) {
+  for (const name of [`${base}.ok`, `${base}.etag`, base]) {
     try {
       await dir.removeEntry(name);
     } catch {

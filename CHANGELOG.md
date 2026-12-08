@@ -20,6 +20,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Settings › Plugins: each plugin shows its version, a newer release with What's New, and Update; checked when the server starts and twice a day.
 
 ### Changed
+- Editing a track's details no longer downloads its offline copies again; only a change to the audio itself does.
 - Android app: This Phone search lists music only (no voice notes or call recordings), with a Music · All Audio switch, and shows each file's picture.
 - Phones: a track's Add To opens a sheet from the bottom; the share durations sit in two rows; Rain and Ripples are one chooser.
 - Settings › Account: Signed In As shows your name with a role badge.

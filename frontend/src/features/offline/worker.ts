@@ -94,14 +94,18 @@ async function fetchJob(job: Job): Promise<boolean> {
   try {
     const have = ah.getSize();
     abort = new AbortController();
+    // A copy is named by its audio version, which a tag edit keeps while the server re-tags the file: resume only on
+    // the same file (If-Range with its ETag); a changed file answers whole (200) and the copy starts over.
+    const etag = have > 0 ? await readEtag(d, job.base) : "";
     // no-store: the player's own request for this address may be cached without CORS headers (an <audio> request
     // carries no Origin), which a fetch from another address (the Android app) then fails on.
-    const res = await fetch(job.url, { headers: { Range: `bytes=${have}-${have + CHUNK - 1}` }, signal: abort.signal, cache: "no-store" });
+    const res = await fetch(job.url, { headers: { Range: `bytes=${have}-${have + CHUNK - 1}`, ...(etag ? { "If-Range": etag } : {}) }, signal: abort.signal, cache: "no-store" });
     if (res.status === 416) return finish(d, job, ah, have, res);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     // The server answers with the original until the Compact copy is made: wait for it instead of storing the wrong file.
     if (job.quality === "compact" && res.headers.get("x-ametone-quality") !== "compact") throw new Error("Compact copy not ready yet");
     const buf = new Uint8Array(await res.arrayBuffer());
+    if (have === 0 || res.status === 200) await writeEtag(d, job.base, res.headers.get("etag") || "");
     // A server older than 2026-12-06 does not show Content-Range to another address (the app): a short chunk is the end.
     const range = Number(/\/(\d+)$/.exec(res.headers.get("content-range") || "")?.[1]);
     const total = res.status === 206 ? (range || (buf.length < CHUNK ? have + buf.length : Infinity)) : buf.length;
@@ -132,4 +136,25 @@ async function finish(d: FileSystemDirectoryHandle, job: Job, ah: SyncHandle, si
   }
   post({ type: "done", base: job.base, size });
   return true;
+}
+
+async function readEtag(d: FileSystemDirectoryHandle, base: string): Promise<string> {
+  try {
+    return (await (await (await d.getFileHandle(`${base}.etag`)).getFile()).text()).trim();
+  } catch {
+    return "";
+  }
+}
+
+async function writeEtag(d: FileSystemDirectoryHandle, base: string, etag: string) {
+  if (!etag) return;
+  const h = await openSync(await d.getFileHandle(`${base}.etag`, { create: true }));
+  try {
+    const b = new TextEncoder().encode(etag);
+    h.truncate(0);
+    h.write(b, { at: 0 });
+    h.flush();
+  } finally {
+    h.close();
+  }
 }

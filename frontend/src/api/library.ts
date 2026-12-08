@@ -42,6 +42,8 @@ export interface LibraryItem {
   folder?: string;
   created_at: string;
   updated_at: string;
+  /** The audio's own version (sidecar `audio_at`): unchanged by tag-only edits. */
+  audio_at?: string | null;
   /** The cover picture's own address on the server, once it was seen (docs/plan.md 17.7). */
   cover_hash?: string;
   custom_fields: Record<string, string | string[]>;
@@ -193,11 +195,20 @@ export const trackCoverUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "cover
  * `t` (the stable track_id; numeric ids are renumbered when the index is rebuilt) and `v` name the offline copy the
  * service worker may answer with (features/offline/names.ts). The server ignores `t`.
  */
-export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "track_id" | "youtube_id">) => {
+/**
+ * The version of a track's audio, for offline copies and the audio address (owner, 2026-12-08): `audio_at` when only
+ * its details changed since, else `updated_at`, written like the index writes `updated_at` ("YYYY-MM-DD HH:MM:SS"), so
+ * the first tag edit does not look like new audio.
+ */
+export const audioVersion = (it: Pick<LibraryItem, "updated_at" | "audio_at">) => (it.audio_at || it.updated_at || "").replace("T", " ").slice(0, 19);
+
+export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "audio_at" | "track_id" | "youtube_id">) => {
   // A track uploaded from this phone plays from the phone's file (docs/plan.md 9c: no second copy).
   const own = APP_BUILD ? linkedFile(it.track_id || it.youtube_id) : undefined;
   if (own) return fileSrc(own.uri);
-  return mediaUrl(`${GUEST ? guestPath(`/api/audio/${it.id}`) : `/library/${it.id}/audio`}?v=${enc(it.updated_at || "")}&t=${enc(it.track_id || it.youtube_id || "")}`);
+  // Guests keep updated_at: their audio is cached for a year at the edge, and a re-tagged file under the same address
+  // could mix two versions' byte ranges there. Everyone else: the audio version, so a tag edit keeps offline copies.
+  return mediaUrl(`${GUEST ? guestPath(`/api/audio/${it.id}`) : `/library/${it.id}/audio`}?v=${enc(GUEST ? it.updated_at || "" : audioVersion(it))}&t=${enc(it.track_id || it.youtube_id || "")}`);
 };
 
 /** Display title with the legacy fallbacks (title, then filename, then YouTube id). */
