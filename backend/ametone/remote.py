@@ -38,6 +38,7 @@ log = logging.getLogger("ametone.remote")
 # "/shares" is the owner's side of Shared lists (2026-12-05); guests open "/share/<token>/" on the owner itself.
 PROXIED = ("/library", "/covers/", "/playlists", "/facets", "/pins", "/suggestions", "/save/peek", "/fx-presets", "/stats", "/cache-plan", "/playback", "/shares")
 REPROBE_S = 60
+PROBE_GAP_S = 10  # a request looks for the owner at most this often while it is away
 STORE_CAP = 256 * 1024 ** 2  # offline answers (JSON, covers) kept on disk
 STORE_MAX_ITEM = 8 * 1024 ** 2
 # Hop-by-hop and per-connection headers are not passed on; cookies belong to this backend's origin, not the owner.
@@ -477,20 +478,32 @@ def proxied(path: str) -> bool:
     return any(path == p.rstrip("/") or path.startswith(p.rstrip("/") + "/") for p in PROXIED)
 
 
+async def _look_again() -> Optional[str]:
+    """Look for the owner again from a request, unless a look is running or one just ended: while the owner is away,
+    every request waiting on its own look queued them behind each other (about 2 s each, so a page of requests took
+    half a minute to answer from the stored answers). The background loop and Retry (POST /remote/probe) keep looking."""
+    with _lock:
+        recent = time.monotonic() - _state["checked"] < PROBE_GAP_S
+    if recent or _probing.locked():
+        return _active()
+    return await run_in_threadpool(probe)
+
+
 async def forward(request: Request) -> Response:
     """Pass a library request to the owner (or answer it from the stored answers when no address answers)."""
-    base = _active()
+    base = _active() or await _look_again()
     if base is None:
-        base = await run_in_threadpool(probe)
-        if base is None:
-            return _offline(request)
+        return _offline(request)
     retry = request.method in ("GET", "HEAD")
     for attempt in (0, 1):
         try:
             return await _send(request, base)
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.RemoteProtocolError) as e:
             log.info("library server %s did not answer (%s)", base, type(e).__name__)
-            base = await run_in_threadpool(probe)
+            with _lock:
+                if _state["active"] == base:
+                    _state["checked"] = time.monotonic() - PROBE_GAP_S  # it just failed: look again now
+            base = await _look_again()
             if base is None or not retry or attempt:
                 return _offline(request)
     return _offline(request)
