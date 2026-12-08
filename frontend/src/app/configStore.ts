@@ -1,5 +1,6 @@
 import { useMeta } from "@/stores/downloadMeta";
-import { isPhoneLibrary } from "@/api/server";
+import { isPhoneLibrary, PHONE, serverLink, setServerLink } from "@/api/server";
+import { APP_BUILD } from "./appBuild";
 import { create } from "zustand";
 import { getConfig, type AppConfig } from "@/api";
 import { setRelay } from "@/api/away";
@@ -29,6 +30,15 @@ export const useConfig = create<ConfigState>((set, get) => ({
       const config = await getConfig();
       const auth = config.auth;
       if (auth && (!auth.enabled || auth.user) && switchAccountPrefs(auth.enabled ? (auth.user?.id ?? "") : "")) return;
+      // The Android app on a server without a library uses it for Import only (processing-only server): the phone
+      // keeps its library. Found from the server's answer, both ways (a server can get a library later).
+      const link = serverLink();
+      const kind = config.processing ? config.server_library : config.library?.mode;
+      if (APP_BUILD && link.base && link.base !== PHONE && kind && !!link.processing !== (kind === "none")) {
+        setServerLink({ processing: kind === "none" });
+        window.location.reload();
+        return;
+      }
       set({ config, status: "ready" });
       // The desktop app on another server's library: the banner and waiting changes while that server is away.
       const lib = config.library;

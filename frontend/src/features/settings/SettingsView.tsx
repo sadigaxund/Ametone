@@ -29,7 +29,7 @@ interface Entry {
 /** Quiet version line at the end of Settings; in remote mode also the library server's when it differs. */
 function VersionLine() {
   const version = useConfig((s) => s.config?.version);
-  const owner = useConfig((s) => s.config?.owner_version);
+  const owner = useConfig((s) => s.config?.owner_version ?? s.config?.server_version);
   if (!version) return null;
   return (
     <p className="m-0 text-center text-xs text-muted tabular-nums">
@@ -50,6 +50,9 @@ function SettingsPage() {
   const remote = useRemoteLibrary();
   const libMode = useConfig((s) => s.config?.library?.mode);
   const phone = libMode === "phone";
+  // The app on a processing-only server: the phone's library, plus that server's plugins and sign-in.
+  const processing = useConfig((s) => !!s.config?.processing);
+  const onServer = !APP_BUILD || !phone || processing;
   // Compact together with the header: a side index beside a narrow column leaves the sections cramped.
   const mobile = useCompactChrome();
   const entries: Entry[] = [
@@ -65,9 +68,10 @@ function SettingsPage() {
     ...(APP_BUILD ? [{ id: "phone", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <PhoneLibrarySection /> }] : []),
     ...(library && !remote && !phone ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
     ...(library && !remote && !phone ? [{ id: "sharing", label: "Sharing", icon: <Share2 aria-hidden className="size-4" />, body: <SharingSection /> }] : []),
-    ...(!APP_BUILD ? [{ id: "plugins", label: "Plugins", icon: <Puzzle aria-hidden className="size-4" />, body: <PluginsSection /> }] : []),
+    // The Android app shows plugin sources too (owner, 2026-12-08), so it manages a server's plugins as well.
+    ...(onServer ? [{ id: "plugins", label: "Plugins", icon: <Puzzle aria-hidden className="size-4" />, body: <PluginsSection /> }] : []),
     // The desktop app talks to its own local server (closed to all but its window); sign-in does not apply there yet.
-    ...(!desktop && !phone ? [{ id: "account", label: "Account", icon: <UserRound aria-hidden className="size-4" />, body: <AccountSection /> }] : []),
+    ...(!desktop && (!phone || processing) ? [{ id: "account", label: "Account", icon: <UserRound aria-hidden className="size-4" />, body: <AccountSection /> }] : []),
   ];
   const [current, pick] = useSectionInView(entries.map((e) => e.id));
   const go = (id: string) => {

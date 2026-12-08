@@ -5,7 +5,7 @@ import { confirm } from "@/app/confirm";
 import { importFiles } from "@/api";
 import { addToMusicFolder } from "@/api/local/importFiles";
 import { fileSrc, phonePlugin, type ScannedFile } from "@/api/local/native";
-import { isPhoneLibrary } from "@/api/server";
+import { isPhoneLibrary, isProcessing } from "@/api/server";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
 import { rowsToTags } from "@/features/metadata/tags";
@@ -27,7 +27,8 @@ const asFile = async (f: Pick<ScannedFile, "uri" | "name">) => {
 /** Open one file in Import's editor. */
 export async function openPhoneFile(f: Pick<ScannedFile, "uri" | "name">) {
   try {
-    if (!isPhoneLibrary()) {
+    // A server (with a library, or processing only) opens it in the editor with effects.
+    if (!isPhoneLibrary() || isProcessing()) {
       useImportPrefs.setState({ origin: [f.uri] });
       await uploadLocalFile(await asFile(f));
       return;

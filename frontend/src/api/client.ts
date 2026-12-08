@@ -1,5 +1,6 @@
 /** Thin typed fetch client. Errors carry the backend `detail` when present. */
-import { serverLink, apiUrl, authHeaders, isPhoneLibrary, SIGNED_OUT_EVENT } from "./server";
+import { serverLink, apiUrl, authHeaders, isPhoneLibrary, isProcessing, phoneAnswers, SIGNED_OUT_EVENT } from "./server";
+import { processingConfig } from "./processing";
 import { phoneFetch, phoneSide, phoneSideFetch } from "./local";
 import { remoteFetch } from "./away";
 
@@ -52,7 +53,9 @@ async function request<T>(
 ): Promise<T> {
   // A page talking to another address (the app): a wrong or unreachable address must fail in seconds, not hang until
   // the system gives up (minutes). Reads only: uploads and saves may take long.
-  const signal = opts.signal ?? (serverLink().base && !isPhoneLibrary() && method === "GET" ? AbortSignal.timeout(path.startsWith("/auth/") || path.startsWith("/config") ? 6000 : 15000) : undefined);
+  const full = withQuery(path, opts.query);
+  const local = phoneAnswers(full);
+  const signal = opts.signal ?? (serverLink().base && !local && method === "GET" ? AbortSignal.timeout(path.startsWith("/auth/") || path.startsWith("/config") ? 6000 : 15000) : undefined);
   const init: RequestInit = { method, signal, headers: authHeaders() };
   if (body instanceof FormData || body instanceof Blob) {
     init.body = body; // raw bytes (an upload piece) or a form: never JSON
@@ -62,9 +65,11 @@ async function request<T>(
   }
   let res: Response;
   try {
-    const side = isPhoneLibrary() ? null : phoneSide(withQuery(path, opts.query));
-    res = isPhoneLibrary()
-      ? await phoneFetch(method, withQuery(path, opts.query), body instanceof FormData || body instanceof Blob ? undefined : body)
+    const side = isPhoneLibrary() ? null : phoneSide(full);
+    res = isProcessing() && path === "/config"
+      ? await processingConfig()
+      : local
+      ? await phoneFetch(method, full, body instanceof FormData || body instanceof Blob ? undefined : body)
       : side
       ? await phoneSideFetch(method, side, body instanceof FormData || body instanceof Blob ? undefined : body)
       : await remoteFetch(method, withQuery(path, opts.query), init, () => fetch(apiUrl(withQuery(path, opts.query)), init));

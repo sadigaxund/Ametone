@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input, SettingsRow, SettingsSection } from "my-you-eye";
 import { addPlugin, dismissPlugin, getPlugins, patchPlugins, pluginsKey, removePlugin, restartServer, updatePlugin, type PluginsStatus } from "@/api";
 import { confirm } from "@/app/confirm";
+import { apiUrl, authHeaders } from "@/api/server";
 import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
 import { Desc } from "./Desc";
@@ -19,7 +20,8 @@ async function waitForServer() {
   await new Promise((r) => setTimeout(r, 1500));
   while (Date.now() < until) {
     try {
-      if ((await fetch("/config", { cache: "no-store" })).ok) return window.location.reload();
+      // The server's own address: the app's page lives elsewhere.
+      if ((await fetch(apiUrl("/config"), { cache: "no-store", headers: authHeaders() })).ok) return window.location.reload();
     } catch {
       /* still restarting */
     }

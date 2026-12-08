@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FolderOpen, RefreshCw, Server, Upload } from "lucide-react";
 import { Button, SettingsRow, SettingsSection } from "my-you-eye";
-import { isPhoneLibrary, serverLink } from "@/api/server";
+import { isPhoneLibrary, isProcessing, serverLink } from "@/api/server";
 import { AppAddresses } from "./AppAddresses";
 import { phoneDoc } from "@/api/local/db";
 import { addedText, chooseMusicFolder, rescanAll } from "@/api/local/library";
@@ -29,6 +29,7 @@ export function PhoneLibrarySection() {
   const [busy, setBusy] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const phone = isPhoneLibrary();
+  const host = serverLink().base.replace(/^https?:\/\//, "");
   const { data } = useQuery({
     queryKey: ["phone-folders"],
     queryFn: async () => {
@@ -52,7 +53,7 @@ export function PhoneLibrarySection() {
 
   if (!phone) {
     return (
-      <SettingsSection title="Library" description={`On ${serverLink().base.replace(/^https?:\/\//, "")}.`}>
+      <SettingsSection title="Library" description={`Library server: ${host}.`}>
         <AppAddresses />
         <DailyStoriesRow />
       <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? `${folder.name} · ${data?.count ?? 0} tracks. Beside the server's library.` : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
@@ -110,9 +111,21 @@ export function PhoneLibrarySection() {
             }} />
         </div>
       </SettingsRow>
-      <SettingsRow label="Server" controlWidth="auto" description={<Desc>Effects, link import and sharing need an Ametone server.</Desc>}>
-        <Button variant="secondary" size="sm" onClick={openConnect}><Server aria-hidden /> Connect to a Server</Button>
-      </SettingsRow>
+      {isProcessing() ? (
+        // One Server part for either kind of server (mock part 2, 2026-12-08): the line says which kind this is.
+        <>
+          <SettingsRow label="Server" controlWidth="auto" description={<Desc>{`Processing only: ${host}. Import's sources and effects run there; saves go into your Music Folder.`}</Desc>}>
+            <Button variant="secondary" size="sm" onClick={() => void confirm({ title: "Disconnect from the server?", description: "Import goes back to this phone's files only. Your library stays as it is.", confirmLabel: "Disconnect" }).then((ok) => { if (ok) switchToPhoneLibrary(); })}>
+              Disconnect
+            </Button>
+          </SettingsRow>
+          <AppAddresses />
+        </>
+      ) : (
+        <SettingsRow label="Server" controlWidth="auto" description={<Desc>Effects, link import and sharing need an Ametone server.</Desc>}>
+          <Button variant="secondary" size="sm" onClick={openConnect}><Server aria-hidden /> Connect to a Server</Button>
+        </SettingsRow>
+      )}
       <LibraryPrefRows />
     </SettingsSection>
   );

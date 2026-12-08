@@ -1,4 +1,6 @@
 import { deleteOpenOriginal } from "../phone/deleteOriginals";
+import { keepProcessed } from "../phone/keepProcessed";
+import { isProcessing } from "@/api/server";
 import { downloadFileUrl, getProgress, save, savePeek } from "@/api";
 import { confirm } from "@/app/confirm";
 import { playDoneSound } from "@/features/ambient/done";
@@ -57,7 +59,7 @@ export async function startSave() {
 
   // Server-save mode: same source + cut + name-deriving metadata UPDATES an existing track.
   const cfg = useConfig.getState().config;
-  if (cfg && !cfg.browser_download_mode) {
+  if (cfg && !cfg.browser_download_mode && !isProcessing()) {
     try {
       const peek = await savePeek(params, body);
       if (peek.exists) {
@@ -106,8 +108,17 @@ export async function startSave() {
           p.patch({ saving: false, cache: "done", process: "done", connectorDone: true });
           p.progress(100, "Done");
           void playDoneSound();
-          deleteOpenOriginal(); // Delete After Import: the original on this phone goes (docs/plan.md 15.4d)
-          if (data.browser_download && data.path) {
+          // Delete After Import: the original on this phone goes (docs/plan.md 15.4d); on a processing-only server
+          // only once its copy is in the Music Folder.
+          if (!(data.browser_download && isProcessing())) deleteOpenOriginal();
+          if (data.browser_download && data.path && isProcessing()) {
+            // A processing-only server: the finished file goes into this phone's Music Folder.
+            const name = data.filename ?? "";
+            keepProcessed(data.path, name).then(
+              (folder) => { deleteOpenOriginal(); p.patch({ success: true }); toastInfo("Saved to Your Music Folder", `${name}, in "${folder}".`); },
+              (e: unknown) => toastError(e instanceof Error ? e.message : String(e)),
+            );
+          } else if (data.browser_download && data.path) {
             const name = data.filename ?? "";
             triggerBrowserDownload(data.path, name);
             toastInfo("File Saved", `Downloading: ${name}`);

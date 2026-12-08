@@ -23,6 +23,11 @@ export interface AppConfig {
   auth?: { enabled: boolean; setup?: boolean; user: { id: string; name: string; role: "admin" | "editor" | "listener" | "member"; picture?: string } | null };
   /** Remote library mode: the library server's sign-in, as this app sees it (remote.py). */
   owner_auth?: { enabled: boolean; user: { id: string; name: string; role: "admin" | "editor" | "listener" | "member" } | null } | null;
+  /** The Android app on a processing-only server (api/processing.ts): the phone's library with that server's Import.
+   *  `server_library` is the server's own library mode, `server_version` its version. */
+  processing?: boolean;
+  server_library?: string;
+  server_version?: string;
 }
 
 export interface SourceDesc {

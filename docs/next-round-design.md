@@ -25,7 +25,7 @@ Status: **agreed and locked** (2026-12-03). Mocks: https://claude.ai/artifact/AS
 - Install: Settings › Plugins (admins only; mock 9): list, version, enable switch, Update, Remove, Add by package name or Git address with a warning (plugins run with full server access), "Update Plugins on Start" like yt-dlp. Docker also takes `AMETONE_PLUGINS="<name or Git address> ..."` installed at start.
 - Dev: clone the plugin beside this repo, `pip install -e ../<plugin>` into the dev venv; the core finds it.
 - A server with a source plugin and no library folder = today's Browser Download mode.
-- **The Play Store app never shows plugin sources** (build flag): Import there is files only. Store policy and legal exposure are judged on the app; it must not be a YouTube downloader front-end. Authorship is not hidden by the split; the point is that the core and the store app are honestly not downloaders, and the plugin is never sold or advertised.
+- ~~**The Play Store app never shows plugin sources** (build flag): Import there is files only.~~ Changed 2026-12-08 (owner): the Android app shows the plugin sources of the server it is connected to, like the web app (one build; the app may be paid). It stays a neutral tool, like Kodi: it ships no plugins, and the app, its store listing and screenshots, the docs and the wiki name only openly licensed plugins (Internet Archive). Private plugins are never named, linked or listed anywhere, "community" sections included; nobody claims they are someone else's.
 
 ## Users, auth, sharing
 

@@ -1,18 +1,13 @@
 import { canDeleteOriginals } from "../phone/deleteOriginals";
 import { DeleteAfterSwitch } from "../phone/DeleteAfterSwitch";
 import { SetupBanner } from "@/features/settings/SetupPrompt";
-import { useEffect, useRef } from "react";
 import { ChooseFolder, FolderDrop } from "@/features/library/folderImport";
 import { useServerSaveMode } from "@/app/configStore";
-import { Button, FileDrop, Input, SegmentedControl } from "my-you-eye";
-import { ArrowRight, Search as SearchIcon } from "lucide-react";
+import { FileDrop } from "my-you-eye";
 import { toastError } from "@/app/toast";
-import { useConfig } from "@/app/configStore";
-import { APP_BUILD } from "@/app/appBuild";
 import { AUDIO_ACCEPT, rejectMessage } from "@/util/audioAccept";
 import { useSource } from "@/stores/downloadSource";
-import { submitSearch } from "./actions";
-import { SearchResults } from "./SearchResults";
+import { SourceSearchCard } from "./SourceSearchCard";
 import { ImportCard } from "./ImportCard";
 import { openDropped, PageDrop } from "./PageDrop";
 
@@ -24,25 +19,8 @@ import { openDropped, PageDrop } from "./PageDrop";
  */
 export function SourcePanel() {
   const library = useServerSaveMode(); // a whole folder goes straight into the library
-  const urlText = useSource((s) => s.urlText);
   const busy = useSource((s) => s.busy);
   const dropHidden = useSource((s) => s.dropHidden);
-  const focusRequest = useSource((s) => s.focusRequest);
-  const picked = useSource((s) => s.searchSource);
-  const patch = useSource((s) => s.patch);
-  const offered = useConfig((s) => s.config?.sources);
-  const sources = (APP_BUILD ? undefined : offered) ?? []; // the app build is files only
-  const input = useRef<HTMLInputElement>(null);
-  const current = sources.find((s) => s.id === picked) ?? sources[0];
-  const canSearch = sources.some((s) => s.search);
-
-  // New: bring the focus back to the entry field.
-  useEffect(() => {
-    if (!focusRequest) return;
-    input.current?.focus();
-    patch({ focusRequest: false });
-  }, [focusRequest, patch]);
-
   const filesInfo = library
     ? "One file opens here for its details and effects; several files or a folder go straight into your library. Lossless files stay lossless."
     : "The file opens here for its details and effects, then is saved to your library. Lossless files stay lossless.";
@@ -52,45 +30,7 @@ export function SourcePanel() {
       <SetupBanner />
       {/* Search above Files (owner, 2026-12-08): a search hides Files, and with Files on top the search card jumped
           up the page each time. */}
-      {current && (
-        <ImportCard
-          title="Search"
-          info={canSearch ? "Paste a link, or type words to search the source. Picking a result opens it here." : "Paste a link to open it here."}
-        >
-          <Input
-            ref={input}
-            aria-label={canSearch ? "Link or search terms" : "Link"}
-            placeholder={current.hint || "Paste a link"}
-            autoComplete="off"
-            value={urlText}
-            leading={<SearchIcon aria-hidden className="size-4 text-muted" />}
-            onChange={(e) => patch({ urlText: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                submitSearch();
-              }
-            }}
-            // Find lives in the field (owner, 2026-12-04: F3's look, shown whenever there is text): Enter does the same.
-            // The slot is always there and only the button hides: adding the slot later rebuilds the input, which
-            // dropped the focus after the first letter.
-            trailing={
-              <span className="flex" hidden={!(urlText.trim() || busy)}>
-                <Button type="button" variant="secondary" size="icon-sm" loading={busy} aria-label={canSearch ? "Find" : "Open link"} onClick={submitSearch}>
-                  <ArrowRight aria-hidden />
-                </Button>
-              </span>
-            }
-          />
-          {sources.length > 1 && (
-            <SegmentedControl
-              size="sm" aria-label="Source" value={current.id} onValueChange={(searchSource) => patch({ searchSource })}
-              options={sources.map((s) => ({ value: s.id, label: s.name }))}
-            />
-          )}
-          <SearchResults />
-        </ImportCard>
-      )}
+      <SourceSearchCard />
       {!dropHidden && (
         <ImportCard title="Files" info={filesInfo}>
           <FolderDrop off={!library}>

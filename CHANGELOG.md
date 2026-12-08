@@ -13,6 +13,8 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Plugins no longer update by themselves at start, and the "Update Plugins on Start" switch is gone. Settings › Plugins shows a newer release on each plugin's row with an Update button. Plugins added by package name are pinned to the version installed now.
 
 ### Added
+- Android app: a server without a library works as a processing server. The app keeps its own library (the Music Folder); Import uses the server's sources, preview and effects, and a saved track lands in the Music Folder. Settings › Library says which kind of server it is.
+- Android app: Import shows the connected server's sources (links and search) above This Phone and Files.
 - Settings › Plugins: each plugin shows its version, a newer release with What's New, and Update; checked when the server starts and twice a day.
 
 ### Changed

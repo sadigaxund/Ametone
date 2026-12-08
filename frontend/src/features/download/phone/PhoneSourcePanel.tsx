@@ -7,6 +7,8 @@ import { musicFolderPath } from "@/api/local/library";
 import { toastError } from "@/app/toast";
 import { DeleteAfterSwitch } from "./DeleteAfterSwitch";
 import { ImportCard } from "../source/ImportCard";
+import { SourceSearchCard } from "../source/SourceSearchCard";
+import { useConfig } from "@/app/configStore";
 import { openPhoneFile, reviewPhoneFiles } from "./phoneImport";
 
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
@@ -42,12 +44,15 @@ export function PhoneSourcePanel() {
     else if (files.length > 1) await reviewPhoneFiles(files);
   });
   const granted = access === "granted";
+  // The server's sources have their own Search card above (owner, 2026-12-08): this one is named for the phone.
+  const serverSearch = useConfig((s) => !!s.config?.sources?.length);
   const filesInfo = isPhoneLibrary()
     ? "A file you pick is copied into your Music Folder with the details you give it. Several at once go straight into the library."
     : "A file you pick goes to the server with its details and effects. Several at once go straight into the library.";
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <ImportCard title="Search" label="Search this phone" info="Music already on this phone, outside your Music Folder. Pick a track to import it.">
+      <SourceSearchCard />
+      <ImportCard title={serverSearch ? "This Phone" : "Search"} label="Search this phone" info="Music already on this phone, outside your Music Folder. Pick a track to import it.">
         {!granted ? (
           <div className="flex flex-col items-center gap-3 py-1 text-center">
             <p className="m-0 text-sm text-muted">Find music already on this phone.</p>

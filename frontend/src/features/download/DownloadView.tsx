@@ -2,7 +2,7 @@ import { useSource } from "@/stores/downloadSource";
 import { useEditTrack } from "@/stores/editTrack";
 import { usePhoneImport } from "@/stores/phoneImport";
 import { APP_BUILD } from "@/app/appBuild";
-import { isPhoneLibrary } from "@/api/server";
+import { isPhoneLibrary, isProcessing } from "@/api/server";
 import { PhoneEditor } from "./phone/PhoneEditor";
 import { PhoneSourcePanel } from "./phone/PhoneSourcePanel";
 import { MetadataPanel } from "./metadata/MetadataPanel";
@@ -24,7 +24,8 @@ export function DownloadView() {
 
   const phoneFile = usePhoneImport((s) => !!s.file);
   // The Android app (docs/plan.md 15.4): This Phone and the system picker; the phone's own library edits without effects.
-  if (APP_BUILD && isPhoneLibrary()) return phoneFile ? <PhoneEditor /> : <PhoneSourcePanel />;
+  // A processing-only server gives the phone's library the server's editor (sources, effects; saved into the folder).
+  if (APP_BUILD && isPhoneLibrary() && !isProcessing()) return phoneFile ? <PhoneEditor /> : <PhoneSourcePanel />;
   if (!loaded) return APP_BUILD ? <PhoneSourcePanel /> : <SourcePanel />;
   return (
     <div className="flex min-w-0 flex-col gap-4">
