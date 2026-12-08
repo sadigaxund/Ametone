@@ -65,6 +65,14 @@ function Shell() {
 
   const connecting = useConnect((s) => s.open);
   const firstStart = useConfig((s) => !!s.config?.auth?.setup);
+  // Nothing but the background until the server has answered (owner, 2026-12-08): the screens below would ask a
+  // server still on its setup card or sign-in for lists it refuses. A reload keeps "ready", so this is the first load.
+  if (!known && !noServer && !connecting)
+    return (
+      <div className="relative isolate min-h-full bg-bg text-fg">
+        <Backdrop />
+      </div>
+    );
   if (firstStart && !noServer && !connecting)
     return (
       <div className="relative isolate min-h-full bg-bg text-fg">

@@ -79,9 +79,13 @@ async function sync() {
   }
   running = true;
   try {
-    // The music is on this device already (phone library, desktop app on a local folder): nothing to copy.
-    if (filesHere((await getConfig()).library?.mode)) return;
-    const [{ items }, { sizes, compact: compactSizes }, config] = await Promise.all([listLibrary(), getLibrarySizes(), getConfig()]);
+    const config = await getConfig();
+    // Only a library this page may use (owner, 2026-12-08): not a server on its setup card or sign-in (it refuses
+    // with 401/403), nor one without a library. The music on this device already (phone library, desktop app on a
+    // local folder): nothing to copy.
+    const lib = config.library?.mode;
+    if (!lib || lib === "none" || config.auth?.setup || (config.auth?.enabled && !config.auth.user) || filesHere(lib)) return;
+    const [{ items }, { sizes, compact: compactSizes }] = await Promise.all([listLibrary(), getLibrarySizes()]);
     // Without Compact copies on the server, everything is kept in the original quality.
     const chosen = useOfflinePrefs.getState();
     const prefs = config.compact

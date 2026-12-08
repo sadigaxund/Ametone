@@ -25,6 +25,9 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - The Share dialog's display preview is a phone again, without the Phone / Computer switch.
 - Android app: Import shows Search above Files, as on a computer.
 
+### Fixed
+- A server still on its setup card or sign-in no longer gets library and offline requests from the page: it shows only the background until the server answers, and offline copies start only on a library you may use.
+
 ## [3.12.0] - 2026-12-08
 
 ### Upgrading
