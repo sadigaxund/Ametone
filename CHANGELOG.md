@@ -10,6 +10,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [Unreleased]
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Roles: Admin, Editor and Listener. Editors import, edit and delete tracks; Listeners play, with their own playlists, Favorites and share links. Existing members become Editors; new accounts start as Listeners.
 - Trash: deleted tracks wait 30 days at the bottom of the Library sidebar. Restore puts a track back in its playlists and share links at the same places; admins empty it.
 - Extra Headers per server address (desktop, Android app, the app's connect screen), with a Cloudflare Access preset, for servers behind a login proxy.
@@ -48,6 +49,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [3.10.0 – 3.10.1] - 2026-12-07
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Android: Server Addresses (Settings › Library): several addresses for one server, tried in your order; the app switches when the one in use stops answering, and the playing track moves along. The web client has the same list.
 - Library: sort by Last Changed (now the default); Batch Edit also replaces Title, Subtitle and Year, and can remove a value from a field on every track.
 - One Tag Separator for the library (`;` by default); fields no longer split on commas. Changing it offers Rewrite All Files for older tracks.
@@ -64,6 +66,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [3.9.0] - 2026-12-06
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - The Import preview moves the logo and the backdrop while it plays; files can be dropped anywhere on the page.
 - Internet Archive (openly licensed music) comes with Ametone, removable in Settings › Plugins.
 - Android: the backdrop reacts to long tracks (decoded a minute at a time).
@@ -89,6 +92,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [3.7.0 – 3.7.1] - 2026-12-06
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Accounts and sign-in (off until the first admin is created), each with their own playlists, Favorites, stats, pins and Looks; phones sign in with an 8-character code.
 - Share links for a playlist, Favorites, a Browse group or one track, with their own image, background and end date; Stats › Shared.
 - Android app that works on its own with a Music Folder or beside a server, with Import, lock-screen controls, offline copies and a floating player.
@@ -103,6 +107,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [3.6.0] - 2026-12-03
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Full-window player on desktop with Up Next sliding in.
 - Download Finished Sound, Library Opens On, and Ambience Listened in Stats.
 - Sharing a link to the installed web app (Android Chrome) opens Download.
@@ -119,6 +124,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [3.5.0] - 2026-12-02
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Fog background (Still, Glow, Mist) that breathes with the music.
 - Background Sound: ten CC0 mixes, with their own volume and idle timeout.
 
@@ -136,6 +142,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Youtify is now Ametone: new name, raindrop logo, Rain Blue colours. Existing data moves over by itself on first start; the image is `sakhund/ametone`.
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Rain in the background (Off, Drizzle, Steady).
 
 ### Fixed
@@ -145,6 +152,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [3.3.0] - 2026-12-01
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Listening fields (Plays, Time Listened, Last Played, Skips) to sort, filter and build dynamic playlists, with comparisons.
 - Dynamic playlist starting points, Sort by and Limit.
 - Version shown in Settings.
@@ -159,6 +167,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [3.2.0 – 3.2.2] - 2026-12-01
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Offline listening: keep tracks, playlists, albums or artists on a device, plus automatic copies within a budget.
 - Stats tab, shared playback across devices, reworked Settings, and a demo mode (`--demo`).
 
@@ -174,6 +183,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [3.1.0] - 2026-11-29
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - First release of the rebuilt interface: live effect preview, Library, player, Settings and a Linux desktop app (see 3.0.0 below).
 
 #  [v3.0.0] - 2026-11-29
@@ -357,6 +367,7 @@ docker pull sakhund/youtify:2.3.2
 ## [2.2.4] - 2026-06-09
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - **Browse by Album / Artist / Genre / Year** in the library — a cover-art card
   grid on "All Tracks" (responsive; circular cards for artists, square for the
   rest, with track counts). Clicking a card opens a hero view (cover + name +
@@ -435,6 +446,7 @@ docker pull sakhund/youtify:2.3.2
 ## [2.2.2] - 2026-06-09
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - **Manual file upload** — drop (or browse to) a local audio file in the download
   view to use it as a source instead of YouTube. Embedded tags (title/artist/
   album/year/genre/composer) and cover art are auto-read to pre-fill the editor;
@@ -492,6 +504,7 @@ docker pull sakhund/youtify:2.3.2
 ## [2.2.1] - 2026-06-08
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - **Autocomplete on all metadata** — Album, Year, Composer, and custom-tag **keys
   and values** now suggest from the library (generalized `GET /suggestions?field=`),
   via native datalists on the download form and the library editor.
@@ -539,6 +552,7 @@ docker pull sakhund/youtify:2.3.2
 ## [2.2.0] - 2026-06-07
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - **Music-library app shell.** A persistent top bar (Download / Library) with
   full-width, capped (~1200px) pages — the floating card/modal layout is gone.
 - **Now-playing panel** in the library: cover, marquee title/artist, seek bar,
@@ -584,6 +598,7 @@ docker pull sakhund/youtify:2.3.2
 ## [2.1.0] - 2026-06-06
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - **Library (server-save mode).** Browse every saved track and edit it from the UI:
   a Library modal listing tracks with filter, plus per-track Edit / Effects / Delete.
   Endpoints: `GET /library`, `GET /library/{id}`, `PATCH /library/{id}`,
@@ -628,6 +643,7 @@ docker pull sakhund/youtify:2.3.2
 ## [2.0.0] - 2026-02-14
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Option to save downloads directly to a server directory instead of streaming to
   the browser (`--save-dir` / `SAVE_DIRECTORY`).
 
@@ -638,6 +654,7 @@ docker pull sakhund/youtify:2.3.2
 ## [1.0.0] - 2026-02-01
 
 ### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
 - Initial working version: YouTube → 320 kbps MP3 with EQ presets, loudness
   normalization, enhancement modes, range select, live seekable preview, and
   ID3 + cover-art metadata embedding.

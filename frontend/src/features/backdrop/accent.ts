@@ -1,5 +1,5 @@
 // The one Colour (Settings › Display › Colour; owner, 2026-12-06, docs/plan.md 15.8): Rain Blue, From the Image (with
-// the image look), From the Cover (the playing track's) or Custom. It sets the accent, the logo's gradient and the
+// the image look), From the Cover (the playing track's), RGB (the hue goes round the wheel, owner 2026-12-08) or Custom. It sets the accent, the logo's gradient and the
 // backdrop's colours together. Only the hue changes for the accent and the logo: lightness and strength stay ours, so
 // text on the accent keeps its contrast. The backdrop takes the image's or the cover's own three colours when it has
 // them, else three shades around the hue. This device only, like the rest of Display.
@@ -63,6 +63,12 @@ const loadImage = (url: string) =>
     el.src = url;
   });
 
+/** RGB: the whole wheel in 10 minutes at one even speed (mock A, 2026-12-08: steady, never with the music; a music-driven
+ *  hue looked choppy). Read from the clock, so every tab and device shows the same hue and a reload goes on from
+ *  there. 0.6° a second is too little to see, so it is set once a second (each change restyles the page). */
+export const RGB_DEG_PER_S = 360 / 600;
+export const rgbHue = (ms = Date.now()) => ((ms / 1000) * RGB_DEG_PER_S) % 360;
+
 /** Applies the chosen colour to the whole page (mounted once, in the app shell and the guest page). */
 export function useAccent() {
   const look = useBackdrop((s) => s.look);
@@ -76,6 +82,17 @@ export function useAccent() {
     if (accent === "custom") {
       apply(hue, null);
       return () => apply(null, null);
+    }
+    if (accent === "rgb") {
+      const step = () => { if (!document.hidden) apply(rgbHue(), null); };
+      step();
+      const t = setInterval(step, 1000);
+      document.addEventListener("visibilitychange", step);
+      return () => {
+        clearInterval(t);
+        document.removeEventListener("visibilitychange", step);
+        apply(null, null);
+      };
     }
     let live = true;
     const from = (c: Rgb[] | null) => live && (c ? apply(hueOf(c[0]!), c) : apply(null, null)); // colourless: Rain Blue

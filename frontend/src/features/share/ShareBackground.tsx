@@ -104,8 +104,8 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
   const summary = [
     LOOK_OPTIONS.find((o) => o.value === value.look)?.label,
     { off: "No Rain", drizzle: "Drizzle", steady: "Steady Rain" }[s.rain],
-    // The app's Colour names (Settings › Display: Native, Image, Cover, Custom).
-    { rain: "Native Colour", image: pic ? "Image Colour" : "Native Colour", cover: "Cover Colour", custom: "Custom Colour" }[s.accent],
+    // The app's Colour names (Settings › Display: Native, Image, Cover, RGB, Custom).
+    { rain: "Native Colour", image: pic ? "Image Colour" : "Native Colour", cover: "Cover Colour", rgb: "RGB Colour", custom: "Custom Colour" }[s.accent],
   ].filter(Boolean).join(" · ");
 
   return (
@@ -145,7 +145,7 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
           {pic && <Stacked label="Dim"><Slider size="sm" aria-label="Dim" min={0} max={0.9} step={0.05} value={s.dim} formatValue={(v) => `${Math.round(v * 100)}%`} onValueChange={(dim) => set({ dim })} /></Stacked>}
           <Stacked label="Colour">
             <SegmentedControl fullWidth size="sm" aria-label="Colour" value={pic || s.accent !== "image" ? s.accent : "rain"} onValueChange={(accent) => set({ accent })}
-              options={pic ? opts<"rain" | "image" | "cover" | "custom">(["rain", "Native"], ["image", "Image"], ["cover", "Cover"], ["custom", "Custom"]) : opts<"rain" | "image" | "cover" | "custom">(["rain", "Native"], ["cover", "Cover"], ["custom", "Custom"])} />
+              options={pic ? opts<"rain" | "image" | "cover" | "rgb" | "custom">(["rain", "Native"], ["image", "Image"], ["cover", "Cover"], ["rgb", "RGB"], ["custom", "Custom"]) : opts<"rain" | "image" | "cover" | "rgb" | "custom">(["rain", "Native"], ["cover", "Cover"], ["rgb", "RGB"], ["custom", "Custom"])} />
           </Stacked>
           {s.accent === "custom" && (
             <Stacked label="Hue" reveal>

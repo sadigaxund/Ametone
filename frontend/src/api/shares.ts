@@ -48,7 +48,7 @@ export interface ShareDisplay {
   reaction?: Partial<Record<"fog" | "fireflies" | "aurora" | "motes" | "waves" | "bars", number>>;
   rain?: "off" | "drizzle" | "steady";
   ripples?: boolean;
-  accent?: "rain" | "image" | "cover" | "custom";
+  accent?: "rain" | "image" | "cover" | "rgb" | "custom";
   accentHue?: number;
   fit?: "fill" | "fit";
   focusX?: number;

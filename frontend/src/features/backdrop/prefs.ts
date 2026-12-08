@@ -7,7 +7,7 @@ import type { WaveKind } from "./looks/waves";
 
 export const LOOKS = ["fog", "fireflies", "aurora", "motes", "waves", "bars", "image", "none"] as const;
 export type Look = (typeof LOOKS)[number];
-export type Colour = "rain" | "image" | "cover" | "custom";
+export type Colour = "rain" | "image" | "cover" | "rgb" | "custom";
 export const MUSIC_LOOKS = ["fog", "fireflies", "aurora", "motes", "waves", "bars"] as const;
 export type MusicLook = (typeof MUSIC_LOOKS)[number];
 export const WAVE_KINDS: WaveKind[] = ["eased", "ridgeline", "swell"];
@@ -115,7 +115,7 @@ function read(): BackdropPrefs {
       // Before 2026-12-06 the backdrop had its own Colours (Rain Blue or From the Cover): the cover wins where the
       // accent was not set apart (Custom, or From the Image with the image look).
       accent: v.colours === "cover" && v.accent !== "custom" && !(v.accent === "image" && v.look === "image") ? "cover"
-        : v.accent === "rain" || v.accent === "image" || v.accent === "custom" || v.accent === "cover" ? v.accent
+        : v.accent === "rain" || v.accent === "image" || v.accent === "custom" || v.accent === "cover" || v.accent === "rgb" ? v.accent
         : (v.image as Partial<ImagePrefs> | undefined)?.scheme === "rain" ? "rain" : DEFAULTS.accent,
       accentHue: typeof v.accentHue === "number" ? v.accentHue : DEFAULTS.accentHue,
     };
