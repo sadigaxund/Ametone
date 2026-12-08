@@ -277,6 +277,7 @@ def update_user(uid: str, *, role: Optional[str] = None, password: Optional[str]
         if password is not None:
             u["pw"] = _hash_pw(_valid_pw(password))
             doc["sessions"] = [s for s in doc["sessions"] if s["user"] != uid]  # sign out everywhere
+            _drop_pairs(uid)  # and a code given out before cannot sign in a new device
         _save()
         return _public(u)
 
@@ -291,6 +292,7 @@ def delete_user(uid: str) -> None:
             raise AuthError("The last admin cannot be removed.")
         doc["users"].remove(u)
         doc["sessions"] = [s for s in doc["sessions"] if s["user"] != uid]
+        _drop_pairs(uid)
         _save()
 
 
@@ -380,6 +382,11 @@ _PAIR_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I
 _pairs: dict = {}
 
 
+def _drop_pairs(uid: str) -> None:
+    for c in [c for c, p in _pairs.items() if p["user"] == uid]:
+        _pairs.pop(c, None)
+
+
 def new_pair_code(uid: str) -> dict:
     """A fresh code for this account (any earlier code of it ends): {code, expires}."""
     now = time.time()
@@ -395,7 +402,9 @@ def claim_pair_code(code: str, who: str, label: str = "") -> dict:
     """Trade a code for an app session (as sign_in with app=True). AuthError when wrong, used or expired."""
     key = "".join(ch for ch in str(code or "").upper() if ch.isalnum())
     now = time.time()
-    mark = throttle.begin(who, "pair-code")  # wrong codes count per address like wrong passwords
+    # Wrong codes count per address like wrong passwords; never one count for everyone (anyone could make every
+    # device wait), each code has its own few tries and lives 5 minutes.
+    mark = throttle.begin(who, f"pair-code:{who}")
     with _lock:
         p = _pairs.get(key)
         ok = bool(p) and p["expires"] > now
@@ -409,7 +418,7 @@ def claim_pair_code(code: str, who: str, label: str = "") -> dict:
         u = next((u for u in _load()["users"] if p and u["id"] == p["user"]), None) if ok else None
     if not u:
         raise AuthError("That code is wrong or has ended. Get a new one on the signed-in device.")
-    throttle.succeeded(who, "pair-code", mark)
+    throttle.succeeded(who, f"pair-code:{who}", mark)
     return _new_session(u, True, label)
 
 

@@ -2,7 +2,7 @@
 Checks for the smaller hardening fixes of 2026-12-09: picture answers for signed-in pages are never cacheable by a
 shared cache; listens for tracks the library does not have add no per-track keys; sign-in throttle marks; one first
 admin; an unknown name takes as long as a wrong password; the password hash cost (older hashes upgraded at sign-in);
-a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link; the library folder only for admins and no folder paths in errors; long share addresses and a limit on guessing them; files sharing a quick print never taken for each other; discovery skips links leaving the library. Runs on throwaway folders and its own server; nothing of yours is touched.
+a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link; the library folder only for admins and no folder paths in errors; long share addresses and a limit on guessing them; files sharing a quick print never taken for each other; discovery skips links leaving the library; pairing codes end with a password change. Runs on throwaway folders and its own server; nothing of yours is touched.
 
 Usage: python backend/tests/lows_check.py   (project venv or /usr/bin/python3 with the deps; about half a minute)
 """
@@ -102,6 +102,15 @@ def accounts():
         auth._save()
     auth.sign_in(made[0]["name"], PW, who="192.0.2.1")
     check("an older hash still signs in and is upgraded", auth._load()["users"][0]["pw"].split("$")[1] == str(2 ** 15))
+
+    code = auth.new_pair_code(made[0]["id"])["code"]
+    auth.update_user(made[0]["id"], password=PW + "-new")
+    try:
+        auth.claim_pair_code(code, "192.0.2.2")
+        gone = False
+    except auth.AuthError:
+        gone = True
+    check("a password change ends a pairing code given out before", gone)
 
 
 def access_log():
