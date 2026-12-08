@@ -1,0 +1,20 @@
+# Android App With a Server
+
+The app shows your server's library and keeps copies for offline listening. The phone's own Music Folder stays beside
+it in the sidebar.
+
+1. Install the app and open Settings › Library › **Connect to a Server** (or the sign-in screen at the first start).
+2. Enter the server's address. With sign-in on, sign in with your password, or **Use a Code**: on a signed-in device
+   open Settings › Account › **Connect a Device** and type the code it shows (it lasts 5 minutes).
+3. Add more addresses in Settings › Library › Server Addresses (home first, internet second); the app uses the first
+   that answers. Behind Cloudflare Access, give an address its **Extra Headers**.
+
+**Import** runs on the server, with effects and source plugins. Tracks in the phone's Music Folder can be uploaded to
+the server from their menu (**Upload and Add to…**, **Upload and Share**).
+
+**Offline:** Settings › Storage & Offline chooses what the phone keeps (Favorites, playlists, the most played). While
+the server is away the app plays what it keeps and sends your changes later.
+
+**Playback** carries over: start on the computer, pause from the phone (one account's devices only).
+
+The server needs HTTPS to be reached from outside your home: [Reaching the Server From Outside](cloudflare.md).

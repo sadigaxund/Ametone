@@ -11,8 +11,19 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ### Upgrading
 - Plugins no longer update by themselves at start, and the "Update Plugins on Start" switch is gone. Settings › Plugins shows a newer release on each plugin's row with an Update button. Plugins added by package name are pinned to the version installed now.
+- The API pages (`/docs`, `/redoc`, `/openapi.json`) are off unless `AMETONE_API_DOCS=1`.
+- Docker: the container refuses to run as root (`PUID` or `PGID` 0), and the app's own files stay read-only to it. The Compose file drops capabilities it does not need.
+- New Shared list links have 16-character addresses; links made before keep working.
+- Signing in from a browser no longer returns the session token in the answer (it lives in its cookie only).
 
 ### Added
+- Crossfade (Settings › Playback): Off, 2, 5, 8 or 12 seconds. The next track fades in over the end of this one while the app is on screen; elsewhere a track simply follows the last.
+- Select several in the Trash (Restore, Delete for Good), in Up Next (Play Next, Remove), in a Shared list (Remove from This Shared List) and in Import's This Phone search (Add as They Are, Review One by One). On a phone, after a long-press, drag over rows to pick a range.
+- Android app: choosing a new Music Folder asks once whether to add every track as it is or review them first.
+- Desktop app packages for Linux on every release: an AppImage, a Flatpak bundle and a plain tarball; `docker-compose.yml` is attached too.
+- A guide for every setup (`docs/guide/`, also the wiki), including Writing a Plugin.
+- Set a server up from files: the admin account from `AMETONE_ADMIN_USER` and a password file, extra headers per library address from `AMETONE_REMOTE_HEADERS_FILE`.
+- The app tells you when it and the server do not fit together ("This Server Needs an Update" or "Update This App"), and hides what an older server lacks.
 - Unresolved: pick several and choose Add as They Are, Review One by One (the editor walks through them: "Reviewing 2 of 5", Skip, Save) or Fill In From File Names.
 - Select several tracks: long-press on a phone; on a computer the checkbox on a cover, Ctrl-click or Shift-click. The top bar then offers Play Next, Add to Queue, Add To, Favorite, Keep Offline and Move to Trash for all of them.
 - Browse: Albums, Artists, Genres and Years each end with a "No …" card for the tracks missing that tag.
@@ -26,13 +37,15 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - The save buttons say just "Save" (editing a track, the phone's editor, the old details editor).
 - Editing a track's details no longer downloads its offline copies again; only a change to the audio itself does.
 - Android app: This Phone search lists music only (no voice notes or call recordings), with a Music · All Audio switch, and shows each file's picture.
-- Phones: a track's Add To opens a sheet from the bottom; the share durations sit in two rows; Rain and Ripples are one chooser.
+- Phones: a track's Add To opens a sheet from the bottom; the share durations sit in two rows.
+- Ripples is a switch of its own under Rain again (with Steady rain), in Settings › Display and a share link's Display.
 - Settings › Account: Signed In As shows your name with a role badge.
 - Menu items are in Title Case, without a trailing "…".
 - The Share dialog's display preview is a phone again, without the Phone / Computer switch.
 - Android app: Import shows Search above Files, as on a computer.
 
 ### Fixed
+- Hardening across the server, the desktop app and the Android app: a Content Security Policy on the page, stricter checks on files, links, plugins and sign-in, and the media key no longer appears in the server's access log.
 - Android app: importing a file whose name does not match its kind (a recorder's AAC or AMR saved as ".mp3", or no extension) works; the copy gets the right extension, and kinds that cannot hold tags keep their details in the app.
 - On a computer, the empty now-playing card is as tall as the list header beside it.
 - A server still on its setup card or sign-in no longer gets library and offline requests from the page: it shows only the background until the server answers, and offline copies start only on a library you may use.

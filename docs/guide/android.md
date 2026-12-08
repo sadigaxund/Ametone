@@ -1,0 +1,22 @@
+# Android App
+
+On its own, the Android app is a player and tag editor for one Music Folder on the phone: no server, no account.
+
+1. Install the Ametone Android app.
+2. Open Library and **Choose Music Folder**. The app reads the folder's files and their tags; a new folder asks once
+   whether to add every track as it is or review them first.
+3. Play, edit tags (written into the files), make playlists and Favorites. Files without a title or artist wait in
+   Unresolved.
+
+**Import** (the Import tab): search the music already on the phone (**This Phone**: Music, or All Audio for
+recordings and voice notes too) or **Choose Files**. A file is copied into the Music Folder with the details you give
+it; several at once go straight in, or one by one with **Review One by One**. **Delete After Import** removes the
+original once its copy is in.
+
+**Trash:** deleted tracks wait 30 days in the Music Folder's hidden `.trash` folder.
+
+**Backup:** Android's own backup keeps the app's library (playlists, Favorites, plays, tag edits); Settings › Library ›
+Backup › Export also saves it to a file. The music files are yours to back up.
+
+Effects, links and search need a server: [Android App With a Server](android-with-server.md), or a server without a
+library just for imports: [Android App With a Processing Server](android-with-processing-server.md).

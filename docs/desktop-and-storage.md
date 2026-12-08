@@ -15,7 +15,7 @@ flowchart LR
     S["Ametone server<br/>library owner, only writer"] --> F["Music folder<br/>.ametone sidecars, originals"]
   end
   LB -- "1. home address first" --> S
-  LB -- "2. away: public URL" --> CF["Cloudflare Access<br/>public URL"]
+  LB -- "2. away: public URL" --> CF["Cloudflare Tunnel<br/>public URL"]
   B["Browser or phone<br/>Ametone sign-in"] --> CF
   CF --> S
 ```
@@ -66,7 +66,7 @@ The desktop backend keeps a short list of addresses for the owner and uses the f
 3. Probe again when the OS reports a network change, and every 60 s while on the public URL, so it moves back home on its own.
 4. If neither answers, stay up in offline mode: play what the page stores offline and show the rest of the library as unavailable.
 
-Ametone's own accounts are the wall (since 2026-12-07; auth.py): sign-in is required for everything but the page, share links and the sign-in routes, and guessing is limited per address and per account (`throttle.py`). Cloudflare Access in front of the public address is optional and not required; if it is used, it must let Ametone through (Bypass), because Access stops every client that is not a browser on that domain (the Android app, the web client on another host, guests). A desktop backend sends an Access service token (`CF-Access-Client-Id`, `CF-Access-Client-Secret`) to each address that has one; a server without Access ignores it. The token is stored in the desktop's settings, never sent to the UI. At home no Access is in the path. `cloudflared` on the NAS can publish port 8000; see the README, "Reaching the server from outside".
+Ametone's own accounts are the wall (since 2026-12-07; auth.py): sign-in is required for everything but the page, share links and the sign-in routes, and guessing is limited per address and per account (`throttle.py`). Cloudflare Access in front of the public address is optional and not required; if it is used, it must let Ametone through (Bypass), because Access stops every client that is not a browser on that domain (the Android app, the web client on another host, guests). A desktop backend sends an Access service token (`CF-Access-Client-Id`, `CF-Access-Client-Secret`) to each address that has one; a server without Access ignores it. The token is stored in the desktop's settings, never sent to the UI. At home no Access is in the path. `cloudflared` on the NAS can publish port 8000; see docs/guide/cloudflare.md.
 
 ## Desktop app
 

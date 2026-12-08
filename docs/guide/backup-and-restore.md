@@ -1,0 +1,32 @@
+# Backup and Restore
+
+## What to Keep
+
+- **The music folder, `.ametone/` included.** It is the whole library: the audio files, and in `.ametone/` each
+  track's details and original, playlists, accounts and sign-ins (`auth.json`), stats, share links, pins, Looks and the
+  Trash. Back it up like any folder (restic, Borg, rsync, your NAS's snapshots).
+- **Not the cache folder.** The index, hot copies, Compact copies and previews are rebuilt from the library. Plugins
+  reinstall themselves from the list in Settings › Plugins (keep `AMETONE_PLUGINS` in your Compose file to be sure).
+
+Small edits (titles, plays, playlist changes) wait on the cache disk for up to 15 minutes before reaching the music
+folder (`LIBRARY_WRITE_DELAY`), so the music disk can sleep. Stopping the server writes them all, so for a complete copy
+stop it first (`docker stop ametone`), copy, and start it again. A snapshot of a running server is fine too: at worst it
+misses the last minutes of edits.
+
+## Restore
+
+1. Put the music folder back where it was, owned by the same user (`PUID`, `PGID`): `chown -R 1000:1000 music`.
+2. Start the server. The index rebuilds itself from `.ametone/` on the first request.
+
+If `.ametone/auth.json` comes back damaged or unreadable (another owner, a partial copy), Ametone keeps sign-in on and
+lets nobody in, rather than opening the server to anyone: it says so in the log and on the sign-in page. Fix the file's
+owner or restore it again; it is read on the next request.
+
+## The Apps
+
+- **Desktop app with its own folder:** the folder is the library; back it up as above. The app's own files
+  (`~/.config/ametone-desktop`) hold offline copies and settings only.
+- **Android app on its own:** Android's backup keeps the app's library (playlists, Favorites, plays, tag edits);
+  Settings › Library › Backup › Export also saves it to a file, and Import brings it back. The music files are in your
+  Music Folder: back them up with the phone's files.
+- **Apps with a server:** everything lives on the server; offline copies come back by themselves.
