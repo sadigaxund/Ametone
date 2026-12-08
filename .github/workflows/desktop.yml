@@ -1,9 +1,9 @@
 name: Desktop packages (Linux)
 
 # When a release is published (gh release create, the last release step): the desktop app as a tarball, an AppImage
-# and a Flatpak bundle, plus the Flatpak manifest for Flathub, its Python package list and docker-compose.yml, all
-# attached to that release. "Run workflow" builds them from any branch or tag: as a test (kept as the run's artifacts),
-# or attached to that tag's release.
+# and a Flatpak bundle, plus docker-compose.yml and SHA256SUMS, attached to that release (no Flathub or AUR for now:
+# owner, 2026-12-09). "Run workflow" builds them from any branch or tag: as a test (kept as the run's artifacts), or
+# attached to that tag's release.
 on:
   release:
     types: [published]
@@ -74,8 +74,8 @@ jobs:
           path: dist/Ametone-*-x86_64.AppImage
 
   flatpak-deps:
-    # The backend's Python packages as Flatpak sources (wheels for the runtime's Python 3.13 where a package has
-    # compiled parts), made with Flatpak's own generator against the 25.08 SDK.
+    # The backend's Python packages as Flatpak sources for the bundle (wheels for the runtime's Python 3.13 where a
+    # package has compiled parts), made with Flatpak's own generator against the 25.08 SDK.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -97,7 +97,7 @@ jobs:
           cd packaging/flatpak
           python /tmp/flatpak-pip-generator.py --runtime org.freedesktop.Sdk//25.08 \
             --requirements-file ../requirements.txt --prefer-wheels numpy,pillow,pydantic-core \
-            --wheel-arches x86_64 --checker-data --output python3-deps
+            --wheel-arches x86_64 --output python3-deps
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: flatpak-deps
@@ -122,7 +122,7 @@ jobs:
           name: flatpak-deps
           path: packaging/flatpak
       - name: The manifest, on the tarball just built
-        run: python3 packaging/flatpak/render.py local dist/ametone-desktop-*-linux-x64.tar.gz > packaging/flatpak/build.yml
+        run: python3 packaging/flatpak/render.py dist/ametone-desktop-*-linux-x64.tar.gz > packaging/flatpak/build.yml
       - uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3 # v6
         with:
           bundle: Ametone-${{ needs.tarball.outputs.version }}-x86_64.flatpak
@@ -148,10 +148,7 @@ jobs:
           VERSION: ${{ needs.tarball.outputs.version }}
         run: |
           mkdir out
-          find artifacts -type f \( -name '*.tar.gz' -o -name '*.AppImage' -o -name '*.flatpak' -o -name 'python3-deps.json' \) -exec cp {} out/ \;
-          SHA=$(sha256sum out/ametone-desktop-$VERSION-linux-x64.tar.gz | cut -d' ' -f1)
-          # The manifest for Flathub: the tarball on this release, and how its bot finds the next one.
-          python3 packaging/flatpak/render.py release "$VERSION" "$SHA" > out/io.github.sadigaxund.Ametone.yml
+          find artifacts -type f \( -name '*.tar.gz' -o -name '*.AppImage' -o -name '*.flatpak' \) -exec cp {} out/ \;
           cp docker-compose.yml out/
           (cd out && sha256sum * > SHA256SUMS)
           gh release upload "$TAG" out/* --clobber

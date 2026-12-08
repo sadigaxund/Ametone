@@ -172,7 +172,7 @@ Layout: `config.py` (folders, mode, index DB, read at import) · `store.py` (tra
 - `.github/workflows/docker-image.yml` — builds on `v*.*.*` tag push
 - Entrypoint (`entrypoint.sh`) handles UID/GID mapping for volume permissions
 
-- `.github/workflows/desktop.yml`: on a published release, the Linux desktop packages (tarball, AppImage, Flatpak bundle, the Flathub manifest and its `python3-deps.json`) plus `docker-compose.yml`, attached to the release. Files in `packaging/` (how to build and the Flathub steps: `packaging/README.md`). The desktop folder's layout (`packaging/build-desktop.sh`) is what `desktop/main.js` and the backend expect: `app/backend`, `app/frontend/dist`, `app/desktop`; a new runtime file the app reads must be copied there too.
+- `.github/workflows/desktop.yml`: on a published release, the Linux desktop packages (tarball, AppImage, Flatpak bundle) plus `docker-compose.yml`, attached to the release. Files in `packaging/` (how to build: `packaging/README.md`). The desktop folder's layout (`packaging/build-desktop.sh`) is what `desktop/main.js` and the backend expect: `app/backend`, `app/frontend/dist`, `app/desktop`; a new runtime file the app reads must be copied there too.
 
 ## Dependency management
 
