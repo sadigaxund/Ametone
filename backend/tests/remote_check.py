@@ -102,7 +102,7 @@ def main() -> int:
     public.up()
     port, cache = free_port(), tempfile.mkdtemp(prefix="ametone-remote-")
     R = f"http://127.0.0.1:{port}"
-    env = {**os.environ, "CACHE_DIRECTORY": cache,
+    env = {**os.environ, "CACHE_DIRECTORY": cache,"AMETONE_AUTH": "off", 
            "REMOTE_URLS": f"http://127.0.0.1:{home.port},http://127.0.0.1:{public.port}",
            "REMOTE_ACCESS_ID": TOKEN[0], "REMOTE_ACCESS_SECRET": TOKEN[1]}
     env.pop("SAVE_DIRECTORY", None)

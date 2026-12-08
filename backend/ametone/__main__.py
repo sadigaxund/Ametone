@@ -29,6 +29,7 @@ def main() -> None:
         # The app reads its folders from the command line and the environment when it is imported.
         sys.argv = [sys.argv[0]]
         os.environ.update(SAVE_DIRECTORY=library, CACHE_DIRECTORY=cache, AMETONE_DEMO="1")
+        os.environ.setdefault("AMETONE_AUTH", "off")  # a demo to look around in: no first-start setup
 
     import uvicorn
 

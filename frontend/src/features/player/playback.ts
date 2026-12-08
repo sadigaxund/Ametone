@@ -5,7 +5,8 @@ import { HISTORY_MAX, identityOrder, shuffledOrder, startOrder } from "./order";
 import { getAudio, loadTrack, seekAudio } from "./engine";
 import { control, handoverBusy } from "./handover";
 import { audibleIntent, softPause, softPlay } from "./fade";
-import { needsTakeover } from "./shared";
+import { me, needsTakeover, onClosed, useShared } from "./shared";
+import { postShared } from "@/api";
 import { nativeStop } from "./nativePlayback";
 import { clearResume } from "./resume";
 import { usePlayerTime } from "@/stores/playerStore";
@@ -84,6 +85,13 @@ function togglePlayHere() {
  * shows (no island, no bar) and the logo rests. At the end of the list, or swiped away on a phone.
  */
 export function closePlayer() {
+  closeHere();
+  // Every device closes too, and none brings the track back on its next start (the server's room keeps `closed`).
+  if (useShared.getState().connected) void postShared("close", { device: me });
+}
+onClosed(closeHere);
+
+function closeHere() {
   const el = getAudio();
   el.pause();
   el.removeAttribute("src");

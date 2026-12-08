@@ -76,6 +76,13 @@ async def playback_transfer(payload: dict = Body(...)):
         return _refused(r)
 
 
+@router.post("/playback/close")
+async def playback_close(payload: dict = Body(...)):
+    """The player was closed on a device: closed on all of them."""
+    _require_library()
+    return playback.close(_room(), str(payload.get("device") or ""))
+
+
 @router.post("/playback/cancel")
 async def playback_cancel(payload: dict = Body(...)):
     """The incoming device could not play: the music stays where it was."""

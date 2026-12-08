@@ -35,7 +35,7 @@ class Room:
     def __init__(self):
         self.state: dict = {"version": 0, "active": None, "incoming": None, "ask": None, "at": 0.0, "position": 0.0,
                             "playing": False, "track_id": None, "pos": 0, "order": [], "queue": [], "shuffle": False,
-                            "repeat": "off", "label": "", "duration": 0.0, "list_version": 0}
+                            "repeat": "off", "label": "", "duration": 0.0, "list_version": 0, "closed": None}
         self.list: list = []
         self.devices: dict = {}
         self.streams: set = set()  # asyncio.Queue per open events stream
@@ -117,6 +117,8 @@ def _apply(r: Room, data: dict) -> None:
     if isinstance(data.get("list"), list):
         r.list = [str(x) for x in data["list"]][:20000]
         r.state["list_version"] += 1
+    if data.get("track_id"):
+        r.state["closed"] = None  # something plays again
 
 
 def take(r: Room, device: str, version: int) -> dict:
@@ -157,6 +159,19 @@ def transfer(r: Room, device: str, target: str, version: int) -> dict:
     r.state["ask"] = {"device": target, "since": _now(), "by": device}
     _broadcast(r)
     _ensure_watch()
+    return snapshot(r)
+
+
+def close(r: Room, device: str) -> dict:
+    """Close the player on every device (the phone's island swiped away, owner 2026-12-08): no track, nothing queued,
+    and `closed` set, so the device making the sound stops and one that starts later does not bring the track back."""
+    _seen(r, device)
+    r.state.update(track_id=None, playing=False, pos=0, order=[], queue=[], label="", duration=0.0, position=0.0,
+                   at=_now(), closed=_now(), incoming=None, ask=None)
+    r.list = []
+    r.state["list_version"] += 1
+    _bump(r)
+    _broadcast(r)
     return snapshot(r)
 
 

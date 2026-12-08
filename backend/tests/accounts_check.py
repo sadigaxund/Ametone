@@ -53,7 +53,9 @@ def main() -> int:
             except httpx.HTTPError:
                 time.sleep(0.5)
         a, b = httpx.Client(base_url=base, timeout=20), httpx.Client(base_url=base, timeout=20)
-        # Before sign-in: the first person makes a playlist, hearts a track, pins a group (all the first admin's).
+        # Before sign-in (run without accounts, chosen at the first start): the first person makes a playlist, hearts
+        # a track, pins a group (all the first admin's).
+        a.post("/auth/open", json={"code": "TEST2345"}).raise_for_status()
         a.post("/library/discover")
         items = a.get("/library").json()["items"]
         check("library has the two tones", len(items) == 2, len(items))

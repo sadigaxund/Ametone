@@ -97,15 +97,12 @@ def picture(uid: str):
     return FileResponse(writeback.path(p), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
 
 
-@router.post("/auth/setup")
-def setup(request: Request, response: Response, body: dict = Body(...)):
-    """The first admin account; it turns sign-in on. Allowed only while there is none."""
-    if auth.enabled():
-        raise HTTPException(status_code=409, detail="Sign-in is already set up.")
+def _first_start(request: Request, body: dict) -> None:
+    """Who may decide a fresh server's sign-in: someone on its network, with the setup code from its log."""
     # A fresh server reachable from the internet must not be claimed by a stranger: the first admin is made from this
     # machine or its network (AMETONE_ALLOW_REMOTE_SETUP=1 allows it from anywhere).
     if not throttle.is_local(request) and os.environ.get("AMETONE_ALLOW_REMOTE_SETUP") != "1":
-        raise HTTPException(status_code=403, detail="Create the first account from your home network (or set AMETONE_ALLOW_REMOTE_SETUP=1 on the server).")
+        raise HTTPException(status_code=403, detail="Do this from your home network (or set AMETONE_ALLOW_REMOTE_SETUP=1 on the server).")
     # And the one-time code from the server's log (auth.setup_code); the desktop app's own server needs none.
     if not os.environ.get("AMETONE_LAUNCH_TOKEN"):
         who = client_address(request)
@@ -116,11 +113,29 @@ def setup(request: Request, response: Response, body: dict = Body(...)):
         if not auth.setup_code_ok(str(body.get("code") or "")):
             raise HTTPException(status_code=403, detail="Enter the setup code from the server's log (it is printed when the server starts).")
         throttle.succeeded(who, "setup-code")
+
+
+@router.post("/auth/setup")
+def setup(request: Request, response: Response, body: dict = Body(...)):
+    """The first admin account; it turns sign-in on. Allowed only while there is none."""
+    if auth.enabled():
+        raise HTTPException(status_code=409, detail="Sign-in is already set up.")
+    _first_start(request, body)
     _guard(auth.create_user, body.get("name"), body.get("password"), "admin")
     s = _guard(auth.sign_in, body.get("name"), body.get("password"), bool(body.get("app")), str(body.get("label") or ""), client_address(request))
     if not body.get("app"):
         _set_cookie(request, response, s["token"])
     return s
+
+
+@router.post("/auth/open")
+def open_server(request: Request, body: dict = Body(...)):
+    """The first start's "Continue without accounts" (owner, 2026-12-08): same checks as the first admin."""
+    if not auth.setup_pending():
+        raise HTTPException(status_code=409, detail="This server is already set up.")
+    _first_start(request, body)
+    _guard(auth.choose_open)
+    return {"open": True}
 
 
 @router.post("/auth/login")

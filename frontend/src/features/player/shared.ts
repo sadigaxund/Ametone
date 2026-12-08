@@ -55,6 +55,11 @@ function sharingOff(): boolean {
 
 export const onAsk = (fn: (s: SharedState) => void) => askHandlers.push(fn);
 
+/** The player was closed on some device (playback.ts closes it here too). */
+let lastClosed: number | null | undefined;
+const closedHandlers: (() => void)[] = [];
+export const onClosed = (fn: () => void) => closedHandlers.push(fn);
+
 /** Another device makes the sound (this player mirrors it; its controls take over). */
 export function remoteActive(): SharedState | null {
   const { state, connected } = useShared.getState();
@@ -88,6 +93,10 @@ export async function onState(s: SharedState) {
     }
   }
   if (prev?.active === me && s.active !== me) lostActive();
+  // Closed on a device (owner, 2026-12-08: swiping the island away on the phone came back on its next start): closed
+  // here too, including a track this device brought back from its own last session before the room said so.
+  if (s.closed && s.closed !== lastClosed && usePlayer.getState().track) closedHandlers.forEach((fn) => fn());
+  lastClosed = s.closed;
   if (s.ask?.device === me && s.ask.since !== lastAsk) {
     lastAsk = s.ask.since;
     askHandlers.forEach((fn) => fn(s));

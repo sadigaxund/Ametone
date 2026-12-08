@@ -160,6 +160,35 @@ def enabled() -> bool:
         return bool(doc.get("locked")) or any(u["role"] == "admin" for u in doc["users"])
 
 
+_OFF = ("off", "0", "false", "no")
+
+
+def open_mode() -> bool:
+    """No accounts, on purpose (owner, 2026-12-08): AMETONE_AUTH=off on the server, "Continue without accounts" at the
+    first start (auth.json "open"), or the desktop app's own server (its window's launch token). Until an admin exists
+    and none of these hold, the server shows only its first-start setup (setup_pending)."""
+    if os.environ.get("AMETONE_AUTH", "").strip().lower() in _OFF or os.environ.get("AMETONE_LAUNCH_TOKEN"):
+        return True
+    with _lock:
+        doc = _load()
+        return bool(doc.get("open")) and not doc.get("locked")
+
+
+def setup_pending() -> bool:
+    """A fresh server: no admin yet and no choice to run without accounts."""
+    return not enabled() and not open_mode()
+
+
+def choose_open() -> None:
+    """The first start's "Continue without accounts": kept in auth.json; creating an admin later turns sign-in on."""
+    with _lock:
+        doc = _load()
+        if doc.get("locked"):
+            raise AuthError(UNREADABLE)
+        doc["open"] = True
+        _save()
+
+
 USERNAME = re.compile(r"[A-Za-z0-9._-]{3,32}")
 
 
@@ -300,7 +329,11 @@ def setup_code_ok(given: str) -> bool:
 def announce_setup_code(log) -> None:
     """At the start of a server without accounts: the code, where the owner looks (the log)."""
     c = setup_code()
-    log.warning("Sign-in is off. To create the admin account (Settings › Account), use the setup code %s-%s", c[:4], c[4:])
+    if setup_pending():
+        log.warning("No admin yet. Open Ametone in a browser on your home network and create the admin account with the "
+                    "setup code %s-%s (or set AMETONE_AUTH=off to run without accounts)", c[:4], c[4:])
+    else:
+        log.warning("Sign-in is off. To create the admin account (Settings › Account), use the setup code %s-%s", c[:4], c[4:])
 
 
 # Sign-in by pairing (docs/plan.md 15.8): a signed-in device shows a short code; another device (a phone) types it and

@@ -228,6 +228,15 @@ async def auth_gate(request, call_next):
     if _LAUNCH_TOKEN:
         return await call_next(request)
     path, method = request.url.path, request.method
+    if auth.setup_pending():
+        # A fresh server (owner, 2026-12-08): only its first-start setup until an admin exists or running without
+        # accounts is chosen (AMETONE_AUTH=off, or "Continue without accounts" with the setup code). The page answers
+        # under any name, so the owner sees why; /auth/setup and /auth/open check the network and the code themselves.
+        ui = path in ("/", "/sw.js") or path.lstrip("/") in _ROOT_UI_FILES or path.startswith(("/assets/", "/ambient/"))
+        if ui or path in ("/config", "/auth/status", "/auth/setup", "/auth/open") or method == "OPTIONS":
+            return await call_next(request)
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"detail": "Set up this server first: create the admin account.", "setup": True}, status_code=403)
     user = _session_user(request)
     request.state.user = user
     if not auth.enabled():
@@ -300,6 +309,8 @@ async def remote_library(request, call_next):
         # off this machine or its network, never through a tunnel or proxy).
         if not _LAUNCH_TOKEN:
             from . import auth, throttle
+            if auth.setup_pending():
+                return JSONResponse({"detail": "Set up this server first: create the admin account.", "setup": True}, status_code=403)
             if auth.enabled():
                 if not _session_user(request):
                     return JSONResponse({"detail": "Sign in to use this server."}, status_code=401)

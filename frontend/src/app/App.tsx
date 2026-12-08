@@ -24,6 +24,7 @@ import { ShareDialog } from "@/features/share/ShareDialog";
 import { REMOTE_PAGE } from "./appBuild";
 import { useConnect } from "./connect";
 import { AwayBanner } from "./AwayBanner";
+import { FirstStart } from "./FirstStart";
 import { FolderAccessBanner } from "@/features/library/FolderAccessBanner";
 import { useAccent } from "@/features/backdrop/accent";
 import { useLogoIcons } from "@/app/Logo";
@@ -62,6 +63,14 @@ function Shell() {
   }, [blocked, noImport, go]);
 
   const connecting = useConnect((s) => s.open);
+  const firstStart = useConfig((s) => !!s.config?.auth?.setup);
+  if (firstStart && !noServer && !connecting)
+    return (
+      <div className="relative isolate min-h-full bg-bg text-fg">
+        <Backdrop />
+        <FirstStart />
+      </div>
+    );
   if (signedOut || noServer || connecting)
     return (
       <div className="relative isolate min-h-full bg-bg text-fg">

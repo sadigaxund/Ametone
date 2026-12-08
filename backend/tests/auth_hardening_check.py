@@ -77,6 +77,11 @@ def main() -> int:
                 time.sleep(0.5)
         net = lambda ip: {"cf-connecting-ip": ip}  # noqa: E731
 
+        # A fresh server shows only its setup (first_start_check.py); running without accounts is chosen with the code.
+        check("fresh server: the library waits for setup", c.get("/library").status_code == 403)
+        r = c.post("/auth/open", json={"code": "TEST2345"})
+        check("run without accounts, with the setup code", r.status_code == 200, r.text)
+
         # Sign-in off: only home names and pages from home places or the app (no rebound names, no other sites).
         for host, ok in (("192.168.1.20:8000", True), ("localhost:8000", True), ("nas.local", True), ("music", True),
                          ("music.attacker.example", False)):

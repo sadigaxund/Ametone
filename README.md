@@ -42,7 +42,7 @@ docker run -d --name ametone -p 8000:8000 \
 
 Open `http://localhost:8000`. With Compose, edit the paths in [`docker-compose.yml`](docker-compose.yml) and run `docker compose up -d`.
 
-**Create the admin account first** (Settings › Account), from your home network, with the setup code the server prints at the start (`docker logs ametone`). Until then anyone who can reach the server can use it.
+**First start:** open the server in a browser on your home network. It shows only a setup card until you create the admin account, with the setup code the server prints at the start (`docker logs ametone`). **Continue without accounts** (same code) or `AMETONE_AUTH=off` runs it with no sign-in instead, for a server that stays on your home network.
 
 **Links and search** come from source plugins. Ametone itself imports audio files; add source plugins with `-e AMETONE_PLUGINS=<package name or Git address>` to fetch from links and search, for example `https://github.com/sadigaxund/ametone-spotdl` for Spotify links. Plugins install themselves on start and are listed in **Settings › Plugins**.
 
@@ -164,7 +164,8 @@ Settings come from the command line, then environment variables, then the **Sett
 | | `PUID`, `PGID` | `568` | Docker only. The user and group that own written files. |
 | | `AMETONE_PLUGINS` | none | Source plugins to install, space-separated, as package names (from PyPI), Git or zip links, e.g. `https://github.com/sadigaxund/ametone-spotdl`. They live in the cache folder. |
 | | `AMETONE_ALLOW_PLUGIN_INSTALL` | `0` | `1` lets **Settings › Plugins** add, update and remove plugins from any device (that runs code on the server; until sign-in exists it is allowed only from the server's own machine). |
-| | `AMETONE_SETUP_CODE` | random | The one-time code for creating the first account (Settings › Account). Without it a new code is printed in the log at every start. |
+| | `AMETONE_SETUP_CODE` | random | The one-time code for the first start (the admin account, or Continue without accounts). Without it a new code is printed in the log at every start. |
+| | `AMETONE_AUTH` | (on) | `off` runs the server without accounts and skips the first-start setup (anyone who reaches it on a home name can use it). An admin can still be made later in Settings › Account. |
 | | `AMETONE_ALLOWED_HOSTS` | (none) | While sign-in is off the server answers only on home names (IP addresses, `localhost`, single names, `.local`, `.lan`, `.home.arpa`, `.internal`) and its Public Address. List other names here, comma-separated. |
 | | `YTDLP_AUTO_UPDATE` | `1` | Docker only. `0` skips updating plugins on start. |
 | | `LIBRARY_WRITE_DELAY` | `15` | Minutes small edits (titles, plays, playlists) wait on the cache disk before they are written to the music disk together; sooner when it is awake anyway. `0` writes each at once. |

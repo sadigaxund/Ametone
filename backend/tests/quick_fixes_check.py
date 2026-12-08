@@ -15,6 +15,7 @@ TMP = tempfile.mkdtemp(prefix="ametone-quickfix-")
 os.environ.setdefault("SAVE_DIRECTORY", os.path.join(TMP, "music"))
 os.environ.setdefault("CACHE_DIRECTORY", os.path.join(TMP, "cache"))
 os.environ["AMETONE_NO_DEFAULT_PLUGINS"] = "1"
+os.environ.setdefault("AMETONE_AUTH", "off")  # no first-start setup in these checks
 os.makedirs(os.environ["SAVE_DIRECTORY"], exist_ok=True)
 results = []
 

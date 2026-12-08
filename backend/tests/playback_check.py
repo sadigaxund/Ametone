@@ -117,6 +117,17 @@ check("an active device that stops reporting shows as not answering (20 s)", ok)
 B.post("report", playing=True, position=60.0)
 check("its next report brings it back", A.wait(lambda s: next(d for d in s["devices"] if d["id"] == "check-b")["online"]))
 
+# close (owner, 2026-12-08): the island swiped away on one device closes the player on all of them, and stays closed
+B.post("report", playing=True, position=61.0, track_id="t-1", list=["t-1", "t-2"])
+r = A.post("close")
+check("close clears the track and marks it closed", r.status_code == 200 and r.json()["track_id"] is None and r.json()["closed"], r.text[:200])
+check("the playing device hears it", B.wait(lambda s: s["track_id"] is None and s["closed"] and not s["playing"]))
+C = Device("check-c", "Check Late", "phone")
+check("a device that starts later sees it closed", C.wait(lambda s: s["closed"] and s["track_id"] is None))
+B.post("report", playing=True, position=0.0, track_id="t-2")
+check("playing again clears the mark", A.wait(lambda s: s["track_id"] == "t-2" and not s["closed"]))
+C.close()
+
 A.close()
 B.close()
 print(f"{sum(results)}/{len(results)} passed")

@@ -30,7 +30,7 @@ def port() -> int:
 
 def serve(env, p):
     proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "ametone.app:app", "--app-dir", ROOT, "--port", str(p)],
-                            env={**os.environ, "AMETONE_NO_DEFAULT_PLUGINS": "1", **env}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                            env={**os.environ, "AMETONE_NO_DEFAULT_PLUGINS": "1", "AMETONE_AUTH": "off", **env}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     c = httpx.Client(base_url=f"http://127.0.0.1:{p}", timeout=20)
     for _ in range(60):
         try:

@@ -30,6 +30,8 @@ async def get_config_endpoint(request: Request):
     remote mode). Signed out on a server with sign-in on: only the version and that sign-in is needed."""
     u = getattr(request.state, "user", None)
     sign_in = {"enabled": auth.enabled(), "user": u and {**{k: u[k] for k in ("id", "name", "role")}, "picture": auth.picture_version(u["id"])}}
+    if auth.setup_pending():  # a fresh server: the page shows the first-start setup (owner, 2026-12-08)
+        return {"version": __version__, "server_id": server_id(), "auth": {**sign_in, "setup": True}, "browser_download_mode": False, "save_directory": None}
     if sign_in["enabled"] and not u:
         return {"version": __version__, "server_id": server_id(), "auth": sign_in, "browser_download_mode": False, "save_directory": None}
     if remote_mode():
