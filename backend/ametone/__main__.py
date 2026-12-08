@@ -37,7 +37,7 @@ def main() -> None:
 
     # Open streams (shared playback's /playback/events) would hold a stop forever: after 2 s they are closed, so the
     # shutdown still writes the waiting library changes (writeback.flush) instead of being killed.
-    uvicorn.run(app, host=args.host, port=args.port, timeout_graceful_shutdown=2)
+    uvicorn.run(app, host=args.host, port=args.port, timeout_graceful_shutdown=2, server_header=False)
 
 
 if __name__ == "__main__":

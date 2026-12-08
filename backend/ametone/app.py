@@ -68,6 +68,10 @@ app = FastAPI(
     description="Music library, player and importer",
     version=__version__,
     lifespan=lifespan,
+    # The API pages (/docs, /redoc, /openapi.json) map every route for anyone who reaches the server: only on request.
+    docs_url="/docs" if os.environ.get("AMETONE_API_DOCS") == "1" else None,
+    redoc_url="/redoc" if os.environ.get("AMETONE_API_DOCS") == "1" else None,
+    openapi_url="/openapi.json" if os.environ.get("AMETONE_API_DOCS") == "1" else None,
 )
 
 

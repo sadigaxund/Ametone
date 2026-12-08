@@ -52,7 +52,7 @@
 
           # The backend on 127.0.0.1:<port>; Electron passes the port.
           makeWrapper ${python}/bin/python $out/libexec/ametone-backend \
-            --add-flags "-m uvicorn ametone.app:app --app-dir $app/backend --host 127.0.0.1 --timeout-graceful-shutdown 2" \
+            --add-flags "-m uvicorn ametone.app:app --app-dir $app/backend --host 127.0.0.1 --timeout-graceful-shutdown 2 --no-server-header" \
             --run 'set -- --port "$1"' \
             --prefix PATH : ${lib.makeBinPath runtime}
 

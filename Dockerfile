@@ -73,4 +73,4 @@ ENTRYPOINT ["/entrypoint.sh"]
 # Command to run the application
 # The UI is in /app/frontend/dist (the installed package cannot find it next to itself).
 ENV AMETONE_UI_DIR=/app/frontend/dist
-CMD ["uvicorn", "ametone.app:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "2"]
+CMD ["uvicorn", "ametone.app:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "2", "--no-server-header"]

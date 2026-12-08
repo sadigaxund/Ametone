@@ -2,7 +2,7 @@
 Checks for the smaller hardening fixes of 2026-12-09: picture answers for signed-in pages are never cacheable by a
 shared cache; listens for tracks the library does not have add no per-track keys; sign-in throttle marks; one first
 admin; an unknown name takes as long as a wrong password; the password hash cost (older hashes upgraded at sign-in);
-a browser sign-in answers without the token. Runs on throwaway folders and its own server; nothing of yours is touched.
+a browser sign-in answers without the token; the API pages only on request. Runs on throwaway folders and its own server; nothing of yours is touched.
 
 Usage: python backend/tests/lows_check.py   (project venv or /usr/bin/python3 with the deps; about half a minute)
 """
@@ -112,7 +112,7 @@ def server():
     os.makedirs(lib)
     port = free_port()
     env = {**os.environ, "SAVE_DIRECTORY": lib, "CACHE_DIRECTORY": cache, "AMETONE_SETUP_CODE": "TEST2345", "AMETONE_NO_DEFAULT_PLUGINS": "1"}
-    srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "ametone.app:app", "--app-dir", ROOT, "--port", str(port)],
+    srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "ametone.app:app", "--app-dir", ROOT, "--port", str(port), "--no-server-header"],
                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     c = httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=30)
     try:
@@ -122,8 +122,11 @@ def server():
                 break
             except httpx.HTTPError:
                 time.sleep(0.5)
+        check("no server name in the answers", "server" not in c.get("/config").headers, dict(c.get("/config").headers))
         r = c.post("/auth/setup", json={"name": "owner", "password": PW, "app": True, "code": "TEST2345"})
         bearer = {"authorization": f"Bearer {r.json().get('token', '')}"}
+        st = {p: c.get(p, headers=bearer).status_code for p in ("/docs", "/redoc", "/openapi.json")}
+        check("API pages are off unless asked for (AMETONE_API_DOCS=1)", all(v == 404 for v in st.values()), st)
         r = c.post("/auth/login", json={"name": "owner", "password": PW})
         body = r.json()
         check("browser sign-in: a cookie, and no token or media key in the answer",

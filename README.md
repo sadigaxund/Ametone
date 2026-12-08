@@ -171,6 +171,7 @@ Settings come from the command line, then environment variables, then the **Sett
 | | `LIBRARY_WRITE_DELAY` | `15` | Minutes small edits (titles, plays, playlists) wait on the cache disk before they are written to the music disk together; sooner when it is awake anyway. `0` writes each at once. |
 | | `LIBRARY_WRITE_BATCH` | `50` | Write the waiting edits once this many have collected. |
 | | `SERVE_UI` | `1` | `0` runs the server for the apps only: no web app at its address (share links still work). |
+| | `AMETONE_API_DOCS` | `0` | `1` turns on the API pages (`/docs`, `/redoc`, `/openapi.json`), for writing your own client. |
 | | `LOG_LEVEL` | `INFO` | Log detail. |
 
 <details>
