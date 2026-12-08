@@ -232,9 +232,20 @@ def _share(token: str, request: Request, audio: bool = False) -> dict:
     return s
 
 
-def _items(s: dict) -> list:
+_LIST: list = [0.0, None]  # [when, the library's items]: guests' requests come in bursts (a page load asks ~10 times)
+
+
+def _library_items() -> list:
+    """The library's items, built at most once every 5 s for guests (one guest must not cost a full list per request)."""
     from .library import library_list
-    items = library_list()["items"]
+    now = time.monotonic()
+    if _LIST[1] is None or now - _LIST[0] > 5:
+        _LIST[:] = [now, library_list()["items"]]
+    return _LIST[1]
+
+
+def _items(s: dict) -> list:
+    items = _library_items()
     pl = db.get_playlist(s["ref"]) if s["kind"] == "playlist" else None
     return shares.tracks(s, items, pl)
 
