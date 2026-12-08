@@ -224,7 +224,7 @@ Status 2026-12-07 (late):
 - [x] 2. Section 18 (covers from plugins; the renames).
 - [x] 3. Investigations, all fixed: Android Back (a new device id after Android restarted the page; Back now goes through the screens and backgrounds the app), lost smart playlists (the start-up clean-up deleted every playlist without listed tracks), slow SSD tail (time measured from load, not Play; unknown sources counted as SSD), Settings first-start flash (Settings drew before the server's config, with fewer header tabs).
 - [x] 4. Features: roles, Trash, extra headers (tested through a header-checking proxy on Waydroid), setup code, upload limit and pieces, storage names and automatic hot copies, multi-value tags, Comment/Source, Account devices list, Tap on Save to This Phone, once links at first play, a deleted user's links, playback per account, Android Back, Stats line.
-  Waiting on the owner: plugin updates view and plugin-only server, mockups https://claude.ai/artifact/KukJ28hGFCwqhc93gtH7CM (pick one of each).
+  Waiting on the owner: plugin updates view and plugin-only server, mockups https://claude.ai/artifact/KukJ28hGFCwqhc93gtH7CM. Owner 2026-12-08: updates = A, but the phone row layout (where the on/off switch sits) needs rework: revised mock first. Plugin-only server: not picked yet.
 - [x] 5. Section 23 fixes; guard tests being written (frontend/tests).
 - [x] 6. Section 19: every high and medium item fixed (list in the local notes); lows and infos left for later.
 - [x] 7. README (Ways to run it), CHANGELOG, AGENTS.md. Release: after the two picks above are built.
