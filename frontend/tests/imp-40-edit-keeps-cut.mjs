@@ -28,7 +28,7 @@ try {
   const ctx = await newContext(browser, { viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
   await page.goto(`${be.base}/#/library/edit/${item.id}`);
-  const save = page.getByRole("button", { name: "Save Changes" });
+  const save = page.getByRole("button", { name: "Save", exact: true });
   await save.waitFor({ timeout: 30000 });
   const start = page.getByRole("textbox", { name: "Trim start" }), end = page.getByRole("textbox", { name: "Trim end" });
   await start.waitFor({ timeout: 30000 });

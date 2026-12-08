@@ -33,7 +33,7 @@ export function ActionBar() {
   const hasOrigin = useImportPrefs((s) => s.origin.some(Boolean)) && canDeleteOriginals();
   const editSaving = useEditTrack((s) => s.saving);
   const { go } = useRoute();
-  // Edit mode (docs/plan.md 15.2): Cancel and Save Changes take you back to where Edit was pressed.
+  // Edit mode (docs/plan.md 15.2): Cancel and Save take you back to where Edit was pressed.
   const back = () => { const to = useEditTrack.getState().editing?.back ?? "library"; leaveEdit(); go(to); };
   const cachePct = Math.min(100, pct * 2);
   const processPct = Math.max(0, (pct - 50) * 2);
@@ -68,7 +68,7 @@ export function ActionBar() {
                 <X aria-hidden /> Cancel
               </Button>
               <Button type="button" size="sm" className={BTN} loading={editSaving} onClick={() => void saveEdit().then((ok) => ok && back())}>
-                <Check aria-hidden /> Save Changes
+                <Check aria-hidden /> Save
               </Button>
             </>
           ) : (

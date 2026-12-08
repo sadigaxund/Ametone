@@ -56,7 +56,7 @@ export function MetaTab({ draft, onChange, ownCover, saving, onSave, trackId }: 
       <div className="flex min-w-0 items-center justify-between gap-2">
         <AdvancedPopover side="top" />
         <Button variant="primary" loading={saving} onClick={onSave}>
-          <Save aria-hidden /> Save metadata
+          <Save aria-hidden /> Save
         </Button>
       </div>
     </div>

@@ -11,7 +11,7 @@ import { meterElement } from "./meter";
 
 /**
  * Import's editor in the phone's own library (docs/plan.md 15.4c): no server, so no effects; listen to the file, give
- * it its details, Save to Library copies it into the music folder.
+ * it its details, Save copies it into the music folder.
  */
 export function PhoneEditor() {
   const file = usePhoneImport((s) => s.file)!;
@@ -48,7 +48,7 @@ export function PhoneEditor() {
         <div className="flex w-full flex-wrap items-center gap-2">
           <DeleteAfterSwitch className="mr-auto" />
           <Button variant="secondary" size="sm" disabled={saving} onClick={cancel}><X aria-hidden /> Cancel</Button>
-          <Button size="sm" loading={saving} onClick={() => void savePhoneFile()}><Check aria-hidden /> Save to Library</Button>
+          <Button size="sm" loading={saving} onClick={() => void savePhoneFile()}><Check aria-hidden /> Save</Button>
         </div>
       </ActionBar>
     </div>
