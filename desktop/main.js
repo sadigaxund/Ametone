@@ -178,6 +178,11 @@ function stopBackend() {
 async function openWindow() {
   const url = `http://127.0.0.1:${port}/`;
   await session.defaultSession.cookies.set({ url, name: COOKIE, value: TOKEN, httpOnly: true, sameSite: "strict" });
+  // The page asks for nothing beyond copying text and full screen: every other permission (camera, microphone,
+  // location, notifications, ...) is refused, asked or checked.
+  const allowed = new Set(["clipboard-sanitized-write", "fullscreen"]);
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, done) => done(allowed.has(permission)));
+  session.defaultSession.setPermissionCheckHandler((_wc, permission) => allowed.has(permission));
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 360, minHeight: 400, backgroundColor: "#111318", title: "Ametone", show: false,
     icon: fs.existsSync(ICON) ? ICON : undefined,
@@ -236,21 +241,32 @@ async function restart() {
 
 // ------------------------------------------------------------------------------------------------------- IPC
 
-ipcMain.handle("library:get", () => prefs());
+// Only the app's own page may call these (security audit 2026-12-07: a page from anywhere else, or a Shared list's
+// guest page, which the window never shows, gets nothing). Its frame's address is checked on every call.
+const fromApp = (e) => {
+  const u = e.senderFrame?.url || "";
+  return u.startsWith(`http://127.0.0.1:${port}/`) && !new URL(u).pathname.startsWith("/share/");
+};
+const handle = (name, fn) => ipcMain.handle(name, (e, ...args) => {
+  if (!fromApp(e)) throw new Error("Not allowed from this page.");
+  return fn(e, ...args);
+});
+
+handle("library:get", () => prefs());
 // The page draws its logo in the chosen Colour and sends it here for the window and taskbar (null: the file's own).
-ipcMain.handle("window:icon", (_e, dataUrl) => {
+handle("window:icon", (_e, dataUrl) => {
   if (!win) return;
   const { nativeImage } = require("electron");
   const img = typeof dataUrl === "string" && dataUrl.startsWith("data:image/png") ? nativeImage.createFromDataURL(dataUrl) : null;
   if (img && !img.isEmpty()) win.setIcon(img);
   else if (fs.existsSync(ICON)) win.setIcon(ICON);
 });
-ipcMain.handle("library:choose", async () => {
+handle("library:choose", async () => {
   const r = await dialog.showOpenDialog(win, { title: "Music folder", properties: ["openDirectory", "createDirectory"] });
   return r.canceled ? null : r.filePaths[0];
 });
 /** null = use an Ametone server (remote mode, configured on the Settings page); a path = own this folder. */
-ipcMain.handle("library:set", async (_e, dir) => {
+handle("library:set", async (_e, dir) => {
   if (dir !== null && (typeof dir !== "string" || !path.isAbsolute(dir))) throw new Error("Choose a folder");
   savePrefs({ ...prefs(), libraryDir: dir });
   await restart();
@@ -259,7 +275,7 @@ ipcMain.handle("library:set", async (_e, dir) => {
 
 // Delete After Import (docs/plan.md 15.4d): originals of files whose copies are now in the library. A file inside the
 // library folder is never deleted (it may be the copy itself); only absolute paths to files.
-ipcMain.handle("files:delete", async (_e, paths) => {
+handle("files:delete", async (_e, paths) => {
   const lib = prefs().libraryDir;
   const libReal = lib ? await fs.promises.realpath(lib).catch(() => path.resolve(lib)) : null;
   // Inside the library (links followed): never deleted here. "..foo" is a name inside it, not a step out.
