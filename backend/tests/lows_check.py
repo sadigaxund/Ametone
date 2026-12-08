@@ -227,9 +227,7 @@ def small_ones():
             refused.append(spec)
     check("a plugin name never reaches pip as an option", len(refused) == 3, refused)
     check("a plain plugin name still works", plugins.parse("ametone-archive") == ("ametone-archive", "ametone-archive"))
-    # A backslash in a search is a character, not LIKE's escape: "a\_b" finds only itself.
-    with store.db.get_connection() as conn:
-        conn.execute("INSERT INTO tags (audio_id, kind, value) VALUES (0, 'genre', 'a\\_b')") if False else None
+    # A backslash in a search is a character, not LIKE's escape character (it used to swallow the next % or _).
     check("searching with a backslash does not fail", isinstance(store.db.suggest_tags("genre", "x\\"), list))
 
 
