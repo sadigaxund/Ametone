@@ -93,6 +93,7 @@ def prepare(cache_root: str, reset: bool = False) -> tuple:
                        "genre": genre, "year": year, "duration": _duration(path) or duration,
                        "created": now - timedelta(days=(rng.randint(2, 40) if i in FRESH else rng.randint(70, 360)),
                                                   hours=rng.randint(0, 23))})
+    made = datetime.fromtimestamp(int(min(os.path.getmtime(os.path.join(library, t["rel"])) for t in tracks)))
     data = _stats(tracks, now, random.Random(SEED + 1))
     tags = _custom_tags(tracks, random.Random(SEED + 2))
     for t in tracks:
@@ -106,7 +107,10 @@ def prepare(cache_root: str, reset: bool = False) -> tuple:
             "stats": {"play_count": st["p"] if st else 0, "last_played": st["last"] if st else None},
             "favorite": t["i"] in FAVOURITES,
             "created_at": t["created"].isoformat(timespec="seconds"),
-            "updated_at": t["created"].isoformat(timespec="seconds"),
+            # Counted back from when the audio was made, not from now: the version stays the same across restarts,
+            # so offline copies and covers from the last start still match (2026-12-08: every start re-downloaded every
+            # kept track). --demo-reset makes new audio, and so new versions.
+            "updated_at": (made + (t["created"] - now)).isoformat(timespec="seconds"),
         })
     for n, (pid, name, picks) in enumerate([("demo-late", "Late Night", [1, 4, 8, 11, 19, 21, 22]),
                                             ("demo-focus", "Focus", [0, 6, 9, 14, 16, 17, 18, 26])]):

@@ -20,6 +20,8 @@ let plan: Plan | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let running = false;
 let again = false;
+/** Copies being fetched again in a newer version of a track already stored (no drop sound when they arrive). */
+const refreshes = new Set<string>();
 
 const send = (m: ToWorker) => worker?.postMessage(m);
 
@@ -105,6 +107,9 @@ async function sync() {
 
     const wanted = new Map(plan.entries.map((e) => [e.base, e]));
     const stored = await listStored();
+    // A track that had a copy of another version (re-saved, or a demo restart) is fetched again quietly.
+    const hadCopy = new Set(stored.filter((f) => f.complete).map((f) => f.base.split("_")[0]));
+    for (const e of plan.entries) if (hadCopy.has(e.base.split("_")[0]) && !stored.some((f) => f.base === e.base)) refreshes.add(e.base);
     for (const f of stored) {
       if (wanted.has(f.base)) continue; // least wanted first is implicit: not in the plan
       // A quality change keeps the old copy (the service worker falls back to it) until the new one is complete.
@@ -172,7 +177,8 @@ function onWorker(m: FromWorker) {
     s.patch({ byTrack: { ...s.byTrack, [entry.item.id]: { state: "stored", origin: entry.origin, progress: 1 } }, usage, kept });
     // A track you asked to keep has arrived: the same drop as a finished download, one per track as they come in
     // (owner, 2026-12-04). Automatic copies stay silent: they happen on their own, in the background.
-    if (entry.origin === "kept") void playDoneSound();
+    // A new version of a track that was already here is not news: no drop (a restart of the demo replaced them all).
+    if (entry.origin === "kept" && !refreshes.delete(entry.base)) void playDoneSound();
   }
 }
 
