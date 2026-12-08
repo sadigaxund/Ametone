@@ -2,7 +2,7 @@
 Checks for the smaller hardening fixes of 2026-12-09: picture answers for signed-in pages are never cacheable by a
 shared cache; listens for tracks the library does not have add no per-track keys; sign-in throttle marks; one first
 admin; an unknown name takes as long as a wrong password; the password hash cost (older hashes upgraded at sign-in);
-a browser sign-in answers without the token; the API pages only on request. Runs on throwaway folders and its own server; nothing of yours is touched.
+a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log. Runs on throwaway folders and its own server; nothing of yours is touched.
 
 Usage: python backend/tests/lows_check.py   (project venv or /usr/bin/python3 with the deps; about half a minute)
 """
@@ -99,6 +99,16 @@ def accounts():
     check("an older hash still signs in and is upgraded", auth._load()["users"][0]["pw"].split("$")[1] == str(2 ** 15))
 
 
+def access_log():
+    import logging
+    from ametone import app as _app  # noqa: F401  (adds the filter)
+    rec = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d', ("1.2.3.4", "GET", "/library/5/audio?v=1&key=SECRET123", "1.1", 200), None)
+    for f in logging.getLogger("uvicorn.access").filters:
+        f.filter(rec)
+    line = rec.getMessage()
+    check("the access log hides media keys", "SECRET123" not in line and "key=***" in line, line)
+
+
 def free_port() -> int:
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -147,6 +157,7 @@ def main() -> int:
     cache_headers()
     throttle_marks()
     accounts()
+    access_log()
     server()
     print(f"\n{sum(results)}/{len(results)} passed")
     return 0 if all(results) else 1

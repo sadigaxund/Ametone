@@ -1,4 +1,5 @@
 """The FastAPI app: lifespan, middleware, routers."""
+import logging
 import os
 import re
 import secrets
@@ -61,6 +62,20 @@ async def lifespan(app: FastAPI):
     yield
     from . import writeback
     writeback.flush()  # stopping: everything waiting reaches the library disk
+
+
+class _HideKeys(logging.Filter):
+    """The access log never shows a media key (`?key=`, `&key=`): it opens audio and covers for as long as its session
+    lasts, and logs are read and kept by others (the desktop app's backend.log, Docker, a log service)."""
+    _KEY = re.compile(r"([?&]key=)[^&\s]+")
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(self._KEY.sub(r"\1***", a) if isinstance(a, str) else a for a in record.args)
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_HideKeys())
 
 
 app = FastAPI(
