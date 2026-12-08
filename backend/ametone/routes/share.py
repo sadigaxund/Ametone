@@ -345,6 +345,8 @@ def guest_envelope(token: str, audio_id: int, request: Request, spectrum: int = 
 def guest_listen(token: str, request: Request, body: dict = Body(...)):
     s = _share(token, request, audio=True)
     tid = str(body.get("track_id") or body.get("trackId") or "")  # trackId: the player's own listen report
+    if tid and tid not in (s.get("track_ids") or []) and not any(tid in (it.get("track_id"), it.get("youtube_id")) for it in _items(s)):
+        tid = ""  # not one of this list's tracks: its seconds count, no play under a made-up id
     shares.note(s, seconds=float(body.get("seconds") or 0), play=tid if body.get("played") else "")
     return {"ok": True}
 

@@ -288,6 +288,14 @@ class AudioMetadataDB:
             conn.execute("DELETE FROM audio_files WHERE id=?", (audio_file_id,))
             return dict(row)
 
+    def has_track(self, track_id: str) -> bool:
+        """Is there a track with this id (its track_id, or the source id older tracks are known by)?"""
+        if not track_id:
+            return False
+        with self.get_connection() as conn:
+            return conn.execute("SELECT 1 FROM audio_files WHERE track_id=? OR youtube_id=? LIMIT 1",
+                                (track_id, track_id)).fetchone() is not None
+
     def count_tracks_for_video(self, youtube_id: str) -> int:
         """How many tracks (segments) still reference this youtube_id."""
         with self.get_connection() as conn:

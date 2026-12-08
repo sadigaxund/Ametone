@@ -181,8 +181,10 @@ BACKDATE_DAYS = 60         # a listen queued offline is filed under the day it h
 
 
 def record_listen(track_id: str, seconds: float, played: bool, finished: bool, skipped: bool,
-                  source: str, ttfs_ms: Optional[float], listen_id: Optional[str] = None, at: Optional[str] = None) -> bool:
+                  source: str, ttfs_ms: Optional[float], listen_id: Optional[str] = None, at: Optional[str] = None,
+                  per_track: bool = True) -> bool:
     """One listen ended (track finished, changed or the page closed). `played`: it counted as a play.
+    `per_track` False (a track this library does not have): only the totals count it, so made-up ids add no keys.
     Returns False for a listen already counted (same id)."""
     if not track_id or not _path:
         return False
@@ -211,10 +213,10 @@ def record_listen(track_id: str, seconds: float, played: bool, finished: bool, s
             del seen[:-SEEN_MAX]
         day = d["days"].setdefault(now.strftime("%Y-%m-%d"), {"s": 0.0, "p": 0, "t": {}})
         day["s"] += seconds
-        t = day["t"].setdefault(track_id, [0.0, 0])
+        t = day["t"].setdefault(track_id, [0.0, 0]) if per_track else [0.0, 0]
         t[0] += seconds
         d["hours"][now.weekday()][now.hour] += seconds
-        tr = d["tracks"].setdefault(track_id, {"s": 0.0, "p": 0, "f": 0, "k": 0, "last": None})
+        tr = d["tracks"].setdefault(track_id, {"s": 0.0, "p": 0, "f": 0, "k": 0, "last": None}) if per_track else dict(s=0.0, p=0, f=0, k=0, last=None)
         tr["s"] += seconds
         tr["f"] += 1 if finished else 0
         tr["k"] += 1 if skipped else 0

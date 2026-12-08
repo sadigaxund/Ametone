@@ -15,10 +15,12 @@ def stats_listen(payload: dict = Body(...)):
     _require_library()
     src = str(payload.get("source") or "server")
     ttfs = payload.get("ttfs_ms")
-    stats.record_listen(str(payload.get("track_id") or ""), float(payload.get("seconds") or 0), bool(payload.get("played")),
+    tid = str(payload.get("track_id") or "")[:200]
+    stats.record_listen(tid, float(payload.get("seconds") or 0), bool(payload.get("played")),
                         bool(payload.get("finished")), bool(payload.get("skipped")),
                         src if src in ("device", "compact", "server") else "server", float(ttfs) if isinstance(ttfs, (int, float)) else None,
-                        str(payload.get("id") or "") or None, str(payload.get("at") or "") or None)
+                        str(payload.get("id") or "")[:80] or None, str(payload.get("at") or "") or None,
+                        per_track=db.has_track(tid))  # a made-up id counts in the totals only
     return {"ok": True}
 
 
