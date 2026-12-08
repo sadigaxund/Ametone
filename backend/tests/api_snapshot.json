@@ -1,0 +1,373 @@
+{
+ "api": 1,
+ "config": [
+  "api",
+  "auth",
+  "browser_download_mode",
+  "compact",
+  "features",
+  "library",
+  "public_url",
+  "save_directory",
+  "server_id",
+  "sources",
+  "tag_separator",
+  "version"
+ ],
+ "routes": {
+  "DELETE /auth/sessions/{sid}": {
+   "path:sid": true
+  },
+  "DELETE /auth/users/{uid}": {
+   "path:uid": true
+  },
+  "DELETE /facets/{field}/{value}/cover": {
+   "path:field": true,
+   "path:value": true
+  },
+  "DELETE /library/trash/{track_id}": {
+   "path:track_id": true
+  },
+  "DELETE /library/{audio_id}": {
+   "path:audio_id": true
+  },
+  "DELETE /playlists/{pid}": {
+   "path:pid": true
+  },
+  "DELETE /playlists/{pid}/tracks/{track_id}": {
+   "path:pid": true,
+   "path:track_id": true
+  },
+  "DELETE /shares/{token}": {
+   "path:token": true
+  },
+  "GET /": {},
+  "GET /auth/sessions": {},
+  "GET /auth/status": {},
+  "GET /auth/users": {},
+  "GET /cache-plan": {
+   "query:budget_gb": false
+  },
+  "GET /cache-status": {
+   "query:url": true
+  },
+  "GET /cache/status": {},
+  "GET /config": {},
+  "GET /covers/{h}": {
+   "path:h": true,
+   "query:s": false
+  },
+  "GET /download-file": {
+   "query:filename": true,
+   "query:path": true
+  },
+  "GET /facets": {},
+  "GET /facets/{field}/{value}/cover": {
+   "path:field": true,
+   "path:value": true,
+   "query:s": false
+  },
+  "GET /fx-presets": {},
+  "GET /info": {
+   "query:url": true
+  },
+  "GET /library": {},
+  "GET /library/originals/{video_id}": {
+   "path:video_id": true
+  },
+  "GET /library/sizes": {},
+  "GET /library/trash": {},
+  "GET /library/{audio_id}": {
+   "path:audio_id": true
+  },
+  "GET /library/{audio_id}/audio": {
+   "path:audio_id": true,
+   "query:q": false
+  },
+  "GET /library/{audio_id}/cover": {
+   "path:audio_id": true,
+   "query:s": false
+  },
+  "GET /library/{audio_id}/envelope": {
+   "path:audio_id": true,
+   "query:spectrum": false
+  },
+  "GET /pins": {},
+  "GET /playback/events": {
+   "query:device": true,
+   "query:kind": false,
+   "query:name": false
+  },
+  "GET /playback/list": {},
+  "GET /playlists": {},
+  "GET /playlists/{pid}": {
+   "path:pid": true
+  },
+  "GET /playlists/{pid}/cover": {
+   "path:pid": true,
+   "query:s": false
+  },
+  "GET /plugins": {},
+  "GET /plugins/log": {
+   "query:package": true
+  },
+  "GET /preview/envelope": {
+   "query:source_id": false,
+   "query:url": false
+  },
+  "GET /preview/info": {
+   "query:fx": false,
+   "query:source_id": false,
+   "query:url": false
+  },
+  "GET /preview/segment": {
+   "query:end": false,
+   "query:fmt": false,
+   "query:fx": false,
+   "query:i": true,
+   "query:prefetch": false,
+   "query:source_id": false,
+   "query:start": false,
+   "query:url": false
+  },
+  "GET /progress/{session_id}": {
+   "path:session_id": true
+  },
+  "GET /remote/servers": {},
+  "GET /search": {
+   "query:url": true
+  },
+  "GET /settings": {},
+  "GET /share/{token}": {
+   "path:token": true
+  },
+  "GET /share/{token}/": {
+   "path:token": true
+  },
+  "GET /share/{token}/api/audio/{audio_id}": {
+   "path:audio_id": true,
+   "path:token": true,
+   "query:q": false
+  },
+  "GET /share/{token}/api/background": {
+   "path:token": true
+  },
+  "GET /share/{token}/api/cover/{audio_id}": {
+   "path:audio_id": true,
+   "path:token": true,
+   "query:s": false
+  },
+  "GET /share/{token}/api/envelope/{audio_id}": {
+   "path:audio_id": true,
+   "path:token": true,
+   "query:spectrum": false
+  },
+  "GET /share/{token}/api/file/{audio_id}": {
+   "path:audio_id": true,
+   "path:token": true
+  },
+  "GET /share/{token}/api/info": {
+   "path:token": true
+  },
+  "GET /share/{token}/api/playlist-cover": {
+   "path:token": true,
+   "query:s": false
+  },
+  "GET /share/{token}/assets/{name}": {
+   "path:name": true,
+   "path:token": true
+  },
+  "GET /shares": {},
+  "GET /shares/summary": {},
+  "GET /shares/{token}/background": {
+   "path:token": true
+  },
+  "GET /shares/{token}/image": {
+   "path:token": true,
+   "query:s": false
+  },
+  "GET /silence-info": {
+   "query:silence_thresh": false,
+   "query:source_id": false,
+   "query:url": false
+  },
+  "GET /source-search": {
+   "query:q": true,
+   "query:source": false
+  },
+  "GET /stats": {
+   "query:range": false
+  },
+  "GET /suggestions": {
+   "query:field": false,
+   "query:kind": false,
+   "query:limit": false,
+   "query:q": false
+  },
+  "GET /sw.js": {},
+  "GET /users/{uid}/picture": {
+   "path:uid": true
+  },
+  "HEAD /": {},
+  "PATCH /auth/users/{uid}": {
+   "path:uid": true
+  },
+  "PATCH /library/{audio_id}": {
+   "path:audio_id": true
+  },
+  "PATCH /library/{audio_id}/favorite": {
+   "path:audio_id": true
+  },
+  "PATCH /playlists/{pid}": {
+   "path:pid": true
+  },
+  "PATCH /plugins": {},
+  "PATCH /settings": {},
+  "PATCH /shares/{token}": {
+   "path:token": true
+  },
+  "POST /auth/login": {},
+  "POST /auth/logout": {},
+  "POST /auth/open": {},
+  "POST /auth/pair": {},
+  "POST /auth/pair/claim": {},
+  "POST /auth/password": {},
+  "POST /auth/setup": {},
+  "POST /auth/users": {},
+  "POST /cache/refresh": {},
+  "POST /library/batch-edit": {},
+  "POST /library/discover": {
+   "query:recursive": false
+  },
+  "POST /library/import": {
+   "body:files": false,
+   "body:staged": false
+  },
+  "POST /library/import/check": {},
+  "POST /library/rebuild": {},
+  "POST /library/rewrite-separator": {
+   "query:dry_run": false
+  },
+  "POST /library/trash/empty": {},
+  "POST /library/trash/{track_id}/restore": {
+   "path:track_id": true
+  },
+  "POST /library/upload": {
+   "body:audio": true,
+   "body:meta": true,
+   "body:original": false
+  },
+  "POST /library/write-now": {},
+  "POST /library/{audio_id}/edit-source": {
+   "path:audio_id": true
+  },
+  "POST /library/{audio_id}/played": {
+   "path:audio_id": true
+  },
+  "POST /library/{audio_id}/reprocess": {
+   "path:audio_id": true
+  },
+  "POST /playback/cancel": {},
+  "POST /playback/close": {},
+  "POST /playback/report": {},
+  "POST /playback/started": {},
+  "POST /playback/take": {},
+  "POST /playback/transfer": {},
+  "POST /playlists": {},
+  "POST /playlists/reorder": {},
+  "POST /playlists/{pid}/tracks": {
+   "path:pid": true
+  },
+  "POST /plugins/add": {},
+  "POST /plugins/dismiss": {},
+  "POST /plugins/remove": {},
+  "POST /plugins/restart": {},
+  "POST /plugins/update": {},
+  "POST /preview-cache/clear": {
+   "query:url": false
+  },
+  "POST /preview/focus": {
+   "query:fx": false,
+   "query:source_id": false,
+   "query:url": false
+  },
+  "POST /remote/check": {},
+  "POST /remote/signin": {},
+  "POST /remote/signout": {},
+  "POST /remote/test": {},
+  "POST /save": {
+   "body:metadata_json": false,
+   "query:custom_filename": false,
+   "query:delimiter": false,
+   "query:end_time": false,
+   "query:enhance_intensity": false,
+   "query:enhance_mode": false,
+   "query:eq_preset": false,
+   "query:fx": false,
+   "query:mbc_preset": false,
+   "query:meta_album": false,
+   "query:meta_artist": false,
+   "query:meta_composer": false,
+   "query:meta_genre": false,
+   "query:meta_subtitle": false,
+   "query:meta_title": false,
+   "query:meta_year": false,
+   "query:normalize": false,
+   "query:normalize_i": false,
+   "query:original": false,
+   "query:output_format": false,
+   "query:session_id": false,
+   "query:silence_thresh": false,
+   "query:source_id": false,
+   "query:start_time": false,
+   "query:trim_silence": false,
+   "query:url": false
+  },
+  "POST /save/peek": {
+   "body:metadata_json": false,
+   "query:custom_filename": false,
+   "query:delimiter": false,
+   "query:end_time": false,
+   "query:meta_album": false,
+   "query:meta_artist": false,
+   "query:meta_composer": false,
+   "query:meta_subtitle": false,
+   "query:meta_title": false,
+   "query:source_id": false,
+   "query:start_time": false,
+   "query:url": false
+  },
+  "POST /share/{token}/api/heart": {
+   "path:token": true
+  },
+  "POST /share/{token}/api/listen": {
+   "path:token": true
+  },
+  "POST /shares": {},
+  "POST /stats/ambience": {},
+  "POST /stats/listen": {},
+  "POST /upload": {
+   "body:file": false,
+   "body:staged": false
+  },
+  "POST /uploads": {},
+  "PUT /auth/picture": {},
+  "PUT /facets/{field}/{value}/cover": {
+   "path:field": true,
+   "path:value": true
+  },
+  "PUT /fx-presets": {},
+  "PUT /pins": {},
+  "PUT /remote/servers": {},
+  "PUT /shares/{token}/background": {
+   "path:token": true
+  },
+  "PUT /shares/{token}/image": {
+   "path:token": true
+  },
+  "PUT /uploads/{uid}": {
+   "path:uid": true,
+   "query:offset": true
+  }
+ }
+}

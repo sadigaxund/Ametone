@@ -6,6 +6,7 @@ import { getConfig, type AppConfig } from "@/api";
 import { setRelay } from "@/api/away";
 import { desktop } from "./desktop";
 import { switchAccountPrefs } from "./accountPrefs";
+import { hasFeature } from "@/api/compat";
 
 interface ConfigState {
   config: AppConfig | null;
@@ -84,3 +85,6 @@ export const canEdit = () => canEditIn(useConfig.getState());
 
 /** The backend uses another Ametone server's library (remote.py). */
 export const useRemoteLibrary = () => useConfig((s) => s.config?.library?.mode === "remote");
+
+/** Does the server have this addition (api/compat.ts)? Hidden when it does not. */
+export const useFeature = (name: string) => useConfig((s) => hasFeature(s.config, name));

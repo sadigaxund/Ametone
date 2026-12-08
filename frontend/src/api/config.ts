@@ -28,6 +28,11 @@ export interface AppConfig {
   processing?: boolean;
   server_library?: string;
   server_version?: string;
+  /** Compatibility (api/compat.ts): the API number and the additions this server has. Absent: a server from before. */
+  api?: number;
+  features?: string[];
+  /** A relay on another server's library: whether that server suits this relay (backend api.owner_compat). */
+  owner_compat?: "ok" | "owner-old" | "owner-new";
 }
 
 export interface SourceDesc {

@@ -21,6 +21,8 @@ export async function processingConfig(): Promise<Response> {
     auth: srv.auth ?? { enabled: false, user: null },
     server_id: srv.server_id,
     server_version: srv.version,
+    api: srv.api, // the server's compatibility (api/compat.ts), not the phone's
+    features: srv.features,
     // A server that has a library now (set up since): the page moves over to it (configStore).
     server_library: srv.library?.mode,
     processing: true,

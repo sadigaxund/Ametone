@@ -22,6 +22,7 @@ import { PlaylistEntry } from "./PlaylistEntry";
 import { PlaylistForm } from "./PlaylistForm";
 import { moveEntry, removePlaylist } from "./playlistActions";
 import { isListSource, paths, type Screen } from "./route";
+import { useFeature } from "@/app/configStore";
 
 interface Props {
   screen: Screen;
@@ -75,6 +76,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const links = useShareLinks();
   const folders = usePhoneFolders();
   const pins = usePins();
+  const hasTrash = useFeature("trash"); // an older server without one shows none (api/compat.ts)
   // A pinned group's page lights up its own row, not Browse.
   const pinnedOpen = screen.kind === "browse" && pins.some((p) => p.field === screen.field && p.value === screen.value);
 
@@ -203,11 +205,15 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         </>
       )}
       {/* The very bottom, always there so the sidebar never jumps (the phone's own library has a Trash too, 2026-12-08). */}
-      <Separator className="my-1" />
-      <MediaRow
-        size="sm" title="Trash" actions={ACTION_SLOT} fallbackIcon={<Trash2 aria-hidden />}
-        active={screen.kind === "trash"} onSelect={() => open(paths.trash)}
-      />
+      {hasTrash && (
+        <>
+          <Separator className="my-1" />
+          <MediaRow
+            size="sm" title="Trash" actions={ACTION_SLOT} fallbackIcon={<Trash2 aria-hidden />}
+            active={screen.kind === "trash"} onSelect={() => open(paths.trash)}
+          />
+        </>
+      )}
     </nav>
   );
 

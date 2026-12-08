@@ -10,7 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import settings, __version__, auth, compact, remote, sources
+from .. import api, settings, __version__, auth, compact, remote, sources
 from ..render import archive_original, render_track, find_cache_file, get_audio_duration
 from ..fx_chain import Fx
 from ..config import BROWSER_DOWNLOAD_MODE, CACHE_DIR, DOWNLOAD_DIR, ORIGINALS_DIR, ensure_cache_dirs, log, plain_paths, remote_mode
@@ -31,9 +31,9 @@ async def get_config_endpoint(request: Request):
     u = getattr(request.state, "user", None)
     sign_in = {"enabled": auth.enabled(), "user": u and {**{k: u[k] for k in ("id", "name", "role")}, "picture": auth.picture_version(u["id"])}}
     if auth.setup_pending():  # a fresh server: the page shows the first-start setup (owner, 2026-12-08)
-        return {"version": __version__, "server_id": server_id(), "auth": {**sign_in, "setup": True}, "browser_download_mode": False, "save_directory": None}
+        return {"version": __version__, "api": api.API, "features": api.FEATURES, "server_id": server_id(), "auth": {**sign_in, "setup": True}, "browser_download_mode": False, "save_directory": None}
     if sign_in["enabled"] and not u:
-        return {"version": __version__, "server_id": server_id(), "auth": sign_in, "browser_download_mode": False, "save_directory": None}
+        return {"version": __version__, "api": api.API, "features": api.FEATURES, "server_id": server_id(), "auth": sign_in, "browser_download_mode": False, "save_directory": None}
     # The library's folder on the server: for its admins (or anyone, with sign-in off), not every account.
     folder_ok = not sign_in["enabled"] or bool(u and u.get("role") == "admin")
     if remote_mode():
@@ -42,7 +42,8 @@ async def get_config_endpoint(request: Request):
         if remote.owner_config() is None and not remote.checked_once():
             await run_in_threadpool(remote.probe)
         owner = remote.owner_config() or {}
-        return {"server_id": server_id(), "browser_download_mode": False, "save_directory": owner.get("save_directory") if folder_ok else None,
+        return {"server_id": server_id(), "api": api.API, "features": api.FEATURES, "owner_api": owner.get("api"),
+                "owner_compat": api.owner_compat(owner.get("api")) if owner else "ok", "browser_download_mode": False, "save_directory": owner.get("save_directory") if folder_ok else None,
                 "library": remote.status(), "compact": bool(owner.get("compact")),
                 "version": __version__, "owner_version": owner.get("version"), "sources": sources.describe(), "auth": sign_in,
                 "owner_auth": owner.get("auth"),
@@ -50,6 +51,8 @@ async def get_config_endpoint(request: Request):
                 "public_url": owner.get("public_url"), "share_base": remote._active()}
     return {
         "version": __version__,
+        "api": api.API,
+        "features": api.FEATURES,
         "server_id": server_id(),
         "browser_download_mode": BROWSER_DOWNLOAD_MODE,
         "save_directory": DOWNLOAD_DIR if folder_ok else None,
