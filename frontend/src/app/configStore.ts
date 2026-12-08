@@ -12,12 +12,18 @@ interface ConfigState {
   load: () => Promise<void>;
 }
 
+let reloading = false;
+
 export const useConfig = create<ConfigState>((set, get) => ({
   config: null,
   status: "idle",
   load: async () => {
-    if (get().status === "loading") return;
-    set({ status: "loading" });
+    if (get().status === "loading" || reloading) return;
+    // A reload keeps "ready" (and the config) until the answer is here: screens wait for the first config only, so a
+    // reload must not take them down. Settings did, and its Plugins section asked again on every return: a loop of
+    // config, playlists and library requests, and Settings flashing empty (2026-12-08).
+    if (get().status === "ready") reloading = true;
+    else set({ status: "loading" });
     try {
       const config = await getConfig();
       const auth = config.auth;
@@ -29,6 +35,8 @@ export const useConfig = create<ConfigState>((set, get) => ({
       if (config.library?.mode === "remote" && !config.owner_version) setTimeout(() => void get().load(), 5000);
     } catch {
       set({ config: null, status: "failed" });
+    } finally {
+      reloading = false;
     }
   },
 }));
