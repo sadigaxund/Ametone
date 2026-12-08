@@ -35,6 +35,11 @@ export CACHE_DIRECTORY
 # Validate save directory permissions if configured
 if [ -n "$SAVE_DIRECTORY" ]; then
     if [ -d "$SAVE_DIRECTORY" ]; then
+        # A fresh Docker volume is created owned by root. An EMPTY folder holds no one's music, so it is handed to the
+        # app user; a folder with files in it (a real library) is never chowned.
+        if ! gosu $PUID:$PGID test -w "$SAVE_DIRECTORY" && [ -z "$(ls -A "$SAVE_DIRECTORY" 2>/dev/null)" ]; then
+            chown $PUID:$PGID "$SAVE_DIRECTORY" 2>/dev/null && echo "Save directory was empty and not writable: given to $PUID:$PGID"
+        fi
         # Test write permission as the target user
         if ! gosu $PUID:$PGID test -w "$SAVE_DIRECTORY"; then
             echo ""
