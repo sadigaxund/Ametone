@@ -57,7 +57,8 @@ interface Plugin {
   describeFile(o: { uri: string }): Promise<ScannedFile>;
   /** Copy a file into the music folder under a free name; the copy is described like scan() does. */
   /** With `tags` the details are written into the copy as it is made (the new file is not reopened afterwards). */
-  copyInto(o: { folder: string; from: string; name: string; tags?: FileTags }): Promise<ScannedFile>;
+  /** `tagsWritten` false: a kind the tag writer cannot handle; the file went in as it was (newer apps only). */
+  copyInto(o: { folder: string; from: string; name: string; tags?: FileTags }): Promise<ScannedFile & { tagsWritten?: boolean }>;
   /** Save to Music Folder: download a server file into the folder under a free name; described like scan(). */
   downloadInto(o: { folder: string; url: string; name: string; headers?: Record<string, string>; tags?: FileTags }): Promise<ScannedFile>;
   /** Delete originals after an import (the phone's media: one system dialog for the batch). */

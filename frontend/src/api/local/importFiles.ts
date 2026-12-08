@@ -30,8 +30,15 @@ export async function addToMusicFolder(f: Pick<ScannedFile, "uri" | "name" | "co
   // The picked file's length stands in if the copy's could not be read.
   if (!copy.duration && f.duration) copy.duration = f.duration;
   const d = await phoneDoc();
-  const t: PhoneTrack = trackFrom(d, folder, tags ? { ...copy, title: tags.title, artist: tags.artists.join(", "), album: tags.album, genre: tags.genres.join(", "), year: tags.year, cover: f.cover } : copy);
-  if (tags) {
+  // A kind the tag writer cannot handle (AMR, raw AAC: owner, 2026-12-08) went in as it was: the details stay in the
+  // app as an edit, like a write that failed.
+  const inApp = !!tags && copy.tagsWritten === false;
+  const t: PhoneTrack = trackFrom(d, folder, tags && !inApp ? { ...copy, title: tags.title, artist: tags.artists.join(", "), album: tags.album, genre: tags.genres.join(", "), year: tags.year, cover: f.cover } : copy);
+  if (tags && inApp) {
+    t.edit = { ...t.tags, title: tags.title, subtitle: tags.subtitle, artists: tags.artists, album: tags.album, albums: tags.album ? [tags.album] : [], genres: tags.genres, year: tags.year || null, custom: tags.custom };
+    t.resolved = true;
+    if (tags.cover) t.cover_edit = `data:image/jpeg;base64,${tags.cover}`;
+  } else if (tags) {
     t.tags = { title: tags.title, subtitle: tags.subtitle, artists: tags.artists, album: tags.album, albums: tags.album ? [tags.album] : [], genres: tags.genres, year: tags.year || null, custom: tags.custom };
     t.untagged = !(tags.title.trim() && tags.artists.length);
     if (tags.cover) t.cover_edit = `data:image/jpeg;base64,${tags.cover}`;
