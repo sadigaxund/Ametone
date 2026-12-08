@@ -5,7 +5,7 @@
 import { postShared } from "@/api";
 import { toastError } from "@/app/toast";
 import { usePlayer } from "@/stores/playerStore";
-import { getAudio, loadTrack } from "./engine";
+import { getAudio, loadTrack, onAudio } from "./engine";
 import { fadeTo } from "./fade";
 import { me, needsTakeover, onAsk, onState, sharedListIds, sharedPlaying, sharedPosition, useShared } from "./shared";
 
@@ -120,20 +120,19 @@ let started = false;
 export function startReports() {
   if (started) return;
   started = true;
-  const el = getAudio();
-  for (const ev of ["play", "pause", "seeked", "loadedmetadata"]) el.addEventListener(ev, () => reportSoon());
+  for (const ev of ["play", "pause", "seeked", "loadedmetadata"] as const) onAudio(ev, () => reportSoon());
   usePlayer.subscribe((s, prev) => {
     if (s.track?.id !== prev.track?.id || s.pos !== prev.pos || s.order !== prev.order || s.queue !== prev.queue
       || s.shuffle !== prev.shuffle || s.repeat !== prev.repeat || s.list !== prev.list) reportSoon();
   });
-  setInterval(() => !el.paused && reportSoon(0), REPORT_MS);
+  setInterval(() => !getAudio().paused && reportSoon(0), REPORT_MS);
   onAsk((s) => void takeOver(() => {}, sharedPlaying(s)));
   // Closing or reloading the playing tab stops its sound: say so at once, or other devices would show it playing
   // until its missing reports mark it as not answering (20 s).
   window.addEventListener("pagehide", () => {
     const { state, connected } = useShared.getState();
     if (!connected || state?.active !== me) return;
-    const body = JSON.stringify({ device: me, playing: false, position: el.currentTime || 0 });
+    const body = JSON.stringify({ device: me, playing: false, position: getAudio().currentTime || 0 });
     navigator.sendBeacon?.("/playback/report", new Blob([body], { type: "application/json" }));
   });
   // Never let a reload drop the list from the server's view: the first report after becoming active sends it.

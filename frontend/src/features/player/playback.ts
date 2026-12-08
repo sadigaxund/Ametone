@@ -107,6 +107,20 @@ function closeHere() {
 }
 
 /**
+ * Whether the end of this track moves on to another one (step(1, true) loads a track): the queue, the rest of the
+ * order, or Repeat All. Repeat One (it loops) and the end of the list (the player closes) do not. For Crossfade.
+ */
+export function hasNextAuto(): boolean {
+  const { queue, list, order, pos, repeat, track } = state();
+  if (!track || repeat === "one") return false;
+  if (queue.length) return true;
+  if (!list.length) return false;
+  if (repeat !== "off") return true;
+  const at = order[pos] === currentIndex() ? pos : Math.max(0, order.indexOf(currentIndex()));
+  return at + 1 < (order.length === list.length ? order.length : list.length);
+}
+
+/**
  * Next (`delta` 1) drains the queue first, then follows the play order. At the end: Repeat starts a new pass (a
  * fresh shuffle when Shuffle is on), otherwise playback stops. `auto` is the end of a track: Repeat One replays it.
  * Previous (`delta` -1) walks back through what was heard, then through the order.

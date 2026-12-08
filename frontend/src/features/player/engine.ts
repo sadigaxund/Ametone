@@ -6,12 +6,33 @@ import { storedCopy } from "@/features/offline/appCopy";
 import { APP_BUILD } from "@/app/appBuild";
 import { beginListen } from "./listen";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
+import { beginFade, bindElements, cutTail, takeFadeRequest } from "./crossfade";
 
-let audio: HTMLAudioElement | null = null;
+// Two elements: one plays; the other takes the next track during a crossfade (crossfade.ts), then the two swap.
+// Without a crossfade only the first is ever used.
+const els: HTMLAudioElement[] = [];
+let cur = 0;
 
+const all = () => {
+  if (!els.length) {
+    els.push(new Audio(), new Audio());
+    bindElements(() => els);
+  }
+  return els;
+};
+
+/** The element playing the current track. Ask again each time: a crossfade swaps it. */
 export function getAudio(): HTMLAudioElement {
-  audio ??= new Audio();
-  return audio;
+  return all()[cur]!;
+}
+export const allAudio = () => all();
+
+/**
+ * Listen to the player's sound: both elements get the listener and only the playing one's events pass (the other is
+ * silent, or a track fading out whose pause and end are not the player's).
+ */
+export function onAudio(type: keyof HTMLMediaElementEventMap, fn: (el: HTMLAudioElement, e: Event) => void) {
+  for (const el of all()) el.addEventListener(type, (e) => { if (el === getAudio()) fn(el, e); });
 }
 
 /** Track whose play has not been counted yet (`playStatsArmed`). */
@@ -26,6 +47,12 @@ export const disarmStat = () => {
  * (resume restores paused and does not arm the play count).
  */
 export function loadTrack(track: LibraryItem, opts: { autoplay: boolean; startAt?: number }) {
+  // The end of a track asked for a crossfade: the next one goes on the other element, this one fades out.
+  if (takeFadeRequest() && opts.autoplay) {
+    const old = getAudio();
+    cur = 1 - cur;
+    beginFade(old, getAudio());
+  } else cutTail();
   const el = getAudio();
   armedStatId = opts.autoplay ? track.id : null;
   usePlayer.getState().patch({ track, loading: true });
@@ -64,8 +91,9 @@ function start(el: HTMLAudioElement, src: string, opts: { autoplay: boolean; sta
   if (opts.autoplay) void el.play().catch(() => {});
 }
 
-export const pauseAudio = () => audio?.pause();
+export const pauseAudio = () => { if (els.length) getAudio().pause(); };
 export const seekAudio = (seconds: number) => {
+  cutTail();
   const el = getAudio();
   if (Number.isFinite(seconds)) el.currentTime = Math.max(0, seconds);
 };

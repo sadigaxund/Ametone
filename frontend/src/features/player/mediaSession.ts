@@ -47,11 +47,11 @@ export function updatePosition() {
 }
 
 export function bindHandlers() {
-  const el = getAudio();
+  const el = () => getAudio(); // asked at each press: a crossfade swaps the element
   bindNative({
-    play: () => softPlay(el),
-    pause: () => softPause(el),
-    stop: () => softPause(el),
+    play: () => softPlay(el()),
+    pause: () => softPause(el()),
+    stop: () => softPause(el()),
     previous: previousOrRestart,
     next: () => step(1),
     seekto: (t) => {
@@ -68,8 +68,8 @@ export function bindHandlers() {
       /* unsupported action */
     }
   };
-  set("play", () => softPlay(el));
-  set("pause", () => softPause(el));
+  set("play", () => softPlay(el()));
+  set("pause", () => softPause(el()));
   set("previoustrack", previousOrRestart);
   set("nexttrack", () => step(1));
   set("seekto", (d) => {
@@ -78,8 +78,8 @@ export function bindHandlers() {
       updatePosition();
     }
   });
-  set("seekbackward", (d) => seekAudio(el.currentTime - (d.seekOffset || SEEK_DEFAULT)));
-  set("seekforward", (d) => seekAudio(Math.min(el.duration || 1e9, el.currentTime + (d.seekOffset || SEEK_DEFAULT))));
+  set("seekbackward", (d) => seekAudio(el().currentTime - (d.seekOffset || SEEK_DEFAULT)));
+  set("seekforward", (d) => seekAudio(Math.min(el().duration || 1e9, el().currentTime + (d.seekOffset || SEEK_DEFAULT))));
 }
 
 /** Library `play`: take the session (Firefox/Zen only pick metadata + handlers up after a play). */

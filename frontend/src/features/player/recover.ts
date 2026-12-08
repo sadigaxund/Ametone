@@ -3,6 +3,7 @@
 // copy (public/sw.js). Each failure is written to the console, which the desktop app keeps in renderer.log and Android
 // in its system log, so the next report comes with its cause (2026-12-04: a halt after a pause left no trace).
 import { rebase, withParam } from "@/api/server";
+import { getAudio, onAudio } from "./engine";
 const STALL_MS = 10_000;
 let retried = "";
 let stallTimer: ReturnType<typeof setTimeout> | undefined;
@@ -39,13 +40,13 @@ export function recoverOnce(el: HTMLAudioElement, why: string): boolean {
 }
 
 /** Watch for a load that never resumes; `giveUp` runs when the one reload has already been used. */
-export function watchStalls(el: HTMLAudioElement, giveUp: () => void) {
-  el.addEventListener("waiting", () => {
+export function watchStalls(giveUp: () => void) {
+  onAudio("waiting", (el) => {
     clearTimeout(stallTimer);
     stallTimer = setTimeout(() => {
-      if (el.paused || el.readyState >= 3) return;
+      if (el !== getAudio() || el.paused || el.readyState >= 3) return;
       if (!recoverOnce(el, "stalled")) giveUp();
     }, STALL_MS);
   });
-  for (const ev of ["playing", "pause", "canplay", "emptied"]) el.addEventListener(ev, () => clearTimeout(stallTimer));
+  for (const ev of ["playing", "pause", "canplay", "emptied"] as const) onAudio(ev, () => clearTimeout(stallTimer));
 }

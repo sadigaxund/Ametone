@@ -5,7 +5,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { useIdle } from "@/util/idle";
 import { isPhoneUi } from "@/app/uiScale";
-import { getAudio } from "@/features/player/engine";
+import { allAudio, getAudio } from "@/features/player/engine";
 import { usePlayer } from "@/stores/playerStore";
 import { rainColours, toRgb } from "./colours";
 import { useColour } from "./accent";
@@ -87,9 +87,9 @@ function hand(el: HTMLCanvasElement | null): number | null {
 
 /** The player's clock and the track's analysis, for the worker's music (the logo's runs on the page). */
 function bridgeMusic(spectrumWanted: () => boolean) {
-  const el = getAudio();
   const clock = () => {
     const { track } = usePlayer.getState();
+    const el = getAudio(); // a crossfade swaps the element
     // The sound itself decides (not the shown state, which once disagreed with it).
     post({ type: "clock", t: track ? el.currentTime : 0, playing: !!track && !el.paused, at: performance.timeOrigin + performance.now() });
   };
@@ -105,7 +105,8 @@ function bridgeMusic(spectrumWanted: () => boolean) {
   };
   // timeupdate (about 4 a second) keeps the worker's clock true; the rest are the jumps.
   const events = ["play", "playing", "pause", "seeked", "ratechange", "timeupdate", "emptied", "loadedmetadata"];
-  events.forEach((ev) => el.addEventListener(ev, clock));
+  // Both elements (crossfade.ts): the clock reads the playing one either way.
+  for (const el of allAudio()) events.forEach((ev) => el.addEventListener(ev, clock));
   const off = usePlayer.subscribe((s, was) => {
     if (s.track !== was.track || s.playing !== was.playing) {
       clock();
@@ -119,7 +120,7 @@ function bridgeMusic(spectrumWanted: () => boolean) {
   return {
     analysis,
     stop: () => {
-      events.forEach((ev) => el.removeEventListener(ev, clock));
+      for (const el of allAudio()) events.forEach((ev) => el.removeEventListener(ev, clock));
       off();
       offLive();
     },
