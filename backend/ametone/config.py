@@ -276,3 +276,13 @@ print_startup_banner(
 
 if BROWSER_DOWNLOAD_MODE:
     log.info("No save directory set. Use --save-dir or SAVE_DIRECTORY to keep files + build a library.")
+
+
+def plain_paths(text: str) -> str:
+    """Error messages name the server's folders by role, not by path: where the library and cache live is the
+    server's business, and ffmpeg and plugin errors quote whole paths (shown to every signed-in account)."""
+    import tempfile
+    for path, name in ((DOWNLOAD_DIR, "<library>"), (CACHE_ROOT, "<cache>"), (tempfile.gettempdir(), "<temp>")):
+        if path and len(path) > 1:
+            text = text.replace(path.rstrip("/"), name)
+    return text

@@ -13,7 +13,7 @@ from typing import Optional
 from .. import settings, __version__, auth, compact, remote, sources
 from ..render import archive_original, render_track, find_cache_file, get_audio_duration
 from ..fx_chain import Fx
-from ..config import BROWSER_DOWNLOAD_MODE, CACHE_DIR, DOWNLOAD_DIR, ORIGINALS_DIR, ensure_cache_dirs, log, remote_mode
+from ..config import BROWSER_DOWNLOAD_MODE, CACHE_DIR, DOWNLOAD_DIR, ORIGINALS_DIR, ensure_cache_dirs, log, plain_paths, remote_mode
 from ..hotcache import cleanup_cache, clear_other_video_cache
 from ..jobs import ALLOWED_UPLOAD_EXTS, cache_progress, download_progress, friendly_download_error, precache_with_progress, resolve_source, silence_cache
 from .facets import fetch_artist_pfp_task
@@ -34,13 +34,15 @@ async def get_config_endpoint(request: Request):
         return {"version": __version__, "server_id": server_id(), "auth": {**sign_in, "setup": True}, "browser_download_mode": False, "save_directory": None}
     if sign_in["enabled"] and not u:
         return {"version": __version__, "server_id": server_id(), "auth": sign_in, "browser_download_mode": False, "save_directory": None}
+    # The library's folder on the server: for its admins (or anyone, with sign-in off), not every account.
+    folder_ok = not sign_in["enabled"] or bool(u and u.get("role") == "admin")
     if remote_mode():
         # Right after start the first look at the owner may still be under way: wait for it, so the page does not
         # take "no Compact" (and the rest) from an empty answer.
         if remote.owner_config() is None and not remote.checked_once():
             await run_in_threadpool(remote.probe)
         owner = remote.owner_config() or {}
-        return {"server_id": server_id(), "browser_download_mode": False, "save_directory": owner.get("save_directory"),
+        return {"server_id": server_id(), "browser_download_mode": False, "save_directory": owner.get("save_directory") if folder_ok else None,
                 "library": remote.status(), "compact": bool(owner.get("compact")),
                 "version": __version__, "owner_version": owner.get("version"), "sources": sources.describe(), "auth": sign_in,
                 "owner_auth": owner.get("auth"),
@@ -50,7 +52,7 @@ async def get_config_endpoint(request: Request):
         "version": __version__,
         "server_id": server_id(),
         "browser_download_mode": BROWSER_DOWNLOAD_MODE,
-        "save_directory": DOWNLOAD_DIR,
+        "save_directory": DOWNLOAD_DIR if folder_ok else None,
         "library": {"mode": "none" if BROWSER_DOWNLOAD_MODE else "local"},
         "compact": (not BROWSER_DOWNLOAD_MODE) and compact.available(),
         "sources": sources.describe(),
@@ -85,7 +87,10 @@ def source_search(q: str = Query(..., description="Free-text search query"),
 @router.get("/progress/{session_id}")
 async def get_progress(session_id: str):
     """Get progress for a specific session"""
-    return download_progress.get(session_id, {"status": "not_started", "progress": 0})
+    p = dict(download_progress.get(session_id, {"status": "not_started", "progress": 0}))
+    if isinstance(p.get("message"), str):
+        p["message"] = plain_paths(p["message"])  # an error names folders by role (config.plain_paths)
+    return p
 
 
 @router.get("/search")

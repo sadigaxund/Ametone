@@ -2,7 +2,7 @@
 Checks for the smaller hardening fixes of 2026-12-09: picture answers for signed-in pages are never cacheable by a
 shared cache; listens for tracks the library does not have add no per-track keys; sign-in throttle marks; one first
 admin; an unknown name takes as long as a wrong password; the password hash cost (older hashes upgraded at sign-in);
-a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link. Runs on throwaway folders and its own server; nothing of yours is touched.
+a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link; the library folder only for admins and no folder paths in errors. Runs on throwaway folders and its own server; nothing of yours is touched.
 
 Usage: python backend/tests/lows_check.py   (project venv or /usr/bin/python3 with the deps; about half a minute)
 """
@@ -20,6 +20,11 @@ import httpx
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 TMP = tempfile.mkdtemp(prefix="ametone-lows-")
+# The same folders in this process (config.plain_paths) and in the server it starts.
+os.environ["SAVE_DIRECTORY"] = os.path.join(TMP, "music")
+os.environ["CACHE_DIRECTORY"] = os.path.join(TMP, "cache")
+os.environ["AMETONE_NO_DEFAULT_PLUGINS"] = "1"
+os.makedirs(os.environ["SAVE_DIRECTORY"], exist_ok=True)
 PW = "correct-horse-battery"
 results = []
 
@@ -118,8 +123,7 @@ def free_port() -> int:
 
 
 def server():
-    lib, cache = os.path.join(TMP, "music"), os.path.join(TMP, "cache")
-    os.makedirs(lib)
+    lib, cache = os.environ["SAVE_DIRECTORY"], os.environ["CACHE_DIRECTORY"]
     port = free_port()
     env = {**os.environ, "SAVE_DIRECTORY": lib, "CACHE_DIRECTORY": cache, "AMETONE_SETUP_CODE": "TEST2345", "AMETONE_NO_DEFAULT_PLUGINS": "1"}
     srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "ametone.app:app", "--app-dir", ROOT, "--port", str(port), "--no-server-header"],
@@ -144,6 +148,13 @@ def server():
         r = c.post("/auth/login", json={"name": "owner", "password": PW, "app": True})
         check("app sign-in: the token in the answer", bool(r.json().get("token")))
 
+        c.post("/auth/users", json={"name": "listener1", "password": PW, "role": "listener"}, headers=bearer)
+        lt = c.post("/auth/login", json={"name": "listener1", "password": PW, "app": True}).json().get("token", "")
+        check("/config gives the library folder to an admin", bool(c.get("/config", headers=bearer).json().get("save_directory")))
+        check("/config keeps the library folder from other accounts", c.get("/config", headers={"authorization": f"Bearer {lt}"}).json().get("save_directory") is None)
+        from ametone import config as cfg
+        msg = cfg.plain_paths(f"ffmpeg: {lib}/Artist/song.mp3 and {cache}/work/x.wav: no such file")
+        check("error messages name folders by role", lib not in msg and cache not in msg and "<library>/Artist" in msg, msg)
         r = c.get("/search?url=https://example.org/x", headers={**bearer, "sec-fetch-mode": "navigate", "sec-fetch-dest": "document"})
         check("a link to /search opened as a page starts nothing", r.status_code == 403, r.status_code)
         for i in range(3):

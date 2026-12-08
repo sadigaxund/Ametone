@@ -12,6 +12,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from . import compact, preview_chunks, remote, stats
 from . import __version__
+from fastapi.exception_handlers import http_exception_handler
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from .config import plain_paths
 from .config import BROWSER_DOWNLOAD_MODE, CACHE_ROOT, DIST_DIR, SERVE_UI, DOWNLOAD_DIR, META_DIR, PLAYLISTS_DIR, _ROOT_UI_FILES, db, log, remote_mode
 from .hotcache import _hot_cache_loop, refresh_hot_cache
 from .store import _abs, cleanup_stale_sidecars, heal_db_if_needed, remember_db_ident
@@ -78,6 +81,7 @@ class _HideKeys(logging.Filter):
 logging.getLogger("uvicorn.access").addFilter(_HideKeys())
 
 
+
 app = FastAPI(
     title="Ametone",
     description="Music library, player and importer",
@@ -88,6 +92,14 @@ app = FastAPI(
     redoc_url="/redoc" if os.environ.get("AMETONE_API_DOCS") == "1" else None,
     openapi_url="/openapi.json" if os.environ.get("AMETONE_API_DOCS") == "1" else None,
 )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _errors_without_paths(request, exc):
+    """Error messages name the server's folders by role, not by path (config.plain_paths)."""
+    if isinstance(exc.detail, str):
+        exc.detail = plain_paths(exc.detail)
+    return await http_exception_handler(request, exc)
 
 
 # CORS: Allow Chrome extension and other origins to access the API
