@@ -19,6 +19,10 @@ on:
         description: "Attach to the release of that tag"
         type: boolean
         default: false
+      release:
+        description: "Release tag to attach to, when it is not the ref built (e.g. a fixed build script)"
+        required: false
+        default: ""
 
 # Actions are pinned to commits; only the last job may write (to the release).
 permissions:
@@ -27,6 +31,7 @@ permissions:
 env:
   TAG: ${{ github.event.release.tag_name || inputs.ref }}
   VERSION_IN: ${{ inputs.version }}
+  RELEASE: ${{ github.event.release.tag_name || inputs.release || inputs.ref }}
 
 jobs:
   tarball:
@@ -152,4 +157,4 @@ jobs:
           find artifacts -type f \( -name '*.tar.gz' -o -name '*.AppImage' -o -name '*.flatpak' \) -exec cp {} out/ \;
           cp docker-compose.yml out/
           (cd out && sha256sum * > SHA256SUMS)
-          gh release upload "$TAG" out/* --clobber
+          gh release upload "$RELEASE" out/* --clobber

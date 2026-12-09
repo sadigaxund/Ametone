@@ -23,7 +23,13 @@ cp -r "$(dirname "$(dirname "$PY")")" "$APPDIR/runtime/python"
 "$APPDIR/runtime/python/bin/python3" -m pip install --no-cache-dir --no-warn-script-location -r "$ROOT/packaging/requirements.txt"
 
 # ffmpeg and ffprobe: a static GPL build (rubberband for speed and key effects, where the build has it).
-curl -sSfL -o "$WORK/ffmpeg.tar.xz" https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n7.1-latest-linux64-gpl-7.1.tar.xz
+# The newest numbered release build (BtbN keeps only the current ones, so a fixed version disappears).
+FF=$(curl -sSfL https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest |
+  grep -oE '"browser_download_url": *"[^"]*/ffmpeg-n[0-9.]+-latest-linux64-gpl-[0-9.]+\.tar\.xz"' |
+  grep -oE 'https://[^"]+' | sort -V | tail -1)
+[ -n "$FF" ] || { echo "No ffmpeg release build found at BtbN" >&2; exit 1; }
+echo "ffmpeg: $FF"
+curl -sSfL -o "$WORK/ffmpeg.tar.xz" "$FF"
 tar -C "$WORK" -xf "$WORK/ffmpeg.tar.xz"
 cp "$WORK"/ffmpeg-*/bin/ffmpeg "$WORK"/ffmpeg-*/bin/ffprobe "$APPDIR/runtime/bin/"
 echo "ffmpeg filters in this build:"
