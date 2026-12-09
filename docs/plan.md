@@ -332,13 +332,13 @@ Extra headers (mock A, https://claude.ai/artifact/FRkfs9SGVssYVFE2eJsURw):
 ## 25. Layout fixes (owner, 2026-12-09; mockups first where the layout changes)
 
 - [x] Import's source chooser: names whole, scrolls sideways with faded edges (done 547a7bb, IMP-60; reaches servers with the next release).
-- [ ] Settings › Plugins: a row's badges wrap onto a second line; keep them on the name's line.
-- [ ] Settings › Account: "Sign Out All Other Devices" does not fit its button (owner 2026-12-07 already asked: on the "Signed-In Devices" heading's row).
-- [ ] Settings › Account: the Signed-In Devices list is too narrow, device names are cut short.
+- [x] Settings › Plugins: a row's badges wrap onto a second line; keep them on the name's line.
+- [x] Settings › Account: "Sign Out All Other Devices" does not fit its button (owner 2026-12-07 already asked: on the "Signed-In Devices" heading's row).
+- [x] Settings › Account: the Signed-In Devices list is too narrow, device names are cut short.
 - [x] Rename the "Download" button to "Import".
 - [x] Tag Separator field: far longer than a separator needs; shorter, on its label's row.
 - [x] Preview Cache Size, Largest Upload, Library Write Delay: their inputs drop under the label; keep them beside it.
-- [ ] Phone: "Signed In As" and "<name> <role> Sign Out" do not fit one row; redesign.
+- [x] Phone: "Signed In As" and "<name> <role> Sign Out" do not fit one row; redesign. (D2, S1 with the picture merged, P1: owner 2026-12-09, mock https://claude.ai/artifact/FjHriKGgrkArC6H1KoBpYE)
 
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).

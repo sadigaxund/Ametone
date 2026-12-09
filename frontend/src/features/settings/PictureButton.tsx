@@ -1,15 +1,17 @@
 import { useRef, useState } from "react";
 import { ImageUp, Pencil, Trash2 } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, SettingsRow } from "my-you-eye";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "my-you-eye";
 import { putPicture } from "@/api";
 import { AccountAvatar } from "@/app/AccountMenu";
 import { useConfig } from "@/app/configStore";
 import { toastError } from "@/app/toast";
 import { resizeImageFile } from "@/util/image";
-import { Desc } from "./Desc";
 
-/** Settings › Account › Picture: a photo for the header, any time; without one the header shows your initial. */
-export function PictureRow() {
+/**
+ * Your picture as a button (Settings › Account, the Signed In As row, S1 2026-12-09): a photo for the header, any
+ * time; without one the header shows your initial.
+ */
+export function PictureButton() {
   const me = useConfig((s) => s.config?.auth?.user);
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -35,7 +37,7 @@ export function PictureRow() {
   };
   const remove = () => void set(null);
   return (
-    <SettingsRow label="Picture" controlWidth="auto" description={<Desc>Shown in the header; your initial without one.</Desc>}>
+    <>
       {/* 1C (2026-12-04): the picture is the button. A pencil shows over it on hover; where there is no hover
           (phones) a small pencil badge stays on its corner. */}
       <DropdownMenu>
@@ -57,6 +59,6 @@ export function PictureRow() {
         </DropdownMenuContent>
       </DropdownMenu>
       <input ref={file} type="file" accept="image/*" className="hidden" aria-label="Picture file" onChange={(e) => void pick(e.target.files?.[0]).then(() => { e.target.value = ""; })} />
-    </SettingsRow>
+    </>
   );
 }

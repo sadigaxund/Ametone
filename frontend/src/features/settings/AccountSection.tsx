@@ -5,7 +5,7 @@ import { Badge, Button, FormField, Input, SettingsRow, SettingsSection } from "m
 import { changePassword, roleOf, setServerLink, setupAuth } from "@/api";
 import { ROLE_NAME, roleDoes } from "@/app/roles";
 import { signOutHere } from "@/app/AccountMenu";
-import { PictureRow } from "./PictureRow";
+import { PictureButton } from "./PictureButton";
 import { useConfig } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
 import { isAppShell } from "@/app/SignIn";
@@ -112,17 +112,19 @@ export function AccountSection() {
   return (
     <>
       <SettingsSection title="Account" description="On the server.">
-        {/* Compact (owner, 2026-12-08): the name and a role badge; tapping the badge says what the role may do. */}
-        <SettingsRow label="Signed In As" controlWidth="auto">
-          <span className="flex items-center gap-3">
-            <span className="flex items-center gap-2">
-              <span className="text-sm font-medium">{me.name}</span>
+        {/* S1 (owner, 2026-12-09): you as the row: your picture (its pencil changes it; the Picture row merged in), name
+            and role badge (tapping it says what the role may do), Sign Out on the right. One line on phones too. */}
+        <div className="flex min-w-0 items-center gap-3 py-3">
+          <PictureButton />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm font-medium">{me.name}</span>
               <InfoTip info={roleDoes(roleOf(me.role))}><Badge variant="neutral" tone="soft">{ROLE_NAME[roleOf(me.role)]}</Badge></InfoTip>
             </span>
-            <Button variant="secondary" size="sm" onClick={() => void out()}>Sign Out</Button>
+            <span className="text-xs text-muted">Signed in on this device</span>
           </span>
-        </SettingsRow>
-        <PictureRow />
+          <Button variant="secondary" size="sm" onClick={() => void out()}>Sign Out</Button>
+        </div>
         <DeviceNameRow />
         <PairRow />
         <SettingsRow label={<InfoLabel info="Changing it signs out your other devices.">Change Password</InfoLabel>} controlWidth="auto" description={<Desc>At least 8 characters.</Desc>}>

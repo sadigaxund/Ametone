@@ -25,8 +25,9 @@ const nameOf = (s: SessionInfo) => browserName(s.label) ?? (s.label || (s.kind =
 const iconOf = (s: SessionInfo) => (/desktop/i.test(s.label) ? Monitor : s.kind === "app" ? Smartphone : Globe);
 
 /**
- * Settings › Account, last block (SET-38, mock A): the devices signed in as a plain list, newest first, a sign-out
- * icon on every line but this device's. Not SettingsRows: no boxes or dividers, a hover tint per line.
+ * Settings › Account, last block (SET-38, mock A; D2 2026-12-09): the devices signed in as a plain list, newest first,
+ * each name on its own line with when (and "This device") under it, a sign-out icon on every line but this device's,
+ * and Sign Out All Other Devices as a full-width button after the list. Not SettingsRows: no boxes or dividers, a hover tint per line.
  */
 export function SignedInDevices() {
   const qc = useQueryClient();
@@ -48,10 +49,7 @@ export function SignedInDevices() {
   };
   return (
     <div className="mt-2 flex flex-col gap-1 pt-3">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-medium">Signed-In Devices</h3>
-        {others.length > 0 && <Button variant="secondary" size="sm" onClick={() => void signOutAll()}>Sign Out All Other Devices</Button>}
-      </div>
+      <h3 className="text-sm font-medium">Signed-In Devices</h3>
       <p className="mb-1 text-xs text-muted">Most recent first.</p>
       {list.map((s) => {
         const here = s.id === current;
@@ -59,11 +57,11 @@ export function SignedInDevices() {
         return (
           <div key={s.id} className="flex min-h-11 min-w-0 items-center gap-3 rounded-ui px-2 hover:bg-surface-hover">
             <span className="flex size-[30px] shrink-0 items-center justify-center rounded-ui bg-secondary text-muted"><Icon className="size-4" aria-hidden /></span>
-            <span className="flex min-w-0 flex-1 items-center gap-2">
-              <span className="truncate text-sm">{nameOf(s)}</span>
-              {here && <span className="shrink-0 rounded-full bg-primary-soft px-2 text-xs text-primary">This Device</span>}
+            {/* D2 (owner, 2026-12-09): the name has its own line; when and whether it is this device under it. */}
+            <span className="flex min-w-0 flex-1 flex-col py-1">
+              <span className="text-sm [overflow-wrap:anywhere]">{nameOf(s)}</span>
+              <span className={`text-xs ${here ? "text-primary" : "text-muted"}`}>{here ? `This device · ${ago(s.last)}` : ago(s.last)}</span>
             </span>
-            <span className="shrink-0 text-xs text-muted">{ago(s.last)}</span>
             {here ? (
               <span className="size-8 shrink-0" aria-hidden />
             ) : (
@@ -79,6 +77,9 @@ export function SignedInDevices() {
           </div>
         );
       })}
+      {others.length > 0 && (
+        <Button variant="secondary" size="sm" className="mt-2 w-full" onClick={() => void signOutAll()}>Sign Out All Other Devices</Button>
+      )}
     </div>
   );
 }
