@@ -410,9 +410,11 @@ def announce_setup_code(log) -> None:
     else:
         what = ["Sign-in is off. To create the admin account later",
                 "(Settings > Account), use this code."]
-    rule = "=" * 76
-    lines = ["", rule, "  AMETONE SETUP CODE", "", f"      {c[:4]}-{c[4:]}", ""] + [f"  {w}" for w in what] + [
-        "  It is new at every start (AMETONE_SETUP_CODE fixes it).", rule, ""]
+    # A side border on every line: some log viewers drop empty lines (owner, 2026-12-09), and these spacers must stay.
+    inner = 78
+    body = ["AMETONE SETUP CODE", "", f"    {c[:4]}-{c[4:]}", ""] + what + ["It is new at every start (AMETONE_SETUP_CODE fixes it)."]
+    rule = "+" + "-" * inner + "+"
+    lines = ["", rule] + [f"|  {t}".ljust(inner + 1) + "|" for t in body] + [rule]
     log.warning("\n".join(lines))
 
 

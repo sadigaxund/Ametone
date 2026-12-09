@@ -39,6 +39,11 @@ docker compose up -d
 Open `http://<server>:8000` on your home network and create the admin account with the setup code from
 `docker logs ametone`. The whole walk-through: [Server](docs/guide/server.md).
 
+**The Android app**: on its own, or with your server. [Android App](docs/guide/android.md).
+
+<!-- Template until the app is on Google Play: the link opens its store page once it is published. -->
+<a href="https://play.google.com/store/apps/details?id=io.github.sadigaxund.ametone"><img alt="Get it on Google Play" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="64"></a>
+
 **The desktop app** (Linux): the AppImage or Flatpak attached to each [release](https://github.com/sadigaxund/Ametone/releases),
 or `nix run github:sadigaxund/Ametone`. [Desktop App](docs/guide/desktop.md).
 

@@ -2,7 +2,11 @@
 
 On its own, the Android app is a player and tag editor for one Music Folder on the phone: no server, no account.
 
-1. Install the Ametone Android app.
+1. Install the Ametone Android app from Google Play (coming soon):
+
+   <!-- Template until the app is on Google Play: the link opens its store page once it is published. -->
+   <a href="https://play.google.com/store/apps/details?id=io.github.sadigaxund.ametone"><img alt="Get it on Google Play" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="64"></a>
+
 2. Open Library and **Choose Music Folder**. The app reads the folder's files and their tags; a new folder asks once
    whether to add every track as it is or review them first.
 3. Play, edit tags (written into the files), make playlists and Favorites. Files without a title or artist wait in
