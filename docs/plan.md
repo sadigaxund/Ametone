@@ -340,6 +340,15 @@ Extra headers (mock A, https://claude.ai/artifact/FRkfs9SGVssYVFE2eJsURw):
 - [x] Preview Cache Size, Largest Upload, Library Write Delay: their inputs drop under the label; keep them beside it.
 - [x] Phone: "Signed In As" and "<name> <role> Sign Out" do not fit one row; redesign. (D2, S1 with the picture merged, P1: owner 2026-12-09, mock https://claude.ai/artifact/FjHriKGgrkArC6H1KoBpYE)
 
+## 26. Shared links in the apps (owner, 2026-12-09; queued, mockups first, do not start before the owner says)
+
+- [ ] Mockups first: the guest page inside the app and the Shared with Me sidebar group (phone and computer).
+- [ ] A. "Open in the App" on the shared page: Android browsers only, always shown there (a page cannot tell whether the app is installed: servers have their own addresses); an Android intent link that opens Ametone, else falls back to its Google Play page. Not on computers or iPhones.
+- [ ] B. Ametone in Android's "Open with" for share links (a share-link intent filter; any server address, path `/share/<token>/`).
+- [ ] The guest view in the app: the list as its own page, laid out like the owner's Shared lists (picture, title, "Shared with You", Play, tracks, time left); back returns to where you were; temporary unless saved. Talks straight to the link's server (`/share/<token>/api/…`, no account), so it works in every mode (phone library, server, processing server, none). Plays through the app's player (lock screen); listens count as guest listens on the owner's side, not in your stats.
+- [ ] Shared with Me: Save on the guest page adds it to a sidebar group under Shared (picture, time left); an ended link greys out as Ended and can be removed. A bookmark, nothing copied. Kept on the device (owner: start there).
+- [ ] The desktop app opens share links too (it claims them like the Android app), same guest view and Shared with Me.
+
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
 - Metadata provider plugins, a new plugin kind (owner: for later): MusicBrainz lookup (free, no key, 1 request a second) and AcoustID fingerprints (free API key for non-commercial use; needs Chromaprint's fpcalc) to fill and fix tags, LRCLIB lyrics; later AI search, and recognising a song you hear (Shazam-style: microphone, other apps' sound on Android 10+, system sound in the desktop app; needs a recognition service such as AudD or ACRCloud, not AcoustID). Deferred (owner, 2026-12-06).
