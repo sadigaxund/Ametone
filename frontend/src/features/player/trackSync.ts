@@ -1,4 +1,5 @@
 import { GUEST } from "@/app/guest";
+import { heartLinkTrack } from "@/features/guest/linkHearts";
 import { guestHeart } from "@/features/guest/hearts";
 import { setFavorite, type LibraryItem } from "@/api";
 import { toastError } from "@/app/toast";
@@ -40,6 +41,7 @@ export function syncLibrary(items: LibraryItem[]) {
 export async function toggleFavorite(track: LibraryItem | null = state().track) {
   if (!track) return;
   if (GUEST) return void guestHeart(track); // a guest's heart counts on the link, never on the owner's Favorites
+  if (track.share) return heartLinkTrack(track); // someone else's link opened in the app: the same, as this device
   const next = !track.favorite;
   updateTrack(track.id, (t) => ({ ...t, favorite: next }));
   try {

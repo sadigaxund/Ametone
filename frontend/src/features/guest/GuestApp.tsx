@@ -8,6 +8,7 @@ import { useLogoIcons } from "@/app/Logo";
 import { Backdrop } from "@/features/backdrop/Backdrop";
 import { PlayerChrome } from "@/features/player";
 import { GuestView } from "./GuestView";
+import { OpenInApp } from "./OpenInApp";
 
 /** Guest mode's shell (mock 6): the logo instead of tabs, the shared list, the same player, fog and rain behind. */
 export function GuestApp() {
@@ -28,6 +29,7 @@ export function GuestApp() {
               </div>
             </header>
             <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] sm:px-6">
+              <OpenInApp />
               <GuestView />
             </main>
             <PlayerChrome />

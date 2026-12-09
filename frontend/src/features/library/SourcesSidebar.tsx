@@ -4,6 +4,8 @@ import { ArrowDownToLine, Heart, LayoutGrid, ListMusic, Plus, Smartphone, Trash2
 import { usePhoneFolders } from "./phoneFolders";
 import { useShareLinks } from "@/features/share/links";
 import { SharedEntry } from "@/features/share/SharedEntry";
+import { SharedWithMeGroup } from "@/features/guest/SharedWithMeEntry";
+import { findSaved } from "@/features/guest/sharedWithMe";
 import { Button, MediaRow, Collapsible, SortableList, Separator, Tooltip } from "my-you-eye";
 import { GroupHeading } from "./GroupHeading";
 import { BuiltinEntry } from "./BuiltinEntry";
@@ -40,6 +42,7 @@ export function sourceLabel(screen: Screen, playlists: PlaylistSummary[], folder
   if (screen.kind === "trash") return "Trash";
   if (screen.kind === "browse") return "Browse";
   if (screen.kind === "shared") return "Shared";
+  if (screen.kind === "link") return findSaved(screen.link)?.title ?? "Shared with You";
   if (screen.kind !== "list") return "Browse";
   if (screen.source.type === "favorites") return "Favorites";
   if (screen.source.type === "offline") return "Kept Offline";
@@ -191,6 +194,8 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           ))}
         </>
       )}
+      {/* Links other people shared, saved on this device (W1, docs/plan.md 26): under your own Shared lists. */}
+      <SharedWithMeGroup current={screen.kind === "link" ? screen.link : null} onOpen={(l) => open(paths.link(l))} />
       {/* The phone's Music Folder under its own heading (LIB-10), in the phone's library and beside a server. */}
       {APP_BUILD && folders.length > 0 && (
         <>

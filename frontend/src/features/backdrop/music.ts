@@ -6,6 +6,7 @@
 import type { LibraryItem } from "@/api";
 import { isPhoneLibrary, serverFetch } from "@/api/server";
 import { GUEST, guestPath } from "@/app/guest";
+import { guestFetch, linkEnvelopePath, shareOf } from "@/features/guest/link";
 import { getAudio } from "@/features/player/engine";
 import { usePlayer } from "@/stores/playerStore";
 import { phoneAnalysis } from "./analyse";
@@ -31,7 +32,7 @@ const cache = new Map<string, Promise<Analysis | null>>();
 /** A track's analysis (`spectrum`: with the 48-point spectrum), loaded once and kept for the last 12 tracks. */
 export function loadAnalysis(track: LibraryItem, spectrum: boolean): Promise<Analysis | null> {
   const base = `${track.id}@${track.updated_at}`;
-  const phone = track.id < 0 || isPhoneLibrary();
+  const phone = !track.share && (track.id < 0 || isPhoneLibrary()); // a link track is analysed by its server
   const full = cache.get(`${base}@1`);
   if (full) return full; // the one with the spectrum serves both
   // The phone's own analysis always has the spectrum: one run serves both (it decodes the whole file).
@@ -42,7 +43,9 @@ export function loadAnalysis(track: LibraryItem, spectrum: boolean): Promise<Ana
     // (every id; it has no server to ask).
     p = phone
       ? phoneAnalysis(track)
-      : serverFetch(`${GUEST ? guestPath(`/api/envelope/${track.id}`) : `/library/${track.id}/envelope`}?v=${encodeURIComponent(track.updated_at || "")}${spectrum ? "&spectrum=1" : ""}`)
+      : (track.share
+        ? guestFetch(shareOf(track.share), linkEnvelopePath(track.share, track.updated_at || "", !!spectrum))
+        : serverFetch(`${GUEST ? guestPath(`/api/envelope/${track.id}`) : `/library/${track.id}/envelope`}?v=${encodeURIComponent(track.updated_at || "")}${spectrum ? "&spectrum=1" : ""}`))
           .then((r) => (r.ok ? (r.json() as Promise<Wire>) : null))
           .then((w) => (w?.v === 2 ? { fps: w.fps, levels: unb64(w.levels), spec: w.spec ? unb64(w.spec) : null, specN: w.spec_n ?? 48, hits: w.hits, bpm: w.bpm, phase: w.phase } : null))
           .catch(() => null);

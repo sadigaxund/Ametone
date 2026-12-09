@@ -11,7 +11,7 @@ let current = "";
 
 /** A blob address for the stored copy of `track`, or null when this device has none complete. */
 export async function storedCopy(track: LibraryItem, compact: boolean): Promise<string | null> {
-  if (track.id <= 0 || !useOffline.getState().supported || (useOffline.getState().byTrack[track.id]?.state !== "stored" && !aheadReady.has(track.id))) return null;
+  if (track.id <= 0 || track.share || !useOffline.getState().supported || (useOffline.getState().byTrack[track.id]?.state !== "stored" && !aheadReady.has(track.id))) return null;
   const order: Quality[] = compact ? ["compact", "original"] : ["original", "compact"];
   try {
     const dir = await offlineDir();

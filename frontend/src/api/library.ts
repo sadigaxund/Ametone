@@ -1,6 +1,7 @@
 import type { Fx } from "./preview";
 import type { UploadInfo } from "./source";
 import { GUEST, guestPath } from "@/app/guest";
+import { linkAudioUrl, linkCoverUrl } from "@/features/guest/link";
 import { isPhoneLibrary, mediaUrl } from "./server";
 import { APP_BUILD } from "@/app/appBuild";
 import { linkedFile } from "./local/links";
@@ -47,6 +48,16 @@ export interface LibraryItem {
   /** The cover picture's own address on the server, once it was seen (docs/plan.md 17.7). */
   cover_hash?: string;
   custom_fields: Record<string, string | string[]>;
+  /** A track of someone else's share link, opened in the app (docs/plan.md 26): where it lives. Its `id` is made up on
+   *  this device (`features/guest/link.ts`), so it never matches a track of your own library. */
+  share?: ShareRef;
+}
+
+/** A share link's track: the link's server (origin), its token, and the track's id on that server. */
+export interface ShareRef {
+  base: string;
+  token: string;
+  id: number;
 }
 
 export interface TrackEffects {
@@ -187,8 +198,9 @@ export const coverUrl = (id: number, updatedAt: string, size?: number) =>
   mediaUrl(`${GUEST ? guestPath("/api") : "/library"}/${GUEST ? "cover/" : ""}${id}${GUEST ? "" : "/cover"}?v=${enc(updatedAt || "")}${size ? `&s=${size}&f=1` : ""}`);
 /** A track's cover: the picture's shared address when the server gave one (tracks with one picture share a copy in
  *  browsers and offline), else the track's own. Editors use `coverUrl`: they show exactly that file's picture. */
-export const trackCoverUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "cover_hash">, size?: number) =>
-  it.cover_hash && !GUEST && it.id > 0 && !isPhoneLibrary()
+export const trackCoverUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "cover_hash" | "share">, size?: number) =>
+  it.share ? linkCoverUrl(it.share, it.updated_at || "", size)
+  : it.cover_hash && !GUEST && it.id > 0 && !isPhoneLibrary()
     ? mediaUrl(`/covers/${it.cover_hash}?f=1${size ? `&s=${size}` : ""}`)
     : coverUrl(it.id, it.updated_at || "", size);
 /**
@@ -202,7 +214,8 @@ export const trackCoverUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "cover
  */
 export const audioVersion = (it: Pick<LibraryItem, "updated_at" | "audio_at">) => (it.audio_at || it.updated_at || "").replace("T", " ").slice(0, 19);
 
-export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "audio_at" | "track_id" | "youtube_id">) => {
+export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "audio_at" | "track_id" | "youtube_id" | "share">) => {
+  if (it.share) return linkAudioUrl(it.share, it.updated_at || ""); // someone else's link (docs/plan.md 26)
   // A track uploaded from this phone plays from the phone's file (docs/plan.md 9c: no second copy).
   const own = APP_BUILD ? linkedFile(it.track_id || it.youtube_id) : undefined;
   if (own) return fileSrc(own.uri);

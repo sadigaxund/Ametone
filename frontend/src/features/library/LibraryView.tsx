@@ -1,5 +1,6 @@
 import { setStartView, useStartView } from "./startView";
 import { SharedLinkView } from "@/features/share/SharedLinkView";
+import { LinkView } from "@/features/guest/LinkView";
 import { SharedDialogs } from "@/features/share/SharedDialogs";
 import { useEffect, useMemo } from "react";
 import { Button, EmptyState } from "my-you-eye";
@@ -104,8 +105,9 @@ export function LibraryView() {
   const patchUi = useLibraryUi((st) => st.patch);
   const key = rest.join("/");
   useEffect(() => {
-    if (screen.kind !== "edit" && screen.kind !== "batch") patchUi({ returnPath: key ? `library/${key.split("/").map(encodeURIComponent).join("/")}` : "library" });
-  }, [screen.kind, key, patchUi]);
+    if (screen.kind === "link") patchUi({ returnPath: paths.link(screen.link) }); // its address is one step, slashes and all
+    else if (screen.kind !== "edit" && screen.kind !== "batch") patchUi({ returnPath: key ? `library/${key.split("/").map(encodeURIComponent).join("/")}` : "library" });
+  }, [screen, key, patchUi]);
 
   // The old #/library/batch link: back to the last list, with the Batch Edit dialog open over it.
   const { go } = useRoute();
@@ -132,6 +134,7 @@ export function LibraryView() {
     case "browse": body = <BrowseScreen key={key} field={screen.field} value={screen.value} />; break;
     case "edit": body = <EditScreen key={key} id={screen.id} />; break;
     case "batch": body = null; break; // redirects (above)
+    case "link": body = <LinkView key={key} link={screen.link} />; break;
     case "shared": body = <SharedLinkView key={key} token={screen.token} items={[...data.items, ...data.unresolved]} manualPlaylists={playlists.filter((p) => p.kind !== "dynamic")} />; break; // guests get Unresolved tracks too
   }
 

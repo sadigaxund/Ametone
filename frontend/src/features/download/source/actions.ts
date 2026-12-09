@@ -1,3 +1,4 @@
+import { openShareLink } from "@/app/openLinks";
 import { useImportPrefs } from "@/stores/importPrefs";
 import { searchSource, sourceSearch, uploadSource } from "@/api";
 import { useConfig } from "@/app/configStore";
@@ -17,6 +18,7 @@ const busy = (b: boolean) => useSource.getState().patch({ busy: b });
 
 /** Resolve a link through its source plugin; `/search` also starts the background pre-cache server-side. */
 export async function runSearch(url: string) {
+  if (openShareLink(url)) return; // someone's Ametone share link: its guest page in the Library (docs/plan.md 26)
   useSource.getState().patch({ urlText: url, results: [] }); // the field only; downstream reads `url` (set by onSourceReady)
   busy(true);
   try {

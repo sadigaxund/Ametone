@@ -1,3 +1,4 @@
+import { linkParam, parseShareLink, type GuestLink } from "@/features/guest/link";
 // Hash sub-routes of `#/library` (back/forward and deep links).
 //   #/library                      all tracks
 //   #/library/favorites            favorites only
@@ -6,6 +7,7 @@
 //   #/library/playlist/<id>        a playlist
 //   #/library/folder/<key>         a folder on the phone (phone library)
 //   #/library/shared/<token>       one share link's numbers (mock 5 A)
+//   #/library/link/<address>       someone else's share link, as a guest (docs/plan.md 26)
 //   #/library/trash                deleted tracks, kept 30 days
 //   #/library/unresolved | browse[/<field>[/<value>]] | edit/<id> | batch     (step 5b screens)
 
@@ -18,7 +20,8 @@ export type Screen =
   | { kind: "browse"; field?: string; value?: string }
   | { kind: "edit"; id: number }
   | { kind: "batch" }
-  | { kind: "shared"; token: string };
+  | { kind: "shared"; token: string }
+  | { kind: "link"; link: GuestLink };
 
 export function parseScreen(rest: string[]): Screen {
   const [head, a, b] = rest;
@@ -34,6 +37,7 @@ export function parseScreen(rest: string[]): Screen {
     case "edit": return Number.isFinite(Number(a)) && a ? { kind: "edit", id: Number(a) } : { kind: "list", source: { type: "all" } };
     case "batch": return { kind: "batch" };
     case "shared": return a ? { kind: "shared", token: a } : { kind: "list", source: { type: "all" } };
+    case "link": { const l = a ? parseShareLink(a) : null; return l ? { kind: "link", link: l } : { kind: "list", source: { type: "all" } }; }
     default: return { kind: "list", source: { type: "all" } };
   }
 }
@@ -58,6 +62,7 @@ export const paths = {
   folder: (key: string) => `library/folder/${seg(key)}`,
   edit: (id: number) => `library/edit/${id}`,
   shared: (token: string) => `library/shared/${seg(token)}`,
+  link: (l: GuestLink) => `library/link/${linkParam(l)}`,
 };
 
 /** Is `s` the entry highlighted for this screen? */

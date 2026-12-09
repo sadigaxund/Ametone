@@ -1,6 +1,7 @@
 import { serverFetch, serverLink } from "@/api/server";
 import { SERVER_BACK_EVENT } from "@/api/away";
 import { GUEST, guestPath } from "@/app/guest";
+import { guestFetch, shareOf, type GuestLink } from "@/features/guest/link";
 // Listening stats (Stats tab): one report per listen with the seconds actually heard, whether it counted as a play,
 // finished or was skipped, where it played from and the time to first sound. The server keeps only running totals.
 import type { LibraryItem } from "@/api";
@@ -19,6 +20,8 @@ interface Listen {
   last: number | null;
   duration: number;
   position: number;
+  /** Someone else's link (docs/plan.md 26): the listen counts there, as this device's guest. */
+  link?: GuestLink;
 }
 
 let cur: Listen | null = null;
@@ -31,6 +34,7 @@ export function beginListen(track: LibraryItem, compact: boolean, autoplay = tru
     trackId: track.track_id || track.youtube_id, seconds: 0, played: false, finished: false,
     source: stored ? "device" : compact ? "compact" : "server",
     started: autoplay ? performance.now() : null, ttfs: null, last: null, duration: 0, position: 0,
+    link: track.share ? shareOf(track.share) : undefined,
   };
 }
 
@@ -110,9 +114,46 @@ export function endListen(beacon = false) {
     track_id: l.trackId, seconds: Math.round(l.seconds), played: l.played, finished: l.finished, skipped,
     source: l.source, ttfs_ms: l.ttfs,
   });
+  if (l.link) {
+    writeLinkQueue([...readLinkQueue(), { link: l.link, body }]);
+    void flushLinkListens();
+    return;
+  }
   writeQueue([...readQueue(), body]);
   void flushListens(beacon);
 }
 
+// Listens to other people's links wait in their own queue, each with its link, and go straight to that server.
+const LINK_QUEUE = "ametone.link-listens";
+type LinkListen = { link: GuestLink; body: string };
+function readLinkQueue(): LinkListen[] {
+  try {
+    const q: unknown = JSON.parse(localStorage.getItem(LINK_QUEUE) ?? "[]");
+    return Array.isArray(q) ? q.filter((x): x is LinkListen => !!x && typeof x.body === "string" && typeof x.link?.base === "string") : [];
+  } catch {
+    return [];
+  }
+}
+const writeLinkQueue = (q: LinkListen[]) => localStorage.setItem(LINK_QUEUE, JSON.stringify(q.slice(-200)));
+let linkFlushing = false;
+
+async function flushLinkListens() {
+  if (linkFlushing) return;
+  linkFlushing = true;
+  try {
+    for (let q = readLinkQueue(); q.length; q = readLinkQueue()) {
+      const { link, body } = q[0]!;
+      const r = await guestFetch(link, "/api/listen", { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: true }).catch(() => null);
+      if (!r) break; // offline: try again later
+      writeLinkQueue(readLinkQueue().slice(1)); // sent, or refused for good (an ended link)
+    }
+  } finally {
+    linkFlushing = false;
+  }
+}
+
 // Listens made while the server was away go as soon as it answers again.
-if (typeof window !== "undefined") window.addEventListener(SERVER_BACK_EVENT, () => void flushListens());
+if (typeof window !== "undefined") {
+  window.addEventListener(SERVER_BACK_EVENT, () => void flushListens());
+  window.addEventListener("online", () => void flushLinkListens());
+}

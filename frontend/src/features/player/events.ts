@@ -1,3 +1,4 @@
+import { isLinkId } from "@/features/guest/link";
 // Wires the audio element to the store, media session, resume state and play stats. Run once.
 import { markPlayed } from "@/api";
 import { toastError } from "@/app/toast";
@@ -27,6 +28,7 @@ let lastResumeSave = 0;
 function countPlay(id: number) {
   disarmStat();
   listenCounted();
+  if (isLinkId(id)) return; // someone else's link: the play counts there, through the listen report
   markPlayed(id)
     .then((stats) => {
       updateTrack(id, (t) => ({ ...t, play_count: stats.play_count, last_played: stats.last_played }));

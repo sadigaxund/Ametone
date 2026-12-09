@@ -1,3 +1,4 @@
+import { isLinkId } from "@/features/guest/link";
 // Play-ahead copies (owner, 2026-12-08): the next 2 tracks in the real play order (Up Next first, then the shuffled or
 // list order) and the last 2 played are kept in the offline storage, so a track change or an address switch never
 // waits on the network. They go through the offline engine like any copy: paused while a track loads, only on the
@@ -15,7 +16,7 @@ export function aheadIds(): number[] {
   const s = usePlayer.getState();
   const out: number[] = [];
   const add = (id: number | undefined) => {
-    if (id && id > 0 && id !== s.track?.id && !out.includes(id)) out.push(id);
+    if (id && id > 0 && !isLinkId(id) && id !== s.track?.id && !out.includes(id)) out.push(id);
   };
   for (const q of s.queue) {
     if (out.length >= AHEAD) break;
