@@ -343,6 +343,9 @@
   "POST /share/{token}/api/listen": {
    "path:token": true
   },
+  "POST /share/{token}/api/open": {
+   "path:token": true
+  },
   "POST /shares": {},
   "POST /stats/ambience": {},
   "POST /stats/listen": {},

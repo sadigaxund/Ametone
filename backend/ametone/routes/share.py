@@ -19,6 +19,14 @@ from ..throttle import client_address
 
 router = APIRouter()
 GUEST = "ametone_guest"
+_VISITOR = re.compile(r"[A-Za-z0-9_-]{8,64}")
+
+
+def _visitor(request: Request) -> str:
+    """Who this guest is: the page's cookie, or for the apps (another address, so no cookie) the device's own id in
+    the X-Ametone-Guest header, or ?g= on media requests (an audio element sends no header). Anything else is nobody."""
+    v = request.cookies.get(GUEST) or request.headers.get("x-ametone-guest") or request.query_params.get("g") or ""
+    return v if _VISITOR.fullmatch(v) else ""
 _ASSET = re.compile(r"^[A-Za-z0-9._-]+$")
 
 
@@ -227,7 +235,7 @@ def _lookup(token: str, request: Request) -> Optional[dict]:
 
 def _share(token: str, request: Request, audio: bool = False) -> dict:
     s = _lookup(token, request)
-    if not s or not shares.allowed(s, request.cookies.get(GUEST, ""), audio):
+    if not s or not shares.allowed(s, _visitor(request), audio):
         raise HTTPException(status_code=404, detail="This link has ended.")
     return s
 
@@ -266,7 +274,7 @@ def guest_root(token: str):
 def guest_page(token: str, request: Request):
     """The app's own page, its file paths moved under this share, in guest mode (it reads the path)."""
     s = _lookup(token, request)
-    visitor = request.cookies.get(GUEST) or secrets.token_urlsafe(12)
+    visitor = _visitor(request) or secrets.token_urlsafe(12)
     if s and shares.state(s) != "live":
         shares.note_late(s)
     if not s or shares.state(s) != "live" or not shares.open_visit(s, visitor):
@@ -304,7 +312,7 @@ def guest_info(token: str, request: Request):
     pl = db.get_playlist(s["ref"]) if s["kind"] == "playlist" and "track_ids" not in s else None
     st = s.get("stats", {})
     hearts = shares.hearts_of(st) if s.get("show_hearts", True) else {}
-    visitor = request.cookies.get(GUEST, "")
+    visitor = _visitor(request)
     mine = shares.hearts_of(st, visitor) if s.get("show_hearts", True) and visitor else {}
     whole = {"count": shares.list_hearts(st), "mine": bool(visitor and shares.list_hearts(st, visitor))} if s.get("show_hearts", True) else None
     own = shares.image_path(token)
@@ -318,6 +326,17 @@ def guest_info(token: str, request: Request):
         "show_hearts": s.get("show_hearts", True), "hearts": hearts, "mine": mine, "list": whole, "items": items,
         "background": shares._bg(s),
     }
+
+
+@router.post("/share/{token}/api/open")
+def guest_open(token: str, request: Request):
+    """The apps open a link (their own page, so not through /share/<token>/): counted like a page load."""
+    s = _lookup(token, request)
+    if s and shares.state(s) != "live":
+        shares.note_late(s)
+    if not s or shares.state(s) != "live" or not shares.open_visit(s, _visitor(request)):
+        raise HTTPException(status_code=404, detail="This link has ended.")
+    return {"ok": True}
 
 
 @router.get("/share/{token}/api/background")
@@ -347,7 +366,7 @@ def _pl_cover(pid: str) -> str:
 def guest_audio(token: str, audio_id: int, request: Request, q: Optional[str] = Query(None)):
     s = _share(token, request, audio=True)
     _member(s, audio_id)
-    if not shares.claim(s, request.cookies.get(GUEST, "")):  # a "once" link is used up by its first play
+    if not shares.claim(s, _visitor(request)):  # a "once" link is used up by its first play
         raise HTTPException(status_code=404, detail="This link has ended.")
     from .library import library_audio
     return _forever(library_audio(audio_id, request, q))
@@ -394,7 +413,7 @@ def guest_heart(token: str, request: Request, body: dict = Body(...)):
     track = shares.LIST if body.get("list") else str(body.get("track_id") or "")
     if track != shares.LIST and not any(track in (it.get("track_id"), it.get("youtube_id")) for it in _items(s)):
         raise HTTPException(status_code=404, detail="Not in this list.")
-    visitor = request.cookies.get(GUEST, "")
+    visitor = _visitor(request)
     st = shares.heart(s, visitor, track, bool(body.get("on", True)))
     return {"hearts": shares.hearts_of(st), "mine": shares.hearts_of(st, visitor) if visitor else {},
             "list": {"count": shares.list_hearts(st), "mine": bool(visitor and shares.list_hearts(st, visitor))}}
