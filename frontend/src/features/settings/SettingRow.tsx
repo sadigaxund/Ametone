@@ -64,11 +64,14 @@ export function SettingRow({ settingKey, onSaved, label: labelOverride, help: he
   const more = [info, `Default: ${s.default} ${s.unit}.`, locked].filter(Boolean).join(" ");
   const description = short ? s.help : [s.help, locked].filter(Boolean).join(" ");
   return (
+    // A short number field stays beside its label at every width (owner, 2026-12-09: it dropped under on phones).
     <SettingsRow
       label={<InfoLabel info={more}>{s.label}</InfoLabel>}
       description={short ? <Desc>{description}</Desc> : description}
+      controlWidth="auto"
     >
-      <div className="flex w-full items-center gap-2 sm:justify-end">
+      {/* data-short: a number, so it keeps to the name's line on phones (layout A treats text fields as wide). */}
+      <div className="flex items-center gap-2" data-short>
         <div className="w-28">
           {/* A plain text field (no spinner arrows; owner, 2026-12-05), checked on commit. */}
           <Input

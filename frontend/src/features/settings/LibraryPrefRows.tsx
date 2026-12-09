@@ -40,9 +40,10 @@ export function LibraryPrefRows() {
     <>
       <SettingsRow
         label={<InfoLabel info="Between the values of a field with several (Artist, Album, Genre, custom tags): typing it in a field adds a value, and files hold them joined with it where a format keeps one text. Most players split on ;.">Tag Separator</InfoLabel>}
-        htmlFor="tag-separator" description={<Desc>{can ? "For the whole library. Changing it offers to write the tracks again." : "Set by the server's admin."}</Desc>}
+        htmlFor="tag-separator" controlWidth="auto" description={<Desc>{can ? "For the whole library. Changing it offers to write the tracks again." : "Set by the server's admin."}</Desc>}
       >
-        <SeparatorField id="tag-separator" />
+        {/* Up to 5 characters: a small box beside the label at every width (owner, 2026-12-09). */}
+        <div className="w-20" data-short><SeparatorField id="tag-separator" /></div>
       </SettingsRow>
       {!nameInAccount && <DeviceNameRow />}
     </>

@@ -1,7 +1,7 @@
 import { useImportPrefs } from "@/stores/importPrefs";
 import { canDeleteOriginals } from "../phone/deleteOriginals";
 import { DeleteAfterSwitch } from "../phone/DeleteAfterSwitch";
-import { Check, Download, RefreshCw, SkipForward, X } from "lucide-react";
+import { Check, Import, RefreshCw, SkipForward, X } from "lucide-react";
 import { endReview, nextInReview, useReviewQueue } from "@/stores/reviewQueue";
 import { paths } from "@/features/library/route";
 import { ActionBar as LibActionBar, Button, Progress } from "my-you-eye";
@@ -20,7 +20,7 @@ import { endPhoneReview, nextPhoneFile, usePhoneReviewPlace } from "../phone/pho
  * The Download view's bottom action bar (plan R5), at the end of the page, not floating (owner, 2026-12-06: pinned
  * above the player it covered the Metadata fields on phones and floated mid-page; my-you-eye ActionBar has no
  * in-flow mode (Upstream: sadigaxund/my-you-eye#172), so `relative!` overrides its sticky and `bottom-auto!` its offset (a relative box with `bottom` moves up by it: above the player it covered the cards, 2026-12-08; the library does not merge classes; relative, not static, so the progress line, placed against the bar, stays on its top edge); noted in .dev/port/my-you-eye-notes.md):
- * [file name | .ext dropdown || status | Advanced | New | Download], all one control height, progress line on the top edge
+ * [file name | .ext dropdown || status | Advanced | New | Import], all one control height, progress line on the top edge
  * (cache half success, process half primary). From md up the bar is two columns lined up with the Effects and Metadata
  * cards above it. Phone: two rows (joined name control, then the rest).
  */
@@ -99,7 +99,7 @@ export function ActionBar() {
                 </Button>
               )}
               <Button type="button" size="sm" className={BTN} loading={saving} onClick={() => void startSave()}>
-                <Download aria-hidden /> Download
+                <Import aria-hidden /> Import
               </Button>
             </>
           )}

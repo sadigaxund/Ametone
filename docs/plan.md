@@ -329,6 +329,17 @@ Extra headers (mock A, https://claude.ai/artifact/FRkfs9SGVssYVFE2eJsURw):
 - Android: added natively to every request to that address (page data, audio, covers). Desktop: the backend sends them; its Cloudflare fields become this list and saved tokens move over.
 - The app's first connect screen has the list folded under "Extra Headers", closed by default. Values stay on the device, shown as dots after saving.
 
+## 25. Layout fixes (owner, 2026-12-09; mockups first where the layout changes)
+
+- [x] Import's source chooser: names whole, scrolls sideways with faded edges (done 547a7bb, IMP-60; reaches servers with the next release).
+- [ ] Settings › Plugins: a row's badges wrap onto a second line; keep them on the name's line.
+- [ ] Settings › Account: "Sign Out All Other Devices" does not fit its button (owner 2026-12-07 already asked: on the "Signed-In Devices" heading's row).
+- [ ] Settings › Account: the Signed-In Devices list is too narrow, device names are cut short.
+- [x] Rename the "Download" button to "Import".
+- [x] Tag Separator field: far longer than a separator needs; shorter, on its label's row.
+- [x] Preview Cache Size, Largest Upload, Library Write Delay: their inputs drop under the label; keep them beside it.
+- [ ] Phone: "Signed In As" and "<name> <role> Sign Out" do not fit one row; redesign.
+
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
 - Metadata provider plugins, a new plugin kind (owner: for later): MusicBrainz lookup (free, no key, 1 request a second) and AcoustID fingerprints (free API key for non-commercial use; needs Chromaprint's fpcalc) to fill and fix tags, LRCLIB lyrics; later AI search, and recognising a song you hear (Shazam-style: microphone, other apps' sound on Android 10+, system sound in the desktop app; needs a recognition service such as AudD or ACRCloud, not AcoustID). Deferred (owner, 2026-12-06).
