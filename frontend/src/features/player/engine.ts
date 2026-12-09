@@ -1,6 +1,7 @@
 // The single global library <audio> element. Plain TS, no React:
 // it keeps playing across view switches because nothing here is tied to a component.
 import { audioUrl, type LibraryItem } from "@/api";
+import { setSource } from "./output";
 import { streamCompact } from "@/features/offline/streaming";
 import { storedCopy } from "@/features/offline/appCopy";
 import { APP_BUILD } from "@/app/appBuild";
@@ -73,7 +74,7 @@ export function loadTrack(track: LibraryItem, opts: { autoplay: boolean; startAt
 let loads = 0;
 
 function start(el: HTMLAudioElement, src: string, opts: { autoplay: boolean; startAt?: number }) {
-  el.src = src;
+  setSource(el, src);
   if (opts.startAt) {
     const startAt = opts.startAt;
     el.addEventListener(

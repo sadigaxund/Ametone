@@ -12,7 +12,7 @@ import { claimSession, markPaused, updateMetadata, updatePosition } from "./medi
 import { hasNextAuto, setSleep, step, updateTrack } from "./playback";
 import { endListen, flushListens, listenCounted, listenFinished, listenPlayAsked, listenPlaying, listenTime } from "./listen";
 import { clearResume, saveResume } from "./resume";
-import { restOutput, routeOutput, wakeOutput } from "./output";
+import { restOutput, routeOutput, wakeOutput, setSource } from "./output";
 import { recoverOnce, watchStalls } from "./recover";
 import { setFileHold } from "@/api/local/fileHold";
 import { audibleIntent } from "./fade";
@@ -103,7 +103,7 @@ export function initPlayer() {
     return () => {
       if (usePlayer.getState().track?.id !== id || el.getAttribute("src")) return; // moved on meanwhile
       el.addEventListener("loadedmetadata", () => { try { el.currentTime = at; } catch { /* ignore */ } }, { once: true });
-      el.src = src;
+      setSource(el, src);
       if (play) void el.play().catch(() => {});
     };
   });

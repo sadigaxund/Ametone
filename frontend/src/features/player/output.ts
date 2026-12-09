@@ -8,6 +8,38 @@
 let ctx: AudioContext | null = null;
 let idleTimer: ReturnType<typeof setTimeout> | undefined;
 const gains = new Map<HTMLAudioElement, { src: MediaElementAudioSourceNode; gain: GainNode }>();
+// Elements that join the output at their next track: their current one was fetched from another address without CORS,
+// and an AudioContext hears such audio as silence (the app's page is https://localhost, the music its server's; found
+// 2026-12-09: crossfade on, every track silent). So they join when setSource next fetches in CORS mode.
+const waiting = new Set<HTMLAudioElement>();
+
+/** Whether `url` is on another address than the page (blob: and the app's own files are the page's). */
+function foreign(url: string): boolean {
+  try {
+    const u = new URL(url, location.href);
+    return u.protocol !== "blob:" && u.origin !== location.origin;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Every track the player loads goes through here. An element on the output (or about to join it) fetches other
+ * addresses in CORS mode, so the output hears it (the server answers CORS on every route); the others stay plain,
+ * so playing without crossfade needs nothing from the server.
+ */
+export function setSource(el: HTMLAudioElement, url: string) {
+  const join = waiting.has(el);
+  if (gains.has(el) || join) {
+    if (foreign(url)) el.crossOrigin = "anonymous";
+    else el.removeAttribute("crossorigin");
+  }
+  el.src = url;
+  if (join) {
+    waiting.delete(el);
+    route([el]);
+  }
+}
 
 const IDLE_SUSPEND_MS = 10 * 60 * 1000; // paused this long: let the audio device sleep (the next Play reopens it once)
 /** `localStorage["ametone.output"] = "plain"` keeps the plain element (tests compare the two). */
@@ -29,6 +61,11 @@ function route(els: HTMLAudioElement[]) {
     ctx ??= new AudioContext({ latencyHint: "playback" });
     for (const el of els) {
       if (gains.has(el)) continue;
+      const loaded = el.getAttribute("src");
+      if (loaded && foreign(el.src) && el.crossOrigin !== "anonymous") {
+        waiting.add(el); // its next track (setSource) brings it in
+        continue;
+      }
       const g = ctx.createGain();
       const src = ctx.createMediaElementSource(el);
       src.connect(g).connect(ctx.destination);

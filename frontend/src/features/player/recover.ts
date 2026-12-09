@@ -3,6 +3,7 @@
 // copy (public/sw.js). Each failure is written to the console, which the desktop app keeps in renderer.log and Android
 // in its system log, so the next report comes with its cause (2026-12-04: a halt after a pause left no trace).
 import { rebase, withParam } from "@/api/server";
+import { setSource } from "./output";
 import { getAudio, onAudio } from "./engine";
 const STALL_MS = 10_000;
 let retried = "";
@@ -23,7 +24,7 @@ export function recoverOnce(el: HTMLAudioElement, why: string): boolean {
   const play = !el.paused || why === "stalled";
   // A file on this phone has no service worker in front of it: the same address once more (2026-12-06: "&net=1" on
   // it became part of the file name, so the retry could never work).
-  el.src = server.includes("/_capacitor_") ? server : withParam(server, "net=1");
+  setSource(el, server.includes("/_capacitor_") ? server : withParam(server, "net=1"));
   el.addEventListener(
     "loadedmetadata",
     () => {

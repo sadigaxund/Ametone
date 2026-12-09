@@ -9,6 +9,9 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Fixed
+- Crossfade in the Android app and the web client on another address: with it on, tracks played silently.
+
 ### Changed
 - Covers with bars above and below a video frame (added by some downloaders) show and save without the bars.
 - Copy Link always copies; Share Link beside it opens the phone's share sheet.
