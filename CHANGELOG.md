@@ -9,6 +9,8 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.1] - 2026-12-09
+
 ### Fixed
 - Crossfade in the Android app and the web client on another address: with it on, tracks played silently.
 
@@ -19,6 +21,10 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Import's source chooser scrolls sideways when the names do not fit, instead of cutting them short.
 - Settings › Storage & Offline on a plain http address says that music still plays and only offline copies need HTTPS.
 - Android app: when Android will not ask for access to your music, This Phone offers Open App Settings.
+- Import's main button says Import.
+- Settings › Account: you are the first row, with your picture (its pencil changes it), name, role and Sign Out. Signed-In Devices shows each name in full, and Sign Out All Other Devices sits after the list.
+- Settings › Plugins: the state badge leads the second line; Update, What's New and Remove are in a ⋮ menu.
+- Settings: short number fields and the Tag Separator stay beside their labels on phones; the Tag Separator box is small.
 
 ## [2026.12.0] - 2026-12-09
 
