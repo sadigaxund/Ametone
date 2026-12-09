@@ -342,7 +342,7 @@ Extra headers (mock A, https://claude.ai/artifact/FRkfs9SGVssYVFE2eJsURw):
 
 ## 26. Shared links in the apps (owner, 2026-12-09; queued, mockups first, do not start before the owner says)
 
-- [ ] Mockups first: the guest page inside the app and the Shared with Me sidebar group (phone and computer).
+- [x] Mockups (https://claude.ai/artifact/QmQVZymgjMNeRK9biMQoeE). Owner picked 2026-12-09: G1 (the guest page opens in the Library like any list, "Shared with You · <server>", Save in the button row beside Play), W1 (Shared with Me is its own sidebar group under Shared; an ended link greys out as Ended with ×), A1 (a strip across the top of the web page: Ametone, Open, × hides it for the visit).
 - [ ] A. "Open in the App" on the shared page: Android browsers only, always shown there (a page cannot tell whether the app is installed: servers have their own addresses); an Android intent link that opens Ametone, else falls back to its Google Play page. Not on computers or iPhones.
 - [ ] B. Ametone in Android's "Open with" for share links (a share-link intent filter; any server address, path `/share/<token>/`).
 - [ ] The guest view in the app: the list as its own page, laid out like the owner's Shared lists (picture, title, "Shared with You", Play, tracks, time left); back returns to where you were; temporary unless saved. Talks straight to the link's server (`/share/<token>/api/…`, no account), so it works in every mode (phone library, server, processing server, none). Plays through the app's player (lock screen); listens count as guest listens on the owner's side, not in your stats.
