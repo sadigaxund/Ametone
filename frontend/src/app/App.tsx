@@ -34,7 +34,7 @@ import { useLogoIcons } from "@/app/Logo";
 import { serverLink } from "@/api";
 
 function Shell() {
-  const { view, go } = useRoute();
+  const { view, rest, go } = useRoute();
   const status = useConfig((s) => s.status);
   const load = useConfig((s) => s.load);
   const serverSave = useServerSaveMode();
@@ -57,7 +57,9 @@ function Shell() {
   // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.
   const known = status !== "idle" && status !== "loading";
   const canEdit = useCanEdit();
-  const blocked = known && (((view === "library" || view === "stats") && !serverSave) || (view === "settings" && !settings));
+  // Someone's share link opens without a library too (docs/plan.md 26): its guest page alone (LibraryView).
+  const linkOnly = view === "library" && rest[0] === "link";
+  const blocked = known && ((((view === "library" && !linkOnly) || view === "stats") && !serverSave) || (view === "settings" && !settings));
   // A listener has no Import: they land in the Library.
   const noImport = known && !canEdit && view === "import" && serverSave;
   useEffect(() => {

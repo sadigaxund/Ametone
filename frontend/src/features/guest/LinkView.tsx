@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Bookmark, Clock, Heart, Music } from "lucide-react";
-import { Alert, Button, EmptyState, Spinner } from "my-you-eye";
+import { Alert, Button, EmptyState, Spinner, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { useRoute } from "@/app/router";
 import { fmtTotal } from "@/features/library/listMeta";
@@ -122,10 +122,15 @@ export function LinkView({ link: given }: { link: GuestLink }) {
           { label: "Length", value: fmtTotal(total) },
           { label: "Ends In", value: left(info.ends_at), hl: !ended },
         ]}
-        middle={
-          <BarButton wide label={saved ? "Remove from Shared with Me" : "Save to Shared with Me"} tip={saved ? "Saved in Shared with Me" : "Save to Shared with Me"} pressed={!!saved} onClick={toggleSave}>
-            <span className="flex items-center gap-1.5 text-sm"><Bookmark aria-hidden className={saved ? "fill-current" : undefined} />{saved ? "Saved" : "Save"}</span>
-          </BarButton>
+        end={
+          <Tooltip content={saved ? "Saved in Shared with Me; press to remove" : "Keep it in Shared with Me"}>
+            <Button
+              variant="secondary" aria-label={saved ? "Remove from Shared with Me" : "Save to Shared with Me"} aria-pressed={!!saved} onClick={toggleSave}
+              icon={<Bookmark aria-hidden className={saved ? "fill-current" : undefined} />}
+            >
+              {saved ? "Saved" : "Save"}
+            </Button>
+          </Tooltip>
         }
         extra={hearts.list && (
           <BarButton

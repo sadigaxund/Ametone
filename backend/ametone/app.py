@@ -128,6 +128,10 @@ if SERVE_UI and os.path.isdir(os.path.join(DIST_DIR, "ambient")):
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src * data: blob:; "
        "media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; font-src 'self' data:; "
        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+# The desktop app's own server (it has a launch token) serves one window on this computer, which also opens other
+# people's share links as guests (docs/plan.md 26, SHR-25): there the page may fetch and play from other servers.
+# Scripts stay its own files only, as everywhere; a server's page for browsers keeps connections to itself.
+CSP_DESKTOP = CSP.replace("media-src 'self'", "media-src 'self' https: http:").replace("connect-src 'self'", "connect-src 'self' https: http:")
 
 
 @app.middleware("http")
@@ -136,7 +140,7 @@ async def safety_headers(request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "same-origin")
     if response.headers.get("content-type", "").startswith("text/html"):
-        response.headers.setdefault("Content-Security-Policy", CSP)
+        response.headers.setdefault("Content-Security-Policy", CSP_DESKTOP if os.environ.get("AMETONE_LAUNCH_TOKEN") else CSP)
     return response
 
 

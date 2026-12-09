@@ -53,6 +53,8 @@ interface Props {
   pin?: { pinned: boolean; onToggle: () => void };
   /** Extra segments at the end of the bar (a Shared list's Copy Link, Add Tracks, Extend...). */
   extra?: ReactNode;
+  /** One action of its own at the right end of the row, apart from the bar (someone's link: Save, owner 2026-12-09). */
+  end?: ReactNode;
   /** No Shuffle segment (a Shared list's bar is its own actions). */
   noShuffle?: boolean;
   /** A list that does not play (the Trash): no Play button. */
@@ -84,7 +86,7 @@ export function BarButton({ label, tip, onClick, children, pressed, wide, badge 
  * Play and one icon-only group, then stat cards. Under 32rem of its own width (phones, a narrow middle column) the
  * image shrinks, the actions move under it and the cards become one row that scrolls sideways (C2).
  */
-export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, noShuffle, noPlay }: Props) {
+export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, end, noShuffle, noPlay }: Props) {
   const n = tracks.length;
   // No cover (built-in lists, a playlist without a picture): the tint comes from the accent, like the icon tile.
   const swatch = useAccentSwatch();
@@ -147,6 +149,7 @@ export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fall
               </DropdownMenu>
             )}
           </div>
+          {end && <div className="ml-auto">{end}</div>}
         </div>
         <StatCards stats={stats} keep={keep} />
       </AmbientBackdrop>

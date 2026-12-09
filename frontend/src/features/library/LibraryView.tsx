@@ -1,3 +1,4 @@
+import { useServerSaveMode } from "@/app/configStore";
 import { setStartView, useStartView } from "./startView";
 import { SharedLinkView } from "@/features/share/SharedLinkView";
 import { LinkView } from "@/features/guest/LinkView";
@@ -89,6 +90,15 @@ function SourceList({ source, data, playlists }: ListProps) {
  * collapsible picker and the document stops scrolling (`#app-main` scrolls, legacy `body.lib-locked`).
  */
 export function LibraryView() {
+  const { rest } = useRoute();
+  const serverSave = useServerSaveMode();
+  if (serverSave) return <LibraryScreens />;
+  // Without a library (the desktop app before a folder is chosen, Browser Download mode): only a share link's page.
+  const screen = parseScreen(rest);
+  return screen.kind === "link" ? <div className="mx-auto w-full max-w-3xl"><LinkView link={screen.link} /></div> : null;
+}
+
+function LibraryScreens() {
   const { rest } = useRoute();
   const mobile = useIsMobile();
   const screen = parseScreen(rest);

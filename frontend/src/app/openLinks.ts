@@ -3,12 +3,14 @@
 // with for `AmetoneLinks.pending()`), and from Import's link field everywhere. A share link opens its guest page in
 // the Library; anything else is not ours.
 import { REMOTE_PAGE } from "./appBuild";
+import { desktop } from "./desktop";
 import { parseShareLink, shareAddress } from "@/features/guest/link";
 import { paths } from "@/features/library/route";
 
-/** Can this page talk to another server? The apps and the web client can; a page served by a server may only reach
- *  that server (its Content Security Policy), so there a link opens as its own web page instead. */
-export const linksInPage = REMOTE_PAGE;
+/** Can this page talk to another server? The apps, the web client and the desktop app can (its own server's CSP lets
+ *  its window reach others, app.py CSP_DESKTOP); a page a server serves to browsers may only reach that server, so
+ *  there a link opens as its own web page instead. */
+export const linksInPage = REMOTE_PAGE || !!desktop;
 
 /** Open a share link found in `text` as its guest page. False: no share link in it. */
 export function openShareLink(text: string): boolean {
