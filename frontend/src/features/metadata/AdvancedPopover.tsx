@@ -13,7 +13,7 @@ export function AdvancedPopover({ side = "top" }: Props) {
     <Popover>
       <PopoverTrigger asChild>
         <Button type="button" variant="ghost" size="sm" aria-label="Advanced options">
-          <Settings2 aria-hidden /> <span className="hidden sm:inline">Advanced</span>
+          <Settings2 aria-hidden /><span className="hidden sm:inline">Advanced</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent side={side} align="end" className="w-64 max-w-[calc(100vw-2rem)]">
