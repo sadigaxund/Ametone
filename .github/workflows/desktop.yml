@@ -1,0 +1,155 @@
+name: Desktop packages (Linux)
+
+# When a release is published (gh release create, the last release step): the desktop app as a tarball, an AppImage
+# and a Flatpak bundle, plus docker-compose.yml and SHA256SUMS, attached to that release (no Flathub or AUR for now:
+# owner, 2026-12-09). "Run workflow" builds them from any branch or tag: as a test (kept as the run's artifacts), or
+# attached to that tag's release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch or tag to build, e.g. v2026.12.0"
+        required: true
+      version:
+        description: "Version in the file names (a release: the tag without v)"
+        required: true
+      publish:
+        description: "Attach to the release of that tag"
+        type: boolean
+        default: false
+
+# Actions are pinned to commits; only the last job may write (to the release).
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.ref }}
+  VERSION_IN: ${{ inputs.version }}
+
+jobs:
+  tarball:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.TAG }}
+      - id: v
+        run: echo "version=${VERSION_IN:-${TAG#v}}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Build the page
+        run: cd frontend && npm ci && npm run build
+      - name: Electron
+        # The package no longer fetches its binary when installed (45+); install.js does, against its checksums.
+        run: cd desktop && npm ci && node node_modules/electron/install.js
+      - name: The desktop folder and tarball
+        run: packaging/build-desktop.sh "${{ steps.v.outputs.version }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tarball
+          path: dist/ametone-desktop-*-linux-x64.tar.gz
+
+  appimage:
+    needs: tarball
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: tarball
+          path: dist
+      - run: tar -C dist -xzf dist/ametone-desktop-*-linux-x64.tar.gz
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - name: AppImage
+        run: packaging/appimage/build.sh "${{ needs.tarball.outputs.version }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: appimage
+          path: dist/Ametone-*-x86_64.AppImage
+
+  flatpak-deps:
+    # The backend's Python packages as Flatpak sources for the bundle (wheels for the runtime's Python 3.13 where a
+    # package has compiled parts), made with Flatpak's own generator against the 25.08 SDK.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - name: Flatpak and the SDK
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q flatpak
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.freedesktop.Sdk//25.08
+      - name: python3-deps.json
+        run: |
+          pip install -q packaging requirements-parser
+          curl -sSfL -o /tmp/flatpak-pip-generator.py \
+            https://raw.githubusercontent.com/flatpak/flatpak-builder-tools/9d86d336a39b9af38b86f114b6ce5820fe260f91/pip/flatpak-pip-generator.py
+          cd packaging/flatpak
+          python /tmp/flatpak-pip-generator.py --runtime org.freedesktop.Sdk//25.08 \
+            --requirements-file ../requirements.txt --prefer-wheels numpy,pillow,pydantic-core \
+            --wheel-arches x86_64 --output python3-deps
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: flatpak-deps
+          path: packaging/flatpak/python3-deps.json
+
+  flatpak:
+    needs: [tarball, flatpak-deps]
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: tarball
+          path: dist
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: flatpak-deps
+          path: packaging/flatpak
+      - name: The manifest, on the tarball just built
+        run: python3 packaging/flatpak/render.py dist/ametone-desktop-*-linux-x64.tar.gz > packaging/flatpak/build.yml
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3 # v6
+        with:
+          bundle: Ametone-${{ needs.tarball.outputs.version }}-x86_64.flatpak
+          manifest-path: packaging/flatpak/build.yml
+          cache-key: flatpak-builder-${{ github.sha }}
+
+  publish:
+    needs: [tarball, appimage, flatpak-deps, flatpak]
+    if: github.event_name == 'release' || inputs.publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: artifacts
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.tarball.outputs.version }}
+        run: |
+          mkdir out
+          find artifacts -type f \( -name '*.tar.gz' -o -name '*.AppImage' -o -name '*.flatpak' \) -exec cp {} out/ \;
+          cp docker-compose.yml out/
+          (cd out && sha256sum * > SHA256SUMS)
+          gh release upload "$TAG" out/* --clobber
