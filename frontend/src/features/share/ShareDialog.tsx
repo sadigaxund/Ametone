@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, SegmentedControl, Switch } from "my-you-eye";
 import { createShare, shareBase, shareIsLocal, shareUrl, sharesKey, type ShareDuration, type ShareKind, type ShareLink } from "@/api";
 import { toastError } from "@/app/toast";
-import { copyLink } from "./sendLink";
+import { canShareLink, copyLink, shareLink } from "./sendLink";
 
 export { copyLink };
 
@@ -92,7 +92,8 @@ export function ShareDialog() {
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <Input readOnly value={shareUrl(made.token)} aria-label="Link" onFocus={(e) => e.currentTarget.select()} />
-              <Button variant="primary" onClick={() => void copyLink(made.token, made.title)}>Copy</Button>
+              <Button variant="primary" onClick={() => void copyLink(made.token)}>Copy</Button>
+              {canShareLink() && <Button variant="secondary" onClick={() => void shareLink(made.token, made.title)}>Share</Button>}
             </div>
             <p className="m-0 text-sm text-muted">
               {worksFor(made.duration)}

@@ -55,8 +55,8 @@ export function StorageSection() {
   if (!available) {
     return (
       <SettingsSection title="Storage & Offline" description="This device only.">
-        <SettingsRow label={<InfoLabel info="Browsers keep files only for secure pages: open Ametone over HTTPS (for example with tailscale serve) or at localhost.">Offline Playback</InfoLabel>} description={<Desc>Needs HTTPS or localhost.</Desc>}>
-          <span className="text-sm text-muted">Off</span>
+        <SettingsRow controlWidth="auto" label={<InfoLabel info="Browsers keep files only for secure pages: open Ametone over HTTPS (for example with tailscale serve) or at localhost. Playing over your home network works either way.">Offline Copies</InfoLabel>} description={<Desc>Music plays from the server as usual. Keeping copies on this device needs Ametone on HTTPS.</Desc>}>
+          <span className="text-sm text-muted">Not Available Here</span>
         </SettingsRow>
       </SettingsSection>
     );

@@ -9,6 +9,14 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Changed
+- Covers with bars above and below a video frame (added by some downloaders) show and save without the bars.
+- Copy Link always copies; Share Link beside it opens the phone's share sheet.
+- The setup code sits in a box of its own in the server's log, easy to find and copy.
+- Import's source chooser scrolls sideways when the names do not fit, instead of cutting them short.
+- Settings › Storage & Offline on a plain http address says that music still plays and only offline copies need HTTPS.
+- Android app: when Android will not ask for access to your music, This Phone offers Open App Settings.
+
 ## [2026.12.0] - 2026-12-09
 
 Versions are calendar versions from now on (year.month.release); this release follows 3.12.0.

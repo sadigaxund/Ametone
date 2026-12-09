@@ -184,12 +184,12 @@ export const reprocessTrack = (id: number, body: ReprocessBody | { fx: Fx; start
 // /cache-plan), so service-worker cache keys line up. URLSearchParams would write spaces as "+".
 /** A track's cover. `size`: a small copy about that many pixels across (lists 96, cards 300); omit for the original. */
 export const coverUrl = (id: number, updatedAt: string, size?: number) =>
-  mediaUrl(`${GUEST ? guestPath("/api") : "/library"}/${GUEST ? "cover/" : ""}${id}${GUEST ? "" : "/cover"}?v=${enc(updatedAt || "")}${size ? `&s=${size}` : ""}`);
+  mediaUrl(`${GUEST ? guestPath("/api") : "/library"}/${GUEST ? "cover/" : ""}${id}${GUEST ? "" : "/cover"}?v=${enc(updatedAt || "")}${size ? `&s=${size}&f=1` : ""}`);
 /** A track's cover: the picture's shared address when the server gave one (tracks with one picture share a copy in
  *  browsers and offline), else the track's own. Editors use `coverUrl`: they show exactly that file's picture. */
 export const trackCoverUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "cover_hash">, size?: number) =>
   it.cover_hash && !GUEST && it.id > 0 && !isPhoneLibrary()
-    ? mediaUrl(`/covers/${it.cover_hash}${size ? `?s=${size}` : ""}`)
+    ? mediaUrl(`/covers/${it.cover_hash}?f=1${size ? `&s=${size}` : ""}`)
     : coverUrl(it.id, it.updated_at || "", size);
 /**
  * `t` (the stable track_id; numeric ids are renumbered when the index is rebuilt) and `v` name the offline copy the

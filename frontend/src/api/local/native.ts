@@ -49,6 +49,8 @@ interface Plugin {
   /** Reading all audio on the phone (This Phone): "granted", "denied", "prompt"… */
   audioAccess(): Promise<{ state: string }>;
   requestAudioAccess(): Promise<{ state: string }>;
+  /** Android's page for this app, to allow a permission it will not ask for again (newer apps only). */
+  openAppSettings?(): Promise<void>;
   /** Audio on the phone matching the words (title, artist, album, file name), newest first, at most 200. */
   /** `exclude`: folders (storage-relative, e.g. "Music/Ametone/") whose files are left out. */
   /** `all`: every audio file; otherwise music only, without recordings (newer apps; older ones list everything). */

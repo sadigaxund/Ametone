@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Button, Input, SegmentedControl } from "my-you-eye";
+import { Button, Input, ScrollArea, SegmentedControl } from "my-you-eye";
 import { ArrowRight, Search as SearchIcon } from "lucide-react";
 import { useConfig } from "@/app/configStore";
 import { useSource } from "@/stores/downloadSource";
@@ -63,10 +63,14 @@ export function SourceSearchCard() {
         }
       />
       {sources.length > 1 && (
-        <SegmentedControl
-          size="sm" aria-label="Source" value={current.id} onValueChange={(searchSource) => patch({ searchSource })}
-          options={sources.map((s) => ({ value: s.id, label: s.name }))}
-        />
+        // Every source at its full name: the row scrolls sideways with faded edges when they do not fit (owner,
+        // 2026-12-09), like the Looks row, instead of cutting each name short.
+        <ScrollArea orientation="horizontal" fade className="min-w-0">
+          <SegmentedControl
+            size="sm" aria-label="Source" value={current.id} onValueChange={(searchSource) => patch({ searchSource })}
+            options={sources.map((s) => ({ value: s.id, label: s.name }))} className="w-max"
+          />
+        </ScrollArea>
       )}
       <SearchResults />
     </ImportCard>

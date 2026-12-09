@@ -1,11 +1,11 @@
 import { create } from "zustand";
-import { CircleX, Clock, Link2, Pencil, Plus, Trash2 } from "lucide-react";
+import { CircleX, Clock, Link2, Pencil, Plus, Share2, Trash2 } from "lucide-react";
 import { DropdownMenuItem, DropdownMenuSeparator, DropdownSubmenu, DropdownSubmenuContent, DropdownSubmenuTrigger } from "my-you-eye";
 import type { ShareLink } from "@/api";
 import { confirm } from "@/app/confirm";
 import { navigate } from "@/app/router";
 import { DURATIONS } from "./ShareDialog";
-import { copyLink } from "./sendLink";
+import { canShareLink, copyLink, shareLink } from "./sendLink";
 import { deleteShare, editShare, useLinkAction } from "./links";
 
 /** Which Shared list's Edit or Add Tracks dialog is open. */
@@ -18,7 +18,7 @@ export const EXTEND = DURATIONS.filter((d) => d.value !== "once").map((d) => ({
   label: d.value === "forever" ? "No end" : `${d.label} from now`,
 }));
 
-/** The Shared actions as one set (header, sidebar ⋮, right-click): Copy Link, Add Tracks, Extend, Edit, End Now;
+/** The Shared actions as one set (header, sidebar ⋮, right-click): Copy Link, Share Link (where a share sheet exists), Add Tracks, Extend, Edit, End Now;
  *  an ended one offers Reopen and Remove instead of Copy Link and End Now. */
 export function useSharedActions(s: ShareLink | undefined) {
   const run = useLinkAction();
@@ -26,7 +26,8 @@ export function useSharedActions(s: ShareLink | undefined) {
   const live = s.state === "live";
   return {
     live,
-    copy: () => void copyLink(s.token, s.title),
+    copy: () => void copyLink(s.token),
+    share: canShareLink() ? () => void shareLink(s.token, s.title) : null,
     add: () => openSharedAdd(s.token),
     extend: (value: (typeof EXTEND)[number]["value"]) => void run(() => editShare(s.token, { extend: value })),
     edit: () => openSharedEdit(s.token),
@@ -44,6 +45,7 @@ export function SharedMenuItems({ s }: { s: ShareLink }) {
   return (
     <>
       {a.live && <DropdownMenuItem onSelect={a.copy}><Link2 aria-hidden /> Copy Link</DropdownMenuItem>}
+      {a.live && a.share && <DropdownMenuItem onSelect={a.share}><Share2 aria-hidden /> Share Link</DropdownMenuItem>}
       <DropdownMenuItem onSelect={a.add}><Plus aria-hidden /> Add Tracks</DropdownMenuItem>
       <DropdownSubmenu>
         <DropdownSubmenuTrigger><Clock aria-hidden /> {a.live ? "Extend" : "Reopen"}</DropdownSubmenuTrigger>

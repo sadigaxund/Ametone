@@ -172,11 +172,18 @@ def original(h: str) -> Optional[tuple]:
     return data, {"png": "image/png", "webp": "image/webp"}.get(p.rsplit(".", 1)[1], "image/jpeg")
 
 
+def _fit(img):
+    """A picture as shown: letterbox bars a downloader padded around a video frame taken off (coverfit.py)."""
+    from .coverfit import trim_bars
+    return trim_bars(img)
+
+
 def sized_hash(h: str, size: int) -> Optional[bytes]:
-    """The picture `h` at `size` px, made once from the kept original."""
+    """The picture `h` at `size` px, made once from the kept original, without letterbox bars (`f`: the trimmed
+    generation; the page asks for it with `&f=1`, so browsers drop their older copies)."""
     if not _dir or not h.isalnum():
         return None
-    path = os.path.join(_hdir(), f"{h}_{size}.jpg")
+    path = os.path.join(_hdir(), f"{h}_{size}f.jpg")
     try:
         with open(path, "rb") as fh:
             return fh.read()
@@ -187,7 +194,7 @@ def sized_hash(h: str, size: int) -> Optional[bytes]:
         return None
     try:
         from PIL import Image
-        img = Image.open(BytesIO(o[0])).convert("RGB")
+        img = _fit(Image.open(BytesIO(o[0])).convert("RGB"))
         img.thumbnail((size, size), Image.LANCZOS)
         buf = BytesIO()
         img.save(buf, format="JPEG", quality=82, optimize=True, progressive=True)
@@ -197,7 +204,29 @@ def sized_hash(h: str, size: int) -> Optional[bytes]:
     with open(path + ".tmp", "wb") as fh:
         fh.write(data)
     os.replace(path + ".tmp", path)
+    try:
+        os.remove(os.path.join(_hdir(), f"{h}_{size}.jpg"))  # the copy from before trimming
+    except OSError:
+        pass
     return data
+
+
+def shown(h: str) -> Optional[tuple]:
+    """(bytes, mime) of the picture `h` at full size as shown: trimmed when it had letterbox bars, else as kept."""
+    o = original(h)
+    if not o:
+        return None
+    try:
+        from PIL import Image
+        img = Image.open(BytesIO(o[0])).convert("RGB")
+        fit = _fit(img)
+        if fit.size == img.size:
+            return o
+        buf = BytesIO()
+        fit.save(buf, format="JPEG", quality=88, optimize=True)
+        return buf.getvalue(), "image/jpeg"
+    except Exception:
+        return o
 
 
 def drop_per_track() -> None:

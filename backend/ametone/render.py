@@ -637,6 +637,9 @@ def normalize_cover(raw: bytes, max_side: int = 1000):
             img = bg
         else:
             img = img.convert('RGB')
+        # A video frame a downloader padded into a square: saved without the bars (coverfit.py).
+        from .coverfit import trim_bars
+        img = trim_bars(img)
         # thumbnail() only downscales and preserves aspect ratio.
         img.thumbnail((max_side, max_side), Image.LANCZOS)
         buf = BytesIO()

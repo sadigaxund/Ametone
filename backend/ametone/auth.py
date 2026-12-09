@@ -400,13 +400,20 @@ def declare_admin(log) -> None:
 
 
 def announce_setup_code(log) -> None:
-    """At the start of a server without accounts: the code, where the owner looks (the log)."""
+    """At the start of a server without accounts: the code, where the owner looks (the log). A box of its own, the
+    code alone on its line: easy to spot among the other lines, and a triple-click copies it (the field ignores
+    spaces, dashes and case)."""
     c = setup_code()
     if setup_pending():
-        log.warning("No admin yet. Open Ametone in a browser on your home network and create the admin account with the "
-                    "setup code %s-%s (or set AMETONE_AUTH=off to run without accounts)", c[:4], c[4:])
+        what = ["Open Ametone in a browser on your home network and create the admin",
+                "account with this code (or Continue without accounts, with the same code)."]
     else:
-        log.warning("Sign-in is off. To create the admin account (Settings › Account), use the setup code %s-%s", c[:4], c[4:])
+        what = ["Sign-in is off. To create the admin account later",
+                "(Settings > Account), use this code."]
+    rule = "=" * 76
+    lines = ["", rule, "  AMETONE SETUP CODE", "", f"      {c[:4]}-{c[4:]}", ""] + [f"  {w}" for w in what] + [
+        "  It is new at every start (AMETONE_SETUP_CODE fixes it).", rule, ""]
+    log.warning("\n".join(lines))
 
 
 # Sign-in by pairing (docs/plan.md 15.8): a signed-in device shows a short code; another device (a phone) types it and

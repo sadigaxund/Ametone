@@ -697,10 +697,9 @@ def cover_by_hash(h: str, s: Optional[int] = Query(None)):
     """A track picture by its hash (`cover_hash` in /library), shared by every track that uses it. The address never
     changes its picture, so it is cached for a year."""
     size = covers.snap(s)
-    data = covers.sized_hash(h, size) if size else (covers.original(h) or (None,))[0]
+    data, mime = (covers.sized_hash(h, size), "image/jpeg") if size else (covers.shown(h) or (None, None))
     if not data:
         raise HTTPException(status_code=404, detail="No cover")
-    mime = "image/jpeg" if size else (covers.original(h) or (None, "image/jpeg"))[1]
     return Response(content=data, media_type=mime, headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
 

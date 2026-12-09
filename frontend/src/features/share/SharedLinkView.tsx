@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { LibraryToolbar } from "@/features/library/LibraryToolbar";
 import { useVisible } from "@/features/library/useVisible";
 import { shortCount } from "@/util/count";
-import { CircleX, Clock, Heart, Link2, Pencil, Play, Plus, X } from "lucide-react";
+import { CircleX, Clock, Heart, Link2, Pencil, Play, Plus, Share2, X } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Tooltip } from "my-you-eye";
 import { trackCoverUrl, rowTitle, shareImageUrl, shareUrl, type LibraryItem, type PlaylistSummary, type ShareLink } from "@/api";
 import type { SelectionContext } from "@/stores/selection";
@@ -65,6 +65,7 @@ export function SharedLinkView({ token, items, manualPlaylists }: { token: strin
         extra={
           <>
             {a.live && <BarButton label="Copy Link" tip={`Copy Link: ${shareUrl(s.token).replace(/^https?:\/\//, "").replace(/\/$/, "")}`} onClick={a.copy}><Link2 aria-hidden /></BarButton>}
+            {a.live && a.share && <BarButton label="Share Link" onClick={a.share}><Share2 aria-hidden /></BarButton>}
             <BarButton label="Add Tracks" onClick={a.add}><Plus aria-hidden /></BarButton>
             <DropdownMenu>
               <Tooltip content={a.live ? "Extend" : "Reopen"}>

@@ -27,9 +27,18 @@ export function PhoneSourcePanel() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PhoneAudio[] | null>(null);
   const [busy, setBusy] = useState(false);
+  // Asked, and Android said no without a prompt (refused before, or a Samsung Dual App copy): its settings page.
+  const [refused, setRefused] = useState(false);
   // Music (Android's music, without recordings) or All Audio (owner, 2026-12-08); remembered on this device.
   const [all, setAll] = useState(() => localStorage.getItem(ALL_KEY) === "1");
-  useEffect(() => { void p?.audioAccess().then((r) => setAccess(r.state)).catch(() => setAccess("denied")); }, [p]);
+  useEffect(() => {
+    // Again whenever the app comes back on screen: after allowing it in Android's settings, the search shows at once.
+    const check = () => void p?.audioAccess().then((r) => { setAccess(r.state); if (r.state === "granted") setRefused(false); }).catch(() => setAccess("denied"));
+    check();
+    const onShow = () => { if (document.visibilityState === "visible") check(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [p]);
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -47,6 +56,7 @@ export function PhoneSourcePanel() {
   const allow = () => run(async () => {
     const r = await p!.requestAudioAccess();
     setAccess(r.state);
+    setRefused(r.state !== "granted");
     if (r.state === "granted") setResults((await p!.listAudio({ query: "", exclude: await exclude(), all })).files);
   });
   const choose = () => run(async () => {
@@ -69,8 +79,16 @@ export function PhoneSourcePanel() {
       <ImportCard title={serverSearch ? "This Phone" : "Search"} label="Search this phone" info="Music already on this phone, outside your Music Folder. Pick a track to import it.">
         {!granted ? (
           <div className="flex flex-col items-center gap-3 py-1 text-center">
-            <p className="m-0 text-sm text-muted">Find music already on this phone.</p>
-            <Button variant="primary" className="w-full" loading={busy} onClick={() => void allow()}><Search aria-hidden /> Allow Access to Music</Button>
+            <p className="m-0 text-sm text-muted">
+              {refused
+                ? "Android did not let Ametone read your music. Allow Music and Audio in Ametone's app settings, then come back."
+                : "Search the songs already on this phone (Downloads, other apps' folders) and import them. Android asks once whether Ametone may read them."}
+            </p>
+            {refused && p?.openAppSettings ? (
+              <Button variant="primary" className="w-full" onClick={() => void p.openAppSettings!().catch(() => undefined)}>Open App Settings</Button>
+            ) : (
+              <Button variant="primary" className="w-full" loading={busy} onClick={() => void allow()}><Search aria-hidden /> Allow Access to Music</Button>
+            )}
           </div>
         ) : (
           <>
