@@ -185,28 +185,58 @@ def _make_audio(path: str, i: int, seconds: int, title: str, artist: str, album:
 
 
 def _cover(album: str) -> bytes:
-    """A two-colour gradient with the album's initials, 500 px JPEG."""
-    from PIL import Image, ImageDraw, ImageFont
+    """Abstract cover art for an album, 500 px JPEG: a two-colour gradient with one of four motifs (a sun over a
+    horizon, waves, rings, soft blobs) and a little grain, picked and placed from the album's name, so each album looks
+    like itself and nothing reads as a placeholder (2026-12-09: the README's screenshots come from the demo)."""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter
     h = int(hashlib.md5(album.encode()).hexdigest(), 16)
+    rnd = random.Random(h)
     a, b = PALETTE[h % len(PALETTE)], PALETTE[(h // 7) % len(PALETTE)]
-    ca, cb = (tuple(int(c[k:k + 2], 16) for k in (1, 3, 5)) for c in (a, b))
-    img = Image.new("RGB", (500, 500))
-    px = img.load()
-    for y in range(500):
-        for x in range(0, 500, 4):
-            k = (x + y) / 1000
-            col = tuple(int(ca[j] * (1 - k) + cb[j] * k * 0.55) for j in range(3))
-            for dx in range(4):
-                px[x + dx, y] = col
-    d = ImageDraw.Draw(img)
-    text = "".join(w[0] for w in album.split()[:2]).upper()
-    try:
-        font = ImageFont.load_default(size=170)
-    except TypeError:
-        font = ImageFont.load_default()
-    d.text((250, 250), text, fill=(255, 255, 255), font=font, anchor="mm")
+    if a == b:
+        b = PALETTE[(h // 7 + 3) % len(PALETTE)]
+    ca, cb = (np.array([int(c[k:k + 2], 16) for k in (1, 3, 5)], dtype=float) for c in (a, b))
+    n = 500
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    angle = rnd.uniform(0, np.pi)
+    t = np.clip((np.cos(angle) * xx + np.sin(angle) * yy) / (abs(np.cos(angle)) + abs(np.sin(angle))), 0, 1)[..., None]
+    base = ca * (1 - t) * 0.9 + cb * t * 0.55
+    img = Image.fromarray(base.clip(0, 255).astype("uint8"), "RGB")
+    layer = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    light = tuple(int(v) for v in np.minimum(255, cb * 0.5 + 140))
+    motif = h % 4
+    if motif == 0:  # a sun over a horizon
+        r = rnd.randint(110, 160)
+        cx, cy = rnd.randint(170, 330), rnd.randint(190, 260)
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=light + (210,))
+        d.rectangle((0, cy + r // 3, n, n), fill=tuple(int(v * 0.55) for v in ca) + (235,))
+        for k in range(4):
+            y0 = cy + r // 3 + 18 + k * 26
+            d.line((60 + k * 30, y0, n - 60 - k * 30, y0), fill=light + (110 - k * 22,), width=6)
+    elif motif == 1:  # waves
+        for k in range(7):
+            amp, freq, off = rnd.uniform(14, 34), rnd.uniform(1.5, 3.2), 120 + k * 46
+            pts = [(x, off + amp * np.sin(x / n * freq * 2 * np.pi + k)) for x in range(0, n + 10, 10)]
+            d.line(pts, fill=light + (190 - k * 22,), width=9)
+    elif motif == 2:  # rings
+        cx, cy = rnd.randint(140, 360), rnd.randint(140, 360)
+        for k in range(9, 0, -1):
+            r = k * 34
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=light + (40 + (9 - k) * 20,), width=10)
+        d.ellipse((cx - 22, cy - 22, cx + 22, cy + 22), fill=light + (230,))
+    else:  # soft blobs
+        for k in range(5):
+            r = rnd.randint(70, 150)
+            cx, cy = rnd.randint(60, 440), rnd.randint(60, 440)
+            col = light if k % 2 else tuple(int(v) for v in np.minimum(255, ca * 0.8 + 60))
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=col + (120,))
+        layer = layer.filter(ImageFilter.GaussianBlur(28))
+    img = Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
+    grain = np.random.default_rng(h % 2**32).normal(0, 7, (n, n, 1))
+    arr = (np.asarray(img, dtype=float) + grain).clip(0, 255).astype("uint8")
     out = io.BytesIO()
-    img.save(out, "JPEG", quality=85)
+    Image.fromarray(arr, "RGB").save(out, "JPEG", quality=88)
     return out.getvalue()
 
 
