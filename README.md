@@ -27,7 +27,7 @@ Ametone keeps your music as plain files in a folder you choose, and plays it on 
 | | | |
 |---|---|---|
 | **A server** | On a NAS or any Linux machine, with Docker. | [Set it up →](docs/guide/server.md) |
-| **The desktop app** | Linux: AppImage or Flatpak. | [Download →](https://github.com/sadigaxund/Ametone/releases/latest) |
+| **The desktop app** | Linux: AppImage, Flatpak or Nix. | [Install it →](docs/guide/desktop.md) |
 | **The Android app** | On its own, or with your server. | [Get it →](docs/guide/android.md) |
 
 Every other setup, and every setting, is in the [guide](docs/guide/README.md).
