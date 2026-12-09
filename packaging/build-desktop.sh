@@ -14,6 +14,10 @@ rm -rf "$OUT" "$OUT.tar.gz"
 mkdir -p "$OUT/app/frontend" "$OUT/app/desktop" "$OUT/share/applications" "$OUT/share/metainfo" "$OUT/share/icons/hicolor/512x512/apps"
 
 [ -f "$ROOT/frontend/dist/index.html" ] || { echo "frontend/dist is missing: build the frontend first" >&2; exit 1; }
+# Electron's package no longer fetches its binary when installed (45+): its install.js does, checked against the
+# package's own checksums.
+[ -x "$ROOT/desktop/node_modules/electron/dist/electron" ] || [ ! -f "$ROOT/desktop/node_modules/electron/install.js" ] ||
+  (cd "$ROOT/desktop" && node node_modules/electron/install.js)
 [ -x "$ROOT/desktop/node_modules/electron/dist/electron" ] || { echo "Electron is missing: run npm ci in desktop/" >&2; exit 1; }
 
 cp -r "$ROOT/desktop/node_modules/electron/dist" "$OUT/electron"

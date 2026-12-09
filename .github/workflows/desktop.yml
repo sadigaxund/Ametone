@@ -45,7 +45,8 @@ jobs:
       - name: Build the page
         run: cd frontend && npm ci && npm run build
       - name: Electron
-        run: cd desktop && npm ci
+        # The package no longer fetches its binary when installed (45+); install.js does, against its checksums.
+        run: cd desktop && npm ci && node node_modules/electron/install.js
       - name: The desktop folder and tarball
         run: packaging/build-desktop.sh "${{ steps.v.outputs.version }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
