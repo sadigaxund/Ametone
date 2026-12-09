@@ -174,7 +174,7 @@ Layout: `config.py` (folders, mode, index DB, read at import) · `store.py` (tra
 
 - `.github/workflows/desktop.yml`: on a published release, the Linux desktop packages (tarball, AppImage, Flatpak bundle) plus `docker-compose.yml`, attached to the release. Files in `packaging/` (how to build: `packaging/README.md`). The desktop folder's layout (`packaging/build-desktop.sh`) is what `desktop/main.js` and the backend expect: `app/backend`, `app/frontend/dist`, `app/desktop`; a new runtime file the app reads must be copied there too.
 
-- The guide (`docs/guide/`, one page per setup; owner 2026-12-08) is the users' documentation; the README only points to it. A change users see in setup, settings or environment variables updates its page in the same commit. `.github/workflows/wiki.yml` copies it to the wiki at each release (`.github/scripts/guide_to_wiki.py`). Name only openly licensed plugins in it (ametone-archive).
+- The guide (`docs/guide/`, one page per setup; owner 2026-12-08) is the users' documentation; the README only points to it. A change users see in setup, settings or environment variables updates its page in the same commit. `.github/workflows/wiki.yml` copies it to the wiki at each release (`.github/scripts/guide_to_wiki.py`). Name only these plugins in it: ametone-archive (openly licensed) and ametone-livemusic (bands' trading permission; owner 2026-12-09).
 
 ## Dependency management
 

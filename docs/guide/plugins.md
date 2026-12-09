@@ -7,17 +7,24 @@ The **Internet Archive** plugin (`ametone-archive`) comes with Ametone: openly l
 archive.org, searched and imported with its details and cover. Remove it in Settings › Plugins if you do not want it
 (`AMETONE_NO_DEFAULT_PLUGINS=1` keeps it out from the start).
 
+## Plugins
+
+| Plugin | What it brings | Add it with |
+|---|---|---|
+| Internet Archive | Openly licensed and public-domain music from archive.org: Creative Commons or a public-domain mark only. Comes with Ametone. | `https://github.com/sadigaxund/ametone-archive` |
+| Live Music Archive | Concert recordings from archive.org's Live Music Archive, by bands that allow taping and non-commercial trading of their shows. They carry no formal licence: shared by the bands' permission, for personal listening. Stream-only shows are left out. | `https://github.com/sadigaxund/ametone-livemusic` |
+
 ## Adding One
 
 Settings › Plugins › **Add Plugin** takes a package name (from PyPI), a Git address or a zip link. It is installed
 into the cache folder. A server's first plugin loads at once; later changes (another plugin, an update, a removal) take
 effect at the next start: **Restart Now** in Settings › Plugins.
 
-Or list them in the server's environment, installed at every start when missing:
+Or list them in the server's environment, separated by spaces (not commas), installed at every start when missing:
 
 ```yaml
     environment:
-      AMETONE_PLUGINS: "https://github.com/sadigaxund/ametone-archive"
+      AMETONE_PLUGINS: "https://github.com/sadigaxund/ametone-archive https://github.com/sadigaxund/ametone-livemusic"
 ```
 
 A plugin is code that runs on your server with its permissions: add only ones you trust. Installs are allowed to
