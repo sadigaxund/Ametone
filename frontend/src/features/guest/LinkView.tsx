@@ -52,7 +52,9 @@ type Load = { state: "loading" } | { state: "ok"; info: LinkInfo } | { state: "e
  * You · <server>", Save in the bar (it then sits in Shared with Me), the list's heart last. Everything comes from the
  * link's server as this device's guest (SHR-24); listens count there, not in your stats.
  */
-export function LinkView({ link }: { link: GuestLink }) {
+export function LinkView({ link: given }: { link: GuestLink }) {
+  // The route makes a new object on every render: keep one per address, so the page loads (and counts an open) once.
+  const link = useMemo(() => ({ base: given.base, token: given.token }), [given.base, given.token]);
   const { go } = useRoute();
   const saved = useSaved(link);
   const [load, setLoad] = useState<Load>({ state: "loading" });

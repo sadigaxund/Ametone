@@ -26,6 +26,7 @@ check("it says Shared with You and the server", (await page.getByText("Shared wi
 check("the open counted on the link", (await mine())?.opens >= 1, JSON.stringify(await mine()));
 await page.getByRole("button", { name: "Save to Shared with Me" }).click();
 await page.getByText("Shared with Me", { exact: true }).first().waitFor({ timeout: 5000 });
+check("one visit counts one open, however often the page redraws", (await mine())?.opens === 1, (await mine())?.opens);
 check("Save puts it in Shared with Me", (await page.locator("nav[aria-label='Library sources']").getByText("Late Night Drive").count()) > 0);
 await page.getByRole("button", { name: /^Play Tone 1/ }).or(page.getByText("Tone 1", { exact: true })).first().click();
 await page.waitForTimeout(5000);
