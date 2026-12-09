@@ -54,41 +54,7 @@ html[data-lib-locked] #app-main {
 [data-fade] { mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent); }
 
 
-/* Offline mark (S3) at the start of a track row's artist line: an arrow for every copy on this device (pink kept,
-   grey automatic, amber waiting for space, pink pulsing while downloading), a grey cloud for stream only. MediaRow's
-   subtitle takes text only, so the mark is drawn here (sadigaxund/my-you-eye#135). The row sets data-offline. */
-[data-offline] > :first-child .flex-col > span + span::before {
-  content: "";
-  display: inline-block;
-  width: 0.75rem;
-  height: 0.75rem;
-  margin-inline-end: 0.3rem;
-  vertical-align: -0.125rem;
-  background-color: var(--color-primary);
-  mask: var(--offline-icon) center / contain no-repeat;
-  --offline-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17V3'/%3E%3Cpath d='m6 11 6 6 6-6'/%3E%3Cpath d='M19 21H5'/%3E%3C/svg%3E");
-}
-[data-offline="auto"] > :first-child .flex-col > span + span::before { background-color: var(--color-muted); }
-[data-offline="waiting"] > :first-child .flex-col > span + span::before { background-color: var(--color-warning); }
-/* Downloading (R3 Quiet): the kept arrow fades softly in and out; the percentage is in the tooltip. */
-[data-offline="downloading"] > :first-child .flex-col > span + span::before { animation: offline-pulse 1.6s ease-in-out infinite; }
 @keyframes offline-pulse { 50% { opacity: 0.35; } }
-@media (prefers-reduced-motion: reduce) { [data-offline="downloading"] > :first-child .flex-col > span + span::before { animation: none; } }
-/* Stream only (not on this device): a grey cloud, so automatic copies (grey arrow) stay distinct. */
-[data-offline="stream"] > :first-child .flex-col > span + span::before {
-  background-color: var(--color-muted);
-  --offline-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/%3E%3C/svg%3E");
-}
-
-/* A server track that plays from the Music Folder on this phone: a phone, in the kept colour (it is yours, never
-   copied). On This Phone beside a server, a file not on the server yet: a crossed-out cloud (owner, 2026-12-06). */
-[data-offline="folder"] > :first-child .flex-col > span + span::before {
-  --offline-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='20' x='5' y='2' rx='2'/%3E%3Cpath d='M12 18h.01'/%3E%3C/svg%3E");
-}
-[data-offline="phone"] > :first-child .flex-col > span + span::before {
-  background-color: var(--color-muted);
-  --offline-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 2 20 20'/%3E%3Cpath d='M5.78 5.78A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.31-.2'/%3E%3Cpath d='M21.53 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7 7 0 0 0 9.66 5.04'/%3E%3C/svg%3E");
-}
 
 /* Stats stories: deep colour fields from the chart tokens (one per rule), white text. */
 /* Stories sit on a deep gradient (the tone into 42% of its lightness), so their text is always white. They had borrowed
@@ -132,9 +98,6 @@ html[data-lib-locked] #app-main {
 .full-player-queue[data-open] { transform: none; }
 @media (prefers-reduced-motion: reduce) { .full-player { animation: none; } .full-player-queue { transition: none; } }
 
-/* Browse cards, row and open grid alike: titles centred under their covers; MediaCard has no title alignment (my-you-eye#146). */
-[data-browse-cards] > * > :last-child > * { text-align: center; }
-
 /* The look behind the page (features/backdrop, docs/background-design.md): fog, grain, rain, ripples in one fixed
    layer under everything. Slow on purpose: these timings are the effect itself, not UI motion, so they are not
    duration tokens. --fog-1..3 are the fog's colours, --pulse (0-1) the music's peaks. */
@@ -144,14 +107,6 @@ html[data-lib-locked] #app-main {
 .backdrop.is-resting * { animation-play-state: paused !important; }
 .backdrop-pattern { opacity: 1; }
 .fog-grain { opacity: 0.035; mix-blend-mode: overlay; background-size: 160px 160px; }
-
-/* Touch screens: no scrollbar on sideways scrollers (Browse tabs and cards, chip rows). The library styles every
-   scrollbar (thin, coloured), and on Android Chrome a styled scrollbar stays drawn instead of fading like the
-   system's own; you swipe these anyway, and the edge fade shows there is more. Upstream: sadigaxund/my-you-eye#149. */
-@media (pointer: coarse) {
-  .overflow-x-auto { scrollbar-width: none; }
-  .overflow-x-auto::-webkit-scrollbar { display: none; }
-}
 
 /* Tooltips wrap to a readable block instead of one long line (my-you-eye Tooltip has no width limit: noted in
    .dev/port/my-you-eye-notes.md). Only tooltips: Radix gives their bubble role="tooltip". */
@@ -224,10 +179,6 @@ html { text-wrap: balance; }
 h1, h2, h3, h4 { text-wrap: balance; }
 textarea, input, [contenteditable] { text-wrap: wrap; }
 
-/* Browse group cards: the name centred under its cover, like the count badge (owner, 2026-12-05). MediaCard has no
-   title alignment; noted in .dev/port/my-you-eye-notes.md. */
-[data-facet-card] [role="listitem"] button[title] { text-align: center; }
-
 /* The phone's "› Browse" toggle: its title at the sidebar's label size, the chevron centred on the capitals (it sat
    1.5 px low on Waydroid). Library gap: Collapsible has no title size. Upstream: sadigaxund/my-you-eye#167. */
 .sources-toggle > * > button[aria-expanded] {
@@ -238,6 +189,3 @@ textarea, input, [contenteditable] { text-wrap: wrap; }
   translate: 0 -0.0625rem;
 }
 
-/* Pictures stay invisible until they have loaded (main.tsx marks them), so a missing cover never flashes the
-   browser's broken-image icon before Image's fallback replaces it. Upstream: sadigaxund/my-you-eye#169. */
-img:not([data-loaded]) { visibility: hidden; }

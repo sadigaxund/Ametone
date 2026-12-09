@@ -9,11 +9,6 @@ import { App } from "./app/App";
 import { GUEST } from "./app/guest";
 import { GuestApp } from "./features/guest/GuestApp";
 import { ErrorBoundary } from "./app/ErrorBoundary";
-
-// A picture shows once it has loaded (app.css hides it until then), so a cover that is not there never flashes the
-// browser's broken-image icon before the fallback takes its place (my-you-eye's Image renders the <img> until it
-// fails; noted in .dev/port/my-you-eye-notes.md).
-document.addEventListener("load", (e) => { if (e.target instanceof HTMLImageElement) e.target.dataset.loaded = ""; }, true);
 import { registerServiceWorker } from "./app/registerSw";
 import { startOffline } from "./features/offline/sync";
 import { takeSharedLink } from "./app/shareTarget";

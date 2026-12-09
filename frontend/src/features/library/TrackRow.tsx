@@ -6,6 +6,7 @@ import { trackCoverUrl, rowTitle, type LibraryItem, type PlaylistSummary } from 
 import { navigate } from "@/app/router";
 import { useCanEdit } from "@/app/configStore";
 import { toggleTrack, usePlayer } from "@/features/player";
+import { OfflineMark } from "@/features/offline/OfflineMark";
 import { useTrackOffline } from "@/features/offline/useTrackOffline";
 import { useOffline } from "@/features/offline/store";
 import { useAway } from "@/api/away";
@@ -64,11 +65,11 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
       {leading}
       <span className="relative flex min-w-0 flex-1">
       <MediaRow
-        {...offline.rowProps}
         data-away={unavailable ? "unavailable" : undefined}
         className="min-w-0 flex-1"
         title={name}
         subtitle={subtitle}
+        subtitleLeading={subtitle ? <OfflineMark kind={offline.mark} /> : undefined}
         cover={trackCoverUrl(item, 96)}
         meta={selecting ? undefined : fmtDuration(item.duration)}
         active={selecting ? selected : current}

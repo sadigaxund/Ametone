@@ -29,10 +29,10 @@ export function FacetCard({ field, value, className, cover, circular, badge, bad
   const pinned = useIsPinned(field, value);
   const hold = useLongPress(() => { if (!isNone(value)) setMenu(true); });
   return (
-    <div data-facet-card data-flip={value} className={`group relative select-none [-webkit-touch-callout:none] ${className}`} onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
+    <div data-flip={value} className={`group relative select-none [-webkit-touch-callout:none] ${className}`} onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
       <MediaCard
         title={facetName(field, value)} coverBadge={badge} coverBadgePlacement={badgePlacement} cover={cover}
-        shape={circular ? "circle" : "square"} fallbackIcon={fallbackIcon} onSelect={onOpen}
+        shape={circular ? "circle" : "square"} align="center" fallbackIcon={fallbackIcon} onSelect={onOpen}
       />
       {!isNone(value) && (<>
       <Tooltip content={pinned ? "Unpin from Sidebar" : "Pin to Sidebar"}>
