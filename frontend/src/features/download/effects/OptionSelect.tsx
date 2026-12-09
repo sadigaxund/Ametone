@@ -1,5 +1,4 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "my-you-eye";
-import { Widest } from "@/app/Widest";
 import type { Option } from "./options";
 
 interface Props {
@@ -16,11 +15,9 @@ interface Props {
 export function OptionSelect({ value, onChange, options, label, disabled, className }: Props) {
   return (
     <Select value={value} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger size="sm" aria-label={label} className={className}>
-        {/* As wide as the longest option, whatever is picked. */}
-        <SelectValue>
-          <Widest labels={options.map((o) => o.label)}>{options.find((o) => o.value === value)?.label}</Widest>
-        </SelectValue>
+      {/* fitOptions: as wide as the longest option, whatever is picked. */}
+      <SelectTrigger size="sm" aria-label={label} className={className} fitOptions={options.map((o) => o.label)}>
+        <SelectValue>{options.find((o) => o.value === value)?.label}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {options.map((o) => (
