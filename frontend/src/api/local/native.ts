@@ -35,7 +35,8 @@ export interface FileTags {
 
 interface Plugin {
   /** `initial`: open the picker at this folder. */
-  pickFolder(o?: { initial?: string }): Promise<{ uri?: string; name?: string }>;
+  /** `kept` false: Android let the app read it now but not keep that after it closes (newer apps only). */
+  pickFolder(o?: { initial?: string }): Promise<{ uri?: string; name?: string; kept?: boolean }>;
   /** Whether this install may still read / write a folder (lost on a reinstall: the backup brings no permissions). */
   access?(o: { uri: string }): Promise<{ read: boolean; write: boolean }>;
   scan(o: { uri: string }): Promise<{ files: ScannedFile[] }>;

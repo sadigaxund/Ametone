@@ -82,6 +82,7 @@ export async function chooseMusicFolder(initial?: string): Promise<number | null
   if (!p) throw new Error("A Music Folder on the phone needs the Android app.");
   const picked = await p.pickFolder(initial ? { initial } : undefined);
   if (!picked.uri) return null;
+  if (picked.kept === false) toastError("Android let Ametone read this folder only until the app closes. Choose it again after a restart.");
   const d = await phoneDoc();
   let folder = d.folders.find((f) => f.uri === picked.uri || f.copiedFrom === picked.uri);
   const isNew = !folder;

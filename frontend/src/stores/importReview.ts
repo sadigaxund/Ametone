@@ -11,9 +11,13 @@ export interface ReviewItem {
   already?: string;
 }
 
-export const useImportReview = create<{ items: ReviewItem[] | null; onImport: ((keys: string[]) => Promise<void>) | null }>(() => ({ items: null, onImport: null }));
+type Act = (keys: string[]) => Promise<void>;
+export const useImportReview = create<{ items: ReviewItem[] | null; onImport: Act | null; onReviewEach: Act | null }>(() => ({ items: null, onImport: null, onReviewEach: null }));
 
-/** Show the review; `onImport` gets the ticked files' keys. */
-export function openReview(items: ReviewItem[], onImport: (keys: string[]) => Promise<void>) {
-  useImportReview.setState({ items, onImport });
+/**
+ * Show the review; `onImport` gets the ticked files' keys (Add as They Are). With `onReviewEach` the dialog also
+ * offers Review One by One for them (owner, 2026-12-08 item 8: several at once always ask which).
+ */
+export function openReview(items: ReviewItem[], onImport: Act, onReviewEach?: Act) {
+  useImportReview.setState({ items, onImport, onReviewEach: onReviewEach ?? null });
 }

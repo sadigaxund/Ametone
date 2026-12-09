@@ -19,7 +19,7 @@ const ALL_KEY = "ametone.phoneSearch.all";
 /**
  * Import in the Android app (docs/plan.md 15.4), the cards of mock A (owner, 2026-12-06), in the computer's order
  * (owner, 2026-12-08): Search (This Phone: all audio on the phone, searched like a source's results; without
- * access it asks for it instead of showing a disabled field), then Files (the system picker, Delete After Import). One file opens in the editor; several go straight in.
+ * access it asks for it instead of showing a disabled field), then Files (the system picker, Delete After Import). One file opens in the editor; several ask: Add as They Are or Review One by One.
  */
 export function PhoneSourcePanel() {
   const p = phonePlugin();
@@ -71,8 +71,8 @@ export function PhoneSourcePanel() {
   // The server's sources have their own Search card above (owner, 2026-12-08): this one is named for the phone.
   const serverSearch = useConfig((s) => !!s.config?.sources?.length);
   const filesInfo = isPhoneLibrary()
-    ? "A file you pick is copied into your Music Folder with the details you give it. Several at once go straight into the library."
-    : "A file you pick goes to the server with its details and effects. Several at once go straight into the library.";
+    ? "A file you pick is copied into your Music Folder with the details you give it. Several at once: add them as they are, or review them one by one."
+    : "A file you pick goes to the server with its details and effects. Several at once: add them as they are, or review them one by one.";
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <SourceSearchCard />

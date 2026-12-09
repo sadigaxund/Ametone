@@ -15,10 +15,11 @@ const STATE = { ready: "Ready", needs: "Needs Details", already: "Already in Lib
 export function ImportReview() {
   const items = useImportReview((s) => s.items);
   const onImport = useImportReview((s) => s.onImport);
-  return items && onImport ? <Review key={items.map((i) => i.key).join("|")} items={items} onImport={onImport} /> : null;
+  const onReviewEach = useImportReview((s) => s.onReviewEach);
+  return items && onImport ? <Review key={items.map((i) => i.key).join("|")} items={items} onImport={onImport} onReviewEach={onReviewEach} /> : null;
 }
 
-function Review({ items, onImport }: { items: ReviewItem[]; onImport: (keys: string[]) => Promise<void> }) {
+function Review({ items, onImport, onReviewEach }: { items: ReviewItem[]; onImport: (keys: string[]) => Promise<void>; onReviewEach: ((keys: string[]) => Promise<void>) | null }) {
   const [ticked, setTicked] = useState(() => new Set(items.filter((i) => i.state !== "already").map((i) => i.key)));
   const [busy, setBusy] = useState(false);
   const groups = useMemo(() => {
@@ -30,7 +31,7 @@ function Review({ items, onImport }: { items: ReviewItem[]; onImport: (keys: str
     return [...m.entries()];
   }, [items]);
   const chosen = items.filter((i) => ticked.has(i.key));
-  const close = () => useImportReview.setState({ items: null, onImport: null });
+  const close = () => useImportReview.setState({ items: null, onImport: null, onReviewEach: null });
   const flip = (keys: string[], on: boolean) => setTicked((t) => { const n = new Set(t); for (const k of keys) { if (on) n.add(k); else n.delete(k); } return n; });
   const go = async () => {
     setBusy(true);
@@ -68,7 +69,10 @@ function Review({ items, onImport }: { items: ReviewItem[]; onImport: (keys: str
           <span className="mr-auto text-sm text-muted">{chosen.length} of {items.length} · {mb(chosen.reduce((a, i) => a + i.size, 0))}</span>
           {canDeleteOriginals() && <DeleteAfterSwitch />}
           <Button variant="ghost" disabled={busy} onClick={close}>Cancel</Button>
-          <Button variant="primary" loading={busy} disabled={!chosen.length} onClick={() => void go()}>Import {chosen.length}</Button>
+          {onReviewEach && (
+            <Button variant="secondary" disabled={busy || !chosen.length} onClick={() => { const keys = chosen.map((i) => i.key); close(); void onReviewEach(keys); }}>Review One by One</Button>
+          )}
+          <Button variant="primary" loading={busy} disabled={!chosen.length} onClick={() => void go()}>{onReviewEach ? `Add ${chosen.length} as They Are` : `Import ${chosen.length}`}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
