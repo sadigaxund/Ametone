@@ -1,4 +1,3 @@
-import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { ArrowDownToLine, Link2, EllipsisVertical, FileDown, FolderDown, ListEnd, ListPlus, ListStart, Pencil, Share2, Trash2, Heart, ListMinus, CloudUpload } from "lucide-react";
 import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
 import { openShare } from "@/features/share/ShareDialog";
@@ -63,7 +62,7 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
           </Button>
         </DropdownMenuTrigger>
       </Tooltip>
-      <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end">
+      <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={() => playNext(item)}><ListStart aria-hidden /> Play Next</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => enqueue(item)}><ListEnd aria-hidden /> Add to Queue</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void toggleFav(item)}>
@@ -88,7 +87,6 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
         )}
         {viaUpload && !phone && (
         <DropdownSubmenu>
-          {/* Layout gap the library omits on the trigger: see .dev/port/my-you-eye-notes.md (DropdownSubmenuTrigger). */}
           <DropdownSubmenuTrigger><ListPlus aria-hidden /> {up ? "Upload and Add To" : "Add To"}</DropdownSubmenuTrigger>
           <DropdownSubmenuContent>
             {manualPlaylists.length === 0 && shared.length === 0 && <DropdownMenuItem disabled>No playlists yet</DropdownMenuItem>}

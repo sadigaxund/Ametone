@@ -1,4 +1,3 @@
-import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { useState } from "react";
 import { EllipsisVertical, Heart, Link2 } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MediaRow, Tooltip } from "my-you-eye";
@@ -28,7 +27,7 @@ export function SharedEntry({ s, active, onOpen }: { s: ShareLink; active: boole
                     <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${s.title}`}><EllipsisVertical aria-hidden /></Button>
                   </DropdownMenuTrigger>
                 </Tooltip>
-                <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end"><SharedMenuItems s={s} /></DropdownMenuContent>
+                <DropdownMenuContent align="end"><SharedMenuItems s={s} /></DropdownMenuContent>
               </DropdownMenu>
             </span>
           }

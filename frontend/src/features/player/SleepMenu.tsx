@@ -1,4 +1,3 @@
-import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { useEffect, useState } from "react";
 import { Moon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, ProgressRing, Tooltip, Button } from "my-you-eye";
@@ -61,7 +60,7 @@ export function SleepMenu() {
       <Tooltip content={label}>
         {remaining == null ? trigger : <ProgressRing value={remaining} thickness="thin">{trigger}</ProgressRing>}
       </Tooltip>
-      <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end">
+      <DropdownMenuContent align="end">
         <DropdownMenuRadioGroup value={OPTIONS.find((o) => o.mode === sleep)?.label ?? ""}>
           {OPTIONS.map(({ label: text, mode }) => (
             <DropdownMenuRadioItem key={text} value={text} onSelect={() => setSleep(mode)}>

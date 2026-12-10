@@ -1,4 +1,3 @@
-import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { useState } from "react";
 import { Eye, EyeOff, EllipsisVertical, Pencil, Trash2 } from "lucide-react";
 import {
@@ -70,7 +69,7 @@ export function ManageLooks({ open, onOpenChange }: { open: boolean; onOpenChang
                         <EllipsisVertical aria-hidden />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end">
+                    <DropdownMenuContent align="end">
                       <DropdownMenuItem onSelect={() => setRenaming(l.name)}><Pencil aria-hidden /> Rename</DropdownMenuItem>
                       <DropdownMenuItem destructive onSelect={() => void remove(l)}><Trash2 aria-hidden /> Delete</DropdownMenuItem>
                     </DropdownMenuContent>

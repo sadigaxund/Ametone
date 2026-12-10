@@ -1,4 +1,3 @@
-import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { useEffect, useState } from "react";
 import { Copy, EllipsisVertical, Link2, Trash2, X } from "lucide-react";
 import { Button, Separator, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, MediaRow, Tooltip } from "my-you-eye";
@@ -49,7 +48,7 @@ export function SharedWithMeEntry({ x, active, onOpen }: { x: SavedLink; active:
                       <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${x.title}`}><EllipsisVertical aria-hidden /></Button>
                     </DropdownMenuTrigger>
                   </Tooltip>
-                  <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end">
+                  <DropdownMenuContent align="end">
                     <DropdownMenuItem onSelect={() => void copy(x)}><Copy aria-hidden /> Copy Link</DropdownMenuItem>
                     <DropdownMenuItem destructive onSelect={() => removeLink(x)}><Trash2 aria-hidden /> Remove from Shared with Me</DropdownMenuItem>
                   </DropdownMenuContent>

@@ -1,4 +1,3 @@
-import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { EllipsisVertical, Music, PinOff, User } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, MediaRow, SortableHandle, Tooltip, type SortableHandleProps } from "my-you-eye";
 import type { LibraryItem, Pin } from "@/api";
@@ -53,7 +52,7 @@ export function PinnedEntry({ pin, items, active, handleProps, onOpen }: Props) 
                   </Button>
                 </DropdownMenuTrigger>
               </Tooltip>
-              <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end">
+              <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => togglePin(pin)}><PinOff aria-hidden /> Unpin from Sidebar</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

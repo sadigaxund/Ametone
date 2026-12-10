@@ -1,4 +1,3 @@
-import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { useRef } from "react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Image, Tooltip } from "my-you-eye";
 import { Music, Pencil, RotateCcw, Upload } from "lucide-react";
@@ -55,7 +54,7 @@ export function CoverUploader({ src, onPick, onReset }: CoverProps) {
             </Button>
           </DropdownMenuTrigger>
         </Tooltip>
-        <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end">
+        <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => input.current?.click()}><Upload aria-hidden /> Upload Image</DropdownMenuItem>
           <DropdownMenuItem onSelect={onReset}><RotateCcw aria-hidden /> Back to Original</DropdownMenuItem>
         </DropdownMenuContent>

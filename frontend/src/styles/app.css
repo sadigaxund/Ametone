@@ -108,13 +108,6 @@ html[data-lib-locked] #app-main {
 .backdrop-pattern { opacity: 1; }
 .fog-grain { opacity: 0.035; mix-blend-mode: overlay; background-size: 160px 160px; }
 
-/* Tooltips wrap to a readable block instead of one long line (my-you-eye Tooltip has no width limit: noted in
-   .dev/port/my-you-eye-notes.md). Only tooltips: Radix gives their bubble role="tooltip". */
-[data-radix-popper-content-wrapper] > [role="tooltip"] {
-  max-width: min(18rem, calc(100vw - 2rem));
-  text-wrap: pretty;
-}
-
 /* Server away: a track not kept on this device is greyed like a disabled control (no unavailable state in MediaRow
    yet; noted in .dev/port/my-you-eye-notes.md). */
 [data-away="unavailable"] > :first-child { opacity: 0.5; }
@@ -169,15 +162,6 @@ html[data-waydroid] [data-player-island-bar] { background-color: var(--color-sur
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   [data-player-island-bar] { background-color: var(--color-surface-opaque); }
 }
-
-/* No lone word on a last line, at any width (owner, 2026-12-05): `pretty` lets the browser rebalance a paragraph's
-   last lines; short headings are balanced across their lines. Inherited, so it reaches toasts, dialogs and every
-   description; text that doesn't wrap is unaffected. A library default would serve every app (my-you-eye-notes.md).
-   Firefox (and Zen) lack `pretty` but have `balance`, which evens a short text's lines; UI text is short, so it serves. */
-html { text-wrap: balance; }
-@supports (text-wrap: pretty) { html { text-wrap: pretty; } }
-h1, h2, h3, h4 { text-wrap: balance; }
-textarea, input, [contenteditable] { text-wrap: wrap; }
 
 /* The phone's "› Browse" toggle: its title at the sidebar's label size, the chevron centred on the capitals (it sat
    1.5 px low on Waydroid). Library gap: Collapsible has no title size. Upstream: sadigaxund/my-you-eye#167. */

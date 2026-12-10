@@ -1,6 +1,5 @@
 import { useRef } from "react";
 import { useHeaderEdge } from "./headerEdge";
-import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { useAccentSwatch } from "@/features/backdrop/accentSwatch";
 import type { ReactNode } from "react";
 import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
@@ -9,7 +8,6 @@ import { openShare, type ShareTarget } from "@/features/share/ShareDialog";
 import { AmbientBackdrop, Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ScrollArea, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { playList, playShuffled } from "@/features/player";
-import { HoverTooltip } from "@/app/HoverTooltip";
 import { toggleKeep, useIsKept, useKeepAvailable, useKeptFraction, useKeptProgress } from "@/features/offline/keep";
 import type { KeptItem } from "@/features/offline/prefs";
 
@@ -66,7 +64,7 @@ interface Props {
 /** `tip` replaces the tooltip text (the accessible name stays `label`). */
 export function BarButton({ label, tip, onClick, children, pressed, wide, badge }: { label: string; tip?: string; onClick?: () => void; children: ReactNode; pressed?: boolean; wide?: boolean; badge?: ReactNode }) {
   return (
-    <HoverTooltip content={tip ?? label}>
+    <Tooltip content={tip ?? label}>
       <button
         type="button" aria-label={label} aria-pressed={pressed} onClick={onClick}
         className={`relative grid h-full ${wide ? "px-3" : "w-10"} ${badge ? "rounded-r-[calc(var(--radius-ui)-1px)]" : ""} cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-[1.0625rem] [&>span>svg]:size-[1.0625rem]`}
@@ -77,7 +75,7 @@ export function BarButton({ label, tip, onClick, children, pressed, wide, badge 
             bar's last button; the bar lets it show past its edge. */}
         {badge && <span data-corner-badge className="pointer-events-none absolute -right-2 -top-2 z-10">{badge}</span>}
       </button>
-    </HoverTooltip>
+    </Tooltip>
   );
 }
 
@@ -145,7 +143,7 @@ export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fall
                     </button>
                   </DropdownMenuTrigger>
                 </Tooltip>
-                <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="start">{menu}</DropdownMenuContent>
+                <DropdownMenuContent align="start">{menu}</DropdownMenuContent>
               </DropdownMenu>
             )}
           </div>

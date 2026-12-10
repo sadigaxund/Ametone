@@ -1,4 +1,3 @@
-import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { Globe, Monitor, Smartphone, Speaker } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, Tooltip } from "my-you-eye";
 import { postShared, type SharedDevice } from "@/api";
@@ -38,7 +37,7 @@ export function DevicesMenu() {
           </Button>
         </DropdownMenuTrigger>
       </Tooltip>
-      <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end" className="w-64">
+      <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel>Play On</DropdownMenuLabel>
         {devices.map((d) => {
           const playing = d.id === state.active;

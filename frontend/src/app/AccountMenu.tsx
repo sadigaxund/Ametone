@@ -1,4 +1,3 @@
-import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { LogOut, UserRound } from "lucide-react";
 import { Avatar, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip } from "my-you-eye";
 import { pictureUrl, roleOf, serverLink, setServerLink, signOut } from "@/api";
@@ -44,7 +43,7 @@ export function AccountMenu() {
             </button>
           </DropdownMenuTrigger>
         </Tooltip>
-        <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end">
+        <DropdownMenuContent align="end">
           <div className="flex flex-col px-2 py-1.5">
             <span className="text-sm font-semibold">{me.name}</span>
             <span className="text-xs text-muted">{ROLE_NAME[roleOf(me.role)]}</span>

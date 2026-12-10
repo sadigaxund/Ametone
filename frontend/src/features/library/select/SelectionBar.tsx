@@ -3,7 +3,6 @@ import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip,
 } from "my-you-eye";
 import type { LibraryItem } from "@/api";
-import { keepTooltipShut } from "@/app/keepTooltipShut";
 import { useCanEdit } from "@/app/configStore";
 import { useKeepAvailable } from "@/features/offline/keep";
 import { useMediaQuery } from "@/util/useMediaQuery";
@@ -74,7 +73,7 @@ function TracksBar() {
               <Button variant="ghost" size="icon-sm" aria-label="Add To"><ListPlus aria-hidden /></Button>
             </DropdownMenuTrigger>
           </Tooltip>
-          <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end">
+          <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={addTo}><ListPlus aria-hidden /> New Playlist</DropdownMenuItem>
             {playlists.length > 0 && <DropdownMenuSeparator />}
             {playlists.map((p) => (
@@ -90,7 +89,7 @@ function TracksBar() {
             <Button variant="ghost" size="icon-sm" aria-label="More actions for the selected tracks"><EllipsisVertical aria-hidden /></Button>
           </DropdownMenuTrigger>
         </Tooltip>
-        <DropdownMenuContent onCloseAutoFocus={keepTooltipShut} align="end">
+        <DropdownMenuContent align="end">
           {ctx && items.length < ctx.list.length && <DropdownMenuItem onSelect={selectAll}><SquareCheckBig aria-hidden /> Select All</DropdownMenuItem>}
           {!unresolved && (
             <DropdownMenuItem onSelect={() => void selFavorite()}>
