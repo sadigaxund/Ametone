@@ -3,7 +3,8 @@
 # AppImage are both made from it (packaging/flatpak, packaging/appimage). Python, ffmpeg and Deno are not in it: the
 # Flatpak brings its own, the AppImage adds them.
 #
-# Needs: frontend/dist built (cd frontend && npm ci && npm run build) and Electron installed (cd desktop && npm ci).
+# Needs: frontend/dist built (cd frontend && npm ci && npm run build) and desktop/ installed (cd desktop && npm ci:
+# Electron, and @electron/fuses for desktop/fuses.mjs).
 # Usage: packaging/build-desktop.sh <version>
 set -eu
 VERSION=${1:?usage: packaging/build-desktop.sh <version>}
@@ -21,6 +22,7 @@ mkdir -p "$OUT/app/frontend" "$OUT/app/desktop" "$OUT/share/applications" "$OUT/
 [ -x "$ROOT/desktop/node_modules/electron/dist/electron" ] || { echo "Electron is missing: run npm ci in desktop/" >&2; exit 1; }
 
 cp -r "$ROOT/desktop/node_modules/electron/dist" "$OUT/electron"
+node "$ROOT/desktop/fuses.mjs" "$OUT/electron/electron" # features the app never uses, off in the binary
 # The backend's code only (no tests, no caches).
 mkdir -p "$OUT/app/backend"
 cp -r "$ROOT/backend/ametone" "$OUT/app/backend/ametone"
