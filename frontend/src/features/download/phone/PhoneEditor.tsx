@@ -53,8 +53,7 @@ export function PhoneEditor() {
         </div>
       </CardContent></Card>
       <MetadataPanel />
-      {/* In the page, not pinned: ActionBar has no in-flow mode yet. Upstream: sadigaxund/my-you-eye#172 */}
-      <ActionBar aria-label="Import" className="relative! bottom-auto!">
+      <ActionBar aria-label="Import" position="static">
         <div className="flex w-full flex-wrap items-center gap-2">
           <DeleteAfterSwitch className="mr-auto" />
           {review && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {review.at} of {review.n}</span>}
