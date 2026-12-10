@@ -217,7 +217,7 @@ function cycleRepeatHere() {
 
 export const seek = (seconds: number) => control(() => seekAudio(seconds));
 
-export { clearQueue, enqueue, playFromQueue, playNext, removeFromQueue, reorderQueue } from "./queue";
+export { clearQueue, enqueue, playFromQueue, playNext, removeFromQueue } from "./queue";
 
 // ---- Sleep timer ----
 let sleepTimer: ReturnType<typeof setTimeout> | null = null;

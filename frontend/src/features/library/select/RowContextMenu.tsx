@@ -1,6 +1,21 @@
 import type { ReactNode } from "react";
-import { SquareCheck } from "lucide-react";
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "my-you-eye";
+import { EllipsisVertical, SquareCheck } from "lucide-react";
+import {
+  Button, ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip,
+} from "my-you-eye";
+
+/** One action of a row's menu, after Select. */
+export interface RowAction {
+  label: string;
+  icon: ReactNode;
+  onSelect: () => void;
+  destructive?: boolean;
+}
+
+/** Falsy entries are left out, so a row can write `cond && {...}`. */
+type Actions = (RowAction | false | null | undefined)[];
+const shown = (a: Actions) => a.filter((x): x is RowAction => !!x);
 
 interface Props {
   /** The row's outer element: it takes the right-click and the long press. */
@@ -10,12 +25,12 @@ interface Props {
   /** While selecting, a tap toggles rows and the menu stays shut. */
   selecting: boolean;
   /** The list's own actions for this row, after Select. */
-  actions?: ReactNode;
+  actions: Actions;
 }
 
 /**
- * The menu of a row that has no ⋮ (owner 2026-12-10, LIB-49): a right-click or a long press opens it at the pointer,
- * Select first, then the row's own actions as `ContextMenuItem`s.
+ * The menu of a Trash, Up Next, Shared list or This Phone row (owner 2026-12-10, LIB-49, mock R1): a right-click or a
+ * long press opens it at the pointer, and the row's ⋮ (`RowMore`, same actions) opens it from the button. Select first.
  */
 export function RowContextMenu({ children, onPick, selecting, actions }: Props) {
   return (
@@ -23,8 +38,29 @@ export function RowContextMenu({ children, onPick, selecting, actions }: Props) 
       <ContextMenuTrigger asChild disabled={selecting}>{children}</ContextMenuTrigger>
       <ContextMenuContent>
         <ContextMenuItem onSelect={onPick}><SquareCheck aria-hidden /> Select</ContextMenuItem>
-        {actions}
+        {shown(actions).map((a) => (
+          <ContextMenuItem key={a.label} destructive={a.destructive} onSelect={a.onSelect}>{a.icon} {a.label}</ContextMenuItem>
+        ))}
       </ContextMenuContent>
     </ContextMenu>
+  );
+}
+
+/** The row's ⋮: the only button on the row; the same menu as `RowContextMenu`. */
+export function RowMore({ name, onPick, actions }: { name: string; onPick: () => void; actions: Actions }) {
+  return (
+    <DropdownMenu>
+      <Tooltip content="More">
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${name}`}><EllipsisVertical aria-hidden /></Button>
+        </DropdownMenuTrigger>
+      </Tooltip>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={onPick}><SquareCheck aria-hidden /> Select</DropdownMenuItem>
+        {shown(actions).map((a) => (
+          <DropdownMenuItem key={a.label} destructive={a.destructive} onSelect={a.onSelect}>{a.icon} {a.label}</DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

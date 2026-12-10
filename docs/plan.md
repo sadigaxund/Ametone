@@ -351,10 +351,10 @@ Extra headers (mock A, https://claude.ai/artifact/FRkfs9SGVssYVFE2eJsURw):
 
 ## 27. Row menus and Up Next (owner, 2026-12-10; decided, NOT started: build when the owner says)
 Mock: https://claude.ai/artifact/3s7tHMLwEwhDRGGbLhzQ95
-- [ ] Up Next's selection bar: U1, everything in ⋮ ("Play Next", "Remove from Up Next" written out), no icons, like the main selection bar.
-- [ ] R1 for every row kind: one ⋮ per row, all actions inside it (Select first), no other buttons on the row: Trash (Select, Restore, Delete for Good), Up Next, a Shared list.
-- [ ] Up Next rows: the owner questions the drag grip ("dragging is from far left, in the middle feels wrong"; "if Play Next exists there is no need for that much control, the user can clear the queue to rebuild"). Read as: drop drag-to-reorder in Up Next and its grip; Play Next and Remove stay in ⋮. Confirm this reading with the owner before building.
-- [ ] Shared list rows: "Remove from This Shared List" is far too long; use a short label (e.g. "Remove from List"; propose it to the owner) in the row menu and the selection bar.
+- [x] Up Next's selection bar: U1, everything in ⋮ ("Play Next", "Remove from Up Next" written out), no icons, like the main selection bar.
+- [x] R1 for every row kind: one ⋮ per row, all actions inside it (Select first), no other buttons on the row: Trash (Select, Restore, Delete for Good), Up Next, a Shared list.
+- [x] Up Next rows: the owner questions the drag grip ("dragging is from far left, in the middle feels wrong"; "if Play Next exists there is no need for that much control, the user can clear the queue to rebuild"). Read as: drop drag-to-reorder in Up Next and its grip; Play Next and Remove stay in ⋮. Built so (2026-12-10).
+- [x] Shared list rows: "Remove from This Shared List" is far too long; use a short label ("Remove from List") in the row menu and the selection bar.
 - Already done before this (2026-12-10): Select first in every row menu (right-click and hold), hold opens the menu, the main selection bar's Play Next / Add to Queue in its ⋮, no hover circle, Music Folder with the built-ins.
 
 ## Deferred

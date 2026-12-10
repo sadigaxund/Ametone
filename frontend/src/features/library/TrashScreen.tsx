@@ -5,9 +5,9 @@ import { deleteForever, emptyTrash, listTrash, restoreTrack, type TrashItem } fr
 import { confirm } from "@/app/confirm";
 import { useCanEdit, useIsAdmin } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
-import { Button, ContextMenuItem, EmptyState, MediaRow, Tooltip } from "my-you-eye";
+import { EmptyState, MediaRow } from "my-you-eye";
 import type { SelectionContext } from "@/stores/selection";
-import { RowContextMenu } from "./select/RowContextMenu";
+import { RowContextMenu, RowMore } from "./select/RowContextMenu";
 import { SelectTick } from "./select/RowParts";
 import type { TrashRow } from "./select/otherActions";
 import { useRowSelect } from "./select/useRowSelect";
@@ -93,11 +93,13 @@ function TrashEntry({ t, index, list, mixed, canEdit, admin, onRestore, onForeve
   // A Music Folder file is this phone's own: its owner restores and deletes it whatever the server role.
   const mayRestore = canEdit || t.where === "phone";
   const mayDelete = admin || t.where === "phone";
+  // One ⋮ holds everything (owner 2026-12-10, mock R1).
+  const actions = [
+    mayRestore && { label: "Restore", icon: <RotateCcw aria-hidden />, onSelect: onRestore },
+    mayDelete && { label: "Delete for Good", icon: <X aria-hidden />, onSelect: onForever, destructive: true },
+  ];
   return (
-    <RowContextMenu onPick={pick} selecting={selecting} actions={<>
-      {mayRestore && <ContextMenuItem onSelect={onRestore}><RotateCcw aria-hidden /> Restore</ContextMenuItem>}
-      {mayDelete && <ContextMenuItem destructive onSelect={onForever}><X aria-hidden /> Delete for Good</ContextMenuItem>}
-    </>}>
+    <RowContextMenu onPick={pick} selecting={selecting} actions={actions}>
     <div className="group/row relative flex min-w-0 select-none [-webkit-touch-callout:none]" {...rowProps}>
       <MediaRow
         className="min-w-0 flex-1"
@@ -106,16 +108,7 @@ function TrashEntry({ t, index, list, mixed, canEdit, admin, onRestore, onForeve
         meta={daysLeft(t.days_left)}
         active={selecting && selected}
         onSelect={selecting ? pick : undefined}
-        actions={selecting ? <SelectTick selected={selected} /> : (
-          <>
-            {mayRestore && <Button variant="secondary" size="sm" onClick={onRestore}>Restore</Button>}
-            {mayDelete && (
-              <Tooltip content="Delete for Good">
-                <Button variant="ghost" size="icon-sm" aria-label="Delete for good" onClick={onForever}><X aria-hidden /></Button>
-              </Tooltip>
-            )}
-          </>
-        )}
+        actions={selecting ? <SelectTick selected={selected} /> : <RowMore name={t.title} onPick={pick} actions={actions} />}
       />
     </div>
     </RowContextMenu>

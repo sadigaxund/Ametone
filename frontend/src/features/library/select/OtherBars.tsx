@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { CheckCheck, ListChecks, ListStart, RotateCcw, SquareCheckBig, X } from "lucide-react";
-import { Button, Tooltip } from "my-you-eye";
+import { CheckCheck, EllipsisVertical, ListChecks, ListStart, RotateCcw, SquareCheckBig, X } from "lucide-react";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip } from "my-you-eye";
 import { useCanEdit, useIsAdmin } from "@/app/configStore";
 import { clearSelection, selectAll, useSelection } from "@/stores/selection";
 import { selDeleteForever, selPhoneAsTheyAre, selPhoneReview, selQueueRemove, selQueueToTop, selRestore, type TrashRow } from "./otherActions";
@@ -51,14 +51,24 @@ export function TrashSelectionBar() {
   );
 }
 
-/** Up Next's heading while its entries are selected (the player has no top bar): Play Next and Remove. */
+/** Up Next's heading while its entries are selected (the player has no top bar): Play Next and Remove, written out in
+ *  its ⋮ like the main selection bar (owner 2026-12-10, mock U1). */
 export function QueueSelectionBar() {
   useEscClears();
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1" role="toolbar" aria-label="Selected tracks in Up Next">
       <Count />
-      <Icon label="Play Next" onClick={selQueueToTop}><ListStart aria-hidden /></Icon>
-      <Icon label="Remove from Up Next" onClick={selQueueRemove}><X aria-hidden className="text-danger" /></Icon>
+      <DropdownMenu>
+        <Tooltip content="More">
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label="More actions for the selected tracks"><EllipsisVertical aria-hidden /></Button>
+          </DropdownMenuTrigger>
+        </Tooltip>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={selQueueToTop}><ListStart aria-hidden /> Play Next</DropdownMenuItem>
+          <DropdownMenuItem destructive onSelect={selQueueRemove}><X aria-hidden /> Remove from Up Next</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

@@ -58,8 +58,10 @@ export function FullPlayer() {
       aria-label="Now Playing"
       className="full-player fixed inset-0 z-[var(--z-overlay)] overflow-hidden outline-none"
       onPointerDown={(e) => {
-        // A click outside the open Up Next closes it (the queue button toggles it itself).
+        // A click outside the open Up Next closes it (the queue button toggles it itself). A click in a menu opened from
+        // a row (portalled elsewhere, its events still bubble here through React) is not outside.
         const t = e.target as HTMLElement;
+        if (!e.currentTarget.contains(t)) return;
         if (queueOpen && !panel.current?.contains(t) && !t.closest("[data-queue-toggle]")) setQueueOpen(false);
       }}
     >

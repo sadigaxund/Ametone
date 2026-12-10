@@ -21,7 +21,7 @@ export interface SelectionContext {
   /** Inside a manual playlist: Remove from Playlist. */
   inPlaylistId: string | null;
   manualPlaylists: PlaylistSummary[];
-  /** Inside a Shared list: Remove from This Shared List. */
+  /** Inside a Shared list: Remove from List. */
   shareToken?: string;
   /** Called after an action changed what the list holds (This Phone search looks again). */
   after?: () => void;

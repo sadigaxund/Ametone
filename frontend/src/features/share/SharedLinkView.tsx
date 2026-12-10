@@ -3,12 +3,12 @@ import { LibraryToolbar } from "@/features/library/LibraryToolbar";
 import { useVisible } from "@/features/library/useVisible";
 import { shortCount } from "@/util/count";
 import { CircleX, Clock, Heart, Link2, ListEnd, ListMinus, ListStart, Pencil, Play, Plus, Share2, X } from "lucide-react";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, ContextMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Tooltip } from "my-you-eye";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Tooltip } from "my-you-eye";
 import { trackCoverUrl, rowTitle, trackTitle, shareImageUrl, shareUrl, type LibraryItem, type PlaylistSummary, type ShareLink } from "@/api";
 import type { SelectionContext } from "@/stores/selection";
 import { SelectTick } from "@/features/library/select/RowParts";
 import { useRowSelect } from "@/features/library/select/useRowSelect";
-import { RowContextMenu } from "@/features/library/select/RowContextMenu";
+import { RowContextMenu, RowMore } from "@/features/library/select/RowContextMenu";
 import { enqueue, playNext, toggleTrack, usePlayer } from "@/features/player";
 import { BarButton, ListHeader, type Stat } from "@/features/library/ListHeader";
 import { fmtTotal } from "@/features/library/listMeta";
@@ -107,15 +107,17 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
   const id = it.track_id || it.youtube_id;
   const plays = s.plays[id] ?? 0;
   const hearts = s.hearts[id] ?? 0;
-  // Selecting several (mock S1): the bar's ⋮ has Remove from This Shared List.
+  // Selecting several (mock S1): the bar's ⋮ has Remove from List.
   const ctx: SelectionContext = { kind: "shared", list, inPlaylistId: null, manualPlaylists, shareToken: s.token };
   const { selecting, selected, pick, rowProps } = useRowSelect(it, index, ctx);
+  // One ⋮ holds everything (owner 2026-12-10, mock R1; "Remove from List": the long name was too long).
+  const actions = [
+    { label: "Play Next", icon: <ListStart aria-hidden />, onSelect: () => playNext(it) },
+    { label: "Add to Queue", icon: <ListEnd aria-hidden />, onSelect: () => enqueue(it) },
+    { label: "Remove from List", icon: <ListMinus aria-hidden />, onSelect: onRemove, destructive: true },
+  ];
   return (
-    <RowContextMenu onPick={pick} selecting={selecting} actions={<>
-      <ContextMenuItem onSelect={() => playNext(it)}><ListStart aria-hidden /> Play Next</ContextMenuItem>
-      <ContextMenuItem onSelect={() => enqueue(it)}><ListEnd aria-hidden /> Add to Queue</ContextMenuItem>
-      <ContextMenuItem destructive onSelect={onRemove}><ListMinus aria-hidden /> Remove from This Shared List</ContextMenuItem>
-    </>}>
+    <RowContextMenu onPick={pick} selecting={selecting} actions={actions}>
     <div className="group/row relative flex min-w-0 select-none [-webkit-touch-callout:none]" {...rowProps}>
     <MediaRow
       className="min-w-0 flex-1"
@@ -129,11 +131,7 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
           <span>{fmtDuration(it.duration)}</span>
         </span>
       }
-      actions={selecting ? <SelectTick selected={selected} /> : (
-        <Tooltip content="Remove from this Shared list">
-          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${rowTitle(it)} from ${s.title}`} onClick={onRemove}><X aria-hidden /></Button>
-        </Tooltip>
-      )}
+      actions={selecting ? <SelectTick selected={selected} /> : <RowMore name={rowTitle(it)} onPick={pick} actions={actions} />}
     />
     </div>
     </RowContextMenu>
