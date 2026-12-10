@@ -45,17 +45,14 @@ export function UsersSection({ meId }: { meId: string }) {
         <SettingsRow key={u.id} label={u.id === meId ? `${u.name} (You)` : u.name} controlWidth="auto" description={<Desc>{roleDoes(roleOf(u.role))}</Desc>}>
           <span className={GRID}>
             <OptionSelect className="w-full" label={`Role of ${u.name}`} options={ROLES} value={roleOf(u.role)} disabled={u.id === meId} onChange={(r) => void run(() => editUser(u.id, { role: r as Role }))} />
-            {u.id !== meId && (
-              <>
-                <Button variant="secondary" size="sm" className="w-full" onClick={() => void resetPassword(u)}>New Password</Button>
-                <Button
-                  variant="secondary" size="sm" className="w-full"
-                  onClick={() => void confirm({ title: `Remove ${u.name}?`, description: "Their account and sessions go; the library stays.", confirmLabel: "Remove" }).then(async (ok) => { if (ok) await run(() => removeUser(u.id)); })}
-                >
-                  Remove
-                </Button>
-              </>
-            )}
+            {/* Always there, greyed out on your own row (your password is in Account), so rows never change shape (owner 2026-12-10). */}
+            <Button variant="secondary" size="sm" className="w-full" disabled={u.id === meId} onClick={() => void resetPassword(u)}>New Password</Button>
+            <Button
+              variant="secondary" size="sm" className="w-full" disabled={u.id === meId}
+              onClick={() => void confirm({ title: `Remove ${u.name}?`, description: "Their account and sessions go; the library stays.", confirmLabel: "Remove" }).then(async (ok) => { if (ok) await run(() => removeUser(u.id)); })}
+            >
+              Remove
+            </Button>
           </span>
         </SettingsRow>
       ))}
