@@ -362,6 +362,10 @@ Mock: https://claude.ai/artifact/2YywpZDzV7U1ghCxogDEe5 (option B)
 - [ ] Every built-in list (Browse, Favorites, Kept Offline, Music Folder, Unresolved, Trash) gets a small grey (i) at the end of its kind line ("Library · Built-in ⓘ"); tap or hover shows one or two sentences on what the list is. The Trash's sub line goes; empty states keep only their title.
 - [ ] Texts: Trash "Deleted tracks wait here 30 days, then go for good. Restore puts one back where it was."; Unresolved "Tracks missing a title or artist tag wait here. Add as They Are takes them in anyway, Review One by One fills them in."; the others written to match.
 
+## 29. Small queued fixes (owner, 2026-12-10)
+- [ ] Phones: Import's status goes inside the Import button. The button never changes size (its width is the widest of its labels, stacked invisibly) and nothing is cut short: "Import", then the percentage ("42%") with the button filling left to right, then "Saved ✓" for 4 s, then "Import"; a failure tints it red for a moment (the toast says why). Computers keep their status slot. Before/after screenshots for the owner.
+- [ ] Tag Separator in Import's Advanced: the long help under the field moves into an (i) beside its title ("Tag Separator ⓘ"), like the other (i) labels.
+
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
 - Metadata provider plugins, a new plugin kind (owner: for later): MusicBrainz lookup (free, no key, 1 request a second) and AcoustID fingerprints (free API key for non-commercial use; needs Chromaprint's fpcalc) to fill and fix tags, LRCLIB lyrics; later AI search, and recognising a song you hear (Shazam-style: microphone, other apps' sound on Android 10+, system sound in the desktop app; needs a recognition service such as AudD or ACRCloud, not AcoustID). Deferred (owner, 2026-12-06).
