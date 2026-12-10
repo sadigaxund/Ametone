@@ -34,8 +34,10 @@ export function SourcePanel() {
       {!dropHidden && (
         <ImportCard title="Files" info={filesInfo}>
           <FolderDrop off={!library}>
+            {/* A 2:1 box (owner 2026-11-29; lost in the mock A rebuild, back 2026-12-10, IMP-65). */}
             <FileDrop
               size="sm"
+              className="aspect-[2/1] h-auto"
               accept={AUDIO_ACCEPT}
               multiple={library}
               busy={busy}
