@@ -19,7 +19,10 @@ cp -r "$SRC" "$APPDIR/ametone"
 # Python 3.13, relocatable, with the backend's packages.
 uv python install 3.13
 PY=$(uv python find 3.13)
-cp -r "$(dirname "$(dirname "$PY")")" "$APPDIR/runtime/python"
+# uv hands its Python out through a symlinked folder: copy what it points to, never the link (2026.12.2's AppImage
+# shipped a link to the build machine's own folder and started no backend).
+cp -r "$(readlink -f "$(dirname "$(dirname "$PY")")")" "$APPDIR/runtime/python"
+[ ! -L "$APPDIR/runtime/python" ] && [ -x "$APPDIR/runtime/python/bin/python3" ] || { echo "runtime/python is not a real Python" >&2; exit 1; }
 "$APPDIR/runtime/python/bin/python3" -m pip install --no-cache-dir --no-warn-script-location -r "$ROOT/packaging/requirements.txt"
 
 # ffmpeg and ffprobe: a static GPL build (rubberband for speed and key effects, where the build has it).
