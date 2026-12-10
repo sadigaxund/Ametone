@@ -373,4 +373,6 @@ Mock: https://claude.ai/artifact/2YywpZDzV7U1ghCxogDEe5 (option B)
 - my-you-eye requests for the owner to file (`.dev/port/my-you-eye-notes.md`): a drop line in SortableList; a muted title suffix in MediaRow (subtitle).
 - TODO.md: Play Store, widget, metadata search. (Done since: sized cover copies, ambience cached offline, lock-screen controls through the app's PlaybackService, other sites through plugins.)
 - Version compatibility, what is left of section 16: a format stamp on the library (3) and `.devN` versions between releases (4).
+- Open with Ametone (owner 2026-12-02, agreed for later): Android ACTION_VIEW audio/* and desktop file associations; double-click plays once and offers Add to Library (PHN-21, DSK-11).
+- Library list and stats fetched as changes since last time (owner 2026-12-02 caching list; docs/next-round-design.md "still open").
 - Merge to main and release when the owner says.
