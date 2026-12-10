@@ -357,6 +357,11 @@ Mock: https://claude.ai/artifact/3s7tHMLwEwhDRGGbLhzQ95
 - [x] Shared list rows: "Remove from This Shared List" is far too long; use a short label ("Remove from List") in the row menu and the selection bar.
 - Already done before this (2026-12-10): Select first in every row menu (right-click and hold), hold opens the menu, the main selection bar's Play Next / Add to Queue in its ⋮, no hover circle, Music Folder with the built-ins.
 
+## 28. Built-in lists explain themselves (owner, 2026-12-10; picked B, queued)
+Mock: https://claude.ai/artifact/2YywpZDzV7U1ghCxogDEe5 (option B)
+- [ ] Every built-in list (Browse, Favorites, Kept Offline, Music Folder, Unresolved, Trash) gets a small grey (i) at the end of its kind line ("Library · Built-in ⓘ"); tap or hover shows one or two sentences on what the list is. The Trash's sub line goes; empty states keep only their title.
+- [ ] Texts: Trash "Deleted tracks wait here 30 days, then go for good. Restore puts one back where it was."; Unresolved "Tracks missing a title or artist tag wait here. Add as They Are takes them in anyway, Review One by One fills them in."; the others written to match.
+
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
 - Metadata provider plugins, a new plugin kind (owner: for later): MusicBrainz lookup (free, no key, 1 request a second) and AcoustID fingerprints (free API key for non-commercial use; needs Chromaprint's fpcalc) to fill and fix tags, LRCLIB lyrics; later AI search, and recognising a song you hear (Shazam-style: microphone, other apps' sound on Android 10+, system sound in the desktop app; needs a recognition service such as AudD or ACRCloud, not AcoustID). Deferred (owner, 2026-12-06).

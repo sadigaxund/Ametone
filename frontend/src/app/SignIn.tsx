@@ -87,7 +87,7 @@ export function SignIn() {
           <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
             {app && (
               <FormField label="Server Address" hint={addressNote(server) || undefined}>
-                <Input inputMode="url" autoComplete="url" placeholder="e.g. music.example.com or 192.168.1.10:8000" value={server} onChange={(e) => setServer(e.target.value)} required />
+                <Input inputMode="url" autoComplete="url" placeholder="e.g. music.example.com" value={server} onChange={(e) => setServer(e.target.value)} required />
               </FormField>
             )}
             {app && (

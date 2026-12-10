@@ -24,7 +24,8 @@ export function StorageStats({ st }: { st: Stats["storage"] }) {
         <div className="my-2 mb-1.5 flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-secondary">
           {SOURCES.map((s) => (st.sources[s.id] ? <i key={s.id} className={`block h-full ${s.tone}`} style={{ width: `${(st.sources[s.id] / plays) * 100}%` }} /> : null))}
         </div>
-        <div className="flex flex-wrap gap-x-3.5 gap-y-0.5 text-xs text-muted">
+        {/* Two even columns, so a narrow card does not leave one label alone on a second line (owner 2026-12-10). */}
+        <div className="grid grid-cols-2 gap-x-3.5 gap-y-1 text-xs text-muted">
           {SOURCES.map((s) => (
             <span key={s.id} className="flex items-center gap-1.5"><i className={`block size-2 rounded-[2px] ${s.tone}`} />{s.label} {plays ? Math.round((st.sources[s.id] / plays) * 100) : 0}%</span>
           ))}

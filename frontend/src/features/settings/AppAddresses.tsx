@@ -120,7 +120,7 @@ function AddForm({ initial, onDone }: { initial: string; onDone: () => void }) {
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-ui border border-border p-2">
       <Input
-        size="sm" autoFocus autoComplete="off" inputMode="url" aria-label="New address" placeholder="music.example.com or 192.168.1.20:8000"
+        size="sm" autoFocus autoComplete="off" inputMode="url" aria-label="New address" placeholder="e.g. music.example.com"
         value={text} onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") void add(); if (e.key === "Escape") onDone(); }}
       />
