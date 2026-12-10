@@ -2,13 +2,14 @@ import { useMemo } from "react";
 import { LibraryToolbar } from "@/features/library/LibraryToolbar";
 import { useVisible } from "@/features/library/useVisible";
 import { shortCount } from "@/util/count";
-import { CircleX, Clock, Heart, Link2, Pencil, Play, Plus, Share2, X } from "lucide-react";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Tooltip } from "my-you-eye";
+import { CircleX, Clock, Heart, Link2, ListEnd, ListMinus, ListStart, Pencil, Play, Plus, Share2, X } from "lucide-react";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, ContextMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Tooltip } from "my-you-eye";
 import { trackCoverUrl, rowTitle, trackTitle, shareImageUrl, shareUrl, type LibraryItem, type PlaylistSummary, type ShareLink } from "@/api";
 import type { SelectionContext } from "@/stores/selection";
 import { SelectTick } from "@/features/library/select/RowParts";
 import { useRowSelect } from "@/features/library/select/useRowSelect";
-import { toggleTrack, usePlayer } from "@/features/player";
+import { RowContextMenu } from "@/features/library/select/RowContextMenu";
+import { enqueue, playNext, toggleTrack, usePlayer } from "@/features/player";
 import { BarButton, ListHeader, type Stat } from "@/features/library/ListHeader";
 import { fmtTotal } from "@/features/library/listMeta";
 import { fmtDuration } from "@/features/library/filter";
@@ -110,6 +111,11 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
   const ctx: SelectionContext = { kind: "shared", list, inPlaylistId: null, manualPlaylists, shareToken: s.token };
   const { selecting, selected, pick, rowProps } = useRowSelect(it, index, ctx);
   return (
+    <RowContextMenu onPick={pick} selecting={selecting} actions={<>
+      <ContextMenuItem onSelect={() => playNext(it)}><ListStart aria-hidden /> Play Next</ContextMenuItem>
+      <ContextMenuItem onSelect={() => enqueue(it)}><ListEnd aria-hidden /> Add to Queue</ContextMenuItem>
+      <ContextMenuItem destructive onSelect={onRemove}><ListMinus aria-hidden /> Remove from This Shared List</ContextMenuItem>
+    </>}>
     <div className="group/row relative flex min-w-0 select-none [-webkit-touch-callout:none]" {...rowProps}>
     <MediaRow
       className="min-w-0 flex-1"
@@ -130,5 +136,6 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
       )}
     />
     </div>
+    </RowContextMenu>
   );
 }

@@ -1,15 +1,17 @@
 import { useMemo } from "react";
-import { X } from "lucide-react";
-import { Button, Tooltip, MediaRow, SortableHandle, SortableList } from "my-you-eye";
+import { ListStart, X } from "lucide-react";
+import { Button, ContextMenuItem, Tooltip, MediaRow, SortableHandle, SortableList } from "my-you-eye";
 import { trackCoverUrl, trackTitle } from "@/api";
 import { usePlayer } from "@/stores/playerStore";
 import type { SelectionContext } from "@/stores/selection";
+import { RowContextMenu } from "@/features/library/select/RowContextMenu";
 import { SelectTick } from "@/features/library/select/RowParts";
 import { QueueSelectionBar } from "@/features/library/select/OtherBars";
 import { queueRowId, type QueueRow } from "@/features/library/select/otherActions";
 import { useRowSelect } from "@/features/library/select/useRowSelect";
 import { useSelecting } from "@/stores/selection";
 import { clearQueue, playFromQueue, removeFromQueue, reorderQueue } from "./playback";
+import { reorderQueueTo } from "./queue";
 
 /**
  * "Up next": reorderable, click a row to play it now, hidden when empty (as in the old panel). `fill`: the full
@@ -62,6 +64,10 @@ function QueueRowView({ e, index, list, handle }: { e: QueueRow; index: number; 
   const ctx: SelectionContext = { kind: "queue", list, inPlaylistId: null, manualPlaylists: [] };
   const { selecting, selected, pick, rowProps } = useRowSelect(e, index, ctx);
   return (
+    <RowContextMenu onPick={pick} selecting={selecting} actions={<>
+      {index > 0 && <ContextMenuItem onSelect={() => reorderQueueTo((q) => [...q.filter((x) => x.qid === e.qid), ...q.filter((x) => x.qid !== e.qid)])}><ListStart aria-hidden /> Play Next</ContextMenuItem>}
+      <ContextMenuItem destructive onSelect={() => removeFromQueue(index)}><X aria-hidden /> Remove from Up Next</ContextMenuItem>
+    </>}>
     <div className="group/row relative flex min-w-0 select-none [-webkit-touch-callout:none]" {...rowProps}>
             <MediaRow
               size="sm"
@@ -90,5 +96,6 @@ function QueueRowView({ e, index, list, handle }: { e: QueueRow; index: number; 
               )}
             />
     </div>
+    </RowContextMenu>
   );
 }

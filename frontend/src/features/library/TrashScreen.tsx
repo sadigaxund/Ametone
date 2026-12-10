@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2, X } from "lucide-react";
+import { RotateCcw, Trash2, X } from "lucide-react";
 import { deleteForever, emptyTrash, listTrash, restoreTrack, type TrashItem } from "@/api";
 import { confirm } from "@/app/confirm";
 import { useCanEdit, useIsAdmin } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
-import { Button, EmptyState, MediaRow, Tooltip } from "my-you-eye";
+import { Button, ContextMenuItem, EmptyState, MediaRow, Tooltip } from "my-you-eye";
 import type { SelectionContext } from "@/stores/selection";
+import { RowContextMenu } from "./select/RowContextMenu";
 import { SelectTick } from "./select/RowParts";
 import type { TrashRow } from "./select/otherActions";
 import { useRowSelect } from "./select/useRowSelect";
@@ -89,7 +90,14 @@ interface EntryProps {
 function TrashEntry({ t, index, list, mixed, canEdit, admin, onRestore, onForever }: EntryProps) {
   const ctx: SelectionContext = { kind: "trash", list, inPlaylistId: null, manualPlaylists: [] };
   const { selecting, selected, pick, rowProps } = useRowSelect(t, index, ctx);
+  // A Music Folder file is this phone's own: its owner restores and deletes it whatever the server role.
+  const mayRestore = canEdit || t.where === "phone";
+  const mayDelete = admin || t.where === "phone";
   return (
+    <RowContextMenu onPick={pick} selecting={selecting} actions={<>
+      {mayRestore && <ContextMenuItem onSelect={onRestore}><RotateCcw aria-hidden /> Restore</ContextMenuItem>}
+      {mayDelete && <ContextMenuItem destructive onSelect={onForever}><X aria-hidden /> Delete for Good</ContextMenuItem>}
+    </>}>
     <div className="group/row relative flex min-w-0 select-none [-webkit-touch-callout:none]" {...rowProps}>
       <MediaRow
         className="min-w-0 flex-1"
@@ -100,9 +108,8 @@ function TrashEntry({ t, index, list, mixed, canEdit, admin, onRestore, onForeve
         onSelect={selecting ? pick : undefined}
         actions={selecting ? <SelectTick selected={selected} /> : (
           <>
-            {/* A Music Folder file is this phone's own: its owner restores and deletes it whatever the server role. */}
-            {(canEdit || t.where === "phone") && <Button variant="secondary" size="sm" onClick={onRestore}>Restore</Button>}
-            {(admin || t.where === "phone") && (
+            {mayRestore && <Button variant="secondary" size="sm" onClick={onRestore}>Restore</Button>}
+            {mayDelete && (
               <Tooltip content="Delete for Good">
                 <Button variant="ghost" size="icon-sm" aria-label="Delete for good" onClick={onForever}><X aria-hidden /></Button>
               </Tooltip>
@@ -111,5 +118,6 @@ function TrashEntry({ t, index, list, mixed, canEdit, admin, onRestore, onForeve
         )}
       />
     </div>
+    </RowContextMenu>
   );
 }

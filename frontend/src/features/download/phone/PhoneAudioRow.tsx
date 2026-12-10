@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Music } from "lucide-react";
-import { MediaRow } from "my-you-eye";
+import { FolderOpen, Music } from "lucide-react";
+import { ContextMenuItem, MediaRow } from "my-you-eye";
 import { phonePlugin } from "@/api/local/native";
 import type { SelectionContext } from "@/stores/selection";
+import { RowContextMenu } from "@/features/library/select/RowContextMenu";
 import { SelectTick } from "@/features/library/select/RowParts";
 import type { PhoneRow } from "@/features/library/select/otherActions";
 import { useRowSelect } from "@/features/library/select/useRowSelect";
@@ -38,6 +39,7 @@ export function PhoneAudioRow({ r, index, ctx, onSelect }: { r: PhoneRow; index:
     return () => { gone = true; io.disconnect(); };
   }, [r.uri]);
   return (
+    <RowContextMenu onPick={pick} selecting={selecting} actions={<ContextMenuItem onSelect={onSelect}><FolderOpen aria-hidden /> Open</ContextMenuItem>}>
     <div ref={box} role="listitem" className="group/row relative flex min-w-0 select-none [-webkit-touch-callout:none]" {...rowProps}>
       <MediaRow
         className="min-w-0 flex-1" active={selecting && selected}
@@ -46,5 +48,6 @@ export function PhoneAudioRow({ r, index, ctx, onSelect }: { r: PhoneRow; index:
         actions={selecting ? <SelectTick selected={selected} /> : undefined}
       />
     </div>
+    </RowContextMenu>
   );
 }

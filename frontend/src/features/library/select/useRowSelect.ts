@@ -1,13 +1,15 @@
-// One row's part in selecting several (mock S1, owner 2026-12-08), shared by every track list: a long-press picks it
-// on a phone (then a drag picks a range), Ctrl-click or Shift-click on a computer, and the row menu's Select. While selecting, a tap toggles the row.
+// One row's part in selecting several (mock S1, owner 2026-12-08), shared by every track list. Select is the first
+// item of the row's menu (right-click, long press, ⋮; owner 2026-12-10); Ctrl-click or Shift-click on a computer.
+// While selecting, a tap toggles the row, and a long press then picks a range by dragging.
 import { useRef, type MouseEvent, type PointerEvent } from "react";
 import { selectRange, toggleSelected, useIsSelected, useSelecting, useSelection, type Pickable, type SelectionContext } from "@/stores/selection";
 import { useLongPress } from "../useLongPress";
 import { PICK_INDEX, PICK_KIND, startDragPick } from "./dragPick";
 
 /**
- * `onMenu`: the row's own menu, opened by a right-click with a mouse (a touch's long press selects instead; Android
- * sends contextmenu then too, ignored). Spread `rowProps` on the row's outer element; it must not be selectable text.
+ * `onMenu`: opens the row's own ⋮ menu (controlled), by a right-click with a mouse and by a long press. A row without
+ * a ⋮ wraps itself in `RowContextMenu` instead, which does both itself. Spread `rowProps` on the row's outer element;
+ * it must not be selectable text.
  */
 export function useRowSelect(item: Pickable, index: number, ctx: SelectionContext, onMenu?: () => void) {
   const selecting = useSelecting(ctx.kind);
@@ -15,9 +17,10 @@ export function useRowSelect(item: Pickable, index: number, ctx: SelectionContex
   const pick = () => toggleSelected(item, index, ctx);
   const lastPointer = useRef("mouse");
   const hold = useLongPress(() => {
+    if (!selecting) { onMenu?.(); return; }
     pick();
     if (useSelection.getState().items.some((t) => t.id === item.id)) startDragPick(index, ctx);
-  });
+  }, !!onMenu || selecting);
   const keys = (e: MouseEvent) => {
     if (!(e.shiftKey || e.ctrlKey || e.metaKey)) return;
     e.preventDefault();

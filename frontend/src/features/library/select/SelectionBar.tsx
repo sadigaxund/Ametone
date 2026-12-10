@@ -26,8 +26,8 @@ function Icon({ label, onClick, children }: { label: string; onClick: () => void
 }
 
 /**
- * The top bar while tracks are selected (mock S1, owner 2026-12-08): × and the count, the main actions as icons (Play
- * Next, Add to Queue, Add To), the rest under ⋮. Esc ends the selection, as × does.
+ * The top bar while tracks are selected (mock S1, owner 2026-12-08): × and the count, the main action as an icon (Add To),
+ * the rest under ⋮ (Play Next and Add to Queue are text items there, owner 2026-12-10). Esc ends the selection, as × does.
  */
 export function SelectionBar() {
   const kind = useSelection((s) => s.ctx?.kind);
@@ -62,8 +62,6 @@ function TracksBar() {
           <Icon label="Fill In From File Names" onClick={() => void selFillFromNames()}><FileText aria-hidden /></Icon>
         </>
       ) : (<>
-      <Icon label="Play Next" onClick={selPlayNext}><ListStart aria-hidden /></Icon>
-      <Icon label="Add to Queue" onClick={selEnqueue}><ListEnd aria-hidden /></Icon>
       {phone ? (
         <Icon label="Add To" onClick={addTo}><ListPlus aria-hidden /></Icon>
       ) : (
@@ -91,6 +89,8 @@ function TracksBar() {
         </Tooltip>
         <DropdownMenuContent align="end">
           {ctx && items.length < ctx.list.length && <DropdownMenuItem onSelect={selectAll}><SquareCheckBig aria-hidden /> Select All</DropdownMenuItem>}
+          {!unresolved && <DropdownMenuItem onSelect={selPlayNext}><ListStart aria-hidden /> Play Next</DropdownMenuItem>}
+          {!unresolved && <DropdownMenuItem onSelect={selEnqueue}><ListEnd aria-hidden /> Add to Queue</DropdownMenuItem>}
           {!unresolved && (
             <DropdownMenuItem onSelect={() => void selFavorite()}>
               <Heart aria-hidden className={allFav ? "fill-current" : undefined} /> {allFav ? "Unfavorite" : "Favorite"}
