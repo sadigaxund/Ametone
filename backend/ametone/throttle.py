@@ -10,8 +10,10 @@ refused try is answered at once (429 with the seconds to wait) instead of holdin
   many addresses gets nowhere, and the owner is slowed, never locked out for good.
 
 The address is the visitor's own: behind a Cloudflare tunnel every request arrives from `cloudflared`, so its
-`CF-Connecting-IP` header is used, but only when the request itself comes from a private address (the tunnel on
-this machine or network). From anywhere else the header could be made up, and the peer's own address counts.
+`CF-Connecting-IP` header is used; behind another reverse proxy (Caddy, nginx), the last address in
+`X-Forwarded-For` (the one the proxy itself saw; earlier ones are the visitor's word), else `X-Real-IP`. Each only
+when the request itself comes from a private address (the tunnel or proxy on this machine or network). From anywhere
+else the headers could be made up, and the peer's own address counts.
 """
 import ipaddress
 import threading
@@ -59,12 +61,14 @@ def _private(host: str) -> bool:
 def client_address(request) -> str:
     """The visitor's address (see the module notes for when the tunnel's header is believed)."""
     peer = request.client.host if request.client else ""
-    forwarded = (request.headers.get("cf-connecting-ip") or "").strip()
-    if forwarded and _private(peer):
+    if not _private(peer):
+        return peer or "?"
+    xff = (request.headers.get("x-forwarded-for") or "").split(",")[-1]
+    for forwarded in (request.headers.get("cf-connecting-ip"), xff, request.headers.get("x-real-ip")):
         try:
-            return str(ipaddress.ip_address(forwarded))
+            return str(ipaddress.ip_address((forwarded or "").strip()))
         except ValueError:
-            pass
+            continue
     return peer or "?"
 
 

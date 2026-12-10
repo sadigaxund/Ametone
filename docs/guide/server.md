@@ -108,8 +108,8 @@ The Internet Archive's openly licensed music comes with it.
 
 ## HTTPS
 
-Serve Ametone over HTTPS (`tailscale serve`, a reverse proxy with a certificate, or a
-[Cloudflare Tunnel](cloudflare.md)). Phones then get lock-screen controls, offline copies and the home-screen install.
+Ametone serves plain HTTP; put HTTPS in front of it with a Cloudflare Tunnel, Tailscale or your own domain and Caddy.
+Browsers then get offline copies, lock-screen controls and the home-screen install. Steps: [HTTPS](https.md).
 
 ## Next
 

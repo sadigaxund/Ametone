@@ -19,6 +19,7 @@ wiki at each release.
 
 ## Everything Else
 
+- [HTTPS](https.md): when you need it, and three ways to get it (Cloudflare, Tailscale, your own domain).
 - [Reaching the Server From Outside](cloudflare.md): a Cloudflare Tunnel, sign-in, share links and caching.
 - [Set Up From Files](setup-from-files.md): the admin account and extra headers from files, no setup card.
 - [Configuration](configuration.md): every setting and environment variable.
