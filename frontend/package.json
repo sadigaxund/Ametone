@@ -15,7 +15,7 @@
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
     "lucide-react": "^1.81.0",
-    "my-you-eye": "^2026.12.2",
+    "my-you-eye": "^2026.12.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"
