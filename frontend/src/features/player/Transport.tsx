@@ -34,6 +34,7 @@ export function PlayPauseButton({ size = "lg", round, bare }: { size?: "lg" | "i
         size={bare ? "icon" : round ? "icon-lg" : size}
         shape={round ? "round" : "default"}
         className={size === "lg" && !round && !bare ? "w-14 px-0" : undefined}
+        blur={false}
         loading={loading}
         aria-label={label}
         onClick={togglePlay}

@@ -78,10 +78,10 @@ export function StorageSection() {
   };
 
   return (
-    // Clear sits on the title's line: SettingsSection has no header actions slot (sadigaxund/my-you-eye#136).
-    <div className="relative">
-    <Button variant="secondary" size="sm" className="absolute end-0 -top-1" disabled={used === 0} onClick={() => void removeAll()}>Clear</Button>
-    <SettingsSection align="center" title="Storage & Offline" description="This device only.">
+    <SettingsSection
+      align="center" title="Storage & Offline" description="This device only." actionsInline
+      actions={<Button variant="secondary" size="sm" disabled={used === 0} onClick={() => void removeAll()}>Clear</Button>}
+    >
       <div className="flex min-w-0 flex-col">
         <OfflineMeter kept={usage.kept} auto={usage.auto} budget={prefs.budgetGb * 1024 ** 3} diskFree={diskFree} />
         {missing > 0 && waitingItem && (
@@ -107,7 +107,6 @@ export function StorageSection() {
       </SettingsRow>
       <KeptList />
     </SettingsSection>
-    </div>
   );
 }
 

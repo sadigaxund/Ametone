@@ -144,9 +144,6 @@ html[data-adjusting] .backdrop ~ * { visibility: hidden; }
 
 /* Waydroid only (main.tsx sets data-waydroid): text in a backdrop-blurred layer is drawn at about half size there. */
 html[data-waydroid] .backdrop-blur-ui { -webkit-backdrop-filter: none; backdrop-filter: none; }
-/* Buttons in the floating player: my-you-eye's Button always sets its own backdrop blur, and inside the island's blur
-   that layer shows the unblurred page behind it as a dark box around the icon. Upstream: sadigaxund/my-you-eye#131. */
-[data-player-island-bar] .backdrop-blur-ui { -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* The floating player is see-through only with the blur behind it; without it list text would read through. */
 html[data-waydroid] [data-player-island-bar] { background-color: var(--color-surface-opaque); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -154,7 +151,7 @@ html[data-waydroid] [data-player-island-bar] { background-color: var(--color-sur
 }
 
 /* The phone's "› Browse" toggle: its title at the sidebar's label size, the chevron centred on the capitals (it sat
-   1.5 px low on Waydroid). Library gap: Collapsible has no title size. Upstream: sadigaxund/my-you-eye#167. */
+   1.5 px low on Waydroid). Library Collapsible textSize="sm" sets the size, but leaves the chevron 1 px lower. */
 .sources-toggle > * > button[aria-expanded] {
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);
@@ -162,4 +159,3 @@ html[data-waydroid] [data-player-island-bar] { background-color: var(--color-sur
 .sources-toggle > * > button[aria-expanded] svg {
   translate: 0 -0.0625rem;
 }
-

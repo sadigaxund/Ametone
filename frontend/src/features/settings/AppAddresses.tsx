@@ -57,13 +57,9 @@ export function AppAddresses() {
         {adding ? (
           <AddForm initial={publicUrl && !list.includes(publicUrl) ? publicUrl : ""} onDone={() => { setAdding(false); refresh(); }} />
         ) : (
-          // Dashed "add another" look: no such Button variant yet (sadigaxund/my-you-eye#141).
-          <button
-            type="button" onClick={() => setAdding(true)}
-            className="flex h-8 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-ui border border-dashed border-border text-sm text-muted hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <Plus aria-hidden className="size-4" /> Add Address
-          </button>
+          <Button type="button" variant="dashed-row" size="row" onClick={() => setAdding(true)}>
+            <Plus aria-hidden /> Add Address
+          </Button>
         )}
       </div>
     </div>

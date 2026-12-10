@@ -42,7 +42,7 @@ export function PillsRow() {
             pills.map((p) => (
               <span key={p.id} data-pill={p.id} className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-ui bg-primary/15 pl-3 pr-1.5 text-xs font-medium text-primary">
                 {p.text}
-                {/* A plain button: the library Button's backdrop blur shows as a dark square over the tint (sadigaxund/my-you-eye#131). */}
+                {/* A plain button: Badge's remove button sits 0.4 px off this one (my-you-eye-notes.md, #130). */}
                 <button
                   type="button" aria-label={`Turn off ${p.text}`} onClick={() => changeFx(p.reset)}
                   className="grid size-5 cursor-pointer place-items-center rounded-ui-sm hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-ring"

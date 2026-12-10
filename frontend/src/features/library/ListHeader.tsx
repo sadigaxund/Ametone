@@ -59,8 +59,8 @@ interface Props {
   noPlay?: boolean;
 }
 
-/** One segment of the action bar. A plain button: the library Button's backdrop blur shows as a dark square on the
- *  tinted header (sadigaxund/my-you-eye#131); a joined group would replace the bar (#137). */
+/** One segment of the action bar. A plain button: ButtonGroup size="36" variant="tint" makes the bar 2 px narrower than
+ *  this one (my-you-eye-notes.md, #137). */
 /** `tip` replaces the tooltip text (the accessible name stays `label`). */
 export function BarButton({ label, tip, onClick, children, pressed, wide, badge }: { label: string; tip?: string; onClick?: () => void; children: ReactNode; pressed?: boolean; wide?: boolean; badge?: ReactNode }) {
   return (
