@@ -27,7 +27,8 @@ cp -r "$(readlink -f "$(dirname "$(dirname "$PY")")")" "$APPDIR/runtime/python"
 
 # ffmpeg and ffprobe: a static GPL build (rubberband for speed and key effects, where the build has it).
 # The newest numbered release build (BtbN keeps only the current ones, so a fixed version disappears).
-FF=$(curl -sSfL https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest |
+# With GITHUB_TOKEN (the workflow's own, read-only) the API's rate limit is per repository, not per runner address.
+FF=$(curl -sSfL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest |
   grep -oE '"browser_download_url": *"[^"]*/ffmpeg-n[0-9.]+-latest-linux64-gpl-[0-9.]+\.tar\.xz"' |
   grep -oE 'https://[^"]+' | sort -V | tail -1)
 [ -n "$FF" ] || { echo "No ffmpeg release build found at BtbN" >&2; exit 1; }

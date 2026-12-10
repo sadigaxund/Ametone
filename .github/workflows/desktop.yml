@@ -73,6 +73,8 @@ jobs:
       - run: tar -C dist -xzf dist/ametone-desktop-*-linux-x64.tar.gz
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - name: AppImage
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: packaging/appimage/build.sh "${{ needs.tarball.outputs.version }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
