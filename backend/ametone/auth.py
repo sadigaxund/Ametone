@@ -181,6 +181,11 @@ def _public(u: dict) -> dict:
 
 
 def enabled() -> bool:
+    """Sign-in is on: an admin exists (or the file is locked). Never on the desktop app's own server: it answers only
+    its window (the launch token), so a library folder that has accounts from a server it was used with before does
+    not ask the desktop app to sign in (2026-12-10: it showed a sign-in no one could pass)."""
+    if os.environ.get("AMETONE_LAUNCH_TOKEN"):
+        return False
     with _lock:
         doc = _load()
         return bool(doc.get("locked")) or any(u["role"] == "admin" for u in doc["users"])
