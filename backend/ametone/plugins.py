@@ -118,25 +118,59 @@ def _norm(n: str) -> str:
     return re.sub(r"[-_.]+", "-", n).lower()
 
 
-def _build(specs: list, quiet: bool = False) -> None:
+def _lock_path() -> str:
+    return os.path.join(_root, "lock.txt")
+
+
+def _write_lock(target: str) -> None:
+    """Every package of a good build as `name==version`, except the plugins themselves (their pins are the specs).
+    Later builds hold these as constraints, so adding or removing one plugin does not quietly move another's
+    dependencies to whatever is newest that day; only an update re-resolves them."""
+    import importlib.metadata as md
+    pins = set()
+    for d in md.distributions(path=[target]):
+        name = d.metadata["Name"]
+        if name and not any(ep.group == "ametone.sources" for ep in d.entry_points):
+            pins.add(f"{_norm(name)}=={d.version}")
+    tmp = _lock_path() + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write("".join(f"{p}\n" for p in sorted(pins)))
+    os.replace(tmp, _lock_path())
+
+
+def _pip(specs: list, target: str, lock: bool):
+    cmd = [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--no-input",
+           "--upgrade", "--target", target, *(["--constraint", _lock_path()] if lock else []), *specs]
+    # pip's own download cache in the cache folder: the server's user may have no home folder (Docker PUID).
+    env = {**os.environ, "PIP_CACHE_DIR": os.path.join(_root, "pip-cache")}
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=900, env=env)
+
+
+def _build(specs: list, quiet: bool = False, fresh: bool = False) -> None:
     """pip install every spec into plugins/next (complete, or nothing). `quiet`: an update at start, used from the
-    next start without asking for a restart."""
+    next start without asking for a restart. Dependencies stay at the last good build's versions (`_write_lock`)
+    unless `fresh` (an update) or a plugin needs newer ones."""
     global restart_needed
     site, nxt, _ = _paths()
     tmp = nxt + ".tmp"
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp, exist_ok=True)
     if specs:
-        cmd = [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--no-input",
-               "--upgrade", "--target", tmp, *specs]
-        # pip's own download cache in the cache folder: the server's user may have no home folder (Docker PUID).
-        env = {**os.environ, "PIP_CACHE_DIR": os.path.join(_root, "pip-cache")}
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=900, env=env)
+        lock = not fresh and os.path.isfile(_lock_path())
+        p = _pip(specs, tmp, lock)
+        if p.returncode != 0 and lock:
+            # The pinned versions cannot serve what was asked (a new plugin needing a newer library): resolve afresh.
+            from .config import log
+            log.info("Plugins: the last build's versions do not fit; resolving the dependencies again.")
+            shutil.rmtree(tmp, ignore_errors=True)
+            os.makedirs(tmp, exist_ok=True)
+            p = _pip(specs, tmp, False)
         if p.returncode != 0:
             shutil.rmtree(tmp, ignore_errors=True)
             out = "\n".join(x for x in (p.stdout, p.stderr) if x).strip()
             lines = [ln for ln in out.splitlines() if ln.strip()]
             raise PipError(lines[-1] if lines else "pip failed", out[-20000:])
+    _write_lock(tmp)
     open(os.path.join(tmp, ".complete"), "w").close()
     shutil.rmtree(nxt, ignore_errors=True)
     os.replace(tmp, nxt)
@@ -171,7 +205,7 @@ def dismiss(name: str) -> None:
     failures.pop(_norm(name), None)
 
 
-def _run(what: str, specs: list, quiet: bool = False, package: str = "", on_ok=None, on_fail=None) -> bool:
+def _run(what: str, specs: list, quiet: bool = False, package: str = "", on_ok=None, on_fail=None, fresh: bool = False) -> bool:
     with _lock:
         if job["state"] == "running":
             return False
@@ -180,7 +214,7 @@ def _run(what: str, specs: list, quiet: bool = False, package: str = "", on_ok=N
     def go():
         from .config import log
         try:
-            _build(specs, quiet)
+            _build(specs, quiet, fresh)
             if on_ok:
                 on_ok()
             job.update(state="done", message=f"{what}: done." + (" Restart to use it." if restart_needed else ""), at=time.time())
@@ -269,7 +303,7 @@ def update(name: str) -> bool:
         save_state(cur)
         _recheck()
 
-    return _run(f"Updating {name}", specs, package=name, on_ok=ok)
+    return _run(f"Updating {name}", specs, package=name, on_ok=ok, fresh=True)
 
 
 def _have() -> dict:

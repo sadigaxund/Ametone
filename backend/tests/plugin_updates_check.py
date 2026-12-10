@@ -95,7 +95,7 @@ except ValueError as e:
     check("Update on an AMETONE_PLUGINS plugin says where to change it", "AMETONE_PLUGINS" in str(e), str(e))
 del os.environ["AMETONE_PLUGINS"]
 built = []
-plugins._build = lambda specs, quiet=False: built.append(list(specs))
+plugins._build = lambda specs, quiet=False, fresh=False: built.append(list(specs))
 pu.check_soon = lambda *a, **k: None
 check("Update starts a build", plugins.update("some-source"))
 for _ in range(100):
