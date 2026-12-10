@@ -45,7 +45,7 @@ export function MetadataFields({ value: v, onChange, history = false, cover }: P
       <Input label="Subtitle" className="col-start-2 row-start-2" placeholder="e.g. I. Adagio sostenuto" value={v.subtitle} onChange={(e) => onChange({ subtitle: e.target.value })} />
       <div className="col-span-2 grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3">
         <TagInput
-          className="col-span-2" separators={seps}
+          className="col-span-2" separators={seps} enterHint
           label="Artist" tone="neutral" placeholder="e.g. Beethoven" value={v.artists}
           suggest={history ? artistSuggest : artistLib}
           onChange={(next) => {
@@ -53,9 +53,9 @@ export function MetadataFields({ value: v, onChange, history = false, cover }: P
             onChange({ artists: next });
           }}
         />
-        <TagInput label="Album" separators={seps} placeholder="e.g. Piano Sonatas" value={v.albums} suggest={albumSuggest} onChange={(albums) => onChange({ albums })} />
+        <TagInput label="Album" separators={seps} enterHint placeholder="e.g. Piano Sonatas" value={v.albums} suggest={albumSuggest} onChange={(albums) => onChange({ albums })} />
         <TagInput
-          className="col-span-2 row-start-3" separators={seps}
+          className="col-span-2 row-start-3" separators={seps} enterHint
           label="Genre" tone="primary" placeholder="e.g. Classical" value={v.genres}
           suggest={history ? genreSuggest : genreLib} normalize={history ? toTitleCase : undefined}
           onChange={(next) => {

@@ -7,16 +7,16 @@ import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { confirm } from "@/app/confirm";
 import { toastError, toastInfo } from "@/app/toast";
 import { Desc } from "./Desc";
-import { WRAP_NARROW } from "./wideControls";
 
 const ROLES = (["listener", "editor", "admin"] as const).map((r) => ({ value: r, label: ROLE_NAME[r], hint: roleDoes(r) }));
 const KEY = ["auth-users"] as const;
 
 /** Settings › Users (admins): everyone with an account, their role, a new password for them, removing; adding one. */
-/** One column grid for every row, so roles, inputs and buttons line up from row to row. */
-const GRID = `grid grid-cols-[10.5rem_8.5rem_5.5rem] items-center gap-2 ${WRAP_NARROW}`;
+/** One column grid for every row, so roles, inputs and buttons line up from row to row; on a phone (layout A's width) they wrap. */
+const PHONE_WRAP = "@max-[36rem]/settings-row:flex @max-[36rem]/settings-row:flex-wrap @max-[36rem]/settings-row:justify-start";
+const GRID = `grid grid-cols-[10.5rem_8.5rem_5.5rem] items-center gap-2 ${PHONE_WRAP}`;
 /** Adding: username, password, role, Add (a new account is a Listener unless picked otherwise). */
-const ADD_GRID = `grid grid-cols-[8.5rem_8.5rem_7.5rem_4.5rem] items-center gap-2 ${WRAP_NARROW}`;
+const ADD_GRID = `grid grid-cols-[8.5rem_8.5rem_7.5rem_4.5rem] items-center gap-2 ${PHONE_WRAP}`;
 
 export function UsersSection({ meId }: { meId: string }) {
   const qc = useQueryClient();
@@ -40,7 +40,7 @@ export function UsersSection({ meId }: { meId: string }) {
   };
 
   return (
-    <SettingsSection title="Users" description="People who can sign in to this server.">
+    <SettingsSection align="center" title="Users" description="People who can sign in to this server.">
       {(data?.users ?? []).map((u) => (
         <SettingsRow key={u.id} label={u.id === meId ? `${u.name} (You)` : u.name} controlWidth="auto" description={<Desc>{roleDoes(roleOf(u.role))}</Desc>}>
           <span className={GRID}>

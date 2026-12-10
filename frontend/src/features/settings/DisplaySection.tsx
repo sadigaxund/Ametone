@@ -20,7 +20,7 @@ export function DisplaySection() {
     const rain = useRain();
   const look = useBackdrop();
   return (
-    <SettingsSection title="Display" controlWidth="lg" className="[--width-settings-control-lg:20rem]" description="This device only.">
+    <SettingsSection align="center" title="Display" controlWidth="lg" description="This device only.">
       {/* One control width through the section (owner, 2026-12-04): selectors fill it; switches and Library Opens On keep their size.
           20rem, not 18: five equal cells must fit "100%" at the smaller Auto sizes (.dev/port/my-you-eye-notes.md). */}
       {!phone && (

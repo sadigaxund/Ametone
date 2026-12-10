@@ -37,7 +37,7 @@ export function SharingSection() {
     }
   };
   return (
-    <SettingsSection title="Sharing" description="On the server.">
+    <SettingsSection align="center" title="Sharing" description="On the server.">
       <SettingsRow label="Public Address" controlWidth="lg" description={<Desc>{s.locked ? `Set by ${s.env} on the server.` : (draft !== null && addressNote(value)) || "Every share link uses it."}</Desc>}>
         <span className="flex w-full items-center gap-2">
           <Input size="sm" className="min-w-0 flex-1" aria-label="Public address" placeholder="e.g. music.example.com" disabled={s.locked} value={value} onChange={(e) => setDraft(e.target.value)} />

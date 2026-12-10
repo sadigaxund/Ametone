@@ -53,7 +53,7 @@ export function PhoneLibrarySection() {
 
   if (!phone) {
     return (
-      <SettingsSection title="Library" description={`Library server: ${host}.`}>
+      <SettingsSection align="center" title="Library" description={`Library server: ${host}.`}>
         <AppAddresses />
         <DailyStoriesRow />
       <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? `${folder.name} · ${data?.count ?? 0} tracks. Beside the server's library.` : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
@@ -74,7 +74,7 @@ export function PhoneLibrarySection() {
     );
   }
   return (
-    <SettingsSection title="Library" description="On this phone.">
+    <SettingsSection align="center" title="Library" description="On this phone.">
         <DailyStoriesRow />
       <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? `${folder.name} · ${data?.count ?? 0} tracks. Imports are copied here.` : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
         <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}

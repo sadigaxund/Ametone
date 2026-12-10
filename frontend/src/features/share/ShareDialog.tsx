@@ -4,7 +4,7 @@ import { InfoTip } from "@/features/settings/InfoLabel";
 import { useState } from "react";
 import { create } from "zustand";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, SegmentedControl, Switch } from "my-you-eye";
+import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, SegmentedControl, Switch } from "my-you-eye";
 import { createShare, shareBase, shareIsLocal, shareUrl, sharesKey, type ShareDuration, type ShareKind, type ShareLink } from "@/api";
 import { toastError } from "@/app/toast";
 import { canShareLink, copyLink, shareLink } from "./sendLink";
@@ -103,8 +103,7 @@ export function ShareDialog() {
             </p>
           </div>
         ) : (
-          <div className="flex max-h-[calc(100dvh-12rem)] min-w-0 flex-col gap-4 overflow-y-auto -mx-1 px-1 py-1">
-            {/* The dialog has no scrolling body (my-you-eye gap, .dev/port/my-you-eye-notes.md): the title and buttons stay, this scrolls. */}
+          <DialogBody className="flex flex-col gap-4">
             <DurationChooser value={duration} onChange={setDuration} />
             <Input
               aria-label="Link ending (empty: random)"
@@ -116,7 +115,7 @@ export function ShareDialog() {
             <SwitchLine label="Allow Download" hint="Off keeps it to listening; sharing files is the legally risky part." checked={allowSave} onChange={setAllowSave} />
             <SwitchLine label="Show Hearts" hint="Listeners can heart tracks; you see the count." checked={hearts} onChange={setHearts} />
             <ShareBackground value={bg} onChange={setBg} />
-          </div>
+          </DialogBody>
         )}
         <DialogFooter>
           {made ? <Button onClick={close}>Done</Button> : (

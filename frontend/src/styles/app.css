@@ -120,12 +120,6 @@ html[data-lib-locked] #app-main {
 /* Settings › Display › Adjust: only the background stays (the image, its dim and readability layers, the rain). */
 html[data-adjusting] .backdrop ~ * { visibility: hidden; }
 
-/* Settings rows on one line: the control centred on the name and description (owner, 2026-12-05). my-you-eye's
-   SettingsRow top-aligns it (items-start); noted in .dev/port/my-you-eye-notes.md. Stacked rows (phones) are untouched. */
-@container settings-row (min-width: 24rem) {
-  [data-control-width] > div { align-items: center; }
-}
-
 /* Settings rows on phones, layout A (owner, 2026-12-06; mock https://claude.ai/artifact/QaHVnuKcJ9h2GuBDHwc1vE;
    upstream: sadigaxund/my-you-eye#166): short
    controls (switch, menu, number, buttons, a chooser marked data-short) sit at the right end of the name's line, wrapping under it, still right,

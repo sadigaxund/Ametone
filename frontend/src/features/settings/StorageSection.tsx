@@ -45,7 +45,7 @@ export function StorageSection() {
   });
   if (here) {
     return (
-      <SettingsSection title="Storage & Offline" description="This device only.">
+      <SettingsSection align="center" title="Storage & Offline" description="This device only.">
         <SettingsRow label="Offline Playback" description={<Desc>Your music is on this device already.</Desc>}>
           <span className="text-sm text-muted">Always</span>
         </SettingsRow>
@@ -54,7 +54,7 @@ export function StorageSection() {
   }
   if (!available) {
     return (
-      <SettingsSection title="Storage & Offline" description="This device only.">
+      <SettingsSection align="center" title="Storage & Offline" description="This device only.">
         <SettingsRow controlWidth="auto" label={<InfoLabel info="Browsers keep files only for secure pages: open Ametone over HTTPS (for example with tailscale serve) or at localhost. Playing over your home network works either way.">Offline Copies</InfoLabel>} description={<Desc>Music plays from the server as usual. Keeping copies on this device needs Ametone on HTTPS.</Desc>}>
           <span className="text-sm text-muted">Not Available Here</span>
         </SettingsRow>
@@ -81,7 +81,7 @@ export function StorageSection() {
     // Clear sits on the title's line: SettingsSection has no header actions slot (sadigaxund/my-you-eye#136).
     <div className="relative">
     <Button variant="secondary" size="sm" className="absolute end-0 -top-1" disabled={used === 0} onClick={() => void removeAll()}>Clear</Button>
-    <SettingsSection title="Storage & Offline" description="This device only.">
+    <SettingsSection align="center" title="Storage & Offline" description="This device only.">
       <div className="flex min-w-0 flex-col">
         <OfflineMeter kept={usage.kept} auto={usage.auto} budget={prefs.budgetGb * 1024 ** 3} diskFree={diskFree} />
         {missing > 0 && waitingItem && (

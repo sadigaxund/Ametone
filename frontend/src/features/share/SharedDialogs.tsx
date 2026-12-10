@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Link2, RotateCcw } from "lucide-react";
 import { navigate, useRoute } from "@/app/router";
 import { paths } from "@/features/library/route";
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Image, Input } from "my-you-eye";
+import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Image, Input } from "my-you-eye";
 import { shareBackgroundUrl, editShare, putShareImage, shareBase, shareImageUrl, sharesKey, type ShareLink } from "@/api";
 import { toastError } from "@/app/toast";
 import { AddTracksDialog } from "@/features/library/AddTracksDialog";
@@ -72,8 +72,7 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
           <DialogTitle>Edit Shared List</DialogTitle>
           <DialogDescription className="sr-only">Name, image and options of this Shared list.</DialogDescription>
         </DialogHeader>
-        {/* The dialog has no scrolling body (my-you-eye gap, .dev/port/my-you-eye-notes.md): the title and buttons stay, this scrolls. */}
-        <div className="flex max-h-[calc(100dvh-12rem)] min-w-0 flex-col gap-4 overflow-y-auto -mx-1 px-1 py-1">
+        <DialogBody className="flex flex-col gap-4">
           {/* E1 (owner, 2026-12-05): the name and the image buttons beside the image, close together, centred on it. */}
           <div className="flex items-center gap-4">
             <Image src={shown ?? ""} alt="" aspect="square" radius="sm" fallback={<span className="grid size-full place-items-center bg-primary-soft text-primary"><Link2 aria-hidden className="size-1/3" /></span>} className="size-24 shrink-0" />
@@ -100,7 +99,7 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
           <SwitchLine label="Allow Download" hint="Off keeps it to listening; sharing files is the legally risky part." checked={allowSave} onChange={setAllowSave} />
           <SwitchLine label="Show Hearts" hint="Listeners can heart tracks; you see the count." checked={hearts} onChange={setHearts} />
           <ShareBackground value={bg} onChange={setBg} pictureUrl={s.bg?.image ? shareBackgroundUrl(s.token, s.bg.image.v) : null} />
-        </div>
+        </DialogBody>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <Button variant="primary" loading={busy} disabled={!title.trim() || (moved && slug.length < 3)} onClick={() => void save()}>Save</Button>

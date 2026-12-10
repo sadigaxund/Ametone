@@ -13,7 +13,7 @@ const OPTIONS = CROSSFADE_CHOICES.map((s) => ({ value: String(s), label: s ? `${
 export function PlaybackSection() {
   const seconds = useCrossfade((s) => s.seconds);
   return (
-    <SettingsSection title="Playback" description="This device only.">
+    <SettingsSection align="center" title="Playback" description="This device only.">
       <SettingsRow
         label={<InfoLabel info="Only while the app is on screen. Behind a locked screen or another app, the next track starts after this one ends, as with Off.">Crossfade</InfoLabel>}
         controlWidth="auto"

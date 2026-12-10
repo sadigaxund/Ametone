@@ -12,7 +12,6 @@ import { isAppShell } from "@/app/SignIn";
 import { toastError, toastInfo } from "@/app/toast";
 import { Desc } from "./Desc";
 import { PairRow } from "./PairRow";
-import { STACK_NARROW } from "./wideControls";
 import { UsersSection } from "./UsersSection";
 import { InfoLabel, InfoTip } from "./InfoLabel";
 import { DeviceNameRow } from "./DeviceNameRow";
@@ -71,7 +70,7 @@ export function AccountSection() {
 
   if (!auth.enabled)
     return (
-      <SettingsSection title="Sign-In" description="Sign-in is off, so anyone who can reach this server can use it.">
+      <SettingsSection align="center" title="Sign-In" description="Sign-in is off, so anyone who can reach this server can use it.">
         <NewAccountForm
           // The (i) on the form's own heading, where it is seen (SettingsSection's title takes text only).
           heading={
@@ -111,7 +110,7 @@ export function AccountSection() {
   };
   return (
     <>
-      <SettingsSection title="Account" description="On the server.">
+      <SettingsSection align="center" title="Account" description="On the server.">
         {/* S1 (owner, 2026-12-09): you as the row: your picture (its pencil changes it; the Picture row merged in), name
             and role badge (tapping it says what the role may do), Sign Out on the right. One line on phones too. */}
         <div className="flex min-w-0 items-center gap-3 py-3">
@@ -128,9 +127,9 @@ export function AccountSection() {
         <DeviceNameRow />
         <PairRow />
         <SettingsRow label={<InfoLabel info="Changing it signs out your other devices.">Change Password</InfoLabel>} controlWidth="auto" description={<Desc>At least 8 characters.</Desc>}>
-          <span className={`flex flex-wrap items-center gap-2 ${STACK_NARROW}`}>
-            <Input size="sm" type="password" className="w-36 @max-[40rem]/settings-row:w-full" aria-label="Current password" placeholder="Current password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
-            <Input size="sm" type="password" className="w-36 @max-[40rem]/settings-row:w-full" aria-label="New password" placeholder="New password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          <span className="flex flex-wrap items-center gap-2 @max-[36rem]/settings-row:grid @max-[36rem]/settings-row:grid-cols-1">
+            <Input size="sm" type="password" className="w-36 @max-[36rem]/settings-row:w-full" aria-label="Current password" placeholder="Current password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
+            <Input size="sm" type="password" className="w-36 @max-[36rem]/settings-row:w-full" aria-label="New password" placeholder="New password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
             <Button variant="secondary" size="sm" disabled={!cur || next.length < 8} onClick={() => void savePassword()}>Change</Button>
           </span>
         </SettingsRow>
