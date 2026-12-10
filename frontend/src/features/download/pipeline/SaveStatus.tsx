@@ -1,39 +1,44 @@
 import { useEffect, useState } from "react";
 import { usePipeline } from "@/stores/pipelineStore";
 
-const SAVED_MS = 4000;
+const SHOWN_MS = 4000;
 
 /**
- * The bar's status slot (R11): EMPTY when idle. Only "Downloading N%", "Processing N%", "Saved ✓" (fades after 4 s)
- * and "Failed" (danger tone; the error toast carries the reason).
+ * What the save is doing, for the bar's status slot (computers) and the Import button (phones): "Saved ✓" and
+ * "Failed" (the error toast carries the reason) stay 4 s, then the slot is empty again.
  */
-export function SaveStatus() {
+export function useSaveStatus() {
   const { visible, pct, label, success, failed } = usePipeline();
   const saved = !failed && (success || (visible && pct >= 100));
+  const done = saved || failed;
   const [gone, setGone] = useState(false);
-  const [prev, setPrev] = useState(saved);
-  if (prev !== saved) {
-    setPrev(saved);
+  const [prev, setPrev] = useState(done);
+  if (prev !== done) {
+    setPrev(done);
     setGone(false);
   }
   useEffect(() => {
-    if (!saved) return;
-    const t = setTimeout(() => setGone(true), SAVED_MS);
+    if (!done) return;
+    const t = setTimeout(() => setGone(true), SHOWN_MS);
     return () => clearTimeout(t);
-  }, [saved]);
+  }, [done]);
+  const state: "idle" | "working" | "saved" | "failed" = done ? (gone ? "idle" : failed ? "failed" : "saved") : visible ? "working" : "idle";
+  return { state, pct: Math.round(pct), label };
+}
 
-  const text = failed ? "Failed" : saved ? "Saved ✓" : visible ? label : "";
+/** The bar's status slot (R11), computers only: empty when idle; "Downloading N%", "Processing N%", "Saved ✓", "Failed". */
+export function SaveStatus() {
+  const { state, label } = useSaveStatus();
+  const text = state === "failed" ? "Failed" : state === "saved" ? "Saved ✓" : state === "working" ? label : "";
   return (
     <p
       role="status"
       aria-label="Download progress"
       data-testid="save-status"
       title={text}
-      className={`m-0 min-w-0 basis-full truncate text-xs transition-opacity duration-[var(--duration-slow)] md:w-28 md:basis-auto ${
-        failed ? "text-danger" : "text-muted"
-      } ${saved && gone ? "opacity-0" : ""} ${text ? "" : "hidden md:block"}`}
+      className={`m-0 hidden w-28 min-w-0 truncate text-xs md:block ${state === "failed" ? "text-danger" : "text-muted"}`}
     >
-      {saved && gone ? "" : text}
+      {text}
     </p>
   );
 }

@@ -43,7 +43,7 @@ export function UnresolvedScreen() {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <ListHeader
-        crumbs={[library]} kind="Built-in" title="Unresolved" stats={stats} cover={null} fallbackIcon={<TriangleAlert aria-hidden />} tracks={v.visible}
+        crumbs={[library]} kind="Built-in" info="Tracks missing a title or artist tag wait here. Add as They Are takes them in anyway, Review One by One fills them in." title="Unresolved" stats={stats} cover={null} fallbackIcon={<TriangleAlert aria-hidden />} tracks={v.visible}
         extra={!phone && (
           <BarButton label={busy ? "Looking for New Files…" : "Look for New Files"} tip="Audio in the library folder that is not in the library yet" onClick={() => !busy && void lookForNewFiles(setBusy)}>
             <FolderSearch aria-hidden />
@@ -56,7 +56,6 @@ export function UnresolvedScreen() {
         <EmptyState
           icon={<CircleCheck aria-hidden />}
           title="No unresolved tracks"
-          description={phone ? "Files without a title or artist tag show up here." : "Files brought in without a title or artist show up here."}
         />
       ) : (
         <>

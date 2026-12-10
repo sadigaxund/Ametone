@@ -61,7 +61,7 @@ export function TrashScreen() {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <ListHeader
-        crumbs={[library]} kind="Built-in" title="Trash" sub={`Deleted tracks stay ${days} days, then go for good.`}
+        crumbs={[library]} kind="Built-in" info={`Deleted tracks wait here ${days} days, then go for good. Restore puts one back where it was.`} title="Trash"
         stats={trashStats(items)} cover={null} fallbackIcon={<Trash2 aria-hidden />} tracks={[]} noShuffle noPlay
         extra={admin && (
           <BarButton label="Empty Trash" onClick={items.length ? () => void empty() : undefined}>

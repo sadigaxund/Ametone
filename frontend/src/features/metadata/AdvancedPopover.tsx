@@ -1,5 +1,6 @@
 import { Settings2 } from "lucide-react";
-import { Button, FormField, Popover, PopoverContent, PopoverTrigger } from "my-you-eye";
+import { Button, Label, Popover, PopoverContent, PopoverTrigger } from "my-you-eye";
+import { InfoLabel } from "@/features/settings/InfoLabel";
 import { SeparatorField } from "./SeparatorField";
 
 interface Props {
@@ -17,9 +18,13 @@ export function AdvancedPopover({ side = "top" }: Props) {
         </Button>
       </PopoverTrigger>
       <PopoverContent side={side} align="end" className="w-64 max-w-[calc(100vw-2rem)]">
-        <FormField label="Tag Separator" hint="Between the values of a field with several (Artist, Album, Genre, custom tags): typing it in a field adds a value, and files are written with it.">
-          <SeparatorField />
-        </FormField>
+        {/* The explanation in an (i) beside the name, not a paragraph under the field (owner 2026-12-10). */}
+        <div className="flex flex-col gap-y-1.5">
+          <InfoLabel info="Between the values of a field with several (Artist, Album, Genre, custom tags): typing it in a field adds a value, and files are written with it.">
+            <Label htmlFor="advanced-tag-separator">Tag Separator</Label>
+          </InfoLabel>
+          <SeparatorField id="advanced-tag-separator" />
+        </div>
       </PopoverContent>
     </Popover>
   );

@@ -36,7 +36,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
   if (source.type === "favorites") {
     return (
       <ListHeader
-        crumbs={[library]} kind="Built-in" title="Favorites" stats={stats} cover={null} fallbackIcon={<Heart aria-hidden />} tracks={tracks}
+        crumbs={[library]} kind="Built-in" info="Every track you have hearted." title="Favorites" stats={stats} cover={null} fallbackIcon={<Heart aria-hidden />} tracks={tracks}
         keep={{ kind: "favorites", key: "favorites", name: "Favorites" }}
         share={canShare ? { kind: "favorites", ref: "", title: "Favorites" } : undefined}
       />
@@ -47,7 +47,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
   if (source.type === "offline") {
     return (
       <ListHeader
-        crumbs={[library]} kind="Built-in" title="Kept Offline" cover={null} fallbackIcon={<ArrowDownToLine aria-hidden />} tracks={tracks}
+        crumbs={[library]} kind="Built-in" info="Tracks this device keeps for listening without a connection. Keep a track or a list from its menu; Settings › Storage & Offline sets the space." title="Kept Offline" cover={null} fallbackIcon={<ArrowDownToLine aria-hidden />} tracks={tracks}
         stats={[stats[0]!, stats[1]!, { label: "Used", value: usage.kept + usage.auto ? fmtSize(usage.kept + usage.auto) : "" }]}
         middle={<BarButton label="Storage settings" onClick={() => go("settings")}><Settings2 aria-hidden /></BarButton>}
       />

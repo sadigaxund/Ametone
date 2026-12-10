@@ -1,3 +1,4 @@
+import { InfoTip } from "@/features/settings/InfoLabel";
 import { useRef } from "react";
 import { useHeaderEdge } from "./headerEdge";
 import { useAccentSwatch } from "@/features/backdrop/accentSwatch";
@@ -29,6 +30,8 @@ interface Props {
   crumbs: Crumb[];
   /** What kind of list, after the trail ("· Dynamic", "· Built-in"); omitted when the trail says it. */
   kind?: string;
+  /** A built-in list's explanation: an (i) after the kind (owner 2026-12-10, mock B). */
+  info?: string;
   title: string;
   /** Stat cards under the header (U1): Tracks, Length, Size, Plays; a Shared list's Ends In, Opens... */
   stats: Stat[];
@@ -84,7 +87,7 @@ export function BarButton({ label, tip, onClick, children, pressed, wide, badge 
  * Play and one icon-only group, then stat cards. Under 32rem of its own width (phones, a narrow middle column) the
  * image shrinks, the actions move under it and the cards become one row that scrolls sideways (C2).
  */
-export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, end, noShuffle, noPlay }: Props) {
+export function ListHeader({ crumbs, kind, info, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, end, noShuffle, noPlay }: Props) {
   const n = tracks.length;
   // No cover (built-in lists, a playlist without a picture): the tint comes from the accent, like the icon tile.
   const swatch = useAccentSwatch();
@@ -111,6 +114,7 @@ export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fall
               </span>
             ))}
             {kind && <span className="shrink-0 truncate"><span aria-hidden>· </span>{kind}</span>}
+            {info && <InfoTip info={info} />}
           </nav>
           <h1 className="m-0 line-clamp-2 break-words font-display text-2xl font-extrabold @lg:text-4xl" title={title}>{title}</h1>
           {sub && <span className="truncate text-sm text-muted">{sub}</span>}

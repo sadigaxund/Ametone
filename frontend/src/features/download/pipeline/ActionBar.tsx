@@ -1,7 +1,7 @@
 import { useImportPrefs } from "@/stores/importPrefs";
 import { canDeleteOriginals } from "../phone/deleteOriginals";
 import { DeleteAfterSwitch } from "../phone/DeleteAfterSwitch";
-import { Check, Import, RefreshCw, SkipForward, X } from "lucide-react";
+import { Check, RefreshCw, SkipForward, X } from "lucide-react";
 import { endReview, nextInReview, useReviewQueue } from "@/stores/reviewQueue";
 import { paths } from "@/features/library/route";
 import { ActionBar as LibActionBar, Button, Progress } from "my-you-eye";
@@ -13,6 +13,7 @@ import { leaveEdit, saveEdit } from "../edit/editMode";
 import { resetToSearch } from "../source/actions";
 import { ExportFields } from "./ExportFields";
 import { SaveStatus } from "./SaveStatus";
+import { ImportButton } from "./ImportButton";
 import { startSave } from "./saveFlow";
 import { endPhoneReview, nextPhoneFile, usePhoneReviewPlace } from "../phone/phoneReview";
 
@@ -97,9 +98,7 @@ export function ActionBar() {
                   <SkipForward aria-hidden /> Skip
                 </Button>
               )}
-              <Button type="button" size="sm" className={BTN} loading={saving} onClick={() => void startSave()}>
-                <Import aria-hidden /> Import
-              </Button>
+              <ImportButton className={BTN} saving={saving} onClick={() => void startSave()} />
             </>
           )}
         </div>
