@@ -3,7 +3,7 @@ import { Music } from "lucide-react";
 import { MediaRow } from "my-you-eye";
 import { phonePlugin } from "@/api/local/native";
 import type { SelectionContext } from "@/stores/selection";
-import { HoverCheck, SelectTick } from "@/features/library/select/RowParts";
+import { SelectTick } from "@/features/library/select/RowParts";
 import type { PhoneRow } from "@/features/library/select/otherActions";
 import { useRowSelect } from "@/features/library/select/useRowSelect";
 
@@ -45,7 +45,6 @@ export function PhoneAudioRow({ r, index, ctx, onSelect }: { r: PhoneRow; index:
         fallbackIcon={<Music aria-hidden />} meta={selecting ? undefined : time(r.duration)} onSelect={selecting ? pick : onSelect}
         actions={selecting ? <SelectTick selected={selected} /> : undefined}
       />
-      {!selecting && <HoverCheck label={`Select ${r.title || r.name}`} onPick={pick} />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // Selecting several tracks (owner, 2026-12-08, mock S1 https://claude.ai/artifact/K3zMtUGhxJXGb8fiQBxG1Y): one list at a
-// time. A long-press (phone), the cover's hover checkbox, Ctrl-click or Shift-click (computer) starts it; while it is
+// time. A long-press (phone), Ctrl-click, Shift-click or a row menu's Select (computer) starts it; while it is
 // on, a tap on a row toggles it; the top bar turns into the selection bar. Leaving the screen or × ends it.
 import { create } from "zustand";
 import type { PlaylistSummary } from "@/api";
@@ -51,7 +51,10 @@ const sameList = (a: SelectionContext | null, b: SelectionContext) =>
   !!a && a.kind === b.kind && (a.kind === "trash" || a.kind === "queue" || a.kind === "phone" || (a.kind === "shared" ? a.shareToken === b.shareToken : a.list === b.list));
 
 export function clearSelection() {
-  if (useSelection.getState().items.length || useSelection.getState().ctx) useSelection.setState({ items: [], anchor: null, ctx: null });
+  if (!useSelection.getState().items.length && !useSelection.getState().ctx) return;
+  useSelection.setState({ items: [], anchor: null, ctx: null });
+  // Esc counts as a keyboard event, so the focused row would draw its focus ring; Tab starts from the page again.
+  if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();
 }
 
 /** Pick or unpick one row (it becomes the anchor). Starting in another list starts over. */

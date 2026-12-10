@@ -1,6 +1,5 @@
 // One row's part in selecting several (mock S1, owner 2026-12-08), shared by every track list: a long-press picks it
-// on a phone (then a drag picks a range), Ctrl-click or Shift-click on a computer, and the hover checkbox
-// (RowParts.tsx). While selecting, a tap toggles the row.
+// on a phone (then a drag picks a range), Ctrl-click or Shift-click on a computer, and the row menu's Select. While selecting, a tap toggles the row.
 import { useRef, type MouseEvent, type PointerEvent } from "react";
 import { selectRange, toggleSelected, useIsSelected, useSelecting, useSelection, type Pickable, type SelectionContext } from "@/stores/selection";
 import { useLongPress } from "../useLongPress";

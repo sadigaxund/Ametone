@@ -6,7 +6,7 @@ import { CircleX, Clock, Heart, Link2, Pencil, Play, Plus, Share2, X } from "luc
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Tooltip } from "my-you-eye";
 import { trackCoverUrl, rowTitle, trackTitle, shareImageUrl, shareUrl, type LibraryItem, type PlaylistSummary, type ShareLink } from "@/api";
 import type { SelectionContext } from "@/stores/selection";
-import { HoverCheck, SelectTick } from "@/features/library/select/RowParts";
+import { SelectTick } from "@/features/library/select/RowParts";
 import { useRowSelect } from "@/features/library/select/useRowSelect";
 import { toggleTrack, usePlayer } from "@/features/player";
 import { BarButton, ListHeader, type Stat } from "@/features/library/ListHeader";
@@ -129,7 +129,6 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
         </Tooltip>
       )}
     />
-    {!selecting && <HoverCheck label={`Select ${rowTitle(it)}`} onPick={pick} />}
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { useCanEdit, useIsAdmin } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
 import { Button, EmptyState, MediaRow, Tooltip } from "my-you-eye";
 import type { SelectionContext } from "@/stores/selection";
-import { HoverCheck, SelectTick } from "./select/RowParts";
+import { SelectTick } from "./select/RowParts";
 import type { TrashRow } from "./select/otherActions";
 import { useRowSelect } from "./select/useRowSelect";
 import { BarButton, ListHeader } from "./ListHeader";
@@ -110,7 +110,6 @@ function TrashEntry({ t, index, list, mixed, canEdit, admin, onRestore, onForeve
           </>
         )}
       />
-      {!selecting && <HoverCheck label={`Select ${t.title}`} onPick={pick} />}
     </div>
   );
 }

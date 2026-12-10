@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Link2, EllipsisVertical, FileDown, FolderDown, ListEnd, ListPlus, ListStart, Pencil, Share2, Trash2, Heart, ListMinus, CloudUpload } from "lucide-react";
+import { SquareCheck, ArrowDownToLine, Link2, EllipsisVertical, FileDown, FolderDown, ListEnd, ListPlus, ListStart, Pencil, Share2, Trash2, Heart, ListMinus, CloudUpload } from "lucide-react";
 import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
 import { openShare } from "@/features/share/ShareDialog";
 import { useShareAvailable } from "@/features/share/available";
@@ -29,10 +29,12 @@ interface Props {
   /** Controlled open state, so a right-click or long press on the row can open the same menu. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Starts selecting several tracks with this one picked (owner 2026-12-10). */
+  onPick?: () => void;
 }
 
 /** Per-track kebab menu (legacy `openRowMenu`; no Play, the row click already plays). */
-export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChange }: Props) {
+export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChange, onPick }: Props) {
   const { go } = useRoute();
   const canEdit = useCanEdit();
   const name = trackTitle(item);
@@ -63,6 +65,7 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
         </DropdownMenuTrigger>
       </Tooltip>
       <DropdownMenuContent align="end">
+        {onPick && <DropdownMenuItem onSelect={onPick}><SquareCheck aria-hidden /> Select</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => playNext(item)}><ListStart aria-hidden /> Play Next</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => enqueue(item)}><ListEnd aria-hidden /> Add to Queue</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void toggleFav(item)}>

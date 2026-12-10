@@ -4,7 +4,7 @@ import { Button, Tooltip, MediaRow, SortableHandle, SortableList } from "my-you-
 import { trackCoverUrl, trackTitle } from "@/api";
 import { usePlayer } from "@/stores/playerStore";
 import type { SelectionContext } from "@/stores/selection";
-import { HoverCheck, SelectTick } from "@/features/library/select/RowParts";
+import { SelectTick } from "@/features/library/select/RowParts";
 import { QueueSelectionBar } from "@/features/library/select/OtherBars";
 import { queueRowId, type QueueRow } from "@/features/library/select/otherActions";
 import { useRowSelect } from "@/features/library/select/useRowSelect";
@@ -89,7 +89,6 @@ function QueueRowView({ e, index, list, handle }: { e: QueueRow; index: number; 
                 </>
               )}
             />
-      {!selecting && <HoverCheck size="sm" label={`Select ${trackTitle(e.track)}`} onPick={pick} />}
     </div>
   );
 }

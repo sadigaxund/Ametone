@@ -17,7 +17,7 @@ import { fmtDuration, statsTooltip } from "./filter";
 import { RowMenu } from "./RowMenu";
 import { paths } from "./route";
 import { toggleFav } from "./trackActions";
-import { HoverCheck, SelectTick } from "./select/RowParts";
+import { SelectTick } from "./select/RowParts";
 import { useRowSelect } from "./select/useRowSelect";
 
 interface Props {
@@ -90,11 +90,10 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
                 <HeartIcon on={!!item.favorite} />
               </Button>
             </Tooltip>
-            <RowMenu item={item} manualPlaylists={manualPlaylists} inPlaylistId={inPlaylistId} open={menuOpen} onOpenChange={setMenuOpen} />
+            <RowMenu onPick={pick} item={item} manualPlaylists={manualPlaylists} inPlaylistId={inPlaylistId} open={menuOpen} onOpenChange={setMenuOpen} />
           </>
         )}
       />
-      {!selecting && <HoverCheck label={`Select ${name}`} onPick={pick} />}
       </span>
     </div>
   );
