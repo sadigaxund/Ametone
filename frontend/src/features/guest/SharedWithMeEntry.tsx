@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Copy, EllipsisVertical, Link2, Trash2, X } from "lucide-react";
 import { Button, Separator, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, MediaRow, Tooltip } from "my-you-eye";
 import { toastError, toastInfo } from "@/app/toast";
-import { RowLink, stopRow } from "@/features/library/RowLink";
+import { stopRow } from "@/features/library/stopRow";
 import { useLongPress } from "@/features/library/useLongPress";
 import { GroupHeading } from "@/features/library/GroupHeading";
 import { linkKey, shareAddress, type GuestLink } from "./link";
@@ -31,33 +31,32 @@ export function SharedWithMeEntry({ x, active, onOpen }: { x: SavedLink; active:
   const ended = isEnded(x);
   return (
     <div onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
-      <RowLink label={x.title} active={active} onOpen={onOpen}>
-        <MediaRow
-          size="sm" title={x.title} cover={x.cover ?? undefined} meta={left(x)} active={active}
-          fallbackIcon={<Link2 aria-hidden />} className={`min-w-0 ${ended ? "opacity-60" : ""}`}
-          actions={
-            <span className="flex items-center" onClick={stopRow} onKeyDown={stopRow}>
-              {ended ? (
-                <Tooltip content="Remove">
-                  <Button variant="ghost" size="icon-sm" aria-label={`Remove ${x.title}`} onClick={() => removeLink(x)}><X aria-hidden /></Button>
+      <MediaRow
+      onSelect={onOpen}
+        size="sm" title={x.title} cover={x.cover ?? undefined} meta={left(x)} active={active}
+        fallbackIcon={<Link2 aria-hidden />} className={`min-w-0 ${ended ? "opacity-60" : ""}`}
+        actions={
+          <span className="flex items-center" onClick={stopRow} onKeyDown={stopRow}>
+            {ended ? (
+              <Tooltip content="Remove">
+                <Button variant="ghost" size="icon-sm" aria-label={`Remove ${x.title}`} onClick={() => removeLink(x)}><X aria-hidden /></Button>
+              </Tooltip>
+            ) : (
+              <DropdownMenu open={menu} onOpenChange={setMenu}>
+                <Tooltip content="Actions">
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${x.title}`}><EllipsisVertical aria-hidden /></Button>
+                  </DropdownMenuTrigger>
                 </Tooltip>
-              ) : (
-                <DropdownMenu open={menu} onOpenChange={setMenu}>
-                  <Tooltip content="Actions">
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${x.title}`}><EllipsisVertical aria-hidden /></Button>
-                    </DropdownMenuTrigger>
-                  </Tooltip>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => void copy(x)}><Copy aria-hidden /> Copy Link</DropdownMenuItem>
-                    <DropdownMenuItem destructive onSelect={() => removeLink(x)}><Trash2 aria-hidden /> Remove from Shared with Me</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-            </span>
-          }
-        />
-      </RowLink>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => void copy(x)}><Copy aria-hidden /> Copy Link</DropdownMenuItem>
+                  <DropdownMenuItem destructive onSelect={() => removeLink(x)}><Trash2 aria-hidden /> Remove from Shared with Me</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </span>
+        }
+      />
     </div>
   );
 }

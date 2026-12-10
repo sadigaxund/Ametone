@@ -2,7 +2,7 @@ import { memo, useState, type ReactNode } from "react";
 import type { SelectionContext, SelectionKind } from "@/stores/selection";
 import { HeartIcon } from "@/features/player/Transport";
 import { Button, Tooltip, MediaRow } from "my-you-eye";
-import { trackCoverUrl, rowTitle, type LibraryItem, type PlaylistSummary } from "@/api";
+import { trackCoverUrl, rowTitle, trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
 import { navigate } from "@/app/router";
 import { useCanEdit } from "@/app/configStore";
 import { toggleTrack, usePlayer } from "@/features/player";
@@ -65,9 +65,10 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
       {leading}
       <span className="relative flex min-w-0 flex-1">
       <MediaRow
-        data-away={unavailable ? "unavailable" : undefined}
+        disabled={unavailable}
         className="min-w-0 flex-1"
-        title={name}
+        title={trackTitle(item)}
+        titleSuffix={item.subtitle || undefined}
         subtitle={subtitle}
         subtitleLeading={subtitle ? <OfflineMark kind={offline.mark} /> : undefined}
         cover={trackCoverUrl(item, 96)}

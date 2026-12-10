@@ -41,10 +41,8 @@ export function SortControls({ field, options, items }: Props) {
         searchPlaceholder="Find a field…"
         searchLabel="Sort by"
       >
-        {/* Icon pinned left, label centred: iconPlacement="edge" truncates sooner (sadigaxund/my-you-eye#132). */}
-        <Button variant="secondary" size="sm" className="relative w-full min-w-0" aria-label={`Sort by ${label}`}>
-          <span className="absolute left-3 flex"><ArrowUpDown aria-hidden /></span>
-          <span className="min-w-0 truncate px-5">{label}</span>
+        <Button variant="secondary" size="sm" icon={<ArrowUpDown aria-hidden />} iconPlacement="edge" className="w-full min-w-0" aria-label={`Sort by ${label}`}>
+          {label}
         </Button>
       </GroupedPicker>
       {!locked && (

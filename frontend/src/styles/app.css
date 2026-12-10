@@ -108,10 +108,6 @@ html[data-lib-locked] #app-main {
 .backdrop-pattern { opacity: 1; }
 .fog-grain { opacity: 0.035; mix-blend-mode: overlay; background-size: 160px 160px; }
 
-/* Server away: a track not kept on this device is greyed like a disabled control (no unavailable state in MediaRow
-   yet; noted in .dev/port/my-you-eye-notes.md). */
-[data-away="unavailable"] > :first-child { opacity: 0.5; }
-
 /* Your own background image (docs/plan.md phase 11): the image, its dim, the readability layer; rain draws above. */
 .image-bg { position: absolute; inset: 0; background-repeat: no-repeat; background-color: var(--color-bg); }
 /* The image's own colours where it leaves the screen open: a stretched, heavily blurred and darkened copy (the

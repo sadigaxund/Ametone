@@ -7,7 +7,7 @@ import { useFacetCovers } from "./browse/useFacetCovers";
 import { togglePin } from "./pins";
 import { useState } from "react";
 import { useLongPress } from "./useLongPress";
-import { RowLink, stopRow } from "./RowLink";
+import { stopRow } from "./stopRow";
 
 interface Props {
   pin: Pin;
@@ -30,36 +30,35 @@ export function PinnedEntry({ pin, items, active, handleProps, onOpen }: Props) 
   const hold = useLongPress(() => setMenu(true));
   return (
     <div onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
-    <RowLink label={pin.value} active={active} onOpen={onOpen}>
-      <MediaRow
-        className="min-w-0"
-        size="sm"
-        title={pin.value}
-        cover={first ? cover(pin.field, { value: pin.value, coverId: first.id, updated: first.updated_at }) : null}
-        coverShape={artist ? "circle" : "square"}
-        fallbackIcon={artist ? <User aria-hidden /> : <Music aria-hidden />}
-        meta={tracks.length}
-        hint={`${kindLabel(pin.field)}: ${pin.value}`}
-        active={active}
-        actions={
-          <span data-no-row-drag className="flex items-center" onClick={stopRow} onKeyDown={stopRow}>
-            <SortableHandle handleProps={handleProps} />
-            <DropdownMenu open={menu} onOpenChange={setMenu}>
-              <Tooltip content="Pinned group actions">
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${pin.value}`}>
-                    <EllipsisVertical aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-              </Tooltip>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => togglePin(pin)}><PinOff aria-hidden /> Unpin from Sidebar</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </span>
-        }
-      />
-    </RowLink>
+    <MediaRow
+      onSelect={onOpen}
+      className="min-w-0"
+      size="sm"
+      title={pin.value}
+      cover={first ? cover(pin.field, { value: pin.value, coverId: first.id, updated: first.updated_at }) : null}
+      coverShape={artist ? "circle" : "square"}
+      fallbackIcon={artist ? <User aria-hidden /> : <Music aria-hidden />}
+      meta={tracks.length}
+      hint={`${kindLabel(pin.field)}: ${pin.value}`}
+      active={active}
+      actions={
+        <span data-no-row-drag className="flex items-center" onClick={stopRow} onKeyDown={stopRow}>
+          <SortableHandle handleProps={handleProps} />
+          <DropdownMenu open={menu} onOpenChange={setMenu}>
+            <Tooltip content="Pinned group actions">
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${pin.value}`}>
+                  <EllipsisVertical aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+            </Tooltip>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => togglePin(pin)}><PinOff aria-hidden /> Unpin from Sidebar</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </span>
+      }
+    />
     </div>
   );
 }
