@@ -99,11 +99,11 @@ export function StorageSection() {
       <SettingsRow label="Streaming Quality" controlWidth="auto" description={<Desc>For tracks not on this device.</Desc>}>
         <Choice value={prefs.streamingQuality} options={STREAMING} label="Streaming quality" disabled={!compact} onChange={(streamingQuality) => prefs.set({ streamingQuality })} />
       </SettingsRow>
-      <SettingsRow label="Automatic Copies" controlWidth="auto" htmlFor="auto-copies" description={<Desc>Favorites, then most played, then recent.</Desc>}>
-        <Switch id="auto-copies" size="sm" checked={prefs.autoCopies} onCheckedChange={(autoCopies) => prefs.set({ autoCopies, autoCopiesChosen: true })} />
-      </SettingsRow>
       <SettingsRow label="Download On" controlWidth="auto" description={<Desc>Phones only.</Desc>}>
         <Choice value={prefs.downloadOn} options={NETWORK} label="Download on" onChange={(downloadOn) => prefs.set({ downloadOn })} />
+      </SettingsRow>
+      <SettingsRow label="Automatic Copies" controlWidth="auto" htmlFor="auto-copies" description={<Desc>Favorites, then most played, then recent.</Desc>}>
+        <Switch id="auto-copies" size="sm" checked={prefs.autoCopies} onCheckedChange={(autoCopies) => prefs.set({ autoCopies, autoCopiesChosen: true })} />
       </SettingsRow>
       <KeptList />
     </SettingsSection>

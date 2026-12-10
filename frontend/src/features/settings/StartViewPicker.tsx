@@ -34,7 +34,8 @@ export function StartViewPicker({ value }: { value: string }) {
   const shown = all.find((o) => o.value === value) ?? all[0]!;
   return (
     <GroupedPicker groups={groups} value={shown.value} onValueChange={setStartView} searchPlaceholder="Find a place…" searchLabel="Library opens on" align="end">
-      <PickerField aria-label={`Library opens on: ${shown.label}`} className="w-auto max-w-full">
+      {/* data-wide: on a phone it takes the row's full line (layout A, app.css), like the other choosers. */}
+      <PickerField data-wide aria-label={`Library opens on: ${shown.label}`} className="w-auto max-w-full @max-[36rem]/settings-row:w-full">
         <Widest labels={all.map((o) => o.label)}>{shown.label}</Widest>
       </PickerField>
     </GroupedPicker>

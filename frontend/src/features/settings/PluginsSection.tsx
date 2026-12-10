@@ -105,9 +105,10 @@ export function PluginsSection() {
         // Why it is off, and what turns it on (owner, 2026-12-06: a greyed field with no reason was confusing).
         description={<Desc>{data.can_install ? "Runs on the server with full access." : !auth?.enabled ? "Turn on sign-in under Account to add plugins from here." : "Only an admin can add plugins."}</Desc>}
       >
+        {/* On a phone the field takes the rest of the full-width line beside Install (layout A). */}
         <span className="flex items-center gap-2">
           <Input
-            size="sm" className="w-52" placeholder="Package name or link" aria-label="Package name or link"
+            size="sm" className="w-52 @max-[36rem]/settings-row:w-auto @max-[36rem]/settings-row:min-w-0 @max-[36rem]/settings-row:flex-1" placeholder="Package name or link" aria-label="Package name or link"
             value={spec} disabled={!data.can_install} onChange={(e) => setSpec(e.target.value)}
           />
           <Button
