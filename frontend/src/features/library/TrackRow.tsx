@@ -70,7 +70,9 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
         title={trackTitle(item)}
         titleSuffix={item.subtitle || undefined}
         subtitle={subtitle}
-        subtitleLeading={subtitle ? <OfflineMark kind={offline.mark} /> : undefined}
+        // Only when there is a mark: MediaRow keeps a slot and its gap for anything passed, even a component that
+        // draws nothing, and every unmarked row then started with a blank (2026.12.2, owner 2026-12-10).
+        subtitleLeading={subtitle && offline.mark ? <OfflineMark kind={offline.mark} /> : undefined}
         cover={trackCoverUrl(item, 96)}
         meta={selecting ? undefined : fmtDuration(item.duration)}
         active={selecting ? selected : current}
