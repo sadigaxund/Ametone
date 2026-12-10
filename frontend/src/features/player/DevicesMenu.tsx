@@ -15,7 +15,6 @@ export function DeviceIcon({ kind, className }: { kind: string; className?: stri
 }
 
 /** D1: the speaker button beside Sleep and Up Next; pink while another device plays. Its list moves the music. */
-// Item media and second line are hand-built until DropdownMenuItem has them (my-you-eye#144).
 export function DevicesMenu() {
   const { state, connected } = useShared();
   if (!connected || !state) return null;
@@ -45,18 +44,14 @@ export function DevicesMenu() {
           const playing = d.id === state.active;
           const kind = KIND[d.kind as keyof typeof KIND] ?? "Browser";
           return (
-            <DropdownMenuItem key={d.id} onSelect={() => choose(d)}>
-              <span className={`grid size-8 shrink-0 place-items-center rounded-ui-sm ${playing ? "bg-primary-soft text-primary" : "bg-secondary text-muted"}`}>
-                <DeviceIcon kind={d.kind} className="size-4" />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-medium">{d.name}</span>
-                {/* "This device" on the second line: beside the name it cut the name off (owner, 2026-12-08). */}
-                <span className={`truncate text-xs ${playing ? "text-primary" : "text-muted"}`}>
-                  {[d.id === me ? "This device" : "", playing ? (d.online ? "Playing now" : "Not answering") : d.id === me ? "" : kind].filter(Boolean).join(" · ")}
-                </span>
-              </span>
-              {playing && d.online ? <Bars /> : <i aria-hidden className={`block size-2 shrink-0 rounded-full ${d.online ? "bg-success" : "bg-fg/25"}`} />}
+            <DropdownMenuItem
+              key={d.id} onSelect={() => choose(d)}
+              media={<span className={`grid size-full place-items-center rounded-ui-sm ${playing ? "bg-primary-soft text-primary" : "bg-secondary text-muted"}`}><DeviceIcon kind={d.kind} className="size-4" /></span>}
+              // "This device" on the second line: beside the name it cut the name off (owner, 2026-12-08).
+              description={<span className={playing ? "text-primary" : undefined}>{[d.id === me ? "This device" : "", playing ? (d.online ? "Playing now" : "Not answering") : d.id === me ? "" : kind].filter(Boolean).join(" · ")}</span>}
+              trailing={playing && d.online ? <Bars /> : <i aria-hidden className={`block size-2 shrink-0 rounded-full ${d.online ? "bg-success" : "bg-fg/25"}`} />}
+            >
+              <span className="font-medium">{d.name}</span>
             </DropdownMenuItem>
           );
         })}
