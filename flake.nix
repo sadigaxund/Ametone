@@ -27,7 +27,7 @@
 
       frontend = pkgs.buildNpmPackage {
         pname = "ametone-frontend";
-        version = "2026.12.2";
+        version = "2026.12.3";
         src = "${src}/frontend";
         npmDepsHash = "sha256-nKYkOzdy/LLTogdQ1N9LD6iEH3FQKwIxTMpiWb3j/kQ=";
         installPhase = "cp -r dist $out";
@@ -38,7 +38,7 @@
 
       desktop = pkgs.stdenvNoCC.mkDerivation {
         pname = "ametone-desktop";
-        version = "2026.12.2";
+        version = "2026.12.3";
         inherit src;
         nativeBuildInputs = [ pkgs.makeWrapper ];
         dontBuild = true;

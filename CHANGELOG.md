@@ -9,6 +9,31 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.3] - 2026-12-10
+
+### Upgrading
+- Behind a reverse proxy other than Cloudflare (Caddy, nginx): update. The limits on guessing passwords now see each visitor's own address (`X-Forwarded-For`, `X-Real-IP`, believed only from a proxy on the same machine or home network). Before, every visitor counted as the proxy, so one person guessing could hold everyone off for a while.
+- Android app: this is the first APK signed with the release key. It cannot install over an earlier one: uninstall the old app once (Settings › Library › Backup first, if the phone keeps its own library).
+
+### Added
+- Built-in lists (Favorites, Kept Offline, Music Folder, Unresolved, Trash) explain themselves in a small (i) after "Library · Built-in".
+- The Trash shows its count in the sidebar, and Size and Next Gone In beside Tracks.
+- A guide page on HTTPS: when you need it, and how with Cloudflare, Tailscale or your own domain and Caddy.
+
+### Changed
+- On phones, Import's button shows the save itself (the percentage, then "Saved ✓"), keeping one size; no extra status line.
+- The Tag Separator's explanation in Import's Advanced is an (i) beside its name.
+- Settings › Users: every row keeps New Password and Remove; on your own row they are greyed out.
+- "Where plays came from" lists its sources in two even columns.
+- The server address hints say just "e.g. music.example.com".
+
+### Fixed
+- Browse › Years: the No Year card showed a placeholder name instead of a cover.
+- Track rows on a page that keeps no offline copies (a plain http address) started their artist line with a blank space.
+- Import's Files drop zone is a 2:1 box again.
+- An empty library's Import Files opens Import, not Unresolved.
+- Desktop app: the AppImage started no backend (it carried a link to its build machine's Python instead of a copy). The 2026.12.2 files on its release page were rebuilt.
+
 ## [2026.12.2] - 2026-12-10
 
 ### Upgrading
