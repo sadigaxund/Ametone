@@ -142,6 +142,8 @@ export interface TrashItem {
   at: number;
   days_left: number;
   youtube_id: string;
+  /** Bytes of its file (0 or missing from a server before 2026.12.3). */
+  size?: number;
   /** "phone": a Music Folder file in the phone's Trash (api/local/trash.ts); else the server's. */
   where?: "phone" | "server";
 }

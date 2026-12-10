@@ -11,7 +11,8 @@ import { GroupHeading } from "./GroupHeading";
 import { BuiltinEntry } from "./BuiltinEntry";
 import { PinnedEntry } from "./PinnedEntry";
 import { movePin, usePins } from "./pins";
-import type { LibraryItem, PlaylistSummary } from "@/api";
+import { useQuery } from "@tanstack/react-query";
+import { listTrash, type LibraryItem, type PlaylistSummary } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { useRoute } from "@/app/router";
 import { useKeepAvailable } from "@/features/offline/keep";
@@ -80,6 +81,8 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const folders = usePhoneFolders();
   const pins = usePins();
   const hasTrash = useFeature("trash"); // an older server without one shows none (api/compat.ts)
+  // Its count, like every other built-in (owner 2026-12-10); the same query as the Trash page.
+  const trashCount = useQuery({ queryKey: ["trash"], queryFn: listTrash, enabled: hasTrash }).data?.items.length;
   // A pinned group's page lights up its own row, not Browse.
   const pinnedOpen = screen.kind === "browse" && pins.some((p) => p.field === screen.field && p.value === screen.value);
 
@@ -209,7 +212,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         <>
           <Separator className="my-1" />
           <MediaRow
-            size="sm" title="Trash" actions={ACTION_SLOT} fallbackIcon={<Trash2 aria-hidden />}
+            size="sm" title="Trash" actions={ACTION_SLOT} fallbackIcon={<Trash2 aria-hidden />} meta={trashCount}
             active={screen.kind === "trash"} onSelect={() => open(paths.trash)}
           />
         </>

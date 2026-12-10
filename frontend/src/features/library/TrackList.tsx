@@ -74,7 +74,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
         title="Your library is empty"
         description={APP_BUILD ? "Import audio files and they will show up here." : "Download a track and it will show up here."}
         action={APP_BUILD
-          ? <Button variant="primary" onClick={() => go("library/unresolved")}>Import Files</Button>
+          ? <Button variant="primary" onClick={() => go("import")}>Import Files</Button>
           : <Button variant="primary" onClick={() => go("import")}>Go to Import</Button>}
       />
     );

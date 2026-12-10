@@ -65,7 +65,18 @@ def _entry(sc: dict) -> dict:
     m = sc.get("metadata") or {}
     return {"title": m.get("title") or sc.get("filename") or "", "artists": m.get("artists") or [],
             "album": m.get("album") or "", "duration": sc.get("duration"), "at": sc["trashed"]["at"],
-            "youtube_id": sc.get("youtube_id") or ""}
+            "youtube_id": sc.get("youtube_id") or "", "size": _file_size(sc.get("track_id") or "")}
+
+
+def _file_size(tid: str) -> int:
+    """Bytes of a track's file in the Trash (the Trash's Size card); 0 when it has none."""
+    for path in glob.glob(os.path.join(glob.escape(_dir()), f"{glob.escape(tid)}.*")) if tid else []:
+        if os.path.basename(path) != "index.json":
+            try:
+                return os.path.getsize(path)
+            except OSError:
+                return 0
+    return 0
 
 
 def is_trashed(sc: Optional[dict]) -> bool:
@@ -135,7 +146,17 @@ def trash(audio_id: int) -> dict:
 def items() -> list:
     """What is in the Trash, newest first, with the days left."""
     now = time.time()
-    out = [{"track_id": k, **v, "days_left": max(0, DAYS - int((now - v["at"]) // 86400))} for k, v in _read_index().items()]
+    idx = _read_index()
+    # Entries written before the Size card have no size: measured once and kept (2026-12-10).
+    missing = [k for k, v in idx.items() if "size" not in v]
+    if missing:
+        with _lock:
+            idx = _read_index()
+            for k in missing:
+                if k in idx:
+                    idx[k]["size"] = _file_size(k)
+            writeback.write_json(_index_path(), idx)
+    out = [{"track_id": k, **v, "days_left": max(0, DAYS - int((now - v["at"]) // 86400))} for k, v in idx.items()]
     return sorted(out, key=lambda x: -x["at"])
 
 

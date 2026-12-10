@@ -13,6 +13,7 @@ import type { TrashRow } from "./select/otherActions";
 import { useRowSelect } from "./select/useRowSelect";
 import { BarButton, ListHeader } from "./ListHeader";
 import { useCrumbs } from "./crumbs";
+import { fmtSize } from "./listMeta";
 import { libraryKey, playlistsKey } from "./data";
 
 const daysLeft = (n: number) => (n <= 0 ? "Goes today" : n === 1 ? "1 day left" : `${n} days left`);
@@ -61,7 +62,7 @@ export function TrashScreen() {
     <div className="flex min-w-0 flex-col gap-3">
       <ListHeader
         crumbs={[library]} kind="Built-in" title="Trash" sub={`Deleted tracks stay ${days} days, then go for good.`}
-        stats={[{ label: "Tracks", value: String(items.length) }]} cover={null} fallbackIcon={<Trash2 aria-hidden />} tracks={[]} noShuffle noPlay
+        stats={trashStats(items)} cover={null} fallbackIcon={<Trash2 aria-hidden />} tracks={[]} noShuffle noPlay
         extra={admin && (
           <BarButton label="Empty Trash" onClick={items.length ? () => void empty() : undefined}>
             <Trash2 aria-hidden className={items.length ? undefined : "opacity-40"} />
@@ -113,4 +114,15 @@ function TrashEntry({ t, index, list, mixed, canEdit, admin, onRestore, onForeve
     </div>
     </RowContextMenu>
   );
+}
+
+/** Tracks, the space they take, and when the oldest goes for good (owner 2026-12-10). */
+function trashStats(items: TrashRow[]) {
+  const bytes = items.reduce((a, t) => a + (t.size || 0), 0);
+  const next = items.length ? Math.min(...items.map((t) => t.days_left)) : null;
+  return [
+    { label: "Tracks", value: String(items.length) },
+    { label: "Size", value: bytes ? fmtSize(bytes) : "" },
+    { label: "Next Gone In", value: next === null ? "" : next === 0 ? "Today" : next === 1 ? "1 day" : `${next} days` },
+  ];
 }

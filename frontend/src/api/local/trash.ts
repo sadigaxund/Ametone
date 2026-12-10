@@ -71,7 +71,7 @@ export async function trashCall(d: PhoneDoc, method: string, id: string | undefi
     await purgeOld(d);
     const items = (d.trash ?? []).slice().sort((a, b) => b.at - a.at).map((t) => ({
       track_id: t.track.track_id, title: t.track.tags.title || t.track.name, artists: t.track.tags.artists, album: t.track.tags.album,
-      duration: t.track.duration, at: t.at, days_left: daysLeft(t), youtube_id: "", where: "phone",
+      duration: t.track.duration, at: t.at, days_left: daysLeft(t), youtube_id: "", where: "phone", size: t.track.size,
     }));
     return json({ items, days: TRASH_DAYS });
   }
