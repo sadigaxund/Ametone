@@ -42,7 +42,7 @@ export function NowPlayingPanel({ onOpen }: { onOpen?: () => void }) {
             </CardContent>
           </>
         ) : (
-          // As tall as the Library's list header beside it (owner, 2026-12-08; headerEdge.ts); its own height elsewhere.
+          // As tall as the Library's list header (owner, 2026-12-08; headerEdge.ts), on Browse too (the last header's height).
           <CardContent className="relative flex flex-col justify-center pt-panel" style={{ minHeight: "calc(var(--list-header-bottom, 0px) - var(--topbar-h) - var(--spacing-safe-top) - 1.5rem - 2px)" }}>
             <EmptyState title="Pick a track to play." description="Choose a track from the library." />
           </CardContent>
