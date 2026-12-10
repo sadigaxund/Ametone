@@ -112,6 +112,14 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           )}
         </BuiltinEntry>
       )}
+      {/* The phone's one Music Folder, a built-in (owner 2026-12-10: no Folders heading for a single folder), in the
+          phone's library and beside a server. */}
+      {APP_BUILD && folders.slice(-1).map((f) => (
+        <MediaRow
+          key={f.key} size="sm" title="Music Folder" actions={ACTION_SLOT} fallbackIcon={<Smartphone aria-hidden />} meta={f.count}
+          active={screen.kind === "list" && screen.source.type === "folder" && screen.source.id === f.key} onSelect={() => open(paths.folder(f.key))}
+        />
+      ))}
       {/* Always there (user 2026-12-04). */}
       <MediaRow
         size="sm" title="Unresolved" actions={ACTION_SLOT} fallbackIcon={<TriangleAlert aria-hidden />} meta={unresolvedCount}
@@ -196,19 +204,6 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
       )}
       {/* Links other people shared, saved on this device (W1, docs/plan.md 26): under your own Shared lists. */}
       <SharedWithMeGroup current={screen.kind === "link" ? screen.link : null} onOpen={(l) => open(paths.link(l))} />
-      {/* The phone's Music Folder under its own heading (LIB-10), in the phone's library and beside a server. */}
-      {APP_BUILD && folders.length > 0 && (
-        <>
-          <Separator className="my-1" />
-          <GroupHeading title="Folders" />
-          {folders.slice(-1).map((f) => (
-            <MediaRow
-              key={f.key} size="sm" title="Music Folder" actions={ACTION_SLOT} fallbackIcon={<Smartphone aria-hidden />} meta={f.count}
-              active={screen.kind === "list" && screen.source.type === "folder" && screen.source.id === f.key} onSelect={() => open(paths.folder(f.key))}
-            />
-          ))}
-        </>
-      )}
       {/* The very bottom, always there so the sidebar never jumps (the phone's own library has a Trash too, 2026-12-08). */}
       {hasTrash && (
         <>
