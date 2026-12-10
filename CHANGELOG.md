@@ -9,6 +9,36 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.2] - 2026-12-10
+
+### Upgrading
+- Plugins: Ametone now remembers the library versions of the last plugin build that worked (`plugins/lock.txt` in the cache folder), so adding or removing a plugin no longer moves another plugin's libraries. Updating a plugin still picks fresh ones.
+
+### Added
+- Open other people's Shared list links in the apps: the Android app offers to open them ("Open with"), the desktop app opens them in its window, and Import's link field takes them too. The list opens in the Library as a guest, and Shared with Me keeps the ones you opened, on this device.
+- The shared web page offers Open in the App on Android.
+
+### Changed
+- Every track row has one menu: right-click, a long press or ⋮ opens it, and its first item is Select, which starts picking several. A long press no longer starts a selection by itself.
+- Trash, Up Next, Shared list and This Phone rows keep all their actions in that ⋮ (Restore, Delete for Good, Play Next, Remove…).
+- The selection bars write Play Next, Add to Queue and Remove out in their ⋮ instead of showing icons.
+- Up Next has no drag handles: Play Next and Clear take their place.
+- In a Shared list, "Remove from This Shared List" is now "Remove from List".
+- Android app: the Music Folder sits with Browse, Favorites and Unresolved; the Folders heading is gone.
+- The covers' round hover checkbox is gone; Ctrl-click and Shift-click still pick tracks on a computer.
+- Settings on a phone: Library Opens On and the plugin field fill their line; Automatic Copies sits under Download On.
+- The empty Now Playing card on Browse has the same height as on the other lists.
+- Sort buttons show their whole label; dialogs with a lot in them scroll inside; small look fixes from the updated component library.
+
+### Fixed
+- Desktop app: a library folder that a server with accounts used before no longer shows a sign-in nobody can pass.
+- Ending a selection with Esc no longer leaves a focus ring on the row.
+- Choosing Select from a row's menu in the full player's Up Next no longer closes Up Next.
+
+### Security
+- Desktop app: Electron features the app never uses are switched off in the packaged app.
+- Android app: release builds are minified and signed with a key from the build machine; Gradle checks the hashes of what it downloads.
+
 ## [2026.12.1] - 2026-12-09
 
 ### Fixed
