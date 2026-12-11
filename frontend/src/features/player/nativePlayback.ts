@@ -13,7 +13,7 @@ export interface NativeState {
   duration: number;
 }
 
-type Action = { action: "play" | "pause" | "next" | "previous" | "seekto" | "stop"; position?: number };
+type Action = { action: "play" | "pause" | "next" | "previous" | "seekto" | "stop" | "duck" | "unduck"; position?: number };
 
 interface Plugin {
   update(state: NativeState): Promise<void>;

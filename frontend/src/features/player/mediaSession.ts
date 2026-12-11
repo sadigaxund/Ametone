@@ -7,6 +7,7 @@ import { usePlayer } from "@/stores/playerStore";
 import { getAudio, seekAudio } from "./engine";
 import { previousOrRestart, step } from "./playback";
 import { softPause, softPlay } from "./fade";
+import { setDucked } from "./duck";
 import { bindNative, nativeUpdate } from "./nativePlayback";
 
 const SEEK_DEFAULT = 10;
@@ -54,6 +55,8 @@ export function bindHandlers() {
     stop: () => softPause(el()),
     previous: previousOrRestart,
     next: () => step(1),
+    duck: () => setDucked(true),
+    unduck: () => setDucked(false),
     seekto: (t) => {
       if (t != null) seekAudio(t);
       updatePosition();
