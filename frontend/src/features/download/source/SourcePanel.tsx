@@ -21,7 +21,7 @@ export function SourcePanel() {
   const busy = useSource((s) => s.busy);
   const dropHidden = useSource((s) => s.dropHidden);
   const filesInfo = library
-    ? "One file opens here for its details and effects; several files or a folder go straight into your library. Lossless files stay lossless."
+    ? "One file opens here for its details and effects, and several files or a folder go straight into your library. Lossless files stay lossless."
     : "The file opens here for its details and effects, then is saved to your library. Lossless files stay lossless.";
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
@@ -42,7 +42,7 @@ export function SourcePanel() {
               busy={busy}
               busyLabel="Uploading…"
               aria-label="Drop audio files here, or browse"
-              hint={library ? "One opens here; several files or a folder go straight into your library." : "Lossless files stay lossless."}
+              hint={library ? "One opens here, and several files or a folder go straight into your library." : "Lossless files stay lossless."}
               // One file opens here to edit; several (or a folder) go straight into the library (docs/plan.md 15.3).
               onDrop={(files) => openDropped(files, library)}
               onReject={(r) => toastRejected(r)}

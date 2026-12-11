@@ -129,7 +129,7 @@ export async function flushAway(send: (method: string, path: string, body?: unkn
         ids = new Map(((await r.json()) as { items: LibraryItem[] }).items.map((it) => [it.track_id || it.youtube_id, it.id]));
       }
       const id = ids.get(op.tid);
-      if (id === undefined) { notes.push("A track changed here was removed from the server; that change was dropped."); await dequeue(op.n!); continue; }
+      if (id === undefined) { notes.push("A track changed here was removed from the server, so that change was dropped."); await dequeue(op.n!); continue; }
       path = path.replace(/^\/library\/\d+/, `/library/${id}`);
     }
     // A new order is applied to the server's current list: its tracks in the phone's order, then any the server
@@ -137,14 +137,14 @@ export async function flushAway(send: (method: string, path: string, body?: unkn
     if (op.method === "PATCH" && PL.test(op.path)) {
       const cur = await send("GET", op.path).catch(() => null);
       if (!cur) return null;
-      if (cur.status === 404) { notes.push(`"${op.label ?? "A playlist"}" was deleted on the server; its new order was dropped.`); await dequeue(op.n!); continue; }
+      if (cur.status === 404) { notes.push(`"${op.label ?? "A playlist"}" was deleted on the server, so its new order was dropped.`); await dequeue(op.n!); continue; }
       const ids = ((await cur.json()) as PlaylistDetail).track_ids;
       const mine = (op.body as { track_ids: string[] }).track_ids.filter((x) => ids.includes(x));
       body = { track_ids: [...mine, ...ids.filter((x) => !mine.includes(x))] };
     }
     const r = await send(op.method, path, body).catch(() => null);
     if (!r || r.status >= 500) return null;
-    if (r.status === 404 && op.path.startsWith("/playlists/")) notes.push(`"${op.label ?? (await playlistName(op.path.split("/")[2]!)) ?? "A playlist"}" was deleted on the server; changes to it were dropped.`);
+    if (r.status === 404 && op.path.startsWith("/playlists/")) notes.push(`"${op.label ?? (await playlistName(op.path.split("/")[2]!)) ?? "A playlist"}" was deleted on the server, so changes to it were dropped.`);
     else if (r.ok && TRACK.test(op.path)) {
       const res = (await r.json().catch(() => ({}))) as { kept_server?: string[]; title?: string };
       const kept = res.kept_server;

@@ -31,13 +31,13 @@ export function OutputTab() {
         />
       </FxRow>
       <FxSlider
-        label="Trim" hint="Trims silence at the start and end: quieter than this counts as silence; far left is off" min={TRIM_OFF} max={-20} step={1} value={fx.trimSilence ? Number(fx.silenceThresh) : TRIM_OFF}
+        label="Trim" hint="Trims silence at the start and end. Quieter than this counts as silence, and far left is off" min={TRIM_OFF} max={-20} step={1} value={fx.trimSilence ? Number(fx.silenceThresh) : TRIM_OFF}
         text={fx.trimSilence ? `${fx.silenceThresh} dB` : "off"} resetTo={Number(EFFECT_DEFAULTS.silenceThresh)}
         onChange={(v) => setFx(v === TRIM_OFF ? { trimSilence: false } : { trimSilence: true, silenceThresh: String(v) })}
         onCommit={() => void updateSilenceVisualization()}
       />
-      {fade("Fade In", "Fades up from silence at the start; far left is off", "fadeIn")}
-      {fade("Fade Out", "Fades to silence at the end; far left is off", "fadeOut")}
+      {fade("Fade In", "Fades up from silence at the start. Far left is off", "fadeIn")}
+      {fade("Fade Out", "Fades to silence at the end. Far left is off", "fadeOut")}
       <FxSlider
         label="Balance" hint="Moves the sound to the left or right" min={-100} max={100} step={5} value={fx.balance} text={balanceText(fx.balance)} resetTo={0}
         onChange={(v) => setFx({ balance: v })} onCommit={onEffectChange}

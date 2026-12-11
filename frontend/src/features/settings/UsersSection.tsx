@@ -52,7 +52,7 @@ export function UsersSection({ meId }: { meId: string }) {
             <Button variant="secondary" size="sm" className="w-full" disabled={u.id === meId} onClick={() => void resetPassword(u)}>New Password</Button>
             <Button
               variant="secondary" size="sm" className="w-full" disabled={u.id === meId}
-              onClick={() => void confirm({ title: `Remove ${u.name}?`, description: "Their account and sessions go; the library stays.", confirmLabel: "Remove" }).then(async (ok) => { if (ok) await run(() => removeUser(u.id)); })}
+              onClick={() => void confirm({ title: `Remove ${u.name}?`, description: "Their account and sessions go. The library stays.", confirmLabel: "Remove" }).then(async (ok) => { if (ok) await run(() => removeUser(u.id)); })}
             >
               Remove
             </Button>

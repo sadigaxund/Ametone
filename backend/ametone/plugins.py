@@ -161,7 +161,7 @@ def _build(specs: list, quiet: bool = False, fresh: bool = False) -> None:
         if p.returncode != 0 and lock:
             # The pinned versions cannot serve what was asked (a new plugin needing a newer library): resolve afresh.
             from .config import log
-            log.info("Plugins: the last build's versions do not fit; resolving the dependencies again.")
+            log.info("Plugins: the last build's versions do not fit, so resolving the dependencies again.")
             shutil.rmtree(tmp, ignore_errors=True)
             os.makedirs(tmp, exist_ok=True)
             p = _pip(specs, tmp, False)

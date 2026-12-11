@@ -66,7 +66,7 @@ export function PhoneLibrarySection() {
         </Button>
       </SettingsRow>
         <SettingsRow label="This Phone's Library" controlWidth="auto" description={<Desc>Play your Music Folder on this phone, without the server.</Desc>}>
-          <Button variant="secondary" size="sm" onClick={() => void confirm({ title: "Use this phone's library?", description: "The app leaves the server; you can connect again any time.", confirmLabel: "Use Phone Library" }).then((ok) => { if (ok) switchToPhoneLibrary(); })}>
+          <Button variant="secondary" size="sm" onClick={() => void confirm({ title: "Use this phone's library?", description: "The app leaves the server. You can connect again any time.", confirmLabel: "Use Phone Library" }).then((ok) => { if (ok) switchToPhoneLibrary(); })}>
             Use Phone Library
           </Button>
         </SettingsRow>
@@ -90,7 +90,7 @@ export function PhoneLibrarySection() {
           <Button variant="secondary" size="sm" loading={busy === "scan"} disabled={!!busy} onClick={() => void run("scan", rescanAll)}><RefreshCw aria-hidden /> Rescan</Button>
         </SettingsRow>
       )}
-      <SettingsRow label="Backup" controlWidth="auto" description={<Desc>Android keeps a backup with your phone's. A file holds playlists, Favorites, plays and tag edits; the music stays in its folders.</Desc>}>
+      <SettingsRow label="Backup" controlWidth="auto" description={<Desc>Android keeps a backup with your phone's. A file holds playlists, Favorites, plays and tag edits. The music stays in its folders.</Desc>}>
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" loading={busy === "export"} disabled={!!busy}
             onClick={() => void run("export", async () => { if (await exportBackup()) toastInfo("Backup saved"); })}>

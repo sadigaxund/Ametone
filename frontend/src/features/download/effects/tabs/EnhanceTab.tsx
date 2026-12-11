@@ -27,7 +27,7 @@ export function EnhanceTab() {
           onChange={(v) => { setKind(v); if (fx.enhanceMode) changeFx({ enhanceMode: v }); }}
         />
       </FxRow>
-      <FxRow label="Strength" hint="How much of the chosen enhancement; Off turns it off" wide>
+      <FxRow label="Strength" hint="How much of the chosen enhancement. Off turns it off" wide>
         <SegmentedControl
           size="sm" aria-label="Enhance strength" fullWidth options={STRENGTH}
           value={fx.enhanceMode ? fx.enhanceIntensity : "off"}

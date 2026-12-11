@@ -16,11 +16,11 @@ export function ServerStorageSection() {
   const refresh = () => setTimeout(() => void qc.invalidateQueries({ queryKey: statusKey }), 1500); // the server re-syncs in the background
   const meters = data
     ? [
-        { label: "Hot Copies", info: "Copies of the tracks you play most, kept on the Cache drive (usually an SSD), so they play without waking the library drive. Picked from your listening; the size is set below.", used: data.used, budget: data.budget, right: `${fmtBytes(data.used)} of ${fmtBytes(data.budget)} · ${plural(data.tracks, "track")}` },
+        { label: "Hot Copies", info: "Copies of the tracks you play most, kept on the Cache drive (usually an SSD), so they play without waking the library drive. Picked from your listening, with the size set below.", used: data.used, budget: data.budget, right: `${fmtBytes(data.used)} of ${fmtBytes(data.budget)} · ${plural(data.tracks, "track")}` },
         ...(data.compact?.available
           ? [{ label: "Compact Copies", info: "A smaller copy of every track (Opus, about 160 kbps), made in the background. Phones and slow connections can stream it, and offline copies can use it to save space. Your original files are never changed.", used: data.compact.tracks, budget: data.compact.total, right: `${fmtBytes(data.compact.used)} · ${data.compact.tracks} of ${data.compact.total} tracks` }]
           : []),
-        ...(data.preview ? [{ label: "Preview Cache", info: "Audio rendered while you try effects in Import, kept so going back to a setting is instant. The oldest goes first when it is full; clearing it loses nothing.", used: data.preview.used, budget: data.preview.budget, right: `${fmtBytes(data.preview.used)} of ${fmtBytes(data.preview.budget)}` }] : []),
+        ...(data.preview ? [{ label: "Preview Cache", info: "Audio rendered while you try effects in Import, kept so going back to a setting is instant. The oldest goes first when it is full, and clearing it loses nothing.", used: data.preview.used, budget: data.preview.budget, right: `${fmtBytes(data.preview.used)} of ${fmtBytes(data.preview.budget)}` }] : []),
       ]
     : [];
   return (

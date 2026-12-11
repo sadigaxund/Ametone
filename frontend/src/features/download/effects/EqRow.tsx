@@ -38,7 +38,7 @@ export function EqRow() {
   ];
 
   return (
-    <FxRow label="EQ" hint="A profile sets the sliders below; adjust them freely after" slot={<SaveProfile disabled={current ? !changed : name === "Off"} />}>
+    <FxRow label="EQ" hint="A profile sets the sliders below. Adjust them freely after" slot={<SaveProfile disabled={current ? !changed : name === "Off"} />}>
       <div className="pr-2">
         <GroupedPicker
           groups={groups} value={current ? current.name : ""} searchPlaceholder="Find a profile…" searchLabel="EQ profile"

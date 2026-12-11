@@ -31,7 +31,7 @@ def acquire(library_dir: str, server_id: str) -> None:
         raise LibraryInUse(f"Another Ametone server is using this library folder ({who}). Stop it first, or give this one another folder.")
     except OSError as e:
         from .config import log
-        log.warning("Could not lock the library folder (%s); make sure only one Ametone server uses it.", e)
+        log.warning("Could not lock the library folder (%s). Make sure only one Ametone server uses it.", e)
     fh.seek(0)
     fh.truncate()
     fh.write(json.dumps({"server_id": server_id, "host": socket.gethostname(), "pid": os.getpid(),

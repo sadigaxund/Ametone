@@ -1,5 +1,5 @@
 // Every toast text is one sentence of at most 90 characters (docs/spec TST-01, docs/plan.md 32): written for the
-// narrowest phone, three lines of about 30 characters. Scans frontend/src for toastInfo / toastError / toastFail calls.
+// narrowest phone, three lines of about 30 characters, and with no semicolon (VIS-24). Scans frontend/src for toastInfo / toastError / toastFail calls.
 // A text must be a string or template literal (`${...}` counts as 4 characters, a number); anything else (a variable,
 // an error's message) fails, unless the line or the line above carries `// toast-passthrough: <why>`.
 // Usage: node frontend/tests/toast-length-check.mjs   (no browser)
@@ -110,7 +110,10 @@ for (const file of files(root)) {
       bad.push(`${where}  not a literal text (use our own sentence, or mark it // toast-passthrough: <why>)`);
       continue;
     }
-    for (const t of out) if (t.length > MAX) bad.push(`${where}  ${t.length} characters (max ${MAX}): ${t}`);
+    for (const t of out) {
+      if (t.length > MAX) bad.push(`${where}  ${t.length} characters (max ${MAX}): ${t}`);
+      if (t.includes(";")) bad.push(`${where}  semicolon (VIS-24): ${t}`);
+    }
   }
 }
 
@@ -118,4 +121,4 @@ if (bad.length) {
   console.error(`toast-length-check: ${bad.length} problem(s)\n${bad.join("\n")}`);
   process.exit(1);
 }
-console.log(`toast-length-check: ${count} toast calls, all literal and at most ${MAX} characters`);
+console.log(`toast-length-check: ${count} toast calls, all literal, at most ${MAX} characters, no semicolon`);

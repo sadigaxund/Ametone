@@ -21,10 +21,10 @@ def main() -> None:
 
     if args.demo or args.demo_reset:
         if args.save_dir:
-            parser.error("--demo uses its own library; leave out --save-dir")
+            parser.error("--demo uses its own library, so leave out --save-dir")
         from . import demo
 
-        print("Preparing the demo library (the first time makes its audio; this takes a minute)...", flush=True)
+        print("Preparing the demo library (the first time makes its audio and takes a minute)...", flush=True)
         library, cache = demo.prepare(args.cache_dir or os.getenv("CACHE_DIRECTORY") or os.path.expanduser("~/.cache/ametone"), args.demo_reset)
         # The app reads its folders from the command line and the environment when it is imported.
         sys.argv = [sys.argv[0]]

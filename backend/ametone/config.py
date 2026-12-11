@@ -295,7 +295,7 @@ accounts.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT)
 
 
 print_startup_banner(
-    mode=("Demo (made-up library; history rebuilt each start)" if os.environ.get("AMETONE_DEMO") else "Server Save")
+    mode=("Demo (made-up library, history rebuilt each start)" if os.environ.get("AMETONE_DEMO") else "Server Save")
     if not BROWSER_DOWNLOAD_MODE else "Browser Download (temporary)",
     save_dir=DOWNLOAD_DIR,
     originals_dir=ORIGINALS_DIR,

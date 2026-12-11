@@ -406,7 +406,7 @@ Mock: https://claude.ai/artifact/2YywpZDzV7U1ghCxogDEe5 (option B)
 - [x] Rename "Processing only" to "Plugin Only" in the app's words (owner 2026-12-11: "i like plugin only better").
 
 ## 33. No semicolons in user text (owner, 2026-12-11)
-- [ ] Rule VIS-24: no semicolons in any text users read (toasts, errors, help and description lines, (i) hints, empty states, dialogs, server and Android messages the page shows). Rewrite the existing ones (about 31 in the page, 3 in JSX text, 2 Android rejects: "No permission to change files in this folder; add it again", "No permission for this folder; pick it again"); the toast check fails on a semicolon.
+- [x] Rule VIS-24: no semicolons in any text users read (toasts, errors, help and description lines, (i) hints, empty states, dialogs, server and Android messages the page shows). Rewrite the existing ones (about 31 in the page, 3 in JSX text, 2 Android rejects: "No permission to change files in this folder; add it again", "No permission for this folder; pick it again"); the toast check fails on a semicolon.
 - Partial results keep their two toasts (owner 2026-12-11: "leave as is, no need to overengineer").
 
 ## Deferred

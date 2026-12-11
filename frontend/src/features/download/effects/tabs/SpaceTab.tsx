@@ -29,7 +29,7 @@ export function SpaceTab() {
       </FxRow>
       {pct("Reverb Mix", "How much reverb (room sound) is mixed in", "reverbWet")}
       <FxSlider
-        label="Echo Time" hint="Delay between repeats; far left is off" min={0} max={800} step={10} value={fx.echoMs} text={fx.echoMs ? `${fx.echoMs} ms` : "off"} resetTo={0}
+        label="Echo Time" hint="Delay between repeats. Far left is off" min={0} max={800} step={10} value={fx.echoMs} text={fx.echoMs ? `${fx.echoMs} ms` : "off"} resetTo={0}
         onChange={(v) => setFx({ echoMs: v })} onCommit={onEffectChange}
       />
       {pct("Repeats", "Echo repeats: how long the echo keeps going", "echoRepeats", 80)}
@@ -39,13 +39,13 @@ export function SpaceTab() {
         onChange={(v) => setFx({ width: v })} onCommit={onEffectChange}
       />
       <FxSlider
-        label="8D Rotation" hint="Turns per second around your head; far left is off" min={0} max={0.5} step={0.01} value={fx.rotate} text={perTurn(fx.rotate)} resetTo={0}
+        label="8D Rotation" hint="Turns per second around your head. Far left is off" min={0} max={0.5} step={0.01} value={fx.rotate} text={perTurn(fx.rotate)} resetTo={0}
         onChange={(v) => setFx({ rotate: v })} onCommit={onEffectChange}
       />
       {hp3d && (
         <FxSwitch label="Headphone 3D" hint="Places the sound around your head (headphones)" checked={fx.hp3d} onChange={(v) => changeFx({ hp3d: v })} />
       )}
-      <FxSwitch label="Crossfeed" hint="Blends left and right a little; easier on headphones" checked={fx.crossfeed} onChange={(v) => changeFx({ crossfeed: v })} />
+      <FxSwitch label="Crossfeed" hint="Blends left and right a little, easier on headphones" checked={fx.crossfeed} onChange={(v) => changeFx({ crossfeed: v })} />
     </GroupPane>
   );
 }

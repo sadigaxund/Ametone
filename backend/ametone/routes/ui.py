@@ -12,7 +12,7 @@ async def serve_ui():
     """Serves the main UI"""
     from fastapi.responses import JSONResponse
     if not SERVE_UI:
-        return JSONResponse({"message": "Ametone server. The web app is turned off here (SERVE_UI=0); use the Ametone apps."})
+        return JSONResponse({"message": "Ametone server. The web app is turned off here (SERVE_UI=0). Use the Ametone apps."})
     index_path = os.path.join(UI_DIR, "index.html")
     if os.path.exists(index_path):
         return FileResponse(index_path)

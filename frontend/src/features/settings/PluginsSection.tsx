@@ -13,7 +13,7 @@ import { PluginLogDialog } from "./PluginLogDialog";
 import { PluginRows } from "./PluginRows";
 
 const ADD_INFO =
-  "A plugin is a Python package. Type its package name to install it from PyPI (the public Python package index), or paste a Git or zip link to install it from there. It is added to your plugins only when the install works; Ametone itself lists or recommends none.";
+  "A plugin is a Python package. Type its package name to install it from PyPI (the public Python package index), or paste a Git or zip link to install it from there. It is added to your plugins only when the install works. Ametone itself lists or recommends none.";
 
 /** Wait for the server to answer again after Restart Now, then reload the page. */
 async function waitForServer() {

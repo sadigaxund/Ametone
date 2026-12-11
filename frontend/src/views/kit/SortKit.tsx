@@ -29,7 +29,7 @@ export function SortKit() {
   return (
     <KitSection
       title="SortableList"
-      note="Drag the grip (mouse or touch). Keyboard: focus the grip, Alt+Arrow moves; or Space to pick up, Arrow to move, Space to drop, Escape to cancel."
+      note="Drag the grip (mouse or touch). Keyboard: focus the grip, Alt+Arrow moves, or Space to pick up, Arrow to move, Space to drop, Escape to cancel."
     >
       <Case label={`Order: ${items.map((i) => i.id).join(" ")}`}>
         <SortableList

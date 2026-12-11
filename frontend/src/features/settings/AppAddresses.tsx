@@ -35,7 +35,7 @@ export function AppAddresses() {
     <div className="flex min-w-0 flex-col">
       <SettingsRow
         label="Server Addresses" controlWidth="auto"
-        description={<Desc>Tried from the top; the first that answers is used.</Desc>}
+        description={<Desc>Tried from the top, and the first that answers is used.</Desc>}
       >
         <Button variant="ghost" size="sm" loading={checking} onClick={() => void checkNow()}>
           <RefreshCw aria-hidden /> Check Now

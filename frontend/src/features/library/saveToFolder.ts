@@ -45,7 +45,7 @@ export async function saveToFolder(items: LibraryItem[], what: string) {
   const n = todo.length;
   const ok = await confirm({
     title: `Save ${what} to your Music Folder?`,
-    description: `${n} track${n === 1 ? "" : "s"}${bytes ? `, ${fmt(bytes)}` : ""}, into "${folder.name}". They become files on this phone and play from there; tracks already in the folder are skipped.`,
+    description: `${n} track${n === 1 ? "" : "s"}${bytes ? `, ${fmt(bytes)}` : ""}, into "${folder.name}". They become files on this phone and play from there. Tracks already in the folder are skipped.`,
     confirmLabel: "Save",
   });
   if (!ok) return;

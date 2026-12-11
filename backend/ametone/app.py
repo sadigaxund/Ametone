@@ -311,7 +311,7 @@ async def auth_gate(request, call_next):
     if user:
         role = need(method, path)
         if not auth.at_least(user, role):
-            msg = "Only an admin can change the server." if role == "admin" else "Listeners can't change the library; an admin can make you an editor (Settings › Users)."
+            msg = "Only an admin can change the server." if role == "admin" else "Listeners can't change the library. An admin can make you an editor (Settings › Users)."
             return JSONResponse({"detail": msg}, status_code=403)
     from . import accounts  # whose playlists, Favorites, stats... (accounts.py)
     mark = accounts.set_current(user["id"] if user else None)

@@ -25,7 +25,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
         <EmptyState
           icon={<TriangleAlert aria-hidden />}
           title="Something went wrong"
-          description={`The page hit an error and stopped. Reload to carry on; your library is fine. (${this.state.error.message})`}
+          description={`The page hit an error and stopped. Reload to carry on. Your library is fine. (${this.state.error.message})`}
           action={<Button variant="primary" onClick={() => location.reload()}><RotateCw aria-hidden /> Reload</Button>}
         />
       </div>

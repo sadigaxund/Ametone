@@ -107,7 +107,7 @@ export function PluginRows({ data, onRemove, onUpdate, onDismiss, onDetails, onS
               : p.latest
                 ? <Badge size="sm" variant="primary" tone="soft">Update to {p.latest}</Badge>
                 : p.up_to_date && <Badge size="sm" variant="success" tone="soft">Up to Date</Badge>}
-            line={`${loaded ? `Source: ${p.sources.map((s) => s.name).join(", ")}.` : "Installed; it loads at the next restart."} ${MANAGED[p.managed]}.${p.latest && p.managed === "env" ? " Change the version in AMETONE_PLUGINS to update." : ""}`}
+            line={`${loaded ? `Source: ${p.sources.map((s) => s.name).join(", ")}.` : "Installed. It loads at the next restart."} ${MANAGED[p.managed]}.${p.latest && p.managed === "env" ? " Change the version in AMETONE_PLUGINS to update." : ""}`}
             actions={[update, notes, remove].filter((a): a is Action => !!a)}
             dim={loaded && !p.sources.some((s) => s.enabled)}
             slot={loaded

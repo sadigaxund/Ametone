@@ -123,7 +123,7 @@ export function LinkView({ link: given }: { link: GuestLink }) {
           { label: "Ends In", value: left(info.ends_at), hl: !ended },
         ]}
         end={
-          <Tooltip content={saved ? "Saved in Shared with Me; press to remove" : "Keep it in Shared with Me"}>
+          <Tooltip content={saved ? "Saved in Shared with Me. Press to remove" : "Keep it in Shared with Me"}>
             <Button
               variant="secondary" aria-label={saved ? "Remove from Shared with Me" : "Save to Shared with Me"} aria-pressed={!!saved} onClick={toggleSave}
               icon={<Bookmark aria-hidden className={saved ? "fill-current" : undefined} />}
@@ -145,7 +145,7 @@ export function LinkView({ link: given }: { link: GuestLink }) {
       />
       {ended && (
         <Alert variant="note" size="sm" icon={<Clock aria-hidden />} title="This link has ended">
-          What has already loaded may still play; nothing new comes from {host}.
+          What has already loaded may still play, but nothing new comes from {host}.
         </Alert>
       )}
       {items.length > 1 && <LibraryToolbar items={items} v={v} playlistOrder orderLabel="Shared Order" guest />}

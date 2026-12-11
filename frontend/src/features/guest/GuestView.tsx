@@ -108,7 +108,7 @@ export function GuestView() {
       />
       {ended && (
         <Alert variant="note" size="sm" icon={<Clock aria-hidden />} title="This link has ended">
-          What you've already loaded plays until you close this page; nothing new comes from the server.
+          What you've already loaded plays until you close this page, but nothing new comes from the server.
         </Alert>
       )}
       {items.length > 1 && <LibraryToolbar items={items} v={v} playlistOrder orderLabel="Shared Order" guest />}

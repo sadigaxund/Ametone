@@ -50,7 +50,7 @@ export function ImageRows() {
       </SettingsRow>
       {data.has && (
         <>
-          <SettingsRow label={<InfoLabel info="Fill covers the screen; Adjust picks the part and the zoom. Whole Image shows all of it, with a blurred copy where the shapes differ.">Fit</InfoLabel>} description={<Desc>How it covers the screen.</Desc>}>
+          <SettingsRow label={<InfoLabel info="Fill covers the screen. Adjust picks the part and the zoom. Whole Image shows all of it, with a blurred copy where the shapes differ.">Fit</InfoLabel>} description={<Desc>How it covers the screen.</Desc>}>
             <SegmentedControl<ImageFit> fullWidth size="sm" aria-label="Fit" options={FIT_OPTIONS} value={p.fit} onValueChange={(fit) => setImagePrefs({ fit })} />
           </SettingsRow>
           {p.fit === "fill" && (
