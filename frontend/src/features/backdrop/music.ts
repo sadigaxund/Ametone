@@ -49,13 +49,16 @@ export function loadAnalysis(track: LibraryItem, spectrum: boolean): Promise<Ana
           .then((r) => (r.ok ? (r.json() as Promise<Wire>) : null))
           .then((w) => (w?.v === 2 ? { fps: w.fps, levels: unb64(w.levels), spec: w.spec ? unb64(w.spec) : null, specN: w.spec_n ?? 48, hits: w.hits, bpm: w.bpm, phase: w.phase } : null))
           .catch(() => null);
+    // A failed load (the server away, a network error) is not remembered: the next ask tries again (owner 2026-12-11).
+    const mine = p;
+    void p.then((a) => { if (!a && cache.get(key) === mine) cache.delete(key); });
     cache.set(key, p);
     if (cache.size > 12) cache.delete(cache.keys().next().value!);
   }
   return p;
 }
 
-let current: { key: string; spec: boolean } = { key: "", spec: false };
+let current: { key: string; spec: boolean; has: boolean; at: number } = { key: "", spec: false, has: false, at: 0 };
 let lastStep = 0;
 
 /**
@@ -70,10 +73,12 @@ export function stepMusic(spectrum = false) {
   spectrum ||= current.spec;
   const { track, playing } = usePlayer.getState();
   const key = track ? `${track.id}@${track.updated_at}` : "";
-  if (current.key !== key || (spectrum && !current.spec)) {
+  // Without an analysis (it failed, e.g. the server was away), ask again every 10 s while the track plays.
+  const retry = !!track && playing && !current.has && nowMs - current.at > 10_000;
+  if (current.key !== key || (spectrum && !current.spec) || retry) {
     if (current.key !== key) setAnalysis(null);
-    current = { key, spec: spectrum };
-    if (track) void loadAnalysis(track, spectrum).then((a) => { if (current.key === key) setAnalysis(a); });
+    current = { key, spec: spectrum, has: false, at: nowMs };
+    if (track) void loadAnalysis(track, spectrum).then((a) => { if (current.key === key) { current.has = !!a; setAnalysis(a); } });
   }
   stepCore(track ? getAudio().currentTime : 0, !!(playing && track), dt);
 }

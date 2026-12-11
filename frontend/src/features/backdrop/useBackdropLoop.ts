@@ -93,20 +93,25 @@ function bridgeMusic(spectrumWanted: () => boolean) {
     // The sound itself decides (not the shown state, which once disagreed with it).
     post({ type: "clock", t: track ? el.currentTime : 0, playing: !!track && !el.paused, at: performance.timeOrigin + performance.now() });
   };
-  let key = "", spec = false;
+  let key = "", spec = false, has = false, at = 0;
   const analysis = () => {
-    const { track } = usePlayer.getState();
+    const { track, playing } = usePlayer.getState();
     const k = track ? `${track.id}@${track.updated_at}` : "", want = spectrumWanted() || (k === key && spec);
-    if (k === key && want === spec) return;
+    // Without an analysis (it failed, e.g. the server was away), ask again every 10 s while the track plays.
+    const retry = !!track && playing && !has && performance.now() - at > 10_000;
+    if (k === key && want === spec && !retry) return;
     if (k !== key) post({ type: "analysis", analysis: null });
     key = k;
     spec = want;
-    if (track) void loadAnalysis(track, want).then((a) => { if (key === k) post({ type: "analysis", analysis: a }); });
+    has = false;
+    at = performance.now();
+    if (track) void loadAnalysis(track, want).then((a) => { if (key === k) { has = !!a; post({ type: "analysis", analysis: a }); } });
   };
   // timeupdate (about 4 a second) keeps the worker's clock true; the rest are the jumps.
   const events = ["play", "playing", "pause", "seeked", "ratechange", "timeupdate", "emptied", "loadedmetadata"];
   // Both elements (crossfade.ts): the clock reads the playing one either way.
-  for (const el of allAudio()) events.forEach((ev) => el.addEventListener(ev, clock));
+  const onEvent = () => { clock(); analysis(); }; // analysis(): a missing one is asked for again (10 s apart)
+  for (const el of allAudio()) events.forEach((ev) => el.addEventListener(ev, onEvent));
   const off = usePlayer.subscribe((s, was) => {
     if (s.track !== was.track || s.playing !== was.playing) {
       clock();
@@ -120,7 +125,7 @@ function bridgeMusic(spectrumWanted: () => boolean) {
   return {
     analysis,
     stop: () => {
-      for (const el of allAudio()) events.forEach((ev) => el.removeEventListener(ev, clock));
+      for (const el of allAudio()) events.forEach((ev) => el.removeEventListener(ev, onEvent));
       off();
       offLive();
     },
