@@ -18,6 +18,9 @@ services:
       - no-new-privileges:true
     cap_drop: [ALL]
     cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE, FOWNER]
+    logging:              # the container's log keeps at most 3 files of 10 MB
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
     ports:
       - "8000:8000"
     volumes:

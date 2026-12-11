@@ -25,6 +25,37 @@ except Exception:
 
 log = logging.getLogger("ametone")
 
+
+class _NoRequestLines(logging.Filter):
+    """One line per request is 95% of a log and says nothing at INFO: only LOG_LEVEL=DEBUG keeps them."""
+    def filter(self, record):
+        return logging.getLogger().getEffectiveLevel() <= logging.DEBUG
+
+
+logging.getLogger("uvicorn.access").addFilter(_NoRequestLines())
+
+
+def _file_log():
+    """AMETONE_LOG_FILE: also log to that file, rotated at AMETONE_LOG_MAX_MB (10) keeping AMETONE_LOG_KEEP (3) old ones."""
+    path = os.getenv("AMETONE_LOG_FILE")
+    if not path:
+        return
+    from logging.handlers import RotatingFileHandler
+    try:
+        mb = float(os.getenv("AMETONE_LOG_MAX_MB") or 10)
+        keep = int(os.getenv("AMETONE_LOG_KEEP") or 3)
+        h = RotatingFileHandler(path, maxBytes=int(mb * 1024 * 1024), backupCount=max(keep, 0), encoding="utf-8")
+    except (OSError, ValueError):
+        return
+    h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    logging.getLogger().addHandler(h)
+    server = logging.getLogger("uvicorn")
+    if not server.propagate:  # started by the uvicorn command: its lines do not reach the root logger
+        server.addHandler(h)
+
+
+_file_log()
+
 # Pictures from outside (covers in imported files, uploaded images): a few KB can declare a huge image and allocate
 # gigabytes when decoded. Over this many pixels Pillow refuses it (its default only warns up to twice its limit).
 try:

@@ -105,6 +105,22 @@ function post(pathname) {
   req.end();
 }
 
+// Logs must not pile up (owner 2026-12-11): a file at AMETONE_LOG_MAX_MB (10) or more moves to .1, .1 to .2 ...,
+// keeping AMETONE_LOG_KEEP (3) old ones.
+const LOG_MAX = Math.max(0.001, Number(process.env.AMETONE_LOG_MAX_MB) || 10) * 1024 * 1024;
+const LOG_KEEP = Number.isFinite(Number(process.env.AMETONE_LOG_KEEP)) && process.env.AMETONE_LOG_KEEP !== undefined && process.env.AMETONE_LOG_KEEP !== "" ? Math.max(0, Math.floor(Number(process.env.AMETONE_LOG_KEEP))) : 3;
+function rotateLog(file) {
+  try {
+    if (fs.statSync(file).size < LOG_MAX) return;
+    if (LOG_KEEP < 1) { fs.rmSync(file, { force: true }); return; }
+    fs.rmSync(`${file}.${LOG_KEEP}`, { force: true });
+    for (let i = LOG_KEEP - 1; i >= 1; i--) {
+      if (fs.existsSync(`${file}.${i}`)) fs.renameSync(`${file}.${i}`, `${file}.${i + 1}`);
+    }
+    fs.renameSync(file, `${file}.1`);
+  } catch { /* no file yet, or busy: ignore */ }
+}
+
 async function startBackend() {
   port = await stablePort();
   const cache = path.join(data, "cache");
@@ -114,17 +130,22 @@ async function startBackend() {
     ...process.env,
     CACHE_DIRECTORY: cache,
     AMETONE_LAUNCH_TOKEN: TOKEN,
+    // The backend keeps backend.log itself (rotating); this side keeps only what it prints before logging starts.
+    AMETONE_LOG_FILE: path.join(data, "backend.log"),
   };
   delete childEnv.SAVE_DIRECTORY;
   if (libraryDir) childEnv.SAVE_DIRECTORY = libraryDir;
   const cmd = env("BACKEND")
     ? [env("BACKEND"), [String(port)], {}]
     : [env("PYTHON") || "python3", ["-m", "uvicorn", "ametone.app:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(port), "--timeout-graceful-shutdown", "2", "--no-server-header"], { cwd: REPO }];
-  const log = fs.openSync(path.join(data, "backend.log"), "a");
+  rotateLog(path.join(data, "backend.log"));
+  rotateLog(path.join(data, "backend-start.log"));
+  const log = fs.openSync(path.join(data, "backend-start.log"), "a");
   const child = spawn(cmd[0], cmd[1], { ...cmd[2], env: childEnv, stdio: ["ignore", log, log] });
   backend = child;
   child.on("error", () => {});
   child.on("exit", (code) => {
+    try { fs.closeSync(log); } catch { /* already closed */ }
     if (backend === child) backend = null;
     if (!quitting && !child.stopping && win) void recover(`The Ametone backend stopped (exit code ${code}).`);
   });
@@ -133,7 +154,7 @@ async function startBackend() {
     if (!backend) break;
     await new Promise((r) => setTimeout(r, 250));
   }
-  throw new Error(`The backend did not start. See ${path.join(data, "backend.log")}.`);
+  throw new Error(`The backend did not start. See ${path.join(data, "backend-start.log")} and ${path.join(data, "backend.log")}.`);
 }
 
 /**
@@ -155,7 +176,7 @@ async function recover(reason) {
       }
       await new Promise((r) => setTimeout(r, 1000));
     }
-    dialog.showErrorBox("Ametone", `${reason} See ${path.join(data, "backend.log")}.`);
+    dialog.showErrorBox("Ametone", `${reason} See ${path.join(data, "backend.log")} and ${path.join(data, "backend-start.log")}.`);
     app.quit();
   } finally {
     recovering = false;
@@ -206,7 +227,12 @@ async function openWindow() {
 // whose process died is reloaded rather than left blank.
 function watchRenderer(w) {
   const file = path.join(data, "renderer.log");
-  const note = (line) => { try { fs.appendFileSync(file, `${new Date().toISOString()} ${line}\n`); } catch { /* disk full: ignore */ } };
+  rotateLog(file);
+  let writes = 0;
+  const note = (line) => {
+    if (++writes % 50 === 0) rotateLog(file);
+    try { fs.appendFileSync(file, `${new Date().toISOString()} ${line}\n`); } catch { /* disk full: ignore */ }
+  };
   w.webContents.on("console-message", (e, level, message, line, source) => {
     // Electron 35+ passes one event object; older versions pass the fields as arguments (level 3 = error).
     const lvl = e && e.level !== undefined ? e.level : level;

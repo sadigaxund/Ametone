@@ -25,7 +25,10 @@ shows on the page read-only.
 | | `SERVE_UI` | `1` | `0`: no web page at the server's address ([API Only](api-only.md)). |
 | | `AMETONE_API_DOCS` | `0` | `1` turns on the API pages (`/docs`, `/redoc`, `/openapi.json`). |
 | | `PUID`, `PGID` | `568` | Docker: the user and group that own written files (never `0`). |
-| | `LOG_LEVEL` | `INFO` | Log detail. |
+| | `LOG_LEVEL` | `INFO` | Log detail. `DEBUG` also logs one line per request (off otherwise, they are most of a log). |
+| | `AMETONE_LOG_FILE` | none | Also log to this file, rotated at `AMETONE_LOG_MAX_MB` (the desktop app sets it to its `backend.log`). |
+| | `AMETONE_LOG_MAX_MB` | `10` | Size at which the log file rotates. |
+| | `AMETONE_LOG_KEEP` | `3` | How many old log files are kept (`.1`, `.2`, ...). |
 | `--port`, `--host` | | `8000` | Where the server listens (Python; the Docker image listens on 8000). |
 | `--demo` | | | A made-up library with a year of listening, kept in the cache folder; `--demo-reset` starts it over. |
 
