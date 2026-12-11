@@ -77,7 +77,7 @@ export async function toggleKeep(item: KeptItem): Promise<void> {
 function what(item: KeptItem): string {
   switch (item.kind) {
     case "favorites": return "Favorites";
-    case "artist": return "This artist's tracks";
+    case "artist": return "This artist";
     case "playlist": return "This playlist";
     case "album": return "This album";
     default: return "This track";
