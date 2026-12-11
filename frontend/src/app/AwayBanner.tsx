@@ -20,6 +20,7 @@ export function AwayBanner() {
   const { away, since, pending } = useAway();
   useEffect(() => {
     const back = (e: Event) => {
+      // full-refetch: the server is back after being away: the changes that waited went to it and its own lists replace the remembered ones.
       void queryClient.invalidateQueries();
       const notes = (e as CustomEvent<string[]>).detail ?? [];
       if (notes.length) console.info("The server took these changes only in part:", notes);

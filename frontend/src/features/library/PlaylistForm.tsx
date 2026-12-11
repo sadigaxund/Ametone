@@ -21,7 +21,8 @@ interface Props {
   /** Set to edit an existing playlist; otherwise the form creates one. */
   playlist: PlaylistSummary | null;
   items: LibraryItem[];
-  onSaved: (id: string) => void;
+  /** The playlist as the server saved it. */
+  onSaved: (saved: PlaylistSummary) => void;
 }
 
 /**
@@ -67,7 +68,7 @@ export function PlaylistForm({ open, onOpenChange, playlist, items, onSaved }: P
     try {
       const saved = editing ? await updatePlaylist(playlist.id, body) : await createPlaylist(body);
       onOpenChange(false);
-      onSaved(editing ? playlist.id : saved.id);
+      onSaved(saved);
     } catch (e) {
       toastFail("Could not save the playlist", "Playlist save failed", e);
     } finally {

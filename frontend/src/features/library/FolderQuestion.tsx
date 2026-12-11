@@ -21,6 +21,7 @@ export function FolderQuestion() {
   const answer = (how: "asIs" | "each" | "later") =>
     void answerFolder(f.uri, how === "asIs")
       .then(async (held) => {
+        // full-refetch: a new Music Folder's files all changed state at once (the phone's lists, read on the device).
         await queryClient.invalidateQueries();
         if (how === "each" && held.length) {
           startReview(held, "library");

@@ -105,6 +105,7 @@ async function sendPicked(keep: Picked[], later = false, quiet = false): Promise
     for (const p of keep.slice(i, i + 20)) if (took.has(p.path)) inLibrary.push(p.file);
   }
   void deleteOriginals(inLibrary.map((f) => desktop?.pathForFile?.(f) ?? ""));
+  // full-refetch: a folder import brings any number of new tracks.
   await queryClient.invalidateQueries({ queryKey: libraryKey });
   if (quiet && done) return ids;
   if (!done) {

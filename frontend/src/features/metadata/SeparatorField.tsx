@@ -43,6 +43,7 @@ async function commit(sep: string) {
   try {
     const r = await rewriteSeparator(false);
     toastInfo(`${r.tracks} track${r.tracks === 1 ? "" : "s"} updated, their files follow soon`);
+    // full-refetch: the Tag Separator rewrite changes every track saved with another one.
     await queryClient.invalidateQueries({ queryKey: libraryKey });
   } catch (e) {
     toastFail("Could not rewrite the files", "Rewrite separator failed", e);

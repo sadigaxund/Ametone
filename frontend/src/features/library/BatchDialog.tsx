@@ -75,6 +75,7 @@ export function BatchDialog({ open, onOpenChange }: { open: boolean; onOpenChang
     try {
       const res = await batchEdit(body);
       toastInfo(`Updated ${plural(res.affected)}`);
+      // full-refetch: a batch edit changes any number of tracks on the server.
       await queryClient.invalidateQueries({ queryKey: libraryKey });
       setMatch("");
       setReplace("");

@@ -3,12 +3,11 @@
 // set aside and comes back afterwards. Save Changes writes the details, and rebuilds the file in place only when the
 // effects or the cut changed (never a sibling track).
 import { coverUrl, editSource, getTrack, patchTrack, reprocessTrack, type LibraryItem, type LibraryItemDetail } from "@/api";
-import { queryClient } from "@/app/queryClient";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
-import { libraryKey } from "@/features/library/data";
 import { metaFrom, toPatch } from "@/features/library/edit/draft";
 import { stateFromTrack } from "@/features/library/edit/fxSwap";
+import { mergeRow } from "@/features/library/rows";
 import { updateTrack } from "@/features/player";
 import { useEditTrack } from "@/stores/editTrack";
 import { useEffects } from "@/stores/downloadEffects";
@@ -102,7 +101,8 @@ export async function saveEdit(): Promise<boolean> {
       d = await reprocessTrack(ed.detail.id, { fx, start_time: start > 0.05 ? start : null, end_time: end < dur - 0.05 ? end : null });
     }
     updateTrack(d.id, (t: LibraryItem) => ({ ...t, ...d }));
-    await queryClient.invalidateQueries({ queryKey: libraryKey });
+    // The saved track into the library list from the server's answer (VIS-25), a new picture without its old address.
+    mergeRow(d, !!meta.thumbBase64);
     toastInfo(rebuild ? "Saved and rebuilt" : "Changes saved");
     return true;
   } catch (e) {

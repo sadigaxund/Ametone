@@ -21,6 +21,7 @@ export async function uploadPhone(ids: number[]) {
     toastFail("Uploaded, but the playlists and Favorites did not follow", "Carry lists failed", e);
     return { favorites: 0, playlists: 0 };
   });
+  // full-refetch: several phone tracks were uploaded, with their playlists and Favorites.
   await queryClient.invalidateQueries();
   if (r.sent) toastInfo(`Uploaded ${r.sent} track${r.sent === 1 ? "" : "s"} to the server`);
   if (r.errors.length) {

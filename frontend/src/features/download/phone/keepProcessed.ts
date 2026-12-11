@@ -27,6 +27,7 @@ export async function keepProcessed(path: string, filename: string, later = fals
   if (prev) Object.assign(prev, t);
   else d.tracks.push(t);
   saveSoon();
+  // full-refetch: the phone's own lists (read on the device, no download) take the new file.
   await queryClient.invalidateQueries();
   return folder.name;
 }

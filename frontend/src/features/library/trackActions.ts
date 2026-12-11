@@ -9,14 +9,9 @@ import { libraryKey, playlistKey, playlistsKey } from "./data";
 import { trackKey } from "./filter";
 import { trashNow } from "./trashNow";
 
-/** Optimistic favorite flip in the list cache; the player handles its own copies, rollback and the toast. */
+/** Favorite from a row: at once in the list and the player (`toggleFavorite`, which also flips back on a refusal). */
 export async function toggleFav(item: LibraryItem) {
-  const flip = (fav: boolean) =>
-    queryClient.setQueryData<{ items: LibraryItem[] }>(libraryKey, (d) =>
-      d && { items: d.items.map((t) => (t.id === item.id ? { ...t, favorite: fav } : t)) });
-  flip(!item.favorite);
   await toggleFavorite(item);
-  await queryClient.invalidateQueries({ queryKey: libraryKey });
 }
 
 /** Confirm, then move the track to the Trash (a phone file into its Music Folder's .trash). Resolves true once done. */
@@ -77,6 +72,13 @@ async function playlistStep(pid: string, key: string, add: boolean): Promise<boo
 export function rememberNewPlaylist(p: PlaylistSummary) {
   queryClient.setQueryData<Summaries>(playlistsKey, (d) => d && (d.items.some((x) => x.id === p.id) ? d : { ...d, items: [...d.items, { ...p, count: 0 }] }));
   queryClient.setQueryData<PlaylistDetail>(playlistKey(p.id), { ...p, count: 0, track_ids: [] });
+}
+
+/** Several tracks by their keys (Add Tracks in a playlist's header): each a step in place, one error at the end. */
+export async function addKeysToPlaylist(pid: string, keys: string[]) {
+  let failed = 0;
+  for (const k of keys) if (!(await playlistStep(pid, k, true))) failed++;
+  if (failed) toastError(`${failed} track${failed === 1 ? "" : "s"} not added to the playlist`);
 }
 
 export async function addItemToPlaylist(pid: string, item: LibraryItem) {

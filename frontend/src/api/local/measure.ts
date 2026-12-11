@@ -38,6 +38,7 @@ export function measureMissing(d: PhoneDoc): void {
     if (!changed) return;
     changed = 0;
     saveSoon();
+    // full-refetch: the phone's own library (read on the device, no download): many tracks' lengths were measured.
     void queryClient.invalidateQueries({ queryKey: ["library"] });
   };
   const worker = async () => {

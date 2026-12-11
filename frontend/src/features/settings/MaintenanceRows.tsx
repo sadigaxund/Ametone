@@ -25,6 +25,7 @@ export function MaintenanceRows() {
     try {
       // toast-passthrough: the task returns a fixed sentence with a count
       toastInfo(await task());
+      // full-refetch: a library task (rebuild, clean-up, discovery) changes any number of tracks on the server.
       await qc.invalidateQueries({ queryKey: libraryKey });
     } catch {
       // toast-passthrough: `failure` is a fixed sentence given by the caller

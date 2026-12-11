@@ -1,14 +1,13 @@
 import { useState } from "react";
+import { mergeRow } from "../rows";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip } from "my-you-eye";
 import { isPhoneLibrary } from "@/api/server";
 import { ApiError, coverUrl, patchTrack, reprocessTrack, trackTitle, type LibraryItem, type LibraryItemDetail } from "@/api";
-import { queryClient } from "@/app/queryClient";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { updateTrack } from "@/features/player";
 import { useMeta } from "@/stores/downloadMeta";
-import { libraryKey } from "../data";
 import { deleteItem } from "../trackActions";
 import { metaFrom, toPatch, type MetaDraft } from "./draft";
 import { stateFromTrack } from "./fxSwap";
@@ -38,9 +37,10 @@ export function EditForm({ detail, onClose }: Props) {
   const [noOriginal, setNoOriginal] = useState(false);
   const [tab, setTab] = useState("meta");
 
-  const done = async (d: LibraryItemDetail) => {
+  const done = (d: LibraryItemDetail) => {
     syncPlayer(d);
-    await queryClient.invalidateQueries({ queryKey: libraryKey });
+    // Into the library list from the server's answer (VIS-25), a new picture without its old address.
+    mergeRow(d, typeof meta.coverBase64 === "string");
     onClose();
   };
 
@@ -48,7 +48,7 @@ export function EditForm({ detail, onClose }: Props) {
     setSaving(true);
     try {
       // The delimiter is the global tag separator of the Download form.
-      await done(await patchTrack(detail.id, toPatch(meta, useMeta.getState().delimiter)));
+      done(await patchTrack(detail.id, toPatch(meta, useMeta.getState().delimiter)));
       toastInfo("Metadata saved");
     } catch (e) {
       toastFail("Could not save this track", "Edit save failed", e);
@@ -62,7 +62,7 @@ export function EditForm({ detail, onClose }: Props) {
     setNoOriginal(false);
     try {
       // The card is open while Rebuild is clicked: the store holds this track's settings.
-      await done(await reprocessTrack(detail.id, { fx: currentFx() }));
+      done(await reprocessTrack(detail.id, { fx: currentFx() }));
       toastInfo("File rebuilt");
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) setNoOriginal(true);

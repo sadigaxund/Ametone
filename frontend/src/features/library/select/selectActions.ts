@@ -75,8 +75,7 @@ export async function selRemoveFromPlaylist(pid: string) {
 export async function selFavorite() {
   const list = picked();
   const all = list.every((t) => t.favorite);
-  for (const t of list) if (!!t.favorite === all) await toggleFavorite(t);
-  await queryClient.invalidateQueries({ queryKey: libraryKey });
+  for (const t of list) if (!!t.favorite === all) await toggleFavorite(t); // each in place (VIS-25)
   toastInfo(all ? `Removed ${n(list.length)} from Favorites` : `Added ${n(list.length)} to Favorites`);
   clearSelection();
 }

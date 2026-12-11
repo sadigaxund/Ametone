@@ -76,6 +76,7 @@ export async function saveToFolder(items: LibraryItem[], what: string) {
   } finally {
     running = false;
   }
+  // full-refetch: several tracks were copied into the phone's Music Folder (the phone's own lists, read on the device).
   await queryClient.invalidateQueries();
   scheduleSync(300); // offline copies of what is now in the folder are not needed any more
   if (saved) void playDoneSound(); // the same drop as a finished Import (IMP-57); silent while music plays

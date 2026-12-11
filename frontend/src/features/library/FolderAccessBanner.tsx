@@ -30,6 +30,7 @@ export function FolderAccessBanner() {
         if (n === null) return;
         setLost(await lostMusicFolder());
         toastInfo(n ? `Music Folder open again, ${n} track${n === 1 ? "" : "s"} read` : "Music Folder open again");
+        // full-refetch: the Music Folder is readable again: any number of the phone's tracks came back (read on the device).
         await queryClient.invalidateQueries();
       })
       .catch((e: unknown) => toastFail("Could not use that folder", "Folder access failed", e));

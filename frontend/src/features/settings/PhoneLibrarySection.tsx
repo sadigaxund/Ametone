@@ -17,6 +17,7 @@ import { Desc } from "./Desc";
 /** Refresh every list after the phone library changed. */
 function useRefresh() {
   const qc = useQueryClient();
+  // full-refetch: the phone library's folders changed: any number of its tracks (read on the device).
   return () => qc.invalidateQueries();
 }
 

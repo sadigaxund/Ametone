@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDownToLine, Heart, ListMusic, ListPlus, Pencil, Settings2, Trash2 } from "lucide-react";
 import { DropdownMenuItem } from "my-you-eye";
-import { addToPlaylist, playlistCoverUrl, type LibraryItem, type PlaylistDetail } from "@/api";
+import { playlistCoverUrl, type LibraryItem, type PlaylistDetail } from "@/api";
+import { addKeysToPlaylist } from "./trackActions";
 import { AddTracksDialog } from "./AddTracksDialog";
 import { useRoute } from "@/app/router";
 import { useOffline } from "@/features/offline/store";
@@ -31,7 +31,6 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
   const editPlaylist = useLibraryUi((s) => s.patch);
   const canShare = useShareAvailable();
   const [adding, setAdding] = useState(false);
-  const qc = useQueryClient();
   const { library } = useCrumbs();
   if (source.type === "favorites") {
     return (
@@ -59,10 +58,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
     {adding && (
       <AddTracksDialog
         title={playlist.name} has={playlist.track_ids} already="Already in this playlist" onClose={() => setAdding(false)}
-        onAdd={async (ids) => {
-          for (const id of ids) await addToPlaylist(playlist.id, id);
-          await qc.invalidateQueries();
-        }}
+        onAdd={(ids) => addKeysToPlaylist(playlist.id, ids)}
       />
     )}
     <ListHeader

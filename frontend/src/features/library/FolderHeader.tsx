@@ -22,6 +22,7 @@ async function rescan(key: string) {
   const f = d.folders.find((x) => folderKey(x.uri) === key);
   if (!f) return;
   const n = await scanFolder(d, f);
+  // full-refetch: a rescan of the Music Folder can change any number of the phone's tracks (read on the device).
   await queryClient.invalidateQueries();
   toastInfo(n ? `Read ${n} track${n === 1 ? "" : "s"}` : "No audio files found in that folder");
 }
@@ -37,6 +38,7 @@ export function FolderHeader({ id, tracks }: { id: string; tracks: LibraryItem[]
   const canEdit = useCanEdit();
   const serverItems = useLibrary().items;
   useEffect(() => {
+    // full-refetch: linked phone files to any number of server tracks (the phone's lists, read on the device).
     if (server && serverItems.length) void linkMatches(serverItems).then((n) => { if (n) void queryClient.invalidateQueries(); });
   }, [server, serverItems]);
   const up = server ? tracks.filter((t) => onServer(t.track_id)).length : 0;

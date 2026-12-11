@@ -22,6 +22,12 @@ export function updateTrack(id: number, fn: (t: LibraryItem) => LibraryItem) {
   });
 }
 
+/** The same change in the library's cached list too (VIS-25: in place, never a whole-list download). */
+export function updateEverywhere(id: number, fn: (t: LibraryItem) => LibraryItem) {
+  updateTrack(id, fn);
+  queryClient.setQueryData<{ items: LibraryItem[] }>(["library"], (d) => d && { ...d, items: d.items.map((t) => mapTrack(t, id, fn)) });
+}
+
 /**
  * Call after the library list is (re)fetched: refreshes the player's copies (favorite, play stats,
  * updated_at) and drops queued tracks that no longer exist. A playing track that was deleted keeps
@@ -43,12 +49,12 @@ export async function toggleFavorite(track: LibraryItem | null = state().track) 
   if (GUEST) return void guestHeart(track); // a guest's heart counts on the link, never on the owner's Favorites
   if (track.share) return heartLinkTrack(track); // someone else's link opened in the app: the same, as this device
   const next = !track.favorite;
-  updateTrack(track.id, (t) => ({ ...t, favorite: next }));
+  // At once in the player and the library list; the server's refusal flips both back.
+  updateEverywhere(track.id, (t) => ({ ...t, favorite: next }));
   try {
     await setFavorite(track.id, next);
-    void queryClient.invalidateQueries({ queryKey: ["library"] });
   } catch {
-    updateTrack(track.id, (t) => ({ ...t, favorite: !next }));
+    updateEverywhere(track.id, (t) => ({ ...t, favorite: !next }));
     toastError("Could not update favorite");
   }
 }

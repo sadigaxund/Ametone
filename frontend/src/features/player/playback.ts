@@ -234,4 +234,4 @@ export function setSleep(mode: "off" | number | "eot") {
   }
 }
 
-export { syncLibrary, toggleFavorite, updateTrack } from "./trackSync";
+export { syncLibrary, toggleFavorite, updateEverywhere, updateTrack } from "./trackSync";

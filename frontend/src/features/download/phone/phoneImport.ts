@@ -69,6 +69,7 @@ export async function savePhoneFile(): Promise<boolean> {
       title: m.title.trim(), subtitle: m.subtitle.trim(), album: m.albums[0] ?? "", year: m.year.trim(), artists: m.artists, genres: m.genres,
       custom, removed: [], ...(m.thumbBase64 ? { cover: m.thumbBase64 } : {}),
     });
+    // full-refetch: the phone's own lists (read on the device, no download) take the new file.
     await queryClient.invalidateQueries();
     toastInfo("Saved to your Music Folder");
     await deleteOriginals([f.uri]);
@@ -119,6 +120,7 @@ export async function importPhoneFiles(files: Pick<ScannedFile, "uri" | "name">[
       failed.push(f.name);
     }
   }
+  // full-refetch: several files went into the library at once.
   await queryClient.invalidateQueries();
   const n = done.length - same;
   if (!quiet) {

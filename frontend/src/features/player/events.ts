@@ -2,7 +2,6 @@ import { isLinkId } from "@/features/guest/link";
 // Wires the audio element to the store, media session, resume state and play stats. Run once.
 import { markPlayed } from "@/api";
 import { toastError } from "@/app/toast";
-import { queryClient } from "@/app/queryClient";
 import { stopPlayback as stopPreview } from "@/features/download/preview/controller";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { usePreview } from "@/stores/previewStore";
@@ -10,7 +9,7 @@ import { getMediaOwner } from "@/util/mediaOwner";
 import { allAudio, disarmStat, getArmedStatId, getAudio, onAudio } from "./engine";
 import { fadeWindow, prepareCrossfade, requestFade, takeFadeRequest } from "./crossfade";
 import { claimSession, markPaused, updateMetadata, updatePosition } from "./mediaSession";
-import { hasNextAuto, setSleep, step, updateTrack } from "./playback";
+import { hasNextAuto, setSleep, step, updateEverywhere } from "./playback";
 import { endListen, flushListens, listenCounted, listenFinished, listenPlayAsked, listenPlaying, listenTime } from "./listen";
 import { clearResume, saveResume } from "./resume";
 import { restOutput, routeOutput, wakeOutput, setSource } from "./output";
@@ -31,8 +30,8 @@ function countPlay(id: number) {
   if (isLinkId(id)) return; // someone else's link: the play counts there, through the listen report
   markPlayed(id)
     .then((stats) => {
-      updateTrack(id, (t) => ({ ...t, play_count: stats.play_count, last_played: stats.last_played }));
-      void queryClient.invalidateQueries({ queryKey: ["library"] });
+      // The server's count, in the player and the library list (VIS-25: no whole-list download per play).
+      updateEverywhere(id, (t) => ({ ...t, play_count: stats.play_count, last_played: stats.last_played, recent_plays: (t.recent_plays ?? 0) + 1 }));
     })
     .catch(() => {});
 }

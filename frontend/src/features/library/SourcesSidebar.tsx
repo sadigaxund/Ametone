@@ -12,14 +12,14 @@ import { BuiltinEntry } from "./BuiltinEntry";
 import { PinnedEntry } from "./PinnedEntry";
 import { movePin, usePins } from "./pins";
 import { useQuery } from "@tanstack/react-query";
-import { listTrash, type LibraryItem, type PlaylistSummary } from "@/api";
+import { listTrash, type LibraryItem, type PlaylistDetail, type PlaylistSummary } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { useRoute } from "@/app/router";
 import { useKeepAvailable } from "@/features/offline/keep";
 import { useStoredIds } from "@/features/offline/useStoredIds";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { useIsMobile } from "@/util/useMediaQuery";
-import { playlistsKey } from "./data";
+import { playlistKey, playlistsKey } from "./data";
 import { dynamicTracks } from "./filter";
 import { PlaylistEntry } from "./PlaylistEntry";
 import { PlaylistForm } from "./PlaylistForm";
@@ -237,9 +237,16 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           onOpenChange={(o) => !o && closeForm()}
           playlist={shown.open ? shown.playlist : null}
           items={items}
-          onSaved={(id) => {
-            void queryClient.invalidateQueries({ queryKey: playlistsKey });
-            open(paths.playlist(id));
+          onSaved={(saved) => {
+            // Into the sidebar's list from the server's answer (VIS-25): a manual playlist keeps its count.
+            queryClient.setQueryData<{ items: PlaylistSummary[] }>(playlistsKey, (d) => {
+              if (!d) return d;
+              const had = d.items.find((x) => x.id === saved.id);
+              const next = { ...saved, count: had?.count ?? 0 };
+              return { ...d, items: had ? d.items.map((x) => (x.id === saved.id ? next : x)) : [...d.items, next] };
+            });
+            queryClient.setQueryData<PlaylistDetail>(playlistKey(saved.id), (d) => d && { ...d, ...saved, count: d.count });
+            open(paths.playlist(saved.id));
           }}
         />
       )}

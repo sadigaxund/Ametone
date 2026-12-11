@@ -12,7 +12,7 @@ import { toastError, toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { useRoute } from "@/app/router";
 import { useLibraryUi } from "@/stores/libraryUi";
-import { playlistKey, playlistsKey } from "./data";
+import { playlistKey } from "./data";
 import { trackKey } from "./filter";
 import { TrackRow } from "./TrackRow";
 import type { Visible } from "./useVisible";
@@ -149,9 +149,10 @@ export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, edit
     try {
       await reorderPlaylistTracks(playlist.id, next);
     } catch {
+      // Refused: the order before the drag comes back (VIS-25), with an error.
+      qc.setQueryData<PlaylistDetail>(playlistKey(playlist.id), playlist);
       toastError("Could not change the order");
     }
-    await qc.invalidateQueries({ queryKey: playlistsKey });
   };
 
   return (

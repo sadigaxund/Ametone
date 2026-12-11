@@ -3,7 +3,7 @@ import { deletePlaylist, reorderPlaylists, type PlaylistSummary } from "@/api";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
 import { toastError } from "@/app/toast";
-import { playlistsKey } from "./data";
+import { playlistKey, playlistsKey } from "./data";
 
 /** Confirm then delete; resolves true when the playlist is gone. Tracks themselves are kept. */
 export async function removePlaylist(p: PlaylistSummary): Promise<boolean> {
@@ -16,7 +16,9 @@ export async function removePlaylist(p: PlaylistSummary): Promise<boolean> {
   if (!ok) return false;
   try {
     await deletePlaylist(p.id);
-    await queryClient.invalidateQueries({ queryKey: playlistsKey });
+    // Out of the sidebar's list in place (VIS-25).
+    queryClient.setQueryData<{ items: PlaylistSummary[] }>(playlistsKey, (d) => d && { ...d, items: d.items.filter((x) => x.id !== p.id) });
+    queryClient.removeQueries({ queryKey: playlistKey(p.id) });
     return true;
   } catch {
     toastError("Could not delete the playlist");
@@ -34,7 +36,8 @@ export async function moveEntry(playlists: PlaylistSummary[], from: number, to: 
   try {
     await reorderPlaylists(next.map((p) => p.id));
   } catch {
-    /* legacy ignored errors; the refetch below restores the server order */
+    // Refused: the order before the drag comes back (VIS-25), with an error.
+    queryClient.setQueryData(playlistsKey, { items: playlists });
+    toastError("Could not change the order");
   }
-  await queryClient.invalidateQueries({ queryKey: playlistsKey });
 }
