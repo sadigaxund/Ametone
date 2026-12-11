@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships Pill toasts.
-// Upstream: sadigaxund/my-you-eye#TBD (not filed yet; the owner decides what is filed)
+// Upstream: sadigaxund/my-you-eye#192
 // A small pill centred under the page's top bar, as wide as its text, with a status mark centred on the text and no
 // close button. Each pill leaves by itself after `duration` and never pauses (hover, focus, tap, a blurred window);
 // a tap or a swipe up dismisses it early. The text wraps (never cut); it drops in and leaves upward.

@@ -111,6 +111,7 @@ export function Transport({ queue }: { queue?: { open: boolean; toggle: () => vo
             onClick={() => (queue ? queue.toggle() : usePlayer.getState().patch({ showQueue: !showQueue }))}
           >
             <ListMusic aria-hidden />
+            {/* A corner dot by hand until my-you-eye has one (sadigaxund/my-you-eye#193). */}
             {hasQueue && <span aria-hidden data-queue-dot="" className="absolute right-0.5 top-0.5 block size-1.5 rounded-full bg-primary" />}
           </Button>
           </Tooltip>
