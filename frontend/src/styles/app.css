@@ -58,7 +58,7 @@ html[data-lib-locked] #app-main {
 
 /* A list header without a cover, tinted by the accent: AmbientBackdrop's look (its own tokens) drawn from the live colour.
    AmbientBackdrop tints from a picture only and cross-fades each new one, so with the RGB accent, which moves once a
-   second, the header pulsed (2026-12-12). */
+   second, the header pulsed (2026-12-12). Upstream: sadigaxund/my-you-eye#194 */
 .accent-tint { position: absolute; inset: 0; z-index: -10; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .accent-tint::before { content: ""; position: absolute; inset: -1.75rem; background: var(--color-primary); filter: blur(var(--ambient-blur)) brightness(var(--ambient-dim)) saturate(var(--ambient-saturate)); }
 .accent-tint::after { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--color-bg) calc(var(--ambient-overlay) * 100%), transparent); }

@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships HeaderListEditor.
-// Upstream: none yet (see my-you-eye-notes)
+// Upstream: sadigaxund/my-you-eye#195
 import { Plus, X } from "lucide-react";
 import { Button, Input } from "my-you-eye";
 
