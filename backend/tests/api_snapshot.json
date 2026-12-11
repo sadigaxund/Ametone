@@ -71,7 +71,9 @@
   "GET /info": {
    "query:url": true
   },
-  "GET /library": {},
+  "GET /library": {
+   "query:since": false
+  },
   "GET /library/originals/{video_id}": {
    "path:video_id": true
   },

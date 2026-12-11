@@ -3,6 +3,7 @@ import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getPlaylist, listLibrary, listPlaylists, type LibraryItem, type PlaylistDetail } from "@/api";
 import { syncLibrary } from "@/features/player";
+import { queryClient } from "@/app/queryClient";
 
 export const libraryKey = ["library"] as const;
 export const playlistsKey = ["playlists"] as const;
@@ -10,7 +11,12 @@ export const playlistKey = (id: string) => ["playlists", id] as const;
 
 /** The one `GET /library` payload; unresolved stubs stay out of the resolved list (legacy `loadLibrary`). */
 export function useLibrary() {
-  const query = useQuery({ queryKey: libraryKey, queryFn: listLibrary, refetchOnMount: "always" });
+  // Each load asks only for what changed since the list held here (docs/plan.md 36), so loading on every mount is cheap.
+  const query = useQuery({
+    queryKey: libraryKey,
+    queryFn: () => listLibrary(queryClient.getQueryData<Awaited<ReturnType<typeof listLibrary>>>(libraryKey)),
+    refetchOnMount: "always",
+  });
   const all = query.data?.items;
   // Keep the player's copies (favorite, stats, updated_at) and queue in step after every fetch.
   useEffect(() => {

@@ -1,6 +1,7 @@
 // Server away (docs/plan.md 9b, was state G): a page on another address (the Android app, the web client) remembers
 // the server's lists while it answers. When it stops answering, the app keeps working from them: kept tracks play
 // (the service worker answers their audio), the rest are greyed, and changes wait (writes.ts) until it answers again.
+import { applyChanges, type LibraryChanges, type LibraryList } from "../libraryChanges";
 import { create } from "zustand";
 import { REMOTE_PAGE } from "@/app/appBuild";
 import { apiUrl, authHeaders } from "../server";
@@ -101,6 +102,21 @@ const limited = (real: () => Promise<Response>) => Promise.race([
 /** Try the server again now (the banner's Retry). */
 export const retryServer = () => void check();
 
+/** Where an answer is remembered: the library list whole, whatever `since` asked (docs/plan.md 36). */
+const memoryPath = (path: string) => (/^\/library\?since=/.test(path) ? "/library" : path);
+
+/** Remember a GET's answer; a library changes answer is applied to the remembered whole list. */
+async function keep(path: string, text: string) {
+  if (memoryPath(path) !== path) {
+    const part = JSON.parse(text) as LibraryChanges<{ id: number }>;
+    const had = await recall("/library");
+    const full = applyChanges(had ? (JSON.parse(had.text) as LibraryList<{ id: number }>) : undefined, part);
+    if (!part.removed || had) await remember("/library", JSON.stringify(full));
+    return;
+  }
+  await remember(path, text);
+}
+
 /** fetch() to the server for a page on another address: remembers lists, and answers from them while away. */
 export async function remoteFetch(method: string, path: string, init: RequestInit, real: () => Promise<Response>): Promise<Response> {
   if (!REMOTE_PAGE && relay && /^\/config(\?|$)/.test(path)) {
@@ -114,7 +130,7 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
   const body = typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : undefined;
   if (REMOTE_PAGE && !fresh && !useAway.getState().away) {
     if (await seenBefore()) {
-      const seen = m === "GET" && KEEP.test(path) ? await recall(path) : undefined;
+      const seen = m === "GET" && KEEP.test(path) ? await recall(memoryPath(path)) : undefined;
       if (seen) {
         void startCheck();
         return answer(seen);
@@ -131,7 +147,7 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
   }
   if (useAway.getState().away) {
     if (m === "GET") {
-      const v = KEEP.test(path) ? await recall(path) : undefined;
+      const v = KEEP.test(path) ? await recall(memoryPath(path)) : undefined;
       if (v) return answer(v);
       if (/^\/library\/\d+$/.test(path)) {
         // A track never opened before: its row in the remembered list will do.
@@ -152,7 +168,7 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
       await goAway();
       return remoteFetch(method, path, init, real);
     }
-    if (m === "GET" && r.ok && KEEP.test(path) && (r.headers.get("content-type") ?? "").includes("json")) void r.clone().text().then((t) => remember(path, t));
+    if (m === "GET" && r.ok && KEEP.test(path) && (r.headers.get("content-type") ?? "").includes("json")) void r.clone().text().then((t) => keep(path, t));
     if (DOWN.has(r.status) && (await recall("/config"))) {
       if (await pickAddress(true)) return remoteFetch(method, path, init, real); // another address answers
       await goAway();

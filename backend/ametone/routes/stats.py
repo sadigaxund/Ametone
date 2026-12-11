@@ -1,5 +1,8 @@
 """Listening stats: listen reports and the Stats tab data."""
-from fastapi import APIRouter, Body, Query
+import hashlib
+import json
+from fastapi import APIRouter, Body, Query, Request, Response
+from fastapi.encoders import jsonable_encoder
 from .. import accounts, stats, stats_report
 from ..config import db
 from .library import library_sizes
@@ -33,8 +36,16 @@ def stats_ambience(payload: dict = Body(...)):
 
 
 @router.get("/stats")
-def stats_get(range: str = Query("month")):
-    """Everything the Stats tab shows for a range (week / month / year / all), plus today's applicable stories."""
+def stats_get(request: Request, range: str = Query("month")):
+    """Everything the Stats tab shows for a range (week / month / year / all), plus today's applicable stories.
+    Sent only when it changed (docs/plan.md 36): an ETag of the report, and a 304 without a body when the page's
+    copy is the same (browsers ask that by themselves; `Cache-Control: no-cache` makes them ask every time)."""
     _require_library()
     sizes = lambda: {int(k): v for k, v in library_sizes()["sizes"].items()}  # noqa: E731
-    return stats_report.build(range, accounts.overlay(db.get_library()), sizes, _has_cover)
+    report = stats_report.build(range, accounts.overlay(db.get_library()), sizes, _has_cover)
+    body = json.dumps(jsonable_encoder(report), separators=(",", ":"), ensure_ascii=False).encode()
+    tag = '"' + hashlib.blake2b(body, digest_size=12).hexdigest() + '"'
+    headers = {"ETag": tag, "Cache-Control": "private, no-cache"}
+    if tag in [t.strip() for t in request.headers.get("if-none-match", "").split(",")]:
+        return Response(status_code=304, headers=headers)
+    return Response(body, media_type="application/json", headers=headers)

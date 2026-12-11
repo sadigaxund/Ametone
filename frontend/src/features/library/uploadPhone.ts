@@ -40,6 +40,6 @@ export async function serverCopy(phoneTrackId: string, phoneId: number): Promise
   const d = loadedDoc();
   const tid = d && uploadedAs(d, phoneTrackId);
   if (!tid) return null;
-  const items = await queryClient.fetchQuery({ queryKey: libraryKey, queryFn: listLibrary, staleTime: 0 });
+  const items = await queryClient.fetchQuery({ queryKey: libraryKey, queryFn: () => listLibrary(queryClient.getQueryData(libraryKey)), staleTime: 0 });
   return items.items.find((i) => i.track_id === tid && i.id > 0) ?? null;
 }

@@ -7,7 +7,7 @@ import shutil
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import accounts, compact, covers, dupes, envelope, merge, stats, trash, writeback
+from .. import accounts, changes, compact, covers, dupes, envelope, merge, stats, trash, writeback
 from ..render import clean_effects, find_original, merge_effects, get_audio_duration, read_cover, reprocess_from_original
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
@@ -75,15 +75,16 @@ def library_upload(
 
 
 @router.get("/library")
-def library_list():
+def library_list(since: Optional[str] = None):
     """List every saved track (newest first), each with its listening from Stats: seconds listened (`listened`), skips
-    and plays in the last 30 days (`recent_plays`)."""
+    and plays in the last 30 days (`recent_plays`). `rev` names this list; `?since=<rev>` answers only the rows that
+    changed since then and the ids that went (`removed`), or the whole list when that rev is unknown (changes.py)."""
     _require_library()
     items = accounts.overlay(db.get_library())
     heard = stats.per_track()
     for it in items:
         _listing(it, heard)
-    return {"items": items}
+    return changes.answer(accounts.uid() or "", items, since)
 
 
 def _listing(it: dict, heard: dict) -> dict:

@@ -30,7 +30,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
-from . import settings
+from . import changes, settings
 
 log = logging.getLogger("ametone.remote")
 
@@ -414,7 +414,9 @@ def loop() -> None:
 # --------------------------------------------------------------------------------------------- offline answers
 
 def _key(request: Request) -> str:
-    q = sorted(request.query_params.multi_items())
+    # The library list is kept whole: a `since` answer is merged into it (_send_library), and offline every
+    # `since` request gets the whole list.
+    q = sorted((k, v) for k, v in request.query_params.multi_items() if not (request.url.path == "/library" and k == "since"))
     return hashlib.sha1((request.url.path + "?" + urlencode(q)).encode()).hexdigest()
 
 
@@ -535,8 +537,35 @@ async def forward(request: Request) -> Response:
     return _offline(request)
 
 
+async def _send_library(request: Request, base: str, headers: dict) -> Response:
+    """GET /library: ask the owner only for what changed since the list kept here, keep the merged whole list, and
+    give the page the owner's short answer when it has the same list, else the whole one (changes.py)."""
+    key = _key(request)
+    kept = None
+    hit = _stored(key)
+    if hit is not None:
+        try:
+            kept = json.loads(hit.body)
+        except ValueError:
+            kept = None
+    params = {"since": kept["rev"]} if kept and kept.get("rev") else {}
+    resp = await _http().get(base + "/library", params=params, headers=headers)
+    if resp.status_code != 200:
+        return Response(resp.content, status_code=resp.status_code, media_type=resp.headers.get("content-type"))
+    part = resp.json()
+    full = changes.merge(kept or {}, part) if "removed" in part else part
+    _store(key, json.dumps(full).encode(), "application/json")
+    page_has = request.query_params.get("since")
+    if "removed" in part and kept and page_has and page_has == kept.get("rev"):
+        return JSONResponse(part)
+    return JSONResponse(full)
+
+
 async def _send(request: Request, base: str) -> Response:
     headers = {k: v for k, v in request.headers.items() if k.lower() not in _DROP_REQ}
+    if request.method == "GET" and request.url.path == "/library":
+        headers.update(_auth(base))
+        return await _send_library(request, base, headers)
     headers.update(_auth(base))
     body = request.stream() if request.method not in ("GET", "HEAD") else None
     req = _http().build_request(request.method, base + request.url.path, params=request.query_params.multi_items(),

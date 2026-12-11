@@ -1,4 +1,5 @@
 import type { Fx } from "./preview";
+import { applyChanges, type LibraryChanges, type LibraryList } from "./libraryChanges";
 import type { UploadInfo } from "./source";
 import { GUEST, guestPath } from "@/app/guest";
 import { linkAudioUrl, linkCoverUrl } from "@/features/guest/link";
@@ -122,9 +123,13 @@ export type SuggestField = "artist" | "genre" | "album" | "year" | "composer" | 
 /** The backend stores `favorite` as 0/1; the UI works with booleans. */
 const normalise = <T extends { favorite: unknown }>(t: T): T & { favorite: boolean } => ({ ...t, favorite: Boolean(t.favorite) });
 
-export const listLibrary = async () => {
-  const res = await apiGet<{ items: LibraryItem[] }>("/library");
-  return { items: res.items.map(normalise) };
+/**
+ * The library list. With the list the page holds (`have`, with its `rev`) only what changed since is fetched and
+ * applied (docs/plan.md 36); without one, or from a server that answers the whole list, the whole list.
+ */
+export const listLibrary = async (have?: LibraryList<LibraryItem>): Promise<LibraryList<LibraryItem>> => {
+  const res = await apiGet<LibraryChanges<LibraryItem>>(have?.rev ? `/library?since=${encodeURIComponent(have.rev)}` : "/library");
+  return applyChanges(have, { ...res, items: res.items.map(normalise) });
 };
 export const getTrack = async (id: number) => normalise(await apiGet<LibraryItemDetail>(`/library/${id}`));
 export const patchTrack = async (id: number, body: LibraryPatch) =>
