@@ -58,7 +58,7 @@ function QueueRowView({ e, index, list }: { e: QueueRow; index: number; list: Qu
   const { selecting, selected, pick, rowProps } = useRowSelect(e, index, ctx);
   // One ⋮ holds everything (owner 2026-12-10, mock R1).
   const actions = [
-    index > 0 && { label: "Play Next", icon: <ListStart aria-hidden />, onSelect: () => reorderQueueTo((q) => [...q.filter((x) => x.qid === e.qid), ...q.filter((x) => x.qid !== e.qid)]) },
+    { label: "Play Next", icon: <ListStart aria-hidden />, disabled: index === 0, onSelect: () => reorderQueueTo((q) => [...q.filter((x) => x.qid === e.qid), ...q.filter((x) => x.qid !== e.qid)]) },
     { label: "Remove", icon: <X aria-hidden />, onSelect: () => removeFromQueue(index), destructive: true },
   ];
   return (

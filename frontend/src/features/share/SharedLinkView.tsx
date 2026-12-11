@@ -107,14 +107,14 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
   const id = it.track_id || it.youtube_id;
   const plays = s.plays[id] ?? 0;
   const hearts = s.hearts[id] ?? 0;
-  // Selecting several (mock S1): the bar's ⋮ has Remove from List.
+  // Selecting several (mock S1): the bar's ⋮ has Remove.
   const ctx: SelectionContext = { kind: "shared", list, inPlaylistId: null, manualPlaylists, shareToken: s.token };
   const { selecting, selected, pick, rowProps } = useRowSelect(it, index, ctx);
-  // One ⋮ holds everything (owner 2026-12-10, mock R1; "Remove from List": the long name was too long).
+  // One ⋮ holds everything (owner 2026-12-10, mock R1; "Remove": the menu belongs to the list, owner 2026-12-11).
   const actions = [
     { label: "Play Next", icon: <ListStart aria-hidden />, onSelect: () => playNext(it) },
     { label: "Add to Queue", icon: <ListEnd aria-hidden />, onSelect: () => enqueue(it) },
-    { label: "Remove from List", icon: <ListMinus aria-hidden />, onSelect: onRemove, destructive: true },
+    { label: "Remove", icon: <ListMinus aria-hidden />, onSelect: onRemove, destructive: true },
   ];
   return (
     <RowContextMenu onPick={pick} selecting={selecting} actions={actions}>

@@ -50,7 +50,7 @@ export function SharedWithMeEntry({ x, active, onOpen }: { x: SavedLink; active:
                 </Tooltip>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => void copy(x)}><Copy aria-hidden /> Copy Link</DropdownMenuItem>
-                  <DropdownMenuItem destructive onSelect={() => removeLink(x)}><Trash2 aria-hidden /> Remove from Shared with Me</DropdownMenuItem>
+                  <DropdownMenuItem destructive onSelect={() => removeLink(x)}><Trash2 aria-hidden /> Remove</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}

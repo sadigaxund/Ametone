@@ -18,10 +18,10 @@ export interface SelectionContext {
   kind: SelectionKind;
   /** The list as shown, for ranges and Select All. */
   list: Pickable[];
-  /** Inside a manual playlist: Remove from Playlist. */
+  /** Inside a manual playlist: Remove. */
   inPlaylistId: string | null;
   manualPlaylists: PlaylistSummary[];
-  /** Inside a Shared list: Remove from List. */
+  /** Inside a Shared list: Remove. */
   shareToken?: string;
   /** Called after an action changed what the list holds (This Phone search looks again). */
   after?: () => void;

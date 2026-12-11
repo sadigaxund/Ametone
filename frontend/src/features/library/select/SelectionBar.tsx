@@ -99,9 +99,9 @@ function TracksBar() {
           {canKeep && !unresolved && <DropdownMenuItem onSelect={selKeepOffline}><ArrowDownToLine aria-hidden /> Keep Offline</DropdownMenuItem>}
           {(ctx?.inPlaylistId || ctx?.shareToken || canEdit) && <DropdownMenuSeparator />}
           {ctx?.shareToken ? (
-            <DropdownMenuItem destructive onSelect={() => void selRemoveFromShare(ctx.shareToken!)}><ListMinus aria-hidden /> Remove from List</DropdownMenuItem>
+            <DropdownMenuItem destructive onSelect={() => void selRemoveFromShare(ctx.shareToken!)}><ListMinus aria-hidden /> Remove</DropdownMenuItem>
           ) : ctx?.inPlaylistId ? (
-            <DropdownMenuItem destructive onSelect={() => void selRemoveFromPlaylist(ctx.inPlaylistId!)}><ListMinus aria-hidden /> Remove from Playlist</DropdownMenuItem>
+            <DropdownMenuItem destructive onSelect={() => void selRemoveFromPlaylist(ctx.inPlaylistId!)}><ListMinus aria-hidden /> Remove</DropdownMenuItem>
           ) : canEdit && (
             <DropdownMenuItem destructive onSelect={() => void selTrash()}><Trash2 aria-hidden /> Move to Trash</DropdownMenuItem>
           )}

@@ -53,7 +53,7 @@ export function PinnedEntry({ pin, items, active, handleProps, onOpen }: Props) 
               </DropdownMenuTrigger>
             </Tooltip>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => togglePin(pin)}><PinOff aria-hidden /> Unpin from Sidebar</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => togglePin(pin)}><PinOff aria-hidden /> Unpin</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </span>

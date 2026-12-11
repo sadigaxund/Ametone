@@ -11,6 +11,8 @@ export interface RowAction {
   icon: ReactNode;
   onSelect: () => void;
   destructive?: boolean;
+  /** Shown greyed out instead of left out, so the menu keeps its shape (owner 2026-12-10: no appearing items). */
+  disabled?: boolean;
 }
 
 /** Falsy entries are left out, so a row can write `cond && {...}`. */
@@ -39,7 +41,7 @@ export function RowContextMenu({ children, onPick, selecting, actions }: Props) 
       <ContextMenuContent>
         <ContextMenuItem onSelect={onPick}><SquareCheck aria-hidden /> Select</ContextMenuItem>
         {shown(actions).map((a) => (
-          <ContextMenuItem key={a.label} destructive={a.destructive} onSelect={a.onSelect}>{a.icon} {a.label}</ContextMenuItem>
+          <ContextMenuItem key={a.label} destructive={a.destructive} disabled={a.disabled} onSelect={a.onSelect}>{a.icon} {a.label}</ContextMenuItem>
         ))}
       </ContextMenuContent>
     </ContextMenu>
@@ -58,7 +60,7 @@ export function RowMore({ name, onPick, actions }: { name: string; onPick: () =>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={onPick}><SquareCheck aria-hidden /> Select</DropdownMenuItem>
         {shown(actions).map((a) => (
-          <DropdownMenuItem key={a.label} destructive={a.destructive} onSelect={a.onSelect}>{a.icon} {a.label}</DropdownMenuItem>
+          <DropdownMenuItem key={a.label} destructive={a.destructive} disabled={a.disabled} onSelect={a.onSelect}>{a.icon} {a.label}</DropdownMenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

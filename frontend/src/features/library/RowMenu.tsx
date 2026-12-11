@@ -114,13 +114,13 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
         )}
         {canKeep && !phoneRow && (
           <DropdownMenuItem onSelect={() => void toggleKeep({ kind: "track", key: trackKey(item), name })}>
-            <ArrowDownToLine aria-hidden /> {kept ? "Stop Keeping Offline" : "Keep Offline"}
+            <ArrowDownToLine aria-hidden /> {kept ? "Don't Keep" : "Keep Offline"}
           </DropdownMenuItem>
         )}
         {!phoneRow && <DropdownMenuItem onSelect={() => downloadItem(item)}><FileDown aria-hidden /> Save File</DropdownMenuItem>}
         {!phoneRow && canSaveToFolder() && (
           <DropdownMenuItem disabled={inFolder} onSelect={() => void saveToFolder([item], `"${name}"`)}>
-            <FolderDown aria-hidden /> {inFolder ? "In Your Music Folder" : "Save to Music Folder"}
+            <FolderDown aria-hidden /> {inFolder ? "Saved to Phone" : "Save to Phone"}
           </DropdownMenuItem>
         )}
         {(phoneRow || inPlaylistId || canEdit) && <DropdownMenuSeparator />}
@@ -129,7 +129,7 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
           <DropdownMenuItem destructive onSelect={() => void deleteItem(item)}><Trash2 aria-hidden /> Delete from Phone</DropdownMenuItem>
         ) : inPlaylistId ? (
           <DropdownMenuItem destructive onSelect={() => void removeItemFromPlaylist(inPlaylistId, item)}>
-            <ListMinus aria-hidden /> Remove from Playlist
+            <ListMinus aria-hidden /> Remove
           </DropdownMenuItem>
         ) : canEdit && (
           <DropdownMenuItem destructive onSelect={() => void deleteItem(item)}><Trash2 aria-hidden /> Delete</DropdownMenuItem>

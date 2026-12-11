@@ -58,7 +58,7 @@ export function FacetCard({ field, value, className, cover, circular, badge, bad
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center">
           <DropdownMenuItem onSelect={() => togglePin({ field, value })}>
-            {pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />} {pinned ? "Unpin from Sidebar" : "Pin to Sidebar"}
+            {pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />} {pinned ? "Unpin" : "Pin"}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

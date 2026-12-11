@@ -54,9 +54,9 @@ export function FacetHero({ field, value, cover, hasCustomCover, visible, all }:
         share={canShare && !none ? { kind: "group", ref: `${field}\u0000${value}`, title: value, trackIds: all.map(trackKey) } : undefined}
         menu={canEdit && !none ? (
           <>
-            <DropdownMenuItem onSelect={() => input.current?.click()}><Upload aria-hidden /> Upload Cover Image</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => input.current?.click()}><Upload aria-hidden /> Upload Image</DropdownMenuItem>
             {hasCustomCover && (
-              <DropdownMenuItem destructive onSelect={() => void edit.remove()}><Trash2 aria-hidden /> Remove Custom Image</DropdownMenuItem>
+              <DropdownMenuItem destructive onSelect={() => void edit.remove()}><Trash2 aria-hidden /> Remove Image</DropdownMenuItem>
             )}
           </>
         ) : undefined}

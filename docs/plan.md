@@ -378,7 +378,9 @@ Mock: https://claude.ai/artifact/2YywpZDzV7U1ghCxogDEe5 (option B)
 ## 31. Labels and Unresolved header (owner, 2026-12-11)
 - [ ] Unresolved's "Add All to Library" is an icon button in the header's button group (beside Shuffle and Look for New Files), its name in the tooltip, not a text label.
 - [x] Up Next's "Remove from Up Next" is just "Remove" (row menu and selection bar).
-- [ ] Other long menu labels listed for the owner 2026-12-11; waiting for their pick.
+- [x] Other long menu labels shortened as proposed (owner 2026-12-11: "yes, handle it").
+- [ ] Up Next is hidden by default (desktop full player and phone sheet); while the queue has tracks, the Up Next button carries a small dot at its top-right (owner 2026-12-11; like the other dot marks in the app).
+- [ ] Up Next has no multi-select (owner 2026-12-11: "too much freedom looks ugly"): its rows keep only ⋮ (Play Next, Remove), a tap plays, Clear in its header. Drop the Up Next selection bar, Select in its row menu, right-click/hold selection there; LIB-49/LIB-51 updated.
 
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).

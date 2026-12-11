@@ -53,7 +53,7 @@ export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen,
               <DropdownMenuItem onSelect={onEdit}><Pencil aria-hidden /> Edit Playlist</DropdownMenuItem>
               {canKeep && (
                 <DropdownMenuItem onSelect={() => void toggleKeep({ kind: "playlist", key: p.id, name: p.name })}>
-                  <ArrowDownToLine aria-hidden /> {kept ? "Stop Keeping Offline" : "Keep Offline"}
+                  <ArrowDownToLine aria-hidden /> {kept ? "Don't Keep" : "Keep Offline"}
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem destructive onSelect={onDelete}><Trash2 aria-hidden /> Delete Playlist</DropdownMenuItem>

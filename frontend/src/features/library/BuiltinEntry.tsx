@@ -37,7 +37,7 @@ export function BuiltinEntry({ title, tracks, keep, children }: Props) {
           <DropdownMenuItem disabled={!tracks.length} onSelect={() => playShuffled(tracks, title)}><Shuffle aria-hidden /> Shuffle</DropdownMenuItem>
           {keep && canKeep && (
             <DropdownMenuItem onSelect={() => void toggleKeep(keep)}>
-              <ArrowDownToLine aria-hidden /> {kept ? "Stop Keeping Offline" : "Keep Offline"}
+              <ArrowDownToLine aria-hidden /> {kept ? "Don't Keep" : "Keep Offline"}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>
