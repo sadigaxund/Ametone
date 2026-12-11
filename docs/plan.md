@@ -405,6 +405,10 @@ Mock: https://claude.ai/artifact/2YywpZDzV7U1ghCxogDEe5 (option B)
 - [x] Backdrop and logo react to music after the server was away: a failed analysis is not remembered (today it stays silent for that track until a reload); offline copies keep their analysis; a track with no analysis is measured live from the player's output (as Import's preview already is).
 - [x] Rename "Processing only" to "Plugin Only" in the app's words (owner 2026-12-11: "i like plugin only better").
 
+## 33. No semicolons in user text (owner, 2026-12-11)
+- [ ] Rule VIS-24: no semicolons in any text users read (toasts, errors, help and description lines, (i) hints, empty states, dialogs, server and Android messages the page shows). Rewrite the existing ones (about 31 in the page, 3 in JSX text, 2 Android rejects: "No permission to change files in this folder; add it again", "No permission for this folder; pick it again"); the toast check fails on a semicolon.
+- [ ] Partial results give one toast, not two (proposed, owner to confirm): e.g. "Uploaded 3 tracks, 2 could not be uploaded" instead of "Uploaded 3 tracks to the server" plus "2 tracks not uploaded to the server" (uploadPhone.ts, saveToFolder.ts, folderImport.tsx).
+
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
 - Metadata provider plugins, a new plugin kind (owner: for later): MusicBrainz lookup (free, no key, 1 request a second) and AcoustID fingerprints (free API key for non-commercial use; needs Chromaprint's fpcalc) to fill and fix tags, LRCLIB lyrics; later AI search, and recognising a song you hear (Shazam-style: microphone, other apps' sound on Android 10+, system sound in the desktop app; needs a recognition service such as AudD or ACRCloud, not AcoustID). Deferred (owner, 2026-12-06).
