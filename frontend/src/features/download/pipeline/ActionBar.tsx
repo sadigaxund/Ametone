@@ -37,6 +37,7 @@ export function ActionBar() {
   // A file from this device is open (the Android or desktop app): its original can go after Download.
   const hasOrigin = useImportPrefs((s) => s.origin.some(Boolean)) && canDeleteOriginals();
   const editSaving = useEditTrack((s) => s.saving);
+  const editLoading = useEditTrack((s) => !!s.editing?.loading); // opened at once, the original still loading
   const { go } = useRoute();
   // Edit mode (docs/plan.md 15.2): Cancel and Save take you back to where Edit was pressed.
   const back = () => { const to = useEditTrack.getState().editing?.back ?? "library"; leaveEdit(); go(to); };
@@ -85,7 +86,7 @@ export function ActionBar() {
                   <SkipForward aria-hidden /> Skip
                 </Button>
               )}
-              <Button type="button" size="sm" className={BTN} loading={editSaving} onClick={() => void saveEdit().then((ok) => ok && (review ? next() : back()))}>
+              <Button type="button" size="sm" className={BTN} loading={editSaving} disabled={editLoading} onClick={() => void saveEdit().then((ok) => ok && (review ? next() : back()))}>
                 <Check aria-hidden /> Save
               </Button>
             </>

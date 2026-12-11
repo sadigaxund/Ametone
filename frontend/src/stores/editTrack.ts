@@ -12,6 +12,8 @@ export interface EditTrackState {
     baseCut: [number, number];
     /** Where Edit was pressed: Cancel and Save Changes go back there. */
     back: string;
+    /** Opened from the library row; the original and full details are still on their way (Save waits). */
+    loading?: boolean;
   };
   saving: boolean;
 }

@@ -10,6 +10,9 @@ import { stateFromTrack } from "@/features/library/edit/fxSwap";
 import { mergeRow } from "@/features/library/rows";
 import { updateTrack } from "@/features/player";
 import { useEditTrack } from "@/stores/editTrack";
+import { usePipeline } from "@/stores/pipelineStore";
+import { queryClient } from "@/app/queryClient";
+import { navigate } from "@/app/router";
 import { useEffects } from "@/stores/downloadEffects";
 import { useMeta } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
@@ -34,26 +37,23 @@ const cutOf = (): [number, number] => {
   return [p.start, p.end];
 };
 
-/** Load a library track into Import. Resolves false when it could not (the caller stays where it is). */
-export async function openInImport(id: number, back: string): Promise<boolean> {
-  let detail: LibraryItemDetail, src: Awaited<ReturnType<typeof editSource>>;
-  try {
-    [detail, src] = await Promise.all([getTrack(id), editSource(id)]);
-  } catch (e) {
-    toastFail("Could not open this track", "Open in Import failed", e);
-    return false;
-  }
-  stopPlayback();
-  if (!useEditTrack.getState().editing) {
-    const p = usePreview.getState();
-    aside = { source: plain(useSource.getState()), meta: plain(useMeta.getState()), effects: plain(useEffects.getState()), range: { duration: p.duration, start: p.start, end: p.end } };
-  }
+let openSeq = 0;
+
+function setAside() {
+  if (useEditTrack.getState().editing) return;
+  const p = usePreview.getState();
+  aside = { source: plain(useSource.getState()), meta: plain(useMeta.getState()), effects: plain(useEffects.getState()), range: { duration: p.duration, start: p.start, end: p.end } };
+}
+
+/** The track's original and full details in Import (the editor may be open already, from the library row). */
+function fill(detail: LibraryItemDetail, src: Awaited<ReturnType<typeof editSource>>, back: string, typed?: Partial<ReturnType<typeof useMeta.getState>>) {
   onSourceReady(src, { isUpload: true });
   const cover = coverUrl(detail.id, detail.updated_at);
   const m = metaFrom(detail, cover);
   useMeta.getState().patch({
     title: m.title, subtitle: m.subtitle, artists: m.artists, albums: m.albums, genres: m.genres, year: m.year,
     tags: m.tags, thumbSrc: cover, thumbBase64: null, fnameCustomOn: false, fnameCustom: "",
+    ...typed, // what was typed while the original loaded stays
   });
   useEffects.getState().patch(stateFromTrack(detail.effects));
   // The track's own cut wins: the silence check Import starts for every new source would land later and move the
@@ -62,12 +62,71 @@ export async function openInImport(id: number, back: string): Promise<boolean> {
   if (src.start_time != null || src.end_time != null) applyRange(src.start_time ?? 0, src.end_time ?? src.duration);
   useEditTrack.setState({ editing: { detail, hasOriginal: src.has_original, baseFx: JSON.stringify(currentFx()), baseCut: cutOf(), back } });
   if (!src.has_original) toastInfo("This file has no original, so only its details can change");
+}
+
+/**
+ * Load a library track into Import. With its row in the library list (the usual case) the editor opens at once with
+ * the row's details while the original loads behind it ("Loading the original", Save waits; owner 2026-12-11, VIS-25,
+ * like a picked file, IMP-66); a failure goes back to where Edit was pressed. Without the row it waits as before.
+ * Resolves false when it could not open at all (the caller stays where it is).
+ */
+export async function openInImport(id: number, back: string): Promise<boolean> {
+  const seq = ++openSeq;
+  const row = queryClient.getQueryData<{ items: LibraryItem[] }>(["library"])?.items.find((t) => t.id === id);
+  if (!row) {
+    let detail: LibraryItemDetail, src: Awaited<ReturnType<typeof editSource>>;
+    try {
+      [detail, src] = await Promise.all([getTrack(id), editSource(id)]);
+    } catch (e) {
+      toastFail("Could not open this track", "Open in Import failed", e);
+      return false;
+    }
+    stopPlayback();
+    setAside();
+    fill(detail, src, back);
+    return true;
+  }
+  stopPlayback();
+  setAside();
+  const early = { ...row, effects: {} } as LibraryItemDetail;
+  const m = metaFrom(early, coverUrl(row.id, row.updated_at));
+  usePreview.getState().reset();
+  invalidateSilence();
+  useSource.getState().reset();
+  useSource.getState().patch({ loaded: true, dropHidden: true, srcLabel: "Library", canPreview: false, limitReason: "Loading the original", duration: row.duration });
+  const shown = { title: m.title, subtitle: m.subtitle, artists: m.artists, albums: m.albums, genres: m.genres, year: m.year, tags: m.tags };
+  useMeta.getState().patch({ ...shown, thumbSrc: m.coverSrc, thumbBase64: null, fnameCustomOn: false, fnameCustom: "" });
+  useEditTrack.setState({ editing: { detail: early, hasOriginal: false, baseFx: "", baseCut: [0, 0], back, loading: true } });
+  initRange(row.duration); // its length at once
+  // What it waits for, where a picked file says "Uploading" (the bar's status).
+  const pl = usePipeline.getState();
+  pl.show();
+  pl.patch({ cache: "active" });
+  pl.progress(0, "Loading the original");
+  void Promise.all([getTrack(id), editSource(id)]).then(
+    ([detail, src]) => {
+      if (seq !== openSeq || useEditTrack.getState().editing?.detail.id !== id) return; // cancelled or another track
+      // Fields typed while it loaded (they differ from the row's) stay.
+      const now = useMeta.getState();
+      const typed = Object.fromEntries(Object.entries(shown).filter(([k, v]) => JSON.stringify(now[k as keyof typeof now]) !== JSON.stringify(v)).map(([k]) => [k, now[k as keyof typeof now]]));
+      usePipeline.getState().reset();
+      fill(detail, src, back, typed);
+    },
+    (e: unknown) => {
+      if (seq !== openSeq || useEditTrack.getState().editing?.detail.id !== id) return;
+      usePipeline.getState().reset();
+      leaveEdit();
+      navigate(back);
+      toastFail("Could not open this track", "Open in Import failed", e);
+    },
+  );
   return true;
 }
 
 /** Leave edit mode: Import's own work comes back as it was. */
 export function leaveEdit() {
   stopPlayback();
+  if (useEditTrack.getState().editing?.loading) usePipeline.getState().reset(); // left while the original loaded
   useEditTrack.setState({ editing: null, saving: false });
   const a = aside;
   aside = null;
