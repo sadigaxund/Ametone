@@ -18,33 +18,64 @@ import { onSourceReady } from "./hydrate";
 const looksLikeLink = (s: string) => /^[a-z][\w+.-]*:\/\//i.test(s) || /^[\w-]+(\.[\w-]+)+\/\S*$/.test(s);
 const busy = (b: boolean) => useSource.getState().patch({ busy: b });
 
-/** Resolve a link through its source plugin; `/search` also starts the background pre-cache server-side. */
+let linkSeq = 0;
+
+/**
+ * Resolve a link through its source plugin; `/search` also starts the background pre-cache server-side. The editor
+ * opens at once with "Looking up the link" in the bar (owner 2026-12-11, VIS-25) and fills in when the plugin answers;
+ * what was typed meanwhile stays. A link to several goes back to the search with its tracks as results; a failure
+ * goes back to the search with the link still in the field.
+ */
 export async function runSearch(url: string) {
   if (openShareLink(url)) return; // someone's Ametone share link: its guest page in the Library (docs/plan.md 26)
-  useSource.getState().patch({ urlText: url, results: [] }); // the field only; downstream reads `url` (set by onSourceReady)
+  resetToSearch();
+  const id = ++linkSeq;
+  const mine = () => id === linkSeq;
+  useSource.getState().patch({ urlText: url, results: [], loaded: true, dropHidden: true, srcLabel: "Link", canPreview: false, limitReason: "Looking up the link" });
+  const pl = usePipeline.getState();
+  pl.show();
+  pl.patch({ cache: "active" });
+  pl.progress(0, "Looking up the link");
   busy(true);
   try {
     // A link to several (an album, a playlist, a show): its tracks as results to pick, like a search (docs/plan.md 34).
-    if (await listItems(url)) return;
+    const list = await listResults(url);
+    if (!mine()) return;
+    if (list) {
+      resetToSearch();
+      useSource.getState().patch({ urlText: url, results: list, dropHidden: true });
+      toastInfo(`This link holds ${list.length} tracks, pick the ones you want`);
+      return;
+    }
     const data = await searchSource(url);
+    if (!mine()) return;
+    const before = useMeta.getState();
+    usePipeline.getState().reset();
     onSourceReady(data, { url });
+    const typed: Partial<typeof before> = {};
+    if (before.title) typed.title = before.title;
+    if (before.subtitle) typed.subtitle = before.subtitle;
+    if (before.artists.length) typed.artists = before.artists;
+    if (before.albums.length) typed.albums = before.albums;
+    if (before.genres.length) typed.genres = before.genres;
+    if (before.year) typed.year = before.year;
+    if (Object.keys(typed).length) useMeta.getState().patch(typed);
   } catch (err) {
+    if (!mine()) return;
+    resetToSearch();
+    useSource.getState().patch({ urlText: url });
     toastFail("Could not open this link", "Search link failed", err);
   } finally {
-    busy(false);
+    if (mine()) busy(false);
   }
 }
 
-/** Whether `url` listed several tracks (shown as results); false when it names one, or nothing lists it. */
-async function listItems(url: string): Promise<boolean> {
+/** The tracks of a link to several, or null when it names one (or nothing lists it). */
+async function listResults(url: string) {
   const cfg = useConfig.getState().config;
-  if (!hasFeature(cfg, "source-items") || !cfg?.sources?.some((s) => s.items)) return false;
+  if (!hasFeature(cfg, "source-items") || !cfg?.sources?.some((s) => s.items)) return null;
   const got = await sourceItems(url).catch(() => null);
-  const results = got?.results;
-  if (!results?.length) return false;
-  useSource.getState().patch({ results, dropHidden: true });
-  toastInfo(`This link holds ${results.length} tracks, pick the ones you want`);
-  return true;
+  return got?.results?.length ? got.results : null;
 }
 
 async function keywordSearch(q: string) {
@@ -160,6 +191,7 @@ export const uploadLocalFile = (file: File | undefined) => (file ? openFileAtOnc
 
 /** New: reset the form in place (a reload would land on Library in server-save mode). */
 export function resetToSearch() {
+  linkSeq++; // a link still being looked up is dropped
   cancelUpload();
   stopPlayback();
   stopCachePoll();

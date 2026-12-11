@@ -41,6 +41,10 @@ const afterSaved = () => { if (reviewing()) void nextReviewItem(); };
 /** The Download button: peek, confirm overwrite, poll `/progress/{id}`, POST `/save`. */
 export async function startSave() {
   const src = useSource.getState();
+  if (src.busy && !src.sourceId && !src.url) {
+    toastInfo("Still looking up the link");
+    return;
+  }
   if (!src.sourceId && !src.url) {
     toastError("Paste a link or drop an audio file first");
     return;
