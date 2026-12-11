@@ -13,7 +13,7 @@ import {
 } from "./selectActions";
 import { selRemoveFromShare } from "./otherActions";
 import { TrashSelectionBar, useEscClears } from "./OtherBars";
-import { PhoneSelectionBar } from "./PhoneBar";
+import { ImportSelectionBar } from "./PhoneBar";
 
 // Built from Buttons until the library has a selection bar. Upstream: sadigaxund/my-you-eye#175
 
@@ -33,7 +33,7 @@ function Icon({ label, onClick, children }: { label: string; onClick: () => void
 export function SelectionBar() {
   const kind = useSelection((s) => s.ctx?.kind);
   useEscClears();
-  return kind === "trash" ? <TrashSelectionBar /> : kind === "phone" ? <PhoneSelectionBar /> : <TracksBar />;
+  return kind === "trash" ? <TrashSelectionBar /> : kind === "phone" || kind === "results" ? <ImportSelectionBar /> : <TracksBar />;
 }
 
 function TracksBar() {

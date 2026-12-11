@@ -7,8 +7,9 @@ import { chooseMusicFolder, musicFolder, trackFrom } from "@/api/local/library";
 import { phonePlugin } from "@/api/local/native";
 import { queryClient } from "@/app/queryClient";
 
-/** Take the rendered file at `path` on the server into the Music Folder (asks for the folder when none is chosen). */
-export async function keepProcessed(path: string, filename: string): Promise<string> {
+/** Take the rendered file at `path` on the server into the Music Folder (asks for the folder when none is chosen);
+ *  `later` (Review Later) holds it in Unresolved. */
+export async function keepProcessed(path: string, filename: string, later = false): Promise<string> {
   const p = phonePlugin();
   if (!p) throw new Error("Saving into the Music Folder needs the Android app.");
   let folder = await musicFolder();
@@ -22,6 +23,7 @@ export async function keepProcessed(path: string, filename: string): Promise<str
   const d = await phoneDoc();
   const prev = d.tracks.find((t) => t.folder === folder.uri && t.rel === file.rel);
   const t = trackFrom(d, folder, file, prev);
+  if (later) t.held = true;
   if (prev) Object.assign(prev, t);
   else d.tracks.push(t);
   saveSoon();

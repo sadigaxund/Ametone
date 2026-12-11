@@ -2,7 +2,7 @@
 // With a server they are uploaded (one opens in the editor with effects; several go straight into the library);
 // in the phone's own library they are copied into the music folder (one through the editor, without effects).
 import { confirm } from "@/app/confirm";
-import { startPhoneReview } from "./phoneReview";
+import { startReview } from "../review";
 import { importFiles } from "@/api";
 import { addToMusicFolder } from "@/api/local/importFiles";
 import { fileSrc, phonePlugin, type ScannedFile } from "@/api/local/native";
@@ -94,7 +94,7 @@ export async function reviewPhoneFiles(files: ScannedFile[]) {
     {
       asIs: async (keys) => { const on = new Set(keys); await importPhoneFiles(files.filter((f) => on.has(f.uri))); },
       later: async (keys) => { const on = new Set(keys); await importPhoneFiles(files.filter((f) => on.has(f.uri)), true); },
-      each: async (keys) => { const on = new Set(keys); await startPhoneReview(files.filter((f) => on.has(f.uri))); },
+      each: async (keys) => { const on = new Set(keys); await startReview(files.filter((f) => on.has(f.uri)).map((file) => ({ file }))); },
     },
   );
 }

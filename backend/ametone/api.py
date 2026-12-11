@@ -20,6 +20,7 @@ FEATURES = [
     "import-check",     # POST /library/import/check
     "uploads",          # pieces for large files (/uploads)
     "resolve",          # POST /library/resolve (Unresolved: Add All to Library); `later` on POST /library/import
+    "save-later",       # `later` on POST /save: the saved track goes into Unresolved (several plugin results)
     "guest-app",        # the apps open share links: X-Ametone-Guest / ?g= name the visitor, POST /share/<token>/api/open
 ]
 

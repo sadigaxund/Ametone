@@ -11,7 +11,7 @@ import { useSource } from "@/stores/downloadSource";
 import { usePipeline } from "@/stores/pipelineStore";
 import { stopPlayback } from "../preview/controller";
 import { buildSaveBody, buildSaveParams } from "./saveParams";
-import { nextPhoneFile, phoneReviewing } from "../phone/phoneReview";
+import { nextReviewItem, reviewing } from "../review";
 
 const POLL_MS = 500;
 let poll: ReturnType<typeof setInterval> | null = null;
@@ -35,8 +35,8 @@ function triggerBrowserDownload(path: string, filename: string) {
 
 const randomSession = () => Math.random().toString(36).substring(7);
 
-/** Reviewing files from this phone one by one: a finished save opens the next (phone/phoneReview.ts). */
-const afterSaved = () => { if (phoneReviewing()) void nextPhoneFile(); };
+/** Reviewing several one by one: a finished save opens the next (review.ts). */
+const afterSaved = () => { if (reviewing()) void nextReviewItem(); };
 
 /** The Download button: peek, confirm overwrite, poll `/progress/{id}`, POST `/save`. */
 export async function startSave() {

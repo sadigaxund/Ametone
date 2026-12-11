@@ -306,6 +306,7 @@
    "query:enhance_mode": false,
    "query:eq_preset": false,
    "query:fx": false,
+   "query:later": false,
    "query:mbc_preset": false,
    "query:meta_album": false,
    "query:meta_artist": false,

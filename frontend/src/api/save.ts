@@ -17,6 +17,8 @@ export interface SaveParams extends PreviewSource {
   meta_composer?: string;
   meta_subtitle?: string;
   delimiter?: string;
+  /** Review Later: the saved track goes into Unresolved (server feature "save-later"). */
+  later?: boolean;
   [key: string]: string | number | boolean | undefined;
 }
 

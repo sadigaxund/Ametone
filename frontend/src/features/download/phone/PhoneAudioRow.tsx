@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { FolderOpen, Music } from "lucide-react";
-import { MediaRow } from "my-you-eye";
 import { phonePlugin } from "@/api/local/native";
 import type { SelectionContext } from "@/stores/selection";
-import { RowContextMenu, RowMore } from "@/features/library/select/RowContextMenu";
-import { SelectTick } from "@/features/library/select/RowParts";
 import type { PhoneRow } from "@/features/library/select/PhoneBar";
-import { useRowSelect } from "@/features/library/select/useRowSelect";
+import { ResultRow } from "../ResultRow";
 
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
@@ -19,7 +15,6 @@ const thumbs = new Map<string, string>();
  * (mock S1): a long-press, then Add as They Are or Review One by One in the selection bar.
  */
 export function PhoneAudioRow({ r, index, ctx, onSelect }: { r: PhoneRow; index: number; ctx: SelectionContext; onSelect: () => void }) {
-  const { selecting, selected, pick, rowProps } = useRowSelect(r, index, ctx);
   const box = useRef<HTMLDivElement>(null);
   const [cover, setCover] = useState<string | null>(thumbs.get(r.uri) || null);
   useEffect(() => {
@@ -38,17 +33,10 @@ export function PhoneAudioRow({ r, index, ctx, onSelect }: { r: PhoneRow; index:
     io.observe(el);
     return () => { gone = true; io.disconnect(); };
   }, [r.uri]);
-  const actions = [{ label: "Open", icon: <FolderOpen aria-hidden />, onSelect }];
   return (
-    <RowContextMenu onPick={pick} selecting={selecting} actions={actions}>
-    <div ref={box} role="listitem" className="group/row relative flex min-w-0 select-none [-webkit-touch-callout:none]" {...rowProps}>
-      <MediaRow
-        className="min-w-0 flex-1" active={selecting && selected}
-        title={r.title || r.name} subtitle={[r.artist, r.where].filter(Boolean).join(" · ")} cover={cover}
-        fallbackIcon={<Music aria-hidden />} meta={selecting ? undefined : time(r.duration)} onSelect={selecting ? pick : onSelect}
-        actions={selecting ? <SelectTick selected={selected} onToggle={pick} name={r.title || r.name} /> : <RowMore name={r.title || r.name} onPick={pick} actions={actions} />}
-      />
-    </div>
-    </RowContextMenu>
+    <ResultRow
+      item={r} index={index} ctx={ctx} boxRef={box} cover={cover} onOpen={onSelect}
+      title={r.title || r.name} subtitle={[r.artist, r.where].filter(Boolean).join(" · ")} length={time(r.duration)}
+    />
   );
 }

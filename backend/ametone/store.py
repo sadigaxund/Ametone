@@ -522,6 +522,10 @@ def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_tim
             "created_at": created_at,
             "updated_at": datetime.datetime.now().isoformat(),
         }
+        # Review Later (several plugin results at once, docs/plan.md 34): into Unresolved, the review-later inbox.
+        later = bool(meta.get("later"))
+        if later:
+            sidecar["unresolved"] = True
         write_sidecar(track_id, sidecar)
 
         db.upsert_audio(
@@ -538,6 +542,7 @@ def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_tim
             last_played=stats.get("last_played"),
             favorite=favorite,
             created_at=created_at.replace("T", " ")[:19],
+            unresolved=True if later else None,
         )
     except Exception as e:
         log.warning("Failed to archive/index metadata: %s", e)

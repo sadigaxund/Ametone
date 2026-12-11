@@ -251,6 +251,7 @@ def save_audio(
     meta_composer: Optional[str] = Query(None, description="Composer metadata tag"),
     meta_subtitle: Optional[str] = Query(None, description="Subtitle metadata tag (ID3 TIT3, Vorbis SUBTITLE)"),
     delimiter: str = Query("|", description="Delimiter used between artist/genre tags"),
+    later: bool = Query(False, description="Review Later: the saved track goes into Unresolved"),
     # Sent in the POST body (not the query string): a base64 cover image can be
     # large and would blow past URL/header length limits if put in the URL.
     metadata_json: Optional[str] = Body(None, embed=True, description="JSON string with custom_tags and thumbnail_base64")
@@ -398,7 +399,7 @@ def save_audio(
             effects["fx"] = {**fx_obj.render_dict(), "fade_in": fx_obj.fade_in, "fade_out": fx_obj.fade_out}
         save_meta = {"title": meta_title, "artist": meta_artist, "album": meta_album, "genre": meta_genre,
                      "year": meta_year, "composer": meta_composer, "subtitle": meta_subtitle, "delimiter": delimiter,
-                     "custom_tags": custom_tags}
+                     "custom_tags": custom_tags, "later": later}
         uploaded = False
         if not BROWSER_DOWNLOAD_MODE:
             original_dest = archive_original(CACHE_DIR, video_id, ORIGINALS_DIR)

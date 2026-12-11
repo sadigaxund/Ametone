@@ -7,9 +7,9 @@ import type { PlaylistSummary } from "@/api";
 /**
  * What the selected rows are, which sets the bar's actions. Library lists and Unresolved hold tracks; the Trash its
  * entries (id = track_id); a Shared list tracks;
- * Import's This Phone search the files found (id = uri).
+ * Import's This Phone search the files found (id = uri); Import's plugin search its results (id = source:item id).
  */
-export type SelectionKind = "tracks" | "unresolved" | "shared" | "trash" | "phone";
+export type SelectionKind = "tracks" | "unresolved" | "shared" | "trash" | "phone" | "results";
 
 /** Anything a list shows as a row: its id is unique in that list. */
 export interface Pickable { id: number | string }
@@ -44,7 +44,7 @@ export const useIsSelected = (id: number | string, kind?: SelectionKind) =>
 
 /** The same list again, though a refetch made a new array: there is one Trash; Shared lists by token. */
 const sameList = (a: SelectionContext | null, b: SelectionContext) =>
-  !!a && a.kind === b.kind && (a.kind === "trash" || a.kind === "phone" || (a.kind === "shared" ? a.shareToken === b.shareToken : a.list === b.list));
+  !!a && a.kind === b.kind && (a.kind === "trash" || a.kind === "phone" || a.kind === "results" || (a.kind === "shared" ? a.shareToken === b.shareToken : a.list === b.list));
 
 export function clearSelection() {
   if (!useSelection.getState().items.length && !useSelection.getState().ctx) return;

@@ -16,7 +16,7 @@ import { ExportFields } from "./ExportFields";
 import { SaveStatus } from "./SaveStatus";
 import { ImportButton } from "./ImportButton";
 import { startSave } from "./saveFlow";
-import { cancelPhoneReview, skipPhoneFile, usePhoneReviewPlace } from "../phone/phoneReview";
+import { cancelReview, skipReviewItem, useReviewPlace } from "../review";
 
 /**
  * The Download view's bottom action bar (plan R5), at the end of the page, not floating (owner, 2026-12-06: pinned
@@ -45,7 +45,7 @@ export function ActionBar() {
   const reviewN = useReviewQueue((s) => s.ids.length);
   const review = reviewN ? { at: reviewAt + 1, n: reviewN } : null;
   // Files picked in This Phone search, reviewed one by one: Skip opens the next, a finished save too (saveFlow).
-  const phoneReview = usePhoneReviewPlace();
+  const phoneReview = useReviewPlace();
   const next = () => { leaveEdit(); const id = nextInReview(); go(id == null ? useReviewQueue.getState().back : paths.edit(id)); };
   const cachePct = Math.min(100, pct * 2);
   const processPct = Math.max(0, (pct - 50) * 2);
@@ -92,11 +92,11 @@ export function ActionBar() {
           ) : (
             <>
               {phoneReview && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {phoneReview.at} of {phoneReview.n}</span>}
-              <Button type="button" variant="secondary" size="sm" className={BTN} onClick={() => { cancelUpload(); void cancelPhoneReview(); resetToSearch(); }}>
+              <Button type="button" variant="secondary" size="sm" className={BTN} onClick={() => { cancelUpload(); void cancelReview(); resetToSearch(); }}>
                 {phoneReview || uploading ? <><X aria-hidden /> Cancel</> : <><RefreshCw aria-hidden /> New</>}
               </Button>
               {phoneReview && (
-                <Button type="button" variant="secondary" size="sm" className={BTN} disabled={saving} onClick={() => void skipPhoneFile()}>
+                <Button type="button" variant="secondary" size="sm" className={BTN} disabled={saving} onClick={() => void skipReviewItem()}>
                   <SkipForward aria-hidden /> Skip
                 </Button>
               )}
