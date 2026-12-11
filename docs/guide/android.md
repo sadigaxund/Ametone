@@ -12,9 +12,10 @@ On its own, the Android app is a player and tag editor for one Music Folder on t
 3. Play, edit tags (written into the files), make playlists and Favorites. Files without a title or artist are in the
    library like any other and show as No Title or No Artist.
 
-**Import** (the Import tab): search the music already on the phone (**This Phone**: Music, or All Audio for
-recordings and voice notes too) or **Choose Files**. A file is copied into the Music Folder with the details you give
-it; several at once go straight in, or one by one with **Review One by One**. **Delete After Import** removes the
+**Import** (the Import tab): search the music already on the phone (pick **This Phone** in the Search card's
+sources; **Music**, or **All Audio** for recordings and other sounds too; other apps' own folders, such as WhatsApp's,
+are never searched) or **Choose Files**. A file opens in the editor at once and is copied into the Music Folder with the
+details you give it; several at once ask whether to **Add as They Are**, **Review One by One** or **Review Later**. **Delete After Import** removes the
 original once its copy is in.
 
 **Trash:** deleted tracks wait 30 days in the Music Folder's hidden `.trash` folder.
