@@ -18,6 +18,8 @@ export interface AppConfig {
   tag_separator?: string;
   /** Remote mode: the library server's address, for share links when it has no Public Address. */
   share_base?: string | null;
+  /** This server's own id (instance.py), the same at every address. */
+  server_id?: string;
   /** Sign-in: on once the first admin exists. Signed out, the rest of this config is left out. */
   /** setup: a fresh server, nothing set up yet (the first-start card; owner, 2026-12-08). */
   auth?: { enabled: boolean; setup?: boolean; user: { id: string; name: string; role: "admin" | "editor" | "listener" | "member"; picture?: string } | null };

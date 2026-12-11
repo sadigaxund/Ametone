@@ -2,6 +2,7 @@ import { SharedSummary } from "@/features/share/SharedSummary";
 import { useQuery } from "@tanstack/react-query";
 import { SegmentedControl, Skeleton } from "my-you-eye";
 import { useRemembered } from "./remember";
+import { keepReport, lastReport } from "./lastReport";
 import { getStats, statsKey, type StatsRange } from "@/api";
 import { useLibrary } from "@/features/library/data";
 import { CalendarHeatmap, WeekHours } from "./Heatmaps";
@@ -30,7 +31,14 @@ function change(now: number, before: number | null, fmt: (n: number) => string, 
 /** `#/stats`: today's stories, then Listening (by range), Library and Storage and speed. */
 export function StatsView() {
   const [range, setRange] = useRemembered<StatsRange>("range", "month", ["week", "month", "year", "all"]);
-  const { data, isPending, isError } = useQuery({ queryKey: statsKey(range), queryFn: () => getStats(range), placeholderData: (prev) => prev });
+  // The last report on this device shows at once; marked old (updated at 0), so the server's replaces it at once.
+  const { data, isPending, isError } = useQuery({
+    queryKey: statsKey(range),
+    queryFn: async () => { const d = await getStats(range); keepReport(range, d); return d; },
+    initialData: () => lastReport(range),
+    initialDataUpdatedAt: 0,
+    placeholderData: (prev) => prev,
+  });
   const { items } = useLibrary();
   if (isError) return <p className="text-sm text-muted">Stats are not available. Restart the server after updating.</p>;
   if (isPending || !data) return <Skeleton shape="rect" height="20rem" />;
