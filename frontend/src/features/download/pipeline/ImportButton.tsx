@@ -1,6 +1,7 @@
 import { Import } from "lucide-react";
 import { Button } from "my-you-eye";
 import { useMediaQuery } from "@/util/useMediaQuery";
+import { useSource } from "@/stores/downloadSource";
 import { useSaveStatus } from "./SaveStatus";
 
 /**
@@ -12,6 +13,11 @@ import { useSaveStatus } from "./SaveStatus";
 export function ImportButton({ className, saving, onClick }: { className: string; saving: boolean; onClick: () => void }) {
   const phone = useMediaQuery("(max-width: 47.99rem)");
   const { state, pct } = useSaveStatus();
+  // The file is still on its way up (IMP-66): greyed with the upload's percentage until the server has it.
+  const up = useSource((s) => s.uploadPct);
+  if (up !== null) {
+    return <Button type="button" size="sm" className={className} disabled aria-live="polite"><span className="tabular-nums">{up}%</span></Button>;
+  }
   if (!phone) {
     return <Button type="button" size="sm" className={className} loading={saving} onClick={onClick}><Import aria-hidden /> Import</Button>;
   }

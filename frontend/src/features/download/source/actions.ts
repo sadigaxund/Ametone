@@ -70,22 +70,81 @@ export function submitSearch() {
   void keywordSearch(q);
 }
 
-/** Use a local audio file. */
-export async function uploadLocalFile(file: File | undefined) {
-  if (!file) return;
-  useSource.getState().patch({ results: [] });
-  busy(true);
+let importSeq = 0;
+let importCtl: AbortController | null = null;
+
+/** Stop the file on its way up (Cancel, New, a newer pick): its late answer is dropped. */
+export function cancelUpload() {
+  importSeq++;
+  importCtl?.abort();
+  importCtl = null;
+}
+
+/** Open a picked file at once (docs/spec/import.md IMP-66): the editor shows with the title from the file name and
+ *  the bar's first stage fills while the file goes up; `getFile` may itself take time (a phone file is read first). */
+export async function openFileAtOnce(name: string, getFile: () => Promise<File>) {
+  const origin = useImportPrefs.getState().origin; // set by the caller: the desktop app can delete the original later
+  resetToSearch(); // also cancels an import still on its way
+  useImportPrefs.setState({ origin });
+  const id = ++importSeq;
+  const ctl = (importCtl = new AbortController());
+  const mine = () => id === importSeq;
+  const ext = /\.([^.]+)$/.exec(name)?.[1] ?? "file";
+  const typed = name.replace(/\.[^.]+$/, "");
+  const pl = usePipeline.getState();
+  pl.show();
+  pl.patch({ cache: "active" });
+  pl.progress(0, "Uploading 0%");
+  useMeta.getState().patch({ title: typed });
+  useSource.getState().patch({
+    loaded: true, uploadPct: 0, srcLabel: ext.toUpperCase(), dropHidden: true, canPreview: false, limitReason: "Waiting for the file",
+  });
+  const fail = (e: unknown) => {
+    if (!mine()) return;
+    resetToSearch();
+    if (!(e instanceof DOMException && e.name === "AbortError")) toastError(e instanceof Error ? e.message : "Upload failed");
+  };
   try {
-    onSourceReady(await uploadSource(file), { isUpload: true });
+    const file = await getFile();
+    if (!mine()) return;
+    const info = await uploadSource(file, {
+      signal: ctl.signal,
+      onProgress: (sent, total) => {
+        if (!mine()) return;
+        const p = total ? Math.min(100, Math.round((sent / total) * 100)) : 0;
+        useSource.getState().patch({ uploadPct: p });
+        usePipeline.getState().progress(p / 2, `Uploading ${p}%`);
+      },
+    });
+    if (!mine()) return;
+    importCtl = null;
+    // Details typed while it went up stay; only fields still as they were come from the file's tags.
+    const before = useMeta.getState();
+    onSourceReady(info, { isUpload: true });
+    useSource.getState().patch({ uploadPct: null });
+    usePipeline.getState().reset();
+    const after = useMeta.getState();
+    const back: Partial<typeof before> = {};
+    if (before.title !== typed) back.title = before.title;
+    if (before.subtitle) back.subtitle = before.subtitle;
+    if (before.artists.length) back.artists = before.artists;
+    if (before.albums.length) back.albums = before.albums;
+    if (before.genres.length) back.genres = before.genres;
+    if (before.year) back.year = before.year;
+    if (before.tags.length) back.tags = before.tags;
+    if (before.thumbBase64) Object.assign(back, { thumbBase64: before.thumbBase64, thumbSrc: before.thumbSrc });
+    if (Object.keys(back).length) after.patch(back);
   } catch (e) {
-    toastError(e instanceof Error ? e.message : "Upload failed");
-  } finally {
-    busy(false);
+    fail(e);
   }
 }
 
+/** Use a local audio file. */
+export const uploadLocalFile = (file: File | undefined) => (file ? openFileAtOnce(file.name, async () => file) : Promise.resolve());
+
 /** New: reset the form in place (a reload would land on Library in server-save mode). */
 export function resetToSearch() {
+  cancelUpload();
   stopPlayback();
   stopCachePoll();
   stopSavePoll();

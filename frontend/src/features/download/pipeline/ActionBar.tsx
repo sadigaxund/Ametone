@@ -10,7 +10,8 @@ import { useRoute } from "@/app/router";
 import { useEditTrack } from "@/stores/editTrack";
 import { usePipeline } from "@/stores/pipelineStore";
 import { leaveEdit, saveEdit } from "../edit/editMode";
-import { resetToSearch } from "../source/actions";
+import { cancelUpload, resetToSearch } from "../source/actions";
+import { useSource } from "@/stores/downloadSource";
 import { ExportFields } from "./ExportFields";
 import { SaveStatus } from "./SaveStatus";
 import { ImportButton } from "./ImportButton";
@@ -31,6 +32,7 @@ const BTN = "flex-1 md:flex-auto lg:min-w-32 lg:flex-none";
 
 export function ActionBar() {
   const { cache, process, pct, saving } = usePipeline();
+  const uploading = useSource((s) => s.uploadPct !== null);
   const editing = useEditTrack((s) => !!s.editing);
   // A file from this device is open (the Android or desktop app): its original can go after Download.
   const hasOrigin = useImportPrefs((s) => s.origin.some(Boolean)) && canDeleteOriginals();
@@ -90,8 +92,8 @@ export function ActionBar() {
           ) : (
             <>
               {phoneReview && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {phoneReview.at} of {phoneReview.n}</span>}
-              <Button type="button" variant="secondary" size="sm" className={BTN} onClick={() => { void cancelPhoneReview(); resetToSearch(); }}>
-                {phoneReview ? <><X aria-hidden /> Cancel</> : <><RefreshCw aria-hidden /> New</>}
+              <Button type="button" variant="secondary" size="sm" className={BTN} onClick={() => { cancelUpload(); void cancelPhoneReview(); resetToSearch(); }}>
+                {phoneReview || uploading ? <><X aria-hidden /> Cancel</> : <><RefreshCw aria-hidden /> New</>}
               </Button>
               {phoneReview && (
                 <Button type="button" variant="secondary" size="sm" className={BTN} disabled={saving} onClick={() => void skipPhoneFile()}>

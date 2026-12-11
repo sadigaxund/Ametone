@@ -25,6 +25,8 @@ export interface SourceState {
   /** Hidden once a keyword search starts, until New. */
   dropHidden: boolean;
   isCached: boolean;
+  /** A picked file is on its way to the server (the editor is already open): 0-100, null when not uploading. */
+  uploadPct: number | null;
   /** New asks the URL field to take focus. */
   focusRequest: boolean;
 }
@@ -46,6 +48,7 @@ const initial: SourceState = {
   searchSource: "",
   dropHidden: false,
   isCached: false,
+  uploadPct: null,
   focusRequest: false,
 };
 

@@ -1,5 +1,6 @@
 import { apiGet, apiPost } from "./client";
-import { PIECES_ABOVE, uploadInPieces } from "./uploads";
+import { phoneAnswers } from "./server";
+import { PIECES_ABOVE, postFormProgress, uploadInPieces } from "./uploads";
 
 export interface SourceSearchResult {
   video_id: string;
@@ -60,11 +61,15 @@ export const sourceSearch = (q: string, source?: string) =>
 export const searchSource = (url: string) => apiGet<SourceInfo>("/search", { query: { url } });
 export const getCacheStatus = (url: string) =>
   apiGet<CacheStatus>("/cache-status", { query: { url } });
-export const uploadSource = async (file: File) => {
+export const uploadSource = async (file: File, opts: { signal?: AbortSignal; onProgress?: (sent: number, total: number) => void } = {}) => {
   const fd = new FormData();
-  if (file.size > PIECES_ABOVE) fd.append("staged", await uploadInPieces(file));
-  else fd.append("file", file);
-  return apiPost<UploadInfo>("/upload", fd);
+  if (file.size > PIECES_ABOVE) {
+    fd.append("staged", await uploadInPieces(file, undefined, opts.onProgress, opts.signal));
+    return apiPost<UploadInfo>("/upload", fd, { signal: opts.signal });
+  }
+  fd.append("file", file);
+  if (opts.onProgress && !phoneAnswers("/upload")) return postFormProgress<UploadInfo>("/upload", fd, opts.onProgress, opts.signal);
+  return apiPost<UploadInfo>("/upload", fd, { signal: opts.signal });
 };
 export const getSilenceInfo = (q: { url?: string; source_id?: string; silence_thresh: number }) =>
   apiGet<SilenceInfo>("/silence-info", { query: q });

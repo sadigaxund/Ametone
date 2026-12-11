@@ -17,7 +17,8 @@ import { SetupBanner } from "@/features/settings/SetupPrompt";
 export function DownloadView() {
   const loaded = useSource((s) => s.loaded);
   // Editing a track that has no original: its details only (the effects card stays visible, not usable).
-  const noFx = useEditTrack((s) => !!s.editing && !s.editing.hasOriginal);
+  const waiting = useSource((s) => s.uploadPct !== null); // the picked file is still going up (IMP-66)
+  const noFx = useEditTrack((s) => !!s.editing && !s.editing.hasOriginal) || waiting;
 
   // Leaving the view stops the preview (the form state lives in the stores and survives).
   usePreviewEngine();

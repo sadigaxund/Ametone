@@ -15,7 +15,7 @@ import { useImportPrefs } from "@/stores/importPrefs";
 import { usePhoneImport } from "@/stores/phoneImport";
 import { openReview } from "@/stores/importReview";
 import { phoneDoc } from "@/api/local/db";
-import { uploadLocalFile } from "../source/actions";
+import { openFileAtOnce } from "../source/actions";
 import { deleteOriginals } from "./deleteOriginals";
 
 const asFile = async (f: Pick<ScannedFile, "uri" | "name">) => {
@@ -31,7 +31,7 @@ export async function openPhoneFile(f: Pick<ScannedFile, "uri" | "name">) {
     // A server (with a library, or processing only) opens it in the editor with effects.
     if (!isPhoneLibrary() || isProcessing()) {
       useImportPrefs.setState({ origin: [f.uri] });
-      await uploadLocalFile(await asFile(f));
+      await openFileAtOnce(f.name, () => asFile(f));
       return;
     }
     const full = "title" in f ? (f as ScannedFile) : await phonePlugin()!.describeFile({ uri: f.uri });
