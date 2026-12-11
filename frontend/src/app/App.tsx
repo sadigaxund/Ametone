@@ -1,9 +1,9 @@
 import { ImportReview } from "@/features/library/ImportReview";
 import { useEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Toaster, TooltipProvider } from "my-you-eye";
+import { TooltipProvider } from "my-you-eye";
 import { queryClient } from "./queryClient";
-import { ToastBridge } from "./toast";
+import { ToastHost } from "./toast";
 import { ConfirmHost } from "./confirm";
 import { useRoute } from "./router";
 import { KeptPages } from "./KeptPages";
@@ -122,11 +122,11 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <Toaster placement="top-right" mobilePlacement="top-center">
-          <ToastBridge />
+        <>
+          <ToastHost />
           <Shell />
           <ConfirmHost />
-        </Toaster>
+        </>
       </TooltipProvider>
     </QueryClientProvider>
   );

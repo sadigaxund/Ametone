@@ -1,8 +1,8 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Toaster, TooltipProvider } from "my-you-eye";
+import { TooltipProvider } from "my-you-eye";
 import { NowPlayingLogo } from "@/app/NowPlayingLogo";
 import { queryClient } from "@/app/queryClient";
-import { ToastBridge } from "@/app/toast";
+import { ToastHost } from "@/app/toast";
 import { useAccent } from "@/features/backdrop/accent";
 import { useLogoIcons } from "@/app/Logo";
 import { Backdrop } from "@/features/backdrop/Backdrop";
@@ -17,8 +17,8 @@ export function GuestApp() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <Toaster placement="top-right" mobilePlacement="top-center">
-          <ToastBridge />
+        <>
+          <ToastHost />
           <div className="relative isolate min-h-full bg-bg text-fg">
             <Backdrop />
             <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
@@ -34,7 +34,7 @@ export function GuestApp() {
             </main>
             <PlayerChrome />
           </div>
-        </Toaster>
+        </>
       </TooltipProvider>
     </QueryClientProvider>
   );

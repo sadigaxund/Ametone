@@ -159,3 +159,10 @@ html[data-waydroid] [data-player-island-bar] { background-color: var(--color-sur
 .sources-toggle > * > button[aria-expanded] svg {
   translate: 0 -0.0625rem;
 }
+
+/* Pill toasts (components/local/Toaster.tsx; upstream: my-you-eye pill toasts, not filed yet): drop in from above, leave upward. */
+.pill-toast-in { animation: pill-toast-in var(--duration-slow) var(--ease-out); }
+.pill-toast-out { animation: pill-toast-out var(--duration-slow) var(--ease-in) forwards; pointer-events: none; }
+@keyframes pill-toast-in { from { opacity: 0; transform: translateY(-1rem); } }
+@keyframes pill-toast-out { to { opacity: 0; transform: translateY(-1rem); } }
+@media (prefers-reduced-motion: reduce) { .pill-toast-in, .pill-toast-out { animation: none; } }
