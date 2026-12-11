@@ -19,6 +19,7 @@ FEATURES = [
     "pairing",          # /auth/pair, /auth/pair/claim
     "import-check",     # POST /library/import/check
     "uploads",          # pieces for large files (/uploads)
+    "resolve",          # POST /library/resolve (Unresolved: Add All to Library); `later` on POST /library/import
     "guest-app",        # the apps open share links: X-Ametone-Guest / ?g= name the visitor, POST /share/<token>/api/open
 ]
 

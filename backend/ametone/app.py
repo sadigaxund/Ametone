@@ -192,7 +192,7 @@ _ADMIN_WRITES = ("/settings", "/plugins", "/remote", "/library/discover", "/libr
 _EDITOR = [(set(m.split()), re.compile(p)) for m, p in (
     ("GET HEAD", r"^/(info|search|source-search|yt-search|cache-status|silence-info|progress/[^/]+|preview/(info|envelope|segment))$"),
     ("POST", r"^/(upload|save|save/peek|preview/focus|preview-cache/clear)$"),
-    ("POST", r"^/library/(upload|import|import/check|batch-edit)$"),
+    ("POST", r"^/library/(upload|import|import/check|batch-edit|resolve)$"),
     ("POST", r"^/library/[^/]+/(edit-source|reprocess)$"),
     ("POST", r"^/library/trash/[^/]+/restore$"),
     ("POST PUT", r"^/uploads(/[^/]+)?$"),

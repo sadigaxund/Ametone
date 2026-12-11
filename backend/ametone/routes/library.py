@@ -12,7 +12,7 @@ from ..render import clean_effects, find_original, merge_effects, get_audio_dura
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
 from .facets import fetch_artist_pfp_task
-from ..store import SIDECAR_LOCK, _abs, _note_served, _require_library, adopt_file, apply_metadata_edit, cleanup_stale_sidecars, discover_unindexed, get_unique_path, read_sidecar, record_saved_track, sanitize, sidecar_path_for, split_multi, write_sidecar
+from ..store import SIDECAR_LOCK, _abs, _note_served, _require_library, adopt_file, apply_metadata_edit, cleanup_stale_sidecars, discover_unindexed, get_unique_path, read_sidecar, record_saved_track, resolve_tracks, sanitize, sidecar_path_for, split_multi, write_sidecar
 
 router = APIRouter()
 
@@ -183,12 +183,20 @@ def library_rebuild():
 @router.post("/library/discover")
 def library_discover(recursive: bool = Query(False)):
     """
-    Manually adopt unindexed audio files in the save dir as unresolved tracks.
+    Manually adopt unindexed audio files in the save dir as library tracks.
     Default looks only at the save dir's top level; recursive is opt-in so
     nested folders aren't swept up unasked.
     """
     _require_library()
     return {"discovered": discover_unindexed(recursive=recursive)}
+
+
+@router.post("/library/resolve")
+def library_resolve(payload: dict = Body(...)):
+    """Unresolved's Add All to Library / Add as They Are: these tracks leave Unresolved with their tags as they are."""
+    _require_library()
+    ids = [int(i) for i in (payload.get("ids") or []) if str(i).lstrip("-").isdigit()]
+    return {"resolved": resolve_tracks(ids)}
 
 
 def _import_folder(raw: str) -> str:
@@ -235,10 +243,10 @@ def library_import_check(payload: dict = Body(...)):
 
 
 @router.post("/library/import")
-async def library_import(files: list[UploadFile] = File(None), staged: list[str] = Form(None)):
+async def library_import(files: list[UploadFile] = File(None), staged: list[str] = Form(None), later: bool = Form(False)):
     """
-    Drop-zone ingest: save uploaded audio files straight into the library (folders keep their subfolders). Tagged
-    files (title and artist) are ready at once; the rest wait as unresolved tracks for their details. Unlike
+    Drop-zone ingest: save uploaded audio files straight into the library (folders keep their subfolders). Every
+    file goes in as it is (an untagged one shows No Title / No Artist); `later` puts them in Unresolved. Unlike
     /upload, which stages a single file for the download form.
     """
     _require_library()
@@ -293,7 +301,7 @@ async def library_import(files: list[UploadFile] = File(None), staged: list[str]
         dest = get_unique_path(folder, f"{base}.{ext}")
         shutil.move(tmp, dest)
         rel = os.path.normpath(os.path.relpath(dest, DOWNLOAD_DIR))
-        track_id = adopt_file(dest, rel)
+        track_id = adopt_file(dest, rel, later=later)
         audio_id = db.upsert_from_sidecar(read_sidecar(track_id), f"{track_id}.json")
         index.add(dest, {"id": audio_id, "title": base, "track_id": track_id})
         imported.append({"filename": os.path.basename(dest), "source": raw, "track_id": track_id,

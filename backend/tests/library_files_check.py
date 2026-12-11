@@ -80,7 +80,16 @@ def main() -> int:
         items = {it["title"]: it for it in c.get("/library").json()["items"]}
         lan, tid = items.get("Lanterns"), items.get("Tidal")
         check("tagged files are ready (not Unresolved)", lan and tid and not lan.get("unresolved") and not tid.get("unresolved"), items.keys())
-        check("untagged file waits in Unresolved", items.get("untagged", {}).get("unresolved"), items.get("untagged"))
+        bare = [it for it in c.get("/library").json()["items"] if not it["title"]]
+        check("untagged file goes in like any other (no title, not Unresolved; docs/plan.md 30)", len(bare) == 1 and not bare[0].get("unresolved"), bare)
+        # Review Later puts a file in Unresolved; Add All to Library (POST /library/resolve) takes it out as it is.
+        with open(os.path.join(lib, "untagged.mp3"), "rb") as fh:
+            raw = fh.read()
+        later = c.post("/library/import", data={"later": "true"}, files={"files": ("later.mp3", raw + b"\0" * 64)}).json()
+        check("Review Later: the import is in Unresolved", later["imported"] and later["imported"][0]["unresolved"], later)
+        k = c.post("/library/resolve", json={"ids": [later["imported"][0]["id"]]}).json()
+        again = [it for it in c.get("/library").json()["items"] if it["id"] == later["imported"][0]["id"]]
+        check("Add All to Library takes it out as it is", k["resolved"] == 1 and again and not again[0]["unresolved"] and not again[0]["title"], (k, again))
         check("ARTISTS values become separate artists", sorted(lan["artists"]) == ["Cove", "Mara Velde"], lan["artists"])
         check("FLAC multi-value ARTIST becomes separate artists", sorted(tid["artists"]) == ["Dune", "Mara Velde"], tid["artists"])
         check("album artist and track number are kept", lan.get("custom_fields", {}).get("Album Artist") == "Echo Valley" and lan["custom_fields"].get("Track") == "1",

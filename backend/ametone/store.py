@@ -70,13 +70,12 @@ def cleanup_stale_sidecars():
     db.prune_stale(META_DIR, PLAYLISTS_DIR)
 
 
-def adopt_file(abs_path: str, rel_path: str) -> str:
+def adopt_file(abs_path: str, rel_path: str, later: bool = False) -> str:
     """
-    Write an unresolved stub sidecar for an audio file that has no metadata
-    entry, prefilled from its embedded tags. The track then shows up in the
-    library's unresolved drop-zone until the user resolves it via the
-    metadata editor. Deterministic id: re-discovering the same path is an
-    update, not a duplicate.
+    Write a sidecar for an audio file that has no metadata entry, prefilled from its embedded tags. It goes into the
+    library like any other, tagged or not (docs/plan.md 30): an empty title or artist stays empty in the file and the
+    page shows "No Title" / "No Artist". Only `later` (Review Later) puts it in Unresolved, the review-later inbox.
+    Deterministic id: re-discovering the same path is an update, not a duplicate.
     """
     from .render import read_audio_tags
     track_id = "loc" + hashlib.sha1(rel_path.encode("utf-8")).hexdigest()[:12]
@@ -90,9 +89,6 @@ def adopt_file(abs_path: str, rel_path: str) -> str:
     except OSError:
         created = now
     prev = read_sidecar(track_id) or {}
-    # A tagged file (title and artist) is read fully and ready to play, like a library Jellyfin already reads; an
-    # untagged one waits in Unresolved for its details.
-    tagged = bool(tags.get("title") and tags.get("artist"))
     artists = split_multi(tags.get("artist"))
     custom = []
     if tags.get("albumartist") and tags["albumartist"] != (artists[0] if artists else None):
@@ -112,7 +108,7 @@ def adopt_file(abs_path: str, rel_path: str) -> str:
         "duration": get_audio_duration(abs_path),
         "effects": {},
         "metadata": {
-            "title": tags.get("title") or os.path.splitext(os.path.basename(abs_path))[0],
+            "title": tags.get("title") or "",
             "album": tags.get("album"),
             "albums": [tags["album"]] if tags.get("album") else [],
             "year": tags.get("year"),
@@ -125,12 +121,33 @@ def adopt_file(abs_path: str, rel_path: str) -> str:
         },
         "stats": prev.get("stats") or {"play_count": 0, "last_played": None},
         "favorite": bool(prev.get("favorite", False)),
-        "unresolved": not tagged if "unresolved" not in prev else prev["unresolved"] and not tagged,
+        "unresolved": bool(prev.get("unresolved")) or later,
         "created_at": prev.get("created_at") or created,
         "updated_at": now,
     }
     write_sidecar(track_id, sidecar)
     return track_id
+
+
+def resolve_tracks(audio_ids) -> int:
+    """Take tracks out of Unresolved as they are: only the flag changes (no tag is filled in, no file touched)."""
+    n = 0
+    for audio_id in audio_ids:
+        detail = db.get_audio_detail(audio_id)
+        if not detail or not detail.get("unresolved"):
+            continue
+        track_id = detail.get("track_id") or detail["youtube_id"]
+        sidecar = read_sidecar(track_id)
+        if not sidecar:
+            continue
+        sidecar.pop("unresolved", None)
+        write_sidecar(track_id, sidecar)
+        db.upsert_from_sidecar(sidecar, f"{track_id}.json")
+        n += 1
+    if n:
+        from . import compact
+        compact.kick()
+    return n
 
 
 def discover_unindexed(recursive: bool = False) -> int:
@@ -139,7 +156,7 @@ def discover_unindexed(recursive: bool = False) -> int:
     (triggered by the Discover button, never by rebuild/startup) so stray
     files in nested folders aren't pulled in unasked: default scans only the
     save dir's top level; recursive scanning is opt-in. Each hit becomes an
-    unresolved stub track; nothing is moved or modified on disk.
+    new track; nothing is moved or modified on disk.
     """
     writeback.flush()
     if BROWSER_DOWNLOAD_MODE:
@@ -183,7 +200,7 @@ def discover_unindexed(recursive: bool = False) -> int:
             except Exception as e:
                 log.warning("discovery: failed to adopt %s: %s", rel, e)
     if count:
-        log.info("Discovery: adopted %d unindexed file(s) (tagged ones ready, the rest unresolved).", count)
+        log.info("Discovery: adopted %d unindexed file(s).", count)
     if copies:
         log.info("Discovery: left %d exact copies of library tracks alone.", copies)
     return count

@@ -241,10 +241,12 @@
   },
   "POST /library/import": {
    "body:files": false,
+   "body:later": false,
    "body:staged": false
   },
   "POST /library/import/check": {},
   "POST /library/rebuild": {},
+  "POST /library/resolve": {},
   "POST /library/rewrite-separator": {
    "query:dry_run": false
   },
