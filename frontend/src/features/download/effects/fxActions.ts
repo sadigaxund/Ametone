@@ -16,11 +16,6 @@ export function changeFx(p: Partial<EffectsState>) {
   onEffectChange();
 }
 
-export function setOriginal(on: boolean) {
-  // Settings stay in the store: fxFrom honours `original`.
-  changeFx({ original: on });
-}
-
 export function setGroup(g: FxGroup, on: boolean) {
   useEffects.getState().setGroupOn(g, on);
   onEffectChange();

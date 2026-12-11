@@ -9,7 +9,7 @@ export const CLIP_RISK_DB = 6;
  * first.
  */
 export function boostEstimate(e: EffectsState): number {
-  if (e.original || !e.groupOn.tone) return 0;
+  if (!e.groupOn.tone) return 0;
   const low = Math.max(e.eqLow, e.eqLowmid) + (e.sub / 100) * 6;
   const mid = Math.max(e.eqMid, e.eqPresence);
   const high = e.eqHigh + (e.air / 100) * 4;

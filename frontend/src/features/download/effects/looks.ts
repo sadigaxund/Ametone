@@ -28,7 +28,7 @@ export const lookKeys = (l: LookItem) => (l.mine ? ALL_KEYS : STYLE_KEYS);
 
 /** The chip shows pressed while the current settings are exactly this Look. */
 export function lookMatches(e: EffectsState, l: LookItem): boolean {
-  return !e.original && lookKeys(l).every((k) => e[k] === (l.values[k] ?? EFFECT_DEFAULTS[k]));
+  return lookKeys(l).every((k) => e[k] === (l.values[k] ?? EFFECT_DEFAULTS[k]));
 }
 
 /** The current settings of every tab, only what differs from the defaults (what a saved Look stores). */

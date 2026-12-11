@@ -14,8 +14,8 @@ import { activePills } from "./pills";
 export function PillsRow() {
   const fx = useEffects();
   const pills = activePills(fx);
-  const on = pills.length > 0 && !fx.original;
-  const label = fx.original ? "Original: all effects are bypassed" : on ? `${pills.length} active effect${pills.length === 1 ? "" : "s"}` : "No effects";
+  const on = pills.length > 0;
+  const label = on ? `${pills.length} active effect${pills.length === 1 ? "" : "s"}` : "No effects";
   return (
     <div className="flex min-w-0 items-start gap-2" role="group" aria-label="Active effects">
       <Tooltip content={label}>
@@ -37,7 +37,7 @@ export function PillsRow() {
       <ScrollArea orientation="horizontal" fade className="min-w-0 flex-1">
         <div className="flex w-max items-center gap-2 pb-1">
           {!on ? (
-            <span className="flex h-8 items-center text-xs text-muted">{fx.original ? "Original: effects bypassed" : "No effects"}</span>
+            <span className="flex h-8 items-center text-xs text-muted">No effects</span>
           ) : (
             pills.map((p) => (
               <span key={p.id} data-pill={p.id} className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-ui bg-primary/15 pl-3 pr-1.5 text-xs font-medium text-primary">

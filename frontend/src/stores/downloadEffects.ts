@@ -6,7 +6,6 @@ export const FX_GROUPS: FxGroup[] = ["tone", "enhance", "space", "speed", "outpu
 
 /** Every effect control. Numbers are in the units the controls show (dB, %, ms, x, semitones, s). */
 export interface EffectsState {
-  original: boolean;
   groupOn: Record<FxGroup, boolean>;
   // Tone: five EQ bands in dB; eqProfile names the profile that last set them ("" = none).
   eqProfile: string;
@@ -50,7 +49,6 @@ export interface EffectsState {
 
 /** Defaults: everything off except the old UI's observed ones (plan T3): -16 LUFS loudness, -40 dB trim. */
 export const EFFECT_DEFAULTS: EffectsState = {
-  original: false,
   groupOn: { tone: true, enhance: true, space: true, speed: true, output: true },
   eqProfile: "",
   eqLow: 0,
@@ -88,7 +86,7 @@ export const EFFECT_DEFAULTS: EffectsState = {
 };
 
 /** Values each group resets to when its effects are cleared (an x on an active pill). */
-export type LookValues = Partial<Omit<EffectsState, "groupOn" | "original">>;
+export type LookValues = Partial<Omit<EffectsState, "groupOn">>;
 
 /** One-click combinations (approved in the effects lab). Applying one resets the other style effects first. */
 export const LOOKS: { name: string; values: LookValues }[] = [
@@ -109,7 +107,7 @@ export const STYLE_KEYS = [
 
 /** Every setting a saved Look keeps (all tabs, Output included). */
 export const ALL_KEYS = (Object.keys(EFFECT_DEFAULTS) as (keyof EffectsState)[]).filter(
-  (k) => k !== "groupOn" && k !== "original" && k !== "speedPick",
+  (k) => k !== "groupOn" && k !== "speedPick",
 ) as (keyof LookValues)[];
 
 interface EffectsActions {
@@ -126,6 +124,6 @@ export const useEffects = create<EffectsState & EffectsActions>((set) => ({
   applyLook: (values, keys = STYLE_KEYS) =>
     set(() => {
       const reset = Object.fromEntries(keys.map((k) => [k, EFFECT_DEFAULTS[k]])) as LookValues;
-      return { ...reset, ...values, speedPick: values.speed ?? 1, original: false, groupOn: { ...EFFECT_DEFAULTS.groupOn } };
+      return { ...reset, ...values, speedPick: values.speed ?? 1, groupOn: { ...EFFECT_DEFAULTS.groupOn } };
     }),
 }));

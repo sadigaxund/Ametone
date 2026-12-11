@@ -39,7 +39,6 @@ export function stateFromFx(fx: SavedFx): EffectsState {
   s.fadeIn = num(fx.fade_in, 0);
   s.fadeOut = num(fx.fade_out, 0);
   s.balance = Math.round(num(fx.balance, 0) * 100);
-  s.original = fx.original === true;
   return s;
 }
 
@@ -52,7 +51,6 @@ export function stateFromTrack(eff: TrackEffects | undefined): EffectsState {
   if (e.enhance_intensity != null) s.enhanceIntensity = String(e.enhance_intensity);
   s.normalize = e.normalize !== false;
   if (e.normalize_i != null) s.normalizeI = String(e.normalize_i);
-  s.original = !!e.original;
   return s;
 }
 

@@ -30,7 +30,6 @@ export function buildSaveParams(sessionId: string): SaveParams {
     enhance_intensity: Number(fx.enhanceIntensity),
     normalize: fx.normalize,
     normalize_i: Number(fx.normalizeI),
-    original: fx.original,
     fx: JSON.stringify(currentFx()), // the full effect set; the fields above stay for older sidecars
     output_format: m.format,
     session_id: sessionId,
