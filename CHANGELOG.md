@@ -9,6 +9,39 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.5] - 2026-12-12
+
+### Upgrading
+- Android app: update if you have 2026.12.4, where playback paused itself about a second after every Play.
+- Update the server too, not only the apps: fetching only changes and the readable refusals come from it. Older apps and servers keep working with newer ones.
+- The Internet Archive plugin that comes with Ametone moves to 1.3.0.
+
+### Added
+- A link to an album, a playlist or a show lists its tracks in Import, to pick the ones you want, when the plugin supports it (Internet Archive and Live Music Archive do).
+- Import: several search results can be picked and imported together, with the same three choices as files.
+- Settings › Users shows each person's picture.
+
+### Changed
+- Actions answer at once and the server works behind them: Move to Trash, Restore, adding to and removing from playlists, reordering, Favorites, edits, and Unresolved's Add as They Are and Fill In From File Names. If the server refuses, the change goes back with a message.
+- The library list is fetched as changes since the last time instead of whole, and Stats only when its numbers changed.
+- The apps open at once on the library they remember, and check the server behind it. Stats opens on its last report.
+- A pasted link and a library track's Edit open the editor at once, and the rest loads behind it.
+- Selecting several tracks shows the count and one Actions menu, in every list.
+- Android app: Rescan reads only new and changed files.
+- Settings: what only an admin can change is read-only for everyone else.
+- Phones: opening one (i) closes the other.
+
+### Fixed
+- Android app: playback paused itself about a second after every Play.
+- Desktop app with its library on another server: saving a track failed since 3.11.0.
+- Android app and web client: when the server refused something, the app showed a general error and could take the server for unreachable. It now says the reason.
+- Android app and web client: after opening, the library could stay the remembered one until the app was opened again.
+- A playlist's count included tracks that no longer exist.
+- List headers without a cover pulsed once a second with the RGB accent.
+- Menus with explanations cut them off, such as the roles in Settings › Users.
+- While selecting, a tap on a row's tick did nothing.
+- Desktop app: `backend-start.log` repeated the whole session's log.
+
 ## [2026.12.4] - 2026-12-11
 
 ### Upgrading
