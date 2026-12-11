@@ -9,6 +9,34 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.4] - 2026-12-11
+
+### Upgrading
+- Files without a title or artist tag now go straight into the library and show as "No Title" / "No Artist" (the tags stay empty). Tracks already waiting in Unresolved stay there; its new Add All to Library button moves them in one go.
+- Logs: the server no longer writes a line for every request (set `LOG_LEVEL=DEBUG` to get them back). `AMETONE_LOG_FILE` writes a rotating log file (`AMETONE_LOG_MAX_MB`, default 10; `AMETONE_LOG_KEEP`, default 3); the desktop app uses it, so its `backend.log` no longer grows without end. The Docker Compose file limits container logs to 3 × 10 MB; copy its `logging:` block if you keep your own compose file.
+- Error messages from the server are now short fixed sentences; the full error goes to the server's log. Scripts that matched an error's text should match its status code instead.
+- "Processing only" servers are now called "Plugin Only"; the guide pages moved to `plugin-only-server.md` and `android-with-plugin-only-server.md`.
+
+### Added
+- Importing several files asks the same three things everywhere: Add as They Are, Review One by One, or Review Later (into Unresolved). In Review One by One, a skipped file, and the ones not reached when you cancel, go to Unresolved instead of being left out.
+- Unresolved: Add All to Library, beside Shuffle and Look for New Files.
+- Android app: playback pauses for a phone call and resumes after it, and gets quieter while a navigation voice speaks.
+- The backdrop and the logo follow the music for tracks kept offline even while the server is away (offline copies keep their music analysis), and are measured live from what plays when no analysis exists.
+
+### Changed
+- Notifications are small pills under the header, as wide as their text. Each one leaves after 3 seconds and never stays stuck; tap it or swipe it up to dismiss it sooner. Their texts are one short sentence, without names, paths or raw error text.
+- A picked file opens Import's editor at once; its upload fills the bar's first stage, Import shows the percentage, and New reads Cancel until the server has the file.
+- Phones: holding a track (or its ⋮) opens a sheet from the bottom with Play Next, Add to Queue, Favorite and Add To as big buttons, then the rest.
+- Up Next starts hidden; a dot on its button shows when the queue has tracks. Its rows have only Play Next and Remove, without selecting.
+- Android app: This Phone is one of the Search card's sources, and other apps' own folders (`Android/media`, such as WhatsApp's voice notes) are never searched.
+- Import's preview card has no Before / After switch any more; the × on each active effect and each group's switch still turn effects off.
+- Stats: Lists rows read label, number, chevron; Where Plays Came From uses Device, Hot, Library, Compact with an (i); the Library tiles are Tracks, Total Length, On Disk and Formats, with Artists, Albums and Genres in one strip.
+- Shorter menu labels (Remove, Don't Keep, Pin, Save to Phone, Upload Image); Up Next's menu always has Play Next, greyed on the first row.
+
+### Fixed
+- After the server was away, the backdrop and logo could stay still for a track until the app was reloaded.
+- A notification could stay on screen on phones until the screen was touched elsewhere.
+
 ## [2026.12.3] - 2026-12-10
 
 ### Upgrading
