@@ -56,6 +56,13 @@ html[data-lib-locked] #app-main {
 
 @keyframes offline-pulse { 50% { opacity: 0.35; } }
 
+/* A list header without a cover, tinted by the accent: AmbientBackdrop's look (its own tokens) drawn from the live colour.
+   AmbientBackdrop tints from a picture only and cross-fades each new one, so with the RGB accent, which moves once a
+   second, the header pulsed (2026-12-12). */
+.accent-tint { position: absolute; inset: 0; z-index: -10; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.accent-tint::before { content: ""; position: absolute; inset: -1.75rem; background: var(--color-primary); filter: blur(var(--ambient-blur)) brightness(var(--ambient-dim)) saturate(var(--ambient-saturate)); }
+.accent-tint::after { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--color-bg) calc(var(--ambient-overlay) * 100%), transparent); }
+
 /* Stats stories: deep colour fields from the chart tokens (one per rule), white text. */
 /* Stories sit on a deep gradient (the tone into 42% of its lightness), so their text is always white. They had borrowed
    the accent's text colour, which turned near-black with Rain Blue (2026-12-02); "on primary" inside a story is white. */
