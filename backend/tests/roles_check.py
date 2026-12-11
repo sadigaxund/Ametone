@@ -72,6 +72,13 @@ def main() -> int:
         check("a listener can list the library", c.get("/library", headers=lisa).status_code == 200)
         check("an editor cannot empty the Trash", c.post("/library/trash/empty", headers=eddie).status_code == 403)
         check("an editor cannot delete from the Trash for good", c.delete("/library/trash/x", headers=eddie).status_code == 403)
+        # A page at another address (the Android app) can read why it was refused; without the header its WebView hides
+        # the answer, and the page took the server for away (2026-12-12).
+        app = {"origin": "http://localhost"}
+        no = [c.patch("/settings", json={}, headers={**eddie, **app}), c.post("/library/rebuild", headers={**eddie, **app}),
+              c.get("/library", headers=app)]
+        check("the app can read a refusal", [r.status_code for r in no] == [403, 403, 401]
+              and all(r.headers.get("access-control-allow-origin") == "*" for r in no), [(r.status_code, dict(r.headers)) for r in no])
         check("an editor may restore", c.post("/library/trash/x/restore", headers=eddie).status_code != 403)
         check("a listener may not restore", c.post("/library/trash/x/restore", headers=lisa).status_code == 403)
         check("an editor cannot change settings", c.patch("/settings", json={}, headers=eddie).status_code == 403)

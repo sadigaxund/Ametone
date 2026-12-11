@@ -1,9 +1,14 @@
-import type { ReactNode } from "react";
+import { useEffect, useId, type ReactNode } from "react";
+import { create } from "zustand";
 import { Info } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger, Tooltip } from "my-you-eye";
 
 /** Touch screens have no hover: there the (i) opens on a tap instead of showing a tooltip. */
 const touch = () => typeof matchMedia !== "undefined" && matchMedia("(hover: none)").matches;
+
+/** The one (i) popup that is open: opening another closes it (owner 2026-12-12). */
+const useOpenInfo = create<{ id: string | null }>(() => ({ id: null }));
+const closeInfo = (id: string) => useOpenInfo.setState((s) => (s.id === id ? { id: null } : s));
 
 /**
  * A setting's name with an (i) that holds the longer explanation (settings rule D2: one short line in view). The (i)
@@ -21,6 +26,11 @@ export function InfoLabel({ children, info }: { children: ReactNode; info: strin
 
 /** The (i) alone: a tooltip on hover, a small popup on a tap (touch screens). `children` replaces the (i) (a role badge). */
 export function InfoTip({ info, children }: { info: string; children?: ReactNode }) {
+  // Shared, not each its own: the trigger keeps its tap to itself (the row must not react), so an open popup never
+  // hears a tap on another (i) and stayed open beside it.
+  const id = useId();
+  const open = useOpenInfo((s) => s.id === id);
+  useEffect(() => () => closeInfo(id), [id]);
   const trigger = (
     <button
       type="button" aria-label={info} className={children ? "inline-flex shrink-0" : "-m-1 inline-flex shrink-0 p-1 text-muted"}
@@ -30,9 +40,10 @@ export function InfoTip({ info, children }: { info: string; children?: ReactNode
     </button>
   );
   return touch() ? (
-    <Popover>
+    <Popover open={open} onOpenChange={(on) => (on ? useOpenInfo.setState({ id }) : closeInfo(id))}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent side="top" className="w-64 max-w-[calc(100vw-2rem)]">
+      {/* No focus back to the (i) on closing: the popup opening in its place would take that for leaving it, and close. */}
+      <PopoverContent side="top" className="w-64 max-w-[calc(100vw-2rem)]" onCloseAutoFocus={(e) => e.preventDefault()}>
         <p className="m-0 text-sm">{info}</p>
       </PopoverContent>
     </Popover>

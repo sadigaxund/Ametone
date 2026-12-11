@@ -3,7 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button, SettingsRow } from "my-you-eye";
 import { discoverLibrary, rebuildLibrary } from "@/api";
 import { confirm } from "@/app/confirm";
+import { useIsAdmin } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
+import { serverSaid } from "@/app/toastFail";
 import { libraryKey } from "@/features/library/data";
 import { Desc } from "./Desc";
 import { plural } from "./format";
@@ -18,6 +20,7 @@ type Job = "scan" | "rebuild";
  */
 export function MaintenanceRows() {
   const qc = useQueryClient();
+  const admin = useIsAdmin();
   const [job, setJob] = useState<Job | null>(null);
 
   async function run(which: Job, task: () => Promise<string>, failure: string) {
@@ -27,9 +30,9 @@ export function MaintenanceRows() {
       toastInfo(await task());
       // full-refetch: a library task (rebuild, clean-up, discovery) changes any number of tracks on the server.
       await qc.invalidateQueries({ queryKey: libraryKey });
-    } catch {
-      // toast-passthrough: `failure` is a fixed sentence given by the caller
-      toastError(failure);
+    } catch (e) {
+      // toast-passthrough: the server's short reason for a refusal, else the caller's fixed sentence
+      toastError(serverSaid(e, failure));
     } finally {
       setJob(null);
     }
@@ -51,12 +54,12 @@ export function MaintenanceRows() {
   return (
     <>
       <SettingsRow label="Look for New Files" controlWidth="auto" description={<Desc>Adds untracked audio, subfolders included.</Desc>}>
-        <Button variant="secondary" size="sm" className="w-20" loading={job === "scan"} disabled={job !== null} onClick={() => void discover()}>
+        <Button variant="secondary" size="sm" className="w-20" loading={job === "scan"} disabled={!admin || job !== null} onClick={() => void discover()}>
           Look
         </Button>
       </SettingsRow>
       <SettingsRow label={<InfoLabel info="Rebuilds the search index from each track's metadata file. Audio files are never touched.">Rebuild Index</InfoLabel>} controlWidth="auto" description={<Desc>Rereads every track&apos;s metadata file.</Desc>}>
-        <Button variant="secondary" size="sm" className="w-20" loading={job === "rebuild"} disabled={job !== null} onClick={() => void rebuild()}>
+        <Button variant="secondary" size="sm" className="w-20" loading={job === "rebuild"} disabled={!admin || job !== null} onClick={() => void rebuild()}>
           Rebuild
         </Button>
       </SettingsRow>

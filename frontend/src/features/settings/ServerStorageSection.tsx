@@ -5,6 +5,7 @@ import { fmtBytes, plural } from "./format";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 import { SettingRow } from "./SettingRow";
+import { useAdminNote } from "./adminNote";
 import { MaintenanceRows } from "./MaintenanceRows";
 
 const statusKey = ["cache", "status"] as const;
@@ -12,6 +13,7 @@ const statusKey = ["cache", "status"] as const;
 /** Server Storage (only where the library lives): three meters together, then the two size settings. */
 export function ServerStorageSection() {
   const qc = useQueryClient();
+  const note = useAdminNote();
   const { data, isPending } = useQuery({ queryKey: statusKey, queryFn: getHotCacheStatus, refetchInterval: 30_000 });
   const refresh = () => setTimeout(() => void qc.invalidateQueries({ queryKey: statusKey }), 1500); // the server re-syncs in the background
   const meters = data
@@ -24,7 +26,7 @@ export function ServerStorageSection() {
       ]
     : [];
   return (
-    <SettingsSection align="center" title="Server Storage" description="On the machine that holds the library.">
+    <SettingsSection align="center" title="Server Storage" description={`On the machine that holds the library.${note}`}>
       {/* The meters and the first size row share one block: no divider between them (owner, 2026-12-04). */}
       <div>
       <div className="flex min-w-0 flex-col gap-3 py-3">

@@ -4,9 +4,10 @@ import { Button, Input, SettingsRow, SettingsSection } from "my-you-eye";
 import { addPlugin, dismissPlugin, getPlugins, patchPlugins, pluginsKey, removePlugin, restartServer, updatePlugin, type PluginsStatus } from "@/api";
 import { confirm } from "@/app/confirm";
 import { apiUrl, authHeaders } from "@/api/server";
-import { useConfig } from "@/app/configStore";
+import { useConfig, useIsAdmin } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
-import { toastFail } from "@/app/toastFail";
+import { serverSaid, toastFail } from "@/app/toastFail";
+import { useAdminNote } from "./adminNote";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 import { PluginLogDialog } from "./PluginLogDialog";
@@ -41,6 +42,7 @@ export function PluginsSection() {
   const qc = useQueryClient();
   const reloadConfig = useConfig((s) => s.load);
   const auth = useConfig((s) => s.config?.auth);
+  const admin = useIsAdmin(), note = useAdminNote();
   const [spec, setSpec] = useState("");
   const [details, setDetails] = useState<string | null>(null);
   const { data, error } = useQuery({
@@ -73,7 +75,8 @@ export function PluginsSection() {
     try {
       set(await fn());
     } catch (e) {
-      toastFail("The plugin change did not work", "Plugin action failed", e);
+      // toast-passthrough: the server's short reason for a refusal (a wrong name, another change running)
+      toastError(serverSaid(e, "The plugin change did not work"));
     }
   };
   const restart = async () => {
@@ -91,7 +94,7 @@ export function PluginsSection() {
   };
 
   return (
-    <SettingsSection align="center" title="Plugins" description={data.check_off ? "Plugins run on the server. A source plugin adds links and search to Import." : "Plugins run on the server. A source plugin adds links and search to Import. Checked for updates when the server starts."}>
+    <SettingsSection align="center" title="Plugins" description={`Plugins run on the server. A source plugin adds links and search to Import.${data.check_off ? "" : " Checked for updates when the server starts."}${note}`}>
       {data.restart_needed && (
         <SettingsRow label="Restart Needed" controlWidth="auto" description={<Desc>Plugin changes apply after a restart.</Desc>}>
           <Button variant="primary" size="sm" disabled={!data.can_install} onClick={() => void restart()}>Restart Now</Button>
@@ -104,7 +107,7 @@ export function PluginsSection() {
         label={<InfoLabel info={ADD_INFO}>Add Plugin</InfoLabel>}
         controlWidth="auto"
         // Why it is off, and what turns it on (owner, 2026-12-06: a greyed field with no reason was confusing).
-        description={<Desc>{data.can_install ? "Runs on the server with full access." : !auth?.enabled ? "Turn on sign-in under Account to add plugins from here." : "Only an admin can add plugins."}</Desc>}
+        description={<Desc>{data.can_install || !admin ? "Runs on the server with full access." : !auth?.enabled ? "Turn on sign-in under Account to add plugins from here." : "Only an admin can add plugins."}</Desc>}
       >
         {/* On a phone the field takes the rest of the full-width line beside Install (layout A). */}
         <span className="flex items-center gap-2">
@@ -121,7 +124,7 @@ export function PluginsSection() {
         </span>
       </SettingsRow>
       <PluginRows
-        data={data}
+        data={data} readOnly={!admin}
         onRemove={(pkg) => void remove(pkg)}
         onUpdate={(pkg) => void act(() => updatePlugin(pkg))}
         onDismiss={(pkg) => void act(() => dismissPlugin(pkg))}

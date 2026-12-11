@@ -8,6 +8,8 @@ const norm = (n: string) => n.toLowerCase().replace(/[-_.]+/g, "-");
 
 interface Props {
   data: PluginsStatus;
+  /** Not an admin: the switches show their state only. */
+  readOnly: boolean;
   onRemove: (pkg: string) => void;
   onUpdate: (pkg: string) => void;
   onDismiss: (pkg: string) => void;
@@ -61,7 +63,7 @@ function Row({ name, version, badge, line, actions, slot, dim }: {
 const offSwitch = (name: string) => <Switch size="sm" disabled checked={false} aria-label={`Use ${name}`} />;
 
 /** Settings › Plugins rows: installed, installing, failed to install, failed to load. */
-export function PluginRows({ data, onRemove, onUpdate, onDismiss, onDetails, onSource }: Props) {
+export function PluginRows({ data, readOnly, onRemove, onUpdate, onDismiss, onDetails, onSource }: Props) {
   const busy = data.job.state === "running";
   const can = data.can_install;
   const broken = new Map(data.problems.map((p) => [norm(p.package), p]));
@@ -111,7 +113,7 @@ export function PluginRows({ data, onRemove, onUpdate, onDismiss, onDetails, onS
             actions={[update, notes, remove].filter((a): a is Action => !!a)}
             dim={loaded && !p.sources.some((s) => s.enabled)}
             slot={loaded
-              ? p.sources.map((s) => <Switch key={s.id} size="sm" aria-label={`Use ${s.name}`} checked={s.enabled} onCheckedChange={(on) => onSource(s.id, on)} />)
+              ? p.sources.map((s) => <Switch key={s.id} size="sm" aria-label={`Use ${s.name}`} checked={s.enabled} disabled={readOnly} onCheckedChange={(on) => onSource(s.id, on)} />)
               : offSwitch(p.package)}
           />
         );

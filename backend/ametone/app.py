@@ -103,18 +103,6 @@ async def _errors_without_paths(request, exc):
     return await http_exception_handler(request, exc)
 
 
-# CORS: Allow Chrome extension and other origins to access the API
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-    # Pages at another address (the Android app, the web client) read these: the offline engine's chunked downloads
-    # need the total size and which quality was served; the away layer needs the offline mark.
-    expose_headers=["Content-Range", "Content-Length", "ETag", "X-Ametone-Quality", "X-Ametone-Offline"],
-)
-
-
 if SERVE_UI and os.path.isdir(os.path.join(DIST_DIR, "assets")):
     app.mount("/assets", StaticFiles(directory=os.path.join(DIST_DIR, "assets")), name="assets")
 # Background Sound loops (frontend/public/ambient, docs/background-design.md), fetched only when it is on.
@@ -393,6 +381,21 @@ async def launch_token(request, call_next):
             from fastapi.responses import JSONResponse
             return JSONResponse({"detail": "Forbidden"}, status_code=403)
     return await call_next(request)
+
+
+# CORS: pages at another address (the Android app, the web client) may call the API. Added last, so it is the outermost
+# layer and the refusals of the ones above (sign-in, roles, upload limits) carry its headers too: without them such a
+# page cannot read a refusal and takes it for a server that does not answer (2026-12-12). It opens nothing: those layers
+# still refuse the request itself.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+    # Pages at another address (the Android app, the web client) read these: the offline engine's chunked downloads
+    # need the total size and which quality was served; the away layer needs the offline mark.
+    expose_headers=["Content-Range", "Content-Length", "ETag", "X-Ametone-Quality", "X-Ametone-Offline"],
+)
 
 
 # Routes, one module per area (routes/). The order is the old single file's.

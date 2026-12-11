@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Input, SettingsRow } from "my-you-eye";
 import { getSettings, patchSettings, settingsKey } from "@/api";
+import { useIsAdmin } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
 import { serverSaid } from "@/app/toastFail";
 import { Desc } from "./Desc";
@@ -27,6 +28,7 @@ interface Props {
  */
 export function SettingRow({ settingKey, onSaved, label: labelOverride, help: helpOverride, short, info }: Props) {
   const qc = useQueryClient();
+  const admin = useIsAdmin(); // the server takes settings from admins only
   const { data } = useQuery({ queryKey: settingsKey, queryFn: getSettings });
   const [draft, setDraft] = useState<string | null>(null);
   const found = data?.settings.find((x) => x.key === settingKey);
@@ -82,7 +84,7 @@ export function SettingRow({ settingKey, onSaved, label: labelOverride, help: he
             inputMode="decimal"
             aria-label={`${s.label} in ${s.unit}`}
             value={draft ?? String(s.value)}
-            disabled={s.locked}
+            disabled={s.locked || !admin}
             trailing={<span className="text-xs text-muted">{s.unit}</span>}
             onChange={(e) => setDraft(e.target.value.replace(/[^0-9.,]/g, "").replace(",", "."))}
             onBlur={commit}
