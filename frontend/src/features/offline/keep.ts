@@ -73,13 +73,13 @@ export async function toggleKeep(item: KeptItem): Promise<void> {
   toastInfo(`${what(item)} is no longer kept offline`);
 }
 
-/** How a kept item is named in a toast: "Late Night" playlist, Favorites, tracks by an artist. */
+/** How a kept item is named in a toast: its kind only, never its name (toasts carry no names, VIS-22). */
 function what(item: KeptItem): string {
   switch (item.kind) {
     case "favorites": return "Favorites";
-    case "artist": return `Tracks by ${item.name}`;
-    case "playlist": return `Playlist "${item.name}"`;
-    case "album": return `Album "${item.name}"`;
-    default: return `"${item.name}"`;
+    case "artist": return "This artist's tracks";
+    case "playlist": return "This playlist";
+    case "album": return "This album";
+    default: return "This track";
   }
 }
