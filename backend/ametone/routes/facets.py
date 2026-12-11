@@ -65,7 +65,8 @@ def facet_cover_delete(field: str, value: str):
     try:
         writeback.remove(path)
     except OSError as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        log.warning("facet cover delete failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="Could not remove the picture.")
     idx = _facet_index_read(field)
     if slug in idx:
         idx.pop(slug)

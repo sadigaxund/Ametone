@@ -52,8 +52,7 @@ def configure(library_dir: Optional[str], cache_root: str) -> None:
     _doc = None
 
 
-UNREADABLE = ("The accounts file (.ametone/auth.json) cannot be read, so sign-in stays on and nobody can sign in. "
-              "Restore it from a backup or fix it; it is read again on the next request.")
+UNREADABLE = "The accounts file cannot be read, so sign-in stays on. Restore it from a backup."
 _warned = False
 
 
@@ -248,7 +247,7 @@ def create_user(name: str, password: str, role: str = "listener", first: bool = 
         if first and any(u["role"] == "admin" for u in doc["users"]):
             raise AuthError("Sign-in is already set up.")
         if any(u["name"].lower() == name.lower() for u in doc["users"]):
-            raise AuthError(f"The username {name} is taken.")
+            raise AuthError("That username is taken.")
         if not any(u["role"] == "admin" for u in doc["users"]) and role != "admin":
             raise AuthError("The first account is an admin.")
         u = {"id": uuid.uuid4().hex[:12], "name": name, "role": role, "pw": pw, "created": int(time.time())}

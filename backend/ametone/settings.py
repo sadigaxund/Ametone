@@ -169,9 +169,9 @@ def update(changes: dict) -> list[dict]:
     for key, value in changes.items():
         spec = SPECS.get(key)
         if spec is None:
-            raise SettingError(f"Unknown setting: {key}")
+            raise SettingError("Unknown setting.")
         if _env(spec) is not None:
-            raise SettingError(f"{spec.label} is set by the {spec.env} environment variable")
+            raise SettingError(f"{spec.label} is set by the server and cannot be changed here.")
         if value is not None and not _valid(spec, value):
             if spec.kind != "number":
                 raise SettingError(f"{spec.label} must be text")

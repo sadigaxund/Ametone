@@ -70,8 +70,10 @@ def video_info(url: str = Query(..., description="A link a source plugin handles
     """Metadata for a link, from its source plugin."""
     try:
         return sources.info(url)
+    except sources.NoSource as e:
+        raise HTTPException(status_code=404, detail=str(e))  # our own fixed sentences (sources.py)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=friendly_download_error(e))
+        raise HTTPException(status_code=400, detail=friendly_download_error(e, "info"))
 
 
 @router.get("/source-search")
@@ -84,7 +86,7 @@ def source_search(q: str = Query(..., description="Free-text search query"),
     except sources.NoSource as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=friendly_download_error(e))
+        raise HTTPException(status_code=500, detail=friendly_download_error(e, "search"))
 
 
 @router.get("/progress/{session_id}")
@@ -136,17 +138,10 @@ def search_video(
     except sources.NoSource as e:
         raise HTTPException(status_code=404, detail=str(e))
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        log.warning("search: %s", e, exc_info=True)
+        raise HTTPException(status_code=400, detail="This link is not one a source can open.")
     except Exception as e:
-        # Provide meaningful error messages for search/cache failures
-        error_msg = str(e)
-        if "Invalid data found" in error_msg:
-            error_msg = "Corrupted audio data received from the source. Please try again."
-        elif "ffprobe" in error_msg.lower():
-            error_msg = "ffmpeg/ffprobe analysis failed. The video format might be unsupported."
-        else:
-            error_msg = friendly_download_error(e)
-        raise HTTPException(status_code=500, detail=error_msg)
+        raise HTTPException(status_code=500, detail=friendly_download_error(e, "info"))
 
 
 @router.post("/upload")
@@ -166,11 +161,11 @@ async def upload_source(file: Optional[UploadFile] = File(None), staged: Optiona
         try:
             file = uploads.take([staged], accounts.me())[0]
         except uploads.UploadError as e:
-            raise HTTPException(status_code=e.status, detail=str(e))
+            raise HTTPException(status_code=e.status, detail=str(e))  # uploads.py: fixed sentences
 
     ext = os.path.splitext(file.filename or "")[1].lower().lstrip(".")
     if ext not in ALLOWED_UPLOAD_EXTS:
-        raise HTTPException(status_code=400, detail=f"Unsupported file type '.{ext}'. Upload an audio file.")
+        raise HTTPException(status_code=400, detail="This file type is not supported. Upload an audio file.")
 
     # The id comes from the file itself (owner, 2026-12-04: prevent copies): the same file opened again is the same
     # source, so saving it again updates that track (and /save/peek warns) instead of adding a second one.
@@ -358,7 +353,8 @@ def save_audio(
         try:
             fx_obj = Fx.from_json(fx) if fx else None
         except (ValueError, TypeError) as e:
-            raise HTTPException(status_code=400, detail=f"Bad effect settings: {e}")
+            log.warning("save: bad effect settings: %s", e)
+            raise HTTPException(status_code=400, detail="These effect settings are not valid.")
         output_path = render_track(
             url=url,
             source_path=source_path,
@@ -459,15 +455,10 @@ def save_audio(
 
 
     except Exception as e:
-        msg = friendly_download_error(e)
+        msg = friendly_download_error(e, "save")
         if session_id in download_progress:
             download_progress[session_id] = {"status": "error", "message": msg}
         raise HTTPException(status_code=500, detail=msg)
-
-    except ValueError as e:
-        if session_id in download_progress:
-            download_progress[session_id] = {"status": "error", "message": str(e)}
-        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.post("/save/peek")
@@ -602,4 +593,4 @@ def silence_info(
         # Log the error but return defaults so playback can continue
         log.warning("silence-info failed for %s: %s", url, e)
         traceback.print_exc()
-        return {"leading_silence": 0, "trailing_silence": 0, "error": friendly_download_error(e)}
+        return {"leading_silence": 0, "trailing_silence": 0, "error": friendly_download_error(e, "fetch")}

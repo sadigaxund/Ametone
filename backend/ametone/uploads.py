@@ -42,7 +42,7 @@ def _gb(n: float) -> str:
 def check_size(size: int) -> None:
     """Refuse an upload of `size` bytes that is too large, or that would leave too little free space."""
     if size > max_bytes():
-        raise UploadError(f"That file is larger than this server's Largest Upload ({_gb(max_bytes())}; Settings › Server Storage).", 413)
+        raise UploadError(f"That file is larger than this server's Largest Upload ({_gb(max_bytes())}).", 413)
     dirs = [CACHE_ROOT] + ([DOWNLOAD_DIR] if DOWNLOAD_DIR and not BROWSER_DOWNLOAD_MODE else [])
     for d in dirs:
         try:
@@ -141,7 +141,7 @@ def take(ids: list, owner: str) -> list:
         if not m or m["owner"] != (owner or ""):
             raise UploadError("No such upload.", 404)
         if os.path.getsize(_part(uid)) != m["size"]:
-            raise UploadError(f"{m['name']} has not arrived whole yet.", 409)
+            raise UploadError("That file has not arrived whole yet.", 409)
         out.append(Staged(uid, m["name"]))
     return out
 

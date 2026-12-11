@@ -653,7 +653,8 @@ def _sync_file(old_rel: Optional[str], meta: dict, eff: dict, source_url: str, t
         try:
             os.rename(old_abs, new_abs)
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Rename failed: {e}")
+            log.warning("rename failed: %s", e, exc_info=True)
+            raise HTTPException(status_code=500, detail="The server could not rename this track.")
     new_filename = os.path.basename(new_abs) if new_abs else new_filename
     new_rel = os.path.relpath(new_abs, DOWNLOAD_DIR) if new_abs else old_rel
     um = {"delimiter": delimiter}

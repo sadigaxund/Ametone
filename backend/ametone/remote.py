@@ -143,10 +143,8 @@ def sign_in(name: str, password: str) -> dict:
             _write_session({"token": d["token"], "user": d.get("user")})
             probe()
             return d.get("user") or {}
-        try:
-            last = r.json().get("detail") or last
-        except ValueError:
-            last = f"The server answered {r.status_code}."
+        log.warning("Sign-in to the library server answered %s: %s", r.status_code, r.text[:200])
+        last = "Wrong username or password." if r.status_code == 401 else "The library server did not accept the sign-in."
         break
     raise ValueError(last)
 
@@ -210,14 +208,14 @@ def clean_headers(given, stored: Optional[list] = None) -> list:
         if not name:
             continue
         if not _HEADER_NAME.match(name) or name.lower() in _NOT_EXTRA:
-            raise settings.SettingError(f"{name} can't be an extra header.")
+            raise settings.SettingError("That name can't be an extra header.")
         if name.lower() in seen:
-            raise settings.SettingError(f"{name} is listed twice.")
+            raise settings.SettingError("A header name is listed twice.")
         seen.add(name.lower())
         value = h.get("value")
         value = old.get(name.lower(), "") if value is None else str(value).strip()
         if "\r" in value or "\n" in value or len(value) > 4096:
-            raise settings.SettingError(f"The value of {name} must be one line.")
+            raise settings.SettingError("A header value must be one line.")
         out.append({"name": name, "value": value})
     return out
 
@@ -367,9 +365,9 @@ def set_servers(entries: list) -> None:
     for e in entries:
         u = str((e or {}).get("url") or "").strip().rstrip("/")
         if not u.startswith(("http://", "https://")) or " " in u:
-            raise settings.SettingError(f"Not an address: {u or '(empty)'}. Start it with http:// or https://")
+            raise settings.SettingError("That is not an address. Start it with http:// or https://")
         if u in seen:
-            raise settings.SettingError(f"{u} is listed twice")
+            raise settings.SettingError("An address is listed twice.")
         seen.add(u)
         clean.append((u, e))
     settings.update({"remote_urls": ", ".join(u for u, _ in clean) or None})
@@ -604,13 +602,15 @@ def upload_track(info: dict, audio_path: str, original_path: Optional[str], on_p
                               headers=_auth(base), timeout=httpx.Timeout(30.0, read=600.0, write=600.0))
         except httpx.HTTPError as e:
             probe()
-            raise UploadError(f"Uploading to the library server failed ({type(e).__name__}).") from e
+            log.warning("Upload to the library server failed: %s", e, exc_info=True)
+            raise UploadError("Uploading to the library server failed.") from e
     if resp.status_code != 200:
         try:
             detail = resp.json().get("detail")
         except ValueError:
             detail = None
-        raise UploadError(f"The library server refused the track: {detail or resp.status_code}")
+        log.warning("The library server refused the track: %s %s", resp.status_code, detail)
+        raise UploadError("The library server did not accept the track.")
     on_progress(100.0)
     return resp.json()
 

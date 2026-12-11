@@ -61,16 +61,16 @@ def load() -> None:
             obj = ep.load()
             src = obj() if isinstance(obj, type) else obj
         except Exception as e:  # a broken plugin must not take the server down
-            problems.append({"package": pkg, "version": ver, "message": f"Could not load: {e}"})
+            problems.append({"package": pkg, "version": ver, "message": "Could not load this plugin.", "log": f"Could not load: {e}"})
             continue
         if getattr(src, "api", None) != API:
             problems.append({"package": pkg, "version": ver,
-                             "message": f"Made for plugin API {getattr(src, 'api', '?')}; this Ametone has API {API}."})
+                             "message": "This plugin is made for another plugin API version."})
             continue
         sid = str(getattr(src, "id", ep.name))
         if sid in found:
             problems.append({"package": pkg, "version": ver,
-                             "message": f"Source id '{sid}' is already used by {found[sid]._ametone_pkg}."})
+                             "message": "Another plugin already uses this source id."})
             continue
         src._ametone_pkg, src._ametone_ver = pkg, ver
         found[sid] = src
@@ -108,7 +108,7 @@ def _get(source_id: Optional[str]):
     for s in active():
         if s.id == source_id:
             return s
-    raise NoSource(f"The source '{source_id}' is not installed or is turned off (Settings › Plugins).")
+    raise NoSource("This source is not installed or is turned off (Settings › Plugins).")
 
 
 def resolve(url: str):
@@ -124,7 +124,7 @@ def resolve(url: str):
         if iid is None:
             continue
         if not _ID.match(str(iid)):
-            raise ValueError(f"The {getattr(s, 'name', s.id)} source gave an unusable id for this link.")
+            raise ValueError("A source gave an unusable id for this link.")
         return s, str(iid)
     raise NoSource("No installed source handles this link.")
 
@@ -148,7 +148,7 @@ def search(query: str, limit: int = 30, source_id: Optional[str] = None) -> list
         raise NoSource("Search needs a source plugin on the server (Settings › Plugins).")
     s = srcs[0]
     if not callable(getattr(s, "search", None)):
-        raise NoSource(f"The {getattr(s, 'name', s.id)} source has no search.")
+        raise NoSource("This source has no search.")
     out = []
     for r in s.search(query, limit) or []:
         r = dict(r)

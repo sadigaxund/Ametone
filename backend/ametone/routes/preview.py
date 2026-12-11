@@ -7,7 +7,7 @@ from typing import Optional
 from .. import envelope, preview_chunks
 from .. import sources
 from ..fx_chain import Fx
-from ..config import CACHE_DIR, ensure_cache_dirs
+from ..config import CACHE_DIR, ensure_cache_dirs, log
 from ..jobs import friendly_download_error, resolve_source
 
 router = APIRouter()
@@ -17,13 +17,14 @@ def _preview_mix(url: Optional[str], source_id: Optional[str], fx_json: Optional
     try:
         fx = Fx.from_json(fx_json)
     except (ValueError, TypeError) as e:
-        raise HTTPException(status_code=400, detail=f"Bad effect settings: {e}")
+        log.warning("preview: bad effect settings: %s", e)
+        raise HTTPException(status_code=400, detail="These effect settings are not valid.")
     ensure_cache_dirs()
     video_id, source_path = resolve_source(url, source_id)
     try:
         cached = source_path or sources.fetch_to_cache(url, CACHE_DIR)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Could not cache audio. {friendly_download_error(e)}")
+        raise HTTPException(status_code=400, detail=friendly_download_error(e, "fetch"))
     mix = preview_chunks.Mix(video_id, cached, fx)
     mix.prepare()
     return mix
@@ -56,7 +57,8 @@ def preview_envelope(url: Optional[str] = Query(None), source_id: Optional[str] 
         try:
             data = {"hz": envelope.HZ, "db": envelope.measure_db(path)}
         except (subprocess.SubprocessError, OSError) as e:
-            raise HTTPException(status_code=503, detail=f"Could not measure the track: {e}")
+            log.warning("preview: measuring failed: %s", e, exc_info=True)
+            raise HTTPException(status_code=503, detail="Could not measure the track.")
         if len(_env_cache) > 16:
             _env_cache.clear()
         _env_cache[key] = data
@@ -88,7 +90,7 @@ async def preview_segment(i: int = Query(..., ge=0), url: Optional[str] = Query(
         preview_chunks.request(mix, c - 1, 1)     # the join blend needs the previous chunk's overlap
     ok = await asyncio.to_thread(ev.wait, 60)
     if not ok or not mix.has(c):
-        raise HTTPException(status_code=503, detail=preview_chunks.error_for(mix, c) or "Preview render did not finish.")
+        raise HTTPException(status_code=503, detail=preview_chunks.error_for(mix, c) or "The preview did not finish.")
     pcm = await asyncio.to_thread(mix.segment, i, mix.fx.fade_in, mix.fx.fade_out, start, end)
     body = await asyncio.to_thread(preview_chunks.encode, pcm, "wav" if fmt == "wav" else "flac")
     return Response(content=body, media_type="audio/wav" if fmt == "wav" else "audio/flac",

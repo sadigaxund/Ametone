@@ -33,8 +33,7 @@ def may_install(request: Request) -> bool:
 
 def _guard(request: Request):
     if not may_install(request):
-        raise HTTPException(status_code=403, detail="Adding, updating and removing plugins is turned off on this server. "
-                            "Set AMETONE_PLUGINS (or AMETONE_ALLOW_PLUGIN_INSTALL=1) in its environment.")
+        raise HTTPException(status_code=403, detail="Changing plugins is turned off on this server.")
 
 
 @router.get("/plugins")

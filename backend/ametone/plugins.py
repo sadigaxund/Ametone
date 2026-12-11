@@ -198,7 +198,7 @@ def _failed(names: list, e: Exception) -> None:
     missing = "No matching distribution" in log_text or "404" in log_text or "Could not find a version" in log_text
     for n in names:
         failures[_norm(n)] = {"package": n, "kind": "not_found" if missing else "failed",
-                              "message": str(e), "log": log_text, "at": time.time()}
+                              "message": "The install did not work.", "log": log_text, "at": time.time()}
 
 
 def dismiss(name: str) -> None:
@@ -217,12 +217,12 @@ def _run(what: str, specs: list, quiet: bool = False, package: str = "", on_ok=N
             _build(specs, quiet, fresh)
             if on_ok:
                 on_ok()
-            job.update(state="done", message=f"{what}: done." + (" Restart to use it." if restart_needed else ""), at=time.time())
+            job.update(state="done", message="The plugin change is done." + (" Restart to use it." if restart_needed else ""), at=time.time())
             log.info("Plugins: %s done.", what)
         except Exception as e:
             if on_fail:
                 on_fail(e)
-            job.update(state="error", message=f"{what} failed: {e}", at=time.time())
+            job.update(state="error", message="The plugin change failed. Details are on its row.", at=time.time())
             log.warning("Plugins: %s failed: %s", what, e)
     threading.Thread(target=go, daemon=True).start()
     return True
@@ -278,7 +278,7 @@ def remove(name: str) -> bool:
     st = state()
     key = next((k for k in st["specs"] if _norm(k) == _norm(name)), None)
     if key is None:
-        raise ValueError(f"{name} was not added here" + (" (it comes from AMETONE_PLUGINS)." if _norm(name) in map(_norm, env_specs()) else "."))
+        raise ValueError("That plugin comes from the server's settings." if _norm(name) in map(_norm, env_specs()) else "That plugin was not added here.")
     st["specs"].pop(key)
     save_state(st)
     failures.pop(_norm(name), None)
@@ -292,9 +292,9 @@ def update(name: str) -> bool:
     key = next((k for k in st["specs"] if _norm(k) == _norm(name)), None)
     new = plugin_updates.found(name).get("spec")
     if key is None:
-        raise ValueError(f"{name} is set by AMETONE_PLUGINS: change the version there." if _norm(name) in map(_norm, env_specs()) else f"{name} was not added here.")
+        raise ValueError("That plugin is set by the server: change its version there." if _norm(name) in map(_norm, env_specs()) else "That plugin was not added here.")
     if not new:
-        raise ValueError(f"No newer release of {name} is known.")
+        raise ValueError("No newer release of that plugin is known.")
     specs = list({**st["specs"], **env_specs(), key: new}.values())
 
     def ok():
@@ -443,5 +443,5 @@ def failure_log(name: str) -> str:
     from . import sources
     for p in sources.problems():
         if _norm(p["package"]) == _norm(name):
-            return p["message"]
+            return p.get("log") or p["message"]
     return ""

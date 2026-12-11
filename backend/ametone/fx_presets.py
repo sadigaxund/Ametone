@@ -70,7 +70,7 @@ def _unique(items: list, what: str) -> list:
     for it in items:
         k = it["name"].lower()
         if k in seen:
-            raise PresetError(f'Two {what} are named "{it["name"]}".')
+            raise PresetError(f"Two {what} have the same name.")
         seen.add(k)
     return items
 

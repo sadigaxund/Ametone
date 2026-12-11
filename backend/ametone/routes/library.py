@@ -40,10 +40,11 @@ def library_upload(
         m = json.loads(meta)
         video_id, filename_base = str(m["video_id"]), str(m["filename_base"])
     except (ValueError, KeyError, TypeError) as e:
-        raise HTTPException(status_code=400, detail=f"Bad upload metadata: {e}")
+        log.warning("upload: bad metadata: %s", e)
+        raise HTTPException(status_code=400, detail="The track details are not valid.")
     from .. import sources
     if not sources.valid_id(video_id) or "/" in filename_base or "\\" in filename_base or filename_base.startswith("."):
-        raise HTTPException(status_code=400, detail="Bad upload metadata")
+        raise HTTPException(status_code=400, detail="The track details are not valid.")
     ext = os.path.splitext(audio.filename or "")[1].lower()
     if ext not in (".mp3", ".flac", ".wav"):
         raise HTTPException(status_code=400, detail="Audio must be mp3, flac or wav")
@@ -608,7 +609,8 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
             raw = payload["fx"]
             fx_obj = Fx.from_json(raw if isinstance(raw, str) else json.dumps(raw))
         except (ValueError, TypeError) as e:
-            raise HTTPException(status_code=400, detail=f"Bad effect settings: {e}")
+            log.warning("reprocess: bad effect settings: %s", e)
+            raise HTTPException(status_code=400, detail="These effect settings are not valid.")
         effects["fx"] = {**fx_obj.render_dict(), "fade_in": fx_obj.fade_in, "fade_out": fx_obj.fade_out}
         effects["original"] = fx_obj.original
 
@@ -619,7 +621,8 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
             effects=effects, user_metadata=user_metadata, fx=fx_obj,
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Reprocess failed: {e}")
+        log.warning("reprocess failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="Applying the effects failed.")
 
     sidecar["effects"] = effects
     sidecar.pop("audio_at", None)  # new audio: its copies are remade

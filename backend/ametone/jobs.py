@@ -20,16 +20,21 @@ cache_progress: Dict[str, dict] = {}
 _ANSI = re.compile(r"\x1b\[[0-9;]*m|\[[0-9;]*m")
 
 
-def friendly_download_error(e) -> str:
-    """A failure as one plain sentence: the source plugin that knows it words it (see sources.py); anything else is
-    shown without terminal colour codes."""
+_STAGE_TEXT = {
+    "info": "Could not open this link",
+    "search": "The search did not work",
+    "fetch": "Could not get this track from its source",
+    "save": "Saving failed",
+}
+
+
+def friendly_download_error(e, stage: str = "fetch") -> str:
+    """A failure as one fixed sentence chosen by the stage that failed (docs/plan.md 32: a toast never shows raw error
+    text, and a source plugin's wording is not passed on). The real text goes to the log."""
     if isinstance(e, remote.UploadError):
-        return str(e)
-    msg = sources.friendly_error(e)
-    if msg:
-        return msg
-    msg = _ANSI.sub("", str(e)).strip()
-    return msg[:300] or "Something went wrong fetching the audio."
+        return str(e)  # worded by remote.py, fixed sentences
+    log.warning("%s failed: %s", stage, _ANSI.sub("", str(e)).strip()[:500], exc_info=True)
+    return _STAGE_TEXT.get(stage, _STAGE_TEXT["fetch"])
 
 
 def cleanup_session(session_id: str):
@@ -58,14 +63,14 @@ def resolve_source(url: Optional[str], source_id: Optional[str]):
             raise HTTPException(status_code=400, detail="Not a source id.")
         path = find_cache_file(CACHE_DIR, source_id)
         if not path:
-            raise HTTPException(status_code=404, detail="Uploaded source not found (cache may have been cleared — re-upload).")
+            raise HTTPException(status_code=404, detail="Uploaded file not found. Upload it again.")
         return source_id, path
     if not url:
         raise HTTPException(status_code=400, detail="Provide a link or a source_id.")
     try:
         return sources.item_id(url), None
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="This link is not one a source can open.")
 
 
 def precache_with_progress(url: str):
