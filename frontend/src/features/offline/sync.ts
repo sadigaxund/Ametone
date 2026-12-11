@@ -10,6 +10,7 @@ import { keptKey, makePlan, type Plan } from "./plan";
 import { useOfflinePrefs } from "./prefs";
 import { filesHere } from "./keep";
 import { backgroundBatch } from "./background";
+import { keepAnalysis, reconcileAnalyses } from "./analysisStore";
 import { listStored, removeStored, useOffline, type TrackStatus } from "./store";
 import type { FromWorker, Job, ToWorker } from "./worker";
 
@@ -143,6 +144,7 @@ async function sync() {
     send({ type: "queue", jobs: allowed ? jobs : [] });
     if (viaBrowser.size) scheduleSync(30_000); // watch the browser's batch: a stalled one comes back to the worker
     publish(have);
+    void reconcileAnalyses(plan.entries.filter((e) => e.origin !== "ahead" && have.get(e.base)?.complete).map((e) => e.item));
   } catch {
     /* offline or server down: keep what is stored, try again later */
   } finally {
@@ -197,6 +199,7 @@ function onWorker(m: FromWorker) {
     for (const [key, st] of Object.entries(plan.keptStats)) {
       if (st.ids.includes(entry.item.id) && kept[key]) kept[key] = { ...kept[key], stored: kept[key].stored + 1 };
     }
+    void keepAnalysis(entry.item);
     s.patch({ byTrack: { ...s.byTrack, [entry.item.id]: { state: "stored", origin: entry.origin, progress: 1 } }, usage, kept });
     // A track you asked to keep has arrived: the same drop as a finished download, one per track as they come in
     // (owner, 2026-12-04). Automatic copies stay silent: they happen on their own, in the background.

@@ -9,6 +9,7 @@ import { GUEST, guestPath } from "@/app/guest";
 import { guestFetch, linkEnvelopePath, shareOf } from "@/features/guest/link";
 import { getAudio } from "@/features/player/engine";
 import { usePlayer } from "@/stores/playerStore";
+import { storedAnalysis } from "@/features/offline/analysisStore";
 import { phoneAnalysis } from "./analyse";
 import { setAnalysis, stepCore, type Analysis, type HitKind } from "./musicCore";
 
@@ -27,6 +28,13 @@ interface Wire {
   phase: number;
 }
 
+const parse = (t: string | null): Wire | null => {
+  try { return t ? (JSON.parse(t) as Wire) : null; } catch { return null; }
+};
+const fromWire = (w: Wire | null): Analysis | null =>
+  w?.v === 2 ? { fps: w.fps, levels: unb64(w.levels), spec: w.spec ? unb64(w.spec) : null, specN: w.spec_n ?? 48, hits: w.hits, bpm: w.bpm, phase: w.phase } : null;
+const readWire = (r: Response) => (r.ok ? (r.json() as Promise<Wire>).then(fromWire) : null);
+
 const cache = new Map<string, Promise<Analysis | null>>();
 
 /** A track's analysis (`spectrum`: with the 48-point spectrum), loaded once and kept for the last 12 tracks. */
@@ -44,11 +52,12 @@ export function loadAnalysis(track: LibraryItem, spectrum: boolean): Promise<Ana
     p = phone
       ? phoneAnalysis(track)
       : (track.share
-        ? guestFetch(shareOf(track.share), linkEnvelopePath(track.share, track.updated_at || "", !!spectrum))
-        : serverFetch(`${GUEST ? guestPath(`/api/envelope/${track.id}`) : `/library/${track.id}/envelope`}?v=${encodeURIComponent(track.updated_at || "")}${spectrum ? "&spectrum=1" : ""}`))
-          .then((r) => (r.ok ? (r.json() as Promise<Wire>) : null))
-          .then((w) => (w?.v === 2 ? { fps: w.fps, levels: unb64(w.levels), spec: w.spec ? unb64(w.spec) : null, specN: w.spec_n ?? 48, hits: w.hits, bpm: w.bpm, phase: w.phase } : null))
-          .catch(() => null);
+        ? guestFetch(shareOf(track.share), linkEnvelopePath(track.share, track.updated_at || "", !!spectrum)).then(readWire).catch(() => null)
+        : serverFetch(`${GUEST ? guestPath(`/api/envelope/${track.id}`) : `/library/${track.id}/envelope`}?v=${encodeURIComponent(track.updated_at || "")}${spectrum ? "&spectrum=1" : ""}`)
+          .then(readWire)
+          .catch(() => null)
+          // The server does not answer (away) or cannot analyse: the copy kept with the offline audio, if any.
+          .then(async (a) => a ?? (GUEST ? null : fromWire(parse(await storedAnalysis(track))))));
     // A failed load (the server away, a network error) is not remembered: the next ask tries again (owner 2026-12-11).
     const mine = p;
     void p.then((a) => { if (!a && cache.get(key) === mine) cache.delete(key); });

@@ -402,7 +402,7 @@ Mock: https://claude.ai/artifact/2YywpZDzV7U1ghCxogDEe5 (option B)
 - [ ] Reproduce on the phone build: a toast over the opened full player could not be closed (on paper toasts sit above it: --z-toast 60 > --z-overlay 50).
 - [ ] Holding a track on a phone opens M1, a sheet from the bottom: the track (cover, title, artist), four big buttons Play Next, Add to Queue, Favorite, Add To, then a short list (Select first, Share, Edit, Keep Offline, Save to Phone, Save File, Delete). Computers keep the dropdown.
 - [x] Playback resumes after a call (Android app, PlaybackService): ask for audio focus while playing; a short loss (a call) pauses and remembers it, focus back resumes; a duck lowers the volume; a lasting loss (another music app) pauses without resuming.
-- [ ] Backdrop and logo react to music after the server was away: a failed analysis is not remembered (today it stays silent for that track until a reload); offline copies keep their analysis; a track with no analysis is measured live from the player's output (as Import's preview already is).
+- [x] Backdrop and logo react to music after the server was away: a failed analysis is not remembered (today it stays silent for that track until a reload); offline copies keep their analysis; a track with no analysis is measured live from the player's output (as Import's preview already is).
 - [x] Rename "Processing only" to "Plugin Only" in the app's words (owner 2026-12-11: "i like plugin only better").
 
 ## Deferred

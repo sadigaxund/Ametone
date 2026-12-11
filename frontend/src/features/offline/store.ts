@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clearAnalyses } from "./analysisStore";
 import { OFFLINE_DIR, parseBase, type Quality } from "./names";
 
 /** One file in the offline folder: what is on disk, and whether it is complete. */
@@ -83,6 +84,7 @@ export async function removeStored(base: string): Promise<void> {
 
 /** Delete every stored file (Settings > Remove All, which also clears the kept list and turns automatic copies off). */
 export async function removeAllStored(): Promise<void> {
+  void clearAnalyses();
   const root = await navigator.storage.getDirectory();
   try {
     await root.removeEntry(OFFLINE_DIR, { recursive: true });

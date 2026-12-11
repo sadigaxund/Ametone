@@ -10,6 +10,7 @@ import { GUEST } from "./app/guest";
 import { GuestApp } from "./features/guest/GuestApp";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 import { registerServiceWorker } from "./app/registerSw";
+import { startPlayerLive } from "./features/backdrop/playerLive";
 import { startOffline } from "./features/offline/sync";
 import { takeSharedLink } from "./app/shareTarget";
 import { applyStartView } from "./features/library/startView";
@@ -42,6 +43,7 @@ createRoot(root).render(
   </StrictMode>,
 );
 
+if (!GUEST) startPlayerLive(); // a track with no analysis is measured as it plays
 if (!APP_BUILD && !GUEST) registerServiceWorker();
 // The Android app has no service worker; the offline engine still keeps copies, played by the player itself
 // (features/offline/appCopy.ts). It plans nothing in the phone's own library (filesHere).

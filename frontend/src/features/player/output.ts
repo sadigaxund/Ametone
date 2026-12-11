@@ -112,6 +112,24 @@ export function freshGain(el: HTMLAudioElement, value: number): GainNode | null 
   return next;
 }
 
+let tap: AnalyserNode | null = null;
+
+/**
+ * A meter on what the player's elements play through the shared output (nothing changes in what is heard: the node
+ * has no output). Null while the output does not exist or no element is routed (plain elements, phones): the
+ * output is never created here, so nothing can fall silent because of it.
+ */
+export function outputMeter(): AnalyserNode | null {
+  if (!ctx || !gains.size) return null;
+  try {
+    tap ??= ctx.createAnalyser();
+    for (const { src } of gains.values()) src.connect(tap); // connecting twice is a no-op
+    return tap;
+  } catch {
+    return null;
+  }
+}
+
 /** Before Play: the output must run, or the routed element would play silently. */
 export function wakeOutput() {
   clearTimeout(idleTimer);

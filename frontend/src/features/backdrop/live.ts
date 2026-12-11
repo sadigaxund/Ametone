@@ -9,6 +9,8 @@ import { liveHit, setLive, type HitKind, type LiveFrame } from "./musicCore";
 /** Something playing that the logo can pause and resume (Import's preview). */
 export interface LiveSource {
   analyser: AnalyserNode;
+  /** The player's own sound, measured while it has no analysis: it is not a preview, so the logo neither pauses nor resumes it. */
+  quiet?: boolean;
   pause(): void;
   resume(): void;
 }
@@ -27,10 +29,10 @@ export function onLiveFrame(fn: (f: LiveFrame | null, hits: HitKind[]) => void) 
 }
 
 /** The logo's tap: pause or resume the live source. */
-export const pauseLive = () => source?.pause();
-export const resumeLive = () => source?.resume();
+export const pauseLive = () => (source && !source.quiet ? source.pause() : undefined);
+export const resumeLive = () => (source && !source.quiet ? source.resume() : undefined);
 /** Whether a live source is there to resume (the logo's dots). */
-export const hasLive = () => !!source;
+export const hasLive = () => !!source && !source.quiet;
 
 const NB = 9, SPEC = 48, FPS = 30;
 const edges = (n: number) => Array.from({ length: n + 1 }, (_, i) => 40 * (12000 / 40) ** (i / n));
@@ -43,7 +45,7 @@ export function setLiveSource(src: LiveSource | null, playing: boolean) {
   if (src !== source) stop();
   source = src;
   const on = !!src && playing;
-  useLive.setState({ playing: on });
+  useLive.setState({ playing: on && !src?.quiet });
   if (on && !timer) start(src!.analyser);
   else if (!on) stop();
 }
