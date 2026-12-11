@@ -1,4 +1,5 @@
-import { ChevronRight, HardDrive, ListMusic, Timer, User } from "lucide-react";
+import { ChevronRight, FileAudio, HardDrive, ListMusic, Timer } from "lucide-react";
+import { Card, CardContent } from "my-you-eye";
 import { StatTile, TileBar } from "@/components/local/StatTile";
 import type { LibraryItem, Stats } from "@/api";
 import { openStatsList } from "./statsList";
@@ -10,7 +11,7 @@ const FORMAT_TONE = ["bg-primary", "bg-chart-7", "bg-muted"];
 export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: LibraryItem[] }) {
   const thisMonth = lib.added[lib.added.length - 1]?.count ?? 0;
   const top = lib.formats[0];
-  const share = top && lib.bytes ? Math.round((top.bytes / lib.bytes) * 100) : 0;
+  const fmts = lib.formats.slice(0, 2).map((f) => f.name).join(", ");
   const albums = new Set(items.flatMap((it) => (it.albums?.length ? it.albums : [it.album])).filter(Boolean)).size;
   const genres = new Set(items.flatMap((it) => it.genres ?? [])).size;
   const avg = lib.tracks ? Math.round(lib.seconds / lib.tracks / 60) : 0;
@@ -23,11 +24,21 @@ export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: Lib
         <StatTile label="Tracks" value={String(lib.tracks)} icon={<ListMusic />} detail={<><b>+{thisMonth}</b> this month</>} />
         <StatTile label="Total length" value={lib.seconds >= 3600 ? `${Math.round(lib.seconds / 3600)} h` : `${Math.round(lib.seconds / 60)} min`}
           icon={<Timer />} detail={<>Average <b>{avg} min</b></>} />
-        <StatTile label="On disk" value={fmtGb(lib.bytes)} icon={<HardDrive />} detail={top ? <>Mostly <b>{top.name}</b> {share}%</> : "Nothing yet"}
+        <StatTile label="On disk" value={fmtGb(lib.bytes)} icon={<HardDrive />} detail={top ? <>Mostly <b>{top.name}</b></> : "Nothing yet"}
           footer={<TileBar title={lib.formats.map((f) => `${f.name} ${Math.round((f.bytes / Math.max(1, lib.bytes)) * 100)}%`).join(" · ")}
             parts={lib.formats.slice(0, 3).map((f, i) => ({ value: f.bytes / Math.max(1, lib.bytes), className: FORMAT_TONE[i]! }))} />} />
-        <StatTile label="Artists" value={String(lib.artists)} icon={<User />} detail={<><b>{albums}</b> albums · <b>{genres}</b> genres</>} />
+        <StatTile label="Formats" value={String(lib.formats.length)} icon={<FileAudio />} detail={fmts || "Nothing yet"} />
       </div>
+      <Card className="min-w-0">
+        <CardContent size="md" className="grid grid-cols-3 divide-x divide-border">
+          {([["Artists", lib.artists], ["Albums", albums], ["Genres", genres]] as const).map(([n, v]) => (
+            <div key={n} className="flex min-w-0 flex-col items-center gap-0.5">
+              <span className="text-2xl font-bold tabular-nums">{v}</span>
+              <span className="text-sm text-muted">{n}</span>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
       <Box title="Added per month" note={`Last 12 months · ${thisMonth} this month`}>
         <MonthBars values={lib.added.map((a) => a.count)} labels={lib.added.map((a) => monthLetter(a.month))} titles={lib.added.map((a) => `${monthName(a.month)}: ${a.count}`)} />
       </Box>

@@ -3,7 +3,6 @@ import { AudioLines, ChevronRight, Music } from "lucide-react";
 import { Image } from "my-you-eye";
 import { trackCoverUrl, type IdList, type LibraryItem, type Stats, type StatsRange, type TopRow } from "@/api";
 import { useFacetCovers } from "@/features/library/browse/useFacetCovers";
-import { mixById } from "@/features/ambient/mixes";
 import { useIsMobile } from "@/util/useMediaQuery";
 import { StoryIcon } from "./stories/look";
 import { openStatsList } from "./statsList";
@@ -15,6 +14,8 @@ const KINDS: { id: TopKind; label: string }[] = [
 ];
 const ROW = "h-[3.25rem]"; // 44 px tiles 8 px apart (mock); Top and Lists rows share their centres and the cards their height
 
+// Lists rows (L1): icon | label | number | chevron.
+const LROW = "grid h-11 w-full grid-cols-[22px_minmax(0,1fr)_auto_1rem] items-center gap-2.5 rounded-ui bg-secondary px-2.5 text-[0.8125rem]";
 const FIELD: Record<TopKind, string> = { tracks: "", artists: "artist", albums: "album", genres: "genre" };
 const RANGE_LABEL: Record<StatsRange, string> = { week: "This Week", month: "This Month", year: "This Year", all: "All Time" };
 const valuesOf = (it: LibraryItem, field: string) => (field === "album" ? (it.albums?.length ? it.albums : [it.album]) : field === "artist" ? it.artists : it.genres) ?? [];
@@ -97,33 +98,28 @@ export function ListsCard({ lists, ambience }: { lists: IdList[]; ambience?: Sta
   return (
     <Box title="Lists">
       <div className="flex flex-col">
-        {shown.map((l) => {
-                  return (
-            <div key={l.key} className={`flex ${ROW} items-center`}>
-              <button
-                type="button" disabled={l.count === 0}
-                onClick={() => openStatsList({ title: l.label.replace(/\b\w/g, (c) => c.toUpperCase()), icon: l.key, ids: l.ids, detail: LIST_DETAIL[l.key] ?? "", section: "Lists" })}
-                className="grid h-11 w-full cursor-pointer grid-cols-[1.375rem_2.125rem_minmax(0,1fr)_1rem] items-center gap-2.5 rounded-ui bg-secondary px-2.5 text-start text-[0.8125rem] hover:bg-surface-hover disabled:cursor-default disabled:opacity-60"
-              >
-                <StoryIcon name={l.key} className="size-4 justify-self-center text-muted" />
-                <span className="text-right text-lg/none font-extrabold tabular-nums">{l.count}</span>
-                <span className="truncate">{l.label}</span>
-                <ChevronRight aria-hidden className="size-4 text-muted" />
-              </button>
-            </div>
-          );
-        })}
-        {/* Background Sound heard in this range, in the row "Most skipped" had (user 2026-12-02). Not a list: no button. */}
+        {shown.map((l) => (
+          <div key={l.key} className={`flex ${ROW} items-center`}>
+            <button
+              type="button" disabled={l.count === 0}
+              onClick={() => openStatsList({ title: l.label.replace(/\b\w/g, (c) => c.toUpperCase()), icon: l.key, ids: l.ids, detail: LIST_DETAIL[l.key] ?? "", section: "Lists" })}
+              className={`${LROW} cursor-pointer text-start hover:bg-surface-hover disabled:cursor-default disabled:opacity-60`}
+            >
+              <StoryIcon name={l.key} className="size-4 justify-self-center text-muted" />
+              <span className="truncate">{l.label}</span>
+              <span className="text-base/none font-bold tabular-nums">{l.count}</span>
+              <ChevronRight aria-hidden className="size-4 text-muted" />
+            </button>
+          </div>
+        ))}
+        {/* Background Sound heard in this range (user 2026-12-02). Not a list: no button, an empty chevron slot. */}
         {heard && (
           <div className={`flex ${ROW} items-center`}>
-            {/* Same icon and label columns as the lists above; the time is wide, so it ends the row. */}
-            <div className="grid h-11 w-full grid-cols-[1.375rem_2.125rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-ui bg-secondary px-2.5 text-[0.8125rem]">
+            <div className={LROW}>
               <AudioLines aria-hidden className="size-4 justify-self-center text-muted" />
+              <span className="truncate">Ambience</span>
+              <span className="whitespace-nowrap text-base/none font-bold tabular-nums">{fmtLong(heard.seconds)}</span>
               <span aria-hidden />
-              <span className="truncate">
-                Ambience listened{heard.top_mix && mixById(heard.top_mix) ? <span className="text-muted"> · mostly {mixById(heard.top_mix)!.name}</span> : null}
-              </span>
-              <span className="whitespace-nowrap font-extrabold tabular-nums">{fmtLong(heard.seconds)}</span>
             </div>
           </div>
         )}

@@ -10,6 +10,7 @@ const SOURCES = [
   { id: "compact", label: "Compact (Cache)", tone: "bg-chart-3" },
 ] as const;
 const SHORT = { device: "Device", ssd: "Hot", hdd: "Library", compact: "Compact" } as const;
+const SOURCE_INFO = "Device: this device's own copy. Hot: hot copies on the server's Cache drive. Library: straight from the library drive. Compact: compact copies on the Cache drive. Wake-ups: times the library drive had to spin up.";
 const lx = (ms: number) => (Math.log10(Math.min(10_000, Math.max(10, ms))) - 1) / 3; // 10 ms .. 10 s
 const fmtMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
 
@@ -20,14 +21,17 @@ export function StorageStats({ st }: { st: Stats["storage"] }) {
     <section aria-label="Storage and speed" className="flex min-w-0 flex-col gap-3.5">
       <SectionHead title="Storage and speed" />
       {/* Stacked share bar with a legend: my-you-eye Meter when it ships (my-you-eye#138). */}
-      <Box title="Where plays came from" wrapNote note={`${plays} plays · ${st.wakeups} library drive wake-up${st.wakeups === 1 ? "" : "s"}`}>
+      <Box title="Where Plays Came From" noteBelow info={SOURCE_INFO} note={`${plays} plays · ${st.wakeups} wake-up${st.wakeups === 1 ? "" : "s"}`}>
         <div className="my-2 mb-1.5 flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-secondary">
           {SOURCES.map((s) => (st.sources[s.id] ? <i key={s.id} className={`block h-full ${s.tone}`} style={{ width: `${(st.sources[s.id] / plays) * 100}%` }} /> : null))}
         </div>
-        {/* Two even columns, so a narrow card does not leave one label alone on a second line (owner 2026-12-10). */}
-        <div className="grid grid-cols-2 gap-x-3.5 gap-y-1 text-xs text-muted">
+        {/* 2 x 2: swatch and name on the left, the share on the right (P2, owner 2026-12-11). */}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[0.8125rem]">
           {SOURCES.map((s) => (
-            <span key={s.id} className="flex items-center gap-1.5"><i className={`block size-2 rounded-[2px] ${s.tone}`} />{s.label} {plays ? Math.round((st.sources[s.id] / plays) * 100) : 0}%</span>
+            <span key={s.id} className="flex min-w-0 items-center gap-1.5 text-muted">
+              <i className={`block size-2 shrink-0 rounded-[2px] ${s.tone}`} />{SHORT[s.id]}
+              <span className="ms-auto font-medium text-fg tabular-nums">{plays ? Math.round((st.sources[s.id] / plays) * 100) : 0}%</span>
+            </span>
           ))}
         </div>
       </Box>
