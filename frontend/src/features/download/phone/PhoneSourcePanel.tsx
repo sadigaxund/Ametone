@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { SelectionContext } from "@/stores/selection";
-import type { PhoneRow } from "@/features/library/select/otherActions";
+import type { PhoneRow } from "@/features/library/select/PhoneBar";
 import { ArrowRight, FileAudio, Music, Search, Smartphone } from "lucide-react";
 import { Button, EmptyState, Input, SegmentedControl } from "my-you-eye";
 import { phonePlugin, type PhoneAudio } from "@/api/local/native";

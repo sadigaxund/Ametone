@@ -4,9 +4,6 @@ import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
 import { clearSelection, useSelection } from "@/stores/selection";
-import type { PhoneAudio } from "@/api/local/native";
-import { importPhoneFiles } from "@/features/download/phone/phoneImport";
-import { startPhoneReview } from "@/features/download/phone/phoneReview";
 import { libraryKey, playlistsKey } from "../data";
 
 const n = (k: number) => `${k} track${k === 1 ? "" : "s"}`;
@@ -55,25 +52,4 @@ export async function selRemoveFromShare(token: string) {
     toastError(e instanceof Error ? e.message : String(e));
   }
   clearSelection();
-}
-
-/** A file found by This Phone search as a row: its uri is its id. */
-export type PhoneRow = PhoneAudio & { id: string };
-
-const phonePicked = () => useSelection.getState().items as PhoneRow[];
-
-/** Straight into the library with the tags they have (no title or artist: Unresolved). */
-export async function selPhoneAsTheyAre() {
-  const { ctx } = useSelection.getState();
-  const files = phonePicked();
-  clearSelection();
-  await importPhoneFiles(files);
-  ctx?.after?.();
-}
-
-/** One after another in Import's editor ("Reviewing 2 of 5"). */
-export function selPhoneReview() {
-  const files = phonePicked();
-  clearSelection();
-  void startPhoneReview(files);
 }

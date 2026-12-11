@@ -5,7 +5,7 @@ import { phonePlugin } from "@/api/local/native";
 import type { SelectionContext } from "@/stores/selection";
 import { RowContextMenu, RowMore } from "@/features/library/select/RowContextMenu";
 import { SelectTick } from "@/features/library/select/RowParts";
-import type { PhoneRow } from "@/features/library/select/otherActions";
+import type { PhoneRow } from "@/features/library/select/PhoneBar";
 import { useRowSelect } from "@/features/library/select/useRowSelect";
 
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;

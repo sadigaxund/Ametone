@@ -1,9 +1,9 @@
 import { useEffect } from "react";
-import { CheckCheck, ListChecks, RotateCcw, SquareCheckBig, X } from "lucide-react";
+import { RotateCcw, SquareCheckBig, X } from "lucide-react";
 import { Button, Tooltip } from "my-you-eye";
 import { useCanEdit, useIsAdmin } from "@/app/configStore";
 import { clearSelection, selectAll, useSelection } from "@/stores/selection";
-import { selDeleteForever, selPhoneAsTheyAre, selPhoneReview, selRestore, type TrashRow } from "./otherActions";
+import { selDeleteForever, selRestore, type TrashRow } from "./otherActions";
 
 /** Esc ends the selection, as × does. */
 export function useEscClears() {
@@ -47,17 +47,6 @@ export function TrashSelectionBar() {
       <Count />
       {(canEdit || phoneOnly) && <Icon label="Restore" onClick={() => void selRestore()}><RotateCcw aria-hidden /></Icon>}
       {(admin || phoneOnly) && <Icon label="Delete for Good" onClick={() => void selDeleteForever()}><X aria-hidden className="text-danger" /></Icon>}
-    </div>
-  );
-}
-
-/** The top bar while files found on this phone are selected (Import): Add as They Are or Review One by One. */
-export function PhoneSelectionBar() {
-  return (
-    <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2" role="toolbar" aria-label="Selected files">
-      <Count />
-      <Icon label="Add as They Are" onClick={() => void selPhoneAsTheyAre()}><CheckCheck aria-hidden /></Icon>
-      <Icon label="Review One by One" onClick={selPhoneReview}><ListChecks aria-hidden /></Icon>
     </div>
   );
 }
