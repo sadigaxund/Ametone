@@ -9,6 +9,7 @@ import { fileSrc, phonePlugin, type ScannedFile } from "@/api/local/native";
 import { isPhoneLibrary, isProcessing } from "@/api/server";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { rowsToTags } from "@/features/metadata/tags";
 import { useMeta } from "@/stores/downloadMeta";
 import { useImportPrefs } from "@/stores/importPrefs";
@@ -44,7 +45,7 @@ export async function openPhoneFile(f: Pick<ScannedFile, "uri" | "name">) {
     });
     usePhoneImport.setState({ file: full });
   } catch (e) {
-    toastError(e instanceof Error ? e.message : String(e));
+    toastFail("Could not read that file", "Open phone file failed", e);
   }
 }
 
@@ -64,18 +65,18 @@ export async function savePhoneFile(): Promise<boolean> {
   try {
     const m = useMeta.getState();
     const custom = Object.fromEntries(rowsToTags(m.tags, m.delimiter).map((t) => [t.key, t.value]));
-    const item = await addToMusicFolder(f, {
+    await addToMusicFolder(f, {
       title: m.title.trim(), subtitle: m.subtitle.trim(), album: m.albums[0] ?? "", year: m.year.trim(), artists: m.artists, genres: m.genres,
       custom, removed: [], ...(m.thumbBase64 ? { cover: m.thumbBase64 } : {}),
     });
     await queryClient.invalidateQueries();
-    toastInfo("Saved to your library", item.title || f.name);
+    toastInfo("Saved to your Music Folder");
     await deleteOriginals([f.uri]);
     usePhoneImport.setState({ file: null, saving: false });
     useMeta.getState().resetFields();
     return true;
   } catch (e) {
-    toastError(e instanceof Error ? e.message : String(e));
+    toastFail("Could not save this file", "Phone save failed", e);
     usePhoneImport.setState({ saving: false });
     return false;
   }
@@ -109,17 +110,21 @@ export async function importPhoneFiles(files: Pick<ScannedFile, "uri" | "name">[
       if (isPhoneLibrary()) await addToMusicFolder(f, undefined, later);
       else {
         const r = await importFiles([await asFile(f)], later);
-        if (!r.imported.length && !r.already?.length) throw new Error(`${f.name}: ${r.errors[0]?.error ?? "not taken"}`);
+        if (!r.imported.length && !r.already?.length) throw new Error(r.errors[0]?.error ?? "not taken");
         if (!r.imported.length) same++;
       }
       done.push(f.uri);
     } catch (e) {
-      failed.push(e instanceof Error ? e.message : String(e));
+      console.warn("Phone import failed", f.name, e);
+      failed.push(f.name);
     }
   }
   await queryClient.invalidateQueries();
   const n = done.length - same;
-  if (!quiet) toastInfo(n ? `${later ? "Sent" : "Imported"} ${n} file${n === 1 ? "" : "s"}${later ? " to Unresolved" : ""}` : "Nothing new to import",
-    [same ? `${same} already in the library.` : "", failed.length ? `Not imported: ${failed.slice(0, 2).join("; ")}${failed.length > 2 ? ` and ${failed.length - 2} more` : ""}` : "", n && later ? "Review them there when you like." : ""].filter(Boolean).join(" ") || undefined);
+  if (!quiet) {
+    if (n) toastInfo(later ? `Sent ${n} file${n === 1 ? "" : "s"} to Unresolved` : `Imported ${n} file${n === 1 ? "" : "s"}`);
+    else if (!failed.length) toastInfo(same ? "Nothing new to import, all are in the library" : "Nothing new to import");
+    if (failed.length) toastError(`${failed.length} file${failed.length === 1 ? "" : "s"} not imported`);
+  }
   await deleteOriginals(done); // only files whose copy is in the library
 }

@@ -42,7 +42,7 @@ export async function nextPhoneFile() {
   if (!files.length) return;
   if (at + 1 >= files.length) {
     endPhoneReview();
-    toastInfo("Review finished", `${files.length} file${files.length === 1 ? "" : "s"} looked at.`);
+    toastInfo(`Review finished, ${files.length} file${files.length === 1 ? "" : "s"} looked at`);
     return;
   }
   usePhoneReview.setState({ at: at + 1 });

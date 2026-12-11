@@ -158,7 +158,8 @@ export class SegmentPlayer {
     try {
       return { id, src, fx, info: await getMixInfo(src, fx) };
     } catch (e) {
-      this.h.onError(e instanceof Error ? e.message : String(e));
+      console.warn("Preview failed", e);
+      this.h.onError("The preview could not play");
       return null;
     }
   }

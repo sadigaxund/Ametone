@@ -6,6 +6,7 @@ import { confirm } from "@/app/confirm";
 import { playDoneSound } from "@/features/ambient/done";
 import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { useSource } from "@/stores/downloadSource";
 import { usePipeline } from "@/stores/pipelineStore";
 import { stopPlayback } from "../preview/controller";
@@ -119,22 +120,22 @@ export async function startSave() {
             // A processing-only server: the finished file goes into this phone's Music Folder.
             const name = data.filename ?? "";
             keepProcessed(data.path, name).then(
-              (folder) => { deleteOpenOriginal(); p.patch({ success: true }); toastInfo("Saved to Your Music Folder", `${name}, in "${folder}".`); afterSaved(); },
-              (e: unknown) => toastError(e instanceof Error ? e.message : String(e)),
+              () => { deleteOpenOriginal(); p.patch({ success: true }); toastInfo("Saved to your Music Folder"); afterSaved(); },
+              (e: unknown) => toastFail("The file could not be saved to your Music Folder", "keepProcessed failed", e),
             );
           } else if (data.browser_download && data.path) {
             const name = data.filename ?? "";
             triggerBrowserDownload(data.path, name);
-            toastInfo("File Saved", `Downloading: ${name}`);
+            toastInfo("File saved, downloading it now");
             afterSaved();
           } else {
             p.patch({ success: true });
-            toastInfo("File Saved", data.path);
+            toastInfo("Saved to your library");
             afterSaved();
           }
         } else if (data.status === "error") {
           stopSavePoll();
-          toastError(data.message ?? "Save failed");
+          toastFail("The server could not save this track", "Save failed", data.message);
           p.patch({ saving: false, failed: true });
           p.hide();
         }
@@ -148,7 +149,7 @@ export async function startSave() {
     await save(params, body);
   } catch (err) {
     if (mine !== run) return;
-    toastError(err instanceof Error ? err.message : String(err));
+    toastFail("The server could not save this track", "Save request failed", err);
     usePipeline.getState().patch({ saving: false, failed: true });
     stopSavePoll();
     usePipeline.getState().hide();

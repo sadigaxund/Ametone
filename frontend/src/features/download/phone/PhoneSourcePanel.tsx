@@ -3,7 +3,7 @@ import { FileAudio } from "lucide-react";
 import { Button } from "my-you-eye";
 import { phonePlugin } from "@/api/local/native";
 import { isPhoneLibrary } from "@/api/server";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { DeleteAfterSwitch } from "./DeleteAfterSwitch";
 import { ImportCard } from "../source/ImportCard";
 import { SourceSearchCard } from "../source/SourceSearchCard";
@@ -19,7 +19,7 @@ export function PhoneSourcePanel() {
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
-    try { await fn(); } catch (e) { toastError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { toastFail("Could not read the phone's music", "Phone source failed", e); } finally { setBusy(false); }
   };
   const choose = () => run(async () => {
     const { files } = await p!.pickAudio({ multiple: true });

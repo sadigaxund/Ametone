@@ -5,7 +5,7 @@ import { ArrowRight, Music, Search, Smartphone } from "lucide-react";
 import { Button, EmptyState, Input, SegmentedControl } from "my-you-eye";
 import { phonePlugin, type PhoneAudio } from "@/api/local/native";
 import { musicFolderPath } from "@/api/local/library";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { PhoneAudioRow } from "./PhoneAudioRow";
 import { openPhoneFile } from "./phoneImport";
 
@@ -51,7 +51,7 @@ export function usePhoneSearch(active: boolean): PhoneSearch {
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
-    try { await fn(); } catch (e) { toastError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { toastFail("Could not read the phone's music", "Phone search failed", e); } finally { setBusy(false); }
   };
   // Files already in the Music Folder are in the library: left out of the search.
   const exclude = async () => { const f = await musicFolderPath(); return f ? [f] : []; };

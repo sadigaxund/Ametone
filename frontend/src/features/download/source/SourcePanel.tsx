@@ -4,8 +4,7 @@ import { SetupBanner } from "@/features/settings/SetupPrompt";
 import { ChooseFolder, FolderDrop } from "@/features/library/folderImport";
 import { useServerSaveMode } from "@/app/configStore";
 import { FileDrop } from "my-you-eye";
-import { toastError } from "@/app/toast";
-import { AUDIO_ACCEPT, rejectMessage } from "@/util/audioAccept";
+import { AUDIO_ACCEPT, toastRejected } from "@/util/audioAccept";
 import { useSource } from "@/stores/downloadSource";
 import { SourceSearchCard } from "./SourceSearchCard";
 import { ImportCard } from "./ImportCard";
@@ -46,7 +45,7 @@ export function SourcePanel() {
               hint={library ? "One opens here; several files or a folder go straight into your library." : "Lossless files stay lossless."}
               // One file opens here to edit; several (or a folder) go straight into the library (docs/plan.md 15.3).
               onDrop={(files) => openDropped(files, library)}
-              onReject={(r) => toastError(rejectMessage(r))}
+              onReject={(r) => toastRejected(r)}
             />
           </FolderDrop>
           {library && (

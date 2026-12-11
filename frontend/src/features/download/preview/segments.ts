@@ -61,7 +61,8 @@ export class SegmentStore {
           measureSegment(mix, i, buf);
           resolve(buf);
         } catch (e) {
-          this.onError(`Preview failed: ${e instanceof Error ? e.message : String(e)}`);
+          console.warn("Preview segment failed", e);
+          this.onError("The preview could not load");
           resolve(null);
         } finally {
           this.pending.delete(k);

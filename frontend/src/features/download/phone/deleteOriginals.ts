@@ -3,7 +3,8 @@
 // files on disk (never inside the library folder). A browser cannot delete anything, so it never gets here.
 import { phonePlugin } from "@/api/local/native";
 import { desktop } from "@/app/desktop";
-import { toastError, toastInfo } from "@/app/toast";
+import { toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { useImportPrefs } from "@/stores/importPrefs";
 
 /** Can this device delete originals at all (the Android app or the desktop app)? */
@@ -24,7 +25,7 @@ export async function deleteOriginals(uris: string[]) {
     const r = await p.deleteFiles({ uris });
     if (r.deleted) toastInfo(`Deleted ${uris.length} original${uris.length === 1 ? "" : "s"}`);
   } catch (e) {
-    toastError(`Originals not deleted: ${e instanceof Error ? e.message : String(e)}`);
+    toastFail("The originals were not deleted", "Delete originals failed", e);
   }
 }
 

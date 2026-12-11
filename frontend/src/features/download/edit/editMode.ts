@@ -4,7 +4,8 @@
 // effects or the cut changed (never a sibling track).
 import { coverUrl, editSource, getTrack, patchTrack, reprocessTrack, type LibraryItem, type LibraryItemDetail } from "@/api";
 import { queryClient } from "@/app/queryClient";
-import { toastError, toastInfo } from "@/app/toast";
+import { toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { libraryKey } from "@/features/library/data";
 import { metaFrom, toPatch } from "@/features/library/edit/draft";
 import { stateFromTrack } from "@/features/library/edit/fxSwap";
@@ -40,7 +41,7 @@ export async function openInImport(id: number, back: string): Promise<boolean> {
   try {
     [detail, src] = await Promise.all([getTrack(id), editSource(id)]);
   } catch (e) {
-    toastError(`Could not open the track: ${e instanceof Error ? e.message : "failed"}`);
+    toastFail("Could not open this track", "Open in Import failed", e);
     return false;
   }
   stopPlayback();
@@ -61,7 +62,7 @@ export async function openInImport(id: number, back: string): Promise<boolean> {
   invalidateSilence();
   if (src.start_time != null || src.end_time != null) applyRange(src.start_time ?? 0, src.end_time ?? src.duration);
   useEditTrack.setState({ editing: { detail, hasOriginal: src.has_original, baseFx: JSON.stringify(currentFx()), baseCut: cutOf(), back } });
-  if (!src.has_original) toastInfo("Effects are already in this file", "Its details can change. New effects or a cut need the original, which was not kept.");
+  if (!src.has_original) toastInfo("This file has no original, so only its details can change");
   return true;
 }
 
@@ -105,7 +106,7 @@ export async function saveEdit(): Promise<boolean> {
     toastInfo(rebuild ? "Saved and rebuilt" : "Changes saved");
     return true;
   } catch (e) {
-    toastError(`Save failed: ${e instanceof Error ? e.message : "failed"}`);
+    toastFail("Could not save this track", "Edit save failed", e);
     useEditTrack.setState({ saving: false });
     return false;
   }

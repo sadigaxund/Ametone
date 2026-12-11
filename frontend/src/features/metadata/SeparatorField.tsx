@@ -10,7 +10,8 @@ import { isPhoneLibrary } from "@/api/server";
 import { confirm } from "@/app/confirm";
 import { useConfig } from "@/app/configStore";
 import { queryClient } from "@/app/queryClient";
-import { toastError, toastInfo } from "@/app/toast";
+import { toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { libraryKey } from "@/features/library/data";
 import { useMeta } from "@/stores/downloadMeta";
 
@@ -26,7 +27,7 @@ async function commit(sep: string) {
   try {
     await patchSettings({ tag_separator: sep });
   } catch (e) {
-    return toastError(`The Tag Separator was not changed: ${e instanceof Error ? e.message : "failed"}`);
+    return toastFail("The Tag Separator was not changed", "Tag separator failed", e);
   }
   useMeta.getState().patch({ delimiter: sep });
   void useConfig.getState().load();
@@ -41,10 +42,10 @@ async function commit(sep: string) {
   if (!ok) return;
   try {
     const r = await rewriteSeparator(false);
-    toastInfo(`${r.tracks} track${r.tracks === 1 ? "" : "s"} updated`, "Their files follow with the next batch of library writes.");
+    toastInfo(`${r.tracks} track${r.tracks === 1 ? "" : "s"} updated, their files follow soon`);
     await queryClient.invalidateQueries({ queryKey: libraryKey });
   } catch (e) {
-    toastError(`Rewrite failed: ${e instanceof Error ? e.message : "failed"}`);
+    toastFail("Could not rewrite the files", "Rewrite separator failed", e);
   }
 }
 

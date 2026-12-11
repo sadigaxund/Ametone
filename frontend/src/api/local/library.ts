@@ -4,6 +4,7 @@ import type { LibraryItem, LibraryPatch } from "../library";
 import { phoneDoc, saveSoon, type PhoneDoc, type PhoneFolder, type PhoneTrack } from "./db";
 import { phonePlugin, type FileTags, type ScannedFile } from "./native";
 import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { pruneLinks } from "./links";
 import { measureMissing } from "./measure";
 
@@ -82,7 +83,7 @@ export async function chooseMusicFolder(initial?: string): Promise<number | null
   if (!p) throw new Error("A Music Folder on the phone needs the Android app.");
   const picked = await p.pickFolder(initial ? { initial } : undefined);
   if (!picked.uri) return null;
-  if (picked.kept === false) toastError("Android let Ametone read this folder only until the app closes. Choose it again after a restart.");
+  if (picked.kept === false) toastError("Android will forget this folder when the app closes, choose it again then");
   const d = await phoneDoc();
   let folder = d.folders.find((f) => f.uri === picked.uri || f.copiedFrom === picked.uri);
   const isNew = !folder;
@@ -165,10 +166,6 @@ export async function musicFolder(): Promise<PhoneFolder | null> {
   return d.folders[d.folders.length - 1] ?? null;
 }
 
-/** The toast after adding a folder: how many tracks came in, or that none did. */
-export const addedText = (n: number) =>
-  n ? `Added ${n} track${n === 1 ? "" : "s"}` : "No audio files found in that folder (MP3, FLAC, M4A, OGG, Opus, WAV)";
-
 export async function removeFolder(uri: string) {
   const d = await phoneDoc();
   const f = d.folders.find((x) => x.uri === uri);
@@ -228,7 +225,7 @@ async function writeIntoFile(t: PhoneTrack, cover?: string) {
     t.size = r.size;
     saveSoon();
   } catch (e) {
-    toastError(`Saved in the app, but writing the file failed: ${e instanceof Error ? e.message : String(e)}`);
+    toastFail("Saved in the app, but the file could not be changed", "Writing tags failed", e);
   } finally {
     release();
   }

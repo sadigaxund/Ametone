@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Image, Tooltip } from "my-you-eye";
 import { Music, Pencil, RotateCcw, Upload } from "lucide-react";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { resizeImageFile } from "@/util/image";
 
 const COVER_MAX = 800;
@@ -28,7 +28,7 @@ export function CoverUploader({ src, onPick, onReset }: CoverProps) {
       const { dataUrl, base64 } = await resizeImageFile(file, COVER_MAX);
       onPick(dataUrl, base64);
     } catch (e) {
-      toastError(e instanceof Error ? e.message : "Could not read that image");
+      toastFail("Could not read that image", "Cover read failed", e);
     }
   };
 

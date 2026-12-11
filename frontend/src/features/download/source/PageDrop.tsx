@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { desktop } from "@/app/desktop";
 import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { importPicked, walkAll } from "@/features/library/folderImport";
 import { useImportPrefs } from "@/stores/importPrefs";
-import { AUDIO_ACCEPT, rejectMessage } from "@/util/audioAccept";
+import { AUDIO_ACCEPT, toastRejected } from "@/util/audioAccept";
 import { uploadLocalFile } from "./actions";
 
 const EXTS = AUDIO_ACCEPT.split(",").filter((x) => x.startsWith("."));
@@ -14,7 +15,7 @@ const isAudio = (f: File) => f.type.startsWith("audio/") || EXTS.some((x) => f.n
 /** Files from the drop area or the page: one opens here to edit; several go into the library (`library` only). */
 export function openDropped(files: File[], library: boolean) {
   if (files.length > 1) {
-    if (!library) return toastError(rejectMessage([{ file: files[0]!, reason: "count" }]));
+    if (!library) return toastRejected([{ file: files[0]!, reason: "count" }]);
     return void importPicked(files.map((file) => ({ file, path: file.name })));
   }
   useImportPrefs.setState({ origin: [desktop?.pathForFile?.(files[0]!) ?? ""] }); // the desktop app can delete it later
@@ -53,12 +54,12 @@ export function PageDrop({ library }: { library: boolean }) {
       const entries = [...(e.dataTransfer?.items ?? [])].map((it) => it.webkitGetAsEntry?.()).filter((x): x is FileSystemEntry => !!x);
       const files = [...(e.dataTransfer?.files ?? [])];
       if (entries.some((x) => x.isDirectory)) {
-        if (!library) return toastError("Folders go into a library: this server saves nothing.");
-        void walkAll(entries).then(importPicked).catch((err) => toastError(`Import failed: ${err instanceof Error ? err.message : String(err)}`));
+        if (!library) return toastError("Folders go into a library, and this server saves nothing");
+        void walkAll(entries).then(importPicked).catch((err) => toastFail("The import did not work", "Folder import failed", err));
         return;
       }
       const audio = files.filter(isAudio), other = files.filter((f) => !isAudio(f));
-      if (other.length) toastError(rejectMessage(other.map((file) => ({ file, reason: "type" }))));
+      if (other.length) toastRejected(other.map((file) => ({ file, reason: "type" })));
       if (audio.length) openDropped(audio, library);
     };
     addEventListener("dragenter", enter);

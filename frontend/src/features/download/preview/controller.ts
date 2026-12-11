@@ -37,6 +37,7 @@ export function getPlayer(): SegmentPlayer {
       if (playing) activateSession();
     },
     onWaiting: (waiting) => patch({ waiting }),
+    // toast-passthrough: the preview player's own fixed sentences
     onError: (msg) => toastError(msg),
   });
   activateSession = attachMediaSession(player);

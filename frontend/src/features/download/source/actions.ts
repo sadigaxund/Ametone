@@ -3,6 +3,7 @@ import { useImportPrefs } from "@/stores/importPrefs";
 import { searchSource, sourceSearch, uploadSource } from "@/api";
 import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { useMeta } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
 import { usePipeline } from "@/stores/pipelineStore";
@@ -25,7 +26,7 @@ export async function runSearch(url: string) {
     const data = await searchSource(url);
     onSourceReady(data, { url });
   } catch (err) {
-    toastError(err instanceof Error ? err.message : String(err));
+    toastFail("Could not open this link", "Search link failed", err);
   } finally {
     busy(false);
   }
@@ -40,7 +41,7 @@ async function keywordSearch(q: string) {
     if (!results.length) toastError("No results");
     useSource.getState().patch({ results });
   } catch (e) {
-    toastError(e instanceof Error ? e.message : "Search failed");
+    toastFail("The search did not work", "Keyword search failed", e);
   } finally {
     busy(false);
   }
@@ -56,7 +57,7 @@ export function submitSearch() {
   if (looksLikeLink(q)) return void runSearch(q);
   const sources = useConfig.getState().config?.sources ?? [];
   if (!sources.some((s) => s.search)) {
-    toastError("No installed source can search. Paste a link instead.");
+    toastError("No installed source can search, paste a link instead");
     return;
   }
   // The picked source takes links only (Spotify): search with one that can, instead of the server's bare "has no
@@ -65,7 +66,7 @@ export function submitSearch() {
   if (picked && !picked.search) {
     const other = sources.find((s) => s.search)!;
     useSource.getState().patch({ searchSource: other.id });
-    toastInfo(`${picked.name} takes links only`, `Searching ${other.name} instead.`);
+    toastInfo("That source takes links only, searching another one");
   }
   void keywordSearch(q);
 }
@@ -102,7 +103,7 @@ export async function openFileAtOnce(name: string, getFile: () => Promise<File>)
   const fail = (e: unknown) => {
     if (!mine()) return;
     resetToSearch();
-    if (!(e instanceof DOMException && e.name === "AbortError")) toastError(e instanceof Error ? e.message : "Upload failed");
+    if (!(e instanceof DOMException && e.name === "AbortError")) toastFail("The upload did not work", "Upload failed", e);
   };
   try {
     const file = await getFile();

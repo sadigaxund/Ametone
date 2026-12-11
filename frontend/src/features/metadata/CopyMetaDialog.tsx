@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, EmptyState, FormField, Input, Skeleton, MediaRow } from "my-you-eye";
 import { SearchX } from "lucide-react";
 import { getTrack, listLibrary, trackCoverUrl, type LibraryItem, type LibraryItemDetail } from "@/api";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 
 const MAX_ROWS = 50;
 
@@ -30,7 +30,7 @@ export function CopyMetaDialog({ open, onOpenChange, onPick, excludeId }: Props)
       onPick(await getTrack(id));
       onOpenChange(false);
     } catch (e) {
-      toastError(e instanceof Error ? e.message : "Track not found");
+      toastFail("Could not read that track", "Copy meta failed", e);
     }
   };
 
