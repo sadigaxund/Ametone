@@ -5,7 +5,7 @@ shows on the page read-only.
 
 | Flag | Environment | Default | Effect |
 |---|---|---|---|
-| `--save-dir` | `SAVE_DIRECTORY` | none | The music library. Without it the server keeps no library ([Processing-Only Server](processing-server.md)). |
+| `--save-dir` | `SAVE_DIRECTORY` | none | The music library. Without it the server keeps no library ([Plugin-Only Server](plugin-only-server.md)). |
 | `--cache-dir` | `CACHE_DIRECTORY` | `~/.cache/ametone` | Working files and the index. `/cache` in Docker. |
 | | `HOT_CACHE_GB` | `2` | Cache space for favourite and recent tracks, so the music disk can sleep (only when the cache is on another drive). |
 | | `PREVIEW_CACHE_GB` | `2` | Space for rendered effect previews. |

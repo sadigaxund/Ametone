@@ -2,10 +2,12 @@ import { useEffect, useRef } from "react";
 import { Button, Input, ScrollArea, SegmentedControl } from "my-you-eye";
 import { ArrowRight, Search as SearchIcon } from "lucide-react";
 import { useConfig } from "@/app/configStore";
+import { phonePlugin } from "@/api/local/native";
 import { useSource } from "@/stores/downloadSource";
 import { submitSearch } from "./actions";
 import { SearchResults } from "./SearchResults";
 import { ImportCard } from "./ImportCard";
+import { PHONE_INFO, PHONE_SOURCE, usePhoneSearch } from "../phone/usePhoneSearch";
 
 /**
  * Import's Search card for the server's source plugins (link or words, one choice per source when there are two or
@@ -21,7 +23,11 @@ export function SourceSearchCard() {
   const patch = useSource((s) => s.patch);
   const sources = useConfig((s) => s.config?.sources) ?? [];
   const input = useRef<HTMLInputElement>(null);
-  const current = sources.find((s) => s.id === picked) ?? sources[0];
+  // The Android app's This Phone is one more entry of the picker (docs/plan.md 32); first only without server sources.
+  const onPhone = !!phonePlugin() && (picked === PHONE_SOURCE || !sources.length);
+  const phone = usePhoneSearch(onPhone);
+  const entries = [...sources.map((s) => ({ id: s.id, name: s.name })), ...(phone.available ? [{ id: PHONE_SOURCE, name: "This Phone" }] : [])];
+  const current = onPhone ? undefined : sources.find((s) => s.id === picked) ?? sources[0];
   const canSearch = sources.some((s) => s.search);
 
   // New: bring the focus back to the entry field.
@@ -31,16 +37,16 @@ export function SourceSearchCard() {
     patch({ focusRequest: false });
   }, [focusRequest, patch]);
 
-  if (!current) return null;
+  if (!current && !onPhone) return null;
   return (
     <ImportCard
       title="Search"
-      info={canSearch ? "Paste a link, or type words to search the source. Picking a result opens it here." : "Paste a link to open it here."}
+      info={onPhone ? PHONE_INFO : canSearch ? "Paste a link, or type words to search the source. Picking a result opens it here." : "Paste a link to open it here."}
     >
-      <Input
+      {onPhone ? phone.field : <Input
         ref={input}
         aria-label={canSearch ? "Link or search terms" : "Link"}
-        placeholder={current.hint || "Paste a link"}
+        placeholder={current?.hint || "Paste a link"}
         autoComplete="off"
         value={urlText}
         leading={<SearchIcon aria-hidden className="size-4 text-muted" />}
@@ -59,18 +65,18 @@ export function SourceSearchCard() {
             </Button>
           ) : null
         }
-      />
-      {sources.length > 1 && (
+      />}
+      {entries.length > 1 && (
         // Every source at its full name: the row scrolls sideways with faded edges when they do not fit (owner,
         // 2026-12-09), like the Looks row, instead of cutting each name short.
         <ScrollArea orientation="horizontal" fade className="min-w-0">
           <SegmentedControl
-            size="sm" aria-label="Source" value={current.id} onValueChange={(searchSource) => patch({ searchSource })}
-            options={sources.map((s) => ({ value: s.id, label: s.name }))} className="w-max"
+            size="sm" aria-label="Source" value={onPhone ? PHONE_SOURCE : current!.id} onValueChange={(searchSource) => patch({ searchSource })}
+            options={entries.map((s) => ({ value: s.id, label: s.name }))} className="w-max"
           />
         </ScrollArea>
       )}
-      <SearchResults />
+      {onPhone ? phone.below : <SearchResults />}
     </ImportCard>
   );
 }

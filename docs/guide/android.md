@@ -23,4 +23,4 @@ original once its copy is in.
 Backup › Export also saves it to a file. The music files are yours to back up.
 
 Effects, links and search need a server: [Android App With a Server](android-with-server.md), or a server without a
-library just for imports: [Android App With a Processing Server](android-with-processing-server.md).
+library just for imports: [Android App With a Plugin-Only Server](android-with-plugin-only-server.md).
