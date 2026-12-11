@@ -64,8 +64,12 @@ The container never runs as root: `PUID` and `PGID` must be the owner of the mus
 - **`cap_add`**: gives back only what the start needs while it is still root: `CHOWN` and `FOWNER` to hand the
   folders over, `SETUID` and `SETGID` to switch to your user, `DAC_OVERRIDE` to check folders it does not own yet.
   The server itself, after the switch, has none of them.
+- **`logging`**: Docker keeps a container's output in a file that otherwise grows forever. `max-size: "10m"` and
+  `max-file: "3"` keep at most three files of 10 MB and drop the oldest. The server also no longer writes a line for
+  every request; set `LOG_LEVEL: "DEBUG"` to get them back (see [Configuration](configuration.md)).
 
-All of them can be left out and Ametone still runs; they limit the damage if something ever goes wrong.
+All of them can be left out and Ametone still runs; they limit the damage if something ever goes wrong, or (`logging`)
+keep the disk from filling up.
 
 ### Two Folders
 
