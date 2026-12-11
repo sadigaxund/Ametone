@@ -292,7 +292,7 @@ def update(name: str) -> bool:
     key = next((k for k in st["specs"] if _norm(k) == _norm(name)), None)
     new = plugin_updates.found(name).get("spec")
     if key is None:
-        raise ValueError("That plugin is set by the server: change its version there." if _norm(name) in map(_norm, env_specs()) else "That plugin was not added here.")
+        raise ValueError("That plugin is set in AMETONE_PLUGINS: change its version there." if _norm(name) in map(_norm, env_specs()) else "That plugin was not added here.")
     if not new:
         raise ValueError("No newer release of that plugin is known.")
     specs = list({**st["specs"], **env_specs(), key: new}.values())
