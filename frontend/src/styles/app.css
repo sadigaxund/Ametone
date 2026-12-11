@@ -165,4 +165,9 @@ html[data-waydroid] [data-player-island-bar] { background-color: var(--color-sur
 .pill-toast-out { animation: pill-toast-out var(--duration-slow) var(--ease-in) forwards; pointer-events: none; }
 @keyframes pill-toast-in { from { opacity: 0; transform: translateY(-1rem); } }
 @keyframes pill-toast-out { to { opacity: 0; transform: translateY(-1rem); } }
-@media (prefers-reduced-motion: reduce) { .pill-toast-in, .pill-toast-out { animation: none; } }
+/* The slot's height (pill + the 0.5rem gap) closes while the pill leaves, so the pills below slide up. */
+.pill-toast-slot { display: grid; grid-template-rows: 1fr; width: 100%; transition: grid-template-rows var(--duration-slow) var(--ease-in); }
+.pill-toast-slot-closing { grid-template-rows: 0fr; }
+.pill-toast-slot-inner { min-height: 0; display: flex; justify-content: center; padding-bottom: 0.5rem; }
+.pill-toast-slot-closing > .pill-toast-slot-inner { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .pill-toast-in, .pill-toast-out { animation: none; } .pill-toast-slot { transition: none; } }

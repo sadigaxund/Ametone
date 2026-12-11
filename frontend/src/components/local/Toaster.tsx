@@ -31,11 +31,10 @@ export const usePillToasts = create<PillStore>((set, get) => ({
   push: (t, opts) => {
     const id = nextId++;
     const max = opts?.max ?? 3;
-    set((s) => {
-      const live = s.toasts.filter((x) => !x.leaving);
-      const drop = new Set(live.slice(0, Math.max(0, live.length + 1 - max)).map((x) => x.id));
-      return { toasts: [...s.toasts.filter((x) => !drop.has(x.id)), { ...t, id }] };
-    });
+    // Over the limit, the oldest leave with their own motion (never vanish).
+    const live = get().toasts.filter((x) => !x.leaving);
+    live.slice(0, Math.max(0, live.length + 1 - max)).forEach((x) => get().dismiss(x.id));
+    set((s) => ({ toasts: [...s.toasts, { ...t, id }] }));
     // A plain timer: nothing pauses it.
     setTimeout(() => get().dismiss(id), opts?.duration ?? 3000);
   },
@@ -118,11 +117,16 @@ function Pill({ toast, onDismiss }: { toast: PillToast; onDismiss: (id: number) 
 export function PillToaster({ toasts, onDismiss, top }: { toasts: PillToast[]; onDismiss: (id: number) => void; top: string }) {
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 z-[var(--z-toast)] flex flex-col items-center gap-2"
+      className="pointer-events-none fixed inset-x-0 z-[var(--z-toast)] flex flex-col items-center"
       style={{ top }}
     >
+      {/* Each pill sits in a slot whose height closes as it leaves, so the ones below slide up instead of jumping. */}
       {toasts.map((t) => (
-        <Pill key={t.id} toast={t} onDismiss={onDismiss} />
+        <div key={t.id} className={`pill-toast-slot ${t.leaving ? "pill-toast-slot-closing" : ""}`}>
+          <div className="pill-toast-slot-inner">
+            <Pill toast={t} onDismiss={onDismiss} />
+          </div>
+        </div>
       ))}
     </div>
   );

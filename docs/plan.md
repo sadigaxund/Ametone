@@ -407,7 +407,7 @@ Mock: https://claude.ai/artifact/2YywpZDzV7U1ghCxogDEe5 (option B)
 
 ## 33. No semicolons in user text (owner, 2026-12-11)
 - [ ] Rule VIS-24: no semicolons in any text users read (toasts, errors, help and description lines, (i) hints, empty states, dialogs, server and Android messages the page shows). Rewrite the existing ones (about 31 in the page, 3 in JSX text, 2 Android rejects: "No permission to change files in this folder; add it again", "No permission for this folder; pick it again"); the toast check fails on a semicolon.
-- [ ] Partial results give one toast, not two (proposed, owner to confirm): e.g. "Uploaded 3 tracks, 2 could not be uploaded" instead of "Uploaded 3 tracks to the server" plus "2 tracks not uploaded to the server" (uploadPhone.ts, saveToFolder.ts, folderImport.tsx).
+- Partial results keep their two toasts (owner 2026-12-11: "leave as is, no need to overengineer").
 
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
