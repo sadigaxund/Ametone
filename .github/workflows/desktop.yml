@@ -135,7 +135,9 @@ jobs:
         with:
           bundle: Ametone-${{ needs.tarball.outputs.version }}-x86_64.flatpak
           manifest-path: packaging/flatpak/build.yml
-          cache-key: flatpak-builder-${{ github.sha }}
+          # Keyed on the manifest template, not the commit: rubberband, ffmpeg and deno come from the cache until their
+          # versions change (each module is cached separately; only the ametone module rebuilds per release).
+          cache-key: flatpak-builder-${{ hashFiles('packaging/flatpak/io.github.sadigaxund.Ametone.yml') }}
 
   publish:
     needs: [tarball, appimage, flatpak-deps, flatpak]
