@@ -370,10 +370,15 @@ Mock: https://claude.ai/artifact/2YywpZDzV7U1ghCxogDEe5 (option B)
 - [ ] A file without a title or artist tag no longer waits in Unresolved: it goes into the library like any other, showing "No Title" / "No Artist" where the tag is empty, so nothing is blank. (Owner: "yes send to library, put temporary Missing Artist or Missing Title so that it's not empty".)
 - [ ] Display only: the file's tag stays empty; the app shows the placeholder (owner 2026-12-11). One wording everywhere, the one Browse already uses: "No Artist" / "No Title" (not "Missing …"; owner: "not both").
 - [ ] Unresolved stays, as the review-later inbox: only tracks the user chose to set aside ("Review Them First"); never filled automatically because a tag is missing (owner 2026-12-11: lazy users who skip tagging must not have to go through them one by one).
-- [ ] Unresolved's header bar gets "Add All to Library" (every track in it goes in as it is, after one confirm) (owner 2026-12-11).
+- [ ] Unresolved's header bar gets "Add All to Library" as an icon button (every track in it goes in as it is, after one confirm) (owner 2026-12-11; see 31).
 - [ ] Every import of several files offers the same three choices (owner 2026-12-11): **Add as They Are** (straight into the library), **Review One by One** (now, in the editor), **Review Later** (into Unresolved). The same three words in: a new Music Folder (LIB-52, replaces Add All / Review Them First), several picked files (IMP-62), This Phone search (IMP-58), a folder or many files on a computer (IMP-06's check list ends with them).
 - [ ] In Review One by One a skipped file goes to Unresolved instead of being left out (owner 2026-12-11), so nothing picked disappears; Cancel puts the ones not reached there too.
 - [ ] Spec rules to update when built: IMP-06, IMP-58, IMP-62, LIB-26, LIB-50, LIB-52, PHN-03 (untagged no longer wait in Unresolved by themselves).
+
+## 31. Labels and Unresolved header (owner, 2026-12-11)
+- [ ] Unresolved's "Add All to Library" is an icon button in the header's button group (beside Shuffle and Look for New Files), its name in the tooltip, not a text label.
+- [x] Up Next's "Remove from Up Next" is just "Remove" (row menu and selection bar).
+- [ ] Other long menu labels listed for the owner 2026-12-11; waiting for their pick.
 
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).

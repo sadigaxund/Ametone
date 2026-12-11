@@ -59,7 +59,7 @@ function QueueRowView({ e, index, list }: { e: QueueRow; index: number; list: Qu
   // One ⋮ holds everything (owner 2026-12-10, mock R1).
   const actions = [
     index > 0 && { label: "Play Next", icon: <ListStart aria-hidden />, onSelect: () => reorderQueueTo((q) => [...q.filter((x) => x.qid === e.qid), ...q.filter((x) => x.qid !== e.qid)]) },
-    { label: "Remove from Up Next", icon: <X aria-hidden />, onSelect: () => removeFromQueue(index), destructive: true },
+    { label: "Remove", icon: <X aria-hidden />, onSelect: () => removeFromQueue(index), destructive: true },
   ];
   return (
     <RowContextMenu onPick={pick} selecting={selecting} actions={actions}>

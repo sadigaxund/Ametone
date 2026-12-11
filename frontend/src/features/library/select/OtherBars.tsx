@@ -66,7 +66,7 @@ export function QueueSelectionBar() {
         </Tooltip>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={selQueueToTop}><ListStart aria-hidden /> Play Next</DropdownMenuItem>
-          <DropdownMenuItem destructive onSelect={selQueueRemove}><X aria-hidden /> Remove from Up Next</DropdownMenuItem>
+          <DropdownMenuItem destructive onSelect={selQueueRemove}><X aria-hidden /> Remove</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
