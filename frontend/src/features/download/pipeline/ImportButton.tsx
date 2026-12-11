@@ -15,8 +15,14 @@ export function ImportButton({ className, saving, onClick }: { className: string
   const { state, pct } = useSaveStatus();
   // The file is still on its way up (IMP-66): greyed with the upload's percentage until the server has it.
   const up = useSource((s) => s.uploadPct);
+  // A pasted link still being looked up (IMP-70).
+  const lookingUp = useSource((s) => s.busy && s.loaded && !s.sourceId && !s.url);
   if (up !== null) {
     return <Button type="button" size="sm" className={className} disabled aria-live="polite"><span className="tabular-nums">{up}%</span></Button>;
+  }
+  // On a phone, where the bar has no status line, the lookup is a spinner (owner 2026-12-12).
+  if (phone && lookingUp) {
+    return <Button type="button" size="sm" className={className} loading aria-label="Looking up the link"><Import aria-hidden /> Import</Button>;
   }
   if (!phone) {
     return <Button type="button" size="sm" className={className} loading={saving} onClick={onClick}><Import aria-hidden /> Import</Button>;
