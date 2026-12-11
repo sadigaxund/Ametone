@@ -3,7 +3,6 @@ import { CloudOff } from "lucide-react";
 import { Button, Card, CardContent } from "my-you-eye";
 import { retryServer, SERVER_BACK_EVENT, useAway } from "@/api/away";
 import { queryClient } from "./queryClient";
-import { toastInfo } from "./toast";
 
 const when = (iso: string | null) => {
   if (!iso) return "";
@@ -22,7 +21,7 @@ export function AwayBanner() {
     const back = (e: Event) => {
       void queryClient.invalidateQueries();
       const notes = (e as CustomEvent<string[]>).detail ?? [];
-      toastInfo("The server is back", notes.length ? notes.join(" ") : undefined);
+      if (notes.length) console.info("The server took these changes only in part:", notes);
     };
     window.addEventListener(SERVER_BACK_EVENT, back);
     return () => window.removeEventListener(SERVER_BACK_EVENT, back);
