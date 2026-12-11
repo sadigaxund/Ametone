@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { Link2, ListMusic, Plus } from "lucide-react";
 import { Button, Drawer, DrawerContent, DrawerHeader, DrawerTitle, Input } from "my-you-eye";
 import { useBackToClose } from "@/util/useBackToClose";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 
 /** One place a track can go: a playlist or a Shared list. */
 export interface AddToEntry {
@@ -56,7 +56,7 @@ export function AddToSheet() {
       setNaming(false);
       setName("");
     } catch (e) {
-      toastError(e instanceof Error ? e.message : "Could not make the playlist");
+      toastFail("Could not make the playlist", "New playlist failed", e);
     } finally {
       setBusy(false);
     }

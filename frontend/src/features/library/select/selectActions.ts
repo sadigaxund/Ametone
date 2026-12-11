@@ -6,6 +6,7 @@ import { paths } from "../route";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { useOfflinePrefs } from "@/features/offline/prefs";
 import { enqueue, playNext, toggleFavorite, usePlayer } from "@/features/player";
 import { clearSelection, useSelection } from "@/stores/selection";
@@ -34,7 +35,7 @@ const inListOrder = () => {
 export function selPlayNext() {
   const list = inListOrder();
   for (const t of [...list].reverse()) playNext(t); // each goes to the front: backwards keeps the list's order
-  toastInfo(`${n(list.length)} play next`);
+  toastInfo(`${n(list.length)} will play next`);
   clearSelection();
 }
 
@@ -49,20 +50,20 @@ export function selEnqueue() {
 const serverTracks = () => {
   const list = inListOrder();
   const ok = list.filter((t) => t.id > 0);
-  if (ok.length < list.length) toastInfo(`${n(list.length - ok.length)} on this phone left out`, "Upload them first, from each track's menu.");
+  if (ok.length < list.length) toastInfo(`${n(list.length - ok.length)} on this phone left out, upload them first`);
   return ok;
 };
 
-export async function selAddToPlaylist(pid: string, name: string) {
+export async function selAddToPlaylist(pid: string) {
   const list = serverTracks();
   for (const t of list) await addItemToPlaylist(pid, t);
-  if (list.length) toastInfo(`Added ${n(list.length)} to ${name}`);
+  if (list.length) toastInfo(`Added ${n(list.length)} to the playlist`);
   clearSelection();
 }
 
 export async function selNewPlaylist(name: string) {
   const p = await createPlaylist({ name, kind: "manual" });
-  await selAddToPlaylist(p.id, name);
+  await selAddToPlaylist(p.id);
 }
 
 export async function selRemoveFromPlaylist(pid: string) {
@@ -87,7 +88,7 @@ export function selKeepOffline() {
   const have = new Set(prefs.kept.filter((k) => k.kind === "track").map((k) => k.key));
   const add = picked().filter((t) => t.id > 0 && !have.has(trackKey(t))).map((t) => ({ kind: "track" as const, key: trackKey(t), name: trackTitle(t) }));
   if (add.length) prefs.set({ kept: [...prefs.kept, ...add] });
-  toastInfo(`Keeping ${n(picked().length)} offline`, "Downloads in the background while the app is open.");
+  toastInfo(`Keeping ${n(picked().length)} offline`);
   clearSelection();
 }
 
@@ -106,7 +107,7 @@ export async function selTrash() {
       await deleteTrack(t.id);
       done++;
     } catch (e) {
-      toastError(`${trackTitle(t)}: ${e instanceof Error ? e.message : "not moved"}`);
+      console.warn("Move to the Trash failed", e);
     }
   }
   const gone = new Set(list.map((t) => t.id));
@@ -115,6 +116,7 @@ export async function selTrash() {
   await refresh();
   void queryClient.invalidateQueries({ queryKey: ["trash"] });
   if (done) toastInfo(`Moved ${n(done)} to the Trash`);
+  if (done < list.length) toastError(`${n(list.length - done)} not moved to the Trash`);
   clearSelection();
 }
 
@@ -136,7 +138,7 @@ export async function addAsTheyAre(list: LibraryItem[]): Promise<number> {
       await patchTrack(t.id, { title: t.title?.trim() || base(t) || "Untitled" });
       done++;
     } catch (err) {
-      toastError(`${trackTitle(t)}: ${err instanceof Error ? err.message : "not saved"}`);
+      console.warn("Add as they are failed", err);
     }
   }
   return done;
@@ -149,10 +151,11 @@ export async function selAddAsTheyAre() {
   try {
     done = await addAsTheyAre(list);
   } catch (e) {
-    toastError(e instanceof Error ? e.message : "not saved");
+    toastFail("Could not add those tracks", "Add as they are failed", e);
   }
   await refresh();
   if (done) toastInfo(`Added ${n(done)} as they are`);
+  if (done && done < list.length) toastError(`${n(list.length - done)} not added`);
   clearSelection();
 }
 
@@ -170,11 +173,12 @@ export async function selFillFromNames() {
       await patchTrack(t.id, { title, artists });
       done++;
     } catch (e) {
-      toastError(`${trackTitle(t)}: ${e instanceof Error ? e.message : "not saved"}`);
+      console.warn("Fill from file names failed", e);
     }
   }
   await refresh();
   if (done) toastInfo(`Filled in ${n(done)} from their file names`);
+  if (done < list.length) toastError(`${n(list.length - done)} not filled in`);
   clearSelection();
 }
 

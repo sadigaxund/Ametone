@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { editShare, deleteShare, listShares, sharesKey, type ShareLink } from "@/api";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { useShareAvailable } from "./available";
 
 /** The owner's share links (only where links can be made). */
@@ -32,7 +32,7 @@ export function useLinkAction() {
       await fn();
       await qc.invalidateQueries({ queryKey: sharesKey });
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("That did not work", "Link action failed", e);
     }
   };
 }

@@ -3,7 +3,8 @@ import { ListPlus, ListEnd } from "lucide-react";
 import { DropdownMenuItem } from "my-you-eye";
 import { addToPlaylist, createPlaylist, type LibraryItem } from "@/api";
 import { useRoute } from "@/app/router";
-import { toastError, toastInfo } from "@/app/toast";
+import { toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { enqueue } from "@/features/player";
 import { StoryIcon } from "@/features/stats/stories/look";
 import { useStatsList } from "@/features/stats/statsList";
@@ -28,10 +29,10 @@ export function StatsHeader({ tracks }: { tracks: LibraryItem[] }) {
       const p = await createPlaylist({ name: list.title, kind: "manual" });
       for (const it of tracks) await addToPlaylist(p.id, trackKey(it));
       await qc.invalidateQueries({ queryKey: playlistsKey });
-      toastInfo(`Saved as "${list.title}"`);
+      toastInfo("Saved as a playlist");
       go(paths.playlist(p.id));
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("Could not save the playlist", "Save as playlist failed", e);
     } finally {
       setSaving(false);
     }

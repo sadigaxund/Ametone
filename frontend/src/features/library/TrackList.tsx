@@ -1,7 +1,7 @@
 import { APP_BUILD } from "@/app/appBuild";
 import { useSelecting, type SelectionKind } from "@/stores/selection";
 import { isPhoneLibrary } from "@/api/server";
-import { addedText, chooseMusicFolder } from "@/api/local/library";
+import { chooseMusicFolder } from "@/api/local/library";
 import { openConnect } from "@/app/connect";
 import { flushSync } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -9,6 +9,7 @@ import { Button, EmptyState, Skeleton, SortableHandle, SortableList } from "my-y
 import { ArrowDownToLine, ListMusic, Music, SearchX } from "lucide-react";
 import { reorderPlaylistTracks, type LibraryItem, type PlaylistDetail, type PlaylistSummary } from "@/api";
 import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { useRoute } from "@/app/router";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { playlistKey, playlistsKey } from "./data";
@@ -60,7 +61,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
         action={
           <span className="flex flex-wrap justify-center gap-2">
             {/* The phone's one Music Folder (docs/plan.md 15.4b), the same as Settings › Library: picking another replaces it. */}
-            <Button variant="primary" onClick={() => void chooseMusicFolder().then((n) => { if (n !== null) toastInfo(n ? addedText(n) : "Music Folder chosen", n ? undefined : "It is empty for now: imports are copied here."); return qc.invalidateQueries(); }).catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e)))}>Choose Music Folder</Button>
+            <Button variant="primary" onClick={() => void chooseMusicFolder().then((n) => { if (n !== null) toastInfo(n ? `Added ${n} track${n === 1 ? "" : "s"}` : "Music Folder chosen, it has no music yet"); return qc.invalidateQueries(); }).catch((e: unknown) => toastFail("Could not use that folder", "Choose Music Folder failed", e))}>Choose Music Folder</Button>
             <Button variant="secondary" onClick={openConnect}>Connect to a Server</Button>
           </span>
         }
@@ -148,7 +149,7 @@ export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, edit
     try {
       await reorderPlaylistTracks(playlist.id, next);
     } catch {
-      toastError("Reorder failed");
+      toastError("Could not change the order");
     }
     await qc.invalidateQueries({ queryKey: playlistsKey });
   };

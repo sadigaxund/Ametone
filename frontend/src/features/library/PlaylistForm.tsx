@@ -6,7 +6,7 @@ import {
 import {
   createPlaylist, playlistCoverUrl, updatePlaylist, type LibraryItem, type PlaylistBody, type PlaylistFilter, type PlaylistSort, type PlaylistSummary,
 } from "@/api";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { resizeImageFile } from "@/util/image";
 import { dynamicTracks } from "./filter";
 import { DynamicRules, PRESETS, type Preset } from "./DynamicRules";
@@ -69,7 +69,7 @@ export function PlaylistForm({ open, onOpenChange, playlist, items, onSaved }: P
       onOpenChange(false);
       onSaved(editing ? playlist.id : saved.id);
     } catch (e) {
-      toastError(`Save failed: ${e instanceof Error ? e.message : "unknown error"}`);
+      toastFail("Could not save the playlist", "Playlist save failed", e);
     } finally {
       setBusy(false);
     }
@@ -80,7 +80,7 @@ export function PlaylistForm({ open, onOpenChange, playlist, items, onSaved }: P
     try {
       setCover((await resizeImageFile(f, COVER_MAX)).base64);
     } catch (e) {
-      toastError(e instanceof Error ? e.message : "Could not read that image");
+      toastFail("Could not read that image", "Image read failed", e);
     }
   };
 

@@ -7,6 +7,7 @@ import { importForm } from "@/api/uploads";
 import { queryClient } from "@/app/queryClient";
 import { navigate } from "@/app/router";
 import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { libraryKey } from "./data";
 import { openReview } from "@/stores/importReview";
 import { startReview } from "@/stores/reviewQueue";
@@ -78,7 +79,7 @@ export async function importPicked(picked: Picked[]) {
           startReview(ids, window.location.hash.replace(/^#\/?/, "") || "library");
           navigate(paths.edit(ids[0]!));
         } catch (err) {
-          toastError(`Import failed: ${err instanceof Error ? err.message : String(err)}`);
+          toastFail("The import did not work", "Folder import failed", err);
         }
       },
     },
@@ -105,13 +106,14 @@ async function sendPicked(keep: Picked[], later = false, quiet = false): Promise
   }
   void deleteOriginals(inLibrary.map((f) => desktop?.pathForFile?.(f) ?? ""));
   await queryClient.invalidateQueries({ queryKey: libraryKey });
-  const same = already ? `${already} already in the library, not copied again.` : "";
   if (quiet && done) return ids;
   if (!done) {
-    toastInfo(already ? "Nothing new to import" : "Nothing imported", [same, failed ? `${failed} could not be read.` : ""].filter(Boolean).join(" ") || undefined);
+    if (failed) toastError(`${failed} file${failed === 1 ? "" : "s"} could not be read`);
+    else toastInfo(already ? "Nothing new to import, all are in the library" : "Nothing was imported");
     return ids;
   }
-  toastInfo(`${later ? "Sent" : "Imported"} ${done} file${done === 1 ? "" : "s"}${later ? " to Unresolved" : ""}${failed ? `, ${failed} skipped` : ""}`, [later ? "Review them there when you like." : "", same].filter(Boolean).join(" ") || undefined);
+  const s = done === 1 ? "" : "s";
+  toastInfo(later ? `Sent ${done} file${s} to Unresolved${failed ? `, ${failed} skipped` : ""}` : `Imported ${done} file${s}${failed ? `, ${failed} skipped` : ""}`);
   return ids;
 }
 
@@ -132,7 +134,7 @@ export function FolderDrop({ children, onBusy, off }: { children: ReactNode; onB
       for (const en of entries) await walk(en, picked);
       await importPicked(picked);
     } catch (err) {
-      toastError(`Import failed: ${err instanceof Error ? err.message : String(err)}`);
+      toastFail("The import did not work", "Folder import failed", err);
     } finally {
       onBusy?.(false);
     }
@@ -151,7 +153,7 @@ export function ChooseFolder({ after }: { after?: "library" }) {
       await importPicked([...list].map((file) => ({ file, path: file.webkitRelativePath || file.name })));
       if (after === "library") navigate("library");
     } catch (err) {
-      toastError(`Import failed: ${err instanceof Error ? err.message : String(err)}`);
+      toastFail("The import did not work", "Folder import failed", err);
     } finally {
       setBusy(false);
     }

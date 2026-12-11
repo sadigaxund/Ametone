@@ -47,7 +47,7 @@ function TracksBar() {
   const unresolved = ctx?.kind === "unresolved";
   const addTo = () => openAddTo({
     title: `Add ${items.length} Track${items.length === 1 ? "" : "s"} To`,
-    playlists: playlists.map((p) => ({ key: p.id, label: p.name, onSelect: () => void selAddToPlaylist(p.id, p.name) })),
+    playlists: playlists.map((p) => ({ key: p.id, label: p.name, onSelect: () => void selAddToPlaylist(p.id) })),
     shared: [],
     onCreate: (name) => selNewPlaylist(name),
   });
@@ -76,7 +76,7 @@ function TracksBar() {
             <DropdownMenuItem onSelect={addTo}><ListPlus aria-hidden /> New Playlist</DropdownMenuItem>
             {playlists.length > 0 && <DropdownMenuSeparator />}
             {playlists.map((p) => (
-              <DropdownMenuItem key={p.id} onSelect={() => void selAddToPlaylist(p.id, p.name)}>{p.name}</DropdownMenuItem>
+              <DropdownMenuItem key={p.id} onSelect={() => void selAddToPlaylist(p.id)}>{p.name}</DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>

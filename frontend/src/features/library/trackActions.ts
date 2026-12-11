@@ -4,6 +4,7 @@ import { addToPlaylist, deleteTrack, removeFromPlaylist, audioUrl, trackTitle, t
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { toggleFavorite, usePlayer } from "@/features/player";
 import { libraryKey, playlistsKey } from "./data";
 import { trackKey } from "./filter";
@@ -43,7 +44,7 @@ export async function deleteItem(item: Pick<LibraryItem, "id" | "title" | "filen
     toastInfo("Moved to the Trash");
     return true;
   } catch (e) {
-    toastError(e instanceof Error ? e.message : "Delete failed");
+    toastFail("Could not move the track to the Trash", "Delete failed", e);
     return false;
   }
 }
@@ -53,7 +54,7 @@ export async function addItemToPlaylist(pid: string, item: LibraryItem) {
     await addToPlaylist(pid, trackKey(item));
     await queryClient.invalidateQueries({ queryKey: playlistsKey });
   } catch {
-    toastError("Add failed");
+    toastError("Could not add to the playlist");
   }
 }
 
@@ -62,7 +63,7 @@ export async function removeItemFromPlaylist(pid: string, item: LibraryItem) {
     await removeFromPlaylist(pid, trackKey(item));
     await queryClient.invalidateQueries({ queryKey: playlistsKey });
   } catch {
-    toastError("Remove failed");
+    toastError("Could not remove from the playlist");
   }
 }
 

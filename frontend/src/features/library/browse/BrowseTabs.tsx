@@ -33,7 +33,7 @@ export function BrowseTabs({ items, field, onField }: Props) {
   // end, and leaves the current tab selected.
   const pick = (v: string) => {
     if (v !== PIN) return onField(v);
-    if (keys.length === 0) toastError("No custom keys in the library yet.");
+    if (keys.length === 0) toastError("No custom keys in the library yet");
     else setMenu(true);
   };
 

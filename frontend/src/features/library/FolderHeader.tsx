@@ -7,9 +7,10 @@ import { onServer, uploadPhone } from "./uploadPhone";
 import { CloudUpload, RefreshCw, Smartphone } from "lucide-react";
 import type { LibraryItem } from "@/api";
 import { phoneDoc } from "@/api/local/db";
-import { addedText, folderKey, scanFolder } from "@/api/local/library";
+import { folderKey, scanFolder } from "@/api/local/library";
 import { queryClient } from "@/app/queryClient";
-import { toastError, toastInfo } from "@/app/toast";
+import { toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { BarButton, ListHeader } from "./ListHeader";
 import { useCrumbs } from "./crumbs";
 import { useListStats } from "./listMeta";
@@ -22,7 +23,7 @@ async function rescan(key: string) {
   if (!f) return;
   const n = await scanFolder(d, f);
   await queryClient.invalidateQueries();
-  toastInfo(addedText(n).replace(/^Added/, "Read"));
+  toastInfo(n ? `Read ${n} track${n === 1 ? "" : "s"}` : "No audio files found in that folder");
 }
 
 /** A phone folder's list header (docs/plan.md 9b): Library › Folders, the folder's name, Rescan. */
@@ -49,7 +50,7 @@ export function FolderHeader({ id, tracks }: { id: string; tracks: LibraryItem[]
         <BarButton label={busy ? "Reading…" : "Rescan"} onClick={() => {
           if (busy) return;
           setBusy(true);
-          rescan(id).catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e))).finally(() => setBusy(false));
+          rescan(id).catch((e: unknown) => toastFail("Could not read that folder", "Rescan failed", e)).finally(() => setBusy(false));
         }}>
           <RefreshCw aria-hidden />
         </BarButton>

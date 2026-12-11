@@ -78,7 +78,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
         active={selecting ? selected : current}
         playing={playing ? true : current ? "paused" : false}
         hint={[statsTooltip(item), offline.label].filter(Boolean).join("  ·  ")}
-        onSelect={() => (selecting ? pick() : editOnSelect ? navigate(paths.edit(item.id)) : unavailable ? toastInfo("Not kept on this device", "It plays when the server answers again.") : toggleTrack(list, index, contextLabel))}
+        onSelect={() => (selecting ? pick() : editOnSelect ? navigate(paths.edit(item.id)) : unavailable ? toastInfo("Not kept on this device, it plays when the server answers") : toggleTrack(list, index, contextLabel))}
         actions={selecting ? <SelectTick selected={selected} /> : (
           <>
             <Tooltip content={item.favorite ? "Unfavorite" : "Favorite"}>

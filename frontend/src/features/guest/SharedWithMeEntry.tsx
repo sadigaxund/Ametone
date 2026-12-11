@@ -20,7 +20,7 @@ async function copy(x: SavedLink) {
     await navigator.clipboard.writeText(shareAddress(x));
     toastInfo("Link copied");
   } catch {
-    toastError("Could not copy the link.");
+    toastError("Could not copy the link");
   }
 }
 

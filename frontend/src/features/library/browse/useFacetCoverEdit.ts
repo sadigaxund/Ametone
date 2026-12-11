@@ -1,6 +1,7 @@
 import { deleteFacetCover, putFacetCover } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { resizeImageFile } from "@/util/image";
 import { facetsKey } from "./useFacetCovers";
@@ -21,7 +22,7 @@ export function useFacetCoverEdit(field: string, value: string) {
         await putFacetCover(field, value, base64);
         await done();
       } catch (e) {
-        toastError(e instanceof Error && e.message === "Could not read that image" ? e.message : `Upload failed: ${e instanceof Error ? e.message : ""}`);
+        toastFail("Could not save the picture", "Facet cover failed", e);
       }
     },
     async remove() {
@@ -29,7 +30,7 @@ export function useFacetCoverEdit(field: string, value: string) {
         await deleteFacetCover(field, value);
         await done();
       } catch {
-        toastError("Remove failed");
+        toastError("Could not remove the picture");
       }
     },
   };

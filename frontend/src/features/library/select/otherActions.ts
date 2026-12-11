@@ -3,6 +3,7 @@ import { deleteForever, editShare, restoreTrack, sharesKey, type LibraryItem, ty
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { clearSelection, useSelection } from "@/stores/selection";
 import { libraryKey, playlistsKey } from "../data";
 
@@ -14,13 +15,14 @@ export type TrashRow = TrashItem & { id: string };
 const trashPicked = () => useSelection.getState().items as TrashRow[];
 
 async function eachTrash(work: (t: TrashRow) => Promise<unknown>, done: (k: number) => string) {
-  let ok = 0;
+  let ok = 0, failed = 0;
   for (const t of trashPicked()) {
     try {
       await work(t);
       ok++;
     } catch (e) {
-      toastError(`${t.title}: ${e instanceof Error ? e.message : "failed"}`);
+      failed++;
+      console.warn("Trash action failed", e);
     }
   }
   await Promise.all([
@@ -28,7 +30,9 @@ async function eachTrash(work: (t: TrashRow) => Promise<unknown>, done: (k: numb
     queryClient.invalidateQueries({ queryKey: libraryKey }),
     queryClient.invalidateQueries({ queryKey: playlistsKey }),
   ]);
+  // toast-passthrough: `done` builds a fixed sentence from a count
   if (ok) toastInfo(done(ok));
+  if (failed) toastError(`${n(failed)} not changed`);
   clearSelection();
 }
 
@@ -49,7 +53,7 @@ export async function selRemoveFromShare(token: string) {
     await queryClient.invalidateQueries({ queryKey: sharesKey });
     toastInfo(`Removed ${n(list.length)} from the Shared list`);
   } catch (e) {
-    toastError(e instanceof Error ? e.message : String(e));
+    toastFail("Could not remove those tracks", "Remove from share failed", e);
   }
   clearSelection();
 }

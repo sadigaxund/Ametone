@@ -6,7 +6,7 @@ import { create } from "zustand";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, SegmentedControl, Switch } from "my-you-eye";
 import { createShare, shareBase, shareIsLocal, shareUrl, sharesKey, type ShareDuration, type ShareKind, type ShareLink } from "@/api";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { canShareLink, copyLink, shareLink } from "./sendLink";
 
 export { copyLink };
@@ -75,7 +75,7 @@ export function ShareDialog() {
       setMade(s);
       void qc.invalidateQueries({ queryKey: sharesKey });
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("Could not make the link", "Create share failed", e);
     } finally {
       setBusy(false);
     }

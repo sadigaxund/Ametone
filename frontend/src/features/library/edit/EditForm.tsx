@@ -4,7 +4,8 @@ import { Button, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip } from "my-yo
 import { isPhoneLibrary } from "@/api/server";
 import { ApiError, coverUrl, patchTrack, reprocessTrack, trackTitle, type LibraryItem, type LibraryItemDetail } from "@/api";
 import { queryClient } from "@/app/queryClient";
-import { toastError, toastInfo } from "@/app/toast";
+import { toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { updateTrack } from "@/features/player";
 import { useMeta } from "@/stores/downloadMeta";
 import { libraryKey } from "../data";
@@ -50,7 +51,7 @@ export function EditForm({ detail, onClose }: Props) {
       await done(await patchTrack(detail.id, toPatch(meta, useMeta.getState().delimiter)));
       toastInfo("Metadata saved");
     } catch (e) {
-      toastError(`Save failed: ${e instanceof Error ? e.message : "failed"}`);
+      toastFail("Could not save this track", "Edit save failed", e);
     } finally {
       setSaving(false);
     }
@@ -65,7 +66,7 @@ export function EditForm({ detail, onClose }: Props) {
       toastInfo("File rebuilt");
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) setNoOriginal(true);
-      toastError(`Reprocess failed: ${e instanceof Error ? e.message : "failed"}`);
+      toastFail("Could not rebuild this file", "Reprocess failed", e);
     } finally {
       setRebuilding(false);
     }

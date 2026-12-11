@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Check, Search } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, MediaRow } from "my-you-eye";
 import { trackCoverUrl, artistText, trackTitle, type LibraryItem } from "@/api";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { useLibrary } from "./data";
 import { trackKey } from "./filter";
 
@@ -39,7 +39,7 @@ export function AddTracksDialog({ title, has, already, onAdd, onClose }: {
       await onAdd(picked);
       onClose();
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("Could not add those tracks", "Add tracks failed", e);
     } finally {
       setBusy(false);
     }

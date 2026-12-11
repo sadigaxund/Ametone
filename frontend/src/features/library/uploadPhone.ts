@@ -3,6 +3,7 @@ import { loadedDoc } from "@/api/local/db";
 import { uploadTracks, uploadedAs } from "@/api/local/links";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { libraryKey } from "./data";
 import { carryLists } from "./carryLists";
 
@@ -16,14 +17,16 @@ export function onServer(trackId: string): boolean {
 export async function uploadPhone(ids: number[]) {
   const r = await uploadTracks(ids);
   // Their phone playlists and Favorites come along (carryLists.ts); a failure there leaves the upload itself done.
-  const carried = await carryLists(r.pairs.map((x) => x.phone)).catch((e: unknown) => {
-    toastError(`Uploaded, but the playlists and Favorites did not follow: ${e instanceof Error ? e.message : String(e)}`);
+  await carryLists(r.pairs.map((x) => x.phone)).catch((e: unknown) => {
+    toastFail("Uploaded, but the playlists and Favorites did not follow", "Carry lists failed", e);
     return { favorites: 0, playlists: 0 };
   });
   await queryClient.invalidateQueries();
-  const lists = [carried.playlists ? `${carried.playlists} playlist${carried.playlists === 1 ? "" : "s"}` : "", carried.favorites ? `${carried.favorites} Favorite${carried.favorites === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ");
-  if (r.sent) toastInfo(`Uploaded ${r.sent} track${r.sent === 1 ? "" : "s"}`, `They are on the server now and play from this phone's files.${lists ? ` Added to ${lists} there too.` : ""}`);
-  if (r.errors.length) toastError(`Not uploaded: ${r.errors.slice(0, 3).join("; ")}${r.errors.length > 3 ? ` and ${r.errors.length - 3} more` : ""}`);
+  if (r.sent) toastInfo(`Uploaded ${r.sent} track${r.sent === 1 ? "" : "s"} to the server`);
+  if (r.errors.length) {
+    console.warn("Upload failed", r.errors);
+    toastError(`${r.errors.length} track${r.errors.length === 1 ? "" : "s"} not uploaded to the server`);
+  }
   if (!r.sent && !r.errors.length) toastInfo("Already on the server");
 }
 

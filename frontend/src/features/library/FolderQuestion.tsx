@@ -6,7 +6,7 @@ import { phonePlugin } from "@/api/local/native";
 import { navigate } from "@/app/router";
 import { queryClient } from "@/app/queryClient";
 import { startReview } from "@/stores/reviewQueue";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { paths } from "./route";
 
 /**
@@ -27,7 +27,7 @@ export function FolderQuestion() {
           navigate(paths.edit(held[0]!));
         } else if (how === "later") navigate(paths.unresolved);
       })
-      .catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => toastFail("Could not add that folder", "Folder question failed", e));
   return (
     <Card variant="outlined" className="mb-4">
       <CardContent className="flex flex-wrap items-center gap-3">

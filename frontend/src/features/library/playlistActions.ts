@@ -19,7 +19,7 @@ export async function removePlaylist(p: PlaylistSummary): Promise<boolean> {
     await queryClient.invalidateQueries({ queryKey: playlistsKey });
     return true;
   } catch {
-    toastError("Delete failed");
+    toastError("Could not delete the playlist");
     return false;
   }
 }

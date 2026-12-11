@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { FolderLock } from "lucide-react";
 import { Button, Card, CardContent } from "my-you-eye";
-import { addedText, chooseMusicFolder, lostMusicFolder } from "@/api/local/library";
+import { chooseMusicFolder, lostMusicFolder } from "@/api/local/library";
 import { phonePlugin } from "@/api/local/native";
 import { queryClient } from "@/app/queryClient";
-import { toastError, toastInfo } from "@/app/toast";
+import { toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 
 /**
  * The Android app's Music Folder can no longer be opened (after a reinstall Android restores the library from its
@@ -28,10 +29,10 @@ export function FolderAccessBanner() {
       .then(async (n) => {
         if (n === null) return;
         setLost(await lostMusicFolder());
-        toastInfo("Music Folder open again", n ? addedText(n) : undefined);
+        toastInfo(n ? `Music Folder open again, ${n} track${n === 1 ? "" : "s"} read` : "Music Folder open again");
         await queryClient.invalidateQueries();
       })
-      .catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => toastFail("Could not use that folder", "Folder access failed", e));
   return (
     <Card variant="outlined" className="mb-4">
       <CardContent className="flex items-center gap-3">

@@ -4,7 +4,8 @@ import { discoverLibrary, type LibraryItem } from "@/api";
 import { isPhoneLibrary } from "@/api/server";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
-import { toastError, toastInfo } from "@/app/toast";
+import { toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { EmptyState } from "my-you-eye";
 import { BarButton, ListHeader } from "./ListHeader";
 import { useCrumbs } from "./crumbs";
@@ -23,9 +24,9 @@ async function lookForNewFiles(setBusy: (b: boolean) => void) {
   try {
     const n = (await discoverLibrary(true)).discovered;
     await queryClient.invalidateQueries({ queryKey: libraryKey });
-    toastInfo(n ? `Found ${n} new file${n === 1 ? "" : "s"}` : "No new files", n ? "They are in the library." : undefined);
+    toastInfo(n ? `Found ${n} new file${n === 1 ? "" : "s"}` : "No new files");
   } catch (e) {
-    toastError(`Could not look for files: ${e instanceof Error ? e.message : "failed"}`);
+    toastFail("Could not look for new files", "Look for files failed", e);
   } finally {
     setBusy(false);
   }
@@ -46,7 +47,7 @@ async function addAllToLibrary(tracks: LibraryItem[], setBusy: (b: boolean) => v
     await Promise.all([queryClient.invalidateQueries({ queryKey: libraryKey }), queryClient.invalidateQueries({ queryKey: ["phone-folders"] })]);
     toastInfo(`Added ${n} track${n === 1 ? "" : "s"} to the library`);
   } catch (e) {
-    toastError(`Could not add them: ${e instanceof Error ? e.message : "failed"}`);
+    toastFail("Could not add those tracks", "Add all failed", e);
   } finally {
     setBusy(false);
   }

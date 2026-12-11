@@ -7,7 +7,8 @@ import {
 import { batchEdit, trackTitle, type BatchEditBody } from "@/api";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
-import { toastError, toastInfo } from "@/app/toast";
+import { toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { GroupedPicker, type PickerGroup } from "@/components/local/GroupedPicker";
 import { fieldSuggest } from "@/features/metadata/suggest";
 import { affectedItems, BATCH_OPS, BUILT_IN_FIELDS, batchFields, valueOp, plural, type BatchOp } from "./batch";
@@ -78,7 +79,7 @@ export function BatchDialog({ open, onOpenChange }: { open: boolean; onOpenChang
       setMatch("");
       setReplace("");
     } catch (e) {
-      toastError(`Batch edit failed: ${e instanceof Error ? e.message : "failed"}`);
+      toastFail("The change did not work", "Batch edit failed", e);
     } finally {
       setBusy(false);
     }

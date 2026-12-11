@@ -4,7 +4,8 @@ import { RotateCcw, Trash2, X } from "lucide-react";
 import { deleteForever, emptyTrash, listTrash, restoreTrack, type TrashItem } from "@/api";
 import { confirm } from "@/app/confirm";
 import { useCanEdit, useIsAdmin } from "@/app/configStore";
-import { toastError, toastInfo } from "@/app/toast";
+import { toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { EmptyState, MediaRow } from "my-you-eye";
 import type { SelectionContext } from "@/stores/selection";
 import { RowContextMenu, RowMore } from "./select/RowContextMenu";
@@ -43,12 +44,13 @@ export function TrashScreen() {
     try {
       await work();
       await refresh();
+      // toast-passthrough: `done` is a fixed sentence given by the caller
       if (done) toastInfo(done);
     } catch (e) {
-      toastError(e instanceof Error ? e.message : "Failed");
+      toastFail("That did not work", "Trash action failed", e);
     }
   };
-  const restore = (t: TrashItem) => void run(() => restoreTrack(t.track_id), `Restored "${t.title}"`);
+  const restore = (t: TrashItem) => void run(() => restoreTrack(t.track_id), "Restored to the library");
   const forever = async (t: TrashItem) => {
     const ok = await confirm({ title: `Delete "${t.title}" for good?`, description: "The track and its files are deleted for good.", confirmLabel: "Delete for Good", destructive: true });
     if (ok) void run(() => deleteForever(t.track_id));

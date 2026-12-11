@@ -1,5 +1,6 @@
 import { shareUrl } from "@/api";
 import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 
 type NativeShare = { share(o: { title: string; url: string }): Promise<void> };
 const native = () => (globalThis as { Capacitor?: { Plugins?: { AmetonePlayback?: Partial<NativeShare> } } }).Capacitor?.Plugins?.AmetonePlayback;
@@ -15,7 +16,7 @@ export async function copyLink(token: string) {
     await navigator.clipboard.writeText(shareUrl(token));
     toastInfo("Link copied");
   } catch {
-    toastError("Could not copy; select the link instead.");
+    toastError("Could not copy, select the link instead");
   }
 }
 
@@ -28,7 +29,7 @@ export async function shareLink(token: string, title = "Ametone") {
     if (navigator.share) return await navigator.share({ title, url });
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") return; // closed the sheet
-    toastError(e instanceof Error ? e.message : String(e));
+    toastFail("Could not share the link", "Share sheet failed", e);
     return;
   }
   await copyLink(token);

@@ -56,7 +56,7 @@ export async function toggleKeep(item: KeptItem): Promise<void> {
   const prefs = useOfflinePrefs.getState();
   if (!prefs.kept.some((k) => sameKept(k, item))) {
     prefs.set({ kept: [...prefs.kept, item] });
-    toastInfo(`${what(item)} will be kept offline`, "Downloads in the background while the app is open.");
+    toastInfo(`${what(item)} will be kept offline`);
     return;
   }
   const bytes = useOffline.getState().kept[keptKey(item)]?.bytes ?? 0;

@@ -6,7 +6,7 @@ import { navigate, useRoute } from "@/app/router";
 import { paths } from "@/features/library/route";
 import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Image, Input } from "my-you-eye";
 import { shareBackgroundUrl, editShare, putShareImage, shareBase, shareImageUrl, sharesKey, type ShareLink } from "@/api";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { AddTracksDialog } from "@/features/library/AddTracksDialog";
 import { resizeImageFile } from "@/util/image";
 import { useSharedDialogs } from "./actions";
@@ -46,8 +46,8 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
     try {
       const r = await resizeImageFile(f, 600);
       setImage({ base64: r.base64, preview: r.dataUrl });
-    } catch {
-      toastError("Could not read that image");
+    } catch (e) {
+      toastFail("Could not read that image", "Image read failed", e);
     }
   };
   const save = async () => {
@@ -60,7 +60,7 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
       await qc.invalidateQueries({ queryKey: sharesKey });
       onClose();
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("Could not save the changes", "Edit share failed", e);
     } finally {
       setBusy(false);
     }
