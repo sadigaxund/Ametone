@@ -593,10 +593,21 @@ class UploadError(RuntimeError):
 
 
 class _Counting:
-    """A file object that reports how much of the upload has been read."""
+    """A file object that reports how much of the upload has been read. It passes on the file's own `fileno`, `seek`
+    and `tell`, so httpx knows its size and the upload states its length: the owner refuses one that does not (411,
+    `upload_limits` in app.py; without these every save into another server's library failed, 2026-12-12)."""
 
     def __init__(self, f, total: int, seen: list, on_progress):
         self.f, self.total, self.seen, self.on_progress = f, max(total, 1), seen, on_progress
+
+    def fileno(self) -> int:
+        return self.f.fileno()
+
+    def seek(self, offset: int, whence: int = 0) -> int:
+        return self.f.seek(offset, whence)
+
+    def tell(self) -> int:
+        return self.f.tell()
 
     def read(self, n: int = -1) -> bytes:
         data = self.f.read(n)

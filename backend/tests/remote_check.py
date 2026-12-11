@@ -2,7 +2,8 @@
 
 Usage: python backend/tests/remote_check.py [owner_url]   (default http://127.0.0.1:8000)
 
-Needs a running owner (a backend with --save-dir) holding at least two tracks. The script starts two relays to the
+Needs a running owner (a backend with --save-dir) holding at least two tracks, started with LIBRARY_WRITE_DELAY=0
+(the save step reads the owner's sidecars from disk; library writes otherwise wait in memory up to 15 minutes). The script starts two relays to the
 owner, a "home" one and a "public" one that refuses requests without the Access token (like Cloudflare Access), and
 a remote backend (no save dir, temporary cache) pointed at both. Then it browses, plays and edits through the
 remote backend, cuts the home relay, brings it back, cuts both, and checks each step. Takes about two minutes; needs ffmpeg.
@@ -154,7 +155,11 @@ def run(R: str, cache: str, home: Relay, public: Relay) -> None:
 
     # 4. offline tracks are the page's (browser offline engine): this backend passes the plan through, keeps no audio
     plan = g(OWNER, "/cache-plan").json()["tracks"]
-    first = plan[0]
+    # An owner whose cache shares the library's drive keeps no cached copies, so its plan is empty (the demo); the
+    # step that needs a planned track says it is skipped instead of failing.
+    first = plan[0] if plan else None
+    if first is None:
+        print("SKIP the planned-track step: this owner plans no cached copies (its cache is on the library's drive)")
     check("cache plan passes through to the owner", g(R, "/cache-plan").json()["tracks"] == plan)
     check("config reports the owner's Compact copies", g(R, "/config").json().get("compact") == g(OWNER, "/config").json().get("compact"))
     check("no audio copy kept here", not os.path.exists(os.path.join(cache, "remote", "offline")))
@@ -184,17 +189,25 @@ def run(R: str, cache: str, home: Relay, public: Relay) -> None:
     check("library list served offline, marked", r.status_code == 200 and r.json() == g(OWNER, "/library").json()
           and r.headers.get("x-ametone-offline") == "1", f"{r.status_code}")
     check("config says offline", lib()["online"] is False, json.dumps(lib()))
-    r = g(R, f"/library/{first['id']}/audio")
-    check("audio answers 503 offline (the page's own offline storage plays it)", r.status_code == 503, f"{r.status_code}")
+    if first is not None:
+        r = g(R, f"/library/{first['id']}/audio")
+        check("audio answers 503 offline (the page's own offline storage plays it)", r.status_code == 503, f"{r.status_code}")
     r = httpx.patch(f"{R}/library/{t['id']}/favorite", json={"favorite": fav}, timeout=30)
     check("changes are refused offline (503)", r.status_code == 503, f"{r.status_code}")
 
     # 8. network back
     home.up()
     public.up()
-    r = g(R, "/library")
-    check("online again on the next request", r.status_code == 200 and "x-ametone-offline" not in r.headers
-          and lib()["online"], f"{r.status_code}")
+    # While the owner is away a request looks for it at most every PROBE_GAP_S (10 s, d43eef7), so the first
+    # requests after the network returns may still get stored answers; within that gap one comes back live.
+    t0 = time.time()
+    while True:
+        r = g(R, "/library")
+        if (r.status_code == 200 and "x-ametone-offline" not in r.headers and lib()["online"]) or time.time() - t0 > 15:
+            break
+        time.sleep(1)
+    check(f"online again on a request within the look-again gap ({time.time() - t0:.0f} s)", r.status_code == 200
+          and "x-ametone-offline" not in r.headers and lib()["online"], f"{r.status_code}")
 
 
 def pcm(path: str) -> str:
@@ -224,7 +237,11 @@ def save_checks(R: str) -> None:
     tone = os.path.join(tmp, "tone.mp3")
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=12", "-b:a", "192k", tone],
                    check=True)
-    up = lambda base: httpx.post(base + "/upload", files={"file": ("tone.mp3", open(tone, "rb"))}, timeout=120).json()
+    # The same audio in another file: an upload's id comes from its content (01580e6), so the owner's own save needs a
+    # different file to make a sibling track to compare with.
+    twin = os.path.join(tmp, "twin.mp3")
+    subprocess.run(["ffmpeg", "-v", "error", "-i", tone, "-c", "copy", "-metadata", "comment=twin", twin], check=True)
+    up = lambda base, path=tone: httpx.post(base + "/upload", files={"file": ("tone.mp3", open(path, "rb"))}, timeout=120).json()
     lib_dir = httpx.get(OWNER + "/config", timeout=10).json()["save_directory"]
     items = lambda: httpx.get(OWNER + "/library", timeout=30).json()["items"]
     mine = lambda: [x for x in items() if x["title"] == "Remote Check Tone"]
@@ -248,11 +265,14 @@ def save_checks(R: str) -> None:
         check("the owner archived the original", httpx.get(f"{OWNER}/library/originals/{sid}", timeout=10).json()["exists"]
               and s_remote["original_rel"])
 
-        r = save(OWNER, up(OWNER)["video_id"], "Bass Boost")  # another upload id: a sibling track on the owner
+        r = save(OWNER, up(OWNER, twin)["video_id"], "Bass Boost")  # another upload id: a sibling track on the owner
         other = next(x for x in mine() if x["track_id"] != tid)
         s_owner = side(other["track_id"])
         ident = {"created_at", "updated_at", "track_id", "youtube_id", "source_url", "original_rel", "rel_path", "filename"}
-        diff = [k for k in set(s_owner) | set(s_remote) if k not in ident and s_owner.get(k) != s_remote.get(k)]
+        # Effects from a remote backend pass clean_effects, which leaves out empty values (an unset cut): read with
+        # .get, missing and None are the same.
+        drop_none = lambda v: {k: x for k, x in v.items() if x is not None} if isinstance(v, dict) else v  # noqa: E731
+        diff = [k for k in set(s_owner) | set(s_remote) if k not in ident and drop_none(s_owner.get(k)) != drop_none(s_remote.get(k))]
         check("the sidecar matches a save on the owner (apart from identity)", not diff, str(diff))
         p_owner, p_remote = (os.path.join(lib_dir, x["rel_path"]) for x in (s_owner, s_remote))
         check("the audio decodes to the same samples as a save on the owner", pcm(p_owner) == pcm(p_remote))
