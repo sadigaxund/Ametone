@@ -1,16 +1,14 @@
 import { useState } from "react";
 import { ListPlus, ListEnd } from "lucide-react";
 import { DropdownMenuItem } from "my-you-eye";
-import { addToPlaylist, createPlaylist, type LibraryItem } from "@/api";
+import { createPlaylist, type LibraryItem } from "@/api";
 import { useRoute } from "@/app/router";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { enqueue } from "@/features/player";
 import { StoryIcon } from "@/features/stats/stories/look";
 import { useStatsList } from "@/features/stats/statsList";
-import { useQueryClient } from "@tanstack/react-query";
-import { playlistsKey } from "./data";
-import { trackKey } from "./filter";
+import { addItemToPlaylist, rememberNewPlaylist } from "./trackActions";
 import { BarButton, ListHeader } from "./ListHeader";
 import { useListStats } from "./listMeta";
 import { paths } from "./route";
@@ -20,15 +18,14 @@ export function StatsHeader({ tracks }: { tracks: LibraryItem[] }) {
   const { go } = useRoute();
   const list = useStatsList((s) => s.list);
   const stats = useListStats(tracks);
-  const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
   if (!list) return null;
   const save = async () => {
     setSaving(true);
     try {
       const p = await createPlaylist({ name: list.title, kind: "manual" });
-      for (const it of tracks) await addToPlaylist(p.id, trackKey(it));
-      await qc.invalidateQueries({ queryKey: playlistsKey });
+      rememberNewPlaylist(p);
+      for (const it of tracks) await addItemToPlaylist(p.id, it);
       toastInfo("Saved as a playlist");
       go(paths.playlist(p.id));
     } catch (e) {

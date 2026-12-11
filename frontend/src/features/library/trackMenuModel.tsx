@@ -11,7 +11,7 @@ import { toggleKeep, useIsKept, useKeepAvailable } from "@/features/offline/keep
 import { trackKey } from "./filter";
 import { paths } from "./route";
 import { useShareLinks, useLinkAction } from "@/features/share/links";
-import { addItemToPlaylist, deleteItem, downloadItem, removeItemFromPlaylist } from "./trackActions";
+import { addItemToPlaylist, deleteItem, downloadItem, rememberNewPlaylist, removeItemFromPlaylist } from "./trackActions";
 import type { AddToEntry } from "./AddToSheet";
 
 /** One entry of a track's menu (the dropdown and the phone's sheet draw the same list). */
@@ -64,6 +64,7 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
       const it = phoneRow ? await serverCopy(key, -item.id) : item;
       if (!it) return;
       const p = await createPlaylist({ name: pl, kind: "manual" });
+      rememberNewPlaylist(p);
       await addItemToPlaylist(p.id, it);
     },
   } : null;

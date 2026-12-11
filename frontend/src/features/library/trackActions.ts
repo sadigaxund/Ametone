@@ -1,11 +1,11 @@
 // Row/list mutations. Server state lives in react-query; the player keeps its own copies (synced via
 // `syncLibrary` after each fetch), so mutations that remove a track also scrub the player's list.
-import { addToPlaylist, removeFromPlaylist, audioUrl, trackTitle, type LibraryItem } from "@/api";
+import { addToPlaylist, removeFromPlaylist, audioUrl, trackTitle, type LibraryItem, type PlaylistDetail, type PlaylistSummary } from "@/api";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
 import { toggleFavorite } from "@/features/player";
-import { libraryKey, playlistsKey } from "./data";
+import { libraryKey, playlistKey, playlistsKey } from "./data";
 import { trackKey } from "./filter";
 import { trashNow } from "./trashNow";
 
@@ -38,22 +38,53 @@ export async function deleteItem(item: Pick<LibraryItem, "id" | "title" | "filen
   return true;
 }
 
-export async function addItemToPlaylist(pid: string, item: LibraryItem) {
+type Lib = { items: LibraryItem[] };
+type Summaries = { items: PlaylistSummary[] };
+
+/**
+ * Add a track to a manual playlist or take it out, at once (VIS-25): the playlist's list and its count change now, the
+ * server's answer then sets the list, and a refusal puts both back with an error. Nothing is downloaded again.
+ */
+async function playlistStep(pid: string, key: string, add: boolean): Promise<boolean> {
+  const detailKey = playlistKey(pid);
+  const before = queryClient.getQueryData<PlaylistDetail>(detailKey);
+  const summaries = queryClient.getQueryData<Summaries>(playlistsKey);
+  const had = before ? before.track_ids.includes(key) : undefined;
+  if (before) queryClient.setQueryData<PlaylistDetail>(detailKey, { ...before, track_ids: add ? (had ? before.track_ids : [...before.track_ids, key]) : before.track_ids.filter((t) => t !== key) });
+  if (had !== add) queryClient.setQueryData<Summaries>(playlistsKey, (d) => d && { ...d, items: d.items.map((p) => (p.id === pid ? { ...p, count: Math.max(0, p.count + (add ? 1 : -1)) } : p)) });
   try {
-    await addToPlaylist(pid, trackKey(item));
-    await queryClient.invalidateQueries({ queryKey: playlistsKey });
+    const r = await (add ? addToPlaylist(pid, key) : removeFromPlaylist(pid, key));
+    if (r?.track_ids) {
+      const prev = queryClient.getQueryData<PlaylistDetail>(detailKey);
+      if (prev) queryClient.setQueryData<PlaylistDetail>(detailKey, { ...prev, track_ids: r.track_ids, updated_at: r.updated_at ?? prev.updated_at });
+      // The count the sidebar shows: entries whose track is in the library (the server counts the same way).
+      const lib = queryClient.getQueryData<Lib>(libraryKey);
+      if (lib) {
+        const have = new Set(lib.items.map(trackKey));
+        const count = r.track_ids.filter((t) => have.has(t)).length;
+        queryClient.setQueryData<Summaries>(playlistsKey, (d) => d && { ...d, items: d.items.map((p) => (p.id === pid ? { ...p, count, updated_at: r.updated_at ?? p.updated_at } : p)) });
+      }
+    }
+    return true;
   } catch {
-    toastError("Could not add to the playlist");
+    if (before) queryClient.setQueryData(detailKey, before);
+    if (summaries) queryClient.setQueryData(playlistsKey, summaries);
+    return false;
   }
 }
 
+/** A playlist just made: into the sidebar's cached list and its own (empty), from the server's answer (VIS-25). */
+export function rememberNewPlaylist(p: PlaylistSummary) {
+  queryClient.setQueryData<Summaries>(playlistsKey, (d) => d && (d.items.some((x) => x.id === p.id) ? d : { ...d, items: [...d.items, { ...p, count: 0 }] }));
+  queryClient.setQueryData<PlaylistDetail>(playlistKey(p.id), { ...p, count: 0, track_ids: [] });
+}
+
+export async function addItemToPlaylist(pid: string, item: LibraryItem) {
+  if (!(await playlistStep(pid, trackKey(item), true))) toastError("Could not add to the playlist");
+}
+
 export async function removeItemFromPlaylist(pid: string, item: LibraryItem) {
-  try {
-    await removeFromPlaylist(pid, trackKey(item));
-    await queryClient.invalidateQueries({ queryKey: playlistsKey });
-  } catch {
-    toastError("Could not remove from the playlist");
-  }
+  if (!(await playlistStep(pid, trackKey(item), false))) toastError("Could not remove from the playlist");
 }
 
 /** Save the file under its library name (same-origin `download` attribute forces a save). */

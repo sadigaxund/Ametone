@@ -12,7 +12,7 @@ import { enqueue, playNext, toggleFavorite } from "@/features/player";
 import { clearSelection, useSelection } from "@/stores/selection";
 import { libraryKey, playlistsKey } from "../data";
 import { trackKey } from "../filter";
-import { addItemToPlaylist, removeItemFromPlaylist } from "../trackActions";
+import { addItemToPlaylist, rememberNewPlaylist, removeItemFromPlaylist } from "../trackActions";
 import { trashNow } from "../trashNow";
 
 /** Library lists, Unresolved and Shared lists hold tracks (the Trash and Up Next have their own, otherActions.ts). */
@@ -64,6 +64,7 @@ export async function selAddToPlaylist(pid: string) {
 
 export async function selNewPlaylist(name: string) {
   const p = await createPlaylist({ name, kind: "manual" });
+  rememberNewPlaylist(p); // the adds then raise its count
   await selAddToPlaylist(p.id);
 }
 
