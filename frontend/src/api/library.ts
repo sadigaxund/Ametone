@@ -130,7 +130,8 @@ export const getTrack = async (id: number) => normalise(await apiGet<LibraryItem
 export const patchTrack = async (id: number, body: LibraryPatch) =>
   normalise(await apiPatch<LibraryItemDetail>(`/library/${id}`, body));
 /** Moves the track to the Trash (a phone's own library deletes the file). */
-export const deleteTrack = (id: number) => apiDelete<{ deleted: boolean }>(`/library/${id}`);
+/** `trashed.playlists`: the playlists it was taken out of (servers from 2026.12.5; the phone's own library leaves it out). */
+export const deleteTrack = (id: number) => apiDelete<{ deleted: boolean; trashed?: { track_id: string; playlists?: string[] } }>(`/library/${id}`);
 
 export interface TrashItem {
   track_id: string;

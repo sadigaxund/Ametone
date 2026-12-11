@@ -1,5 +1,5 @@
 // What the selection bar does to the picked tracks (mock S1). One step for all of them, one toast, one confirm.
-import { ApiError, createPlaylist, deleteTrack, patchTrack, resolveTracks, trackTitle, type LibraryItem } from "@/api";
+import { ApiError, createPlaylist, patchTrack, resolveTracks, trackTitle, type LibraryItem } from "@/api";
 import { navigate } from "@/app/router";
 import { startReview } from "@/stores/reviewQueue";
 import { paths } from "../route";
@@ -8,11 +8,12 @@ import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { useOfflinePrefs } from "@/features/offline/prefs";
-import { enqueue, playNext, toggleFavorite, usePlayer } from "@/features/player";
+import { enqueue, playNext, toggleFavorite } from "@/features/player";
 import { clearSelection, useSelection } from "@/stores/selection";
 import { libraryKey, playlistsKey } from "../data";
 import { trackKey } from "../filter";
 import { addItemToPlaylist, removeItemFromPlaylist } from "../trackActions";
+import { trashNow } from "../trashNow";
 
 /** Library lists, Unresolved and Shared lists hold tracks (the Trash and Up Next have their own, otherActions.ts). */
 const picked = () => useSelection.getState().items as LibraryItem[];
@@ -101,23 +102,12 @@ export async function selTrash() {
     destructive: true,
   });
   if (!ok) return;
-  let done = 0;
-  for (const t of list) {
-    try {
-      await deleteTrack(t.id);
-      done++;
-    } catch (e) {
-      console.warn("Move to the Trash failed", e);
-    }
-  }
-  const gone = new Set(list.map((t) => t.id));
-  const { list: playing, patch } = usePlayer.getState();
-  patch({ list: playing.filter((t) => !gone.has(t.id)) });
-  await refresh();
-  void queryClient.invalidateQueries({ queryKey: ["trash"] });
-  if (done) toastInfo(`Moved ${n(done)} to the Trash`);
-  if (done < list.length) toastError(`${n(list.length - done)} not moved to the Trash`);
+  // At once (VIS-25): the rows leave now and the selection ends; refused ones come back.
   clearSelection();
+  const refused = await trashNow(list);
+  const done = list.length - refused.length;
+  if (done) toastInfo(`Moved ${n(done)} to the Trash`);
+  if (refused.length) toastError(`${n(refused.length)} not moved to the Trash`);
 }
 
 // Unresolved (mock I4: the same bar, its own actions).

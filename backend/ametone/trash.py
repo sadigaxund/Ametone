@@ -140,7 +140,8 @@ def trash(audio_id: int) -> dict:
         idx = _read_index()
         idx[tid] = _entry(sc)
         writeback.write_json(_index_path(), idx)
-        return {"track_id": tid, **idx[tid]}
+        # `playlists`: the ones it was taken out of, so a page can lower their counts in place.
+        return {"track_id": tid, **idx[tid], "playlists": [pid for pid, _ in pls]}
 
 
 def items() -> list:
