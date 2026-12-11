@@ -186,7 +186,8 @@ export const discoverLibrary = (recursive: boolean) =>
 export const importFiles = async (files: File[], later = false) =>
   apiPost<ImportResult>("/library/import", await importForm(files.map((file) => ({ file })), undefined, later));
 /** Unresolved: these tracks go into the library as they are (Add All to Library, Add as They Are). */
-export const resolveTracks = (ids: number[]) => apiPost<{ resolved: number }>("/library/resolve", { ids });
+/** `ids`: the ones that left Unresolved (servers from 2026.12.5). */
+export const resolveTracks = (ids: number[]) => apiPost<{ resolved: number; ids?: number[] }>("/library/resolve", { ids });
 export const batchEdit = (body: BatchEditBody) =>
   apiPost<{ affected: number; ids: number[] }>("/library/batch-edit", body);
 export const markPlayed = (id: number) =>

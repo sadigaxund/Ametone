@@ -10,19 +10,15 @@ import { toastFail } from "@/app/toastFail";
 import { useOfflinePrefs } from "@/features/offline/prefs";
 import { enqueue, playNext, toggleFavorite } from "@/features/player";
 import { clearSelection, useSelection } from "@/stores/selection";
-import { libraryKey, playlistsKey } from "../data";
+import { libraryKey } from "../data";
 import { trackKey } from "../filter";
 import { addItemToPlaylist, rememberNewPlaylist, removeItemFromPlaylist } from "../trackActions";
 import { trashNow } from "../trashNow";
+import { changeRows, mergeRow } from "../rows";
 
 /** Library lists, Unresolved and Shared lists hold tracks (the Trash and Up Next have their own, otherActions.ts). */
 const picked = () => useSelection.getState().items as LibraryItem[];
 const n = (k: number) => `${k} track${k === 1 ? "" : "s"}`;
-const refresh = () => Promise.all([
-  queryClient.invalidateQueries({ queryKey: libraryKey }),
-  queryClient.invalidateQueries({ queryKey: playlistsKey }),
-  queryClient.invalidateQueries({ queryKey: ["phone-folders"] }),
-]);
 
 /** In the order they are listed, so they play in that order. */
 const inListOrder = () => {
@@ -115,62 +111,83 @@ export async function selTrash() {
 
 const base = (t: LibraryItem) => (t.filename || "").split("/").pop()!.replace(/\.[^.]+$/, "").trim();
 
-/** These tracks leave Unresolved as they are: no tag is filled in (a missing one shows as No Title / No Artist). A
- *  server from before POST /library/resolve gets the old way, the file name as a missing title. */
+/** These tracks leave Unresolved as they are, at once (VIS-25): their rows change now and those the server does not
+ *  take go back. No tag is filled in (a missing one shows as No Title / No Artist). A server from before
+ *  POST /library/resolve gets the old way, the file name as a missing title. Resolves with how many it took. */
 export async function addAsTheyAre(list: LibraryItem[]): Promise<number> {
+  const undo = changeRows(list.map((t) => t.id), (t) => ({ ...t, unresolved: false }));
+  void queryClient.invalidateQueries({ queryKey: ["phone-folders"] }); // the phone's tracks beside a server: their own small list
   try {
-    return (await resolveTracks(list.map((t) => t.id))).resolved;
+    const r = await resolveTracks(list.map((t) => t.id));
+    if (r.ids) {
+      const took = new Set(r.ids);
+      for (const t of list) if (!took.has(t.id)) undo(t.id);
+      return r.ids.length;
+    }
+    // full-refetch: an older server says only how many it took, not which.
+    if (r.resolved < list.length) await queryClient.invalidateQueries({ queryKey: libraryKey });
+    return r.resolved;
   } catch (e) {
-    if (!(e instanceof ApiError) || (e.status !== 404 && e.status !== 405)) throw e;
+    if (!(e instanceof ApiError) || (e.status !== 404 && e.status !== 405)) {
+      for (const t of list) undo(t.id);
+      throw e;
+    }
   }
   let done = 0;
   for (const t of list) {
     try {
-      await patchTrack(t.id, { title: t.title?.trim() || base(t) || "Untitled" });
+      mergeRow(await patchTrack(t.id, { title: t.title?.trim() || base(t) || "Untitled" }));
       done++;
     } catch (err) {
+      undo(t.id);
       console.warn("Add as they are failed", err);
     }
   }
   return done;
 }
 
-/** Each picked track keeps the details it has and leaves Unresolved. */
+/** Each picked track keeps the details it has and leaves Unresolved; the selection ends at once. */
 export async function selAddAsTheyAre() {
   const list = inListOrder();
-  let done = 0;
+  clearSelection();
+  let done: number;
   try {
     done = await addAsTheyAre(list);
   } catch (e) {
     toastFail("Could not add those tracks", "Add as they are failed", e);
+    return;
   }
-  await refresh();
   if (done) toastInfo(`Added ${n(done)} as they are`);
-  if (done && done < list.length) toastError(`${n(list.length - done)} not added`);
-  clearSelection();
+  if (done < list.length) toastError(`${n(list.length - done)} not added`);
 }
 
-/** "Artist - Title.mp3" gives both; any other name becomes the title. Tags a track already has are kept. */
+/** "Artist - Title.mp3" gives both; any other name becomes the title. Tags a track already has are kept. The rows
+ *  change at once (VIS-25); the server's answer then sets each row, and a refused one goes back. */
 export async function selFillFromNames() {
   const list = inListOrder();
-  let done = 0;
-  for (const t of list) {
+  clearSelection();
+  const plan = list.map((t) => {
     const m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(base(t));
     const artists = t.artists.length ? t.artists : m ? [m[1]!.trim()] : [];
     // A file brought in without tags has its file name as the title: that counts as none.
     const own = t.title?.trim() && t.title.trim() !== base(t) ? t.title.trim() : "";
     const title = own || (m ? m[2]!.trim() : base(t)) || "Untitled";
+    return { t, title, artists };
+  });
+  const by = new Map(plan.map((p) => [p.t.id, p] as const));
+  const undo = changeRows(by.keys(), (t) => ({ ...t, title: by.get(t.id)!.title, artists: by.get(t.id)!.artists, unresolved: false }));
+  let done = 0;
+  for (const { t, title, artists } of plan) {
     try {
-      await patchTrack(t.id, { title, artists });
+      mergeRow(await patchTrack(t.id, { title, artists }));
       done++;
     } catch (e) {
+      undo(t.id);
       console.warn("Fill from file names failed", e);
     }
   }
-  await refresh();
   if (done) toastInfo(`Filled in ${n(done)} from their file names`);
   if (done < list.length) toastError(`${n(list.length - done)} not filled in`);
-  clearSelection();
 }
 
 /** Open the picked tracks in the editor one after another ("Reviewing 2 of 5"). */

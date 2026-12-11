@@ -23,7 +23,8 @@ async function lookForNewFiles(setBusy: (b: boolean) => void) {
   setBusy(true);
   try {
     const n = (await discoverLibrary(true)).discovered;
-    await queryClient.invalidateQueries({ queryKey: libraryKey });
+    // full-refetch: the server found any number of new files in the folder.
+    if (n) await queryClient.invalidateQueries({ queryKey: libraryKey });
     toastInfo(n ? `Found ${n} new file${n === 1 ? "" : "s"}` : "No new files");
   } catch (e) {
     toastFail("Could not look for new files", "Look for files failed", e);
@@ -43,8 +44,7 @@ async function addAllToLibrary(tracks: LibraryItem[], setBusy: (b: boolean) => v
   if (!ok) return;
   setBusy(true);
   try {
-    const n = await addAsTheyAre(tracks);
-    await Promise.all([queryClient.invalidateQueries({ queryKey: libraryKey }), queryClient.invalidateQueries({ queryKey: ["phone-folders"] })]);
+    const n = await addAsTheyAre(tracks); // in place (VIS-25)
     toastInfo(`Added ${n} track${n === 1 ? "" : "s"} to the library`);
   } catch (e) {
     toastFail("Could not add those tracks", "Add all failed", e);

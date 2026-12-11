@@ -129,9 +129,10 @@ def adopt_file(abs_path: str, rel_path: str, later: bool = False) -> str:
     return track_id
 
 
-def resolve_tracks(audio_ids) -> int:
-    """Take tracks out of Unresolved as they are: only the flag changes (no tag is filled in, no file touched)."""
-    n = 0
+def resolve_tracks(audio_ids) -> list:
+    """Take tracks out of Unresolved as they are: only the flag changes (no tag is filled in, no file touched).
+    Returns the ids that left Unresolved."""
+    done = []
     for audio_id in audio_ids:
         detail = db.get_audio_detail(audio_id)
         if not detail or not detail.get("unresolved"):
@@ -143,11 +144,11 @@ def resolve_tracks(audio_ids) -> int:
         sidecar.pop("unresolved", None)
         write_sidecar(track_id, sidecar)
         db.upsert_from_sidecar(sidecar, f"{track_id}.json")
-        n += 1
-    if n:
+        done.append(audio_id)
+    if done:
         from . import compact
         compact.kick()
-    return n
+    return done
 
 
 def discover_unindexed(recursive: bool = False) -> int:

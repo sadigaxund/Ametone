@@ -210,7 +210,9 @@ def library_resolve(payload: dict = Body(...)):
     """Unresolved's Add All to Library / Add as They Are: these tracks leave Unresolved with their tags as they are."""
     _require_library()
     ids = [int(i) for i in (payload.get("ids") or []) if str(i).lstrip("-").isdigit()]
-    return {"resolved": resolve_tracks(ids)}
+    done = resolve_tracks(ids)
+    # `ids`: which ones left Unresolved, so a page can change just those rows (servers from 2026.12.5).
+    return {"resolved": len(done), "ids": done}
 
 
 def _import_folder(raw: str) -> str:
