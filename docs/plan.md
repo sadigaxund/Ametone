@@ -367,8 +367,9 @@ Mock: https://claude.ai/artifact/2YywpZDzV7U1ghCxogDEe5 (option B)
 - [x] Tag Separator in Import's Advanced: the long help under the field moves into an (i) beside its title ("Tag Separator ⓘ"), like the other (i) labels.
 
 ## 30. Untagged files go straight into the library (owner, 2026-12-11; decided, details below to confirm)
-- [ ] A file without a title or artist tag no longer waits in Unresolved: it goes into the library like any other, showing "Missing Title" / "Missing Artist" where the tag is empty, so nothing is blank. (Owner: "yes send to library, put temporary Missing Artist or Missing Title so that it's not empty".)
-- [ ] To confirm with the owner before building: placeholders shown only (not written into the files), and what Unresolved becomes (gone, or kept for review).
+- [ ] A file without a title or artist tag no longer waits in Unresolved: it goes into the library like any other, showing "No Title" / "No Artist" where the tag is empty, so nothing is blank. (Owner: "yes send to library, put temporary Missing Artist or Missing Title so that it's not empty".)
+- [ ] Display only: the file's tag stays empty; the app shows the placeholder (owner 2026-12-11). One wording everywhere, the one Browse already uses: "No Artist" / "No Title" (not "Missing …"; owner: "not both").
+- [ ] Open (asked 2026-12-11): Unresolved stays as the review inbox (only tracks the user chose to review later, "Review Them First" / "Review One by One"), no longer filled automatically because a tag is missing.
 
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
