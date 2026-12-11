@@ -66,6 +66,7 @@ async function check() {
 // answer at once while one check asks the server; when it answers, the lists load afresh in place, and when it does
 // not within 3 s, the app is away (the banner). A server never seen before is asked as before, for at most 3 s.
 let fresh = false; // the server has answered since this page started
+let freshUntaken = false; // that answer came after opening from memory, and the lists have not reloaded for it yet
 let checking: Promise<boolean> | null = null;
 /** Fired when the server answers after the app opened from memory: lists and the config load again in place. */
 export const SERVER_FRESH_EVENT = "ametone:server-fresh";
@@ -85,12 +86,23 @@ function startCheck(): Promise<boolean> {
         useAway.setState({ slow: false });
         if (ok) {
           fresh = true;
+          freshUntaken = true;
           window.dispatchEvent(new Event(SERVER_FRESH_EVENT));
         } else await goAway();
         return ok;
       });
   }
   return checking;
+}
+
+/**
+ * True once after the server answered for a start from memory: the lists then reload. Kept until taken, because the
+ * answer can come before the page has mounted its listener (2026-12-12 on Waydroid: the list never reloaded).
+ */
+export function takeFresh(): boolean {
+  const was = freshUntaken;
+  freshUntaken = false;
+  return was;
 }
 
 /** Race a first request against the start's time limit (a server never seen before). */
