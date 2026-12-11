@@ -6,6 +6,7 @@ import { ROLE_NAME, roleDoes } from "@/app/roles";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { confirm } from "@/app/confirm";
 import { toastError, toastInfo } from "@/app/toast";
+import { serverSaid } from "@/app/toastFail";
 import { Desc } from "./Desc";
 
 const ROLES = (["listener", "editor", "admin"] as const).map((r) => ({ value: r, label: ROLE_NAME[r], hint: roleDoes(r) }));
@@ -28,15 +29,17 @@ export function UsersSection({ meId }: { meId: string }) {
   const run = async (fn: () => Promise<unknown>, done?: string) => {
     try {
       await fn();
+      // toast-passthrough: `done` is a fixed sentence given by the caller
       if (done) toastInfo(done);
       await refresh();
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      // toast-passthrough: the server says what is wrong with the name, password or role
+      toastError(serverSaid(e, "That did not work"));
     }
   };
   const resetPassword = async (u: AuthUser) => {
     const next = window.prompt(`A new password for ${u.name} (at least 8 characters). They are signed out everywhere.`);
-    if (next) await run(() => editUser(u.id, { password: next }), `${u.name} has a new password.`);
+    if (next) await run(() => editUser(u.id, { password: next }), "Password changed, they are signed out everywhere");
   };
 
   return (
@@ -63,7 +66,7 @@ export function UsersSection({ meId }: { meId: string }) {
           <OptionSelect className="w-full" label="Role" options={ROLES} value={role} onChange={(r) => setRole(r as Role)} />
           <Button
             variant="primary" size="sm" className="w-full" disabled={!name.trim() || pw.length < 8}
-            onClick={() => void run(async () => { await addUser(name.trim(), pw, role); setName(""); setPw(""); setRole("listener"); }, "Added.")}
+            onClick={() => void run(async () => { await addUser(name.trim(), pw, role); setName(""); setPw(""); setRole("listener"); }, "Account added")}
           >
             Add
           </Button>

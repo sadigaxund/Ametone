@@ -74,7 +74,7 @@ export function StorageSection() {
     });
     if (!ok) return;
     await clearDeviceCache();
-    toastInfo("Cleared this device", "Automatic copies are off.");
+    toastInfo("Cleared this device, automatic copies are off");
   };
 
   return (

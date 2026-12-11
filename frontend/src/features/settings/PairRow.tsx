@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, SettingsRow } from "my-you-eye";
 import { pairCode } from "@/api";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
@@ -24,7 +24,7 @@ export function PairRow() {
       setCode(await pairCode());
       setNow(Date.now() / 1000);
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("Could not make a code", "Pair code failed", e);
     }
   };
   return (

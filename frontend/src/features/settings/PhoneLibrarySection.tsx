@@ -6,11 +6,12 @@ import { Button, SettingsRow, SettingsSection } from "my-you-eye";
 import { isPhoneLibrary, isProcessing, serverLink } from "@/api/server";
 import { AppAddresses } from "./AppAddresses";
 import { phoneDoc } from "@/api/local/db";
-import { addedText, chooseMusicFolder, rescanAll } from "@/api/local/library";
+import { chooseMusicFolder, lostMusicFolder, rescanAll } from "@/api/local/library";
 import { exportBackup, importBackup } from "@/api/local/backup";
 import { confirm } from "@/app/confirm";
 import { openConnect, switchToPhoneLibrary } from "@/app/connect";
-import { toastError, toastInfo } from "@/app/toast";
+import { toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { Desc } from "./Desc";
 
 /** Refresh every list after the phone library changed. */
@@ -35,7 +36,7 @@ export function PhoneLibrarySection() {
     queryFn: async () => {
       const d = await phoneDoc();
       const f = d.folders[d.folders.length - 1] ?? null;
-      return { folder: f, count: f ? d.tracks.filter((t) => t.folder === f.uri).length : 0 };
+      return { folder: f, count: f ? d.tracks.filter((t) => t.folder === f.uri).length : 0, lost: !!(await lostMusicFolder()) };
     },
   });
   const folder = data?.folder ?? null;
@@ -45,7 +46,7 @@ export function PhoneLibrarySection() {
       await fn();
       await refresh();
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("That did not work", "Phone library action failed", e);
     } finally {
       setBusy(null);
     }
@@ -56,11 +57,11 @@ export function PhoneLibrarySection() {
       <SettingsSection align="center" title="Library" description={`Library server: ${host}.`}>
         <AppAddresses />
         <DailyStoriesRow />
-      <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? `${folder.name} · ${data?.count ?? 0} tracks. Beside the server's library.` : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
+      <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? (data?.lost ? `${folder.name} · The app can no longer read it. Choose the folder again.` : `${folder.name} · ${data?.count ?? 0} tracks. Beside the server's library.`) : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
         <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
           onClick={() => void (folder
             ? confirm({ title: "Use another folder?", description: "The app reads the new folder instead. Files stay on the phone. Plays and edits of this folder's tracks go, unless you choose the same folder again.", confirmLabel: "Choose Folder" })
-            : Promise.resolve(true)).then((ok) => { if (ok) void run("add", async () => { const n = await chooseMusicFolder(); if (n !== null) toastInfo(n ? addedText(n) : "Music Folder chosen", n ? undefined : "It is empty for now: imports are copied here."); }); })}>
+            : Promise.resolve(true)).then((ok) => { if (ok) void run("add", async () => { const n = await chooseMusicFolder(); if (n !== null) toastInfo(n ? `Added ${n} track${n === 1 ? "" : "s"}` : "Music Folder chosen, it has no music yet"); }); })}>
           <FolderOpen aria-hidden /> {folder ? "Change Folder" : "Choose Folder"}
         </Button>
       </SettingsRow>
@@ -76,11 +77,11 @@ export function PhoneLibrarySection() {
   return (
     <SettingsSection align="center" title="Library" description="On this phone.">
         <DailyStoriesRow />
-      <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? `${folder.name} · ${data?.count ?? 0} tracks. Imports are copied here.` : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
+      <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? (data?.lost ? `${folder.name} · The app can no longer read it. Choose the folder again.` : `${folder.name} · ${data?.count ?? 0} tracks. Imports are copied here.`) : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
         <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
           onClick={() => void (folder
             ? confirm({ title: "Use another folder?", description: "The app reads the new folder instead. Files stay on the phone. Plays and edits of this folder's tracks go, unless you choose the same folder again.", confirmLabel: "Choose Folder" })
-            : Promise.resolve(true)).then((ok) => { if (ok) void run("add", async () => { const n = await chooseMusicFolder(); if (n !== null) toastInfo(n ? addedText(n) : "Music Folder chosen", n ? undefined : "It is empty for now: imports are copied here."); }); })}>
+            : Promise.resolve(true)).then((ok) => { if (ok) void run("add", async () => { const n = await chooseMusicFolder(); if (n !== null) toastInfo(n ? `Added ${n} track${n === 1 ? "" : "s"}` : "Music Folder chosen, it has no music yet"); }); })}>
           <FolderOpen aria-hidden /> {folder ? "Change Folder" : "Choose Folder"}
         </Button>
       </SettingsRow>
@@ -106,7 +107,7 @@ export function PhoneLibrarySection() {
               void confirm({ title: "Restore this backup?", description: "This phone's playlists, Favorites, plays and tag edits are replaced by the backup's.", confirmLabel: "Restore", destructive: true })
                 .then((ok) => { if (ok) void run("import", async () => {
                   const r = await importBackup(file);
-                  toastInfo(r.unreadable.length ? `Restored. Pick these folders again to read them: ${r.unreadable.join(", ")}` : `Restored ${r.tracks} tracks`);
+                  toastInfo(r.unreadable.length ? "Restored. Some folders need to be picked again" : `Restored ${r.tracks} tracks`);
                 }); });
             }} />
         </div>

@@ -23,9 +23,11 @@ export function MaintenanceRows() {
   async function run(which: Job, task: () => Promise<string>, failure: string) {
     setJob(which);
     try {
+      // toast-passthrough: the task returns a fixed sentence with a count
       toastInfo(await task());
       await qc.invalidateQueries({ queryKey: libraryKey });
     } catch {
+      // toast-passthrough: `failure` is a fixed sentence given by the caller
       toastError(failure);
     } finally {
       setJob(null);

@@ -4,7 +4,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { putPicture } from "@/api";
 import { AccountAvatar } from "@/app/AccountMenu";
 import { useConfig } from "@/app/configStore";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { resizeImageFile } from "@/util/image";
 
 /**
@@ -22,7 +22,7 @@ export function PictureButton() {
       await putPicture(base64);
       await useConfig.getState().load();
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("Could not save the picture", "Picture failed", e);
     } finally {
       setBusy(false);
     }
@@ -31,8 +31,8 @@ export function PictureButton() {
     if (!f) return;
     try {
       await set((await resizeImageFile(f, 256)).base64);
-    } catch {
-      toastError("Could not read that image");
+    } catch (e) {
+      toastFail("Could not read that image", "Image read failed", e);
     }
   };
   const remove = () => void set(null);

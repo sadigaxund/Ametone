@@ -6,6 +6,7 @@ import { confirm } from "@/app/confirm";
 import { apiUrl, authHeaders } from "@/api/server";
 import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 import { PluginLogDialog } from "./PluginLogDialog";
@@ -27,7 +28,7 @@ async function waitForServer() {
     }
     await new Promise((r) => setTimeout(r, 1000));
   }
-  toastError("The server did not come back. Check it, then reload this page.");
+  toastError("The server did not come back, check it and reload this page");
 }
 
 /**
@@ -72,7 +73,7 @@ export function PluginsSection() {
     try {
       set(await fn());
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("The plugin change did not work", "Plugin action failed", e);
     }
   };
   const restart = async () => {
@@ -81,7 +82,7 @@ export function PluginsSection() {
       toastInfo("Restarting the server…");
       await waitForServer();
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("Could not restart the server", "Restart failed", e);
     }
   };
   const remove = async (pkg: string) => {

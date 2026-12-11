@@ -4,6 +4,7 @@ import { ChevronRight, KeyRound, Plus, RefreshCw } from "lucide-react";
 import { Button, SettingsRow, SortableHandle, SortableList, StatusDot, Tooltip } from "my-you-eye";
 import { checkServers, getServers, putServers, serversKey, type ServerEntry, type ServerInput } from "@/api";
 import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { Desc } from "./Desc";
 import { ServerEditor } from "./ServerEditor";
 
@@ -27,7 +28,7 @@ export function ServerList() {
       setTimeout(() => void qc.invalidateQueries({ queryKey: serversKey }), 1500); // health arrives in the background
       return true;
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("Could not save the servers", "Save servers failed", e);
       return false;
     }
   };
@@ -36,7 +37,7 @@ export function ServerList() {
     try {
       qc.setQueryData(serversKey, await checkServers());
     } catch {
-      toastError("Check failed");
+      toastError("Could not check the servers");
     } finally {
       setChecking(false);
     }

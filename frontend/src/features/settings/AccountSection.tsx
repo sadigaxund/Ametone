@@ -10,6 +10,7 @@ import { useConfig } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
 import { isAppShell } from "@/app/SignIn";
 import { toastError, toastInfo } from "@/app/toast";
+import { serverSaid } from "@/app/toastFail";
 import { Desc } from "./Desc";
 import { PairRow } from "./PairRow";
 import { UsersSection } from "./UsersSection";
@@ -83,10 +84,11 @@ export function AccountSection() {
             try {
               const s = await setupAuth(name, pw, isAppShell(), code);
               if (isAppShell()) setServerLink({ token: s.token, mediaKey: s.media_key });
-              toastInfo("Sign-in is on", `Signed in as ${s.user.name}.`);
+              toastInfo("Sign-in is on, you are signed in as the admin");
               await load();
             } catch (e) {
-              toastError(e instanceof Error ? e.message : String(e));
+              // toast-passthrough: the server says what to fix in a name, password or code
+              toastError(serverSaid(e, "Could not turn sign-in on"));
             }
           }}
         />
@@ -102,10 +104,11 @@ export function AccountSection() {
       if (isAppShell()) setServerLink({ token: s.token, mediaKey: s.media_key });
       setCur("");
       setNext("");
-      toastInfo("Password changed", "Other devices are signed out.");
+      toastInfo("Password changed, other devices are signed out");
       await qc.invalidateQueries({ queryKey: ["auth-sessions"] });
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      // toast-passthrough: the server says what to fix in a password
+      toastError(serverSaid(e, "Could not change the password"));
     }
   };
   return (

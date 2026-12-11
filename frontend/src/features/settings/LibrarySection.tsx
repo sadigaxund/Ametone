@@ -6,7 +6,7 @@ import { Button, SegmentedControl, SettingsRow, SettingsSection } from "my-you-e
 import { getConfig } from "@/api";
 import { confirm } from "@/app/confirm";
 import { desktop } from "@/app/desktop";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { Desc } from "./Desc";
 import { ServerList } from "./ServerList";
 import { AppAddresses } from "./AppAddresses";
@@ -40,7 +40,7 @@ export function LibrarySection() {
     try {
       await desktop!.setLibrary(next); // restarts the backend; the window reloads
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("Could not change the library", "Set library failed", e);
       setBusy(false);
     }
   }

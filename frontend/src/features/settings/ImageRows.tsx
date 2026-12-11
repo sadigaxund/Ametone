@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ImagePlus, Move, Trash2 } from "lucide-react";
 import { Button, SegmentedControl, SettingsRow, Slider } from "my-you-eye";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { removeDeviceImage, setDeviceImage, useImageInfo } from "@/features/backdrop/deviceImage";
 import { setImagePrefs, useBackdrop, type ImageFit, type Readability } from "@/features/backdrop/prefs";
 import { minDim, useReadFloor } from "@/features/backdrop/readability";
@@ -28,7 +28,7 @@ export function ImageRows() {
     try {
       await setDeviceImage(file);
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("Could not use that picture", "Background image failed", e);
     } finally {
       setBusy(false);
     }

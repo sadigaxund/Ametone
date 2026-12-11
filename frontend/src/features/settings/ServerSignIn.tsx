@@ -3,6 +3,7 @@ import { Button, Input, SettingsRow } from "my-you-eye";
 import { apiPost } from "@/api";
 import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
+import { serverSaid } from "@/app/toastFail";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
@@ -21,11 +22,13 @@ export function ServerSignIn() {
     setBusy(true);
     try {
       await fn();
+      // toast-passthrough: `done` is a fixed sentence given by the caller
       toastInfo(done);
       setPw("");
       await load();
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      // toast-passthrough: the owner server says "Wrong username or password."
+      toastError(serverSaid(e, "Sign-in did not work"));
     } finally {
       setBusy(false);
     }

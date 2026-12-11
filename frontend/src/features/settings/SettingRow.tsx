@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Input, SettingsRow } from "my-you-eye";
 import { getSettings, patchSettings, settingsKey } from "@/api";
 import { toastError, toastInfo } from "@/app/toast";
+import { serverSaid } from "@/app/toastFail";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
@@ -42,7 +43,8 @@ export function SettingRow({ settingKey, onSaved, label: labelOverride, help: he
           : `${s.label} set to ${value} ${s.unit}`,
       );
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      // toast-passthrough: the server says which value it refuses and the range
+      toastError(serverSaid(e, "Could not change that setting"));
     } finally {
       setDraft(null);
     }
