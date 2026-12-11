@@ -12,7 +12,8 @@ import {
   selAddAsTheyAre, selAddToPlaylist, selEnqueue, selFavorite, selFillFromNames, selKeepOffline, selNewPlaylist, selPlayNext, selRemoveFromPlaylist, selReview, selTrash,
 } from "./selectActions";
 import { selRemoveFromShare } from "./otherActions";
-import { PhoneSelectionBar, TrashSelectionBar, useEscClears } from "./OtherBars";
+import { TrashSelectionBar, useEscClears } from "./OtherBars";
+import { PhoneSelectionBar } from "./PhoneBar";
 
 // Built from Buttons until the library has a selection bar. Upstream: sadigaxund/my-you-eye#175
 

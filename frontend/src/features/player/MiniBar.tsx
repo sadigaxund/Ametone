@@ -1,7 +1,7 @@
 import { Button, Image, AmbientBackdrop, Tooltip } from "my-you-eye";
 import { TitleMarquee } from "./TitleMarquee";
 import { Music, X } from "lucide-react";
-import { trackTitle } from "@/api";
+import { artistText, trackTitle } from "@/api";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { trackCover } from "./NowPlayingBody";
 import { PlayPauseButton, StepButtons } from "./Transport";
@@ -57,7 +57,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
         <Image src={trackCover(track)} alt="" aspect="square" radius="lg" fallback={<Music aria-hidden className="size-1/3" />} className="relative size-11 shrink-0" />
         <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
           <TitleMarquee className="text-sm font-semibold">{trackTitle(track)}</TitleMarquee>
-          <TitleMarquee className="text-xs text-fg/80">{track.artists.join(", ") || " "}</TitleMarquee>
+          <TitleMarquee className="text-xs text-fg/80">{artistText(track)}</TitleMarquee>
         </div>
         {hit}
         <span data-no-swipe className="relative shrink-0">
@@ -80,7 +80,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
           <Image src={trackCover(track)} alt="" aspect="square" radius="sm" fallback={<Music aria-hidden className="size-1/3" />} className="relative size-16 shrink-0" />
           <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
             <TitleMarquee className="text-sm font-semibold">{trackTitle(track)}</TitleMarquee>
-            <TitleMarquee className="text-xs text-fg/80">{track.artists.join(", ") || " "}</TitleMarquee>
+            <TitleMarquee className="text-xs text-fg/80">{artistText(track)}</TitleMarquee>
           </div>
           {hit}
         </div>

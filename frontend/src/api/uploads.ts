@@ -33,8 +33,9 @@ export async function uploadInPieces(file: File, name?: string, onProgress?: (se
 }
 
 /** A form for POST /library/import: small files as they are, big ones staged in pieces first (`staged`, repeated). */
-export async function importForm(entries: { file: File; name?: string }[], onProgress?: (sent: number, total: number) => void): Promise<FormData> {
+export async function importForm(entries: { file: File; name?: string }[], onProgress?: (sent: number, total: number) => void, later = false): Promise<FormData> {
   const fd = new FormData();
+  if (later) fd.append("later", "true");
   const total = entries.reduce((a, e) => a + (e.file.size > PIECES_ABOVE ? e.file.size : 0), 0);
   let done = 0;
   for (const { file, name } of entries) {

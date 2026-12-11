@@ -2,7 +2,7 @@ import { memo, useState, type ReactNode } from "react";
 import type { SelectionContext, SelectionKind } from "@/stores/selection";
 import { HeartIcon } from "@/features/player/Transport";
 import { Button, Tooltip, MediaRow } from "my-you-eye";
-import { trackCoverUrl, rowTitle, trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
+import { trackCoverUrl, artistText, rowTitle, trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
 import { navigate } from "@/app/router";
 import { useCanEdit } from "@/app/configStore";
 import { toggleTrack, usePlayer } from "@/features/player";
@@ -44,9 +44,9 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   const current = usePlayer((s) => s.track?.id === item.id);
   const playing = usePlayer((s) => s.track?.id === item.id && s.playing);
   const name = rowTitle(item);
-  // Never empty: the state mark is drawn at the start of this line (app.css), so a track without an artist yet
-  // (Unresolved, or saved without one) still shows where it is.
-  const subtitle = [item.artists.join(", "), item.genres.join(", ")].filter(Boolean).join("  ·  ") || "Unknown Artist";
+  // Never empty: the state mark is drawn at the start of this line (app.css); a track without an artist shows
+  // "No Artist" (docs/plan.md 30).
+  const subtitle = [artistText(item), item.genres.join(", ")].filter(Boolean).join("  ·  ");
   const offline = useTrackOffline(item);
   // Server away: only tracks kept on this device can play (docs/plan.md 9b).
   const away = useAway((s) => s.away);

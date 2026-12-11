@@ -40,7 +40,7 @@ function tagsOf(f: ScannedFile): PhoneTrack["tags"] {
   if (f.albumartist && f.albumartist !== splitNames(f.artist)[0]) custom["Album Artist"] = f.albumartist;
   if (f.track) custom.Track = f.track.split("/")[0]!;
   return {
-    title: f.title?.trim() || f.name.replace(/\.[^.]+$/, ""), artists: splitNames(f.artist), album,
+    title: f.title?.trim() || "", artists: splitNames(f.artist), album,
     albums: album ? [album] : [], genres: splitNames(f.genre), year: f.year?.slice(0, 4) || null, custom,
   };
 }
@@ -52,7 +52,7 @@ export function trackFrom(d: PhoneDoc, folder: PhoneFolder, f: ScannedFile, prev
     ...(prev ?? { id: d.nextId++, favorite: false, play_count: 0, last_played: null, created_at: now() }),
     track_id: prev?.track_id ?? `ph${hash(folder.copiedFrom ?? folder.uri)}${hash(f.rel)}`,
     uri: f.uri, folder: folder.uri, rel: f.rel, name: f.name, size: f.size, cover: f.cover ?? null,
-    duration: f.duration ? Math.round(f.duration) : prev && prev.size === f.size ? prev.duration : 0, tags: tagsOf(f), untagged: !(f.title?.trim() && f.artist?.trim()), updated_at: prev && prev.updated_at >= updated ? prev.updated_at : updated,
+    duration: f.duration ? Math.round(f.duration) : prev && prev.size === f.size ? prev.duration : 0, tags: tagsOf(f), untagged: prev?.untagged && !(f.title?.trim() && f.artist?.trim()), updated_at: prev && prev.updated_at >= updated ? prev.updated_at : updated,
   };
 }
 
@@ -63,7 +63,7 @@ export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
   const { files } = await p.scan({ uri: folder.uri });
   const old = new Map(d.tracks.filter((t) => t.folder === folder.uri).map((t) => [t.uri, t]));
   const kept: PhoneTrack[] = [];
-  // A file whose tags could not be read still comes in: its name becomes the title (it goes to Unresolved later).
+  // A file whose tags could not be read still comes in, as it is: the page shows "No Title" / "No Artist" (docs/plan.md 30).
   for (const f of files) kept.push(trackFrom(d, folder, f, old.get(f.uri)));
   d.tracks = [...d.tracks.filter((t) => t.folder !== folder.uri), ...kept];
   pruneLinks(d);
@@ -108,20 +108,33 @@ export async function folderQuestion(): Promise<{ uri: string; name: string; cou
 }
 
 /**
- * The answer, once (owner, 2026-12-08): Add All to Library takes every track as it is (no title or artist split);
- * Review Them First puts every one in Unresolved, where the selection bar adds or reviews them.
+ * The answer, once (owner, 2026-12-08, three choices 2026-12-11): Add as They Are takes every track as it is; Review
+ * Later puts every one in Unresolved; Review One by One does that too and the page opens the first one in the editor.
+ * Returns the ids of the tracks it left in Unresolved.
  */
-export async function answerFolder(uri: string, addAll: boolean) {
+export async function answerFolder(uri: string, addAll: boolean): Promise<number[]> {
   const d = await phoneDoc();
   const f = d.folders.find((x) => x.uri === uri);
-  if (!f) return;
+  if (!f) return [];
+  const held: number[] = [];
   for (const t of d.tracks) {
     if (t.folder !== uri || t.resolved || t.edit) continue;
     if (addAll) t.resolved = true;
-    else t.held = true;
+    else { t.held = true; held.push(t.id); }
   }
   delete f.ask;
   saveSoon();
+  return held;
+}
+
+/** Add All to Library (Unresolved's header and Add as They Are): these tracks leave Unresolved as they are. */
+export async function resolveTracks(ids: number[]) {
+  const d = await phoneDoc();
+  const on = new Set(ids);
+  let n = 0;
+  for (const t of d.tracks) if (on.has(t.id) && asItem(t).unresolved) { t.resolved = true; n++; }
+  if (n) saveSoon();
+  return n;
 }
 
 /**
@@ -211,7 +224,6 @@ async function writeIntoFile(t: PhoneTrack, cover?: string) {
   try {
     const r = await p.writeTags({ uri: t.uri, name: t.name, tags });
     t.tags = { title: g.title, subtitle: g.subtitle, artists: g.artists, album: g.album, albums: g.albums, genres: g.genres, year: g.year, custom: g.custom };
-    t.untagged = !(g.title && g.artists.length);
     delete t.edit;
     t.size = r.size;
     saveSoon();

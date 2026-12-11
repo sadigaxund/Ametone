@@ -90,21 +90,25 @@ export async function reviewPhoneFiles(files: ScannedFile[]) {
       key: f.uri, path: f.name, size: f.size,
       state: have.has(`${f.name}|${f.size}`) ? "already" as const : f.title?.trim() && f.artist?.trim() ? "ready" as const : "needs" as const,
     })),
-    async (keys) => { const on = new Set(keys); await importPhoneFiles(files.filter((f) => on.has(f.uri))); },
-    async (keys) => { const on = new Set(keys); await startPhoneReview(files.filter((f) => on.has(f.uri))); },
+    {
+      asIs: async (keys) => { const on = new Set(keys); await importPhoneFiles(files.filter((f) => on.has(f.uri))); },
+      later: async (keys) => { const on = new Set(keys); await importPhoneFiles(files.filter((f) => on.has(f.uri)), true); },
+      each: async (keys) => { const on = new Set(keys); await startPhoneReview(files.filter((f) => on.has(f.uri))); },
+    },
   );
 }
 
-/** Several files at once: straight into the library (tagged ones ready, the rest in Unresolved). */
-export async function importPhoneFiles(files: Pick<ScannedFile, "uri" | "name">[]) {
+/** Several files at once: straight into the library as they are (docs/plan.md 30); `later` (Review Later, a skipped
+ *  file) puts them in Unresolved instead; `quiet` says nothing. */
+export async function importPhoneFiles(files: Pick<ScannedFile, "uri" | "name">[], later = false, quiet = false) {
   const done: string[] = [];
   const failed: string[] = [];
   let same = 0;
   for (const f of files) {
     try {
-      if (isPhoneLibrary()) await addToMusicFolder(f);
+      if (isPhoneLibrary()) await addToMusicFolder(f, undefined, later);
       else {
-        const r = await importFiles([await asFile(f)]);
+        const r = await importFiles([await asFile(f)], later);
         if (!r.imported.length && !r.already?.length) throw new Error(`${f.name}: ${r.errors[0]?.error ?? "not taken"}`);
         if (!r.imported.length) same++;
       }
@@ -115,7 +119,7 @@ export async function importPhoneFiles(files: Pick<ScannedFile, "uri" | "name">[
   }
   await queryClient.invalidateQueries();
   const n = done.length - same;
-  toastInfo(n ? `Imported ${n} file${n === 1 ? "" : "s"}` : "Nothing new to import",
-    [same ? `${same} already in the library.` : "", failed.length ? `Not imported: ${failed.slice(0, 2).join("; ")}${failed.length > 2 ? ` and ${failed.length - 2} more` : ""}` : "", n ? "Files without a title or artist wait in Unresolved." : ""].filter(Boolean).join(" ") || undefined);
+  if (!quiet) toastInfo(n ? `${later ? "Sent" : "Imported"} ${n} file${n === 1 ? "" : "s"}${later ? " to Unresolved" : ""}` : "Nothing new to import",
+    [same ? `${same} already in the library.` : "", failed.length ? `Not imported: ${failed.slice(0, 2).join("; ")}${failed.length > 2 ? ` and ${failed.length - 2} more` : ""}` : "", n && later ? "Review them there when you like." : ""].filter(Boolean).join(" ") || undefined);
   await deleteOriginals(done); // only files whose copy is in the library
 }

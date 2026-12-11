@@ -3,7 +3,7 @@ import { fmtDuration } from "@/features/library/filter";
 import { useEffect, useMemo, useState } from "react";
 import { Clock, Heart, MoreVertical, Music } from "lucide-react";
 import { Alert, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Spinner } from "my-you-eye";
-import { coverUrl, trackTitle, type LibraryItem, type ShareBg } from "@/api";
+import { coverUrl, artistText, trackTitle, type LibraryItem, type ShareBg } from "@/api";
 import { serverFetch } from "@/api/server";
 import { guestPath } from "@/app/guest";
 import { HeartIcon } from "@/features/player/Transport";
@@ -127,7 +127,7 @@ function GuestRow({ t, list, index, info }: { t: LibraryItem; list: LibraryItem[
   return (
     <li className="min-w-0">
       <MediaRow
-        title={trackTitle(t)} titleSuffix={t.subtitle || undefined} subtitle={t.artists.join(", ")} cover={coverUrl(t.id, t.updated_at, 96)}
+        title={trackTitle(t)} titleSuffix={t.subtitle || undefined} subtitle={artistText(t)} cover={coverUrl(t.id, t.updated_at, 96)}
         active={active} hint="Play" meta={fmtDuration(t.duration)} onSelect={() => playList(list, index, info.title)}
         actions={
           <>

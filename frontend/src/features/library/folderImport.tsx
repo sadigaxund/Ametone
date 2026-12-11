@@ -9,6 +9,8 @@ import { navigate } from "@/app/router";
 import { toastError, toastInfo } from "@/app/toast";
 import { libraryKey } from "./data";
 import { openReview } from "@/stores/importReview";
+import { startReview } from "@/stores/reviewQueue";
+import { paths } from "./route";
 import { desktop } from "@/app/desktop";
 import { deleteOriginals } from "@/features/download/phone/deleteOriginals";
 
@@ -61,36 +63,56 @@ export async function importPicked(picked: Picked[]) {
   } catch {
     /* an older server: everything stays ticked, the import itself still skips copies */
   }
+  const of = (keys: string[]) => { const on = new Set(keys); return keep.filter((p) => on.has(p.path)); };
   openReview(
     keep.map((p) => ({ key: p.path, path: p.path, size: p.file.size, ...(already[p.path] !== undefined ? { state: "already" as const, already: already[p.path] } : {}) })),
-    async (keys) => { const on = new Set(keys); await sendPicked(keep.filter((p) => on.has(p.path))); },
+    {
+      asIs: async (keys) => { await sendPicked(of(keys), false); },
+      later: async (keys) => { await sendPicked(of(keys), true); },
+      // Review One by One: the files wait in Unresolved while the editor goes through them, so a Skip or a Stop
+      // leaves the rest there (docs/plan.md 30).
+      each: async (keys) => {
+        try {
+          const ids = await sendPicked(of(keys), true, true);
+          if (!ids.length) return;
+          startReview(ids, window.location.hash.replace(/^#\/?/, "") || "library");
+          navigate(paths.edit(ids[0]!));
+        } catch (err) {
+          toastError(`Import failed: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      },
+    },
   );
 }
 
-/** Send files to the library keeping their folders (POST /library/import with each path as the file name). */
-async function sendPicked(keep: Picked[]) {
-  if (!keep.length) return;
-  let done = 0, waiting = 0, failed = 0, already = 0;
+/** Send files to the library keeping their folders (POST /library/import with each path as the file name). `later`:
+ *  Review Later, they wait in Unresolved. `quiet`: no toast (a review follows). Returns the ids that came in. */
+async function sendPicked(keep: Picked[], later = false, quiet = false): Promise<number[]> {
+  if (!keep.length) return [];
+  const ids: number[] = [];
+  let done = 0, failed = 0, already = 0;
   const inLibrary: File[] = []; // copied in, or already there: their originals may go (Delete After Import)
   // In batches, so a large folder is not one huge request.
   for (let i = 0; i < keep.length; i += 20) {
-    const fd = await importForm(keep.slice(i, i + 20).map((p) => ({ file: p.file, name: p.path })));
+    const fd = await importForm(keep.slice(i, i + 20).map((p) => ({ file: p.file, name: p.path })), undefined, later);
     const r = await apiPost<ImportResult>("/library/import", fd);
+    ids.push(...(r.imported ?? []).map((x) => x.id));
     done += r.imported?.length ?? 0;
     failed += r.errors?.length ?? 0;
     already += r.already?.length ?? 0;
-    waiting += (r.imported ?? []).filter((x) => x.unresolved).length;
     const took = new Set([...(r.imported ?? []), ...(r.already ?? [])].map((x) => x.source));
     for (const p of keep.slice(i, i + 20)) if (took.has(p.path)) inLibrary.push(p.file);
   }
   void deleteOriginals(inLibrary.map((f) => desktop?.pathForFile?.(f) ?? ""));
   await queryClient.invalidateQueries({ queryKey: libraryKey });
   const same = already ? `${already} already in the library, not copied again.` : "";
+  if (quiet && done) return ids;
   if (!done) {
     toastInfo(already ? "Nothing new to import" : "Nothing imported", [same, failed ? `${failed} could not be read.` : ""].filter(Boolean).join(" ") || undefined);
-    return;
+    return ids;
   }
-  toastInfo(`Imported ${done} file${done === 1 ? "" : "s"}${failed ? `, ${failed} skipped` : ""}`, [waiting ? `${waiting} wait in Unresolved for their details.` : "Tagged files are ready in the library.", same].filter(Boolean).join(" "));
+  toastInfo(`${later ? "Sent" : "Imported"} ${done} file${done === 1 ? "" : "s"}${later ? " to Unresolved" : ""}${failed ? `, ${failed} skipped` : ""}`, [later ? "Review them there when you like." : "", same].filter(Boolean).join(" ") || undefined);
+  return ids;
 }
 
 /**

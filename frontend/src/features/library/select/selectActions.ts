@@ -1,5 +1,5 @@
 // What the selection bar does to the picked tracks (mock S1). One step for all of them, one toast, one confirm.
-import { createPlaylist, deleteTrack, patchTrack, trackTitle, type LibraryItem } from "@/api";
+import { ApiError, createPlaylist, deleteTrack, patchTrack, resolveTracks, trackTitle, type LibraryItem } from "@/api";
 import { navigate } from "@/app/router";
 import { startReview } from "@/stores/reviewQueue";
 import { paths } from "../route";
@@ -122,17 +122,34 @@ export async function selTrash() {
 
 const base = (t: LibraryItem) => (t.filename || "").split("/").pop()!.replace(/\.[^.]+$/, "").trim();
 
-/** Each picked track keeps the details it has (its file name as the title when it has none) and leaves Unresolved. */
-export async function selAddAsTheyAre() {
-  const list = inListOrder();
+/** These tracks leave Unresolved as they are: no tag is filled in (a missing one shows as No Title / No Artist). A
+ *  server from before POST /library/resolve gets the old way, the file name as a missing title. */
+export async function addAsTheyAre(list: LibraryItem[]): Promise<number> {
+  try {
+    return (await resolveTracks(list.map((t) => t.id))).resolved;
+  } catch (e) {
+    if (!(e instanceof ApiError) || (e.status !== 404 && e.status !== 405)) throw e;
+  }
   let done = 0;
   for (const t of list) {
     try {
       await patchTrack(t.id, { title: t.title?.trim() || base(t) || "Untitled" });
       done++;
-    } catch (e) {
-      toastError(`${trackTitle(t)}: ${e instanceof Error ? e.message : "not saved"}`);
+    } catch (err) {
+      toastError(`${trackTitle(t)}: ${err instanceof Error ? err.message : "not saved"}`);
     }
+  }
+  return done;
+}
+
+/** Each picked track keeps the details it has and leaves Unresolved. */
+export async function selAddAsTheyAre() {
+  const list = inListOrder();
+  let done = 0;
+  try {
+    done = await addAsTheyAre(list);
+  } catch (e) {
+    toastError(e instanceof Error ? e.message : "not saved");
   }
   await refresh();
   if (done) toastInfo(`Added ${n(done)} as they are`);

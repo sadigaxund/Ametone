@@ -8,7 +8,7 @@ import { MetadataPanel } from "../metadata/MetadataPanel";
 import { DeleteAfterSwitch } from "./DeleteAfterSwitch";
 import { savePhoneFile } from "./phoneImport";
 import { meterElement } from "./meter";
-import { endPhoneReview, nextPhoneFile, usePhoneReviewPlace } from "./phoneReview";
+import { cancelPhoneReview, nextPhoneFile, skipPhoneFile, usePhoneReviewPlace } from "./phoneReview";
 
 /**
  * Import's editor in the phone's own library (docs/plan.md 15.4c): no server, so no effects; listen to the file, give
@@ -32,14 +32,14 @@ export function PhoneEditor() {
     if (playing) audio.current.pause();
     else void audio.current.play();
   };
-  const cancel = () => { audio.current?.pause(); endPhoneReview(); usePhoneImport.setState({ file: null }); useMeta.getState().resetFields(); };
+  const cancel = () => { audio.current?.pause(); void cancelPhoneReview(); usePhoneImport.setState({ file: null }); useMeta.getState().resetFields(); };
   // Several picked in This Phone search (mock S1): Skip and Save move to the next file.
   const review = usePhoneReviewPlace();
-  const next = () => {
+  const next = (skipped = false) => {
     audio.current?.pause();
     meter.current?.close();
     audio.current = meter.current = null; // the next file plays its own audio
-    void nextPhoneFile();
+    void (skipped ? skipPhoneFile() : nextPhoneFile());
   };
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -58,7 +58,7 @@ export function PhoneEditor() {
           <DeleteAfterSwitch className="mr-auto" />
           {review && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {review.at} of {review.n}</span>}
           <Button variant="secondary" size="sm" disabled={saving} onClick={cancel}><X aria-hidden /> Cancel</Button>
-          {review && <Button variant="secondary" size="sm" disabled={saving} onClick={next}><SkipForward aria-hidden /> Skip</Button>}
+          {review && <Button variant="secondary" size="sm" disabled={saving} onClick={() => next(true)}><SkipForward aria-hidden /> Skip</Button>}
           <Button size="sm" loading={saving} onClick={() => void savePhoneFile().then((ok) => ok && review && next())}><Check aria-hidden /> Save</Button>
         </div>
       </ActionBar>

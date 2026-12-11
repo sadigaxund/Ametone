@@ -3,7 +3,7 @@ import { Folder } from "lucide-react";
 import { Badge, Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "my-you-eye";
 import { canDeleteOriginals } from "@/features/download/phone/deleteOriginals";
 import { DeleteAfterSwitch } from "@/features/download/phone/DeleteAfterSwitch";
-import { useImportReview, type ReviewItem } from "@/stores/importReview";
+import { useImportReview, type ReviewChoices, type ReviewItem } from "@/stores/importReview";
 
 const mb = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.max(0.1, n / 1e6).toFixed(1)} MB`);
 const STATE = { ready: "Ready", needs: "Needs Details", already: "Already in Library" } as const;
@@ -14,12 +14,11 @@ const STATE = { ready: "Ready", needs: "Needs Details", already: "Already in Lib
  */
 export function ImportReview() {
   const items = useImportReview((s) => s.items);
-  const onImport = useImportReview((s) => s.onImport);
-  const onReviewEach = useImportReview((s) => s.onReviewEach);
-  return items && onImport ? <Review key={items.map((i) => i.key).join("|")} items={items} onImport={onImport} onReviewEach={onReviewEach} /> : null;
+  const choices = useImportReview((s) => s.choices);
+  return items && choices ? <Review key={items.map((i) => i.key).join("|")} items={items} choices={choices} /> : null;
 }
 
-function Review({ items, onImport, onReviewEach }: { items: ReviewItem[]; onImport: (keys: string[]) => Promise<void>; onReviewEach: ((keys: string[]) => Promise<void>) | null }) {
+function Review({ items, choices }: { items: ReviewItem[]; choices: ReviewChoices }) {
   const [ticked, setTicked] = useState(() => new Set(items.filter((i) => i.state !== "already").map((i) => i.key)));
   const [busy, setBusy] = useState(false);
   const groups = useMemo(() => {
@@ -31,18 +30,20 @@ function Review({ items, onImport, onReviewEach }: { items: ReviewItem[]; onImpo
     return [...m.entries()];
   }, [items]);
   const chosen = items.filter((i) => ticked.has(i.key));
-  const close = () => useImportReview.setState({ items: null, onImport: null, onReviewEach: null });
+  const close = () => useImportReview.setState({ items: null, choices: null });
   const flip = (keys: string[], on: boolean) => setTicked((t) => { const n = new Set(t); for (const k of keys) { if (on) n.add(k); else n.delete(k); } return n; });
-  const go = async () => {
+  // Add as They Are and Review Later work with the dialog open (it shows the progress); Review One by One closes it
+  // first, since the editor opens on the first file.
+  const go = async (act: (keys: string[]) => Promise<void>) => {
     setBusy(true);
-    try { await onImport(chosen.map((i) => i.key)); } finally { setBusy(false); close(); }
+    try { await act(chosen.map((i) => i.key)); } finally { setBusy(false); close(); }
   };
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && close()}>
       <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>Import {items.length} File{items.length === 1 ? "" : "s"}</DialogTitle>
-          <DialogDescription>Untick to leave out. Untagged files wait in Unresolved.</DialogDescription>
+          <DialogDescription>Untick to leave out. Files without a title or artist go in as they are, shown as No Title or No Artist.</DialogDescription>
         </DialogHeader>
         <div className="flex max-h-[55vh] min-w-0 flex-col gap-3 overflow-y-auto pr-1">
           {groups.map(([dir, files]) => {
@@ -69,10 +70,9 @@ function Review({ items, onImport, onReviewEach }: { items: ReviewItem[]; onImpo
           <span className="mr-auto text-sm text-muted">{chosen.length} of {items.length} · {mb(chosen.reduce((a, i) => a + i.size, 0))}</span>
           {canDeleteOriginals() && <DeleteAfterSwitch />}
           <Button variant="ghost" disabled={busy} onClick={close}>Cancel</Button>
-          {onReviewEach && (
-            <Button variant="secondary" disabled={busy || !chosen.length} onClick={() => { const keys = chosen.map((i) => i.key); close(); void onReviewEach(keys); }}>Review One by One</Button>
-          )}
-          <Button variant="primary" loading={busy} disabled={!chosen.length} onClick={() => void go()}>{onReviewEach ? `Add ${chosen.length} as They Are` : `Import ${chosen.length}`}</Button>
+          <Button variant="secondary" disabled={busy || !chosen.length} onClick={() => void go(choices.later)}>Review Later</Button>
+          <Button variant="secondary" disabled={busy || !chosen.length} onClick={() => { const keys = chosen.map((i) => i.key); close(); void choices.each(keys); }}>Review One by One</Button>
+          <Button variant="primary" loading={busy} disabled={!chosen.length} onClick={() => void go(choices.asIs)}>Add {chosen.length} as They Are</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

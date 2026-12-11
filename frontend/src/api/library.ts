@@ -179,8 +179,11 @@ export async function emptyTrash() {
 export const rebuildLibrary = () => apiPost<{ indexed: number }>("/library/rebuild");
 export const discoverLibrary = (recursive: boolean) =>
   apiPost<{ discovered: number }>("/library/discover", undefined, { query: { recursive } });
-export const importFiles = async (files: File[]) =>
-  apiPost<ImportResult>("/library/import", await importForm(files.map((file) => ({ file }))));
+/** `later`: Review Later, the files wait in Unresolved. */
+export const importFiles = async (files: File[], later = false) =>
+  apiPost<ImportResult>("/library/import", await importForm(files.map((file) => ({ file })), undefined, later));
+/** Unresolved: these tracks go into the library as they are (Add All to Library, Add as They Are). */
+export const resolveTracks = (ids: number[]) => apiPost<{ resolved: number }>("/library/resolve", { ids });
 export const batchEdit = (body: BatchEditBody) =>
   apiPost<{ affected: number; ids: number[] }>("/library/batch-edit", body);
 export const markPlayed = (id: number) =>
@@ -226,12 +229,19 @@ export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "audio_at" 
   return mediaUrl(`${GUEST ? guestPath(`/api/audio/${it.id}`) : `/library/${it.id}/audio`}?v=${enc(GUEST ? it.updated_at || "" : audioVersion(it))}&t=${enc(it.track_id || it.youtube_id || "")}`);
 };
 
-/** Display title with the legacy fallbacks (title, then filename, then YouTube id). */
-export const trackTitle = (t: Pick<LibraryItem, "title" | "filename" | "youtube_id">) =>
-  t.title || t.filename || t.youtube_id;
+/** What a row, the player and the lock screen show for a tag the file does not have (docs/plan.md 30): display only,
+ *  the tag stays empty. The same words Browse uses for its group of tracks without a value. */
+export const NO_TITLE = "No Title";
+export const NO_ARTIST = "No Artist";
+
+/** Display title: "No Title" while the file has none. */
+export const trackTitle = (t: Pick<LibraryItem, "title">) => t.title?.trim() || NO_TITLE;
+
+/** Display artists: "A, B", or "No Artist" while the file has none. */
+export const artistText = (t: Pick<LibraryItem, "artists">) => t.artists?.join(", ") || NO_ARTIST;
 
 /** A list row's title: "Title · Subtitle" (just the title without one). */
-export const rowTitle = (t: Pick<LibraryItem, "title" | "filename" | "youtube_id" | "subtitle">) =>
+export const rowTitle = (t: Pick<LibraryItem, "title" | "subtitle">) =>
   t.subtitle ? `${trackTitle(t)} · ${t.subtitle}` : trackTitle(t);
 
 export const getSuggestions = (

@@ -21,11 +21,11 @@ export interface PhoneTrack {
   edit?: Partial<PhoneTrack["tags"]>;
   /** A cover chosen in the editor (data URL), shown instead of the file's. */
   cover_edit?: string | null;
-  /** The file had no title or no artist tag: it waits in Unresolved until its details are saved. */
+  /** Older installs only: the file had no title or artist tag and waits in Unresolved until its details are saved. New files are never marked (docs/plan.md 30). */
   untagged?: boolean;
   /** Its details were saved here once: it stays out of Unresolved, as on the server. */
   resolved?: boolean;
-  /** Review Them First was chosen for its folder's first scan: it waits in Unresolved, tagged or not. */
+  /** Review Later was chosen (a new Music Folder, a file skipped in a review): it waits in Unresolved, tagged or not. */
   held?: boolean;
   favorite: boolean;
   play_count: number;
@@ -38,7 +38,7 @@ export interface PhoneFolder {
   /** Copied into the app (the original may be gone); the original's address. */
   copiedFrom?: string;
   scanned?: string;
-  /** Chosen and read for the first time: the Library asks once, Add All to Library or Review Them First. */
+  /** Chosen and read for the first time: the Library asks once (Add as They Are, Review One by One or Review Later). */
   ask?: boolean;
 }
 

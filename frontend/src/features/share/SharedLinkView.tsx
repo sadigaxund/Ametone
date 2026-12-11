@@ -4,7 +4,7 @@ import { useVisible } from "@/features/library/useVisible";
 import { shortCount } from "@/util/count";
 import { CircleX, Clock, Heart, Link2, ListEnd, ListMinus, ListStart, Pencil, Play, Plus, Share2, X } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Tooltip } from "my-you-eye";
-import { trackCoverUrl, rowTitle, trackTitle, shareImageUrl, shareUrl, type LibraryItem, type PlaylistSummary, type ShareLink } from "@/api";
+import { trackCoverUrl, rowTitle, artistText, trackTitle, shareImageUrl, shareUrl, type LibraryItem, type PlaylistSummary, type ShareLink } from "@/api";
 import type { SelectionContext } from "@/stores/selection";
 import { SelectTick } from "@/features/library/select/RowParts";
 import { useRowSelect } from "@/features/library/select/useRowSelect";
@@ -121,7 +121,7 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
     <div className="group/row relative flex min-w-0 select-none [-webkit-touch-callout:none]" {...rowProps}>
     <MediaRow
       className="min-w-0 flex-1"
-      title={trackTitle(it)} titleSuffix={it.subtitle || undefined} subtitle={it.artists.join(", ")} cover={trackCoverUrl(it, 96)}
+      title={trackTitle(it)} titleSuffix={it.subtitle || undefined} subtitle={artistText(it)} cover={trackCoverUrl(it, 96)}
       active={selecting ? selected : current} playing={playing ? true : current ? "paused" : false}
       onSelect={() => (selecting ? pick() : toggleTrack(list, index, s.title))}
       meta={selecting ? undefined : 

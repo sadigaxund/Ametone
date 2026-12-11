@@ -1,6 +1,6 @@
 import { MoreVertical } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, MediaRow } from "my-you-eye";
-import { trackCoverUrl, trackTitle, type LibraryItem } from "@/api";
+import { trackCoverUrl, artistText, trackTitle, type LibraryItem } from "@/api";
 import { fmtDuration } from "@/features/library/filter";
 import { HeartIcon } from "@/features/player/Transport";
 import { enqueue, playList, playNext, usePlayer } from "@/features/player";
@@ -15,7 +15,7 @@ export function LinkRow({ t, list, index, title, showHearts, counts }: { t: Libr
   return (
     <li className="min-w-0">
       <MediaRow
-        title={trackTitle(t)} titleSuffix={t.subtitle || undefined} subtitle={t.artists.join(", ")} cover={trackCoverUrl(t, 96)}
+        title={trackTitle(t)} titleSuffix={t.subtitle || undefined} subtitle={artistText(t)} cover={trackCoverUrl(t, 96)}
         active={active} hint="Play" meta={fmtDuration(t.duration)} onSelect={() => playList(list, index, title)}
         actions={
           <>

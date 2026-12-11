@@ -15,7 +15,7 @@ import { ExportFields } from "./ExportFields";
 import { SaveStatus } from "./SaveStatus";
 import { ImportButton } from "./ImportButton";
 import { startSave } from "./saveFlow";
-import { endPhoneReview, nextPhoneFile, usePhoneReviewPlace } from "../phone/phoneReview";
+import { cancelPhoneReview, skipPhoneFile, usePhoneReviewPlace } from "../phone/phoneReview";
 
 /**
  * The Download view's bottom action bar (plan R5), at the end of the page, not floating (owner, 2026-12-06: pinned
@@ -90,11 +90,11 @@ export function ActionBar() {
           ) : (
             <>
               {phoneReview && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {phoneReview.at} of {phoneReview.n}</span>}
-              <Button type="button" variant="secondary" size="sm" className={BTN} onClick={() => { endPhoneReview(); resetToSearch(); }}>
+              <Button type="button" variant="secondary" size="sm" className={BTN} onClick={() => { void cancelPhoneReview(); resetToSearch(); }}>
                 {phoneReview ? <><X aria-hidden /> Cancel</> : <><RefreshCw aria-hidden /> New</>}
               </Button>
               {phoneReview && (
-                <Button type="button" variant="secondary" size="sm" className={BTN} disabled={saving} onClick={() => void nextPhoneFile()}>
+                <Button type="button" variant="secondary" size="sm" className={BTN} disabled={saving} onClick={() => void skipPhoneFile()}>
                   <SkipForward aria-hidden /> Skip
                 </Button>
               )}

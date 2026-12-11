@@ -1,4 +1,4 @@
-import { trackCoverUrl, trackTitle, type LibraryItem } from "@/api";
+import { trackCoverUrl, artistText, trackTitle, type LibraryItem } from "@/api";
 import { Music } from "lucide-react";
 import { Image, cn } from "my-you-eye";
 import { PlayingElsewhere } from "./DevicesMenu";
@@ -55,7 +55,7 @@ export function NowPlayingInfo({ track, large }: { track: LibraryItem; large?: b
         <span className="-my-2 flex">
           <FavoriteButton />
         </span>
-        <TitleMarquee className="text-sm text-fg/80">{track.artists.join(", ") || " "}</TitleMarquee>
+        <TitleMarquee className="text-sm text-fg/80">{artistText(track)}</TitleMarquee>
         <PlayingElsewhere />
       </div>
     </div>
