@@ -22,10 +22,10 @@ const shown = (a: Actions) => a.filter((x): x is RowAction => !!x);
 interface Props {
   /** The row's outer element: it takes the right-click and the long press. */
   children: ReactNode;
-  /** Starts selecting with this row picked (`pick` of `useRowSelect`). */
-  onPick: () => void;
+  /** Starts selecting with this row picked (`pick` of `useRowSelect`); a list without selecting (Up Next) leaves it out. */
+  onPick?: () => void;
   /** While selecting, a tap toggles rows and the menu stays shut. */
-  selecting: boolean;
+  selecting?: boolean;
   /** The list's own actions for this row, after Select. */
   actions: Actions;
 }
@@ -39,7 +39,7 @@ export function RowContextMenu({ children, onPick, selecting, actions }: Props) 
     <ContextMenu>
       <ContextMenuTrigger asChild disabled={selecting}>{children}</ContextMenuTrigger>
       <ContextMenuContent>
-        <ContextMenuItem onSelect={onPick}><SquareCheck aria-hidden /> Select</ContextMenuItem>
+        {onPick && <ContextMenuItem onSelect={onPick}><SquareCheck aria-hidden /> Select</ContextMenuItem>}
         {shown(actions).map((a) => (
           <ContextMenuItem key={a.label} destructive={a.destructive} disabled={a.disabled} onSelect={a.onSelect}>{a.icon} {a.label}</ContextMenuItem>
         ))}
@@ -49,7 +49,7 @@ export function RowContextMenu({ children, onPick, selecting, actions }: Props) 
 }
 
 /** The row's ⋮: the only button on the row; the same menu as `RowContextMenu`. */
-export function RowMore({ name, onPick, actions }: { name: string; onPick: () => void; actions: Actions }) {
+export function RowMore({ name, onPick, actions }: { name: string; onPick?: () => void; actions: Actions }) {
   return (
     <DropdownMenu>
       <Tooltip content="More">
@@ -58,7 +58,7 @@ export function RowMore({ name, onPick, actions }: { name: string; onPick: () =>
         </DropdownMenuTrigger>
       </Tooltip>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={onPick}><SquareCheck aria-hidden /> Select</DropdownMenuItem>
+        {onPick && <DropdownMenuItem onSelect={onPick}><SquareCheck aria-hidden /> Select</DropdownMenuItem>}
         {shown(actions).map((a) => (
           <DropdownMenuItem key={a.label} destructive={a.destructive} disabled={a.disabled} onSelect={a.onSelect}>{a.icon} {a.label}</DropdownMenuItem>
         ))}

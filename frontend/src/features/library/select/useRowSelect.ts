@@ -12,7 +12,7 @@ import { PICK_INDEX, PICK_KIND, startDragPick } from "./dragPick";
  * it must not be selectable text.
  */
 export function useRowSelect(item: Pickable, index: number, ctx: SelectionContext, onMenu?: () => void) {
-  const selecting = useSelecting(ctx.kind);
+  const selecting = useSelecting();
   const selected = useIsSelected(item.id, ctx.kind);
   const pick = () => toggleSelected(item, index, ctx);
   const lastPointer = useRef("mouse");

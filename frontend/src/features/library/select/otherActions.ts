@@ -1,10 +1,8 @@
-// The selection bar's actions for the Trash, Up Next and a Shared list (mock S1: every track list gets it).
+// The selection bar's actions for the Trash and a Shared list (mock S1: every track list gets it).
 import { deleteForever, editShare, restoreTrack, sharesKey, type LibraryItem, type TrashItem } from "@/api";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
-import { usePlayer, type QueueEntry } from "@/stores/playerStore";
-import { reorderQueueTo } from "@/features/player/queue";
 import { clearSelection, useSelection } from "@/stores/selection";
 import type { PhoneAudio } from "@/api/local/native";
 import { importPhoneFiles } from "@/features/download/phone/phoneImport";
@@ -15,9 +13,6 @@ const n = (k: number) => `${k} track${k === 1 ? "" : "s"}`;
 
 /** A Trash entry as a row: its track id is its id. */
 export type TrashRow = TrashItem & { id: string };
-/** An Up Next entry as a row: "q<qid>", since one track can be queued twice. */
-export type QueueRow = QueueEntry & { id: string };
-export const queueRowId = (e: QueueEntry) => `q${e.qid}`;
 
 const trashPicked = () => useSelection.getState().items as TrashRow[];
 
@@ -48,21 +43,6 @@ export async function selDeleteForever() {
     title: `Delete ${n(k)} for good?`, description: "The tracks and their files are deleted for good.", confirmLabel: "Delete for Good", destructive: true,
   });
   if (ok) await eachTrash((t) => deleteForever(t.track_id), (d) => `Deleted ${n(d)} for good`);
-}
-
-/** Up Next: the picked entries move to the front, in their order. */
-export function selQueueToTop() {
-  const ids = new Set(useSelection.getState().items.map((t) => t.id));
-  reorderQueueTo((q) => [...q.filter((e) => ids.has(queueRowId(e))), ...q.filter((e) => !ids.has(queueRowId(e)))]);
-  clearSelection();
-}
-
-export function selQueueRemove() {
-  const ids = new Set(useSelection.getState().items.map((t) => t.id));
-  const k = usePlayer.getState().queue.filter((e) => ids.has(queueRowId(e))).length;
-  reorderQueueTo((q) => q.filter((e) => !ids.has(queueRowId(e))));
-  toastInfo(`Removed ${n(k)} from Up Next`);
-  clearSelection();
 }
 
 export async function selRemoveFromShare(token: string) {

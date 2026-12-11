@@ -6,10 +6,10 @@ import type { PlaylistSummary } from "@/api";
 
 /**
  * What the selected rows are, which sets the bar's actions. Library lists and Unresolved hold tracks; the Trash its
- * entries (id = track_id); Up Next its queue entries (id = "q<qid>", a track can be queued twice); a Shared list tracks;
+ * entries (id = track_id); a Shared list tracks;
  * Import's This Phone search the files found (id = uri).
  */
-export type SelectionKind = "tracks" | "unresolved" | "shared" | "trash" | "queue" | "phone";
+export type SelectionKind = "tracks" | "unresolved" | "shared" | "trash" | "phone";
 
 /** Anything a list shows as a row: its id is unique in that list. */
 export interface Pickable { id: number | string }
@@ -37,18 +37,14 @@ interface Selection {
 export const useSelection = create<Selection>(() => ({ items: [], anchor: null, ctx: null }));
 
 export const isSelecting = () => useSelection.getState().items.length > 0;
-/**
- * Whether rows of this kind are being selected. Up Next sits beside the page's lists (the player), so a selection
- * there does not turn the page's rows into ticks, nor the other way round. Without a kind: any selection.
- */
-export const useSelecting = (kind?: SelectionKind) =>
-  useSelection((s) => s.items.length > 0 && (kind === undefined || (s.ctx?.kind === "queue") === (kind === "queue")));
+/** Whether any rows are being selected (Up Next has no selection, LIB-49). */
+export const useSelecting = () => useSelection((s) => s.items.length > 0);
 export const useIsSelected = (id: number | string, kind?: SelectionKind) =>
   useSelection((s) => (kind === undefined || s.ctx?.kind === kind) && s.items.some((t) => t.id === id));
 
-/** The same list again, though a refetch made a new array: there is one Trash and one Up Next; Shared lists by token. */
+/** The same list again, though a refetch made a new array: there is one Trash; Shared lists by token. */
 const sameList = (a: SelectionContext | null, b: SelectionContext) =>
-  !!a && a.kind === b.kind && (a.kind === "trash" || a.kind === "queue" || a.kind === "phone" || (a.kind === "shared" ? a.shareToken === b.shareToken : a.list === b.list));
+  !!a && a.kind === b.kind && (a.kind === "trash" || a.kind === "phone" || (a.kind === "shared" ? a.shareToken === b.shareToken : a.list === b.list));
 
 export function clearSelection() {
   if (!useSelection.getState().items.length && !useSelection.getState().ctx) return;
