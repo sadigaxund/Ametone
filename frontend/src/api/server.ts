@@ -76,7 +76,7 @@ export const isProcessing = () => link.base !== PHONE && !!link.processing;
 
 // Import's calls, answered by a processing-only server: sources, the preview, saving (the server renders, the app
 // keeps the file), uploads, Looks and EQ profiles, plugins, its settings and sign-in. Everything else is the phone's.
-const PROCESSOR = /^\/(search|source-search|yt-search|info|cache-status|silence-info|preview|preview-cache|save(?!\/)|progress|download-file|upload(?!s)|uploads|fx-presets|plugins|settings|auth|users)(\/|\?|$)/;
+const PROCESSOR = /^\/(search|source-search|source-items|yt-search|info|cache-status|silence-info|preview|preview-cache|save(?!\/)|progress|download-file|upload(?!s)|uploads|fx-presets|plugins|settings|auth|users)(\/|\?|$)/;
 
 /** This call is answered by the phone's own library (api/local/), not by a server. */
 export const phoneAnswers = (path: string) => link.base === PHONE || (!!link.processing && !PROCESSOR.test(path));

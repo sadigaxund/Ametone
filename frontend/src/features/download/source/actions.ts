@@ -1,6 +1,7 @@
 import { openShareLink } from "@/app/openLinks";
 import { useImportPrefs } from "@/stores/importPrefs";
-import { searchSource, sourceSearch, uploadSource } from "@/api";
+import { searchSource, sourceItems, sourceSearch, uploadSource } from "@/api";
+import { hasFeature } from "@/api/compat";
 import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
@@ -23,6 +24,8 @@ export async function runSearch(url: string) {
   useSource.getState().patch({ urlText: url, results: [] }); // the field only; downstream reads `url` (set by onSourceReady)
   busy(true);
   try {
+    // A link to several (an album, a playlist, a show): its tracks as results to pick, like a search (docs/plan.md 34).
+    if (await listItems(url)) return;
     const data = await searchSource(url);
     onSourceReady(data, { url });
   } catch (err) {
@@ -30,6 +33,18 @@ export async function runSearch(url: string) {
   } finally {
     busy(false);
   }
+}
+
+/** Whether `url` listed several tracks (shown as results); false when it names one, or nothing lists it. */
+async function listItems(url: string): Promise<boolean> {
+  const cfg = useConfig.getState().config;
+  if (!hasFeature(cfg, "source-items") || !cfg?.sources?.some((s) => s.items)) return false;
+  const got = await sourceItems(url).catch(() => null);
+  const results = got?.results;
+  if (!results?.length) return false;
+  useSource.getState().patch({ results, dropHidden: true });
+  toastInfo(`This link holds ${results.length} tracks, pick the ones you want`);
+  return true;
 }
 
 async function keywordSearch(q: string) {

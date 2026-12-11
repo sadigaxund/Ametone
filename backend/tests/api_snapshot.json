@@ -191,6 +191,9 @@
    "query:source_id": false,
    "query:url": false
   },
+  "GET /source-items": {
+   "query:url": true
+  },
   "GET /source-search": {
    "query:q": true,
    "query:source": false

@@ -59,6 +59,9 @@ export interface SilenceInfo {
 export const sourceSearch = (q: string, source?: string) =>
   apiGet<{ results: SourceSearchResult[] }>("/source-search", { query: { q, ...(source ? { source } : {}) } });
 export const searchSource = (url: string) => apiGet<SourceInfo>("/search", { query: { url } });
+/** The tracks of a link to several, to pick from; `results: null` when it names one track. */
+export const sourceItems = (url: string) =>
+  apiGet<{ results: SourceSearchResult[] | null }>("/source-items", { query: { url } });
 export const getCacheStatus = (url: string) =>
   apiGet<CacheStatus>("/cache-status", { query: { url } });
 export const uploadSource = async (file: File, opts: { signal?: AbortSignal; onProgress?: (sent: number, total: number) => void } = {}) => {

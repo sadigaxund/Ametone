@@ -21,6 +21,10 @@ The class (instantiated once, without arguments) has:
                                   # download the best audio to dest_dir/<item_id>.<ext>, call progress(0-100),
                                   #   return the path
     search(query, limit) -> list  # optional: [{id, url, title, author, duration, thumbnail}]
+    items(url) -> list | None     # optional: the tracks of a link that holds several (an album, a playlist, a show),
+                                  #   in the shape of search results, to pick from; None when the link is not this
+                                  #   plugin's or names one track (it then opens as one). ValueError: our link, but
+                                  #   broken. Without it a link to several opens as today (the plugin decides).
     artist_image(ref) -> bytes | None   # optional: a picture of the artist, any image format
     cover(url) -> bytes | None    # optional: the item's cover picture, any image format (used when a track is saved
                                   #   without a cover of its own; without it a linked track gets no cover)
@@ -99,9 +103,10 @@ def active() -> list:
 
 
 def describe() -> list:
-    """For /config: what the Import box offers."""
+    """For /config: what the Import box offers (`items`: a link to several can list its tracks)."""
     return [{"id": s.id, "name": getattr(s, "name", s.id), "hint": getattr(s, "hint", ""),
-             "search": callable(getattr(s, "search", None))} for s in active()]
+             "search": callable(getattr(s, "search", None)), "items": callable(getattr(s, "items", None))}
+            for s in active()]
 
 
 def _get(source_id: Optional[str]):
@@ -156,6 +161,40 @@ def search(query: str, limit: int = 30, source_id: Optional[str] = None) -> list
         r["source"] = s.id
         out.append(r)
     return out
+
+
+def items(url: str, limit: int = 500) -> Optional[list]:
+    """The tracks of a link to several (an album, a playlist, a show) as search results, from the first plugin whose
+    optional `items` answers; None when no plugin lists it (the link then opens as one track)."""
+    if not url or not isinstance(url, str):
+        raise ValueError("Enter a link.")
+    url = url.strip()
+    refused = None
+    for s in active():
+        fn = getattr(s, "items", None)
+        if not callable(fn):
+            continue
+        # Two plugins can share a site (archive.org: Internet Archive and Live Music Archive): one refusing a link
+        # (no open licence) leaves it to the next; the refusal is said only when no plugin lists it.
+        try:
+            got = fn(url)
+        except ValueError as e:
+            refused = refused or e
+            continue
+        if got is None:
+            continue
+        out = []
+        for r in list(got)[:limit]:
+            r = dict(r)
+            r.setdefault("video_id", r.get("id"))
+            if not _ID.match(str(r.get("video_id") or "")) or not r.get("url"):
+                continue  # an unusable entry is left out, never shown
+            r["source"] = s.id
+            out.append(r)
+        return out
+    if refused:
+        raise refused
+    return None
 
 
 def fetch_to_cache(url: str, cache_dir: str, progress_cb: Optional[Callable[[float], None]] = None) -> str:

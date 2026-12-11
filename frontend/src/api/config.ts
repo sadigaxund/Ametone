@@ -40,6 +40,8 @@ export interface SourceDesc {
   name: string;
   hint: string;
   search: boolean;
+  /** A link to several (an album, a playlist, a show) can list its tracks (`/source-items`). */
+  items?: boolean;
 }
 
 export const getConfig = () => apiGet<AppConfig>("/config");

@@ -89,6 +89,21 @@ def source_search(q: str = Query(..., description="Free-text search query"),
         raise HTTPException(status_code=500, detail=friendly_download_error(e, "search"))
 
 
+@router.get("/source-items")
+def source_items(url: str = Query(..., description="A link a source plugin handles")):
+    """The tracks of a link to several (an album, a playlist, a show) to pick from, as `results` like a search;
+    `results: null` when the link names one track or no plugin lists it (open it with /search)."""
+    try:
+        return {"results": sources.items(url)}
+    except sources.NoSource as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        log.warning("source-items: %s", e, exc_info=True)
+        raise HTTPException(status_code=400, detail=sources.friendly_error(e) or "This link is not one a source can open.")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=friendly_download_error(e, "search"))
+
+
 @router.get("/progress/{session_id}")
 async def get_progress(session_id: str):
     """Get progress for a specific session"""
