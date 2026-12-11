@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Input, SettingsRow, SettingsSection } from "my-you-eye";
-import { addUser, editUser, listUsers, removeUser, roleOf, type AuthUser, type Role } from "@/api";
+import { Avatar, Button, Input, SettingsRow, SettingsSection } from "my-you-eye";
+import { addUser, editUser, listUsers, pictureUrl, removeUser, roleOf, type AuthUser, type Role } from "@/api";
 import { ROLE_NAME, roleDoes } from "@/app/roles";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { confirm } from "@/app/confirm";
@@ -45,7 +45,17 @@ export function UsersSection({ meId }: { meId: string }) {
   return (
     <SettingsSection align="center" title="Users" description="People who can sign in to this server.">
       {(data?.users ?? []).map((u) => (
-        <SettingsRow key={u.id} label={u.id === meId ? `${u.name} (You)` : u.name} controlWidth="auto" description={<Desc>{roleDoes(roleOf(u.role))}</Desc>}>
+        // Each person's picture before the name, as in the header (owner 2026-12-11); no role line under it, the role
+        // menu says what each role does.
+        <SettingsRow
+          key={u.id} controlWidth="auto"
+          label={
+            <span className="flex min-w-0 items-center gap-2">
+              <Avatar size="sm" src={u.picture ? pictureUrl(u.id, u.picture) : undefined} alt="" fallback={u.name.slice(0, 1).toUpperCase()} />
+              <span className="min-w-0 break-words">{u.id === meId ? `${u.name} (You)` : u.name}</span>
+            </span>
+          }
+        >
           <span className={GRID}>
             <OptionSelect className="w-full" label={`Role of ${u.name}`} options={ROLES} value={roleOf(u.role)} disabled={u.id === meId} onChange={(r) => void run(() => editUser(u.id, { role: r as Role }))} />
             {/* Always there, greyed out on your own row (your password is in Account), so rows never change shape (owner 2026-12-10). */}
