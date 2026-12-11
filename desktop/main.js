@@ -140,17 +140,34 @@ async function startBackend() {
     : [env("PYTHON") || "python3", ["-m", "uvicorn", "ametone.app:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(port), "--timeout-graceful-shutdown", "2", "--no-server-header"], { cwd: REPO }];
   rotateLog(path.join(data, "backend.log"));
   rotateLog(path.join(data, "backend-start.log"));
-  const log = fs.openSync(path.join(data, "backend-start.log"), "a");
-  const child = spawn(cmd[0], cmd[1], { ...cmd[2], env: childEnv, stdio: ["ignore", log, log] });
+  // backend-start.log holds the start only (owner 2026-12-11: it repeated all of backend.log): the output until the
+  // server answers. After that the last output is kept in memory and written only if the server stops by itself.
+  const log = fs.createWriteStream(path.join(data, "backend-start.log"), { flags: "a" });
+  log.on("error", () => {});
+  let started = false;
+  const tail = [];
+  const take = (chunk) => {
+    if (!started) log.write(chunk);
+    else if (tail.push(chunk) > 200) tail.shift();
+  };
+  const child = spawn(cmd[0], cmd[1], { ...cmd[2], env: childEnv, stdio: ["ignore", "pipe", "pipe"] });
+  child.stdout.on("data", take);
+  child.stderr.on("data", take);
   backend = child;
   child.on("error", () => {});
-  child.on("exit", (code) => {
-    try { fs.closeSync(log); } catch { /* already closed */ }
+  child.on("exit", (code, signal) => {
+    const unexpected = !quitting && !child.stopping;
+    if (started && unexpected && tail.length) log.write(`--- the last output before it stopped (${signal ? `signal ${signal}` : `exit code ${code}`}) ---\n${Buffer.concat(tail).toString()}`);
+    log.end();
     if (backend === child) backend = null;
-    if (!quitting && !child.stopping && win) void recover(`The Ametone backend stopped (exit code ${code}).`);
+    if (unexpected && win) void recover(`The Ametone backend stopped (exit code ${code}).`);
   });
   for (let i = 0; i < 120; i++) {
-    if ((await get("/config")) === 200) return;
+    if ((await get("/config")) === 200) {
+      started = true;
+      log.write(`--- answering on port ${port}; later output is in backend.log ---\n`);
+      return;
+    }
     if (!backend) break;
     await new Promise((r) => setTimeout(r, 250));
   }
