@@ -366,12 +366,14 @@ Mock: https://claude.ai/artifact/2YywpZDzV7U1ghCxogDEe5 (option B)
 - [x] Phones: Import's status goes inside the Import button. The button never changes size (its width is the widest of its labels, stacked invisibly) and nothing is cut short: "Import", then the percentage ("42%") with the button filling left to right, then "Saved ✓" for 4 s, then "Import"; a failure tints it red for a moment (the toast says why). Computers keep their status slot. Before/after screenshots for the owner.
 - [x] Tag Separator in Import's Advanced: the long help under the field moves into an (i) beside its title ("Tag Separator ⓘ"), like the other (i) labels.
 
-## 30. Untagged files go straight into the library (owner, 2026-12-11; decided, details below to confirm)
+## 30. Untagged files go straight into the library; Unresolved is the review-later inbox (owner, 2026-12-11; decided, queued)
 - [ ] A file without a title or artist tag no longer waits in Unresolved: it goes into the library like any other, showing "No Title" / "No Artist" where the tag is empty, so nothing is blank. (Owner: "yes send to library, put temporary Missing Artist or Missing Title so that it's not empty".)
 - [ ] Display only: the file's tag stays empty; the app shows the placeholder (owner 2026-12-11). One wording everywhere, the one Browse already uses: "No Artist" / "No Title" (not "Missing …"; owner: "not both").
 - [ ] Unresolved stays, as the review-later inbox: only tracks the user chose to set aside ("Review Them First"); never filled automatically because a tag is missing (owner 2026-12-11: lazy users who skip tagging must not have to go through them one by one).
 - [ ] Unresolved's header bar gets "Add All to Library" (every track in it goes in as it is, after one confirm) (owner 2026-12-11).
-- [ ] Open (asked 2026-12-11): whether imports of several files also offer "Review Later" (into Unresolved) beside Add as They Are and Review One by One, like the Music Folder question does.
+- [ ] Every import of several files offers the same three choices (owner 2026-12-11): **Add as They Are** (straight into the library), **Review One by One** (now, in the editor), **Review Later** (into Unresolved). The same three words in: a new Music Folder (LIB-52, replaces Add All / Review Them First), several picked files (IMP-62), This Phone search (IMP-58), a folder or many files on a computer (IMP-06's check list ends with them).
+- [ ] In Review One by One a skipped file goes to Unresolved instead of being left out (owner 2026-12-11), so nothing picked disappears; Cancel puts the ones not reached there too.
+- [ ] Spec rules to update when built: IMP-06, IMP-58, IMP-62, LIB-26, LIB-50, LIB-52, PHN-03 (untagged no longer wait in Unresolved by themselves).
 
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
