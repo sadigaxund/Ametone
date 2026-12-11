@@ -1,0 +1,82 @@
+import type { ReactNode } from "react";
+import { ArrowDownToLine, CloudUpload, FileDown, FolderDown, ListMinus, Pencil, Share2, Trash2 } from "lucide-react";
+import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
+import { openShare } from "@/features/share/ShareDialog";
+import { useShareAvailable } from "@/features/share/available";
+import { trackTitle, createPlaylist, editShare, type LibraryItem, type PlaylistSummary } from "@/api";
+import { onServer, serverCopy, uploadPhone } from "./uploadPhone";
+import { useRoute } from "@/app/router";
+import { useCanEdit } from "@/app/configStore";
+import { toggleKeep, useIsKept, useKeepAvailable } from "@/features/offline/keep";
+import { trackKey } from "./filter";
+import { paths } from "./route";
+import { useShareLinks, useLinkAction } from "@/features/share/links";
+import { addItemToPlaylist, deleteItem, downloadItem, removeItemFromPlaylist } from "./trackActions";
+import type { AddToEntry } from "./AddToSheet";
+
+/** One entry of a track's menu (the dropdown and the phone's sheet draw the same list). */
+export interface MenuAction {
+  label: string;
+  icon: ReactNode;
+  onSelect: () => void;
+  disabled?: boolean;
+  destructive?: boolean;
+}
+
+export interface AddToModel {
+  /** "Upload and Add To" or "Add To". */
+  label: string;
+  title: string;
+  sub?: string;
+  playlists: AddToEntry[];
+  shared: AddToEntry[];
+  onCreate: (name: string) => Promise<unknown>;
+}
+
+/** What a track's menu offers, in one place: the dropdown (computers) and the sheet (phones, LIB-52) both read it. */
+export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary[], inPlaylistId: string | null) {
+  const { go } = useRoute();
+  const canEdit = useCanEdit();
+  const name = trackTitle(item);
+  const canKeep = useKeepAvailable();
+  const kept = useIsKept("track", trackKey(item));
+  const canShare = useShareAvailable();
+  const shared = useShareLinks();
+  const run = useLinkAction();
+  const key = trackKey(item);
+  // A phone track beside the server's library (docs/plan.md 9c, 15.4b): everything works; what needs the server
+  // (playlists, Shared lists, sharing) uploads it first, in the same tap.
+  const phoneRow = item.id < 0;
+  const inFolder = !phoneRow && notInFolder([item]).length === 0;
+  const uploaded = phoneRow && onServer(key);
+  const viaServer = (fn: (it: LibraryItem) => unknown) => () =>
+    void (phoneRow ? serverCopy(key, -item.id) : Promise.resolve(item)).then((it) => it && fn(it));
+  const up = phoneRow && !uploaded ? "Upload and " : "";
+  // A listener cannot put a phone track on the server, so it offers no list or share that needs one.
+  const viaUpload = !phoneRow || uploaded || canEdit;
+  const addTo: AddToModel | null = viaUpload ? {
+    label: `${up}Add To`,
+    title: `Add \u201c${name}\u201d To`,
+    sub: up ? "Uploads it first" : undefined,
+    playlists: manualPlaylists.map((p) => ({ key: p.id, label: p.name, onSelect: viaServer((it) => addItemToPlaylist(p.id, it)) })),
+    shared: shared.map((s) => ({ key: s.token, label: s.title, note: s.track_ids.includes(key) ? "Already in it" : undefined, onSelect: viaServer((it) => run(() => editShare(s.token, { add: [trackKey(it)] }))) })),
+    onCreate: async (pl) => {
+      const it = phoneRow ? await serverCopy(key, -item.id) : item;
+      if (!it) return;
+      const p = await createPlaylist({ name: pl, kind: "manual" });
+      await addItemToPlaylist(p.id, it);
+    },
+  } : null;
+  const rest: MenuAction[] = [];
+  if (canShare && viaUpload) rest.push({ label: `${up}Share`, icon: <Share2 aria-hidden />, onSelect: viaServer((it) => openShare({ kind: "track", ref: trackKey(it), title: trackTitle(it) })) });
+  if (canEdit || phoneRow) rest.push({ label: "Edit", icon: <Pencil aria-hidden />, onSelect: () => go(paths.edit(item.id)) });
+  if (phoneRow && canEdit) rest.push({ label: uploaded ? "On the Server" : "Upload to Server", icon: <CloudUpload aria-hidden />, disabled: uploaded, onSelect: () => void uploadPhone([-item.id]) });
+  if (canKeep && !phoneRow) rest.push({ label: kept ? "Don't Keep" : "Keep Offline", icon: <ArrowDownToLine aria-hidden />, onSelect: () => void toggleKeep({ kind: "track", key, name }) });
+  if (!phoneRow) rest.push({ label: "Save File", icon: <FileDown aria-hidden />, onSelect: () => downloadItem(item) });
+  if (!phoneRow && canSaveToFolder()) rest.push({ label: inFolder ? "Saved to Phone" : "Save to Phone", icon: <FolderDown aria-hidden />, disabled: inFolder, onSelect: () => void saveToFolder([item], `"${name}"`) });
+  let danger: MenuAction | null = null;
+  if (phoneRow) danger = { label: "Delete from Phone", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => void deleteItem(item) };
+  else if (inPlaylistId) danger = { label: "Remove", icon: <ListMinus aria-hidden />, destructive: true, onSelect: () => void removeItemFromPlaylist(inPlaylistId, item) };
+  else if (canEdit) danger = { label: "Delete", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => void deleteItem(item) };
+  return { name, addTo, rest, danger };
+}

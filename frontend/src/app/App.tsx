@@ -27,6 +27,7 @@ import { AwayBanner } from "./AwayBanner";
 import { CompatBanner } from "./CompatBanner";
 import { FirstStart } from "./FirstStart";
 import { AddToSheet } from "@/features/library/AddToSheet";
+import { TrackSheet } from "@/features/library/TrackSheet";
 import { FolderAccessBanner } from "@/features/library/FolderAccessBanner";
 import { FolderQuestion } from "@/features/library/FolderQuestion";
 import { useAccent } from "@/features/backdrop/accent";
@@ -111,6 +112,7 @@ function Shell() {
       <SetupDialog />
       <ShareDialog />
       <AddToSheet />
+      <TrackSheet />
       <ImportReview />
     </div>
   );

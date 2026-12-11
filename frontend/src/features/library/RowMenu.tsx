@@ -1,24 +1,15 @@
-import { SquareCheck, ArrowDownToLine, Link2, EllipsisVertical, FileDown, FolderDown, ListEnd, ListPlus, ListStart, Pencil, Share2, Trash2, Heart, ListMinus, CloudUpload } from "lucide-react";
-import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
-import { openShare } from "@/features/share/ShareDialog";
-import { useShareAvailable } from "@/features/share/available";
+import { SquareCheck, Link2, EllipsisVertical, ListEnd, ListPlus, ListStart, Heart } from "lucide-react";
+import { useEffect } from "react";
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
   DropdownSubmenu, DropdownSubmenuContent, DropdownSubmenuTrigger, Tooltip,
 } from "my-you-eye";
-import { trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
-import { onServer, serverCopy, uploadPhone } from "./uploadPhone";
-import { useRoute } from "@/app/router";
-import { useCanEdit } from "@/app/configStore";
-import { toggleKeep, useIsKept, useKeepAvailable } from "@/features/offline/keep";
+import type { LibraryItem, PlaylistSummary } from "@/api";
 import { enqueue, playNext } from "@/features/player";
-import { trackKey } from "./filter";
-import { paths } from "./route";
-import { useShareLinks, useLinkAction } from "@/features/share/links";
-import { createPlaylist, editShare } from "@/api";
 import { useMediaQuery } from "@/util/useMediaQuery";
-import { openAddTo } from "./AddToSheet";
-import { addItemToPlaylist, deleteItem, downloadItem, removeItemFromPlaylist, toggleFav } from "./trackActions";
+import { openTrackSheet } from "./TrackSheet";
+import { toggleFav } from "./trackActions";
+import { useTrackMenu } from "./trackMenuModel";
 
 interface Props {
   item: LibraryItem;
@@ -33,37 +24,31 @@ interface Props {
   onPick?: () => void;
 }
 
-/** Per-track kebab menu (legacy `openRowMenu`; no Play, the row click already plays). */
+/**
+ * Per-track kebab menu (legacy `openRowMenu`; no Play, the row click already plays). A computer gets the dropdown; a
+ * phone gets the sheet from the bottom (`TrackSheet`, LIB-52) from the ⋮, a long press or a right-click.
+ */
 export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChange, onPick }: Props) {
-  const { go } = useRoute();
-  const canEdit = useCanEdit();
-  const name = trackTitle(item);
-  const canKeep = useKeepAvailable();
-  const kept = useIsKept("track", trackKey(item));
-  const canShare = useShareAvailable();
-  const shared = useShareLinks();
-  const run = useLinkAction();
-  const key = trackKey(item);
-  // A phone track beside the server's library (docs/plan.md 9c, 15.4b): everything works; what needs the server
-  // (playlists, Shared lists, sharing) uploads it first, in the same tap.
-  const phoneRow = item.id < 0;
-  const inFolder = !phoneRow && notInFolder([item]).length === 0;
-  const uploaded = phoneRow && onServer(key);
-  const viaServer = (fn: (it: LibraryItem) => unknown) => () =>
-    void (phoneRow ? serverCopy(key, -item.id) : Promise.resolve(item)).then((it) => it && fn(it));
-  const up = phoneRow && !uploaded ? "Upload and " : "";
-  // A listener cannot put a phone track on the server, so it offers no list or share that needs one.
-  const viaUpload = !phoneRow || uploaded || canEdit;
+  const { name, addTo, rest, danger } = useTrackMenu(item, manualPlaylists, inPlaylistId);
   const phone = useMediaQuery("(max-width: 40rem)");
+  const sheet = () => openTrackSheet({ item, name, onPick, addTo, rest, danger });
+  // A long press or right-click sets `open`; on a phone that opens the sheet instead of the dropdown.
+  useEffect(() => {
+    if (phone && open) {
+      sheet();
+      onOpenChange?.(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phone, open]);
+  const trigger = (
+    <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${name}`} onClick={phone ? sheet : undefined}>
+      <EllipsisVertical aria-hidden />
+    </Button>
+  );
+  if (phone) return <Tooltip content="More">{trigger}</Tooltip>;
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
-      <Tooltip content="More">
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${name}`}>
-            <EllipsisVertical aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-      </Tooltip>
+      <Tooltip content="More"><DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger></Tooltip>
       <DropdownMenuContent align="end">
         {onPick && <DropdownMenuItem onSelect={onPick}><SquareCheck aria-hidden /> Select</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => playNext(item)}><ListStart aria-hidden /> Play Next</DropdownMenuItem>
@@ -72,68 +57,21 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
           <Heart aria-hidden className={item.favorite ? "fill-current" : undefined} />
           {item.favorite ? "Unfavorite" : "Favorite"}
         </DropdownMenuItem>
-        {viaUpload && phone && (
-          // A phone: a sheet instead of a submenu beside the menu, which ran off the screen (mock A, owner 2026-12-08).
-          <DropdownMenuItem onSelect={() => openAddTo({
-            title: `Add “${name}” To`, sub: up ? "Uploads it first" : undefined,
-            playlists: manualPlaylists.map((p) => ({ key: p.id, label: p.name, onSelect: viaServer((it) => addItemToPlaylist(p.id, it)) })),
-            shared: shared.map((s) => ({ key: s.token, label: s.title, note: s.track_ids.includes(key) ? "Already in it" : undefined, onSelect: viaServer((it) => run(() => editShare(s.token, { add: [trackKey(it)] }))) })),
-            onCreate: async (pl) => {
-              const it = phoneRow ? await serverCopy(key, -item.id) : item;
-              if (!it) return;
-              const p = await createPlaylist({ name: pl, kind: "manual" });
-              await addItemToPlaylist(p.id, it);
-            },
-          })}>
-            <ListPlus aria-hidden /> {up ? "Upload and Add To" : "Add To"}
-          </DropdownMenuItem>
+        {addTo && (
+          <DropdownSubmenu>
+            <DropdownSubmenuTrigger><ListPlus aria-hidden /> {addTo.label}</DropdownSubmenuTrigger>
+            <DropdownSubmenuContent>
+              {addTo.playlists.length === 0 && addTo.shared.length === 0 && <DropdownMenuItem disabled>No playlists yet</DropdownMenuItem>}
+              {addTo.playlists.map((p) => <DropdownMenuItem key={p.key} onSelect={p.onSelect}>{p.label}</DropdownMenuItem>)}
+              {addTo.shared.length > 0 && addTo.playlists.length > 0 && <DropdownMenuSeparator />}
+              {addTo.shared.map((s) => (
+                <DropdownMenuItem key={s.key} disabled={!!s.note} onSelect={s.onSelect}><Link2 aria-hidden /> {s.label}</DropdownMenuItem>
+              ))}
+            </DropdownSubmenuContent>
+          </DropdownSubmenu>
         )}
-        {viaUpload && !phone && (
-        <DropdownSubmenu>
-          <DropdownSubmenuTrigger><ListPlus aria-hidden /> {up ? "Upload and Add To" : "Add To"}</DropdownSubmenuTrigger>
-          <DropdownSubmenuContent>
-            {manualPlaylists.length === 0 && shared.length === 0 && <DropdownMenuItem disabled>No playlists yet</DropdownMenuItem>}
-            {manualPlaylists.map((p) => (
-              <DropdownMenuItem key={p.id} onSelect={viaServer((it) => addItemToPlaylist(p.id, it))}>{p.name}</DropdownMenuItem>
-            ))}
-            {shared.length > 0 && manualPlaylists.length > 0 && <DropdownMenuSeparator />}
-            {shared.map((s) => (
-              <DropdownMenuItem key={s.token} disabled={s.track_ids.includes(key)} onSelect={viaServer((it) => run(() => editShare(s.token, { add: [trackKey(it)] })))}>
-                <Link2 aria-hidden /> {s.title}
-              </DropdownMenuItem>
-            ))}
-          </DropdownSubmenuContent>
-        </DropdownSubmenu>
-        )}
-        {canShare && viaUpload && <DropdownMenuItem onSelect={viaServer((it) => openShare({ kind: "track", ref: trackKey(it), title: trackTitle(it) }))}><Share2 aria-hidden /> {up ? "Upload and Share" : "Share"}</DropdownMenuItem>}
-        {(canEdit || phoneRow) && <DropdownMenuItem onSelect={() => go(paths.edit(item.id))}><Pencil aria-hidden /> Edit</DropdownMenuItem>}
-        {phoneRow && canEdit && (
-          <DropdownMenuItem disabled={uploaded} onSelect={() => void uploadPhone([-item.id])}>
-            <CloudUpload aria-hidden /> {uploaded ? "On the Server" : "Upload to Server"}
-          </DropdownMenuItem>
-        )}
-        {canKeep && !phoneRow && (
-          <DropdownMenuItem onSelect={() => void toggleKeep({ kind: "track", key: trackKey(item), name })}>
-            <ArrowDownToLine aria-hidden /> {kept ? "Don't Keep" : "Keep Offline"}
-          </DropdownMenuItem>
-        )}
-        {!phoneRow && <DropdownMenuItem onSelect={() => downloadItem(item)}><FileDown aria-hidden /> Save File</DropdownMenuItem>}
-        {!phoneRow && canSaveToFolder() && (
-          <DropdownMenuItem disabled={inFolder} onSelect={() => void saveToFolder([item], `"${name}"`)}>
-            <FolderDown aria-hidden /> {inFolder ? "Saved to Phone" : "Save to Phone"}
-          </DropdownMenuItem>
-        )}
-        {(phoneRow || inPlaylistId || canEdit) && <DropdownMenuSeparator />}
-        {phoneRow ? (
-          // The file on this phone (its Music Folder's own permission deletes it, docs/plan.md 9c).
-          <DropdownMenuItem destructive onSelect={() => void deleteItem(item)}><Trash2 aria-hidden /> Delete from Phone</DropdownMenuItem>
-        ) : inPlaylistId ? (
-          <DropdownMenuItem destructive onSelect={() => void removeItemFromPlaylist(inPlaylistId, item)}>
-            <ListMinus aria-hidden /> Remove
-          </DropdownMenuItem>
-        ) : canEdit && (
-          <DropdownMenuItem destructive onSelect={() => void deleteItem(item)}><Trash2 aria-hidden /> Delete</DropdownMenuItem>
-        )}
+        {rest.map((a) => <DropdownMenuItem key={a.label} disabled={a.disabled} onSelect={a.onSelect}>{a.icon} {a.label}</DropdownMenuItem>)}
+        {danger && <><DropdownMenuSeparator /><DropdownMenuItem destructive onSelect={danger.onSelect}>{danger.icon} {danger.label}</DropdownMenuItem></>}
       </DropdownMenuContent>
     </DropdownMenu>
   );
