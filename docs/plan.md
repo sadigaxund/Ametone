@@ -384,6 +384,14 @@ Mock: https://claude.ai/artifact/2YywpZDzV7U1ghCxogDEe5 (option B)
 
 ## 32. Phone review of 2026.12.2 (owner, 2026-12-11)
 - [ ] Remove the Before / After switch from Import's preview card (owner 2026-12-11: "adds a new row on mobile and not important enough to keep around"). Turning effects off stays one click through the active-effect pills' × and each group's switch. Spec IMP-24 and IMP-37, and AGENTS.md (preview card layout A, "Turning things off is one click") updated when built.
+- [ ] Stats › Lists is L1 (mock https://claude.ai/artifact/6H1GGyYPaxy1S5GUjjrzwj, owner 2026-12-11): icon, label, number, chevron in every row. The Ambience row reads just "Ambience" (no "· mostly …" part, no abbreviations) with its time ("0 min") in the number column and an empty chevron slot.
+- [ ] Where Plays Came From is P2: the note under the title on a phone ("104 plays · 9 wake-ups"), legend in a tidy 2×2 with the short names Device, Hot, Library, Compact (as in Time to First Sound) and the percentages lined up on the right; "Cache" and "library drive" move into the card's (i).
+- [ ] Toasts are T1 (picked; how long text looks is still to be shown): a small pill centred under the header, as wide as its text, status mark (green ✓, red !), no ×. Every toast leaves after 3 s and never sticks (no pause on hover or after a tap); a tap or a swipe up dismisses it early; it drops in and leaves upward. No notification history for now.
+- [ ] Reproduce on the phone build: a toast over the opened full player could not be closed (on paper toasts sit above it: --z-toast 60 > --z-overlay 50).
+- [ ] Holding a track on a phone opens M1, a sheet from the bottom: the track (cover, title, artist), four big buttons Play Next, Add to Queue, Favorite, Add To, then a short list (Select first, Share, Edit, Keep Offline, Save to Phone, Save File, Delete). Computers keep the dropdown.
+- [ ] Playback resumes after a call (Android app, PlaybackService): ask for audio focus while playing; a short loss (a call) pauses and remembers it, focus back resumes; a duck lowers the volume; a lasting loss (another music app) pauses without resuming.
+- [ ] Backdrop and logo react to music after the server was away: a failed analysis is not remembered (today it stays silent for that track until a reload); offline copies keep their analysis; a track with no analysis is measured live from the player's output (as Import's preview already is).
+- [ ] Rename "Processing only" to "Plugin Only" in the app's words (owner 2026-12-11: "i like plugin only better").
 
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
