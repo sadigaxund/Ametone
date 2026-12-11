@@ -418,4 +418,6 @@ Mock: https://claude.ai/artifact/2YywpZDzV7U1ghCxogDEe5 (option B)
 - Version compatibility, what is left of section 16: a format stamp on the library (3) and `.devN` versions between releases (4).
 - Open with Ametone (owner 2026-12-02, agreed for later): Android ACTION_VIEW audio/* and desktop file associations; double-click plays once and offers Add to Library (PHN-21, DSK-11).
 - Library list and stats fetched as changes since last time (owner 2026-12-02 caching list; docs/next-round-design.md "still open").
+- Language packs (owner 2026-12-11, for later): every text the app shows in a message catalog generated from the code (the English stays in the code, wrapped; a tool such as Lingui extracts it, so the catalog never goes stale), a translated copy per language, server and Android messages sent with a code the page translates, plurals and dates per language; the 90-character and no-semicolon checks run on every language. Write a plan section for approval before any code.
+- AGENTS.md (owner 2026-12-11, for later): widen "a change users see in setup, settings or environment variables updates its guide page" to any change users can see that the guide describes.
 - Merge to main and release when the owner says.
