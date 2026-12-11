@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { CloudOff } from "lucide-react";
 import { Button, Card, CardContent } from "my-you-eye";
-import { retryServer, SERVER_BACK_EVENT, useAway } from "@/api/away";
+import { retryServer, SERVER_BACK_EVENT, SERVER_FRESH_EVENT, useAway } from "@/api/away";
+import { useConfig } from "./configStore";
 import { queryClient } from "./queryClient";
 
 const when = (iso: string | null) => {
@@ -23,8 +24,18 @@ export function AwayBanner() {
       const notes = (e as CustomEvent<string[]>).detail ?? [];
       if (notes.length) console.info("The server took these changes only in part:", notes);
     };
+    // Opened from memory and the server answered (docs/plan.md 34): its config and lists again, in place.
+    const fresh = () => {
+      void useConfig.getState().load();
+      // full-refetch: the lists shown came from this device's memory; the server's own answer replaces them once.
+      void queryClient.invalidateQueries();
+    };
     window.addEventListener(SERVER_BACK_EVENT, back);
-    return () => window.removeEventListener(SERVER_BACK_EVENT, back);
+    window.addEventListener(SERVER_FRESH_EVENT, fresh);
+    return () => {
+      window.removeEventListener(SERVER_BACK_EVENT, back);
+      window.removeEventListener(SERVER_FRESH_EVENT, fresh);
+    };
   }, []);
   if (!away) return null;
   // A plain outlined card, no coloured side band (owner, 2026-12-06); short words.

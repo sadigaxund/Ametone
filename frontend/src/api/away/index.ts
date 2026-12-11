@@ -8,7 +8,9 @@ import { pickAddress } from "../addresses";
 import { recall, remember } from "./store";
 import { AWAY_DETAIL, flushAway, pendingCount, writeAway } from "./writes";
 
-export const useAway = create<{ away: boolean; since: string | null; pending: number }>(() => ({ away: false, since: null, pending: 0 }));
+export const useAway = create<{ away: boolean; since: string | null; pending: number; slow: boolean }>(() => ({ away: false, since: null, pending: 0, slow: false }));
+/** Rows that cannot play now: the server is away, or (opening from memory) has not answered within 0.8 s. */
+export const useUnreachable = () => useAway((s) => s.away || s.slow);
 /** Fired once the server answers again and the waiting changes were sent; `detail` lists what it did not take. */
 export const SERVER_BACK_EVENT = "ametone:server-back";
 
@@ -54,9 +56,47 @@ async function check() {
   const notes = await flushAway(send);
   if (notes === null) return; // stopped answering mid-way: the rest wait for the next check
   clearInterval(probe);
+  fresh = true;
   useAway.setState({ away: false, pending: 0 });
   window.dispatchEvent(new CustomEvent(SERVER_BACK_EVENT, { detail: notes }));
 }
+
+// Opening from memory (owner 2026-12-11, docs/plan.md 34): a server seen before is not waited for. Its remembered lists
+// answer at once while one check asks the server; when it answers, the lists load afresh in place, and when it does
+// not within 3 s, the app is away (the banner). A server never seen before is asked as before, for at most 3 s.
+let fresh = false; // the server has answered since this page started
+let checking: Promise<boolean> | null = null;
+/** Fired when the server answers after the app opened from memory: lists and the config load again in place. */
+export const SERVER_FRESH_EVENT = "ametone:server-fresh";
+const START_WAIT = 3000;
+let seenOnce: Promise<boolean> | null = null;
+/** This server answered on this device before (its config is remembered): asked once per start. */
+const seenBefore = () => (seenOnce ??= recall("/config").then(Boolean, () => false));
+
+function startCheck(): Promise<boolean> {
+  if (!checking) {
+    const slow = setTimeout(() => useAway.setState({ slow: true }), 800);
+    // The address in use only: trying the others has its own waits; the away checks try them afterwards.
+    checking = fetch(apiUrl("/config"), { headers: authHeaders(), signal: AbortSignal.timeout(START_WAIT) })
+      .then((r) => r.ok || !DOWN.has(r.status), () => false)
+      .then(async (ok) => {
+        clearTimeout(slow);
+        useAway.setState({ slow: false });
+        if (ok) {
+          fresh = true;
+          window.dispatchEvent(new Event(SERVER_FRESH_EVENT));
+        } else await goAway();
+        return ok;
+      });
+  }
+  return checking;
+}
+
+/** Race a first request against the start's time limit (a server never seen before). */
+const limited = (real: () => Promise<Response>) => Promise.race([
+  real(),
+  new Promise<never>((_, no) => setTimeout(() => no(new DOMException("The server did not answer in time", "TimeoutError")), START_WAIT)),
+]);
 
 /** Try the server again now (the banner's Retry). */
 export const retryServer = () => void check();
@@ -72,6 +112,23 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
   if (!REMOTE_PAGE && !(relay && RELAYED.test(path))) return real();
   const m = method.toUpperCase();
   const body = typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : undefined;
+  if (REMOTE_PAGE && !fresh && !useAway.getState().away) {
+    if (await seenBefore()) {
+      const seen = m === "GET" && KEEP.test(path) ? await recall(path) : undefined;
+      if (seen) {
+        void startCheck();
+        return answer(seen);
+      }
+      await startCheck(); // a list not remembered: wait for the one check
+    } else if (/^\/config(\?|$)/.test(path)) {
+      const r = await limited(real);
+      if (r.ok) {
+        fresh = true;
+        void r.clone().text().then((t) => remember(path, t));
+      }
+      return r;
+    }
+  }
   if (useAway.getState().away) {
     if (m === "GET") {
       const v = KEEP.test(path) ? await recall(path) : undefined;

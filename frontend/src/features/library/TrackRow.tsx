@@ -9,7 +9,7 @@ import { toggleTrack, usePlayer } from "@/features/player";
 import { OfflineMark } from "@/features/offline/OfflineMark";
 import { useTrackOffline } from "@/features/offline/useTrackOffline";
 import { useOffline } from "@/features/offline/store";
-import { useAway } from "@/api/away";
+import { useUnreachable } from "@/api/away";
 import { APP_BUILD } from "@/app/appBuild";
 import { linkedFile } from "@/api/local/links";
 import { toastInfo } from "@/app/toast";
@@ -49,7 +49,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   const subtitle = [artistText(item), item.genres.join(", ")].filter(Boolean).join("  ·  ");
   const offline = useTrackOffline(item);
   // Server away: only tracks kept on this device can play (docs/plan.md 9b).
-  const away = useAway((s) => s.away);
+  const away = useUnreachable(); // away, or opened from memory and the server not answered yet (0.8 s)
   const kept = useOffline((st) => st.byTrack[item.id]?.state === "stored");
   // A track uploaded from this phone plays from its file (docs/plan.md 9c); phone tracks (negative ids) are local.
   const unavailable = away && !kept && item.id > 0 && !(APP_BUILD && linkedFile(item.track_id || item.youtube_id));
