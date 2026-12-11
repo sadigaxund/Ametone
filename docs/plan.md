@@ -382,6 +382,9 @@ Mock: https://claude.ai/artifact/2YywpZDzV7U1ghCxogDEe5 (option B)
 - [ ] Up Next is hidden by default (desktop full player and phone sheet); while the queue has tracks, the Up Next button carries a small dot at its top-right (owner 2026-12-11; like the other dot marks in the app).
 - [ ] Up Next has no multi-select (owner 2026-12-11: "too much freedom looks ugly"): its rows keep only ⋮ (Play Next, Remove), a tap plays, Clear in its header. Drop the Up Next selection bar, Select in its row menu, right-click/hold selection there; LIB-49/LIB-51 updated.
 
+## 32. Phone review of 2026.12.2 (owner, 2026-12-11)
+- [ ] Remove the Before / After switch from Import's preview card (owner 2026-12-11: "adds a new row on mobile and not important enough to keep around"). Turning effects off stays one click through the active-effect pills' × and each group's switch. Spec IMP-24 and IMP-37, and AGENTS.md (preview card layout A, "Turning things off is one click") updated when built.
+
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
 - Metadata provider plugins, a new plugin kind (owner: for later): MusicBrainz lookup (free, no key, 1 request a second) and AcoustID fingerprints (free API key for non-commercial use; needs Chromaprint's fpcalc) to fill and fix tags, LRCLIB lyrics; later AI search, and recognising a song you hear (Shazam-style: microphone, other apps' sound on Android 10+, system sound in the desktop app; needs a recognition service such as AudD or ACRCloud, not AcoustID). Deferred (owner, 2026-12-06).
