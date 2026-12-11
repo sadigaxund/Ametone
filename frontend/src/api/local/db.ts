@@ -12,6 +12,8 @@ export interface PhoneTrack {
   rel: string;
   name: string;
   size: number;
+  /** The file's last-modified time when it was read: a rescan skips a file with the same size and time. */
+  modified?: number;
   cover: string | null;
   duration: number;
   created_at: string;

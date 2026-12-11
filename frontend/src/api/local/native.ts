@@ -16,6 +16,8 @@ export interface ScannedFile {
   duration?: number;
   cover?: string;
   error?: string;
+  /** Known to the page with this size and time: not opened, nothing else sent. */
+  same?: boolean;
 }
 
 /** What writeTags puts in a file. Strings are never null ("" clears a field). */
@@ -39,7 +41,8 @@ interface Plugin {
   pickFolder(o?: { initial?: string }): Promise<{ uri?: string; name?: string; kept?: boolean }>;
   /** Whether this install may still read / write a folder (lost on a reinstall: the backup brings no permissions). */
   access?(o: { uri: string }): Promise<{ read: boolean; write: boolean }>;
-  scan(o: { uri: string }): Promise<{ files: ScannedFile[] }>;
+  /** `known`: "uri\tsize\tmodified\tcover" of files already read (an older app ignores it and reads all). */
+  scan(o: { uri: string; known?: string[] }): Promise<{ files: ScannedFile[] }>;
   copyFolder(o: { uri: string; name: string }): Promise<{ uri: string }>;
   forget(o: { uri: string }): Promise<void>;
   /** Write a track's details into its file (the server's form); fails without write access to the folder. */

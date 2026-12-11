@@ -52,20 +52,29 @@ export function trackFrom(d: PhoneDoc, folder: PhoneFolder, f: ScannedFile, prev
   return {
     ...(prev ?? { id: d.nextId++, favorite: false, play_count: 0, last_played: null, created_at: now() }),
     track_id: prev?.track_id ?? `ph${hash(folder.copiedFrom ?? folder.uri)}${hash(f.rel)}`,
-    uri: f.uri, folder: folder.uri, rel: f.rel, name: f.name, size: f.size, cover: f.cover ?? null,
+    uri: f.uri, folder: folder.uri, rel: f.rel, name: f.name, size: f.size, modified: f.modified, cover: f.cover ?? null,
     duration: f.duration ? Math.round(f.duration) : prev && prev.size === f.size ? prev.duration : 0, tags: tagsOf(f), untagged: prev?.untagged && !(f.title?.trim() && f.artist?.trim()), updated_at: prev && prev.updated_at >= updated ? prev.updated_at : updated,
   };
 }
 
-/** Read a folder again: new files come in, gone ones go, changed ones are re-read (edits and plays are kept). */
+/**
+ * Read a folder again: new files come in, gone ones go, changed ones are re-read (edits and plays are kept). Files
+ * already read with the same size and time are not opened again (owner 2026-12-11, PHN-31): the plugin lists them as
+ * `same` and their tracks stay as they are.
+ */
 export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
   const p = phonePlugin();
   if (!p) throw new Error("A Music Folder on the phone needs the Android app.");
-  const { files } = await p.scan({ uri: folder.uri });
   const old = new Map(d.tracks.filter((t) => t.folder === folder.uri).map((t) => [t.uri, t]));
+  const known = [...old.values()].filter((t) => t.modified != null).map((t) => [t.uri, t.size, t.modified, t.cover ?? ""].join("\t"));
+  const { files } = await p.scan({ uri: folder.uri, known });
   const kept: PhoneTrack[] = [];
-  // A file whose tags could not be read still comes in, as it is: the page shows "No Title" / "No Artist" (docs/plan.md 30).
-  for (const f of files) kept.push(trackFrom(d, folder, f, old.get(f.uri)));
+  for (const f of files) {
+    const prev = old.get(f.uri);
+    if (f.same && prev) { kept.push({ ...prev, rel: f.rel, name: f.name }); continue; }
+    // A file whose tags could not be read still comes in, as it is: the page shows "No Title" / "No Artist" (docs/plan.md 30).
+    kept.push(trackFrom(d, folder, f, prev));
+  }
   d.tracks = [...d.tracks.filter((t) => t.folder !== folder.uri), ...kept];
   pruneLinks(d);
   folder.scanned = now();
