@@ -8,6 +8,10 @@ FastAPI app serving the React single-page frontend built into `frontend/dist`. T
 
 `docs/spec/` lists every agreed behaviour and design rule, one id per rule (`PLY-16`, `IMP-40`, ...), by area. Before changing an area, read its file. A change that breaks a rule needs the owner's OK, and the rule is updated in the same commit; a new agreed behaviour gets a new rule. Open disagreements between sources are in `docs/spec/conflicts.md`.
 
+## Reporting issues
+
+An issue is named only after reading the code that produces it: give the file and line. A guess from a screenshot or a description is labelled unconfirmed and is never fixed on that basis (2026-12-11: "Your library is empty" in an empty playlist was called a bug; the code shows it on purpose).
+
 ## Frontend (`frontend/`)
 
 Stack: Vite, React 19, TypeScript (strict), Tailwind v4, `my-you-eye` components, react-query for server state, zustand for client state.
