@@ -46,7 +46,7 @@ export function PhoneAudioRow({ r, index, ctx, onSelect }: { r: PhoneRow; index:
         className="min-w-0 flex-1" active={selecting && selected}
         title={r.title || r.name} subtitle={[r.artist, r.where].filter(Boolean).join(" · ")} cover={cover}
         fallbackIcon={<Music aria-hidden />} meta={selecting ? undefined : time(r.duration)} onSelect={selecting ? pick : onSelect}
-        actions={selecting ? <SelectTick selected={selected} /> : <RowMore name={r.title || r.name} onPick={pick} actions={actions} />}
+        actions={selecting ? <SelectTick selected={selected} onToggle={pick} name={r.title || r.name} /> : <RowMore name={r.title || r.name} onPick={pick} actions={actions} />}
       />
     </div>
     </RowContextMenu>

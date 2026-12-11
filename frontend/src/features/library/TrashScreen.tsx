@@ -111,7 +111,7 @@ function TrashEntry({ t, index, list, mixed, canEdit, admin, onRestore, onForeve
         meta={daysLeft(t.days_left)}
         active={selecting && selected}
         onSelect={selecting ? pick : undefined}
-        actions={selecting ? <SelectTick selected={selected} /> : <RowMore name={t.title} onPick={pick} actions={actions} />}
+        actions={selecting ? <SelectTick selected={selected} onToggle={pick} name={t.title} /> : <RowMore name={t.title} onPick={pick} actions={actions} />}
       />
     </div>
     </RowContextMenu>

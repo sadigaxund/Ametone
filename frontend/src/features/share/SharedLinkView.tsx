@@ -131,7 +131,7 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
           <span>{fmtDuration(it.duration)}</span>
         </span>
       }
-      actions={selecting ? <SelectTick selected={selected} /> : <RowMore name={rowTitle(it)} onPick={pick} actions={actions} />}
+      actions={selecting ? <SelectTick selected={selected} onToggle={pick} name={rowTitle(it)} /> : <RowMore name={rowTitle(it)} onPick={pick} actions={actions} />}
     />
     </div>
     </RowContextMenu>
