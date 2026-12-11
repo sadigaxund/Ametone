@@ -3,7 +3,7 @@ import { aheadIds, aheadKey, aheadReady } from "./ahead";
 import { ApiError } from "@/api/client";
 import { APP_BUILD } from "@/app/appBuild";
 import { linkedFile } from "@/api/local/links";
-import { audioUrl, getCachePlan, getConfig, getLibrarySizes, getPlaylist, listLibrary, type PlaylistDetail } from "@/api";
+import { audioUrl, getCachePlan, getConfig, getLibrarySizes, getPlaylist, listLibrary, type LibraryItem, type PlaylistDetail } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { usePlayer } from "@/stores/playerStore";
 import { keptKey, makePlan, type Plan } from "./plan";
@@ -22,6 +22,8 @@ let plan: Plan | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let running = false;
 let again = false;
+let lastSizes: { sizes: Record<string, number>; compact?: Record<string, number> } | null = null;
+let round = false; // the 10-minute round asks for sizes again
 /** Copies being fetched again in a newer version of a track already stored (no drop sound when they arrive). */
 const refreshes = new Set<string>();
 
@@ -65,7 +67,7 @@ export function startOffline() {
     if (e.data?.type === "offline-bg") scheduleSync(0);
   });
   (navigator as unknown as { connection?: EventTarget }).connection?.addEventListener?.("change", () => scheduleSync(1000));
-  setInterval(() => scheduleSync(0), 10 * 60 * 1000);
+  setInterval(() => { round = true; scheduleSync(0); }, 10 * 60 * 1000);
   scheduleSync(0);
 }
 
@@ -95,7 +97,14 @@ async function sync() {
     // local folder): nothing to copy.
     const lib = config.library?.mode;
     if (!lib || lib === "none" || config.auth?.setup || (config.auth?.enabled && !config.auth.user) || filesHere(lib)) return;
-    const [{ items }, { sizes, compact: compactSizes }] = await Promise.all([listLibrary(), getLibrarySizes()]);
+    // The library the page holds (kept up to date in place, VIS-25); only without one is it asked for. Sizes are asked
+    // again only when tracks without a known size appear, or at the 10-minute round.
+    const held = queryClient.getQueryData<{ items: LibraryItem[] }>(["library"]);
+    const { items } = held ?? (await listLibrary());
+    const known = lastSizes;
+    const need = round || !known || items.some((t) => !t.unresolved && known.sizes[String(t.id)] === undefined);
+    const { sizes, compact: compactSizes } = need ? (lastSizes = await getLibrarySizes()) : known;
+    round = false;
     // Without Compact copies on the server, everything is kept in the original quality.
     const chosen = useOfflinePrefs.getState();
     const prefs = config.compact

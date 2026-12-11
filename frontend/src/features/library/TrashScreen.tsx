@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RotateCcw, Trash2, X } from "lucide-react";
-import { deleteForever, emptyTrash, listTrash, restoreTrack, type TrashItem } from "@/api";
+import { emptyTrash, listTrash, type TrashItem } from "@/api";
 import { confirm } from "@/app/confirm";
 import { useCanEdit, useIsAdmin } from "@/app/configStore";
-import { toastInfo } from "@/app/toast";
+import { toastError, toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { EmptyState, MediaRow } from "my-you-eye";
 import type { SelectionContext } from "@/stores/selection";
@@ -15,7 +15,7 @@ import { useRowSelect } from "./select/useRowSelect";
 import { BarButton, ListHeader } from "./ListHeader";
 import { useCrumbs } from "./crumbs";
 import { fmtSize } from "./listMeta";
-import { libraryKey, playlistsKey } from "./data";
+import { forgetNow, restoreNow } from "./trashNow";
 
 const daysLeft = (n: number) => (n <= 0 ? "Goes today" : n === 1 ? "1 day left" : `${n} days left`);
 
@@ -35,11 +35,8 @@ export function TrashScreen() {
   // Beside a server the list holds both kinds: each says where it lives (owner, 2026-12-08).
   const mixed = items.some((t) => t.where === "phone") && items.some((t) => t.where !== "phone");
 
-  const refresh = () => Promise.all([
-    qc.invalidateQueries({ queryKey: ["trash"] }),
-    qc.invalidateQueries({ queryKey: libraryKey }),
-    qc.invalidateQueries({ queryKey: playlistsKey }),
-  ]);
+  // Emptying the Trash changes only the Trash: the library and playlists are not loaded again.
+  const refresh = () => qc.invalidateQueries({ queryKey: ["trash"] });
   const run = async (work: () => Promise<unknown>, done?: string) => {
     try {
       await work();
@@ -50,10 +47,11 @@ export function TrashScreen() {
       toastFail("That did not work", "Trash action failed", e);
     }
   };
-  const restore = (t: TrashItem) => void run(() => restoreTrack(t.track_id), "Restored to the library");
+  // At once (VIS-25): the row leaves the Trash now; a refusal puts it back with an error.
+  const restore = (t: TrashItem) => void restoreNow([t]).then((no) => no.length ? toastError("Could not restore the track") : toastInfo("Restored to the library"));
   const forever = async (t: TrashItem) => {
     const ok = await confirm({ title: `Delete "${t.title}" for good?`, description: "The track and its files are deleted for good.", confirmLabel: "Delete for Good", destructive: true });
-    if (ok) void run(() => deleteForever(t.track_id));
+    if (ok) void forgetNow([t]).then((no) => { if (no.length) toastError("Could not delete the track for good"); });
   };
   const empty = async () => {
     const ok = await confirm({ title: "Empty the Trash?", description: "These tracks and their files are deleted for good.", confirmLabel: "Empty Trash", destructive: true });

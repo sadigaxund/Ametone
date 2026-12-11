@@ -186,7 +186,8 @@ def restore(track_id: str) -> dict:
     if sc.get("file_pending"):  # a tag edit made just before it was deleted: the file follows now
         from .store import sync_pending_file
         sync_pending_file(track_id)
-    return {"track_id": track_id, "restored": True}
+    # `playlists`: the ones it went back into, so a page can raise their counts in place.
+    return {"track_id": track_id, "restored": True, "playlists": [pid for pid, _ in t.get("playlists") or []]}
 
 
 def _forget(track_id: str, idx: dict) -> None:

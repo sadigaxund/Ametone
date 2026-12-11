@@ -148,7 +148,7 @@ export interface TrashItem {
   /** "phone": a Music Folder file in the phone's Trash (api/local/trash.ts); else the server's. */
   where?: "phone" | "server";
 }
-type TrashList = { items: TrashItem[]; days: number };
+export type TrashList = { items: TrashItem[]; days: number };
 // Beside a server, the Android app's Trash also holds Music Folder files (owner, 2026-12-08): one list, each item
 // going back to where it lives. A phone track's id starts with "ph".
 const besideServer = () => APP_BUILD && !isPhoneLibrary();
@@ -166,9 +166,11 @@ export async function listTrash(): Promise<TrashList> {
   if (!phone.items.length) return main;
   return { days: main.days, items: [...main.items.map((i) => ({ ...i, where: "server" as const })), ...phone.items].sort((a, b) => b.at - a.at) };
 }
+/** `item`: the track's row as /library lists it, `playlists`: the ones it went back into (servers from 2026.12.5). */
+export type Restored = { restored?: boolean; item?: LibraryItem | null; playlists?: string[] };
 export const restoreTrack = (trackId: string) => onPhone(trackId)
-  ? phoneCall<unknown>("POST", `/library/trash/${encodeURIComponent(trackId)}/restore`)
-  : apiPost<unknown>(`/library/trash/${encodeURIComponent(trackId)}/restore`);
+  ? phoneCall<Restored>("POST", `/library/trash/${encodeURIComponent(trackId)}/restore`)
+  : apiPost<Restored>(`/library/trash/${encodeURIComponent(trackId)}/restore`);
 export const deleteForever = (trackId: string) => onPhone(trackId)
   ? phoneCall<unknown>("DELETE", `/library/trash/${encodeURIComponent(trackId)}`)
   : apiDelete<unknown>(`/library/trash/${encodeURIComponent(trackId)}`);

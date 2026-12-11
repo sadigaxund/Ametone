@@ -82,15 +82,27 @@ def library_list():
     items = accounts.overlay(db.get_library())
     heard = stats.per_track()
     for it in items:
-        h = heard.get(it.get("track_id") or "") or {}
-        it["listened"] = round(h.get("s", 0))
-        it["skips"] = h.get("k", 0)
-        it["recent_plays"] = h.get("r", 0)
-        # The picture's own address once it was seen (docs/plan.md 17.7): tracks sharing a picture share one copy.
-        ch = covers.known_hash(it.get("track_id") or "", it.get("updated_at") or "")
-        if ch:
-            it["cover_hash"] = ch
+        _listing(it, heard)
     return {"items": items}
+
+
+def _listing(it: dict, heard: dict) -> dict:
+    """A /library row's extra fields: its listening from Stats and its picture's address."""
+    h = heard.get(it.get("track_id") or "") or {}
+    it["listened"] = round(h.get("s", 0))
+    it["skips"] = h.get("k", 0)
+    it["recent_plays"] = h.get("r", 0)
+    # The picture's own address once it was seen (docs/plan.md 17.7): tracks sharing a picture share one copy.
+    ch = covers.known_hash(it.get("track_id") or "", it.get("updated_at") or "")
+    if ch:
+        it["cover_hash"] = ch
+    return it
+
+
+def library_row(track_id: str) -> Optional[dict]:
+    """One track's row exactly as /library lists it, so a page can put it into its list in place."""
+    row = next((it for it in db.get_library() if it.get("track_id") == track_id), None)
+    return _listing(accounts.overlay([row])[0], stats.per_track()) if row else None
 
 
 _size_cache: dict = {}
@@ -135,7 +147,9 @@ def library_trash():
 def library_trash_restore(track_id: str):
     _require_library()
     try:
-        return trash.restore(track_id)
+        out = trash.restore(track_id)
+        out["item"] = library_row(track_id)  # the row as /library lists it (servers from 2026.12.5)
+        return out
     except trash.TrashError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
