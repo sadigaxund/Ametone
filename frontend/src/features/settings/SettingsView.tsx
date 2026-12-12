@@ -13,6 +13,7 @@ import { AccountSection } from "./AccountSection";
 import { PhoneLibrarySection } from "./PhoneLibrarySection";
 import { SharingSection } from "./SharingSection";
 import { APP_BUILD } from "@/app/appBuild";
+import { isPhoneLibrary } from "@/api/server";
 import { ServerStorageSection } from "./ServerStorageSection";
 import { StorageSection } from "./StorageSection";
 
@@ -27,14 +28,17 @@ interface Entry {
  * `#/settings` (Settings rework): one card per section; an index on the left that scrolls to a section and marks the
  * one in view; on a phone the index is a row of chips. Sections that do not apply here are left out.
  */
-/** Quiet version line at the end of Settings; in remote mode also the library server's when it differs. */
+/** Quiet version line at the end of Settings (SET-49): this app or page, then the server its library is on. Without a
+ *  server (the phone's own library, the desktop app's own folder) only the first. */
 function VersionLine() {
-  const version = useConfig((s) => s.config?.version);
-  const owner = useConfig((s) => s.config?.owner_version ?? s.config?.server_version);
-  if (!version) return null;
+  const server = useConfig((s) => {
+    const c = s.config;
+    if (!c) return undefined;
+    return c.owner_version ?? c.server_version ?? (desktop || isPhoneLibrary() ? undefined : c.version);
+  });
   return (
     <p className="m-0 text-center text-xs text-muted tabular-nums">
-      Ametone {version}{owner && owner !== version ? ` · server ${owner}` : ""}
+      Client {__AMETONE_VERSION__}{server ? ` · Server ${server}` : ""}
     </p>
   );
 }
