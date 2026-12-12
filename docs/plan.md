@@ -472,6 +472,8 @@ Design rule (spec VIS-25; owner locked 2026-12-11: "fine, as long as the final s
 - [x] Settings › Users: "Add Person" becomes "Add User" (owner 2026-12-12). `settings/UsersSection.tsx`.
 - Kept Offline keeps its name, and the menu keeps Keep Offline for automatic copies too; no extra line in its (i) (owner 2026-12-12).
 
+- [ ] The version line at the bottom of Settings says whose version it is (owner 2026-12-12, after updating the Android app and still reading the server's 2026.12.5 there): "Client 2026.12.6 · Server 2026.12.5" (the owner's word: Client, not App). Today `SettingsView.tsx` shows `config.version`, the server's, without saying so, and the page does not know the app's own version (the APK's versionName, from pyproject.toml): pass it into the app build.
+
 ## Deferred
 - Plugin ideas (owner, 2026-12-06; Internet Archive is done: ametone-archive, preinstalled through plugins.py DEFAULT_PLUGINS): a universal link resolver via song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music links); Bandcamp; SoundCloud. Not now: podcasts (RSS).
 - Metadata provider plugins, a new plugin kind (owner: for later): MusicBrainz lookup (free, no key, 1 request a second) and AcoustID fingerprints (free API key for non-commercial use; needs Chromaprint's fpcalc) to fill and fix tags, LRCLIB lyrics; later AI search, and recognising a song you hear (Shazam-style: microphone, other apps' sound on Android 10+, system sound in the desktop app; needs a recognition service such as AudD or ACRCloud, not AcoustID). Deferred (owner, 2026-12-06).
