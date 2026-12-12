@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "./client";
+import { deviceId } from "./deviceId";
 import { mediaUrl } from "./server";
 
 /** Roles (docs/plan.md 20): admin changes the server; editor changes the shared library; listener plays. */
@@ -36,19 +37,32 @@ export interface SessionInfo {
 export const authStatus = () => apiGet<{ enabled: boolean; user: AuthUser | null }>("/auth/status");
 /** The first start's "Continue without accounts" (needs the setup code, like the first admin). */
 export const openServer = (code: string) => apiPost<{ open: boolean }>("/auth/open", { code });
-export const setupAuth = (name: string, password: string, app = false, code = "") => apiPost<SignedIn>("/auth/setup", { name, password, app, code });
+export const setupAuth = (name: string, password: string, app = false, code = "") => apiPost<SignedIn>("/auth/setup", { name, password, app, code, device: deviceId() });
 export const signIn = (name: string, password: string, app = false, label = "") =>
-  apiPost<SignedIn>("/auth/login", { name, password, app, label });
+  apiPost<SignedIn>("/auth/login", { name, password, app, label, device: deviceId() });
 /** Sign-in by pairing (docs/plan.md 15.8): a short code for another device (5 minutes, single use)… */
 export const pairCode = () => apiPost<{ code: string; expires: number }>("/auth/pair");
 /** …which that device trades for its own app session. */
-export const claimPairCode = (code: string, label = "") => apiPost<SignedIn>("/auth/pair/claim", { code, label });
+export const claimPairCode = (code: string, label = "") => apiPost<SignedIn>("/auth/pair/claim", { code, label, device: deviceId() });
 /** Your picture (base64 JPEG/PNG); null goes back to the initial. */
 export const putPicture = (coverBase64: string | null) => apiPut<{ picture: string }>("/auth/picture", { cover_base64: coverBase64 });
 export const pictureUrl = (uid: string, version: string) => mediaUrl(`/users/${encodeURIComponent(uid)}/picture?v=${encodeURIComponent(version)}`);
 export const signOut = () => apiPost<{ ok: boolean }>("/auth/logout");
 export const changePassword = (current: string, next: string, app = false) =>
-  apiPost<SignedIn>("/auth/password", { current, new: next, app });
+  apiPost<SignedIn>("/auth/password", { current, new: next, app, label: app ? "Ametone for Android" : "", device: deviceId() });
+
+const SAID = "ametone.device.said";
+/** Signed in before devices had an id: say it once for this server's account (an older server answers 404). */
+export async function sayDevice(server: string, user: string) {
+  const what = `${server}|${user}|${deviceId()}`;
+  try {
+    if (localStorage.getItem(SAID) === what) return;
+    await apiPost("/auth/device", { device: deviceId() });
+    localStorage.setItem(SAID, what);
+  } catch {
+    /* an older server, or away: the next start asks again */
+  }
+}
 export const listSessions = () => apiGet<{ current: string; sessions: SessionInfo[] }>("/auth/sessions");
 export const endSession = (id: string) => apiDelete<{ ok: boolean }>(`/auth/sessions/${encodeURIComponent(id)}`);
 export const listUsers = () => apiGet<{ users: AuthUser[] }>("/auth/users");

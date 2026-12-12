@@ -232,6 +232,7 @@
   "PATCH /shares/{token}": {
    "path:token": true
   },
+  "POST /auth/device": {},
   "POST /auth/login": {},
   "POST /auth/logout": {},
   "POST /auth/open": {},

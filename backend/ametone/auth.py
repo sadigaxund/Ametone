@@ -333,7 +333,7 @@ def check_password(uid: str, password: str, who: str = "?") -> bool:
     return ok
 
 
-def sign_in(name: str, password: str, app: bool = False, label: str = "", who: str = "?") -> dict:
+def sign_in(name: str, password: str, app: bool = False, label: str = "", who: str = "?", device: str = "") -> dict:
     """A new session: {token, media_key, user, expires}. Wrong username or password: AuthError; too many wrong tries
     from this address or for this account: throttle.TooMany (throttle.py), before the password is even checked."""
     key = str(name or "").strip().lower()
@@ -351,18 +351,44 @@ def sign_in(name: str, password: str, app: bool = False, label: str = "", who: s
     throttle.succeeded(who, f"name:{key}", mark)
     if _weaker(u["pw"]):
         _rehash(u["id"], str(password or ""))
-    return _new_session(u, app, label)
+    return _new_session(u, app, label, device)
 
 
-def _new_session(u: dict, app: bool, label: str) -> dict:
+def _device_key(device: str) -> str:
+    """A device's own id (frontend api/deviceId.ts) as it is kept: a hash, so auth.json holds nobody's hardware id.
+    "" for none, or for something that is not one."""
+    device = str(device or "")
+    return _sha("device:" + device)[:24] if re.fullmatch(r"[A-Za-z0-9._-]{8,80}", device) else ""
+
+
+def set_device(uid: str, session_id: str, device: str) -> None:
+    """A device signed in before it sent an id says which it is; its older sessions end (one entry per device)."""
+    key = _device_key(device)
+    if not key:
+        return
+    with _lock:
+        doc = _load()
+        s = next((s for s in doc["sessions"] if s["id"] == session_id and s["user"] == uid), None)
+        if not s or s.get("device") == key:
+            return
+        s["device"] = key
+        doc["sessions"] = [x for x in doc["sessions"] if x is s or x["user"] != uid or x.get("device") != key]
+        _save()
+
+
+def _new_session(u: dict, app: bool, label: str, device: str = "") -> dict:
+    """The id of a device never signs anyone in: it only says which older session this one replaces (SET-38)."""
     token, mk = secrets.token_urlsafe(32), secrets.token_urlsafe(24)
     now = int(time.time())
     days = APP_DAYS if app else BROWSER_DAYS
     s = {"id": uuid.uuid4().hex[:12], "h": _sha(token), "mk": _sha(mk), "user": u["id"], "kind": "app" if app else "browser",
          "label": str(label or "")[:80], "created": now, "last": now, "expires": now + days * 86400}
+    key = _device_key(device)
+    if key:
+        s["device"] = key
     with _lock:
         doc = _load()
-        doc["sessions"] = [x for x in doc["sessions"] if x["expires"] > now]
+        doc["sessions"] = [x for x in doc["sessions"] if x["expires"] > now and not (key and x["user"] == u["id"] and x.get("device") == key)]
         doc["sessions"].append(s)
         _save()
     return {"token": token, "media_key": mk, "user": _public(u), "expires": s["expires"], "session": s["id"]}
@@ -468,7 +494,7 @@ def new_pair_code(uid: str) -> dict:
     return {"code": f"{code[:4]}-{code[4:]}", "expires": int(now + PAIR_SECONDS)}
 
 
-def claim_pair_code(code: str, who: str, label: str = "") -> dict:
+def claim_pair_code(code: str, who: str, label: str = "", device: str = "") -> dict:
     """Trade a code for an app session (as sign_in with app=True). AuthError when wrong, used or expired."""
     key = "".join(ch for ch in str(code or "").upper() if ch.isalnum())
     now = time.time()
@@ -489,7 +515,7 @@ def claim_pair_code(code: str, who: str, label: str = "") -> dict:
     if not u:
         raise AuthError("That code is wrong or has ended. Get a new one on the signed-in device.")
     throttle.succeeded(who, f"pair-code:{who}", mark)
-    return _new_session(u, True, label)
+    return _new_session(u, True, label, device)
 
 
 def session_user(token: Optional[str] = None, media_key: Optional[str] = None) -> Optional[dict]:

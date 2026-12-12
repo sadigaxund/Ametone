@@ -131,10 +131,11 @@ def _write_session(data: Optional[dict]) -> None:
 
 def sign_in(name: str, password: str) -> dict:
     """Sign in to the owner as an app (a year-long token), trying its addresses in order. Raises ValueError."""
+    from .instance import server_id
     last = "No library server answers."
     for u in urls():
         try:
-            r = httpx.post(u + "/auth/login", json={"name": name, "password": password, "app": True, "label": "Ametone Desktop"},
+            r = httpx.post(u + "/auth/login", json={"name": name, "password": password, "app": True, "label": "Ametone Desktop", "device": server_id()},
                            headers=_access(u), timeout=8.0)
         except httpx.HTTPError:
             continue

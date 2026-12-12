@@ -47,6 +47,10 @@ def _guard(fn, *a, **kw):
         raise HTTPException(status_code=400, detail=str(e))
 
 
+def _device(body: dict) -> str:
+    return str(body.get("device") or "")
+
+
 def _device_label(body: dict, request: Request) -> str:
     """A session's name in Settings › Account: what the app sent, else "Chrome on Linux" from the browser's string."""
     given = str(body.get("label") or "").strip()
@@ -131,7 +135,7 @@ def setup(request: Request, response: Response, body: dict = Body(...)):
         raise HTTPException(status_code=409, detail="Sign-in is already set up.")
     _first_start(request, body)
     _guard(auth.create_user, body.get("name"), body.get("password"), "admin", True)
-    s = _guard(auth.sign_in, body.get("name"), body.get("password"), bool(body.get("app")), str(body.get("label") or ""), client_address(request))
+    s = _guard(auth.sign_in, body.get("name"), body.get("password"), bool(body.get("app")), _device_label(body, request), client_address(request), _device(body))
     return _answer(request, response, body, s)
 
 
@@ -149,7 +153,7 @@ def open_server(request: Request, body: dict = Body(...)):
 def login(request: Request, response: Response, body: dict = Body(...)):
     """`app: true` for an app: a year-long session whose token the app keeps (Bearer); otherwise a cookie."""
     try:
-        s = auth.sign_in(body.get("name"), body.get("password"), bool(body.get("app")), _device_label(body, request), client_address(request))
+        s = auth.sign_in(body.get("name"), body.get("password"), bool(body.get("app")), _device_label(body, request), client_address(request), _device(body))
     except throttle.TooMany as e:
         raise _too_many(e)
     except auth.AuthError as e:
@@ -167,7 +171,7 @@ def pair_code(request: Request):
 def pair_claim(request: Request, body: dict = Body(...)):
     """The other side: trade the code for an app session (open in the sign-in gate, like /auth/login)."""
     try:
-        return auth.claim_pair_code(body.get("code"), client_address(request), _device_label(body, request))
+        return auth.claim_pair_code(body.get("code"), client_address(request), _device_label(body, request), _device(body))
     except throttle.TooMany as e:
         raise _too_many(e)
     except auth.AuthError as e:
@@ -190,8 +194,16 @@ def change_password(request: Request, response: Response, body: dict = Body(...)
     if not _guard(auth.check_password, u["id"], str(body.get("current") or ""), client_address(request)):
         raise HTTPException(status_code=400, detail="The current password is wrong.")
     _guard(auth.update_user, u["id"], password=body.get("new"))
-    s = _guard(auth.sign_in, u["name"], body.get("new"), bool(body.get("app")), "", client_address(request))
+    s = _guard(auth.sign_in, u["name"], body.get("new"), bool(body.get("app")), _device_label(body, request), client_address(request), _device(body))
     return _answer(request, response, body, s)
+
+
+@router.post("/auth/device")
+def this_device(request: Request, body: dict = Body(...)):
+    """Which device this session is (`device`, its own id), for one signed in before devices had one."""
+    u = _me(request)
+    auth.set_device(u["id"], u["session"], _device(body))
+    return {"ok": True}
 
 
 @router.get("/auth/sessions")

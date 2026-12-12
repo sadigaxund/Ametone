@@ -2,7 +2,7 @@ import { useMeta } from "@/stores/downloadMeta";
 import { isPhoneLibrary, PHONE, serverLink, setServerLink } from "@/api/server";
 import { APP_BUILD } from "./appBuild";
 import { create } from "zustand";
-import { getConfig, type AppConfig } from "@/api";
+import { getConfig, sayDevice, type AppConfig } from "@/api";
 import { setRelay } from "@/api/away";
 import { desktop } from "./desktop";
 import { switchAccountPrefs } from "./accountPrefs";
@@ -41,6 +41,7 @@ export const useConfig = create<ConfigState>((set, get) => ({
         return;
       }
       set({ config, status: "ready" });
+      if (auth?.enabled && auth.user) void sayDevice(config.server_id ?? "", auth.user.id);
       // The desktop app on another server's library: the banner and waiting changes while that server is away.
       const lib = config.library;
       setRelay(desktop !== undefined && lib?.mode === "remote", lib?.mode === "remote" ? lib.online : undefined);
