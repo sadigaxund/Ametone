@@ -64,11 +64,12 @@ function SettingsPage() {
     // Display and Ambience first: the ones changed most (user 2026-12-02).
     { id: "display", label: "Display", icon: <Monitor aria-hidden className="size-4" />, body: <DisplaySection /> },
     { id: "ambience", label: "Ambience", icon: <AudioLines aria-hidden className="size-4" />, body: <AmbienceSection /> },
-    { id: "playback", label: "Playback", icon: <Blend aria-hidden className="size-4" />, body: <PlaybackSection /> },
+    // No library, no player and nothing to keep offline (a plugin-only server's page).
+    ...(library || desktop ? [{ id: "playback", label: "Playback", icon: <Blend aria-hidden className="size-4" />, body: <PlaybackSection /> }] : []),
     ...(desktop || libMode === "remote" || (library && !APP_BUILD) ? [{ id: "library", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <LibrarySection /> }] : []),
     // The desktop app with its own music folder needs no offline storage (its tracks are already on this computer).
     // The Android app beside a server keeps copies too (docs/plan.md 15.8); its own phone library needs none.
-    ...((!desktop || remote) && !(APP_BUILD && phone)
+    ...((library || remote) && (!desktop || remote) && !(APP_BUILD && phone)
       ? [{ id: "storage", label: "Storage & Offline", icon: <HardDriveDownload aria-hidden className="size-4" />, body: <StorageSection /> }]
       : []),
     ...(APP_BUILD ? [{ id: "phone", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <PhoneLibrarySection /> }] : []),

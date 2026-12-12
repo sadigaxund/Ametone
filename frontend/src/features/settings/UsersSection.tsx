@@ -5,6 +5,7 @@ import { Avatar, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, Dr
 import { addUser, editUser, listUsers, pictureUrl, removeUser, roleOf, type AuthUser, type Role } from "@/api";
 import { ROLE_NAME, roleDoes } from "@/app/roles";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
+import { useConfig } from "@/app/configStore";
 import { confirm } from "@/app/confirm";
 import { toastError, toastInfo } from "@/app/toast";
 import { serverSaid } from "@/app/toastFail";
@@ -18,7 +19,7 @@ const KEY = ["auth-users"] as const;
 /** One column grid for every row, so roles, inputs and buttons line up from row to row; on a phone (layout A's width) they wrap. */
 const PHONE_WRAP = "@max-[36rem]/settings-row:flex @max-[36rem]/settings-row:flex-wrap @max-[36rem]/settings-row:justify-start";
 const GRID = `grid grid-cols-[10.5rem_8.5rem_5.5rem] items-center gap-2 ${PHONE_WRAP}`;
-/** Adding: username, password, role, Add (a new account is a Listener unless picked otherwise). */
+/** Adding: username, password, role, Add (the role starts on Listener, on a server without a library on Editor). */
 const ADD_GRID = `grid grid-cols-[8.5rem_8.5rem_7.5rem_4.5rem] items-center gap-2 ${PHONE_WRAP}`;
 
 export function UsersSection({ meId }: { meId: string }) {
@@ -26,7 +27,9 @@ export function UsersSection({ meId }: { meId: string }) {
   const { data } = useQuery({ queryKey: KEY, queryFn: listUsers });
   const [name, setName] = useState("");
   const [pw, setPw] = useState("");
-  const [role, setRole] = useState<Role>("listener");
+  // Without a library there is nothing to listen to and Import is all there is, which a Listener may not use (SET-50).
+  const first: Role = useConfig((s) => !!s.config?.browser_download_mode || !!s.config?.processing) ? "editor" : "listener";
+  const [role, setRole] = useState<Role>(first);
   const phone = useMediaQuery("(max-width: 40rem)");
   const refresh = () => qc.invalidateQueries({ queryKey: KEY });
   const run = async (fn: () => Promise<unknown>, done?: string) => {
@@ -94,7 +97,7 @@ export function UsersSection({ meId }: { meId: string }) {
           <OptionSelect className="w-full" label="Role" options={ROLES} value={role} onChange={(r) => setRole(r as Role)} />
           <Button
             variant="primary" size="sm" className="w-full" disabled={!name.trim() || pw.length < 8}
-            onClick={() => void run(async () => { await addUser(name.trim(), pw, role); setName(""); setPw(""); setRole("listener"); }, "Account added")}
+            onClick={() => void run(async () => { await addUser(name.trim(), pw, role); setName(""); setPw(""); setRole(first); }, "Account added")}
           >
             Add
           </Button>

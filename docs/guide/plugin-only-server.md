@@ -24,6 +24,10 @@ services:
 ```
 
 The first start is as for any server ([Server](server.md), First Start): an admin account with the setup code, or
-Continue without accounts for one that stays at home. Source plugins: [Plugins](plugins.md).
+Continue without accounts for one that stays at home. Source plugins: Settings › Plugins ([Plugins](plugins.md)).
+
+To let other people use it, add them in Settings › Users as **Editor** (a Listener may not import). Each finished file
+goes to the person who made it, and only admins change plugins and users. For access from outside your home, use HTTPS:
+[Cloudflare](cloudflare.md) or [HTTPS](https.md).
 
 Use it from a browser at its address, or from the Android app: [Android App With a Plugin-Only Server](android-with-plugin-only-server.md).

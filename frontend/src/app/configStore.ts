@@ -61,11 +61,9 @@ export const useConfig = create<ConfigState>((set, get) => ({
 export const useServerSaveMode = () =>
   useConfig((s) => s.config !== null && !s.config.browser_download_mode);
 
-/** Settings exist with a library, and always in the desktop app (where the library is set up). */
-export const useSettingsAvailable = () => {
-  const serverSave = useServerSaveMode();
-  return serverSave || desktop !== undefined;
-};
+/** Settings exist on every server, also one without a library: its Users, Plugins and Account are there (SET-50; until
+ *  2026-12-12 its admin could not add a user). And always in the desktop app (where the library is set up). */
+export const useSettingsAvailable = () => useConfig((s) => s.config !== null) || desktop !== undefined;
 
 /** May change the shared library (import, tag edits, reprocess, batch edit, delete): sign-in off, the phone's own
  *  library, or an admin or editor (docs/plan.md 20). The server checks every request too; this only hides buttons. */
