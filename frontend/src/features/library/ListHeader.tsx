@@ -53,7 +53,7 @@ interface Props {
   pin?: { pinned: boolean; onToggle: () => void };
   /** Extra segments at the end of the bar (a Shared list's Copy Link, Add Tracks, Extend...). */
   extra?: ReactNode;
-  /** One action of its own at the right end of the row, apart from the bar (someone's link: Save, owner 2026-12-09). */
+  /** One action of its own beside Play, apart from the bar (someone's link: Save, owner 2026-12-09). */
   end?: ReactNode;
   /** No Shuffle segment (a Shared list's bar is its own actions). */
   noShuffle?: boolean;
@@ -82,9 +82,11 @@ export function BarButton({ label, tip, onClick, children, pressed, wide, badge 
 }
 
 /**
- * Header of every list (U1, 2026-12-04): image, breadcrumb ("Library › Browse › Artists", links in the accent colour; "· Built-in" or "· Dynamic" after it), name, a round
- * Play and one icon-only group, then stat cards. Under 32rem of its own width (phones, a narrow middle column) the
- * image shrinks, the actions move under it and the cards become one row that scrolls sideways (C2).
+ * Header of every list (U1, 2026-12-04; laid out as C, LIB-58, 2026-12-12): image beside the breadcrumb ("Library ›
+ * Browse › Artists", links in the accent colour; "· Built-in" or "· Dynamic" after it) and the name, then the stat
+ * cards, then one row with the icon-only group on the left and a round Play at the right end, where a right thumb
+ * reaches it. The same everywhere; under 32rem of its own width (phones, a narrow middle column) the image shrinks and
+ * the cards scroll sideways in one row (C2).
  */
 export function ListHeader({ crumbs, kind, info, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, end, noShuffle, noPlay }: Props) {
   const n = tracks.length;
@@ -92,15 +94,16 @@ export function ListHeader({ crumbs, kind, info, title, stats, sub, cover, round
   useHeaderEdge(edge);
   return (
     <header ref={edge} className="@container min-w-0 overflow-hidden rounded-ui border border-border">
-      <AmbientBackdrop src={cover || null} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 p-4 @lg:items-end @lg:gap-x-5 @lg:p-5">
+      <AmbientBackdrop src={cover || null} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 p-4 @lg:gap-x-5 @lg:p-5">
         {/* No cover (built-in lists, a playlist without a picture): the tint is the accent itself, like the icon tile. */}
         {!cover && <div aria-hidden className="accent-tint" />}
         <Image
           src={cover ?? ""} alt="" aspect="square" radius={round ? "full" : "sm"}
           fallback={<span className="grid size-full place-items-center bg-primary-soft text-primary [&_svg]:size-1/3">{fallbackIcon}</span>}
-          className="size-24 shrink-0 @lg:row-span-2 @lg:size-35"
+          className="size-24 shrink-0 @lg:size-35"
         />
-        <div className="relative flex min-w-0 flex-col gap-1 @lg:self-end">
+        {/* The text starts just under the picture's top, whatever its length (LIB-58). */}
+        <div className="relative mt-1.5 flex min-w-0 flex-col gap-1 @lg:mt-2">
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-xs font-semibold text-muted">
             {crumbs.map((c, i) => (
               <span key={i} className="flex min-w-0 shrink items-center gap-1">
@@ -118,14 +121,9 @@ export function ListHeader({ crumbs, kind, info, title, stats, sub, cover, round
           <h1 className="m-0 line-clamp-2 break-words font-display text-2xl font-extrabold @lg:text-4xl" title={title}>{title}</h1>
           {sub && <span className="truncate text-sm text-muted">{sub}</span>}
         </div>
-        <div className="relative col-span-2 flex items-center gap-2 @lg:col-span-1 @lg:col-start-2">
-          {!noPlay && (
-            <Tooltip content="Play">
-              <Button variant="secondary" shape="round" size="icon-lg" aria-label={`Play ${title}`} disabled={n === 0} onClick={() => playList(tracks, 0, title, { shuffle: false })}>
-                <Play aria-hidden className="fill-current" />
-              </Button>
-            </Tooltip>
-          )}
+        <StatCards stats={stats} keep={keep} />
+        {/* As tall without Play (the Trash) as with it: every header ends at one height (PLY-43). */}
+        <div className="relative col-span-2 flex min-h-12 items-center gap-2">
           <div className="flex h-9 items-stretch divide-x divide-fg/10 overflow-hidden rounded-ui border border-fg/10 bg-fg/5 [&:has([data-corner-badge])]:overflow-visible">
             {!noShuffle && <BarButton label="Shuffle" onClick={() => playShuffled(tracks, title)}><Shuffle aria-hidden /></BarButton>}
             {middle ?? (keep && <KeepSegment item={keep} />)}
@@ -150,9 +148,17 @@ export function ListHeader({ crumbs, kind, info, title, stats, sub, cover, round
               </DropdownMenu>
             )}
           </div>
-          {end && <div className="ml-auto">{end}</div>}
+          <div className="ml-auto flex items-center gap-2">
+            {end}
+            {!noPlay && (
+              <Tooltip content="Play">
+                <Button variant="secondary" shape="round" size="icon-lg" aria-label={`Play ${title}`} disabled={n === 0} onClick={() => playList(tracks, 0, title, { shuffle: false })}>
+                  <Play aria-hidden className="fill-current" />
+                </Button>
+              </Tooltip>
+            )}
+          </div>
         </div>
-        <StatCards stats={stats} keep={keep} />
       </AmbientBackdrop>
     </header>
   );
@@ -167,7 +173,7 @@ function StatCards({ stats, keep }: { stats: Stat[]; keep?: KeptItem }) {
   const all = [...stats.filter((s) => s.value), ...(busy ? [{ label: "Offline", value: `${progress.stored} of ${progress.total}`, hl: true }] : [])];
   if (!all.length) return null;
   return (
-    <ScrollArea orientation="horizontal" fade className="relative col-span-2 min-w-0">
+    <ScrollArea orientation="horizontal" fade className="relative col-span-2 -mb-1 min-w-0">
       <div className="flex gap-2 pb-1">
         {all.map((s) => (
           <div key={s.label} className="flex min-w-[6.5rem] flex-1 flex-col rounded-ui-sm border border-fg/10 bg-fg/5 px-3 py-1.5">
