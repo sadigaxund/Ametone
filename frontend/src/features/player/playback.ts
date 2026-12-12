@@ -2,7 +2,7 @@
 import type { LibraryItem } from "@/api";
 import { saveModes, usePlayer, type PlayerState } from "@/stores/playerStore";
 import { HISTORY_MAX, identityOrder, shuffledOrder, startOrder } from "./order";
-import { getAudio, loadTrack, seekAudio } from "./engine";
+import { dropLoad, getAudio, loadTrack, seekAudio } from "./engine";
 import { control, handoverBusy } from "./handover";
 import { audibleIntent, softPause, softPlay } from "./fade";
 import { me, needsTakeover, onClosed, useShared } from "./shared";
@@ -92,6 +92,7 @@ export function closePlayer() {
 onClosed(closeHere);
 
 function closeHere() {
+  dropLoad();
   const el = getAudio();
   el.pause();
   el.removeAttribute("src");

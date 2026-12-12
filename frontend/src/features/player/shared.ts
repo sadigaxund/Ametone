@@ -7,7 +7,7 @@ import { getSharedList, isSharedState, type LibraryItem, type SharedState } from
 import { queryClient } from "@/app/queryClient";
 import { usePlayer, usePlayerTime, type QueueEntry } from "@/stores/playerStore";
 import { deviceId, deviceKind, deviceName } from "./device";
-import { getAudio } from "./engine";
+import { getAudio, soundsHere } from "./engine";
 import { fadeTo } from "./fade";
 
 interface Shared {
@@ -57,8 +57,13 @@ export const onAsk = (fn: (s: SharedState) => void) => askHandlers.push(fn);
 
 /** This device was the one playing, and no other has taken over since. */
 let mine = false;
+/** A takeover runs here (handover.ts): the other device is still the active one until it succeeds, so its player must
+ *  not be put over the track loading here (2026-12-12: sound without a player on the phone). */
+let taking = false;
+export const setTaking = (on: boolean) => void (taking = on);
 const unownedHandlers: ((s: SharedState) => void)[] = [];
-/** The server restarted and knows of nobody playing, while this device was (handover.ts claims it again). */
+/** This device plays and the server does not know: it restarted, or Play was pressed while the stream was away
+ *  (handover.ts claims the player again). */
 export const onUnowned = (fn: (s: SharedState) => void) => unownedHandlers.push(fn);
 
 /** The player was closed on some device (playback.ts closes it here too). */
@@ -84,8 +89,23 @@ export const sharedPlaying = (s: SharedState) => s.playing && !!s.devices.find((
 export const sharedPosition = (s: SharedState) => Math.max(0, s.position + (sharedPlaying(s) ? serverNow() - s.at : 0));
 export const sharedListIds = () => sharedList;
 
+/** The server's time of the newest state seen: the stream and the answers to commands come on different connections, so
+ *  an older state can arrive after a newer one. */
+let newest = 0;
+/** Older than one already seen. A whole minute older is the server's clock set back, not a late message. */
+const late = (s: SharedState) => s.now < newest && s.now > newest - 60;
+/** Keep a command's answer as the newest state without acting on it (a takeover under way shows its own track). */
+export function noteState(s: SharedState | null) {
+  if (!s || late(s)) return;
+  newest = s.now;
+  offset = s.now - Date.now() / 1000;
+  useShared.setState({ state: s });
+}
+
 export async function onState(s: SharedState) {
   if (!isSharedState(s)) return; // never let a stray body replace the state (it blanked the app: 2026-12-02)
+  if (late(s)) return;
+  newest = s.now;
   offset = s.now - Date.now() / 1000;
   useShared.setState({ state: s, failed: false });
   if (s.list_version !== listVersion) {
@@ -96,34 +116,50 @@ export async function onState(s: SharedState) {
     } catch {
       /* next state retries */
     }
+    if (late(s)) return; // a newer state came while the list loaded
   }
+  // Started here while the server did not know (the stream was away): this press is the newest, so nothing the server
+  // remembers from before closes it or takes its place.
+  const started = !mine && !taking && !leaving && soundsHere();
   // Only another device taking over stops this one. Nobody at all is a server that restarted (its rooms live in
   // memory): the music went silent there until 2026-12-12.
   if (s.active === me) mine = true;
-  else if (s.active) {
+  else if (started) {
+    unownedHandlers.forEach((fn) => fn(s));
+    return;
+  } else if (s.active && !taking) {
     if (mine) lostActive();
     mine = false;
   } else if (mine) unownedHandlers.forEach((fn) => fn(s));
   // Closed on a device (owner, 2026-12-08: swiping the island away on the phone came back on its next start): closed
   // here too, including a track this device brought back from its own last session before the room said so.
-  if (s.closed && s.closed !== lastClosed && usePlayer.getState().track) closedHandlers.forEach((fn) => fn());
+  if (s.closed && s.closed !== lastClosed && usePlayer.getState().track && !started && !taking) closedHandlers.forEach((fn) => fn());
   lastClosed = s.closed;
   if (s.ask?.device === me && s.ask.since !== lastAsk) {
     lastAsk = s.ask.since;
     askHandlers.forEach((fn) => fn(s));
   }
+  if (taking) return;
   if (s.active && s.active !== me) mirror(s);
   else stopTicker();
 }
 
 /** Another device took over: fade out and stop (the track stays loaded for a quick take back). */
-function lostActive() {
+const lostActive = () => void stopHere();
+
+/** The fade out runs: this sound is ending, not one started here. */
+let leaving = false;
+export async function stopHere() {
   const el = getAudio();
   if (el.paused) return;
-  void fadeTo(el, 0, 150).then(() => {
+  leaving = true;
+  try {
+    await fadeTo(el, 0, 150);
+  } finally {
+    leaving = false;
     el.pause();
     el.volume = 1;
-  });
+  }
 }
 
 function libraryItems(): LibraryItem[] {

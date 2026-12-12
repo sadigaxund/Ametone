@@ -69,6 +69,7 @@ export function loadTrack(track: LibraryItem, opts: { autoplay: boolean; startAt
   const net = compact && url.includes("?") ? `${url}&q=compact` : url;
   el.dataset.server = net; // the player's one retry goes here (recover.ts), also when a stored copy was playing
   const token = ++loads;
+  opening = opts.autoplay;
   if (APP_BUILD && url.includes("?")) {
     // The app has no service worker: a copy stored on this device plays from there (features/offline/appCopy.ts).
     void storedCopy(track, compact).then((blob) => token === loads && start(el, blob ?? net, opts));
@@ -76,8 +77,20 @@ export function loadTrack(track: LibraryItem, opts: { autoplay: boolean; startAt
 }
 
 let loads = 0;
+/** A track asked to play whose address is still being looked up (the app reads its stored copies first). */
+let opening = false;
+
+/** This device makes the sound, or is about to. */
+export const soundsHere = () => opening || (els.length > 0 && !getAudio().paused);
+
+/** The player closed: a load still on its way starts nothing. */
+export const dropLoad = () => {
+  loads++;
+  opening = false;
+};
 
 function start(el: HTMLAudioElement, src: string, opts: { autoplay: boolean; startAt?: number }) {
+  opening = false;
   setSource(el, src);
   if (opts.startAt) {
     const startAt = opts.startAt;

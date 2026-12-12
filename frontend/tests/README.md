@@ -7,6 +7,7 @@ Scripts marked "own backend" start a backend on a free port with a throwaway lib
 - `layout-equal-height.mjs [baseUrl]`: Audio effects and Metadata cards are always equal height (AGENTS.md layout rules). Server you started, default `http://localhost:8765`.
 - `ply-16-swipe-away.mjs`: PLY-16, on a phone (390x844, touch) swiping the island from its left side to the right closes the player and clears the queue; a right-side start or a short swipe does not. Own backend.
 - `ply-15-close-at-end.mjs`: PLY-15, the player closes when the list runs out (last 2 s track played to its end). Own backend.
+- `handover-late-check.mjs [baseUrl]`: PLY-45, two devices with messages that come late, slow tracks or a lost connection (its own proxy): one tap gives sound and the player, the other device is silent, takeover and close still work. Needs `--demo`, Chromium, muted.
 - `crossfade-check.mjs [baseUrl]`: PLY-41, Crossfade: with 5 s the next track starts on the second element for about 5 s, equal power (a² + b² stays 1), the old element lets go; Off and an off-screen page cut as before (Firefox: no audio engine while Off); Pause during a fade stops both. Needs Favorites with 2+ tracks longer than 30 s (`--demo`). Run in Chromium and `BROWSER=firefox`, audio to a null sink as for the click probe.
 - `imp-40-edit-keeps-cut.mjs`: IMP-40, editing a trimmed track shows its saved cut and Save Changes leaves the cut unchanged, in place. Own backend.
 - `lib-21-default-sort.mjs`: LIB-21, the default sort puts new and newly edited tracks first. Own backend.

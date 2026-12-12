@@ -5,10 +5,10 @@
 import { postShared, type SharedState } from "@/api";
 import { toastError } from "@/app/toast";
 import { usePlayer } from "@/stores/playerStore";
-import { getAudio, loadTrack, onAudio } from "./engine";
+import { dropLoad, getAudio, loadTrack, onAudio } from "./engine";
 import { fadeTo } from "./fade";
 import { readResume } from "./resume";
-import { me, needsTakeover, onAsk, onState, onUnowned, sharedListIds, sharedPlaying, sharedPosition, useShared } from "./shared";
+import { me, needsTakeover, noteState, onAsk, onState, onUnowned, setTaking, stopHere, sharedListIds, sharedPlaying, sharedPosition, useShared } from "./shared";
 
 const START_MS = 8000;
 const REPORT_MS = 5000;
@@ -44,15 +44,25 @@ function once(el: HTMLAudioElement, ev: string, ms: number): Promise<boolean> {
 
 const loaded = (el: HTMLAudioElement) => !!el.getAttribute("src") && !el.error && el.readyState >= 1;
 
-/** After a server restart: say again that this device has the player, without touching its sound. */
+/** This device plays and the server does not know (it restarted, or the stream was away when Play was pressed): say
+ *  so, without touching the sound. Refused over and over, another device has the player and this one stops. */
 async function claimAgain(s: SharedState) {
-  if (busy || !usePlayer.getState().track || !loaded(getAudio())) return;
+  if (busy || !usePlayer.getState().track) return;
   busy = true;
+  setTaking(true);
+  let last: SharedState | null = s;
   try {
-    const r = await postShared("take", { device: me, version: s.version });
-    const done = r.ok ? await postShared("started", { device: me, ...snapshot(true) }) : r;
-    if (done.state) await onState(done.state); // refused: another device was faster, and this one now stops
+    for (let i = 0; i < 3 && last; i++) {
+      const r = await postShared("take", { device: me, version: last.version });
+      const done = r.ok ? await postShared("started", { device: me, ...snapshot(true) }) : r;
+      last = done.state;
+      noteState(last);
+      if (done.ok || !last) break; // claimed; or the server is away: its next state asks again
+      if (i === 2) await stopHere();
+    }
   } finally {
+    setTaking(false);
+    if (last) await onState(last);
     busy = false;
     const later = queued;
     queued = [];
@@ -71,6 +81,8 @@ async function takeOver(action: () => void, resume?: boolean) {
       if (r.state) await onState(r.state); // someone else was faster: this player now shows that
       return;
     }
+    noteState(r.state);
+    setTaking(true);
     const wantPlay = resume ?? sharedPlaying(s);
     const track = usePlayer.getState().track;
     // Nobody plays (a server just started): the track loaded here is the one to go on with, where it is; a track that
@@ -88,6 +100,7 @@ async function takeOver(action: () => void, resume?: boolean) {
     void fadeTo(el, 1, 150);
     const done = await postShared("started", { device: me, ...snapshot(true) });
     if (!done.ok) throw new Error("too late");
+    setTaking(false);
     if (done.state) await onState(done.state); // active now, without waiting for the event stream
     // The mirror showed the other device's play state; from now on this player shows its own audio (a Pause pressed
     // here starts nothing, so no pause event would correct it).
@@ -98,12 +111,14 @@ async function takeOver(action: () => void, resume?: boolean) {
     later.forEach((fn) => fn());
   } catch {
     queued = [];
+    dropLoad();
     el.pause();
     el.volume = 1;
     void postShared("cancel", { device: me });
     useShared.setState({ failed: true });
     toastError("Could not play here");
   } finally {
+    setTaking(false);
     busy = false;
   }
 }
