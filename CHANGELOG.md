@@ -9,6 +9,34 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.6] - 2026-12-12
+
+### Upgrading
+- Update the server and the Android app. On 2026.12.5 every server restart could stop Play from working in the app and make it download its automatic copies again.
+- Settings › Account: use Sign Out All Other Devices once to clear old entries. From now on each device has one.
+
+### Added
+- Stats keep copies of their own: one a day for a week, then one a month for a year. If the stats file cannot be read, the server goes on from the newest copy and the Stats page says so.
+- Settings › Account › Connect a Device: the code is in a field with a copy button.
+
+### Changed
+- Signed-In Devices has one entry per device. Signing in again replaces the older entry.
+- Restart Now in Settings › Plugins no longer reloads the page, and the music plays on.
+- Settings: a plugin's line shows its source and its state in plain words. On a phone, each user takes one line.
+- Import: the source picker fills the card on a phone and scrolls sideways, so no name is cut.
+- Phones: a track's menu closes by dragging it down from anywhere, and its main buttons are Next, Queue, Favorite and Add.
+- Android app: Save to Phone is now Save to Music Folder.
+
+### Fixed
+- After a server restart, the Android app and the web client could answer Play with "Could not play this track" until another track was picked.
+- Android app: a server restart deleted the automatic offline copies and downloaded them again.
+- A server restart paused the music on every device.
+- A library file the server could not read, such as the stats, was replaced by an empty one. It is now kept beside the new one.
+- Listening from the last seconds before the server stopped was lost.
+- When the first admin became an editor or was removed, the next admin saw that account's plays, Favorites and stats instead of their own.
+- Copy buttons did nothing on a server opened by a plain http address.
+- Changing your password left an entry named "A browser" in Signed-In Devices.
+
 ## [2026.12.5] - 2026-12-12
 
 ### Upgrading
