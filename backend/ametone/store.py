@@ -409,10 +409,7 @@ def _facet_dir(field: str) -> str:
 
 
 def _facet_index_read(field: str) -> dict:
-    try:
-        return json.loads(writeback.read_text(os.path.join(_facet_dir(field), "index.json")) or "{}")
-    except Exception:
-        return {}
+    return writeback.read_json(os.path.join(_facet_dir(field), "index.json")) or {}
 
 
 def _facet_index_write(field: str, index: dict):

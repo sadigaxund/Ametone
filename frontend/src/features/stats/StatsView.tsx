@@ -10,6 +10,7 @@ import { LibraryStats } from "./LibraryStats";
 import { Clock, Flame, Music, Play } from "lucide-react";
 import { StatTile, TileBar, type StatTileChange } from "@/components/local/StatTile";
 import { fmtListen, SectionHead } from "./parts";
+import { StatsNotice } from "./StatsNotice";
 import { StorageStats } from "./StorageStats";
 import { StoryGallery } from "./stories/StoryGallery";
 import { ListsCard, TopCard } from "./TopAndLists";
@@ -46,6 +47,7 @@ export function StatsView() {
   const playable = items.filter((it) => !it.unresolved);
   return (
     <div className="mx-auto flex min-w-0 max-w-5xl flex-col gap-3.5 pb-8">
+      <StatsNotice notice={data.notice} />
       <StoryGallery stories={data.stories} />
       <SectionHead title="Listening">
         <div className="w-72 max-sm:w-full">

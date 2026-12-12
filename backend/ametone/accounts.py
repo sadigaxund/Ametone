@@ -6,7 +6,7 @@ listening stats, pins, Shared lists, and saved Looks and EQ profiles.
 The account a request belongs to is set by the sign-in gate (`app.py`) in a context variable, so data code asks
 `uid()` instead of passing the request around. Without sign-in there is one account and nothing changes.
 
-Existing data belongs to the first admin (the *primary* account): its Favorites and plays stay in the track sidecars,
+Existing data belongs to the first admin (the *primary* account, `primary` in auth.json, never moved by a role): its Favorites and plays stay in the track sidecars,
 its pins, presets and stats in their old files, and playlists or Shared lists without an `owner` are its. Every other
 account keeps its Favorites, plays, pins and presets in one document, `.ametone/users/<id>.json` (or the cache root
 without a library), and its stats in `.ametone/stats/stats-<id>.json`; playlists and Shared lists carry `owner`.
@@ -47,12 +47,10 @@ def uid() -> Optional[str]:
 
 
 def primary_id() -> Optional[str]:
-    """The first admin: the account that owns everything made before accounts had their own data."""
+    """The first admin: the account that owns everything made before accounts had their own data. Written down once
+    (auth.primary), so it stays that account's whatever its role becomes."""
     from . import auth
-    if not auth.enabled():
-        return None
-    admins = sorted((u for u in auth.users() if u.get("role") == "admin"), key=lambda u: u.get("created") or 0)
-    return admins[0]["id"] if admins else None
+    return auth.primary() if auth.enabled() else None
 
 
 def is_primary(who: Optional[str] = None) -> bool:
@@ -87,10 +85,7 @@ def _doc(who: str) -> dict:
     d = _docs.get(who)
     if d is None:
         from . import writeback
-        try:
-            d = json.loads(writeback.read_text(_path(who)) or "{}")
-        except (OSError, ValueError, TypeError):
-            d = {}
+        d = writeback.read_json(_path(who)) or {}
         d.setdefault("favorites", [])
         d.setdefault("plays", {})
         _docs[who] = d
@@ -146,6 +141,12 @@ def bump_play(track_id: str) -> dict:
         p["last"] = datetime.now().isoformat(sep=" ", timespec="seconds")
         _save(uid() or "")
         return {"play_count": p["n"], "last_played": p["last"]}
+
+
+def played() -> list:
+    """This request's account's plays as library rows, to start its stats from (a non-primary account)."""
+    with _lock:
+        return [{"track_id": t, "play_count": p.get("n", 0), "last_played": p.get("last")} for t, p in _doc(uid() or "")["plays"].items()]
 
 
 def overlay(items: list) -> list:

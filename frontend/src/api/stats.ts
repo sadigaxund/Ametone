@@ -49,6 +49,8 @@ export interface Stats {
     preview?: { reused: number; rendered: number };
   };
   stories: Story[];
+  /** The stats file could not be read: when, the name it was kept under, and the day of the copy that went on. */
+  notice?: { at: string; kept_as: string | null; restored: string | null } | null;
 }
 
 export const statsKey = (range: StatsRange) => ["stats", range] as const;

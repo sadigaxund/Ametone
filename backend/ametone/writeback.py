@@ -12,6 +12,9 @@ batch when any of these happens:
 
 Reads go through `read_text` so a waiting write is seen at once. Renaming and re-tagging audio files after a
 metadata edit wait the same way (`defer_job`), run by the flush before the JSON files.
+
+A file that exists but cannot be read is never written over (docs/plan.md, 2026-12-12: a stats file was, and a year of
+listening went): `read_json` puts it aside under another name first, and says so in the log.
 """
 from __future__ import annotations
 
@@ -69,7 +72,10 @@ def configure(library_dir: Optional[str], cache_root: str, job_runner: Optional[
                 if e.get("shadow") and os.path.exists(e["shadow"]):
                     _pending[path] = {"shadow": e["shadow"], "mode": e.get("mode"), "at": now, "wall": e.get("wall") or time.time()}
                 elif "text" in e:
-                    _pending[path] = {"text": e["text"], "mode": e.get("mode"), "at": now}
+                    if _newer_on_disk(path, e.get("wall")):
+                        log.warning("%s changed after this write was left waiting: the file is kept.", path)
+                        continue
+                    _pending[path] = {"text": e["text"], "mode": e.get("mode"), "at": now, "wall": e.get("wall")}
             for key in doc.get("jobs") or []:
                 _jobs[key] = now
         if _pending or _jobs:
@@ -81,6 +87,15 @@ def configure(library_dir: Optional[str], cache_root: str, job_runner: Optional[
         threading.Thread(target=_loop, daemon=True, name="writeback").start()
 
 
+def _newer_on_disk(path: str, wall: Optional[float]) -> bool:
+    """Was the file written after a waiting write of `wall`? (Then that write is old: a cache folder put back or
+    shared, or a stop between writing the file and the journal.)"""
+    try:
+        return wall is not None and os.path.getmtime(path) > wall + 2
+    except OSError:
+        return False
+
+
 def set_job_runner(fn: Callable[[str], None]) -> None:
     global _job_runner
     _job_runner = fn
@@ -88,6 +103,15 @@ def set_job_runner(fn: Callable[[str], None]) -> None:
 
 def _deferred(path: str) -> bool:
     return bool(_root) and os.path.abspath(path).startswith(_root) and delay_s() > 0
+
+
+def _to_disk(fh) -> None:
+    """The bytes reach the disk before the file takes its name: a power cut leaves the old file or the new one whole."""
+    fh.flush()
+    try:
+        os.fsync(fh.fileno())
+    except OSError:
+        pass  # a network share may not offer it
 
 
 def _write_now(path: str, text, mode: Optional[int]) -> None:
@@ -98,9 +122,11 @@ def _write_now(path: str, text, mode: Optional[int]) -> None:
     if isinstance(text, bytes):
         with os.fdopen(fd, "wb") as fh:
             fh.write(text)
+            _to_disk(fh)
     else:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
+            _to_disk(fh)
     os.replace(tmp, path)
 
 
@@ -169,7 +195,7 @@ def _save_journal() -> None:
     if not _journal:
         return
     with _lock:
-        doc = {"files": {p: ({"shadow": e["shadow"], "mode": e["mode"], "wall": e.get("wall")} if e.get("shadow") else {"text": e["text"], "mode": e["mode"]})
+        doc = {"files": {p: ({"shadow": e["shadow"], "mode": e["mode"], "wall": e.get("wall")} if e.get("shadow") else {"text": e["text"], "mode": e["mode"], "wall": e.get("wall")})
                          for p, e in _pending.items()}, "jobs": list(_jobs)}
     if not doc["files"] and not doc["jobs"]:
         try:
@@ -182,6 +208,8 @@ def _save_journal() -> None:
 
 def write_text(path: str, text: str, mode: Optional[int] = None) -> None:
     """Write a library file now, or soon (batched)."""
+    if path in _blocked:
+        return  # an unreadable file that could not be put aside (set_aside): it stays as it is
     if not _deferred(path):
         with _lock:
             _pending.pop(path, None)
@@ -189,7 +217,7 @@ def write_text(path: str, text: str, mode: Optional[int] = None) -> None:
         return
     with _lock:
         old = _pending.get(path)
-        _pending[path] = {"text": text, "mode": mode, "at": old["at"] if old else time.monotonic()}
+        _pending[path] = {"text": text, "mode": mode, "at": old["at"] if old else time.monotonic(), "wall": time.time()}
         full = len(_pending) + len(_jobs) >= batch()
     _save_journal()
     if full:
@@ -213,6 +241,49 @@ def read_text(path: str) -> Optional[str]:
         with open(path, encoding="utf-8") as fh:
             return fh.read()
     except FileNotFoundError:
+        return None
+
+
+_blocked: set = set()
+
+
+def set_aside(path: str, why) -> Optional[str]:
+    """Keep a file that cannot be read: it gets another name beside its own, so what is written next never replaces
+    it. Returns that name. When it cannot even be renamed, nothing is written to `path` until the next start (None)."""
+    stem, ext = os.path.splitext(path)
+    to = f"{stem}.unreadable-{time.strftime('%Y%m%d-%H%M%S')}{ext}"
+    with _lock:
+        _pending.pop(path, None)
+    _save_journal()
+    try:
+        os.rename(path, to)
+    except FileNotFoundError:
+        return None
+    except OSError as e:
+        _blocked.add(path)
+        log.error("%s cannot be read (%s) nor put aside (%s): it is left alone, and changes to it are not saved until "
+                  "that is fixed and the server starts again.", path, why, e)
+        return None
+    log.error("%s cannot be read (%s): it is kept as %s and a new one is started.", path, why, os.path.basename(to))
+    return os.path.basename(to)
+
+
+def read_json(path: Optional[str], valid: Callable[[object], bool] = lambda d: isinstance(d, dict)):
+    """A library JSON file, or None when there is none. One that cannot be read, is damaged or is not what `valid`
+    expects is put aside first (`set_aside`), then None: nobody's next save may replace it."""
+    if not path:
+        return None
+    try:
+        text = read_text(path)
+        if text is None:
+            return None
+        data = json.loads(text)
+        if not valid(data):
+            raise ValueError("not the expected content")
+        return data
+    except (OSError, ValueError) as e:
+        if path not in _blocked:
+            set_aside(path, e)
         return None
 
 

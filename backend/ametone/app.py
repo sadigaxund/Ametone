@@ -65,6 +65,7 @@ async def lifespan(app: FastAPI):
     preview_chunks.init(CACHE_ROOT)
     yield
     from . import writeback
+    stats.flush()  # the listens of the last seconds too
     writeback.flush()  # stopping: everything waiting reaches the library disk
 
 

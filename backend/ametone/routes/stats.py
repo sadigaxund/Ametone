@@ -43,6 +43,7 @@ def stats_get(request: Request, range: str = Query("month")):
     _require_library()
     sizes = lambda: {int(k): v for k, v in library_sizes()["sizes"].items()}  # noqa: E731
     report = stats_report.build(range, accounts.overlay(db.get_library()), sizes, _has_cover)
+    report["notice"] = stats.notice()
     body = json.dumps(jsonable_encoder(report), separators=(",", ":"), ensure_ascii=False).encode()
     tag = '"' + hashlib.blake2b(body, digest_size=12).hexdigest() + '"'
     headers = {"ETag": tag, "Cache-Control": "private, no-cache"}

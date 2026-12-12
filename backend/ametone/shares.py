@@ -13,7 +13,6 @@ stays as a fixed base.
 """
 from __future__ import annotations
 
-import json
 import os
 import re
 import secrets
@@ -48,11 +47,8 @@ def configure(library_dir: Optional[str]) -> None:
 def _load() -> dict:
     global _doc
     if _doc is None:
-        try:
-            from . import writeback
-            _doc = json.loads(writeback.read_text(_path) or "")
-        except (OSError, ValueError, TypeError):
-            _doc = {}
+        from . import writeback
+        _doc = writeback.read_json(_path) or {}
         _doc.setdefault("shares", [])
     return _doc
 

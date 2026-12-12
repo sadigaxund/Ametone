@@ -80,7 +80,26 @@ def _load() -> dict:
     return _doc
 
 
+def _keep_primary(doc: dict) -> None:
+    """Write down once whose the library's first data is (accounts.py): the first admin at that moment. It never moves
+    with a role again; worked out from the roles on each request, it made plays, Favorites and stats seem gone when the
+    first admin became an editor (2026-12-12)."""
+    if not doc.get("primary"):
+        admins = sorted((u for u in doc["users"] if u.get("role") == "admin"), key=lambda u: u.get("created") or 0)
+        if admins:
+            doc["primary"] = admins[0]["id"]
+
+
+def primary() -> Optional[str]:
+    with _lock:
+        doc = _load()
+        _keep_primary(doc)
+        return doc.get("primary")
+
+
 def _save() -> None:
+    if _doc is not None:
+        _keep_primary(_doc)
     from . import writeback  # batched with the other library files; mode 600 kept (and in the journal)
     if _doc is None:  # the file could not be read (_load): never write over it
         raise AuthError(UNREADABLE)
@@ -273,6 +292,7 @@ def update_user(uid: str, *, role: Optional[str] = None, password: Optional[str]
         u = next((u for u in doc["users"] if u["id"] == uid), None)
         if not u:
             raise AuthError("No such account.")
+        _keep_primary(doc)  # before the role changes
         if role is not None:
             role = _role(role)
             if u["role"] == "admin" and role != "admin" and sum(x["role"] == "admin" for x in doc["users"]) == 1:
@@ -294,6 +314,7 @@ def delete_user(uid: str) -> None:
             raise AuthError("No such account.")
         if u["role"] == "admin" and sum(x["role"] == "admin" for x in doc["users"]) == 1:
             raise AuthError("The last admin cannot be removed.")
+        _keep_primary(doc)
         doc["users"].remove(u)
         doc["sessions"] = [s for s in doc["sessions"] if s["user"] != uid]
         _drop_pairs(uid)

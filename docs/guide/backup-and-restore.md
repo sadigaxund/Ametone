@@ -25,6 +25,19 @@ If `.ametone/auth.json` comes back damaged or unreadable (another owner, a parti
 lets nobody in, rather than opening the server to anyone: it says so in the log and on the sign-in page. Fix the file's
 owner or restore it again; it is read on the next request.
 
+## When a File Cannot Be Read
+
+Any other file in `.ametone/` that the server cannot read (the wrong owner, a cut-off copy) is never written over. It is
+renamed to `<name>.unreadable-<date>` beside its old place, and the log says so.
+
+**Stats** also keep copies of their own in `.ametone/stats/copies/`: one a day for a week, then one a month for a year.
+After an unreadable stats file the server goes on from the newest copy, and the Stats page says what happened. To use
+another copy, or the old file once it is readable again: stop the server, put it in place as
+`.ametone/stats/stats.json`, and start the server.
+
+To start your stats over on purpose, stop the server, delete the whole `.ametone/stats` folder (every account's stats
+are in it), and start the server. The plays counted on each track stay.
+
 ## The Apps
 
 - **Desktop app with its own folder:** the folder is the library; back it up as above. The app's own files

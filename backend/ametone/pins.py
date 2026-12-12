@@ -3,7 +3,6 @@
 One document next to the library (`.ametone/pins.json`, written through writeback.py), so every device shows the
 same sidebar. Proxied in remote mode like the rest of the library.
 """
-import json
 import os
 import threading
 from typing import Optional
@@ -24,11 +23,7 @@ def load() -> list:
         return clean(accounts.get("pins") or [])
     if not _path:
         return []
-    try:
-        data = json.loads(writeback.read_text(_path) or "[]")
-    except ValueError:
-        return []
-    return clean(data)
+    return clean(writeback.read_json(_path, lambda d: isinstance(d, list)) or [])
 
 
 def clean(items) -> list:
