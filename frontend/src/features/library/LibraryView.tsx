@@ -3,10 +3,10 @@ import { setStartView, useStartView } from "./startView";
 import { SharedLinkView } from "@/features/share/SharedLinkView";
 import { LinkView } from "@/features/guest/LinkView";
 import { SharedDialogs } from "@/features/share/SharedDialogs";
-import { useEffect, useMemo } from "react";
+import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Button, EmptyState } from "my-you-eye";
 import { CircleAlert, ListX } from "lucide-react";
-import { useRoute } from "@/app/router";
+import { fixedScope, PageScope, useRoute } from "@/app/router";
 import { useCanEdit } from "@/app/configStore";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { useIsMobile } from "@/util/useMediaQuery";
@@ -28,10 +28,10 @@ import { isPhoneLibrary } from "@/api/server";
 interface ListProps {
   source: ListSource;
   data: ReturnType<typeof useLibrary>;
-  playlists: ReturnType<typeof usePlaylists>["playlists"];
+  manual: ReturnType<typeof usePlaylists>["manual"];
 }
 
-function SourceList({ source, data, playlists }: ListProps) {
+function SourceList({ source, data, manual }: ListProps) {
   const { go } = useRoute();
   const patch = useLibraryUi((s) => s.patch);
   // A phone folder lists all its files, the ones waiting in Unresolved too.
@@ -47,7 +47,6 @@ function SourceList({ source, data, playlists }: ListProps) {
   }, [playlistId, patch]);
   const label =
     source.type === "all" ? "Browse" : source.type === "favorites" ? "Favorites" : source.type === "offline" ? "Kept Offline" : source.type === "stats" ? "From Your Stats" : source.type === "folder" ? (folders.find((f) => f.key === source.id)?.name ?? "Folder") : (v.playlist?.name ?? "Playlist");
-  const manual = playlists.filter((p) => p.kind !== "dynamic");
   const gone = source.type === "playlist" && v.playlistStatus === "error";
   useEffect(() => {
     // The Library opened on a playlist that is not there (deleted, or from another library at this address).
@@ -98,6 +97,32 @@ export function LibraryView() {
   return screen.kind === "link" ? <div className="mx-auto w-full max-w-3xl"><LinkView link={screen.link} /></div> : null;
 }
 
+/** The open page beside (on a phone: under) the sources. Its address comes from the scope LibraryScreens puts around it. */
+const ScreenBody = memo(function ScreenBody() {
+  const { rest } = useRoute();
+  const key = rest.join("/");
+  const screen = parseScreen(rest);
+  const data = useLibrary();
+  const { manual } = usePlaylists();
+
+  // Each screen starts at the top (legacy `showView` reset the scroll).
+  useEffect(() => {
+    document.getElementById("app-main")?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
+  }, [key]);
+
+  switch (screen.kind) {
+    case "list": return <SourceList key={key} source={screen.source} data={data} manual={manual} />;
+    case "trash": return <TrashScreen />;
+    case "unresolved": return <UnresolvedScreen />;
+    case "browse": return <BrowseScreen key={key} field={screen.field} value={screen.value} />;
+    case "edit": return <EditScreen key={key} id={screen.id} />;
+    case "batch": return null; // redirects (LibraryScreens)
+    case "link": return <LinkView key={key} link={screen.link} />;
+    case "shared": return <SharedLinkView key={key} token={screen.token} items={[...data.items, ...data.unresolved]} manualPlaylists={manual} />; // guests get Unresolved tracks too
+  }
+});
+
 function LibraryScreens() {
   const { rest } = useRoute();
   const mobile = useIsMobile();
@@ -130,23 +155,15 @@ function LibraryScreens() {
     go(returnPath);
   }, [screen.kind, returnPath, go, patchUi, canEdit]);
 
-  // Each screen starts at the top (legacy `showView` reset the scroll).
-  useEffect(() => {
-    document.getElementById("app-main")?.scrollTo({ top: 0 });
-    window.scrollTo({ top: 0 });
-  }, [key]);
-
-  let body;
-  switch (screen.kind) {
-    case "list": body = <SourceList key={key} source={screen.source} data={data} playlists={playlists} />; break;
-    case "trash": body = <TrashScreen />; break;
-    case "unresolved": body = <UnresolvedScreen />; break;
-    case "browse": body = <BrowseScreen key={key} field={screen.field} value={screen.value} />; break;
-    case "edit": body = <EditScreen key={key} id={screen.id} />; break;
-    case "batch": body = null; break; // redirects (above)
-    case "link": body = <LinkView key={key} link={screen.link} />; break;
-    case "shared": body = <SharedLinkView key={key} token={screen.token} items={[...data.items, ...data.unresolved]} manualPlaylists={playlists.filter((p) => p.kind !== "dynamic")} />; break; // guests get Unresolved tracks too
-  }
+  // A list picked in the sources shows in a background render (VIS-26): built in one go it held the page for 100 to
+  // 250 ms on a phone, and the picker closed in two or three frames. Every other way here shows at once, or the list
+  // open before would flash (from Stats, say).
+  const address = ["#/library", ...rest.map(encodeURIComponent)].join("/"); // as `paths` writes it
+  const behind = useDeferredValue(address);
+  const [picked, setPicked] = useState("");
+  if (picked && picked === address && behind === address) setPicked("");
+  const shown = picked === address ? behind : address;
+  const scope = useMemo(() => fixedScope("library", shown), [shown]);
 
   return (
     <div className={mobile ? "flex min-w-0 flex-col gap-4" : "flex min-w-0 flex-row items-start gap-5"}>
@@ -156,8 +173,9 @@ function LibraryScreens() {
         unresolvedCount={data.unresolved.length}
         playlists={playlists}
         playlistsLoaded={plStatus !== "pending"}
+        onPick={(path) => setPicked(`#/${path}`)}
       />
-      <div className="min-w-0 flex-1">{body}</div>
+      <div className="min-w-0 flex-1"><PageScope.Provider value={scope}><ScreenBody /></PageScope.Provider></div>
       {canEdit && <BatchDialog open={batchOpen} onOpenChange={(o) => patchUi({ batchOpen: o })} />}
       <SharedDialogs />
     </div>

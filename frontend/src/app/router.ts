@@ -57,6 +57,9 @@ export function pageScope(view: ViewId): PageScopeValue {
   };
 }
 
+/** A scope standing still at one address: what is inside it stays on that page until it gets another scope. */
+export const fixedScope = (view: ViewId, hash: string): PageScopeValue => ({ view, hash: () => hash });
+
 export function useRoute(): Route & { go: (path: string) => void } {
   const scope = useContext(PageScope);
   const hash = useSyncExternalStore(subscribe, scope ? scope.hash : getHash, () => "");

@@ -59,7 +59,7 @@ async function addAllToLibrary(tracks: LibraryItem[], setBusy: (b: boolean) => v
  */
 export function UnresolvedScreen() {
   const data = useLibrary();
-  const { playlists } = usePlaylists();
+  const { manual } = usePlaylists();
   const [busy, setBusy] = useState(false);
   const v = useVisible({ type: "all" }, data.unresolved);
   const { library } = useCrumbs();
@@ -97,7 +97,7 @@ export function UnresolvedScreen() {
           <LibraryToolbar items={data.unresolved} v={v} playlistOrder={false} />
           <TrackList
             v={v} libraryCount={data.unresolved.length} contextLabel="Unresolved" editOnSelect selectKind="unresolved"
-            manualPlaylists={playlists.filter((p) => p.kind !== "dynamic")}
+            manualPlaylists={manual}
           />
         </>
       )}

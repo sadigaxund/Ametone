@@ -2,7 +2,7 @@ import { Heart, Search } from "lucide-react";
 import { Button, Input, Tooltip } from "my-you-eye";
 import { useRoute } from "@/app/router";
 import { useCanEdit } from "@/app/configStore";
-import { useLibraryUi } from "@/stores/libraryUi";
+import { useListUi } from "@/stores/libraryUi";
 import { FilterChips } from "./FilterChips";
 import { FilterPopover } from "./FilterPopover";
 import { PLAYLIST_ORDER, SORT_OPTIONS } from "./filter";
@@ -32,7 +32,7 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
   const heartText = heartLabel ?? (guest ? "Show only tracks you hearted" : "Show favorites only");
   const { go, rest } = useRoute();
   const onFavRoute = rest[0] === "favorites";
-  const ui = useLibraryUi();
+  const ui = useListUi();
   const canEdit = useCanEdit();
   const sortOptions = playlistOrder ? [{ value: PLAYLIST_ORDER, label: orderLabel }, ...SORT_OPTIONS] : SORT_OPTIONS;
   const favOn = v.favOnly;

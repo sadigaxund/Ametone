@@ -3,7 +3,7 @@ import { hasPhoneRows, notOnServer } from "./phoneRows";
 import type { LibraryItem, PlaylistDetail } from "@/api";
 import { useStoredIds } from "@/features/offline/useStoredIds";
 import { useStatsList } from "@/features/stats/statsList";
-import { useLibraryUi } from "@/stores/libraryUi";
+import { useListUi } from "@/stores/libraryUi";
 import { usePlaylistDetail } from "./data";
 import { applyFilters, applySort, DEFAULT_SORT, dynamicTracks, PLAYLIST_ORDER, trackKey } from "./filter";
 import type { ListSource } from "./route";
@@ -34,7 +34,7 @@ export interface Visible {
 
 /** Legacy `sourceItems()` -> `applyFilters` -> `applySort`. Dynamic playlists are evaluated client-side. */
 export function useVisible(source: ListSource, items: LibraryItem[], opts?: { ordered?: boolean }): Visible {
-  const ui = useLibraryUi();
+  const ui = useListUi();
   const stored = useStoredIds();
   const statsList = useStatsList((s) => s.list);
   const offlineOnly = source.type === "offline" || ui.offlineOnly;

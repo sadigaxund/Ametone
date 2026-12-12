@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowDownToLine, CloudOff, ListFilter, Pencil } from "lucide-react";
 import { Badge, Button, Popover, PopoverContent, PopoverTrigger, Switch, Tooltip } from "my-you-eye";
 import { useKeepAvailable } from "@/features/offline/keep";
-import { useLibraryUi } from "@/stores/libraryUi";
+import { useListUi } from "@/stores/libraryUi";
 import { RuleEditor } from "./RuleEditor";
 import type { LibraryItem } from "@/api";
 
@@ -17,7 +17,7 @@ interface Props {
 
 /** Filter button (active-count badge) opening the rule editor; chips render in the toolbar's second row. */
 export function FilterPopover({ items, onBatchEdit, phone = false }: Props) {
-  const ui = useLibraryUi();
+  const ui = useListUi();
   const [open, setOpen] = useState(false);
   const canKeep = useKeepAvailable();
   const count = ui.filters.length + (ui.offlineOnly ? 1 : 0) + (phone && ui.notOnServer ? 1 : 0);

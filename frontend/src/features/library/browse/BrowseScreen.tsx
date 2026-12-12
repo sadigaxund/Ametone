@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { SearchX } from "lucide-react";
 import { Button, EmptyState, Skeleton } from "my-you-eye";
 import { useRoute } from "@/app/router";
-import { useLibraryUi } from "@/stores/libraryUi";
+import { useLibraryUi, useListUi } from "@/stores/libraryUi";
 import { useLibrary, usePlaylists } from "../data";
 import { setStartView, useStartView } from "../startView";
 import { LibraryToolbar } from "../LibraryToolbar";
@@ -17,7 +17,7 @@ import { useFacetCovers } from "./useFacetCovers";
 /** Browse's cover row (opens into the full grid in place); the tracks follow below it in LibraryView. */
 export function BrowseBand({ items }: { items: ReturnType<typeof useLibrary>["items"] }) {
   const { go } = useRoute();
-  const ui = useLibraryUi();
+  const ui = useListUi();
   if (items.length === 0) return null;
   return (
     <BrowseGrid
@@ -33,7 +33,7 @@ export function BrowseBand({ items }: { items: ReturnType<typeof useLibrary>["it
 
 function FacetView({ field, value }: { field: string; value: string }) {
   const { items, status } = useLibrary();
-  const { playlists } = usePlaylists();
+  const { manual } = usePlaylists();
   const { has, cover } = useFacetCovers();
   const facetItems = itemsForFacet(items, field, value);
   const v = useVisible({ type: "all" }, facetItems);
@@ -71,7 +71,7 @@ function FacetView({ field, value }: { field: string; value: string }) {
       {status === "pending" ? (
         <TrackListSkeleton />
       ) : (
-        <TrackList v={v} libraryCount={facetItems.length} contextLabel={facetName(field, value)} manualPlaylists={playlists.filter((p) => p.kind !== "dynamic")} />
+        <TrackList v={v} libraryCount={facetItems.length} contextLabel={facetName(field, value)} manualPlaylists={manual} />
       )}
     </div>
   );

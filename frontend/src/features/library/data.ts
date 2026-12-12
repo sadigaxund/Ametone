@@ -1,7 +1,7 @@
 import { ApiError } from "@/api/client";
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getPlaylist, listLibrary, listPlaylists, type LibraryItem, type PlaylistDetail } from "@/api";
+import { getPlaylist, listLibrary, listPlaylists, type LibraryItem, type PlaylistDetail, type PlaylistSummary } from "@/api";
 import { syncLibrary } from "@/features/player";
 import { queryClient } from "@/app/queryClient";
 
@@ -31,9 +31,13 @@ export function useLibrary() {
   return { ...split, status: query.status, error: query.error, refetch: query.refetch };
 }
 
+const NONE: PlaylistSummary[] = [];
 export function usePlaylists() {
   const query = useQuery({ queryKey: playlistsKey, queryFn: listPlaylists, refetchOnMount: "always" });
-  return { playlists: query.data?.items ?? [], status: query.status };
+  const playlists = query.data?.items ?? NONE;
+  // The ones tracks can be added to. One list for as long as nothing changes: rows compare it (TrackRow's memo).
+  const manual = useMemo(() => playlists.filter((p) => p.kind !== "dynamic"), [playlists]);
+  return { playlists, manual, status: query.status };
 }
 
 export function usePlaylistDetail(id: string | null) {

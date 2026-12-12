@@ -1,7 +1,7 @@
 import { ArrowDownWideNarrow, ArrowUpDown, ArrowUpNarrowWide } from "lucide-react";
 import { Button, Tooltip } from "my-you-eye";
 import { GroupedPicker } from "@/components/local/GroupedPicker";
-import { useLibraryUi } from "@/stores/libraryUi";
+import { useListUi } from "@/stores/libraryUi";
 import type { LibraryItem } from "@/api";
 import { fieldGroups, fieldLabel, isNumericField, NUMERIC_SORT, PLAYLIST_ORDER } from "./filter";
 
@@ -24,7 +24,7 @@ function dirWords(field: string, dir: 1 | -1, numeric: boolean): string {
  * The field label is centred on its button; the sort icon keeps the left edge.
  */
 export function SortControls({ field, options, items }: Props) {
-  const ui = useLibraryUi();
+  const ui = useListUi();
   const locked = field === PLAYLIST_ORDER; // manual order has no direction
   const label = options.find((o) => o.value === field)?.label ?? fieldLabel(field);
   const Dir = ui.sortDir < 0 ? ArrowDownWideNarrow : ArrowUpNarrowWide;

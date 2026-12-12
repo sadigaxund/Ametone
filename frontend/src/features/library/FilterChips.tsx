@@ -1,11 +1,11 @@
 import { X } from "lucide-react";
 import { Badge, Button } from "my-you-eye";
-import { useLibraryUi } from "@/stores/libraryUi";
+import { useListUi } from "@/stores/libraryUi";
 import { describeRule } from "./rules";
 
 /** Active rule chips (in words) on the left; "Clear all" and the count right-aligned. Nothing to show: no row. */
 export function FilterChips({ count, phone = false }: { count: string | null; phone?: boolean }) {
-  const ui = useLibraryUi();
+  const ui = useListUi();
   const notOnServer = phone && ui.notOnServer;
   if (!ui.filters.length && !ui.offlineOnly && !notOnServer && count === null) return null;
   const remove = (i: number) => ui.patch({ filters: ui.filters.filter((_, j) => j !== i) });

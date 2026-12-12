@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useShallow } from "zustand/react/shallow";
 import type { PlaylistFilter } from "@/api";
 
 /**
@@ -48,3 +49,11 @@ export const useLibraryUi = create<LibraryUiState>((set) => ({
   editPlaylistId: null,
   patch: (p) => set(p),
 }));
+
+/** The toolbar's state for a list on screen. Not the whole store: opening a page sets `returnPath`, and every row of
+ *  the list was drawn again for it (2026-12-12, the list picker's stutter). */
+export const useListUi = () =>
+  useLibraryUi(useShallow((s) => ({
+    search: s.search, filters: s.filters, sortField: s.sortField, sortDir: s.sortDir, favOnly: s.favOnly, offlineOnly: s.offlineOnly,
+    notOnServer: s.notOnServer, browseField: s.browseField, browseOpen: s.browseOpen, facetVer: s.facetVer, patch: s.patch,
+  })));

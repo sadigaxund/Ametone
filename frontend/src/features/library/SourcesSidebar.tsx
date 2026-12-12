@@ -33,6 +33,8 @@ interface Props {
   unresolvedCount: number;
   playlists: PlaylistSummary[];
   playlistsLoaded: boolean;
+  /** Told the address before a pick opens it (LibraryView shows it without holding up the picker). */
+  onPick: (path: string) => void;
 }
 
 type FormState = { open: false } | { open: true; playlist: PlaylistSummary | null };
@@ -58,7 +60,7 @@ export function sourceLabel(screen: Screen, playlists: PlaylistSummary[], folder
 /** Empty slot as wide as a playlist row's ⋮ button, so every row's count sits in one column (mock R1). */
 const ACTION_SLOT = <span aria-hidden className="block size-6 shrink-0" />;
 
-export function SourcesSidebar({ screen, items, unresolvedCount, playlists, playlistsLoaded }: Props) {
+export function SourcesSidebar({ screen, items, unresolvedCount, playlists, playlistsLoaded, onPick }: Props) {
   const { go } = useRoute();
   const mobile = useIsMobile();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -88,6 +90,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
 
   const open = (path: string) => {
     setPickerOpen(false); // selecting a source collapses the mobile picker
+    onPick(path);
     go(path);
   };
 
