@@ -9,6 +9,14 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.8] - 2026-12-12
+
+### Changed
+- On a server without a library, adding a user starts on the Editor role, because a Listener may not import.
+
+### Fixed
+- A server without a library (plugin-only) showed only Import: Settings was missing, so its admin could not add users or plugins, and nobody could change their password.
+
 ## [2026.12.7] - 2026-12-12
 
 ### Changed

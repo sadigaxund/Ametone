@@ -27,7 +27,7 @@
 
       frontend = pkgs.buildNpmPackage {
         pname = "ametone-frontend";
-        version = "2026.12.7";
+        version = "2026.12.8";
         # vite.config.ts reads ../pyproject.toml, which is not in this source.
         AMETONE_VERSION = (builtins.fromTOML (builtins.readFile ./pyproject.toml)).project.version;
         src = "${src}/frontend";
@@ -40,7 +40,7 @@
 
       desktop = pkgs.stdenvNoCC.mkDerivation {
         pname = "ametone-desktop";
-        version = "2026.12.7";
+        version = "2026.12.8";
         inherit src;
         nativeBuildInputs = [ pkgs.makeWrapper ];
         dontBuild = true;
