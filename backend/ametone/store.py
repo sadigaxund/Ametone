@@ -66,8 +66,7 @@ def cleanup_stale_sidecars():
                 os.remove(os.path.join(ORIGINALS_DIR, fname))
             except OSError:
                 pass
-    # 4. Prune DB entries that no longer have sidecars.
-    db.prune_stale(META_DIR, PLAYLISTS_DIR)
+    # Index rows without a sidecar go in the rebuild that follows (database.rebuild_from_sidecars).
 
 
 def adopt_file(abs_path: str, rel_path: str, later: bool = False) -> str:

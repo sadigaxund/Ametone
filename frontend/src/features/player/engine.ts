@@ -42,6 +42,10 @@ export const getArmedStatId = () => armedStatId;
 export const disarmStat = () => {
   armedStatId = null;
 };
+/** The playing track's id changed on the server: its play still counts. */
+export const followStat = (from: number, to: number) => {
+  if (armedStatId === from) armedStatId = to;
+};
 
 /**
  * Point the element at a track. `autoplay` mirrors `playById`; `startAt` is the resume position

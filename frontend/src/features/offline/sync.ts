@@ -6,6 +6,7 @@ import { linkedFile } from "@/api/local/links";
 import { audioUrl, getCachePlan, getConfig, getLibrarySizes, getPlaylist, listLibrary, type LibraryItem, type PlaylistDetail } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { usePlayer } from "@/stores/playerStore";
+import { trackKey } from "@/features/library/filter";
 import { keptKey, makePlan, type Plan } from "./plan";
 import { useOfflinePrefs } from "./prefs";
 import { filesHere } from "./keep";
@@ -124,7 +125,20 @@ async function sync() {
         }
       }
     }
-    const autoOrder = prefs.autoCopies && prefs.budgetGb > 0 ? (await getCachePlan(prefs.budgetGb)).tracks.map((t) => t.id) : [];
+    // The server's order, in this page's ids: the list held here can be a remembered one with other ids, and then
+    // nothing matched, every automatic copy was deleted and downloaded again (2026-12-12). While the two lists do not
+    // agree (`behind`), nothing is deleted; the fresh list runs the sync again.
+    const wants = prefs.autoCopies && prefs.budgetGb > 0 ? (await getCachePlan(prefs.budgetGb)).tracks : [];
+    const idOf = new Map(items.map((it) => [trackKey(it), it.id]));
+    const ids = new Set(idOf.values());
+    const autoOrder: number[] = [];
+    let behind = false;
+    for (const t of wants) {
+      const id = t.track_id ? idOf.get(t.track_id) : ids.has(t.id) ? t.id : undefined;
+      if (id === undefined) { behind = true; continue; }
+      if (id !== t.id || sizes[String(id)] === undefined) behind = true;
+      autoOrder.push(id);
+    }
     const aheadQuality = config.compact && chosen.streamingQuality === "compact" ? "compact" as const : "original" as const;
     plan = makePlan({ items, playlists, sizes, compactSizes, autoOrder, prefs, onPhone: APP_BUILD ? (it) => !!linkedFile(it.track_id || it.youtube_id) : undefined, ahead: aheadIds(), aheadQuality });
     useOffline.getState().patch({ sizes });
@@ -139,6 +153,7 @@ async function sync() {
       // A quality change keeps the old copy (the service worker falls back to it) until the new one is complete.
       const next = otherQuality(f.base);
       if (f.complete && wanted.has(next) && !stored.some((s) => s.base === next && s.complete)) continue;
+      if (f.complete && behind) continue;
       await removeStored(f.base);
     }
     const have = new Map(stored.filter((f) => wanted.has(f.base)).map((f) => [f.base, f]));

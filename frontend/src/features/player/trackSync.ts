@@ -5,6 +5,8 @@ import { setFavorite, type LibraryItem } from "@/api";
 import { toastError } from "@/app/toast";
 import { queryClient } from "@/app/queryClient";
 import { usePlayer } from "@/stores/playerStore";
+import { trackKey } from "@/features/library/filter";
+import { followStat } from "./engine";
 
 const state = () => usePlayer.getState();
 const patch = (p: Parameters<ReturnType<typeof state>["patch"]>[0]) => state().patch(p);
@@ -32,14 +34,20 @@ export function updateEverywhere(id: number, fn: (t: LibraryItem) => LibraryItem
  * Call after the library list is (re)fetched: refreshes the player's copies (favorite, play stats,
  * updated_at) and drops queued tracks that no longer exist. A playing track that was deleted keeps
  * playing, like the legacy player.
+ * Tracks are matched by track_id: numeric ids can differ from the remembered list's (a server up to 2026.12.5 numbered
+ * its tracks anew at every start, and any server does with a new cache folder), and then Play asked for a track that
+ * was gone (2026-12-12). Someone else's link tracks and the phone's own files are not the server's: left as they are.
  */
 export function syncLibrary(items: LibraryItem[]) {
-  const byId = new Map(items.map((t) => [t.id, t]));
+  const byKey = new Map(items.map((t) => [trackKey(t), t]));
+  const now = (t: LibraryItem) => (t.share ? undefined : byKey.get(trackKey(t)));
   const s = state();
+  const track = s.track ? (now(s.track) ?? s.track) : null;
+  if (s.track && track && track.id !== s.track.id) followStat(s.track.id, track.id);
   patch({
-    track: s.track ? (byId.get(s.track.id) ?? s.track) : null,
-    list: s.list.map((t) => byId.get(t.id) ?? t),
-    queue: s.queue.flatMap((e) => { const t = byId.get(e.track.id); return t ? [{ ...e, track: t }] : []; }),
+    track,
+    list: s.list.map((t) => now(t) ?? t),
+    queue: s.queue.flatMap((e) => { const t = now(e.track); return t ? [{ ...e, track: t }] : []; }),
   });
 }
 

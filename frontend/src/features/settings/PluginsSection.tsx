@@ -3,7 +3,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input, SettingsRow, SettingsSection } from "my-you-eye";
 import { addPlugin, dismissPlugin, getPlugins, patchPlugins, pluginsKey, removePlugin, restartServer, updatePlugin, type PluginsStatus } from "@/api";
 import { confirm } from "@/app/confirm";
+import { retryServer, useAway } from "@/api/away";
 import { apiUrl, authHeaders } from "@/api/server";
+import { queryClient } from "@/app/queryClient";
 import { useConfig, useIsAdmin } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
 import { serverSaid, toastFail } from "@/app/toastFail";
@@ -16,18 +18,29 @@ import { PluginRows } from "./PluginRows";
 const ADD_INFO =
   "A plugin is a Python package. Type its package name to install it from PyPI (the public Python package index), or paste a Git or zip link to install it from there. It is added to your plugins only when the install works. Ametone itself lists or recommends none.";
 
-/** Wait for the server to answer again after Restart Now, then reload the page. */
+/**
+ * Wait for the restarted server after Restart Now, then load its config and lists again in place: the page stays, so
+ * the music plays on (it reloaded until 2026-12-12, which left the track paused).
+ */
 async function waitForServer() {
   const until = Date.now() + 120_000;
-  await new Promise((r) => setTimeout(r, 1500));
+  let down = false;
   while (Date.now() < until) {
+    await new Promise((r) => setTimeout(r, 700));
     try {
-      // The server's own address: the app's page lives elsewhere.
-      if ((await fetch(apiUrl("/config"), { cache: "no-store", headers: authHeaders() })).ok) return window.location.reload();
+      // The server's own address: the app's page lives elsewhere. The old process may still answer for a moment, and
+      // says so: the restart is still needed there.
+      const r = await fetch(apiUrl("/plugins"), { cache: "no-store", headers: authHeaders() });
+      if (!r.ok || (!down && ((await r.json()) as PluginsStatus).restart_needed)) continue;
+      if (useAway.getState().away) retryServer(); // the banner goes at once, not at its next check
+      await useConfig.getState().load();
+      // full-refetch: the server started anew, with other plugins: everything it answers may differ.
+      await queryClient.invalidateQueries();
+      toastInfo("The server is back");
+      return;
     } catch {
-      /* still restarting */
+      down = true; // restarting
     }
-    await new Promise((r) => setTimeout(r, 1000));
   }
   toastError("The server did not come back, check it and reload this page");
 }

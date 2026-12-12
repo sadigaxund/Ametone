@@ -55,6 +55,12 @@ function sharingOff(): boolean {
 
 export const onAsk = (fn: (s: SharedState) => void) => askHandlers.push(fn);
 
+/** This device was the one playing, and no other has taken over since. */
+let mine = false;
+const unownedHandlers: ((s: SharedState) => void)[] = [];
+/** The server restarted and knows of nobody playing, while this device was (handover.ts claims it again). */
+export const onUnowned = (fn: (s: SharedState) => void) => unownedHandlers.push(fn);
+
 /** The player was closed on some device (playback.ts closes it here too). */
 let lastClosed: number | null | undefined;
 const closedHandlers: (() => void)[] = [];
@@ -80,7 +86,6 @@ export const sharedListIds = () => sharedList;
 
 export async function onState(s: SharedState) {
   if (!isSharedState(s)) return; // never let a stray body replace the state (it blanked the app: 2026-12-02)
-  const prev = useShared.getState().state;
   offset = s.now - Date.now() / 1000;
   useShared.setState({ state: s, failed: false });
   if (s.list_version !== listVersion) {
@@ -92,7 +97,13 @@ export async function onState(s: SharedState) {
       /* next state retries */
     }
   }
-  if (prev?.active === me && s.active !== me) lostActive();
+  // Only another device taking over stops this one. Nobody at all is a server that restarted (its rooms live in
+  // memory): the music went silent there until 2026-12-12.
+  if (s.active === me) mine = true;
+  else if (s.active) {
+    if (mine) lostActive();
+    mine = false;
+  } else if (mine) unownedHandlers.forEach((fn) => fn(s));
   // Closed on a device (owner, 2026-12-08: swiping the island away on the phone came back on its next start): closed
   // here too, including a track this device brought back from its own last session before the room said so.
   if (s.closed && s.closed !== lastClosed && usePlayer.getState().track) closedHandlers.forEach((fn) => fn());

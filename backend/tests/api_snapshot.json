@@ -84,7 +84,8 @@
   },
   "GET /library/{audio_id}/audio": {
    "path:audio_id": true,
-   "query:q": false
+   "query:q": false,
+   "query:t": false
   },
   "GET /library/{audio_id}/cover": {
    "path:audio_id": true,

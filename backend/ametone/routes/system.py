@@ -144,7 +144,7 @@ def cache_plan(budget_gb: Optional[float] = Query(None, ge=0, le=1000)):
     """
     _require_library()
     return {"tracks": [
-        {"id": p["id"],
+        {"id": p["id"], "track_id": p["track_id"],
          "url": f"/library/{p['id']}/audio?v={_js_encode_uri_component(p['updated_at'] or '')}",
          "size": p["size"]}
         for p in compute_cache_plan(None if budget_gb is None else int(budget_gb * 1024 ** 3))]}

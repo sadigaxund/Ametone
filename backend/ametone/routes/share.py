@@ -369,7 +369,7 @@ def guest_audio(token: str, audio_id: int, request: Request, q: Optional[str] = 
     if not shares.claim(s, _visitor(request)):  # a "once" link is used up by its first play
         raise HTTPException(status_code=404, detail="This link has ended.")
     from .library import library_audio
-    return _forever(library_audio(audio_id, request, q))
+    return _forever(library_audio(audio_id, request, q, None))
 
 
 @router.get("/share/{token}/api/cover/{audio_id}")

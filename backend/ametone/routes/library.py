@@ -751,13 +751,14 @@ def library_envelope(audio_id: int, spectrum: int = Query(0)):
 
 
 @router.get("/library/{audio_id}/audio")
-def library_audio(audio_id: int, request: Request, q: Optional[str] = Query(None)):
+def library_audio(audio_id: int, request: Request, q: Optional[str] = Query(None), t: Optional[str] = Query(None)):
     """Stream a saved track for in-library playback (seekable). Library files may
     be MP3/FLAC/WAV now, so pick the media type from the extension.
     `q=compact` serves the Opus copy from the cache SSD when it is ready, else the original;
-    `X-Ametone-Quality` says which one this is (the offline engine stores only what it asked for)."""
+    `X-Ametone-Quality` says which one this is (the offline engine stores only what it asked for).
+    `t` is the track_id: it decides when the id is an older one (`db.id_for`)."""
     _require_library()
-    detail = db.get_audio_detail(audio_id)
+    detail = db.get_audio_detail(db.id_for(audio_id, t))
     if not detail or not detail.get("rel_path"):
         raise HTTPException(status_code=404, detail="Track not found")
     if q == "compact":

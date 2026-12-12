@@ -347,6 +347,15 @@ class AudioMetadataDB:
                 items.append(d)
             return items
 
+    def id_for(self, audio_file_id: int, track_id: Optional[str]) -> int:
+        """The row a page means: the one of `track_id` when it names one (ids start over with a new cache folder, so
+        a remembered id may be gone or another track's), else the id itself. 0 when that track is not here."""
+        if not track_id:
+            return audio_file_id
+        with self.get_connection() as conn:
+            row = conn.execute("SELECT id FROM audio_files WHERE track_id=?", (track_id,)).fetchone()
+        return row["id"] if row else 0
+
     def get_audio_detail(self, audio_file_id: int) -> Optional[dict]:
         with self.get_connection() as conn:
             row = conn.execute("SELECT * FROM audio_files WHERE id=?",
@@ -518,7 +527,13 @@ class AudioMetadataDB:
         )
 
     def rebuild_from_sidecars(self, meta_dir: str, save_dir: str) -> int:
-        """Repopulate the DB from sidecar JSONs. Skips tracks whose MP3 is gone."""
+        """Bring the DB in line with the sidecar JSONs. Skips tracks whose MP3 is gone, and drops the rows that have no
+        sidecar any more. Rows are updated in place, so a track keeps its id across restarts: pages that stay open
+        (and the apps, which open from remembered lists) go on using it. Emptying the table first gave every track a
+        new id at each start until 2026.12.5."""
+        with self.get_connection() as conn:
+            before = {r["track_id"] for r in conn.execute("SELECT track_id FROM audio_files")}
+        seen = set()
         count = 0
         for path in glob.glob(os.path.join(meta_dir, "*.json")):
             try:
@@ -530,9 +545,12 @@ class AudioMetadataDB:
                 if sc.get("trashed"):
                     continue  # in the Trash (trash.py): not in the library until restored
                 self.upsert_from_sidecar(sc, os.path.basename(path))
+                seen.add(sc.get("track_id") or sc["youtube_id"])
                 count += 1
             except Exception as e:
                 print(f"Warning: failed to index sidecar {path}: {e}")
+        with self.get_connection() as conn:  # only rows from before: a track saved meanwhile stays
+            conn.executemany("DELETE FROM audio_files WHERE track_id=?", [(t,) for t in before - seen])
         return count
 
     # -------------------------------------------------------------- playlists
@@ -596,6 +614,9 @@ class AudioMetadataDB:
             return dict(r)
 
     def rebuild_playlists_from_sidecars(self, pdir) -> int:
+        with self.get_connection() as conn:
+            before = {r["id"] for r in conn.execute("SELECT id FROM playlists")}
+        seen = set()
         count = 0
         for path in glob.glob(os.path.join(pdir, "*.json")):
             try:
@@ -606,16 +627,10 @@ class AudioMetadataDB:
                     filters=pl.get("filters", []), sort=pl.get("sort", {}),
                     has_cover=pl.get("has_cover", False), track_ids=pl.get("track_ids", []),
                     position=pl.get("position", 0), owner=pl.get("owner", ""))
+                seen.add(pl["id"])
                 count += 1
             except Exception as e:
                 print(f"Warning: failed to index playlist {path}: {e}")
-        return count
-
-    def prune_stale(self, meta_dir: str, playlists_dir: str):
-        """Delete all DB rows so the subsequent rebuild only inserts what still has sidecars."""
         with self.get_connection() as conn:
-            conn.execute("DELETE FROM metadata_fields")
-            conn.execute("DELETE FROM audio_tags")
-            conn.execute("DELETE FROM audio_files")
-            conn.execute("DELETE FROM playlist_tracks")
-            conn.execute("DELETE FROM playlists")
+            conn.executemany("DELETE FROM playlists WHERE id=?", [(p,) for p in before - seen])
+        return count

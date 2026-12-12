@@ -13,7 +13,8 @@ export interface HotCacheStatus {
 }
 
 export interface CachePlan {
-  tracks: { id: number; url: string; size: number }[];
+  /** `track_id` since 2026.12.6: ids alone can differ from a remembered list's. */
+  tracks: { id: number; track_id?: string; url: string; size: number }[];
 }
 
 export const getHotCacheStatus = () => apiGet<HotCacheStatus>("/cache/status");
