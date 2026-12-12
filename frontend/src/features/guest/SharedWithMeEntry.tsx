@@ -7,6 +7,7 @@ import { useLongPress } from "@/features/library/useLongPress";
 import { GroupHeading } from "@/features/library/GroupHeading";
 import { linkKey, shareAddress, type GuestLink } from "./link";
 import { checkSavedLinks, isEnded, removeLink, useSharedWithMe, type SavedLink } from "./sharedWithMe";
+import { copyText } from "@/util/copyText";
 
 function left(x: SavedLink): string {
   if (isEnded(x)) return "Ended";
@@ -17,7 +18,7 @@ function left(x: SavedLink): string {
 
 async function copy(x: SavedLink) {
   try {
-    await navigator.clipboard.writeText(shareAddress(x));
+    await copyText(shareAddress(x));
     toastInfo("Link copied");
   } catch {
     toastError("Could not copy the link");

@@ -4,6 +4,7 @@ import { Button, Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "my-you
 import { artistText, trackCoverUrl, type LibraryItem } from "@/api";
 import { enqueue, playNext } from "@/features/player";
 import { useBackToClose } from "@/util/useBackToClose";
+import { useDragToClose } from "@/util/useDragToClose";
 import { openAddTo } from "./AddToSheet";
 import { toggleFav } from "./trackActions";
 import type { AddToModel, MenuAction } from "./trackMenuModel";
@@ -24,15 +25,17 @@ const close = () => useSheet.setState({ open: false });
 
 /**
  * A track's menu on a phone (LIB-52, mock M1, owner 2026-12-11): a sheet from the bottom with the track on top, the four
- * common actions as big buttons in the thumb's reach, then a short list. Each action closes the sheet first. Computers
+ * common actions as big buttons in the thumb's reach (one word each, owner 2026-12-12; read out in full), then a short
+ * list. Each action closes the sheet first, and so does a drag down from anywhere on it (no ×, same date). Computers
  * keep the dropdown (RowMenu); both read `useTrackMenu`.
  */
 export function TrackSheet() {
   const { open, s } = useSheet();
   useBackToClose(open, close);
+  const dragRef = useDragToClose(close);
   const act = (fn: () => void) => () => { close(); fn(); };
-  const big = (label: string, icon: React.ReactNode, fn: () => void) => (
-    <Button key={label} type="button" variant="secondary" className="h-auto min-w-0 flex-1 flex-col gap-1 px-1 py-3 text-xs" onClick={act(fn)}>
+  const big = (label: string, full: string, icon: React.ReactNode, fn: () => void) => (
+    <Button key={label} type="button" aria-label={full} variant="secondary" className="h-auto min-w-0 flex-1 flex-col gap-1 px-1 py-3 text-xs" onClick={act(fn)}>
       {icon}
       <span className="max-w-full truncate">{label}</span>
     </Button>
@@ -44,7 +47,7 @@ export function TrackSheet() {
   );
   return (
     <Drawer open={open} onOpenChange={(o) => { if (!o) close(); }}>
-      <DrawerContent side="bottom" size="auto" aria-describedby={undefined}>
+      <DrawerContent side="bottom" size="auto" showClose={false} aria-describedby={undefined}>
         {s && (
           <>
             <DrawerHeader>
@@ -56,12 +59,12 @@ export function TrackSheet() {
                 </div>
               </div>
             </DrawerHeader>
-            <div className="flex max-h-[65dvh] min-h-0 flex-col gap-3 overflow-y-auto px-3 pb-4">
+            <div ref={dragRef} className="flex max-h-[65dvh] min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-3 pb-4">
               <div className="flex gap-2">
-                {big("Play Next", <ListStart aria-hidden />, () => playNext(s.item))}
-                {big("Add to Queue", <ListEnd aria-hidden />, () => enqueue(s.item))}
-                {big(s.item.favorite ? "Unfavorite" : "Favorite", <Heart aria-hidden className={s.item.favorite ? "fill-current" : undefined} />, () => void toggleFav(s.item))}
-                {s.addTo && big(s.addTo.label, <ListPlus aria-hidden />, () => {
+                {big("Next", "Play Next", <ListStart aria-hidden />, () => playNext(s.item))}
+                {big("Queue", "Add to Queue", <ListEnd aria-hidden />, () => enqueue(s.item))}
+                {big(s.item.favorite ? "Unfavorite" : "Favorite", s.item.favorite ? "Unfavorite" : "Favorite", <Heart aria-hidden className={s.item.favorite ? "fill-current" : undefined} />, () => void toggleFav(s.item))}
+                {s.addTo && big("Add", s.addTo.label, <ListPlus aria-hidden />, () => {
                   // After the sheet's own Back entry is gone, or its Back pop would close this sheet too.
                   const to = s.addTo!;
                   setTimeout(() => openAddTo(to), 200);

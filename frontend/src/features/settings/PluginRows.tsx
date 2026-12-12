@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Badge, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Spinner, Switch } from "my-you-eye";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Spinner, Switch } from "my-you-eye";
 import { ArrowUpCircle, FileText, Info, MoreVertical, Trash2, X } from "lucide-react";
 import type { PluginsStatus } from "@/api";
 
-const MANAGED = { env: "From AMETONE_PLUGINS", added: "Added here", server: "Installed with the server" } as const;
+/** Where it comes from, said only for the ones that cannot be removed here. */
+const MANAGED = { env: "From AMETONE_PLUGINS", added: "", server: "Installed with the server" } as const;
 const norm = (n: string) => n.toLowerCase().replace(/[-_.]+/g, "-");
 
 interface Props {
@@ -20,13 +21,16 @@ interface Props {
 /** One action in a row's ⋮ menu. */
 interface Action { label: string; icon: ReactNode; onSelect: () => void; disabled?: boolean; destructive?: boolean }
 
+type Tone = "calm" | "update" | "warn" | "bad";
+const TONE: Record<Tone, string> = { calm: "", update: "font-medium text-primary", warn: "font-medium text-warning", bad: "font-medium text-danger" };
+
 /**
- * Every row has the same slots (P1, owner 2026-12-09): the name and version on the first line; the state badge and
- * the source on the second; Update, What's New, Details, Remove in a ⋮ menu; the switch slot. The same at every
- * width, so nothing wraps into a line of its own (before, a badge or the buttons did on phones).
+ * Every row has the same slots (P1, owner 2026-12-09): the name and version on the first line; under it the source,
+ * then its state as plain words, coloured only when there is something to do (mock A, owner 2026-12-12: a badge in
+ * front shouted that nothing was needed); Update, What's New, Details, Remove in a ⋮ menu; the switch slot.
  */
-function Row({ name, version, badge, line, actions, slot, dim }: {
-  name: string; version?: string; badge?: ReactNode; line: string; actions?: Action[]; slot: ReactNode; dim?: boolean;
+function Row({ name, version, source, state, tone = "calm", note, actions, slot, dim }: {
+  name: string; version?: string; source?: string; state?: string; tone?: Tone; note?: string; actions?: Action[]; slot: ReactNode; dim?: boolean;
 }) {
   const fade = dim ? "opacity-60" : "";
   const shown = (actions ?? []).filter(Boolean);
@@ -37,10 +41,11 @@ function Row({ name, version, badge, line, actions, slot, dim }: {
           <span className="truncate font-medium">{name}</span>
           {version && <span className="shrink-0 text-xs text-muted tabular-nums">{version}</span>}
         </span>
-        {/* The badge leads the line and the text runs on after it, wrapping under both (never a line of its own). */}
         <span className="block min-w-0 text-xs leading-5 text-muted [overflow-wrap:anywhere]">
-          {badge && <span className="mr-2 inline-flex align-middle">{badge}</span>}
-          {line}
+          {source}
+          {source && state && " · "}
+          {state && <span className={TONE[tone]}>{state}</span>}
+          {note && ` · ${note}`}
         </span>
       </div>
       {shown.length > 0 && (
@@ -88,8 +93,8 @@ export function PluginRows({ data, readOnly, onRemove, onUpdate, onDismiss, onDe
           return (
             <Row
               key={p.package} name={p.package} version={p.version}
-              badge={<Badge size="sm" variant="danger" tone="soft">Failed to Load</Badge>}
-              line="Installed, but it stopped with an error at start."
+              state="Failed to Load" tone="bad"
+              note="It stopped with an error at start"
               actions={[details, remove].filter((a): a is Action => !!a)}
               slot={offSwitch(p.package)}
             />
@@ -104,12 +109,10 @@ export function PluginRows({ data, readOnly, onRemove, onUpdate, onDismiss, onDe
         return (
           <Row
             key={p.package} name={p.package} version={p.version}
-            badge={!loaded
-              ? <Badge size="sm" variant="warning" tone="soft">Restart Needed</Badge>
-              : p.latest
-                ? <Badge size="sm" variant="primary" tone="soft">Update to {p.latest}</Badge>
-                : p.up_to_date && <Badge size="sm" variant="success" tone="soft">Up to Date</Badge>}
-            line={`${loaded ? `Source: ${p.sources.map((s) => s.name).join(", ")}.` : "Installed. It loads at the next restart."} ${MANAGED[p.managed]}.${p.latest && p.managed === "env" ? " Change the version in AMETONE_PLUGINS to update." : ""}`}
+            source={loaded ? p.sources.map((x) => x.name).join(", ") : "Installed"}
+            state={!loaded ? "Restart Needed" : p.latest ? `Update to ${p.latest}` : p.up_to_date ? "Up to Date" : undefined}
+            tone={!loaded ? "warn" : p.latest ? "update" : "calm"}
+            note={p.latest && p.managed === "env" ? "Change the version in AMETONE_PLUGINS to update" : MANAGED[p.managed]}
             actions={[update, notes, remove].filter((a): a is Action => !!a)}
             dim={loaded && !p.sources.some((s) => s.enabled)}
             slot={loaded
@@ -121,15 +124,15 @@ export function PluginRows({ data, readOnly, onRemove, onUpdate, onDismiss, onDe
       {problems.map((p) => (
         <Row
           key={`${p.package}-problem`} name={p.package} version={p.version}
-          badge={<Badge size="sm" variant="danger" tone="soft">Failed to Load</Badge>}
-          line="Installed, but it stopped with an error at start."
+          state="Failed to Load" tone="bad"
+          note="It stopped with an error at start"
           actions={can ? [{ label: "Details", icon: <FileText aria-hidden />, onSelect: () => onDetails(p.package) }] : []}
           slot={offSwitch(p.package)}
         />
       ))}
       {installing && (
         <Row
-          name={installing} badge={<Badge size="sm" variant="warning" tone="soft">Installing</Badge>} line="Downloading and checking…"
+          name={installing} state="Installing" tone="warn" note="Downloading and checking"
           actions={[]}
           slot={<Spinner size="sm" aria-label={`Installing ${installing}`} />}
         />
@@ -137,8 +140,8 @@ export function PluginRows({ data, readOnly, onRemove, onUpdate, onDismiss, onDe
       {failed.map((f) => (
         <Row
           key={`${f.package}-failed`} name={f.package}
-          badge={<Badge size="sm" variant="danger" tone="soft">{f.kind === "not_found" ? "Not Found" : "Install Failed"}</Badge>}
-          line={f.kind === "not_found" ? "No package with this name. Check the name or paste a Git or zip link." : "The install stopped with an error."}
+          state={f.kind === "not_found" ? "Not Found" : "Install Failed"} tone="bad"
+          note={f.kind === "not_found" ? "No package with this name, check it or paste a Git or zip link" : "The install stopped with an error"}
           actions={[
             { label: "Details", icon: <FileText aria-hidden />, onSelect: () => onDetails(f.package) },
             remembered.has(norm(f.package))

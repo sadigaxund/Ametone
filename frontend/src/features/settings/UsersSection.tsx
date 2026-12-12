@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Avatar, Button, Input, SettingsRow, SettingsSection } from "my-you-eye";
+import { EllipsisVertical, KeyRound, Trash2 } from "lucide-react";
+import { Avatar, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, SettingsRow, SettingsSection } from "my-you-eye";
 import { addUser, editUser, listUsers, pictureUrl, removeUser, roleOf, type AuthUser, type Role } from "@/api";
 import { ROLE_NAME, roleDoes } from "@/app/roles";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { confirm } from "@/app/confirm";
 import { toastError, toastInfo } from "@/app/toast";
 import { serverSaid } from "@/app/toastFail";
+import { useMediaQuery } from "@/util/useMediaQuery";
 import { Desc } from "./Desc";
 
 const ROLES = (["listener", "editor", "admin"] as const).map((r) => ({ value: r, label: ROLE_NAME[r], hint: roleDoes(r) }));
@@ -25,6 +27,7 @@ export function UsersSection({ meId }: { meId: string }) {
   const [name, setName] = useState("");
   const [pw, setPw] = useState("");
   const [role, setRole] = useState<Role>("listener");
+  const phone = useMediaQuery("(max-width: 40rem)");
   const refresh = () => qc.invalidateQueries({ queryKey: KEY });
   const run = async (fn: () => Promise<unknown>, done?: string) => {
     try {
@@ -44,32 +47,47 @@ export function UsersSection({ meId }: { meId: string }) {
 
   return (
     <SettingsSection align="center" title="Users" description="People who can sign in to this server.">
-      {(data?.users ?? []).map((u) => (
+      {(data?.users ?? []).map((u) => {
+        const you = u.id === meId;
+        const remove = () => void confirm({ title: `Remove ${u.name}?`, description: "Their account and sessions go. The library stays.", confirmLabel: "Remove" }).then(async (ok) => { if (ok) await run(() => removeUser(u.id)); });
+        const setRole = (r: string) => void run(() => editUser(u.id, { role: r as Role }));
         // Each person's picture before the name, as in the header (owner 2026-12-11); no role line under it, the role
         // menu says what each role does.
-        <SettingsRow
-          key={u.id} controlWidth="auto"
-          label={
-            <span className="flex min-w-0 items-center gap-2">
-              <Avatar size="sm" src={u.picture ? pictureUrl(u.id, u.picture) : undefined} alt="" fallback={u.name.slice(0, 1).toUpperCase()} />
-              <span className="min-w-0 break-words">{u.id === meId ? `${u.name} (You)` : u.name}</span>
-            </span>
-          }
-        >
-          <span className={GRID}>
-            <OptionSelect className="w-full" label={`Role of ${u.name}`} options={ROLES} value={roleOf(u.role)} disabled={u.id === meId} onChange={(r) => void run(() => editUser(u.id, { role: r as Role }))} />
-            {/* Always there, greyed out on your own row (your password is in Account), so rows never change shape (owner 2026-12-10). */}
-            <Button variant="secondary" size="sm" className="w-full" disabled={u.id === meId} onClick={() => void resetPassword(u)}>New Password</Button>
-            <Button
-              variant="secondary" size="sm" className="w-full" disabled={u.id === meId}
-              onClick={() => void confirm({ title: `Remove ${u.name}?`, description: "Their account and sessions go. The library stays.", confirmLabel: "Remove" }).then(async (ok) => { if (ok) await run(() => removeUser(u.id)); })}
-            >
-              Remove
-            </Button>
+        const who = (
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <Avatar size="sm" src={u.picture ? pictureUrl(u.id, u.picture) : undefined} alt="" fallback={u.name.slice(0, 1).toUpperCase()} />
+            <span className="min-w-0 break-words">{you ? `${u.name} (You)` : u.name}</span>
           </span>
-        </SettingsRow>
-      ))}
-      <SettingsRow label="Add Person" controlWidth="auto" description={<Desc>They can change the password later.</Desc>}>
+        );
+        // A phone: one line per person, the rest behind ⋮, like the plugins (mock B, owner 2026-12-12).
+        if (phone)
+          return (
+            <div key={u.id} className="flex min-w-0 items-center gap-2 py-3 text-sm font-medium">
+              {who}
+              <OptionSelect className="w-30 shrink-0" label={`Role of ${u.name}`} options={ROLES} value={roleOf(u.role)} disabled={you} onChange={setRole} />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label={`${u.name}: actions`} disabled={you}><EllipsisVertical aria-hidden /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => void resetPassword(u)}><KeyRound aria-hidden /> New Password</DropdownMenuItem>
+                  <DropdownMenuItem destructive onSelect={remove}><Trash2 aria-hidden /> Remove</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          );
+        return (
+          <SettingsRow key={u.id} controlWidth="auto" label={who}>
+            <span className={GRID}>
+              <OptionSelect className="w-full" label={`Role of ${u.name}`} options={ROLES} value={roleOf(u.role)} disabled={you} onChange={setRole} />
+              {/* Always there, greyed out on your own row (your password is in Account), so rows never change shape (owner 2026-12-10). */}
+              <Button variant="secondary" size="sm" className="w-full" disabled={you} onClick={() => void resetPassword(u)}>New Password</Button>
+              <Button variant="secondary" size="sm" className="w-full" disabled={you} onClick={remove}>Remove</Button>
+            </span>
+          </SettingsRow>
+        );
+      })}
+      <SettingsRow label="Add User" controlWidth="auto" description={<Desc>They can change the password later.</Desc>}>
         <span className={ADD_GRID}>
           <Input size="sm" className="w-full" aria-label="Username" placeholder="Username" autoCapitalize="none" value={name} onChange={(e) => setName(e.target.value)} />
           <Input size="sm" type="password" className="w-full" aria-label="Password" placeholder="Password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />

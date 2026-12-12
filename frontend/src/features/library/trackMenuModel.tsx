@@ -74,7 +74,7 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
   if (phoneRow && canEdit) rest.push({ label: uploaded ? "On the Server" : "Upload to Server", icon: <CloudUpload aria-hidden />, disabled: uploaded, onSelect: () => void uploadPhone([-item.id]) });
   if (canKeep && !phoneRow) rest.push({ label: kept ? "Don't Keep" : "Keep Offline", icon: <ArrowDownToLine aria-hidden />, onSelect: () => void toggleKeep({ kind: "track", key, name }) });
   if (!phoneRow) rest.push({ label: "Save File", icon: <FileDown aria-hidden />, onSelect: () => downloadItem(item) });
-  if (!phoneRow && canSaveToFolder()) rest.push({ label: inFolder ? "Saved to Phone" : "Save to Phone", icon: <FolderDown aria-hidden />, disabled: inFolder, onSelect: () => void saveToFolder([item], `"${name}"`) });
+  if (!phoneRow && canSaveToFolder()) rest.push({ label: inFolder ? "In Music Folder" : "Save to Music Folder", icon: <FolderDown aria-hidden />, disabled: inFolder, onSelect: () => void saveToFolder([item], `"${name}"`) });
   let danger: MenuAction | null = null;
   if (phoneRow) danger = { label: "Delete from Phone", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => void deleteItem(item) };
   else if (inPlaylistId) danger = { label: "Remove", icon: <ListMinus aria-hidden />, destructive: true, onSelect: () => void removeItemFromPlaylist(inPlaylistId, item) };

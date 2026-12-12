@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
-import { Button, SettingsRow } from "my-you-eye";
+import { Copy } from "lucide-react";
+import { Button, Input, SettingsRow } from "my-you-eye";
 import { pairCode } from "@/api";
+import { toastError, toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
+import { copyText } from "@/util/copyText";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
@@ -27,15 +30,24 @@ export function PairRow() {
       toastFail("Could not make a code", "Pair code failed", e);
     }
   };
+  const copy = (c: string) => copyText(c).then(() => toastInfo("Code copied"), () => toastError("Could not copy, select the code instead"));
   return (
     <SettingsRow
       label={<InfoLabel info="On the other device choose Use a Code when it asks to sign in, type this server's address and the code. It works once, for 5 minutes.">Connect a Device</InfoLabel>}
       controlWidth="auto"
       description={<Desc>{live ? `Type it on the other device. Ends in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}.` : "Sign in a phone with a code."}</Desc>}
     >
-      <span className="flex items-center gap-3">
-        {live && <span className="font-mono text-lg font-semibold tracking-widest tabular-nums" aria-label={`Code ${code.code.split("").join(" ")}`}>{code.code}</span>}
-        <Button variant="secondary" size="sm" onClick={() => void get()}>{live ? "New Code" : "Show a Code"}</Button>
+      {/* Mock A (owner, 2026-12-12): the code in a field with its copy button; on a phone the field fills the line. */}
+      <span className="flex min-w-0 items-center gap-2">
+        {live && (
+          <span className="w-44 @max-[36rem]/settings-row:w-auto @max-[36rem]/settings-row:min-w-0 @max-[36rem]/settings-row:flex-1">
+            <Input
+              readOnly size="sm" aria-label="Code" className="w-full font-mono font-semibold tracking-widest" value={code.code} onFocus={(e) => e.currentTarget.select()}
+              trailing={<Button type="button" variant="ghost" size="icon-sm" aria-label="Copy code" onClick={() => void copy(code.code)}><Copy aria-hidden /></Button>}
+            />
+          </span>
+        )}
+        <Button variant="secondary" size="sm" className="shrink-0" onClick={() => void get()}>{live ? "New Code" : "Show a Code"}</Button>
       </span>
     </SettingsRow>
   );

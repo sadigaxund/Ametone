@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Button, Input, ScrollArea, SegmentedControl } from "my-you-eye";
+import { Button, Input, SegmentedControl } from "my-you-eye";
 import { ArrowRight, Search as SearchIcon } from "lucide-react";
 import { useConfig } from "@/app/configStore";
 import { phonePlugin } from "@/api/local/native";
@@ -67,14 +67,13 @@ export function SourceSearchCard() {
         }
       />}
       {entries.length > 1 && (
-        // Every source at its full name: the row scrolls sideways with faded edges when they do not fit (owner,
-        // 2026-12-09), like the Looks row, instead of cutting each name short.
-        <ScrollArea orientation="horizontal" fade className="min-w-0">
-          <SegmentedControl
-            size="sm" aria-label="Source" value={onPhone ? PHONE_SOURCE : current!.id} onValueChange={(searchSource) => patch({ searchSource })}
-            options={entries.map((s) => ({ value: s.id, label: s.name }))} className="w-max"
-          />
-        </ScrollArea>
+        // Every source at its full name, the card's width on a phone; the row scrolls sideways with faded edges when they
+        // do not fit (owner, 2026-12-09 and 2026-12-12). The control scrolls itself: in a ScrollArea it shrank to the
+        // card's width and cut the names instead.
+        <SegmentedControl
+          size="sm" scrollable fade aria-label="Source" value={onPhone ? PHONE_SOURCE : current!.id} onValueChange={(searchSource) => patch({ searchSource })}
+          options={entries.map((s) => ({ value: s.id, label: s.name }))} className="self-start max-sm:w-full max-sm:[&>button]:grow"
+        />
       )}
       {onPhone ? phone.below : <SearchResults />}
     </ImportCard>

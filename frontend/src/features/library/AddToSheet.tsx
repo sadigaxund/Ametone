@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { Link2, ListMusic, Plus } from "lucide-react";
 import { Button, Drawer, DrawerContent, DrawerHeader, DrawerTitle, Input } from "my-you-eye";
 import { useBackToClose } from "@/util/useBackToClose";
+import { useDragToClose } from "@/util/useDragToClose";
 import { toastFail } from "@/app/toastFail";
 
 /** One place a track can go: a playlist or a Shared list. */
@@ -35,7 +36,7 @@ const close = () => useAddTo.setState({ open: false });
 /**
  * "Add To" on a phone (mock A, owner 2026-12-08): a sheet from the bottom instead of a submenu beside the menu, which
  * ran off a phone's screen with long playlist names. New Playlist, then the playlists, then the Shared lists, full
- * width, scrolling when long. Computers keep the submenu (RowMenu).
+ * width, scrolling when long. It closes like the track menu: a drag down from anywhere, no × (owner 2026-12-12). Computers keep the submenu (RowMenu).
  */
 export function AddToSheet() {
   const s = useAddTo();
@@ -43,6 +44,8 @@ export function AddToSheet() {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   useBackToClose(s.open, close);
+  const shut = () => { close(); setNaming(false); setName(""); };
+  const dragRef = useDragToClose(shut);
   const pick = (e: AddToEntry) => {
     close();
     e.onSelect();
@@ -69,13 +72,13 @@ export function AddToSheet() {
     </Button>
   );
   return (
-    <Drawer open={s.open} onOpenChange={(o) => { if (!o) { close(); setNaming(false); setName(""); } }}>
-      <DrawerContent side="bottom" size="auto" aria-describedby={undefined}>
+    <Drawer open={s.open} onOpenChange={(o) => { if (!o) shut(); }}>
+      <DrawerContent side="bottom" size="auto" showClose={false} aria-describedby={undefined}>
         <DrawerHeader>
           <DrawerTitle>{s.title}</DrawerTitle>
           {s.sub && <p className="m-0 text-sm text-muted">{s.sub}</p>}
         </DrawerHeader>
-        <div className="flex max-h-[60dvh] min-h-0 flex-col gap-0.5 overflow-y-auto px-3 pb-4">
+        <div ref={dragRef} className="flex max-h-[60dvh] min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain px-3 pb-4">
           {s.onCreate && (naming ? (
             <form className="flex items-center gap-2 px-1 py-1" onSubmit={(e) => { e.preventDefault(); void createNamed(); }}>
               <Input autoFocus aria-label="New playlist name" placeholder="Playlist name" value={name} onChange={(e) => setName(e.target.value)} className="flex-1" />
