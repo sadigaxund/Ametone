@@ -198,8 +198,9 @@ export function resetToSearch() {
   stopSavePoll();
   invalidateSilence();
   resetPreviewSession();
+  const { searchSource: picked } = useSource.getState();
   useSource.getState().reset();
-  useSource.getState().patch({ focusRequest: true });
+  useSource.getState().patch({ focusRequest: true, searchSource: picked }); // the next import is likely from there too
   useImportPrefs.setState({ origin: [] }); // a new start: nothing open came from this phone
   useMeta.getState().resetFields();
   usePreview.getState().reset();

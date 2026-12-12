@@ -23,10 +23,11 @@ export function SourceSearchCard() {
   const patch = useSource((s) => s.patch);
   const sources = useConfig((s) => s.config?.sources) ?? [];
   const input = useRef<HTMLInputElement>(null);
-  // The Android app's This Phone is one more entry of the picker (docs/plan.md 32); first only without server sources.
-  const onPhone = !!phonePlugin() && (picked === PHONE_SOURCE || !sources.length);
+  // The Android app's This Phone is one more entry of the picker (docs/plan.md 32): the first, and the one selected
+  // until another is picked (IMP-72).
+  const onPhone = !!phonePlugin() && !sources.some((s) => s.id === picked);
   const phone = usePhoneSearch(onPhone);
-  const entries = [...sources.map((s) => ({ id: s.id, name: s.name })), ...(phone.available ? [{ id: PHONE_SOURCE, name: "This Phone" }] : [])];
+  const entries = [...(phone.available ? [{ id: PHONE_SOURCE, name: "This Phone" }] : []), ...sources.map((s) => ({ id: s.id, name: s.name }))];
   const current = onPhone ? undefined : sources.find((s) => s.id === picked) ?? sources[0];
   const canSearch = sources.some((s) => s.search);
 

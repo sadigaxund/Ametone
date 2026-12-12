@@ -20,7 +20,7 @@ export interface SourceState {
   /** Search button spinner (search / upload in flight). */
   busy: boolean;
   results: SourceSearchResult[];
-  /** The source chip picked for search (only shown with two or more sources); "" = the first with search. */
+  /** The source picked for search (the picker shows with two or more); "" = none yet: This Phone in the app, else the first. */
   searchSource: string;
   /** Hidden once a keyword search starts, until New. */
   dropHidden: boolean;

@@ -84,11 +84,6 @@ def load() -> None:
         _problems[:] = problems
 
 
-def _disabled() -> set:
-    from . import plugins
-    return set(plugins.state().get("disabled", []))
-
-
 def all_sources() -> list:
     return list(_sources.values())
 
@@ -98,8 +93,16 @@ def problems() -> list:
 
 
 def active() -> list:
-    off = _disabled()
-    return [s for sid, s in _sources.items() if sid not in off]
+    """The sources in use, in the order Import lists them (IMP-72): the plugins that come with Ametone, then the others
+    in the order they were added. (The load order is the plugin folder's, which says nothing.)"""
+    from . import plugins
+    st = plugins.state()
+    off = set(st["disabled"])
+    order = {}
+    for name in (*plugins.DEFAULT_PLUGINS, *st["specs"], *plugins.env_specs()):
+        order.setdefault(plugins._norm(name), len(order))
+    on = [s for sid, s in _sources.items() if sid not in off]
+    return sorted(on, key=lambda s: order.get(plugins._norm(getattr(s, "_ametone_pkg", "")), len(order)))
 
 
 def describe() -> list:
