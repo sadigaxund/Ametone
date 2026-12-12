@@ -44,7 +44,9 @@ export function useDragToClose(close: () => void) {
       const dy = e.clientY - g.y;
       const quick = dy > FLICK.distance && dy / Math.max(performance.now() - g.t, 1) > FLICK.speed;
       sheet.style.transition = "";
-      if (e.type === "pointerup" && (dy > CLOSE || quick)) return done.current();
+      // From the last rows there is less screen left to drag over than CLOSE: half of it is enough then.
+      const far = Math.max(FLICK.distance, Math.min(CLOSE, (window.innerHeight - g.y) / 2));
+      if (e.type === "pointerup" && (dy > far || quick)) return done.current();
       sheet.style.transition = "transform var(--duration-normal) var(--ease-out)";
       move(0);
       sheet.addEventListener("transitionend", () => { sheet.style.transition = ""; }, { once: true });

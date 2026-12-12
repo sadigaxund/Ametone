@@ -104,6 +104,9 @@ The admin adds people in Settings › Users:
 - **Editor**: imports, edits and deletes tracks.
 - **Listener**: plays, with their own playlists, Favorites, stats and share links.
 
+Settings › Account lists your signed-in devices, one entry each: signing in again on a device replaces its entry. A
+browser counts as a new device after its site data is cleared, and in a private window.
+
 Only an admin changes the server itself: for the others, Server Storage, Sharing and Plugins in Settings are read-only.
 
 The music is shared by everyone; playlists, Favorites, plays and share links are each account's own. Deleted tracks
