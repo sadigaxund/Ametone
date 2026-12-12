@@ -25,12 +25,13 @@
              && !(lib.hasPrefix ".dev" rel) && !(lib.hasPrefix "skills" rel);
       };
 
-      frontend = pkgs.buildNpmPackage rec {
+      frontend = pkgs.buildNpmPackage {
         pname = "ametone-frontend";
         version = "2026.12.6";
-        AMETONE_VERSION = version; # vite.config.ts reads ../pyproject.toml, which is not in this source
+        # vite.config.ts reads ../pyproject.toml, which is not in this source.
+        AMETONE_VERSION = (builtins.fromTOML (builtins.readFile ./pyproject.toml)).project.version;
         src = "${src}/frontend";
-        npmDepsHash = "sha256-nKYkOzdy/LLTogdQ1N9LD6iEH3FQKwIxTMpiWb3j/kQ=";
+        npmDepsHash = "sha256-019xTiOqm9VvBDv82FE7N27eqBGRmO4e+bFGw6s+k+g=";
         installPhase = "cp -r dist $out";
       };
 
