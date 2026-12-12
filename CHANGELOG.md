@@ -9,6 +9,20 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.7] - 2026-12-12
+
+### Changed
+- List headers are laid out the same on phones and computers: the numbers under the picture, then the buttons, with Play at the right end.
+- Phones: the list picker in the Library closes smoothly when you pick a list.
+- Import: the sources are in a fixed order: This Phone (Android app), Internet Archive, then plugins in the order they were added. This Phone is selected when Import opens, and the source you pick stays selected after New.
+- The end of Settings shows both versions, "Client" for the app or page and "Server" for the server.
+
+### Fixed
+- Music could play with no player on screen after another device had closed its player, or after the connection to the server was lost for a moment.
+- Two devices could play at the same time after one of them had lost its connection.
+- A tap on a track could do nothing when a message from the server arrived late.
+- The Nix package of the desktop app did not build.
+
 ## [2026.12.6] - 2026-12-12
 
 ### Upgrading
