@@ -302,6 +302,8 @@
    "query:url": false
   },
   "POST /remote/check": {},
+  "POST /remote/connect": {},
+  "POST /remote/connect/finish": {},
   "POST /remote/signin": {},
   "POST /remote/signout": {},
   "POST /remote/test": {},

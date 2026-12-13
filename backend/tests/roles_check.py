@@ -23,7 +23,38 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  ({detail})"))
 
 
+STORED = os.path.join(ROOT, "tests", "role_routes.json")
+
+
+def route_roles() -> dict:
+    """Every route with the least role it needs ("open": also without signing in), as app.py decides it."""
+    sys.path.insert(0, ROOT)
+    from ametone import app as a
+    out = {}
+    for path, ops in a.app.openapi()["paths"].items():
+        sample = path.replace("{", "").replace("}", "")
+        free = sample in ("/", "/sw.js", "/config") or sample.startswith(a._PUBLIC_PREFIXES)
+        for method in (m.upper() for m in ops):
+            out[f"{method} {path}"] = "open" if free else a.need(method, sample)
+    return dict(sorted(out.items()))
+
+
+def check_routes(update: bool) -> None:
+    """docs/spec/roles.md (ROL-05): a new route, or one whose role changed, is decided on purpose."""
+    now = route_roles()
+    if update:
+        with open(STORED, "w", encoding="utf-8") as f:
+            json.dump(now, f, indent=1)
+            f.write("\n")
+    with open(STORED, encoding="utf-8") as f:
+        was = json.load(f)
+    off = sorted(k for k in {*now, *was} if now.get(k) != was.get(k))
+    check("every route has the role written down for it (tests/role_routes.json)", not off,
+          "; ".join(f"{k}: {was.get(k, 'new')} -> {now.get(k, 'gone')}" for k in off) + ". Update docs/spec/roles.md, then run with --update")
+
+
 def main() -> int:
+    check_routes("--update" in sys.argv)
     tmp = tempfile.mkdtemp(prefix="ametone-roles-")
     lib, cache = os.path.join(tmp, "music"), os.path.join(tmp, "cache")
     os.makedirs(os.path.join(lib, ".ametone"))

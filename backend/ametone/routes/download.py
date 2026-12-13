@@ -46,9 +46,10 @@ async def get_config_endpoint(request: Request):
                 # The owner's own id and additions: changes made while it is away are kept for that server (SRV-40).
                 "owner_id": owner.get("server_id"), "owner_features": owner.get("features"),
                 "owner_compat": api.owner_compat(owner.get("api")) if owner else "ok", "browser_download_mode": False, "save_directory": owner.get("save_directory") if folder_ok else None,
-                "library": remote.status(), "compact": bool(owner.get("compact")),
+                # Where that server is: for the admins here.
+                "library": remote.status() if folder_ok else {**remote.status(), "server": None, "addresses": []}, "compact": bool(owner.get("compact")),
                 "version": __version__, "owner_version": owner.get("version"), "sources": sources.describe(), "auth": sign_in,
-                "owner_auth": owner.get("auth"),
+                "owner_auth": owner.get("auth") or (remote.signed_in_user() and {"enabled": True, "user": remote.signed_in_user()}), "owner_name": (remote.signed_in_user() or {}).get("name"),
                 # Share links point at the owner: its Public Address, else the address this backend reaches it at.
                 "public_url": owner.get("public_url"), "share_base": remote._active()}
     return {

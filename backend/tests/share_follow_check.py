@@ -144,7 +144,10 @@ def main() -> int:
         check("and does not change after that", has(a, moved) == ["Two", "Three"], has(a, moved))
 
         # Dynamic, ordered as the page orders it.
-        for field, direction, want in (("artist", "asc", ["Three", "One", "Four", "Two"]), ("subtitle", "desc", ["Two", "Three", "Four", "One"]), ("subtitle", "asc", ["Three", "Two", "Four", "One"]), ("Nr", "asc", ["Three", "Four", "Two", "One"])):
+        # Equal ones stay in the library's order (two uploads of the same second may stand either way).
+        at = [it["title"] for it in a.get("/library").json()["items"]]
+        zeds, bare = sorted(["Four", "Two"], key=at.index), sorted(["Four", "One"], key=at.index)
+        for field, direction, want in (("artist", "asc", ["Three", "One", *zeds]), ("subtitle", "desc", ["Two", "Three", *bare]), ("subtitle", "asc", ["Three", "Two", *bare]), ("Nr", "asc", ["Three", "Four", "Two", "One"])):
             d = a.post("/playlists", json={"name": "Smart", "kind": "dynamic", "filters": [], "sort": {"field": field, "dir": direction}}).json()["id"]
             got = [names[t] for t in share(a, kind="playlist", ref=d)["track_ids"]]
             check(f"a dynamic playlist by {field} {direction}", got == want, got)

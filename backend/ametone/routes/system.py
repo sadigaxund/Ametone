@@ -3,7 +3,7 @@ import os
 import threading
 from fastapi import APIRouter, Body, HTTPException, Query
 from typing import Optional
-from .. import compact, fx_presets, preview_chunks, remote, settings
+from .. import compact, fx_presets, preview_chunks, remote, remote_connect, settings
 from ..config import BROWSER_DOWNLOAD_MODE, HOT_DIR, cache_on_library_drive, hot_cache_bytes, remote_mode
 from ..hotcache import _js_encode_uri_component, compute_cache_plan, refresh_hot_cache
 from ..store import _require_library
@@ -90,9 +90,34 @@ def remote_servers_put(payload: dict = Body(...)):
 def remote_signin(body: dict = Body(...)):
     """Sign this app in to the library server, when that server has sign-in on (remote.py)."""
     try:
-        return {"user": remote.sign_in(str(body.get("name") or ""), str(body.get("password") or ""))}
-    except ValueError as e:
+        return {"user": remote.sign_in(str(body.get("name") or ""), str(body.get("password") or ""), str(body.get("code") or ""))}
+    except remote_connect.Refused as e:
+        said = {"wrong": "Wrong username or password.", "code": "This code does not work. Get a new one on the other device.",
+                "client": remote_connect.CLIENT, "wait": "Too many tries. Try again later."}.get(e.why, "The library server does not answer.")
+        raise HTTPException(status_code=429 if e.why == "wait" else 400, detail=said, headers={"Retry-After": str(e.seconds)} if e.seconds else None)
+
+
+@router.post("/remote/connect")
+def remote_connect_step(body: dict = Body(...)):
+    """Connect to Your Server (remote_connect.connect): `url`, its extra `headers`, and once it asks for a sign-in
+    `name` and `password` or a `code`. Answers {"state"}. `hold`: what worked waits for `/remote/connect/finish`."""
+    url = str(body.get("url") or "").strip().rstrip("/")
+    if not url.startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="Start the address with http:// or https://")
+    if settings.locked("remote_urls"):
+        raise HTTPException(status_code=409, detail="Set by the REMOTE_URLS environment variable.")
+    try:
+        return remote_connect.connect(url, body.get("headers"), str(body.get("name") or ""), str(body.get("password") or ""),
+                                      str(body.get("code") or ""), bool(body.get("hold")))
+    except settings.SettingError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/remote/connect/finish")
+def remote_connect_finish(body: dict = Body(...)):
+    """`keep`: use the server reached with `hold`, else forget it (and sign out there)."""
+    remote_connect.finish(bool(body.get("keep")))
+    return {"ok": True}
 
 
 @router.post("/remote/signout")

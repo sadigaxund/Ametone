@@ -184,14 +184,18 @@ _EDITOR = [(set(m.split()), re.compile(p)) for m, p in (
     ("POST", r"^/library/(upload|import|import/check|batch-edit|resolve)$"),
     ("POST", r"^/library/[^/]+/(edit-source|reprocess)$"),
     ("POST", r"^/library/trash/[^/]+/restore$"),
+    ("GET HEAD", r"^/library/trash$"),
     ("POST PUT", r"^/uploads(/[^/]+)?$"),
     ("PATCH DELETE", r"^/library/[^/]+$"),
     ("PUT DELETE", r"^/facets/.+/cover$"),
 )]
 
 
-# Only admins delete for good (the Trash, docs/plan.md 24); editors move to the Trash and restore.
+# Only admins delete for good (the Trash, docs/plan.md 24); editors move to the Trash and restore. What only an admin
+# can change, only an admin reads (docs/spec/roles.md).
 _ADMIN = [(set(m.split()), re.compile(p)) for m, p in (
+    ("GET HEAD", r"^/(settings|remote/servers|plugins|plugins/log)$"),
+    ("POST", r"^/(library/write-now|cache/refresh)$"),
     ("DELETE", r"^/library/trash/[^/]+$"),
     ("POST", r"^/library/trash/empty$"),
 )]
@@ -206,6 +210,17 @@ def need(method: str, path: str) -> str:
     if any(method in ms and rx.match(path) for ms, rx in _EDITOR):
         return "editor"
     return "listener"
+
+
+def _not_your_role(role: str):
+    from fastapi.responses import JSONResponse
+    msg = "Only an admin can change the server." if role == "admin" else "Listeners can't change the library. An admin can make you an editor (Settings › Users)."
+    return JSONResponse({"detail": msg}, status_code=403)
+
+
+def _page_file(path: str) -> bool:
+    """The page itself and its files, which say nothing about the library."""
+    return path in ("/", "/sw.js") or path.lstrip("/") in _ROOT_UI_FILES or path.startswith(("/assets/", "/ambient/"))
 
 
 _HOME_SUFFIXES = (".local", ".lan", ".home", ".home.arpa", ".internal", ".localdomain")
@@ -275,8 +290,7 @@ async def auth_gate(request, call_next):
         # A fresh server (owner, 2026-12-08): only its first-start setup until an admin exists or running without
         # accounts is chosen (AMETONE_AUTH=off, or "Continue without accounts" with the setup code). The page answers
         # under any name, so the owner sees why; /auth/setup and /auth/open check the network and the code themselves.
-        ui = path in ("/", "/sw.js") or path.lstrip("/") in _ROOT_UI_FILES or path.startswith(("/assets/", "/ambient/"))
-        if ui or path in ("/config", "/auth/status", "/auth/setup", "/auth/open") or method == "OPTIONS":
+        if _page_file(path) or path in ("/config", "/auth/status", "/auth/setup", "/auth/open") or method == "OPTIONS":
             return await call_next(request)
         from fastapi.responses import JSONResponse
         return JSONResponse({"detail": "Set up this server first: create the admin account.", "setup": True}, status_code=403)
@@ -300,8 +314,7 @@ async def auth_gate(request, call_next):
     if user:
         role = need(method, path)
         if not auth.at_least(user, role):
-            msg = "Only an admin can change the server." if role == "admin" else "Listeners can't change the library. An admin can make you an editor (Settings › Users)."
-            return JSONResponse({"detail": msg}, status_code=403)
+            return _not_your_role(role)
     from . import accounts  # whose playlists, Favorites, stats... (accounts.py)
     mark = accounts.set_current(user["id"] if user else None)
     try:
@@ -346,6 +359,10 @@ async def remote_library(request, call_next):
         return await call_next(request)
     path, method = request.url.path, request.method
     from fastapi.responses import JSONResponse
+    if not _LAUNCH_TOKEN and method != "OPTIONS" and not _page_file(path) and not path.startswith("/share/"):
+        from . import client_only
+        if not client_only.from_own_page(request):
+            return JSONResponse(client_only.config()) if path == "/config" else JSONResponse({"detail": client_only.SAYS, "client": True}, status_code=403)
     if remote.proxied(path):
         # This runs before the sign-in gate, and the owner trusts this backend's stored sign-in: only someone this
         # backend would let in gets through (its window in the desktop app; else a session here, or with sign-in
@@ -355,8 +372,11 @@ async def remote_library(request, call_next):
             if auth.setup_pending():
                 return JSONResponse({"detail": "Set up this server first: create the admin account.", "setup": True}, status_code=403)
             if auth.enabled():
-                if not _session_user(request):
+                user = _session_user(request)
+                if not user:
                     return JSONResponse({"detail": "Sign in to use this server."}, status_code=401)
+                if not auth.at_least(user, need(method, path)):  # the role here counts, whoever this server is there
+                    return _not_your_role(need(method, path))
             elif not throttle.is_local(request):
                 return JSONResponse({"detail": "This server passes its library on only to this machine and its network."}, status_code=403)
         return await remote.forward(request)

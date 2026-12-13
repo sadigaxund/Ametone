@@ -31,7 +31,7 @@ def port() -> int:
 def serve(env, p):
     proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "ametone.app:app", "--app-dir", ROOT, "--port", str(p)],
                             env={**os.environ, "AMETONE_NO_DEFAULT_PLUGINS": "1", "AMETONE_AUTH": "off", **env}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    c = httpx.Client(base_url=f"http://127.0.0.1:{p}", timeout=20)
+    c = httpx.Client(base_url=f"http://127.0.0.1:{p}", timeout=20, headers={"Referer": f"http://127.0.0.1:{p}/"})  # as its page
     for _ in range(60):
         try:
             c.get("/config", timeout=1)
@@ -43,7 +43,7 @@ def serve(env, p):
 
 def raw(p, line, headers=""):
     s = socket.create_connection(("127.0.0.1", p), timeout=20)
-    s.sendall(f"{line} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n{headers}\r\n".encode())
+    s.sendall(f"{line} HTTP/1.1\r\nHost: 127.0.0.1\r\nReferer: http://127.0.0.1/\r\nConnection: close\r\n{headers}\r\n".encode())
     data = b""
     while chunk := s.recv(65536):
         data += chunk

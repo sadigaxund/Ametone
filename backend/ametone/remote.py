@@ -52,6 +52,9 @@ _lock = threading.Lock()
 _state = {"active": None, "online": False, "checked": 0.0, "owner": None}
 _client: Optional[httpx.AsyncClient] = None
 _probing = threading.Lock()
+_verified: set = set()  # addresses that answered as the bound server at the last look
+_verified_at = 0.0      # when (the wall clock: a laptop may have slept and woken in another network)
+VERIFY_S = 60
 _health: dict = {}  # url -> {"ok", "ms", "error", "checked"}
 _writes = 0
 
@@ -129,31 +132,28 @@ def _write_session(data: Optional[dict]) -> None:
     os.replace(tmp, path)
 
 
-def sign_in(name: str, password: str) -> dict:
-    """Sign in to the owner as an app (a year-long token), trying its addresses in order. Raises ValueError."""
-    from .instance import server_id
-    last = "No library server answers."
+def sign_in(name: str, password: str, code: str = "") -> dict:
+    """Sign in to the owner as an app (a year-long token): at the first of its addresses that answers as that server.
+    Raises remote_connect.Refused."""
+    from . import remote_connect as rc
     for u in urls():
-        try:
-            r = httpx.post(u + "/auth/login", json={"name": name, "password": password, "app": True, "label": "Ametone Desktop", "device": server_id()},
-                           headers=_access(u), timeout=8.0)
-        except httpx.HTTPError:
+        seen = rc.look(u, _access(u))
+        if seen["state"] != "ok" or not rc.is_ours(u, (seen["config"] or {}).get("server_id") or ""):
             continue
-        if r.status_code == 200:
-            d = r.json()
-            _write_session({"token": d["token"], "user": d.get("user")})
-            probe()
-            return d.get("user") or {}
-        log.warning("Sign-in to the library server answered %s: %s", r.status_code, r.text[:200])
-        last = "Wrong username or password." if r.status_code == 401 else "The library server did not accept the sign-in."
-        break
-    raise ValueError(last)
+        s = rc.ask_session(u, _access(u), name, password, code)
+        rc.bind(seen["config"].get("server_id") or "", u)
+        _write_session(s)
+        probe()
+        return s.get("user") or {}
+    raise rc.Refused("gone")
 
 
 def sign_out() -> None:
     s = _session()
     if s.get("token"):
         for u in urls():
+            if u not in _verified:
+                continue
             try:
                 httpx.post(u + "/auth/logout", headers=_auth(u), timeout=4.0)
                 break
@@ -168,10 +168,11 @@ def signed_in_user() -> Optional[dict]:
 
 
 def _auth(url: str) -> dict:
-    """Headers for one address: Cloudflare Access (_access) plus this app's Ametone sign-in, when there is one."""
+    """Headers for one address: its extra headers (_access) plus this app's Ametone sign-in, when there is one and the
+    address last answered as that server (remote_connect.py): another one never gets it."""
     h = _access(url)
     tok = _session().get("token")
-    if tok:
+    if tok and url in _verified:
         h["Authorization"] = f"Bearer {tok}"
     return h
 
@@ -291,19 +292,56 @@ def owner_config() -> Optional[dict]:
 
 # ---------------------------------------------------------------------------------------------------- probing
 
+def _ask(u: str, timeout: float) -> Optional[dict]:
+    """An address's /config when it is the server the addresses belong to, signed in when this app is. Looked at first
+    without the sign-in, which is sent only once the id matches."""
+    from . import remote_connect as rc
+    _verified.discard(u)
+    seen = rc.look(u, _access(u), timeout)
+    if seen["state"] not in ("ok", "old", "newer"):
+        return None
+    cfg = seen["config"]
+    if not rc.is_ours(u, cfg.get("server_id") or ""):
+        return None
+    _verified.add(u)
+    if _session().get("token"):
+        try:
+            r = httpx.get(u + "/config", headers=_auth(u), timeout=max(timeout, 4.0))
+            cfg = r.json() if r.status_code == 200 else None
+        except (httpx.HTTPError, ValueError):
+            cfg = None
+    if not _is_owner(cfg):
+        _verified.discard(u)
+        return None
+    rc.bind(cfg.get("server_id") or "", u)
+    return cfg
+
+
+def _moved_on() -> None:
+    """REMOTE_URLS is set from outside, and none of its addresses is the server it was: it names another one now (or
+    that server was set up anew). The sign-in stays with the old one."""
+    from . import remote_connect as rc
+    if rc.bound() and settings.locked("remote_urls"):
+        log.info("REMOTE_URLS leads to another server than before.")
+        _write_session(None)
+        rc.unbind()
+
+
 def probe() -> Optional[str]:
-    """Try each address in order (home: 1 s, others: 4 s) and use the first owner that answers."""
+    """Try each address in order (home: 1 s, others: 4 s) and use the first that answers as the owner."""
+    global _verified_at
     with _probing:
         found, owner = None, None
-        for i, u in enumerate(urls()):
-            try:
-                r = httpx.get(u + "/config", headers=_auth(u), timeout=1.0 if i == 0 else 4.0)
-                cfg = r.json() if r.status_code == 200 else None
-            except (httpx.HTTPError, ValueError):
-                cfg = None
-            if _is_owner(cfg):
-                found, owner = u, cfg
+        for again in (False, True):
+            for i, u in enumerate(urls()):
+                owner = _ask(u, 1.0 if i == 0 else 4.0)
+                if owner is not None:
+                    found = u
+                    break
+            if found or again or not any(_other_server(u) for u in urls()):
                 break
+            _moved_on()
+        _verified_at = time.time()
         with _lock:
             changed = found != _state["active"]
             _state.update(active=found, online=found is not None, checked=time.monotonic())
@@ -314,25 +352,35 @@ def probe() -> Optional[str]:
         return found
 
 
+def _other_server(u: str) -> bool:
+    from . import remote_connect as rc
+    if not settings.locked("remote_urls") or not rc.bound():
+        return False
+    seen = rc.look(u, _access(u))
+    return seen["state"] == "ok" and not rc.is_ours(u, (seen["config"] or {}).get("server_id") or "")
+
+
 def _is_owner(cfg) -> bool:
     """An owner has a library; a Cloudflare login page or another remote backend does not count."""
-    return isinstance(cfg, dict) and cfg.get("browser_download_mode") is False and cfg.get("library", {}).get("mode") != "remote"
+    return isinstance(cfg, dict) and cfg.get("browser_download_mode") is False and not cfg.get("client") and cfg.get("library", {}).get("mode") != "remote"
+
+
+_SAYS = {"none": "Not answering", "certificate": "Its certificate is not trusted", "login": "A login page is in front of it. Check its extra headers",
+         "other": "Not an Ametone server", "home": "Its sign-in is off, so it answers only at its home address", "new": "Not set up yet",
+         "client": "An Ametone client, not a server", "no-library": "Has no music library"}
 
 
 def check(url: str, headers: Optional[dict] = None, timeout: float = 4.0) -> dict:
-    """Does this address answer as a library owner, and how fast (ms)."""
-    t0 = time.monotonic()
-    try:
-        r = httpx.get(url.rstrip("/") + "/config", headers=_auth(url) if headers is None else headers, timeout=timeout)
-        ms = round((time.monotonic() - t0) * 1000)
-        if r.status_code in (401, 403):
-            return {"ok": False, "ms": ms, "error": "Access denied: check the Access token"}
-        cfg = r.json() if r.status_code == 200 else None
-        if _is_owner(cfg):
-            return {"ok": True, "ms": ms, "error": None}
-        return {"ok": False, "ms": ms, "error": "Answers, but it is not an Ametone library server"}
-    except (httpx.HTTPError, ValueError) as e:
-        return {"ok": False, "ms": None, "error": "Not answering" if isinstance(e, httpx.HTTPError) else str(e)}
+    """Does this address answer as the library server, and how fast (ms). `state`: remote_connect.look's, or
+    "different": another server than the one the addresses belong to."""
+    from . import remote_connect as rc
+    url = url.rstrip("/")
+    seen = rc.look(url, _access(url) if headers is None else headers, timeout)
+    state, ms = seen["state"], seen["ms"]
+    if state in ("ok", "old", "newer") and not rc.is_ours(url, seen["config"].get("server_id") or ""):
+        return {"ok": False, "ms": ms, "state": "different", "error": "A different server"}
+    ok = state in ("ok", "old", "newer")  # a version that does not match is the banner's to say (CompatBanner)
+    return {"ok": ok, "ms": ms, "state": state, "error": None if ok else _SAYS.get(state)}
 
 
 def check_all() -> None:
@@ -371,8 +419,14 @@ def set_servers(entries: list) -> None:
             raise settings.SettingError("An address is listed twice.")
         seen.add(u)
         clean.append((u, e))
-    settings.update({"remote_urls": ", ".join(u for u, _ in clean) or None})
     old = _tokens()
+    if not clean and urls():  # the last address goes: nothing is left of that server, its sign-in neither
+        sign_out()
+        from . import remote_connect
+        remote_connect.unbind()
+        with _lock:
+            _state.update(active=None, online=False, owner=None)
+    settings.update({"remote_urls": ", ".join(u for u, _ in clean) or None})
     new = {}
     for u, e in clean:
         stored = _headers_of(old.get(u) or {})
@@ -521,6 +575,8 @@ async def _look_again() -> Optional[str]:
 async def forward(request: Request) -> Response:
     """Pass a library request to the owner (or answer it from the stored answers when no address answers)."""
     base = _active() or await _look_again()
+    if base is not None and abs(time.time() - _verified_at) > VERIFY_S:
+        base = await run_in_threadpool(probe)  # still that server? (this computer may be in another network by now)
     if base is None:
         return _offline(request)
     retry = request.method in ("GET", "HEAD")
@@ -551,6 +607,8 @@ async def _send_library(request: Request, base: str, headers: dict) -> Response:
             kept = None
     params = {"since": kept["rev"]} if kept and kept.get("rev") else {}
     resp = await _http().get(base + "/library", params=params, headers=headers)
+    if resp.status_code == 401 and ((owner_config() or {}).get("auth") or {}).get("user"):
+        await run_in_threadpool(probe)
     if resp.status_code != 200:
         return Response(resp.content, status_code=resp.status_code, media_type=resp.headers.get("content-type"))
     part = resp.json()
@@ -572,6 +630,8 @@ async def _send(request: Request, base: str) -> Response:
     req = _http().build_request(request.method, base + request.url.path, params=request.query_params.multi_items(),
                                 headers=headers, content=body)
     resp = await _http().send(req, stream=True)
+    if resp.status_code == 401 and ((owner_config() or {}).get("auth") or {}).get("user"):
+        await run_in_threadpool(probe)  # signed out there (the password changed, this device was removed): /config says so
     media = resp.headers.get("content-type", "")
     keep = request.method == "GET" and resp.status_code == 200 and (
         media.startswith("application/json") or media.startswith("image/"))
