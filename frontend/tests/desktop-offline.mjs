@@ -16,6 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PW = process.env.PLAYWRIGHT ?? "/home/sakhund/Personal/Projects/Portfolio/node_modules/playwright/index.mjs";
+const { desktopEnv } = await import("./guard-lib.mjs");
 const { _electron } = await import(PW);
 const OWNER = process.argv[2];
 if (!OWNER?.startsWith("http")) { console.error("usage: node desktop-offline.mjs <ownerUrl> [dataDir]"); process.exit(2); }
@@ -24,8 +25,7 @@ const ELECTRON = process.env.ELECTRON ?? path.join(DESK, "node_modules/electron/
 const data = process.argv[3] ?? path.join(os.tmpdir(), "ametone-desktop-offline-data");
 fs.rmSync(data, { recursive: true, force: true });
 
-const env = { ...process.env, ELECTRON_OZONE_PLATFORM_HINT: "x11", AMETONE_NO_DEFAULT_PLUGINS: "1" };
-delete env.WAYLAND_DISPLAY; delete env.SAVE_DIRECTORY; delete env.REMOTE_URLS;
+const env = desktopEnv();
 let failures = 0;
 const ok = (c, m) => { console.log(`${c ? "PASS" : "FAIL"}  ${m}`); if (!c) failures++; };
 

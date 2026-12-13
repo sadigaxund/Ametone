@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { loadPlaywright, REPO, reporter, sleep, tone } from "./guard-lib.mjs";
+import { desktopEnv, loadPlaywright, REPO, reporter, sleep, tone } from "./guard-lib.mjs";
 
 const { _electron } = await loadPlaywright();
 const { check, finish } = reporter();
@@ -15,8 +15,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ametone-guard-unsaved-"));
 const lib = path.join(dir, "music"), data = path.join(dir, "data");
 fs.mkdirSync(lib); fs.mkdirSync(data);
 fs.writeFileSync(path.join(data, "desktop.json"), JSON.stringify({ libraryDir: lib }));
-const env = { ...process.env, ELECTRON_OZONE_PLATFORM_HINT: "x11", AMETONE_NO_DEFAULT_PLUGINS: "1" };
-delete env.WAYLAND_DISPLAY; delete env.SAVE_DIRECTORY; delete env.REMOTE_URLS;
+const env = desktopEnv();
 
 async function open() {
   const app = await _electron.launch({ executablePath: ELECTRON, args: [DESK, `--user-data-dir=${data}`, "--mute-audio"], env });

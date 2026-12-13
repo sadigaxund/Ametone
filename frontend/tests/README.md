@@ -18,6 +18,7 @@ Scripts marked "own backend" start a backend on a free port with a throwaway lib
 - `desktop-folder-away-check.mjs`: LIB-63 in the desktop app, started without its folder's drive (`xvfb-run -a`).
 - `phone-moved-check.mjs <app build>`: LIB-59 and LIB-60 on the phone, with a stand-in for the Android file plugin. Build as for `change-server-check.mjs`.
 - `shared-lists-check.mjs [folder for screenshots]`: SHR-14, SHR-16, SHR-25 to SHR-29 at 1280, 390 and 320 px: New Shared List, Keep Up to Date and its mark, Edit, the display preview and More, your own link, the guest's page. Own backend.
+- Desktop guards run under `xvfb-run -a` and refuse the real display; `desktopEnv()` (guard-lib.mjs) keeps their windows off the real screen.
 - `desktop-connect-check.mjs [folder for screenshots]`: DSK-20 to DSK-22 in the desktop app (under `xvfb-run -a`): the connect dialog's steps and errors, Add Server, Sign In Again, from a folder to a server, a listener's view.
 - `display-colour-check.mjs [folder for screenshots]`: BDP-03 and VIS-27, the four Colour options with a picture behind the page, and an (i) text's options each on their own line, at computer and phone width. Own backend.
 - `phone-editor-check.mjs <app build>`: IMP-40, NAV-4, NAV-6 in the Android app's own library: Edit opens Import's editor, Save writes the file, Cancel, Back, another track asks. Stand-in for the Android plugin, no server.

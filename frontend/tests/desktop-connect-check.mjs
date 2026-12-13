@@ -6,7 +6,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { loadPlaywright, REPO, reporter, sleep, startBackend, tone } from "./guard-lib.mjs";
+import { desktopEnv, loadPlaywright, REPO, reporter, sleep, startBackend, tone } from "./guard-lib.mjs";
 
 const shots = process.argv[2];
 const { _electron } = await loadPlaywright();
@@ -16,8 +16,7 @@ const ELECTRON = process.env.ELECTRON ?? path.join(DESK, "node_modules/electron/
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ametone-guard-connect-"));
 const data = path.join(dir, "data"), lib = path.join(dir, "music");
 fs.mkdirSync(data); fs.mkdirSync(lib);
-const env = { ...process.env, ELECTRON_OZONE_PLATFORM_HINT: "x11", AMETONE_NO_DEFAULT_PLUGINS: "1" };
-for (const k of ["WAYLAND_DISPLAY", "SAVE_DIRECTORY", "REMOTE_URLS"]) delete env[k];
+const env = desktopEnv();
 
 const server = await startBackend("connect", { AMETONE_AUTH: "", AMETONE_SETUP_CODE: "TEST2345" });
 const other = await startBackend("connect2");

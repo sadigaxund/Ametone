@@ -86,3 +86,22 @@ export async function newContext(browser, opts) {
   await ctx.addInitScript(() => localStorage.setItem("ametone.stories.seen", new Date().toLocaleDateString("en-CA")));
   return ctx;
 }
+
+/**
+ * The environment for an Electron window in a desktop guard: only on the virtual screen of `xvfb-run -a`, never on the
+ * real one (2026-12-14: without WAYLAND_DISPLAY Electron still found the default `wayland-0` socket in the runtime
+ * folder and opened windows on the owner's screen). An X11 session, its own empty runtime folder (no Wayland socket
+ * to find), and a refusal to start on the real X display.
+ */
+export function desktopEnv(extra = {}) {
+  const display = process.env.DISPLAY ?? "";
+  if (!display || display === ":0" || display === ":1") {
+    console.error(`DISPLAY is "${display}": run under xvfb-run -a, so no window opens on the real screen.`);
+    process.exit(2);
+  }
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), "ametone-guard-runtime-"));
+  fs.chmodSync(runtime, 0o700);
+  const env = { ...process.env, XDG_SESSION_TYPE: "x11", ELECTRON_OZONE_PLATFORM_HINT: "x11", XDG_RUNTIME_DIR: runtime, AMETONE_NO_DEFAULT_PLUGINS: "1", ...extra };
+  for (const k of ["WAYLAND_DISPLAY", "WAYLAND_SOCKET", "SAVE_DIRECTORY", "REMOTE_URLS"]) delete env[k];
+  return env;
+}

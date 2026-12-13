@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { loadPlaywright, REPO, reporter, sleep, tone } from "./guard-lib.mjs";
+import { desktopEnv, loadPlaywright, REPO, reporter, sleep, tone } from "./guard-lib.mjs";
 
 const { _electron } = await loadPlaywright();
 const { check, finish } = reporter();
@@ -16,20 +16,12 @@ const data = path.join(dir, "data"), lib = path.join(dir, "music"), side = path.
 fs.mkdirSync(data); fs.mkdirSync(lib);
 fs.writeFileSync(path.join(data, "desktop.json"), JSON.stringify({ libraryDir: lib }));
 tone(path.join(lib, "Neon Rain.mp3"), 3);
-const env = { ...process.env, ELECTRON_OZONE_PLATFORM_HINT: "x11", AMETONE_NO_DEFAULT_PLUGINS: "1" };
-for (const k of ["WAYLAND_DISPLAY", "SAVE_DIRECTORY", "REMOTE_URLS"]) delete env[k];
+const env = desktopEnv();
 let app;
-/** Opened again right after it was closed, Electron's window sometimes never loads here, whatever the folder (its server
- *  answers): closed and opened once more. */
-async function open(tries = 4) {
+async function open() {
   app = await _electron.launch({ executablePath: ELECTRON, args: [DESK, `--user-data-dir=${data}`, "--mute-audio"], env });
-  const page = await app.firstWindow({ timeout: 12000 }).catch(() => null);
-  if (!page) {
-    app.process().kill("SIGKILL");
-    await sleep(3000);
-    if (tries > 1) return open(tries - 1);
-    throw new Error("no window");
-  }
+  // Every start must show its window: until 2026-12-14 one opened right after another closed sometimes never did.
+  const page = await app.firstWindow({ timeout: 20000 });
   page.setDefaultTimeout(25000);
   await page.waitForLoadState("domcontentloaded");
   return page;

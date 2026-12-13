@@ -220,6 +220,11 @@ function stopBackend() {
 async function openWindow() {
   const url = `http://127.0.0.1:${port}/`;
   await session.defaultSession.cookies.set({ url, name: COOKIE, value: TOKEN, httpOnly: true, sameSite: "strict" });
+  // The page's service worker from the last start, kept in the data folder, held the first load of a new start with no
+  // answer about every second time (2026-12-14: the window was made, never shown, its address still empty; with the
+  // registration gone 8 starts of 8 opened). The page registers it again on load; stored files (Cache Storage, the
+  // offline copies) are not touched.
+  await session.defaultSession.clearStorageData({ storages: ["serviceworkers"] }).catch(() => {});
   // The page asks for nothing beyond copying text and full screen: every other permission (camera, microphone,
   // location, notifications, ...) is refused, asked or checked.
   const allowed = new Set(["clipboard-sanitized-write", "fullscreen"]);
@@ -363,9 +368,27 @@ setInterval(() => {
 
 // ---------------------------------------------------------------------------------------------------- start
 
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
-} else {
+// A copy whose window was closed holds the one-copy lock while it stops its backend (up to 5 s): a copy opened meanwhile
+// waited for nothing, quit, and no window came (2026-12-14). The closing copy leaves a note with the time, and a new
+// copy that finds a fresh one waits for the lock instead.
+const CLOSING = path.join(data, "closing");
+const closingCopy = () => {
+  try {
+    return Date.now() - Number(fs.readFileSync(CLOSING, "utf8")) < 15000;
+  } catch {
+    return false;
+  }
+};
+async function lockAfterClosing() {
+  for (const end = Date.now() + 15000; Date.now() < end; ) {
+    await new Promise((r) => setTimeout(r, 300));
+    if (app.requestSingleInstanceLock()) return true;
+  }
+  return false;
+}
+
+function run() {
+  fs.rmSync(CLOSING, { force: true });
   app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(async () => {
     try {
@@ -381,6 +404,15 @@ if (!app.requestSingleInstanceLock()) {
     if (quitting || !backend) return;
     e.preventDefault();
     quitting = true;
+    try {
+      fs.writeFileSync(CLOSING, String(Date.now()));
+    } catch {
+      /* no note: a copy opened in the next seconds quits, as before */
+    }
     stopBackend().then(() => app.quit());
   });
 }
+
+if (app.requestSingleInstanceLock()) run();
+else if (closingCopy()) void lockAfterClosing().then((ok) => (ok ? run() : app.quit()));
+else app.quit();
