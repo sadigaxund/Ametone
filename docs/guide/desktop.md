@@ -13,7 +13,11 @@ Every release has these attached (Releases on GitHub):
 - **Flatpak**: `Ametone-<version>-x86_64.flatpak`. `flatpak install --user Ametone-*.flatpak`, then start Ametone
   from your app menu or with `flatpak run io.github.sadigaxund.Ametone`. It can open your Music and Downloads
   folders; any other folder through the system's folder picker.
-- **Nix**: `nix run github:sadigaxund/Ametone`, or `nix profile install github:sadigaxund/Ametone` for the app menu.
+- **Nix**: `nix run github:sadigaxund/Ametone/latest#ametone-desktop`, or
+  `nix profile add github:sadigaxund/Ametone/latest#ametone-desktop` for the app menu; `nix profile upgrade ametone-desktop`
+  updates it to the newest release. In a flake, put `github:sadigaxund/Ametone/latest` in your inputs and update with
+  `nix flake update ametone`. `latest` always points at the newest release, never at work that is not released yet;
+  a tag in its place (`github:sadigaxund/Ametone/v2026.12.8`) stays on that release.
 - **Tarball**: `ametone-desktop-<version>-linux-x64.tar.gz` holds the app without Python, ffmpeg or Deno, for
   packaging it your own way. It runs with `./ametone` when `python3` has the server's packages
   (`pip install -r packaging/requirements.txt` from the source) and `ffmpeg` is on the path.
