@@ -22,7 +22,7 @@ const link = `${OWNER}/share/${TOKEN}/`;
 await page.goto(`${APP}/#/library/link/${encodeURIComponent(link)}`);
 await page.getByRole("heading", { name: "Late Night Drive" }).waitFor({ timeout: 30000 });
 check("the guest page opens in the Library", true);
-check("it says Shared with You and the server", (await page.getByText("Shared with You").count()) > 0 && (await page.getByText(new URL(OWNER).host).count()) > 0);
+check("it says Shared with You and the server", (await page.getByText("Shared with You").count()) > 0 && (await page.getByRole("button", { name: `Shared with you from ${new URL(OWNER).host}.` }).count()) > 0);
 check("the open counted on the link", (await mine())?.opens >= 1, JSON.stringify(await mine()));
 await page.getByRole("button", { name: "Save to Shared with Me" }).click();
 await page.getByText("Shared with Me", { exact: true }).first().waitFor({ timeout: 5000 });

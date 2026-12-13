@@ -80,11 +80,16 @@ def library_list(since: Optional[str] = None):
     and plays in the last 30 days (`recent_plays`). `rev` names this list; `?since=<rev>` answers only the rows that
     changed since then and the ids that went (`removed`), or the whole list when that rev is unknown (changes.py)."""
     _require_library()
+    return changes.answer(accounts.uid() or "", library_rows(), since)
+
+
+def library_rows() -> list:
+    """Every track as this request's account sees it."""
     items = accounts.overlay(db.get_library())
     heard = stats.per_track()
     for it in items:
         _listing(it, heard)
-    return changes.answer(accounts.uid() or "", items, since)
+    return items
 
 
 def _listing(it: dict, heard: dict) -> dict:

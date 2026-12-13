@@ -59,7 +59,7 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
     title: `Add \u201c${name}\u201d To`,
     sub: up ? "Uploads it first" : undefined,
     playlists: manualPlaylists.map((p) => ({ key: p.id, label: p.name, onSelect: viaServer((it) => addItemToPlaylist(p.id, it)) })),
-    shared: shared.map((s) => ({ key: s.token, label: s.title, note: s.track_ids.includes(key) ? "Already in it" : undefined, onSelect: viaServer((it) => run(() => editShare(s.token, { add: [trackKey(it)] }))) })),
+    shared: shared.filter((s) => !s.follow).map((s) => ({ key: s.token, label: s.title, note: s.track_ids.includes(key) ? "Already in it" : undefined, onSelect: viaServer((it) => run(() => editShare(s.token, { add: [trackKey(it)] }))) })),
     onCreate: async (pl) => {
       const it = phoneRow ? await serverCopy(key, -item.id) : item;
       if (!it) return;

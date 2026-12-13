@@ -3,7 +3,8 @@ import { mediaUrl, serverLink } from "./server";
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "./client";
 
 /** "group": a Browse group (artist, album, genre, a tag value); ref "field\u0000value". */
-export type ShareKind = "playlist" | "favorites" | "track" | "group";
+/** "tracks": picked one by one. */
+export type ShareKind = "playlist" | "favorites" | "track" | "group" | "tracks";
 export type ShareDuration = "once" | "15m" | "1h" | "24h" | "7d" | "forever";
 
 export interface ShareLink {
@@ -29,6 +30,12 @@ export interface ShareLink {
   track_ids: string[];
   /** Version of its custom image; empty while it shows the default. */
   image_v: string;
+  /** Version of the copy of its source's picture; empty when the source had none, missing from an older server. */
+  copy_v?: string;
+  /** Keep Up to Date (SHR-28): tracks, order, name and picture are the source's. */
+  follow?: boolean;
+  /** There is a list to keep up with (a playlist that still exists, Favorites, a Browse group). */
+  can_follow?: boolean;
   /** What guests see and hear behind the list (docs/plan.md 15.6). */
   bg: ShareBg;
 }
@@ -74,9 +81,10 @@ export const shareBackgroundUrl = (token: string, v: string) => mediaUrl(`/share
 
 export const sharesKey = ["shares"] as const;
 export const listShares = () => apiGet<{ shares: ShareLink[] }>("/shares");
-export const createShare = (body: { kind: ShareKind; ref: string; title: string; duration: ShareDuration; slug?: string; allow_save: boolean; show_hearts: boolean; track_ids?: string[] }) =>
+export const createShare = (body: { kind: ShareKind; ref: string; title: string; duration: ShareDuration; slug?: string; allow_save: boolean; show_hearts: boolean; track_ids?: string[]; follow?: boolean }) =>
   apiPost<ShareLink>("/shares", body);
 export interface SharePatch {
+  follow?: boolean;
   extend?: Exclude<ShareDuration, "once">;
   end?: boolean;
   allow_save?: boolean;
@@ -90,15 +98,15 @@ export interface SharePatch {
   slug?: string;
 }
 export const editShare = (token: string, patch: SharePatch) => apiPatch<ShareLink>(`/shares/${encodeURIComponent(token)}`, patch);
-/** A custom image for a Shared list; null goes back to the default. */
+/** A custom image for a Shared list; null goes back to the copy of its source's. */
 export const putShareImage = (token: string, coverBase64: string | null) =>
   apiPut<{ ok: boolean }>(`/shares/${encodeURIComponent(token)}/image`, { cover_base64: coverBase64 });
 /** The link's own background picture; null removes it. */
 export const putShareBackground = (token: string, imageBase64: string | null) =>
   apiPut<ShareBg>(`/shares/${encodeURIComponent(token)}/background`, { image_base64: imageBase64 });
-/** The Shared list's image (its own, the playlist's, or for one track the artist's); none for Favorites. */
-export const shareImageUrl = (s: Pick<ShareLink, "token" | "image_v" | "kind" | "ref">, size?: number) =>
-  s.kind === "favorites" && !s.image_v ? null : mediaUrl(`/shares/${encodeURIComponent(s.token)}/image?v=${encodeURIComponent(s.image_v || s.ref)}${size ? `&s=${size}` : ""}`);
+/** The Shared list's image: its own, else the copy of its source's (SHR-16); null when it has neither. */
+export const shareImageUrl = (s: Pick<ShareLink, "token" | "image_v" | "copy_v" | "kind" | "ref">, size?: number) =>
+  !s.image_v && (s.kind === "favorites" || s.copy_v === "") ? null : mediaUrl(`/shares/${encodeURIComponent(s.token)}/image?v=${encodeURIComponent(s.image_v || s.copy_v || s.ref)}${size ? `&s=${size}` : ""}`);
 export const deleteShare = (token: string) => apiDelete<{ ok: boolean }>(`/shares/${encodeURIComponent(token)}`);
 /** The address a guest opens: the server's Public Address when set, else the server this page talks to. */
 export function shareBase(): string {

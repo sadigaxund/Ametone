@@ -29,7 +29,8 @@ export function useSharedActions(s: ShareLink | undefined) {
     live,
     copy: () => void copyLink(s.token),
     share: canShareLink() ? () => void shareLink(s.token, s.title) : null,
-    add: () => openSharedAdd(s.token),
+    /** null: a list that keeps up to date gets its tracks from its source. */
+    add: s.follow ? null : () => openSharedAdd(s.token),
     extend: (value: (typeof EXTEND)[number]["value"]) => void run(() => editShare(s.token, { extend: value })),
     edit: () => openSharedEdit(s.token),
     end: () => void confirm({ title: `End "${s.title}" now?`, description: "Anyone listening hears the current song out. You can reopen it later.", confirmLabel: "End Now", destructive: true })
@@ -47,7 +48,7 @@ export function SharedMenuItems({ s }: { s: ShareLink }) {
     <>
       {a.live && <DropdownMenuItem onSelect={a.copy}><Link2 aria-hidden /> Copy Link</DropdownMenuItem>}
       {a.live && a.share && <DropdownMenuItem onSelect={a.share}><Share2 aria-hidden /> Share Link</DropdownMenuItem>}
-      <DropdownMenuItem onSelect={a.add}><Plus aria-hidden /> Add Tracks</DropdownMenuItem>
+      {a.add && <DropdownMenuItem onSelect={a.add}><Plus aria-hidden /> Add Tracks</DropdownMenuItem>}
       <DropdownSubmenu>
         <DropdownSubmenuTrigger><Clock aria-hidden /> {a.live ? "Extend" : "Reopen"}</DropdownSubmenuTrigger>
         <DropdownSubmenuContent>

@@ -9,6 +9,7 @@ import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { deviceImageFile } from "@/features/backdrop/deviceImage";
 import { useBackdrop } from "@/features/backdrop/prefs";
 import { accentColour, RAIN_BLUE_HUE } from "@/features/backdrop/accent";
+import { ShareLookRows, Stacked } from "./ShareLookRows";
 import { SharePreview } from "./SharePreview";
 
 const LOOK_OPTIONS: { value: ShareLook; label: string }[] = [
@@ -151,26 +152,9 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
               <Slider size="sm" aria-label="Accent hue" min={0} max={359} step={1} value={s.accentHue} formatValue={(v) => `${Math.round(v)}°`} onValueChange={(accentHue) => set({ accentHue })} />
             </Stacked>
           )}
+          <ShareLookRows key={value.look} look={value.look} s={value.settings} set={set} />
         </>
       )}
-    </div>
-  );
-}
-
-/** A label above its control (the dialog's Display rows, at every width). */
-function Stacked({ label, children, reveal }: { label: string; children: ReactNode; reveal?: boolean }) {
-  // `reveal`: a row that appears below the fold on a choice (Hue after Custom) scrolls itself into view.
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!reveal) return;
-    // After the row has its full height (two frames), so the scroll is measured to its real bottom edge.
-    let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => ref.current?.scrollIntoView({ block: "end", behavior: "smooth" })); });
-    return () => cancelAnimationFrame(id);
-  }, [reveal]);
-  return (
-    <div ref={ref} className="flex min-w-0 scroll-mb-3 flex-col gap-1.5">
-      <span className="text-sm">{label}</span>
-      {children}
     </div>
   );
 }

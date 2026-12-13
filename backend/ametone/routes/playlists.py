@@ -5,7 +5,7 @@ import uuid
 from fastapi import APIRouter, Body, HTTPException, Query, Response
 from typing import Optional
 from fastapi.responses import FileResponse
-from .. import accounts, covers
+from .. import accounts, covers, share_source
 from ..render import normalize_cover
 from .. import writeback
 from ..config import db, log
@@ -108,7 +108,10 @@ def playlist_update(pid: str, payload: dict = Body(...)):
 @router.delete("/playlists/{pid}")
 def playlist_delete(pid: str):
     _require_library()
-    if not _mine(pid) or not db.delete_playlist(pid):
+    if not _mine(pid):
+        raise HTTPException(status_code=404, detail="Playlist not found")
+    share_source.playlist_leaving(pid)  # links that keep up with it stay as plain copies
+    if not db.delete_playlist(pid):
         raise HTTPException(status_code=404, detail="Playlist not found")
     writeback.remove(playlist_sidecar_path(pid))
     for p in (playlist_cover_path(pid),):

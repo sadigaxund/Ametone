@@ -13,6 +13,8 @@ import { shortCount } from "@/util/count";
 import { linksInPage } from "@/app/openLinks";
 import { asLinkTrack, guestFetch, guestUrl, linkCoverUrl, shareAddress, type GuestLink } from "./link";
 import { heartKey, heartLinkList, heartsOf, takeHearts, useLinkHearts } from "./linkHearts";
+import { isOwnLink } from "./ownLink";
+import { FOLLOW_GUEST } from "@/features/share/follow";
 import { LinkRow } from "./LinkRow";
 import { isEnded, noteLink, removeLink, saveLink, useSaved } from "./sharedWithMe";
 
@@ -28,6 +30,8 @@ export interface LinkInfo {
   mine?: Record<string, boolean>;
   list?: { count: number; mine: boolean } | null;
   items: Partial<LibraryItem>[];
+  /** Its tracks come and go with their source (SHR-28). */
+  follow?: boolean;
 }
 
 const asItem = (x: Partial<LibraryItem>): LibraryItem => ({
@@ -49,8 +53,9 @@ type Load = { state: "loading" } | { state: "ok"; info: LinkInfo } | { state: "e
 
 /**
  * Someone else's share link inside the app (docs/plan.md 26, G1): the list in the Library like any other, "Shared with
- * You · <server>", Save in the bar (it then sits in Shared with Me), the list's heart last. Everything comes from the
- * link's server as this device's guest (SHR-24); listens count there, not in your stats.
+ * You" with the server in its (i), Save in the bar (it then sits in Shared with Me), the list's heart last. Everything comes from the
+ * link's server as this device's guest (SHR-24); listens count there, not in your stats. Your own link is not a
+ * guest's: it goes to your own Shared list before anything is asked of it (ownLink.ts).
  */
 export function LinkView({ link: given }: { link: GuestLink }) {
   // The route makes a new object on every render: keep one per address, so the page loads (and counts an open) once.
@@ -67,22 +72,33 @@ export function LinkView({ link: given }: { link: GuestLink }) {
     setTries((n) => n + 1);
   };
   useEffect(() => {
-    if (!linksInPage) return window.location.replace(shareAddress(link)); // a server's own page: the link's web page
-    // An open counts like a page load (an older server lacks the call; that is fine).
-    void guestFetch(link, "/api/open", { method: "POST" }).catch(() => {});
-    guestFetch(link, "/api/info")
-      .then(async (r) => {
-        if (r.status === 404) {
-          noteLink(link, { ended: true });
-          return setLoad({ state: "ended" });
-        }
-        if (!r.ok) return setLoad({ state: "offline" });
-        const info = (await r.json()) as LinkInfo;
-        takeHearts(link, info);
-        noteLink(link, { title: info.title, endsAt: info.ends_at ?? null, ended: false });
-        setLoad({ state: "ok", info });
-      })
-      .catch(() => setLoad({ state: "offline" }));
+    let left = false;
+    void isOwnLink(link).then((own) => {
+      if (left) return;
+      if (own) {
+        removeLink(link);
+        replaceWith(paths.shared(link.token));
+      } else if (!linksInPage) window.location.replace(shareAddress(link)); // a server's own page: the link's web page
+      else visit();
+    });
+    const visit = () => {
+      // An open counts like a page load (an older server lacks the call; that is fine).
+      void guestFetch(link, "/api/open", { method: "POST" }).catch(() => {});
+      guestFetch(link, "/api/info")
+        .then(async (r) => {
+          if (r.status === 404) {
+            noteLink(link, { ended: true });
+            return setLoad({ state: "ended" });
+          }
+          if (!r.ok) return setLoad({ state: "offline" });
+          const info = (await r.json()) as LinkInfo;
+          takeHearts(link, info);
+          noteLink(link, { title: info.title, endsAt: info.ends_at ?? null, ended: false });
+          setLoad({ state: "ok", info });
+        })
+        .catch(() => setLoad({ state: "offline" }));
+    };
+    return () => { left = true; };
   }, [link, tries]);
 
   const info = load.state === "ok" ? load.info : null;
@@ -115,7 +131,7 @@ export function LinkView({ link: given }: { link: GuestLink }) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <ListHeader
-        crumbs={crumbs} kind={host} title={info.title} cover={cover} tracks={v.visible}
+        crumbs={crumbs} info={`Shared with you from ${host}.${info.follow ? ` ${FOLLOW_GUEST}` : ""}`} live={info.follow ? FOLLOW_GUEST : undefined} title={info.title} cover={cover} tracks={v.visible}
         fallbackIcon={info.kind === "favorites" ? <Heart aria-hidden className="fill-current" /> : <Music aria-hidden />}
         stats={[
           { label: "Tracks", value: String(items.length) },

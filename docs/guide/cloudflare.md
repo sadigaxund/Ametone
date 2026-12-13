@@ -60,6 +60,9 @@ floods before they reach your server.
 A Shared list opens at `<Public Address>/share/<name>/`; guests only ever load paths under `/share/`. Set
 Settings › Sharing › **Public Address** to the tunnel's address, so copied links use it.
 
+A shared list is a copy of what you shared, so changing the playlist later does not change it. Turn on **Keep Up to
+Date** when you share a playlist, Favorites or a group from Browse, and people with the link always see it as it is now.
+
 **Cache:** under Caching › Cache Rules, add a rule for URI Path matching `/share/*/api/audio/*` or `/share/*/api/cover/*`
 or `/share/*/api/playlist-cover`, with **Eligible for cache** and Edge TTL **Use cache-control header if present**.
 Each track then leaves your server once per Cloudflare location, not once per guest.

@@ -50,8 +50,8 @@ function TracksBar() {
       { label: "Add to Queue", icon: <ListEnd aria-hidden />, onSelect: selEnqueue },
       { label: allFav ? "Unfavorite" : "Favorite", icon: <Heart aria-hidden className={allFav ? "fill-current" : undefined} />, onSelect: () => void selFavorite() },
       canKeep && { label: "Keep Offline", icon: <ArrowDownToLine aria-hidden />, onSelect: selKeepOffline },
-      "-",
-      ctx?.shareToken ? { label: "Remove", icon: <ListMinus aria-hidden />, destructive: true, onSelect: () => void selRemoveFromShare(ctx.shareToken!) }
+      ctx?.shareFollows ? false : "-",
+      ctx?.shareFollows ? false : ctx?.shareToken ? { label: "Remove", icon: <ListMinus aria-hidden />, destructive: true, onSelect: () => void selRemoveFromShare(ctx.shareToken!) }
         : ctx?.inPlaylistId ? { label: "Remove", icon: <ListMinus aria-hidden />, destructive: true, onSelect: () => void selRemoveFromPlaylist(ctx.inPlaylistId!) }
           : canEdit && { label: "Move to Trash", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => void selTrash() },
     ]} />

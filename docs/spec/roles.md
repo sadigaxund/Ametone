@@ -25,7 +25,7 @@ Who may see and do what (owner 2026-12-13: one place, "so that it does not drift
 | Library, Browse, search, filter, sort, play, queue | Yes | Yes | Yes |
 | Your playlists, Favorites, pins, stats, stories | Yes | Yes | Yes |
 | Your Looks and EQ profiles | Yes | Yes | Yes |
-| Share links: make, edit, end | Yes | Yes | Yes |
+| Share links: make (from a list or the + on Shared), edit, Keep Up to Date, end | Yes | Yes | Yes |
 | Keep Offline | Yes | Yes | Yes |
 | Save File, Save to Music Folder | Yes (1) | Yes | Yes |
 | Your devices: move playback between them | Yes | Yes | Yes |

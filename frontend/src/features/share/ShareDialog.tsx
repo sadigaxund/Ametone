@@ -4,10 +4,13 @@ import { InfoTip } from "@/features/settings/InfoLabel";
 import { useState } from "react";
 import { create } from "zustand";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, SegmentedControl, Switch } from "my-you-eye";
+import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, Input, SegmentedControl, Switch } from "my-you-eye";
 import { createShare, shareBase, shareIsLocal, shareUrl, sharesKey, type ShareDuration, type ShareKind, type ShareLink } from "@/api";
 import { toastFail } from "@/app/toastFail";
 import { canShareLink, copyLink, shareLink } from "./sendLink";
+import { useShareFollow } from "./available";
+import { BackTitle } from "@/features/library/AddTracksDialog";
+import { followText, followsAList } from "./follow";
 
 export { copyLink };
 
@@ -15,13 +18,13 @@ export interface ShareTarget {
   kind: ShareKind;
   ref: string;
   title: string;
-  /** A Browse group's tracks (its grouping lives in the page), sent as the new list's tracks. */
+  /** A Browse group's tracks as the page shows them, or tracks picked one by one. */
   trackIds?: string[];
 }
 
-/** Which list or track the Share dialog is for; null: closed. */
-export const useShareDialog = create<{ target: ShareTarget | null }>(() => ({ target: null }));
-export const openShare = (target: ShareTarget) => useShareDialog.setState({ target });
+/** Which list or track the Share dialog is for; null: closed. `back`: it was opened from New Shared List. */
+export const useShareDialog = create<{ target: ShareTarget | null; back?: () => void }>(() => ({ target: null }));
+export const openShare = (target: ShareTarget, back?: () => void) => useShareDialog.setState({ target, back });
 
 export const DURATIONS = [
   { value: "once", label: "Once" }, { value: "15m", label: "15 min" }, { value: "1h", label: "1 h" },
@@ -47,10 +50,16 @@ export function worksFor(d: ShareDuration) {
   return d === "forever" ? "Works until you end it." : d === "once" ? "Works for the first person to play it." : `Works for ${DURATIONS.find((x) => x.value === d)!.label} from now.`;
 }
 
-/** Share a playlist, Favorites or a track (mock 4): how long, an optional ending, saving files, hearts. */
+/** Share a list or a track (mock 4): how long, an optional ending, Keep Up to Date, saving files, hearts, the display. */
 export function ShareDialog() {
   const qc = useQueryClient();
-  const target = useShareDialog((s) => s.target);
+  const { target, back } = useShareDialog();
+  // Tracks picked one by one have no name of their own yet.
+  const [name, setName] = useState<string | null>(null);
+  const [follow, setFollow] = useState(false);
+  const canFollow = useShareFollow() && !!target && followsAList(target.kind);
+  const picked = target?.kind === "tracks";
+  const title = picked ? name ?? target.title : target?.title ?? "";
   const [duration, setDuration] = useState<ShareDuration>("24h");
   const [slug, setSlug] = useState("");
   const [allowSave, setAllowSave] = useState(false);
@@ -59,7 +68,9 @@ export function ShareDialog() {
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<ShareLink | null>(null);
   const close = () => {
-    useShareDialog.setState({ target: null });
+    useShareDialog.setState({ target: null, back: undefined });
+    setName(null);
+    setFollow(false);
     setMade(null);
     setSlug("");
     setBg(bgDraft());
@@ -70,7 +81,7 @@ export function ShareDialog() {
     setBusy(true);
     try {
       const { trackIds, ...what } = target;
-      const s = await createShare({ ...what, track_ids: trackIds, duration, slug: slug.trim() || undefined, allow_save: allowSave, show_hearts: hearts });
+      const s = await createShare({ ...what, title: title.trim(), track_ids: trackIds, ...(canFollow && follow ? { follow } : {}), duration, slug: slug.trim() || undefined, allow_save: allowSave, show_hearts: hearts });
       await saveShareBackground(s.token, bg, s.bg);
       setMade(s);
       void qc.invalidateQueries({ queryKey: sharesKey });
@@ -85,7 +96,7 @@ export function ShareDialog() {
     <Dialog open={!!target} onOpenChange={(o) => !o && close()}>
       <DialogContent size="lg">
         <DialogHeader>
-          <DialogTitle>Share “{target?.title}”</DialogTitle>
+          <BackTitle onBack={back && !made ? () => { close(); back(); } : undefined}>Share “{title}”</BackTitle>
           <DialogDescription className="sr-only">Anyone with the link can listen, without an account. When it ends, anyone mid-song hears that song out.</DialogDescription>
         </DialogHeader>
         {made ? (
@@ -104,6 +115,7 @@ export function ShareDialog() {
           </div>
         ) : (
           <DialogBody className="flex flex-col gap-4">
+            {picked && <Input label="Name" value={title} onChange={(e) => setName(e.target.value)} />}
             <DurationChooser value={duration} onChange={setDuration} />
             <Input
               aria-label="Link ending (empty: random)"
@@ -112,6 +124,7 @@ export function ShareDialog() {
               value={slug}
               onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
             />
+            {canFollow && <SwitchLine label="Keep Up to Date" hint={followText(target)} checked={follow} onChange={setFollow} />}
             <SwitchLine label="Allow Download" hint="Off keeps it to listening. Sharing files is the legally risky part." checked={allowSave} onChange={setAllowSave} />
             <SwitchLine label="Show Hearts" hint="Listeners can heart tracks and you see the count." checked={hearts} onChange={setHearts} />
             <ShareBackground value={bg} onChange={setBg} />
@@ -121,7 +134,7 @@ export function ShareDialog() {
           {made ? <Button onClick={close}>Done</Button> : (
             <>
               <Button variant="ghost" onClick={close}>Cancel</Button>
-              <Button variant="primary" loading={busy} onClick={() => void make()}>Create Link</Button>
+              <Button variant="primary" loading={busy} disabled={!title.trim()} onClick={() => void make()}>Create Link</Button>
             </>
           )}
         </DialogFooter>

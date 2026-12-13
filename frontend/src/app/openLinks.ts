@@ -6,18 +6,20 @@ import { REMOTE_PAGE } from "./appBuild";
 import { desktop } from "./desktop";
 import { navigate } from "./router";
 import { parseShareLink, shareAddress } from "@/features/guest/link";
+import { onOwnServer } from "@/features/guest/ownLink";
 import { paths } from "@/features/library/route";
 
 /** Can this page talk to another server? The apps, the web client and the desktop app can (its own server's CSP lets
  *  its window reach others, app.py CSP_DESKTOP); a page a server serves to browsers may only reach that server, so
- *  there a link opens as its own web page instead. */
+ *  there a link opens as its own web page instead (your own server's go through the Library first: the link may be
+ *  your own). */
 export const linksInPage = REMOTE_PAGE || !!desktop;
 
 /** Open a share link found in `text` as its guest page. False: no share link in it. */
 export function openShareLink(text: string): boolean {
   const l = parseShareLink(text);
   if (!l) return false;
-  if (!linksInPage) window.location.assign(shareAddress(l));
+  if (!linksInPage && !onOwnServer(l)) window.location.assign(shareAddress(l));
   else navigate(paths.link(l));
   return true;
 }

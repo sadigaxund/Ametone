@@ -11,6 +11,7 @@ import { enqueue, playList, playNext, usePlayer } from "@/features/player";
 import { fmtTotal } from "@/features/library/listMeta";
 import { applyShareBackground } from "./background";
 import { heartKey, guestHeart, guestHeartList, serverHearts, shortCount, useGuestHearts } from "./hearts";
+import { FOLLOW_GUEST } from "@/features/share/follow";
 import { BarButton, ListHeader } from "@/features/library/ListHeader";
 import { LibraryToolbar } from "@/features/library/LibraryToolbar";
 import { useVisible } from "@/features/library/useVisible";
@@ -30,6 +31,8 @@ interface ShareInfo {
   list?: { count: number; mine: boolean } | null;
   items: Partial<LibraryItem>[];
   background?: ShareBg;
+  /** Its tracks come and go with their source (SHR-28). */
+  follow?: boolean;
 }
 
 /** The share's tracks as library items (the player takes those); fields a guest never sees get empty values. */
@@ -89,6 +92,7 @@ export function GuestView() {
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-3">
       <ListHeader
         crumbs={[{ label: "Shared with You" }]} title={info.title} cover={cover} tracks={v.visible}
+        info={info.follow ? FOLLOW_GUEST : undefined} live={info.follow ? FOLLOW_GUEST : undefined}
         fallbackIcon={info.kind === "favorites" ? <Heart aria-hidden className="fill-current" /> : <Music aria-hidden />}
         stats={[
           { label: "Tracks", value: String(items.length) },

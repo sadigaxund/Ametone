@@ -26,10 +26,10 @@ export function GuestApp() {
                 {/* The live logo, as in the app: its bars follow the music, a tap pauses or resumes (owner, 2026-12-06). */}
                 <NowPlayingLogo home={location.hash} homeLabel="Ametone" className="size-9" />
                 <span className="font-display text-lg font-extrabold">Ametone</span>
+                <OpenInApp />
               </div>
             </header>
             <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] sm:px-6">
-              <OpenInApp />
               <GuestView />
             </main>
             <PlayerChrome />

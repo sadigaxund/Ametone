@@ -4,6 +4,7 @@ import { useHeaderEdge } from "./headerEdge";
 import type { ReactNode } from "react";
 import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
 import { ArrowDownToLine, ChevronRight, Pencil, Pin, Play, Share2, Shuffle, FolderDown } from "lucide-react";
+import { FollowMark } from "@/features/share/follow";
 import { openShare, type ShareTarget } from "@/features/share/ShareDialog";
 import { AmbientBackdrop, Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ScrollArea, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
@@ -29,8 +30,10 @@ interface Props {
   crumbs: Crumb[];
   /** What kind of list, after the trail ("· Dynamic", "· Built-in"); omitted when the trail says it. */
   kind?: string;
-  /** A built-in list's explanation: an (i) after the kind (owner 2026-12-10, mock B). */
+  /** A list's explanation: an (i) after the kind (owner 2026-12-10, mock B). */
   info?: string;
+  /** The list keeps up to date by itself (SHR-28): waves in the top right corner, which say this (place F). */
+  live?: string;
   title: string;
   /** Stat cards under the header (U1): Tracks, Length, Size, Plays; a Shared list's Ends In, Opens... */
   stats: Stat[];
@@ -88,13 +91,24 @@ export function BarButton({ label, tip, onClick, children, pressed, wide, badge 
  * reaches it. The same everywhere; under 32rem of its own width (phones, a narrow middle column) the image shrinks and
  * the cards scroll sideways in one row (C2).
  */
-export function ListHeader({ crumbs, kind, info, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, end, noShuffle, noPlay }: Props) {
+export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, end, noShuffle, noPlay }: Props) {
   const n = tracks.length;
   const edge = useRef<HTMLElement>(null);
   useHeaderEdge(edge);
+  const tail = (
+    <>
+      {kind && <span className="shrink-0 truncate"><span aria-hidden>· </span>{kind}</span>}
+      {info && <InfoTip info={info} />}
+    </>
+  );
   return (
-    <header ref={edge} className="@container min-w-0 overflow-hidden rounded-ui border border-border">
+    <header ref={edge} className="@container relative min-w-0 overflow-hidden rounded-ui border border-border">
       <AmbientBackdrop src={cover || null} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 p-4 @lg:gap-x-5 @lg:p-5">
+        {live && (
+          <div className="absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full bg-bg/50 text-primary">
+            <InfoTip info={live}><FollowMark className="size-[1.125rem]" /></InfoTip>
+          </div>
+        )}
         {/* No cover (built-in lists, a playlist without a picture): the tint is the accent itself, like the icon tile. */}
         {!cover && <div aria-hidden className="accent-tint" />}
         <Image
@@ -103,8 +117,8 @@ export function ListHeader({ crumbs, kind, info, title, stats, sub, cover, round
           className="size-24 shrink-0 @lg:size-35"
         />
         {/* The text starts just under the picture's top, whatever its length (LIB-58). */}
-        <div className="relative mt-1.5 flex min-w-0 flex-col gap-1 @lg:mt-2">
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-xs font-semibold text-muted">
+        <div className={`relative mt-1.5 flex min-w-0 flex-col gap-1 @lg:mt-2 ${live ? "pr-9 @lg:pr-8" : ""}`}>
+          <nav aria-label="Breadcrumb" className={`flex min-w-0 items-center gap-1 text-xs font-semibold text-muted ${info ? "flex-wrap" : ""}`}>
             {crumbs.map((c, i) => (
               <span key={i} className="flex min-w-0 shrink items-center gap-1">
                 {i > 0 && <ChevronRight aria-hidden className="size-3 shrink-0" />}
@@ -113,10 +127,11 @@ export function ListHeader({ crumbs, kind, info, title, stats, sub, cover, round
                 ) : (
                   <span className="truncate">{c.label}</span>
                 )}
+                {/* On a narrow phone the trail may take two lines: the (i) never stands on one alone. */}
+                {i === crumbs.length - 1 && tail}
               </span>
             ))}
-            {kind && <span className="shrink-0 truncate"><span aria-hidden>· </span>{kind}</span>}
-            {info && <InfoTip info={info} />}
+            {crumbs.length === 0 && tail}
           </nav>
           <h1 className="m-0 line-clamp-2 break-words font-display text-2xl font-extrabold @lg:text-4xl" title={title}>{title}</h1>
           {sub && <span className="truncate text-sm text-muted">{sub}</span>}

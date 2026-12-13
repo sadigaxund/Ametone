@@ -12,7 +12,7 @@ import time
 from typing import Optional
 from fastapi import APIRouter, Body, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
-from .. import writeback, shares
+from .. import covers, share_source, writeback, shares
 from ..config import DIST_DIR, UI_DIR, db
 from ..store import _abs, _require_library
 from ..throttle import client_address
@@ -33,8 +33,8 @@ _ASSET = re.compile(r"^[A-Za-z0-9._-]+$")
 # ---- The owner ----
 
 def _library() -> list:
-    from .library import library_list
-    return library_list()["items"]
+    from .library import library_rows
+    return library_rows()
 
 
 def _seed(kind: str, ref: str, items: list) -> list:
@@ -43,24 +43,22 @@ def _seed(kind: str, ref: str, items: list) -> list:
     return [it.get("track_id") or it.get("youtube_id") for it in shares.tracks({"kind": kind, "ref": ref}, items, pl)]
 
 
-def _group_seed(ids, items: list) -> list:
-    """A Browse group's tracks as the page sees them (its grouping rules live in the page), kept to this library's."""
+def _given(ids, items: list) -> list:
+    """Tracks the page names (a Browse group as it shows it, or picked one by one), kept to this library's."""
     have = {it.get("track_id") or it.get("youtube_id") for it in items}
-    return [str(t) for t in (ids if isinstance(ids, list) else []) if str(t) in have]
+    return list(dict.fromkeys(str(t) for t in (ids if isinstance(ids, list) else []) if str(t) in have))
 
 
-def _group_cover(s: dict) -> Optional[str]:
-    """A Browse group's own image (the one Browse shows), when it has one."""
-    if s["kind"] != "group" or "\0" not in s["ref"]:
-        return None
-    from ..store import facet_cover_path
-    p = facet_cover_path(*s["ref"].split("\0", 1))
-    return p if p and writeback.exists(p) else None
+def _out(token: str) -> dict:
+    """A link as its owner's pages get it."""
+    s = shares.get_mine(token)
+    return {**shares._public(s), "can_follow": share_source.can_follow(s)}
 
 
 @router.get("/shares")
 def list_shares():
-    """Every Shared list, newest first. Links made before Shared lists had their own tracks are filled once here."""
+    """Every Shared list, newest first, those that keep up to date as their source is now. Links made before Shared
+    lists had their own tracks (or their own copy of the picture) get them once here."""
     _require_library()
     out = shares.list_all()
     old = [s for s in out if not s["track_ids"] and (shares.get_mine(s["token"]) or {}).get("track_ids") is None]
@@ -69,8 +67,14 @@ def list_shares():
         for s in old:
             pl = db.get_playlist(s["ref"]) if s["kind"] == "playlist" else None
             shares.fill(shares.get_mine(s["token"]), _seed(s["kind"], s["ref"], items), (pl or {}).get("name") or "")
-        out = shares.list_all()
-    return {"shares": out}
+    share_source.read_again(shares._owner())  # once for all of them
+    for x in out:
+        s = shares.get_mine(x["token"])
+        if s is None:
+            continue
+        share_source.ensure_picture(s)
+        share_source.refresh(s, fresh=True)
+    return {"shares": [_out(x["token"]) for x in out if shares.get_mine(x["token"])]}
 
 
 _PL_ID = re.compile(r"^[0-9a-f]{12}$")
@@ -89,11 +93,20 @@ def create_share(body: dict = Body(...)):
             raise HTTPException(status_code=404, detail="Playlist not found")
     elif kind == "track" and not _TRACK_ID.match(ref):
         raise HTTPException(status_code=400, detail="Not a track.")
+    items = _library()
+    if kind == "group" and not body.get("track_ids"):
+        ids = [it.get("track_id") or it.get("youtube_id") for it in share_source.group_tracks(items, ref)]
+    else:
+        ids = _given(body.get("track_ids"), items) if kind in ("group", "tracks") else _seed(kind, ref, items)
     try:
-        return shares.create(kind, ref, str(body.get("title") or ""), str(body.get("duration") or ""),
+        made = shares.create(kind, ref, str(body.get("title") or ""), str(body.get("duration") or ""),
                              str(body.get("slug") or ""), bool(body.get("allow_save")),
-                             body.get("show_hearts", True) is not False,
-                             _group_seed(body.get("track_ids"), _library()) if kind == "group" else _seed(kind, ref, _library()))
+                             body.get("show_hearts", True) is not False, ids)
+        s = shares.get_mine(made["token"])
+        share_source.copy_picture(s)
+        if body.get("follow"):
+            share_source.start(s)
+        return _out(made["token"])
     except shares.ShareError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -101,13 +114,21 @@ def create_share(body: dict = Body(...)):
 @router.patch("/shares/{token}")
 def edit_share(token: str, body: dict = Body(...)):
     """Extend, End Now, options, a new name, tracks added or removed (`add` / `remove`), a new order (`track_ids`), a
-    new address (`slug`: the old one stops working; the answer carries the new token)."""
+    new address (`slug`: the old one stops working; the answer carries the new token), Keep Up to Date (`follow`)."""
     _require_library()
+    follow = body.get("follow")
     try:
-        return shares.update(token, extend=body.get("extend"), end=bool(body.get("end")),
+        s = shares.get_mine(token)
+        if follow is False and s and s.get("follow"):
+            share_source.stop(s)
+        done = shares.update(token, extend=body.get("extend"), end=bool(body.get("end")),
                              allow_save=body.get("allow_save"), show_hearts=body.get("show_hearts"),
                              title=body.get("title"), add=body.get("add"), remove=body.get("remove"),
                              order=body.get("track_ids"), bg=body.get("bg"), slug=body.get("slug"))
+        s = shares.get_mine(done["token"])
+        if follow is True and not s.get("follow"):
+            share_source.start(s)
+        return _out(done["token"])
     except shares.ShareError as e:
         raise HTTPException(status_code=404 if "No such" in str(e) else 400, detail=str(e))
 
@@ -152,10 +173,13 @@ def put_share_background(token: str, body: dict = Body(...)):
 
 @router.put("/shares/{token}/image")
 def put_share_image(token: str, body: dict = Body(...)):
-    """A custom image for one Shared list (`cover_base64`); `null` goes back to the default."""
+    """A custom image for one Shared list (`cover_base64`); `null` goes back to the copy of its source's."""
     _require_library()
-    if not shares.get_mine(token):
+    s = shares.get_mine(token)
+    if not s:
         raise HTTPException(status_code=404, detail="No such link.")
+    if s.get("follow"):
+        raise HTTPException(status_code=400, detail="This list keeps up to date by itself. Turn Keep Up to Date off to give it its own picture.")
     if body.get("cover_base64") is None:
         shares.set_image(token, None)
         return {"ok": True}
@@ -170,27 +194,17 @@ def put_share_image(token: str, body: dict = Body(...)):
     return {"ok": True}
 
 
-def _image(s: dict, items: list, size: Optional[int]):
-    """A Shared list's image: its own, else the playlist's, else (one track) the artist's Browse image or the track's
-    cover. Favorites has none here (the page draws the heart tile)."""
-    own = shares.image_path(s["token"])
-    if own and writeback.exists(own):
-        return FileResponse(writeback.path(own), media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
-    if s["kind"] == "playlist" and writeback.exists(_pl_cover(s["ref"])):
-        return FileResponse(writeback.path(_pl_cover(s["ref"])), media_type="image/jpeg")
-    if _group_cover(s):
-        from .facets import facet_cover
-        return facet_cover(*s["ref"].split("\0", 1), size)
-    if s["kind"] == "track":
-        it = next((it for it in items if (it.get("track_id") or it.get("youtube_id")) == s["ref"]), None)
-        if it:
-            from ..store import facet_cover_path
-            artist = (it.get("artists") or [""])[0]
-            if artist and writeback.exists(facet_cover_path("artist", artist)):
-                from .facets import facet_cover
-                return facet_cover("artist", artist, size)
-            from .library import library_cover
-            return library_cover(it["id"], size)
+def _image(s: dict, size: Optional[int]):
+    """A Shared list's image: its own, else the copy of its source's. Favorites has none here (the page draws the
+    heart tile). `size`: a small copy at about that size."""
+    share_source.ensure_picture(s)
+    for path in (shares.image_path(s["token"]), shares.copy_path(s["token"])):
+        if path and writeback.exists(path):
+            file, small = writeback.path(path), covers.snap(size)
+            data = covers.sized("sh-" + os.path.basename(path), str(writeback.mtime(path)), small, lambda: open(file, "rb").read()) if small else None
+            if data:
+                return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
+            return FileResponse(file, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
     raise HTTPException(status_code=404, detail="No image")
 
 
@@ -200,7 +214,7 @@ def share_image(token: str, s: Optional[int] = Query(None)):
     sh = shares.get_mine(token)
     if not sh:
         raise HTTPException(status_code=404)
-    return _image(sh, _library(), s)
+    return _image(sh, s)
 
 
 # ---- Guests ----
@@ -253,6 +267,7 @@ def _library_items() -> list:
 
 
 def _items(s: dict) -> list:
+    share_source.refresh(s)
     items = _library_items()
     pl = db.get_playlist(s["ref"]) if s["kind"] == "playlist" else None
     return shares.tracks(s, items, pl)
@@ -315,13 +330,11 @@ def guest_info(token: str, request: Request):
     visitor = _visitor(request)
     mine = shares.hearts_of(st, visitor) if s.get("show_hearts", True) and visitor else {}
     whole = {"count": shares.list_hearts(st), "mine": bool(visitor and shares.list_hearts(st, visitor))} if s.get("show_hearts", True) else None
-    own = shares.image_path(token)
-    version = str(int(writeback.mtime(own))) if own and writeback.exists(own) else (
-        str(int(writeback.mtime(_pl_cover(s["ref"])))) if s["kind"] == "playlist" and writeback.exists(_pl_cover(s["ref"])) else
-        str(int(writeback.mtime(_group_cover(s)))) if _group_cover(s) else "")
+    share_source.ensure_picture(s)
+    version = shares._version(shares.image_path(token)) or s.get("copy_v", "")
     return {
         "token": token, "kind": s["kind"], "title": s.get("title") or (pl or {}).get("name") or "Shared",
-        "description": "", "has_cover": s["kind"] == "track" or bool(version), "cover_version": version or "1",
+        "description": "", "has_cover": bool(version), "cover_version": version or "1", "follow": bool(s.get("follow")),
         "expires": s.get("expires"), "ends_at": shares.ends_at(s), "duration": s["duration"], "allow_save": s.get("allow_save", False),
         "show_hearts": s.get("show_hearts", True), "hearts": hearts, "mine": mine, "list": whole, "items": items,
         "background": shares._bg(s),
@@ -383,8 +396,7 @@ def guest_cover(token: str, audio_id: int, request: Request, s: Optional[int] = 
 @router.get("/share/{token}/api/playlist-cover")
 def guest_playlist_cover(token: str, request: Request, s: Optional[int] = Query(None)):
     """The Shared list's image (the name is older than Shared lists with their own images)."""
-    sh = _share(token, request)
-    return _forever(_image(sh, _library(), s))
+    return _forever(_image(_share(token, request), s))
 
 
 @router.get("/share/{token}/api/envelope/{audio_id}")

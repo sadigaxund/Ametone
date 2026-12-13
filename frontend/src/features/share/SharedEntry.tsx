@@ -5,6 +5,7 @@ import { shareImageUrl, type ShareLink } from "@/api";
 import { stopRow } from "@/features/library/stopRow";
 import { useLongPress } from "@/features/library/useLongPress";
 import { SharedMenuItems } from "./actions";
+import { FollowMark } from "./follow";
 import { timeLeft } from "./links";
 
 /** A Shared list in the Library sidebar: its image, name, time left, and the Shared actions in ⋮ (also right-click
@@ -16,7 +17,7 @@ export function SharedEntry({ s, active, onOpen }: { s: ShareLink; active: boole
     <div onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
       <MediaRow
       onSelect={onOpen}
-        size="sm" title={s.title} cover={shareImageUrl(s, 96)} meta={timeLeft(s)} active={active}
+        size="sm" title={s.title} cover={shareImageUrl(s, 96)} meta={s.follow ? <span className="flex items-center gap-1.5"><FollowMark /> {timeLeft(s)}</span> : timeLeft(s)} active={active}
         fallbackIcon={s.kind === "favorites" ? <Heart aria-hidden className="fill-current" /> : <Link2 aria-hidden />}
         className={`min-w-0 ${s.state === "ended" ? "opacity-60" : ""}`}
         actions={

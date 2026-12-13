@@ -1,7 +1,8 @@
 """Share links (docs/next-round-design.md, "Share links"; mocks 3-6).
 
-A Shared list is its own list under /share/<token>/ (docs/plan.md phase 5): filled from Favorites, a playlist or one
-track when it is made (`track_ids`), then it has its own title, image and tracks and no longer follows its source.
+A Shared list is its own list under /share/<token>/ (docs/plan.md phase 5): filled from Favorites, a playlist, a Browse
+group or tracks when it is made (`track_ids`), then it has its own title, image and tracks. It follows its source only
+with Keep Up to Date on (`follow`, share_source.py).
 Links made before that have no `track_ids` and are filled once from their source the first time they are listed
 (rules are evaluated here as the Library does in the browser: features/library/rules.ts).
 
@@ -18,6 +19,7 @@ import re
 import secrets
 import threading
 import time
+import unicodedata
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -63,6 +65,15 @@ def _save() -> None:
 def image_path(token: str) -> Optional[str]:
     """The Shared list's own image (none until one is set)."""
     return os.path.join(_img_dir, f"{token}.jpg") if _img_dir else None
+
+
+def copy_path(token: str) -> Optional[str]:
+    """The copy of its source's picture, taken when the link was made (share_source.py); Reset goes back to it."""
+    return os.path.join(_img_dir, f"{token}-copy.jpg") if _img_dir else None
+
+
+def _pictures(token: str) -> tuple:
+    return image_path(token), copy_path(token), bg_image_path(token)
 
 
 def set_image(token: str, data: Optional[bytes]) -> None:
@@ -162,7 +173,7 @@ def _public(s: dict) -> dict:
     img = image_path(s["token"])
     return {
         "track_ids": list(s.get("track_ids") or []),
-        "image_v": _version(img),
+        "image_v": _version(img), "copy_v": s.get("copy_v", ""), "follow": bool(s.get("follow")),
         "token": s["token"], "kind": s["kind"], "ref": s["ref"], "title": s.get("title", ""),
         "created": s["created"], "expires": s.get("expires"), "duration": s["duration"], "ended": s.get("ended"),
         "allow_save": s.get("allow_save", False), "show_hearts": s.get("show_hearts", True), "bg": _bg(s),
@@ -205,7 +216,8 @@ def new_token() -> str:
 def create(kind: str, ref: str, title: str, duration: str, slug: str = "", allow_save: bool = False,
            show_hearts: bool = True, track_ids: Optional[list] = None) -> dict:
     # "group": a Browse group (an artist, album, genre or tag value; ref "field\0value"), filled with its tracks now.
-    if kind not in ("playlist", "favorites", "track", "group"):
+    # "tracks": picked one by one.
+    if kind not in ("playlist", "favorites", "track", "group", "tracks"):
         raise ShareError("A share is of a playlist, Favorites, a Browse group or a track.")
     if duration not in DURATIONS:
         raise ShareError("Pick how long the link works.")
@@ -277,7 +289,7 @@ def update(token: str, *, extend: Optional[str] = None, end: bool = False, allow
                 raise ShareError("An ending has 3 to 40 letters, digits or dashes.")
             if any(x["token"] == new for x in doc["shares"]):
                 raise ShareError("That ending is already used by another link.")
-            for old_path, new_path in ((image_path(token), image_path(new)), (bg_image_path(token), bg_image_path(new))):
+            for old_path, new_path in zip(_pictures(token), _pictures(new)):
                 if old_path and new_path and writeback.exists(old_path):
                     writeback.move(old_path, new_path)
             s["token"] = new
@@ -302,6 +314,8 @@ def update(token: str, *, extend: Optional[str] = None, end: bool = False, allow
                 cur["look"] = bg["look"]
             if isinstance(bg.get("settings"), dict):
                 cur["settings"] = _bg_settings(bg["settings"])
+        if s.get("follow") and (add or remove or order is not None or title is not None):
+            raise ShareError("This list keeps up to date by itself. Change where it comes from, or turn Keep Up to Date off.")
         if title is not None:
             if not str(title).strip():
                 raise ShareError("A Shared list needs a name.")
@@ -332,7 +346,7 @@ def delete(token: str) -> None:
                 _fold(doc, s)
         doc["shares"] = [s for s in doc["shares"] if s["token"] != token]
         _save()
-    for path in (image_path(token), bg_image_path(token)):
+    for path in _pictures(token):
         try:
             if path:
                 writeback.remove(path)
@@ -354,7 +368,7 @@ def delete_owner(owner: str) -> int:
         doc.get("totals", {}).pop(owner, None)
         _save()
     for token in gone:
-        for path in (image_path(token), bg_image_path(token)):
+        for path in _pictures(token):
             try:
                 if path:
                     writeback.remove(path)
@@ -400,6 +414,34 @@ def fill(s: dict, ids: list, title: str = "") -> None:
         if title and not s.get("title"):
             s["title"] = title[:120]
         _save()
+
+
+def note_copy(s: dict, source: str, version: str) -> None:
+    """Which picture was copied (`source`, "" for none) and the copy's own version for its address."""
+    with _lock:
+        s["copy_of"], s["copy_v"] = source, version
+        _save()
+
+
+def follow(s: dict, on: bool) -> None:
+    with _lock:
+        s["follow"] = bool(on)
+        _save()
+
+
+def following(kind: str, ref: str) -> list:
+    """Every account's links that keep up to date with this source."""
+    with _lock:
+        return [s for s in _load()["shares"] if s.get("follow") and s["kind"] == kind and s["ref"] == ref]
+
+
+def take(s: dict, ids: list, title: str) -> None:
+    """What the source of a list that keeps up to date holds now (written only when it changed)."""
+    title = title[:120] or s.get("title", "")
+    with _lock:
+        if ids != s.get("track_ids") or title != s.get("title"):
+            s["track_ids"], s["title"] = list(ids), title
+            _save()
 
 
 def open_visit(s: dict, visitor: str) -> bool:
@@ -639,6 +681,34 @@ def _match(it: dict, f: dict) -> bool:
     return True
 
 
+_TEXT_SORT = ("updated_at", "created_at", "title", "subtitle", "artist", "album")
+
+
+def _number(text: str) -> Optional[float]:
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def _letters(text: str) -> tuple:
+    """Near enough to the browser's localeCompare: accents and capitals decide only between equal words."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)).casefold()
+    return plain, text.swapcase()
+
+
+def _sorted(items: list, field: str, down: bool) -> list:
+    """filter.ts applySort."""
+    values = [_text(it, field).strip() for it in items]
+    filled = [v for v in values if v]
+    if field in _NUMERIC_SORT or (field not in _TEXT_SORT and filled and all(_number(v) is not None for v in filled)):
+        return sorted(items, key=lambda it: _number(_text(it, field).strip() or "0") or 0, reverse=down)
+    out = sorted(items, key=lambda it: _letters(_text(it, field)), reverse=down)
+    if field == "subtitle":  # tracks without one go last both ways
+        out.sort(key=lambda it: not _text(it, field))
+    return out
+
+
 def tracks(s: dict, items: list, playlist: Optional[dict]) -> list:
     """The share's tracks now, in order. `items`: the library (with listening fields); `playlist`: its source playlist
     (only read for a link without its own `track_ids`)."""
@@ -652,15 +722,11 @@ def tracks(s: dict, items: list, playlist: Optional[dict]) -> list:
     if not playlist:
         return []
     filters = playlist.get("filters") or []
-    if filters:
+    if filters or playlist.get("kind") == "dynamic":  # no rules at all: every track, e.g. the 50 most played
         hits = [it for it in items if all(_match(it, f) for f in filters)]
         sort = playlist.get("sort") or {}
         if sort.get("field"):
-            fld, rev = sort["field"], sort.get("dir") != "asc"
-            if fld in _NUMERIC_SORT:
-                hits.sort(key=lambda it: float(_text(it, fld) or 0), reverse=rev)
-            else:
-                hits.sort(key=lambda it: _text(it, fld).lower(), reverse=rev)
+            hits = _sorted(hits, sort["field"], sort.get("dir") != "asc")
         return hits[: sort["limit"]] if sort.get("limit") else hits
     by_id = {(it.get("track_id") or it.get("youtube_id")): it for it in items}
     return [by_id[t] for t in playlist.get("track_ids") or [] if t in by_id]

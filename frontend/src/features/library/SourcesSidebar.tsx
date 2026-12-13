@@ -2,8 +2,7 @@ import { APP_BUILD } from "@/app/appBuild";
 import { useState } from "react";
 import { ArrowDownToLine, Heart, LayoutGrid, ListMusic, Plus, Smartphone, Trash2, TriangleAlert } from "lucide-react";
 import { usePhoneFolders } from "./phoneFolders";
-import { useShareLinks } from "@/features/share/links";
-import { SharedEntry } from "@/features/share/SharedEntry";
+import { SharedGroup } from "@/features/share/SharedGroup";
 import { SharedWithMeGroup } from "@/features/guest/SharedWithMeEntry";
 import { findSaved } from "@/features/guest/sharedWithMe";
 import { Button, MediaRow, Collapsible, SortableList, Separator, Tooltip } from "my-you-eye";
@@ -79,7 +78,6 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const stored = useStoredIds();
   const storedCount = items.reduce((n, it) => n + (stored.has(it.id) ? 1 : 0), 0);
   const activePlaylist = screen.kind === "list" && screen.source.type === "playlist" ? screen.source.id : null;
-  const links = useShareLinks();
   const folders = usePhoneFolders();
   const pins = usePins();
   const hasTrash = useFeature("trash"); // an older server without one shows none (api/compat.ts)
@@ -176,16 +174,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           />
         )}
       />
-      {links.length > 0 && (
-        <>
-          {/* Your Shared lists under your playlists, each with how long it has left. */}
-          <Separator className="my-1" />
-          <GroupHeading title="Shared" />
-          {links.map((s) => (
-            <SharedEntry key={s.token} s={s} active={screen.kind === "shared" && screen.token === s.token} onOpen={() => open(paths.shared(s.token))} />
-          ))}
-        </>
-      )}
+      <SharedGroup current={screen.kind === "shared" ? screen.token : null} onOpen={(token) => open(paths.shared(token))} />
       {/* Links other people shared, saved on this device (W1, docs/plan.md 26): under your own Shared lists. */}
       <SharedWithMeGroup current={screen.kind === "link" ? screen.link : null} onOpen={(l) => open(paths.link(l))} />
       {pins.length > 0 && (

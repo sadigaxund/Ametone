@@ -176,7 +176,7 @@ function LibraryScreens() {
       />
       <div className="min-w-0 flex-1"><PageScope.Provider value={scope}><ScreenBody /></PageScope.Provider></div>
       {canEdit && <BatchDialog open={batchOpen} onOpenChange={(o) => patchUi({ batchOpen: o })} />}
-      <SharedDialogs />
+      <SharedDialogs items={data.items} playlists={playlists} />
     </div>
   );
 }

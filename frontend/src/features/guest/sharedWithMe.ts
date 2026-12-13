@@ -1,6 +1,7 @@
 // Shared with Me (docs/plan.md 26, W1): links other people shared, saved on this device. A bookmark, nothing copied:
 // the tracks stay on the link's server and play from there while the link lives. Kept in localStorage, per device.
 import { create } from "zustand";
+import { isOwnLink } from "./ownLink";
 import { guestFetch, linkKey, type GuestLink } from "./link";
 
 export interface SavedLink extends GuestLink {
@@ -68,15 +69,18 @@ let checked = false;
 export function checkSavedLinks() {
   if (checked) return;
   checked = true;
-  for (const x of useSharedWithMe.getState().links) {
-    if (x.ended) continue;
-    guestFetch(x, "/api/info")
-      .then(async (r) => {
-        if (r.status === 404) return noteLink(x, { ended: true });
-        if (!r.ok) return;
-        const d = (await r.json()) as { title?: string; ends_at?: number | null };
-        noteLink(x, { title: d.title || x.title, endsAt: d.ends_at ?? null });
-      })
-      .catch(() => {});
-  }
+  for (const x of useSharedWithMe.getState().links) void check(x);
+}
+
+async function check(x: SavedLink) {
+  if (await isOwnLink(x)) return removeLink(x); // your own list, saved before links knew that (SHR-26)
+  if (x.ended) return;
+  guestFetch(x, "/api/info")
+    .then(async (r) => {
+      if (r.status === 404) return noteLink(x, { ended: true });
+      if (!r.ok) return;
+      const d = (await r.json()) as { title?: string; ends_at?: number | null };
+      noteLink(x, { title: d.title || x.title, endsAt: d.ends_at ?? null });
+    })
+    .catch(() => {});
 }

@@ -16,6 +16,7 @@ import { fmtDuration } from "@/features/library/filter";
 import { fmtListen } from "@/features/stats/parts";
 import { EXTEND, useSharedActions } from "./actions";
 import { useCrumbs } from "@/features/library/crumbs";
+import { followText } from "./follow";
 import { editShare, timeLeft, useLinkAction, useShareLinks } from "./links";
 
 const sum = (o: Record<string, number>) => Object.values(o).reduce((a, n) => a + n, 0);
@@ -36,7 +37,8 @@ export function sharedStats(s: ShareLink, tracks: LibraryItem[]): Stat[] {
 
 /**
  * One Shared list (U1, phase 5): its own header (image, name, actions, stat cards; the address is Copy Link's tooltip, option A), then its tracks with
- * guests' plays and hearts. Tracks come off with the ×; Add Tracks (＋) or any track's "Add to…" puts them on.
+ * guests' plays and hearts. Tracks come off with Remove; Add Tracks (＋) or any track's "Add to…" puts them on. A list
+ * that keeps up to date (SHR-28) has neither: its tracks are its source's.
  */
 export function SharedLinkView({ token, items, manualPlaylists }: { token: string; items: LibraryItem[]; manualPlaylists: PlaylistSummary[] }) {
   const links = useShareLinks();
@@ -56,17 +58,18 @@ export function SharedLinkView({ token, items, manualPlaylists }: { token: strin
   const real = useMemo(() => new Map(items.map((it) => [it.id, it])), [items]);
   const shown = useMemo(() => v.visible.map((it) => real.get(it.id) ?? it), [v.visible, real]);
   if (!s || !a) return <EmptyState className="flex-1" title="No such Shared list" description="It may have been removed." />;
+  const follows = s.follow ? followText(s) : undefined;
   const remove = (it: LibraryItem) => void run(() => editShare(s.token, { remove: [it.track_id || it.youtube_id] }));
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <ListHeader
         crumbs={[library, { label: "Shared" }]} title={s.title || "Shared"} cover={shareImageUrl(s, 300)} fallbackIcon={s.kind === "favorites" ? <Heart aria-hidden className="fill-current" /> : <Link2 aria-hidden />}
-        tracks={shown} stats={sharedStats(s, tracks)} noShuffle
+        tracks={shown} stats={sharedStats(s, tracks)} noShuffle info={follows} live={follows}
         extra={
           <>
             {a.live && <BarButton label="Copy Link" tip={shareUrl(s.token).replace(/^https?:\/\//, "").replace(/\/$/, "")} onClick={a.copy}><Link2 aria-hidden /></BarButton>}
             {a.live && a.share && <BarButton label="Share Link" onClick={a.share}><Share2 aria-hidden /></BarButton>}
-            <BarButton label="Add Tracks" onClick={a.add}><Plus aria-hidden /></BarButton>
+            {a.add && <BarButton label="Add Tracks" onClick={a.add}><Plus aria-hidden /></BarButton>}
             <DropdownMenu>
               <Tooltip content={a.live ? "Extend" : "Reopen"}>
                 <DropdownMenuTrigger asChild>
@@ -88,10 +91,10 @@ export function SharedLinkView({ token, items, manualPlaylists }: { token: strin
       />
       {tracks.length > 0 && <LibraryToolbar items={tracks} v={v} playlistOrder orderLabel="Shared Order" heartLabel="Show tracks guests hearted" />}
       {tracks.length === 0 ? (
-        <EmptyState icon={<Link2 aria-hidden />} title="No tracks in this Shared list" description="Add some with ＋, or from any track's menu (Add to…)." action={<Button variant="secondary" onClick={a.add}><Plus aria-hidden /> Add Tracks</Button>} />
+        <EmptyState icon={<Link2 aria-hidden />} title="No tracks in this Shared list" description={a.add ? "Add some with ＋, or from any track's menu (Add to…)." : follows} action={a.add && <Button variant="secondary" onClick={a.add}><Plus aria-hidden /> Add Tracks</Button>} />
       ) : (
         <div role="list" className="flex min-w-0 flex-col gap-0.5">
-          {shown.map((it, i) => <SharedRow key={it.id} it={it} list={shown} index={i} s={s} manualPlaylists={manualPlaylists} onRemove={() => remove(it)} />)}
+          {shown.map((it, i) => <SharedRow key={it.id} it={it} list={shown} index={i} s={s} manualPlaylists={manualPlaylists} onRemove={s.follow ? undefined : () => remove(it)} />)}
           {shown.length === 0 && <EmptyState title="No matching tracks" description="Clear the search or filters to see them all." />}
         </div>
       )}
@@ -99,7 +102,7 @@ export function SharedLinkView({ token, items, manualPlaylists }: { token: strin
   );
 }
 
-interface RowProps { it: LibraryItem; list: LibraryItem[]; index: number; s: ShareLink; manualPlaylists: PlaylistSummary[]; onRemove: () => void }
+interface RowProps { it: LibraryItem; list: LibraryItem[]; index: number; s: ShareLink; manualPlaylists: PlaylistSummary[]; onRemove?: () => void }
 
 function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) {
   const current = usePlayer((p) => p.track?.id === it.id);
@@ -108,13 +111,13 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
   const plays = s.plays[id] ?? 0;
   const hearts = s.hearts[id] ?? 0;
   // Selecting several (mock S1): the bar's ⋮ has Remove.
-  const ctx: SelectionContext = { kind: "shared", list, inPlaylistId: null, manualPlaylists, shareToken: s.token };
+  const ctx: SelectionContext = { kind: "shared", list, inPlaylistId: null, manualPlaylists, shareToken: s.token, shareFollows: s.follow };
   const { selecting, selected, pick, rowProps } = useRowSelect(it, index, ctx);
   // One ⋮ holds everything (owner 2026-12-10, mock R1; "Remove": the menu belongs to the list, owner 2026-12-11).
   const actions = [
     { label: "Play Next", icon: <ListStart aria-hidden />, onSelect: () => playNext(it) },
     { label: "Add to Queue", icon: <ListEnd aria-hidden />, onSelect: () => enqueue(it) },
-    { label: "Remove", icon: <ListMinus aria-hidden />, onSelect: onRemove, destructive: true },
+    ...(onRemove ? [{ label: "Remove", icon: <ListMinus aria-hidden />, onSelect: onRemove, destructive: true }] : []),
   ];
   return (
     <RowContextMenu onPick={pick} selecting={selecting} actions={actions}>

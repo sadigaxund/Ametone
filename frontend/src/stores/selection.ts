@@ -23,6 +23,8 @@ export interface SelectionContext {
   manualPlaylists: PlaylistSummary[];
   /** Inside a Shared list: Remove. */
   shareToken?: string;
+  /** That Shared list keeps up to date: nothing can be removed from it. */
+  shareFollows?: boolean;
   /** Called after an action changed what the list holds (This Phone search looks again). */
   after?: () => void;
 }
