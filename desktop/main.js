@@ -275,7 +275,7 @@ function watchRenderer(w) {
   w.webContents.on("unresponsive", () => note("page unresponsive"));
 }
 
-async function restart() {
+async function restart(view = "settings") {
   const old = win;
   restarting = true;
   try {
@@ -288,7 +288,7 @@ async function restart() {
     await session.defaultSession.cookies.set({ url: `http://127.0.0.1:${port}/`, name: COOKIE, value: TOKEN, httpOnly: true, sameSite: "strict" });
     // A fresh address: loading the same one (same port, only the #hash) would be a jump inside the page, not a
     // reload, and the page would keep the state of the library mode it just left (endless loading).
-    await old.loadURL(`http://127.0.0.1:${port}/?started=${Date.now()}#/settings`);
+    await old.loadURL(`http://127.0.0.1:${port}/?started=${Date.now()}#/${view}`);
   }
 }
 
@@ -319,10 +319,10 @@ handle("library:choose", async () => {
   return r.canceled ? null : r.filePaths[0];
 });
 /** null = use an Ametone server (remote mode, configured on the Settings page); a path = own this folder. */
-handle("library:set", async (_e, dir) => {
+handle("library:set", async (_e, dir, view) => {
   if (dir !== null && (typeof dir !== "string" || !path.isAbsolute(dir))) throw new Error("Choose a folder");
   savePrefs({ ...prefs(), libraryDir: dir });
-  await restart();
+  await restart(view === "library" ? "library" : "settings");
   return prefs();
 });
 

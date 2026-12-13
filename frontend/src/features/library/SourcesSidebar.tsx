@@ -24,7 +24,7 @@ import { PlaylistEntry } from "./PlaylistEntry";
 import { PlaylistForm } from "./PlaylistForm";
 import { moveEntry, removePlaylist } from "./playlistActions";
 import { isListSource, paths, type Screen } from "./route";
-import { useFeature } from "@/app/configStore";
+import { useCanEdit, useFeature } from "@/app/configStore";
 
 interface Props {
   screen: Screen;
@@ -80,9 +80,11 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const activePlaylist = screen.kind === "list" && screen.source.type === "playlist" ? screen.source.id : null;
   const folders = usePhoneFolders();
   const pins = usePins();
-  const hasTrash = useFeature("trash"); // an older server without one shows none (api/compat.ts)
+  const canEdit = useCanEdit();
+  const trashHere = useFeature("trash") && (canEdit || APP_BUILD); // an older server without one shows none (api/compat.ts)
   // Its count, like every other built-in (owner 2026-12-10); the same query as the Trash page.
-  const trashCount = useQuery({ queryKey: ["trash"], queryFn: listTrash, enabled: hasTrash }).data?.items.length;
+  const trashCount = useQuery({ queryKey: ["trash"], queryFn: () => listTrash(canEdit), enabled: trashHere }).data?.items.length;
+  const hasTrash = trashHere && (canEdit || !!trashCount); // a listener: only their own phone's files, when there are any
   // A pinned group's page lights up its own row, not Browse.
   const pinnedOpen = screen.kind === "browse" && pins.some((p) => p.field === screen.field && p.value === screen.value);
 
@@ -124,11 +126,13 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           active={screen.kind === "list" && screen.source.type === "folder" && screen.source.id === f.key} onSelect={() => open(paths.folder(f.key))}
         />
       ))}
-      {/* Always there (user 2026-12-04). */}
-      <MediaRow
-        size="sm" title="Unresolved" actions={ACTION_SLOT} fallbackIcon={<TriangleAlert aria-hidden />} meta={unresolvedCount}
-        active={screen.kind === "unresolved"} onSelect={() => open(paths.unresolved)}
-      />
+      {/* Only while something waits there (LIB-26), and for those who may work on it. */}
+      {canEdit && unresolvedCount > 0 && (
+        <MediaRow
+          size="sm" title="Unresolved" actions={ACTION_SLOT} fallbackIcon={<TriangleAlert aria-hidden />} meta={unresolvedCount}
+          active={screen.kind === "unresolved"} onSelect={() => open(paths.unresolved)}
+        />
+      )}
       {/* A thin line between the built-in sources and the playlists; each group below has a small heading, and New
           Playlist sits on the Playlists heading so the groups follow each other without a button between them. */}
       <Separator className="my-1" />

@@ -15,7 +15,7 @@ import { LibraryToolbar } from "./LibraryToolbar";
 import { TrackList, TrackListSkeleton } from "./TrackList";
 import { useVisible } from "./useVisible";
 import { addAsTheyAre } from "./select/selectActions";
-import { useCanEdit } from "@/app/configStore";
+import { useCanEdit, useIsServerAdmin } from "@/app/configStore";
 
 /** Look for New Files: audio in the library folder that nothing points to yet (subfolders too; exact copies of
  *  tracks you have are left alone). They go straight into the library. */
@@ -66,6 +66,7 @@ export function UnresolvedScreen() {
   const stats = useListStats(v.visible);
   const phone = isPhoneLibrary();
   const canEdit = useCanEdit();
+  const admin = useIsServerAdmin();
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <ListHeader
@@ -77,7 +78,7 @@ export function UnresolvedScreen() {
                 <ListChecks aria-hidden />
               </BarButton>
             )}
-            {!phone && (
+            {!phone && admin && (
               <BarButton label={busy ? "Looking for New Files…" : "Look for New Files"} tip="Audio in the library folder that is not in the library yet" onClick={() => !busy && void lookForNewFiles(setBusy)}>
                 <FolderSearch aria-hidden />
               </BarButton>

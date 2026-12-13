@@ -100,8 +100,14 @@ def remote_signin(body: dict = Body(...)):
 @router.post("/remote/connect")
 def remote_connect_step(body: dict = Body(...)):
     """Connect to Your Server (remote_connect.connect): `url`, its extra `headers`, and once it asks for a sign-in
-    `name` and `password` or a `code`. Answers {"state"}. `hold`: what worked waits for `/remote/connect/finish`."""
+    `name` and `password` or a `code`. Answers {"state"}. `hold`: what worked waits for `/remote/connect/finish`.
+    Without `url`: sign in again to the server in use."""
     url = str(body.get("url") or "").strip().rstrip("/")
+    if not url and remote_mode():
+        try:
+            return {"state": "connected", "user": remote.sign_in(str(body.get("name") or ""), str(body.get("password") or ""), str(body.get("code") or ""))}
+        except remote_connect.Refused as e:
+            return {"state": e.why, "seconds": e.seconds}
     if not url.startswith(("http://", "https://")):
         raise HTTPException(status_code=400, detail="Start the address with http:// or https://")
     if settings.locked("remote_urls"):

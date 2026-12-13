@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AudioLines, Blend, HardDriveDownload, Library, Monitor, Puzzle, Server, UserRound, Share2 } from "lucide-react";
 import { Card, CardContent, NavList, NavListItem } from "my-you-eye";
-import { useConfig, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
+import { useConfig, useIsServerAdmin, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
 import { useCompactChrome } from "@/app/topbarFit";
 import { AmbienceSection } from "@/features/ambient/AmbienceSection";
@@ -53,6 +53,7 @@ export function SettingsView() {
 function SettingsPage() {
   const library = useServerSaveMode();
   const remote = useRemoteLibrary();
+  const admin = useIsServerAdmin(); // what only an admin can change, only an admin sees (SET-45)
   const libMode = useConfig((s) => s.config?.library?.mode);
   const phone = libMode === "phone";
   // The app on a processing-only server: the phone's library, plus that server's plugins and sign-in.
@@ -73,10 +74,10 @@ function SettingsPage() {
       ? [{ id: "storage", label: "Storage & Offline", icon: <HardDriveDownload aria-hidden className="size-4" />, body: <StorageSection /> }]
       : []),
     ...(APP_BUILD ? [{ id: "phone", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <PhoneLibrarySection /> }] : []),
-    ...(library && !remote && !phone ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
-    ...(library && !remote && !phone ? [{ id: "sharing", label: "Sharing", icon: <Share2 aria-hidden className="size-4" />, body: <SharingSection /> }] : []),
+    ...(admin && library && !remote && !phone ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
+    ...(admin && library && !remote && !phone ? [{ id: "sharing", label: "Sharing", icon: <Share2 aria-hidden className="size-4" />, body: <SharingSection /> }] : []),
     // The Android app shows plugin sources too (owner, 2026-12-08), so it manages a server's plugins as well.
-    ...(onServer ? [{ id: "plugins", label: "Plugins", icon: <Puzzle aria-hidden className="size-4" />, body: <PluginsSection /> }] : []),
+    ...(admin && onServer ? [{ id: "plugins", label: "Plugins", icon: <Puzzle aria-hidden className="size-4" />, body: <PluginsSection /> }] : []),
     // The desktop app talks to its own local server (closed to all but its window); sign-in does not apply there yet.
     ...(!desktop && (!phone || processing) ? [{ id: "account", label: "Account", icon: <UserRound aria-hidden className="size-4" />, body: <AccountSection /> }] : []),
   ];

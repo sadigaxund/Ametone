@@ -1,7 +1,7 @@
 import { Settings2 } from "lucide-react";
 import { Button, Label, Popover, PopoverContent, PopoverTrigger } from "my-you-eye";
 import { InfoLabel } from "@/features/settings/InfoLabel";
-import { SeparatorField } from "./SeparatorField";
+import { SeparatorField, useCanSetSeparator } from "./SeparatorField";
 
 interface Props {
   /** Which side of the trigger the panel opens toward. */
@@ -10,6 +10,7 @@ interface Props {
 
 /** "Advanced" popover holding the Tag Separator (the library's own: the same field as Settings › Library). */
 export function AdvancedPopover({ side = "top" }: Props) {
+  if (!useCanSetSeparator()) return null; // its one setting is the library's: an admin's (SET-45)
   return (
     <Popover>
       <PopoverTrigger asChild>

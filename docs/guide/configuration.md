@@ -11,7 +11,7 @@ shows on the page read-only.
 | | `PREVIEW_CACHE_GB` | `2` | Space for rendered effect previews. |
 | | `LIBRARY_WRITE_DELAY` | `15` | Minutes small edits (titles, plays, playlists) wait on the cache disk before they reach the music disk together; sooner when it is awake anyway. `0` writes each at once. |
 | | `LIBRARY_WRITE_BATCH` | `50` | Write the waiting edits once this many have collected. |
-| | `REMOTE_URLS` | none | Use another Ametone server's library: its addresses, tried in order, comma-separated. |
+| | `REMOTE_URLS` | none | Use another Ametone server's library: its addresses, tried in order, comma-separated. This server is then a client: it serves its own web page only, and apps and other servers connect to the library's server instead. |
 | | `REMOTE_ACCESS_ID`, `REMOTE_ACCESS_SECRET` | none | A Cloudflare Access service token for those addresses. |
 | | `AMETONE_REMOTE_HEADERS_FILE` | none | Extra headers per address from a file ([Set Up From Files](setup-from-files.md)). |
 | | `AMETONE_PLUGINS` | none | Source plugins to have, separated by spaces (not commas): package names or Git and zip links ([Plugins](plugins.md)). |

@@ -3,10 +3,9 @@ import { addressNote, resolveAddress } from "@/util/address";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input, SettingsRow, SettingsSection } from "my-you-eye";
 import { getSettings, patchSettings, settingsKey } from "@/api";
-import { useConfig, useIsAdmin } from "@/app/configStore";
+import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
 import { serverSaid } from "@/app/toastFail";
-import { useAdminNote } from "./adminNote";
 import { Desc } from "./Desc";
 
 /**
@@ -15,7 +14,6 @@ import { Desc } from "./Desc";
  */
 export function SharingSection() {
   const qc = useQueryClient();
-  const admin = useIsAdmin(), note = useAdminNote();
   const reload = useConfig((s) => s.load);
   const { data } = useQuery({ queryKey: settingsKey, queryFn: getSettings });
   const s = data?.settings.find((x) => x.key === "public_url");
@@ -41,11 +39,11 @@ export function SharingSection() {
     }
   };
   return (
-    <SettingsSection align="center" title="Sharing" description={`On the server.${note}`}>
+    <SettingsSection align="center" title="Sharing" description="On the server.">
       <SettingsRow label="Public Address" controlWidth="lg" description={<Desc>{s.locked ? `Set by ${s.env} on the server.` : (draft !== null && addressNote(value)) || "Every share link uses it."}</Desc>}>
         <span className="flex w-full items-center gap-2">
-          <Input size="sm" className="min-w-0 flex-1" aria-label="Public address" placeholder="e.g. music.example.com" disabled={s.locked || !admin} value={value} onChange={(e) => setDraft(e.target.value)} />
-          <Button size="sm" variant="secondary" loading={busy} disabled={s.locked || !admin || draft === null || draft === saved} onClick={() => void save()}>Save</Button>
+          <Input size="sm" className="min-w-0 flex-1" aria-label="Public address" placeholder="e.g. music.example.com" disabled={s.locked} value={value} onChange={(e) => setDraft(e.target.value)} />
+          <Button size="sm" variant="secondary" loading={busy} disabled={s.locked || draft === null || draft === saved} onClick={() => void save()}>Save</Button>
         </span>
       </SettingsRow>
     </SettingsSection>

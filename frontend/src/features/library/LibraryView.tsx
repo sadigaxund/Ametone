@@ -7,6 +7,7 @@ import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Button, EmptyState } from "my-you-eye";
 import { CircleAlert, ListX } from "lucide-react";
 import { fixedScope, PageScope, replaceWith, useRoute } from "@/app/router";
+import { APP_BUILD } from "@/app/appBuild";
 import { useCanEdit } from "@/app/configStore";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { useIsMobile } from "@/util/useMediaQuery";
@@ -104,6 +105,7 @@ const ScreenBody = memo(function ScreenBody() {
   const screen = parseScreen(rest);
   const data = useLibrary();
   const { manual } = usePlaylists();
+  const canEdit = useCanEdit();
 
   // Each screen starts at the top (legacy `showView` reset the scroll).
   useEffect(() => {
@@ -113,8 +115,8 @@ const ScreenBody = memo(function ScreenBody() {
 
   switch (screen.kind) {
     case "list": return <SourceList key={key} source={screen.source} data={data} manual={manual} />;
-    case "trash": return <TrashScreen />;
-    case "unresolved": return <UnresolvedScreen />;
+    case "trash": return canEdit || APP_BUILD ? <TrashScreen /> : null; // else LibraryScreens goes to Browse
+    case "unresolved": return canEdit ? <UnresolvedScreen /> : null;
     case "browse": return <BrowseScreen key={key} field={screen.field} value={screen.value} />;
     case "edit": return <EditScreen key={key} id={screen.id} />;
     case "batch": return null; // redirects (LibraryScreens)
@@ -153,6 +155,9 @@ function LibraryScreens() {
     if (canEdit) patchUi({ batchOpen: true });
     replaceWith(returnPath);
   }, [screen.kind, returnPath, patchUi, canEdit]);
+  // Not a listener's places (SET-45), also when the address is typed.
+  const notTheirs = !canEdit && ((screen.kind === "trash" && !APP_BUILD) || screen.kind === "unresolved");
+  useEffect(() => { if (notTheirs) replaceWith(paths.all); }, [notTheirs]);
 
   // A list picked in the sources shows in a background render (VIS-26): built in one go it held the page for 100 to
   // 250 ms on a phone, and the picker closed in two or three frames. Every other way here shows at once, or the list

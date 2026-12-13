@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Card, CardContent, Collapsible, FormField, Input, SegmentedControl } from "my-you-eye";
-import { authStatus, claimPairCode, serverLink, setServerLink, signIn } from "@/api";
+import { authStatus, claimPairCode, serverLink, setServerLink, signIn, type AppConfig } from "@/api";
+import { says } from "@/features/connect/says";
 import { PHONE } from "@/api/server";
 import { extraHeadersFor } from "@/api/extraHeaders";
 import type { HeaderRow } from "@/components/local/HeaderListEditor";
@@ -26,6 +27,7 @@ async function whyNoAnswer(base: string): Promise<string> {
   const r = await fetch(`${base}/config`, { headers: extraHeadersFor(base), redirect: "manual", signal: AbortSignal.timeout(6000) }).catch(() => null);
   if (r && (r.type === "opaqueredirect" || (r.status >= 300 && r.status < 400)))
     return "This address leads to a login page in front of Ametone (Cloudflare Access, for example), which the app cannot get through. Let Ametone through it: in Cloudflare Zero Trust, a Bypass policy for this address.";
+  if (r?.ok && ((await r.json().catch(() => null)) as AppConfig | null)?.client) return says({ state: "client" });
   return "No Ametone server answers at this address.";
 }
 

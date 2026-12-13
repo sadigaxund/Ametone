@@ -28,7 +28,7 @@ export function TrashScreen() {
   const { library } = useCrumbs();
   const canEdit = useCanEdit();
   const admin = useIsAdmin();
-  const q = useQuery({ queryKey: ["trash"], queryFn: listTrash, refetchOnMount: "always" });
+  const q = useQuery({ queryKey: ["trash"], queryFn: () => listTrash(canEdit), refetchOnMount: "always" });
   // Rows for selecting several (mock S1): a Trash entry's id is its track id.
   const items: TrashRow[] = useMemo(() => (q.data?.items ?? []).map((t) => ({ ...t, id: t.track_id })), [q.data]);
   const days = q.data?.days ?? 30;

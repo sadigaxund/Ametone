@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, KeyRound, Plus, RefreshCw } from "lucide-react";
 import { Button, SettingsRow, SortableHandle, SortableList, StatusDot, Tooltip } from "my-you-eye";
 import { checkServers, getServers, putServers, serversKey, type ServerEntry, type ServerInput } from "@/api";
+import { useConfig } from "@/app/configStore";
 import { toastError } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { Desc } from "./Desc";
@@ -16,6 +17,7 @@ const keepSecrets = (list: ServerEntry[]): ServerInput[] => list.map((s) => ({ u
  */
 export function ServerList() {
   const qc = useQueryClient();
+  const load = useConfig((s) => s.load);
   const { data } = useQuery({ queryKey: serversKey, queryFn: getServers, refetchInterval: 30_000 });
   const [editing, setEditing] = useState<string | null>(null); // a url, or "new"
   const [checking, setChecking] = useState(false);
@@ -25,7 +27,9 @@ export function ServerList() {
   const save = async (next: ServerInput[]) => {
     try {
       qc.setQueryData(serversKey, await putServers(next));
-      setTimeout(() => void qc.invalidateQueries({ queryKey: serversKey }), 1500); // health arrives in the background
+      // Then once the addresses were looked at: their health, and the config everything else goes by (the Library tab,
+      // the sign-in row), which the page otherwise loads only at its start.
+      void checkServers().then((d) => { qc.setQueryData(serversKey, d); return load(); }).catch(() => {});
       return true;
     } catch (e) {
       toastFail("Could not save the servers", "Save servers failed", e);
@@ -36,6 +40,7 @@ export function ServerList() {
     setChecking(true);
     try {
       qc.setQueryData(serversKey, await checkServers());
+      await load();
     } catch {
       toastError("Could not check the servers");
     } finally {

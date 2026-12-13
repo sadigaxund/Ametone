@@ -110,7 +110,8 @@ The admin adds people in Settings › Users:
 Settings › Account lists your signed-in devices, one entry each: signing in again on a device replaces its entry. A
 browser counts as a new device after its site data is cleared, and in a private window.
 
-Only an admin changes the server itself: for the others, Server Storage, Sharing and Plugins in Settings are read-only.
+Only an admin changes the server itself: Server Storage, Sharing, Plugins and the Tag Separator in Settings are there
+for admins only. A listener has no Import, Trash or Unresolved either.
 
 The music is shared by everyone; playlists, Favorites, plays and share links are each account's own. Deleted tracks
 wait 30 days in the Trash. A phone or another computer signs in with a password, or with a code from

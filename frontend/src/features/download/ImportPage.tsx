@@ -20,11 +20,14 @@ export function ImportPage() {
  *  something was changed there, and else closes it. */
 function OwnPage() {
   const editing = useEditTrack((s) => s.editing?.detail.id);
+  const canEdit = useCanEdit();
   useEffect(() => {
     if (!editing) return;
     if (editChanged()) replaceWith(paths.edit(editing));
     else leaveEdit();
   }, [editing]);
+  // A listener on a server without a library: there is nothing here for them (with one, App sends them to it).
+  if (!canEdit) return <EmptyState title="This server has no music library to listen to." />;
   return editing ? null : <DownloadView />;
 }
 

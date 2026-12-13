@@ -14,6 +14,8 @@ Scripts marked "own backend" start a backend on a free port with a throwaway lib
 - `imp-40-edit-keeps-cut.mjs`: IMP-40, editing a trimmed track shows its saved cut and Save Changes leaves the cut unchanged, in place. Own backend.
 - `waiting-changes-check.mjs <client build>`: SRV-40, changes made while the server is away arrive once: the app closed, signed out and in, an ended sign-in, a lost answer, a long queue, an older server, the desktop app. Own backends. Build the client first: `VITE_CLIENT=1 npx vite build --outDir <dir> --emptyOutDir`.
 - `shared-lists-check.mjs [folder for screenshots]`: SHR-14, SHR-16, SHR-25 to SHR-29 at 1280, 390 and 320 px: New Shared List, Keep Up to Date and its mark, Edit, the display preview and More, your own link, the guest's page. Own backend.
+- `desktop-connect-check.mjs [folder for screenshots]`: DSK-20 to DSK-22 in the desktop app (under `xvfb-run -a`): the connect dialog's steps and errors, Add Server, Sign In Again, from a folder to a server, a listener's view.
+- `roles-page-check.mjs`: SET-45, what a listener, an editor and an admin see, at computer and phone width. Own backends.
 - `nav-history-check.mjs`: NAV-1 to NAV-6, Back, Forward and reload around the editor, a review, old addresses and phone sheets, at computer and phone width. Own backend. Chromium, `BROWSER=firefox`.
 - `desktop-unsaved-check.mjs`: NAV-6 in the desktop app, closing the window with unsaved changes asks. `xvfb-run -a node ...`, needs Electron in `desktop/node_modules`.
 - `lib-21-default-sort.mjs`: LIB-21, the default sort puts new and newly edited tracks first. Own backend.

@@ -6,10 +6,9 @@ import { confirm } from "@/app/confirm";
 import { retryServer, useAway } from "@/api/away";
 import { apiUrl, authHeaders } from "@/api/server";
 import { queryClient } from "@/app/queryClient";
-import { useConfig, useIsAdmin } from "@/app/configStore";
+import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
 import { serverSaid, toastFail } from "@/app/toastFail";
-import { useAdminNote } from "./adminNote";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 import { PluginLogDialog } from "./PluginLogDialog";
@@ -55,7 +54,6 @@ export function PluginsSection() {
   const qc = useQueryClient();
   const reloadConfig = useConfig((s) => s.load);
   const auth = useConfig((s) => s.config?.auth);
-  const admin = useIsAdmin(), note = useAdminNote();
   const [spec, setSpec] = useState("");
   const [details, setDetails] = useState<string | null>(null);
   const { data, error } = useQuery({
@@ -107,7 +105,7 @@ export function PluginsSection() {
   };
 
   return (
-    <SettingsSection align="center" title="Plugins" description={`Plugins run on the server. A source plugin adds links and search to Import.${data.check_off ? "" : " Checked for updates when the server starts."}${note}`}>
+    <SettingsSection align="center" title="Plugins" description={`Plugins run on the server. A source plugin adds links and search to Import.${data.check_off ? "" : " Checked for updates when the server starts."}`}>
       {data.restart_needed && (
         <SettingsRow label="Restart Needed" controlWidth="auto" description={<Desc>Plugin changes apply after a restart.</Desc>}>
           <Button variant="primary" size="sm" disabled={!data.can_install} onClick={() => void restart()}>Restart Now</Button>
@@ -120,7 +118,7 @@ export function PluginsSection() {
         label={<InfoLabel info={ADD_INFO}>Add Plugin</InfoLabel>}
         controlWidth="auto"
         // Why it is off, and what turns it on (owner, 2026-12-06: a greyed field with no reason was confusing).
-        description={<Desc>{data.can_install || !admin ? "Runs on the server with full access." : !auth?.enabled ? "Turn on sign-in under Account to add plugins from here." : "Only an admin can add plugins."}</Desc>}
+        description={<Desc>{data.can_install ? "Runs on the server with full access." : !auth?.enabled ? "Turn on sign-in under Account to add plugins from here." : "Only an admin can add plugins."}</Desc>}
       >
         {/* On a phone the field takes the rest of the full-width line beside Install (layout A). */}
         <span className="flex items-center gap-2">
@@ -137,7 +135,7 @@ export function PluginsSection() {
         </span>
       </SettingsRow>
       <PluginRows
-        data={data} readOnly={!admin}
+        data={data}
         onRemove={(pkg) => void remove(pkg)}
         onUpdate={(pkg) => void act(() => updatePlugin(pkg))}
         onDismiss={(pkg) => void act(() => dismissPlugin(pkg))}

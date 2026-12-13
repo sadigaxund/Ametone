@@ -28,6 +28,8 @@ export interface ServerInput {
 
 export interface ServerCheck {
   ok: boolean;
+  /** What answered (features/connect/says.ts); "different": another server than the one in use. */
+  state?: string;
   ms: number | null;
   error: string | null;
 }

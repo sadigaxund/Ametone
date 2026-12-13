@@ -28,6 +28,10 @@ export interface AppConfig {
   auth?: { enabled: boolean; setup?: boolean; user: { id: string; name: string; role: "admin" | "editor" | "listener" | "member"; picture?: string } | null };
   /** Remote library mode: the library server's sign-in, as this app sees it (remote.py). */
   owner_auth?: { enabled: boolean; user: { id: string; name: string; role: "admin" | "editor" | "listener" | "member" } | null } | null;
+  /** Remote library mode: who this app was signed in as there, also once that server signed it out. */
+  owner_name?: string | null;
+  /** This server only uses another one's library: it serves its own page and nothing else (SRV-41). */
+  client?: boolean;
   /** The Android app on a processing-only server (api/processing.ts): the phone's library with that server's Import.
    *  `server_library` is the server's own library mode, `server_version` its version. */
   processing?: boolean;

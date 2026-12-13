@@ -65,19 +65,21 @@ export const useServerSaveMode = () =>
  *  2026-12-12 its admin could not add a user). And always in the desktop app (where the library is set up). */
 export const useSettingsAvailable = () => useConfig((s) => s.config !== null) || desktop !== undefined;
 
+type ForRoles = { config: Pick<AppConfig, "auth" | "owner_auth" | "library"> | null };
+const roleOf = (auth: AppConfig["auth"] | AppConfig["owner_auth"]): string => (auth?.enabled && auth.user ? auth.user.role : "admin");
+/** The roles that count for the library: yours on this server and, when the library is another server's (the desktop
+ *  app connected to one), yours there (ROL-07). */
+const rolesIn = (s: ForRoles): string[] =>
+  s.config?.library?.mode === "phone" ? [] : [roleOf(s.config?.auth), ...(s.config?.library?.mode === "remote" ? [roleOf(s.config.owner_auth)] : [])];
+
 /** May change the shared library (import, tag edits, reprocess, batch edit, delete): sign-in off, the phone's own
  *  library, or an admin or editor (docs/plan.md 20). The server checks every request too; this only hides buttons. */
-const canEditIn = (s: { config: { auth?: { enabled?: boolean; user?: { role?: string } | null }; library?: { mode?: string } } | null }) => {
-  const auth = s.config?.auth;
-  if (s.config?.library?.mode === "phone" || !auth?.enabled || !auth.user) return true;
-  const r = auth.user.role;
-  return r === "admin" || r === "editor" || r === "member";
-};
-/** Admin-only actions (Empty Trash, delete for good): an admin, sign-in off, or the phone's own library. */
-export const useIsAdmin = () => useConfig((s) => {
-  const auth = s.config?.auth;
-  return s.config?.library?.mode === "phone" || !auth?.enabled || !auth.user || auth.user.role === "admin";
-});
+const canEditIn = (s: ForRoles) => rolesIn(s).every((r) => r !== "listener");
+/** For good (Empty Trash, Delete for Good): an admin, sign-in off, or the phone's own library. */
+export const useIsAdmin = () => useConfig((s) => rolesIn(s).every((r) => r === "admin"));
+/** What only an admin of the server this page talks to sees (Server Storage, Sharing, Plugins, Tag Separator, Servers,
+ *  SET-45). The desktop app's own server is this computer's: always. */
+export const useIsServerAdmin = () => useConfig((s) => (s.config?.library?.mode === "phone" && !s.config.processing) || roleOf(s.config?.auth) === "admin");
 export const useCanEdit = () => useConfig(canEditIn);
 /** The same answer outside React. */
 export const canEdit = () => canEditIn(useConfig.getState());

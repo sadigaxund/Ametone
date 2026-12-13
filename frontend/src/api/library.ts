@@ -164,7 +164,9 @@ const phoneCall = async <T>(method: string, path: string): Promise<T> => {
   return v;
 };
 const onPhone = (trackId: string) => besideServer() && trackId.startsWith("ph");
-export async function listTrash(): Promise<TrashList> {
+/** `server` false: a listener's, who has no part in the server's Trash, only in their own phone's. */
+export async function listTrash(server = true): Promise<TrashList> {
+  if (!server && besideServer()) return phoneCall<TrashList>("GET", "/library/trash").then((d) => ({ ...d, items: d.items.map((i) => ({ ...i, where: "phone" as const })) }));
   const main = await apiGet<TrashList>("/library/trash");
   if (!besideServer()) return main;
   const phone = await phoneCall<TrashList>("GET", "/library/trash").catch(() => ({ items: [], days: main.days }));

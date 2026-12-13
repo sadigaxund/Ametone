@@ -8,7 +8,7 @@ import { rewriteSeparator } from "@/api";
 import { patchSettings } from "@/api/settings";
 import { isPhoneLibrary } from "@/api/server";
 import { confirm } from "@/app/confirm";
-import { useConfig } from "@/app/configStore";
+import { useConfig, useIsServerAdmin } from "@/app/configStore";
 import { queryClient } from "@/app/queryClient";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
@@ -17,8 +17,8 @@ import { useMeta } from "@/stores/downloadMeta";
 
 /** Whether this user may change the library's separator (sign-in off, or an admin; always in the phone's library). */
 export function useCanSetSeparator(): boolean {
-  const auth = useConfig((s) => s.config?.auth);
-  return isPhoneLibrary() || !auth?.enabled || auth.user?.role === "admin";
+  const admin = useIsServerAdmin();
+  return isPhoneLibrary() || admin;
 }
 
 async function commit(sep: string) {

@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { Button, Input, StatusDot } from "my-you-eye";
 import { testServer, type ServerCheck, type ServerEntry, type ServerInput } from "@/api";
 import type { HeaderRow } from "@/components/local/HeaderListEditor";
+import { says } from "@/features/connect/says";
 import { ExtraHeaders, headersInput, rowsFromEntry } from "./ExtraHeaders";
 
 interface Props {
@@ -33,8 +34,11 @@ export function ServerEditor({ entry, onSave, onRemove, onCancel, onDone }: Prop
     setBusy(true);
     try {
       const value = input();
-      const check = await testServer(value).catch((e: unknown) => ({ ok: false, ms: null, error: e instanceof Error ? e.message : String(e) }));
-      setResult(check);
+      const check: ServerCheck = await testServer(value).catch((e: unknown) => ({ ok: false, ms: null, error: e instanceof Error ? e.message : String(e) }));
+      // Only other addresses of the server in use go into the list (DSK-22).
+      const never = check.state === "different" || check.state === "client";
+      setResult(never ? { ...check, error: says({ state: check.state as "different" | "client" }) } : check);
+      if (never) return;
       if ((await onSave(value)) && check.ok) setTimeout(onDone, 900);
     } finally {
       setBusy(false);

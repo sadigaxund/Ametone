@@ -60,8 +60,8 @@ export function Topbar({ view }: Props) {
   const settings = useSettingsAvailable();
   const canEdit = useCanEdit();
   const tabs: Tab[] = [
-    // The Android app imports files from Library › Unresolved (its Import would be files only, the same thing twice).
-    ...(canEdit || !serverSave ? [{ id: "import" as const, label: "Import", icon: <Import aria-hidden className="size-4" /> }] : []), // in the app too (docs/plan.md 15.4f); a listener has none (20)
+    // In the Android app too (docs/plan.md 15.4f). A listener has none (SET-45).
+    ...(canEdit ? [{ id: "import" as const, label: "Import", icon: <Import aria-hidden className="size-4" /> }] : []),
     ...(serverSave
       ? [
           { id: "library" as const, label: "Library", icon: <Library aria-hidden className="size-4" /> },

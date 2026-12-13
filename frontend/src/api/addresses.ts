@@ -31,8 +31,9 @@ export async function probeAddress(url: string, timeout = 4000): Promise<Address
     const r = await fetch(`${url}/config`, { headers: extraHeadersFor(url), signal: AbortSignal.timeout(timeout) });
     const ms = Math.round(performance.now() - t0);
     if (!r.ok) return { ok: false, ms, error: `Answers ${r.status}` };
-    const c = (await r.json()) as { server_id?: string; version?: string };
+    const c = (await r.json()) as { server_id?: string; version?: string; client?: boolean };
     if (!c.version) return { ok: false, ms, error: "Not an Ametone server" };
+    if (c.client) return { ok: false, ms, error: "An Ametone client, not a server" };
     return { ok: true, ms, id: c.server_id };
   } catch {
     return { ok: false, ms: 0, error: "No answer" };

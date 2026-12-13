@@ -20,8 +20,9 @@ Every release has these attached (Releases on GitHub):
 
 ## First Start
 
-The app asks where the library is: **This Computer** (choose a music folder) or **Ametone Server**. Settings › Library
-changes it later. Imports, effects, playlists and stats work as on a server; the library is yours alone (no accounts).
+The app asks where your music is: **This Computer** (choose a music folder) or **Ametone Server**
+([Desktop App With a Server](desktop-with-server.md)). Settings › Library changes it later. Going from a folder to a
+server leaves the folder and its files as they are. Imports, effects, playlists and stats work as on a server; the library is yours alone (no accounts).
 
 Links and search come from plugins, added in Settings › Plugins: see [Plugins](plugins.md).
 

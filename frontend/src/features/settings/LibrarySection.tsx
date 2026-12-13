@@ -1,12 +1,11 @@
 import { DailyStoriesRow, LibraryPrefRows } from "./LibraryPrefRows";
-import { useServerSaveMode } from "@/app/configStore";
+import { useIsServerAdmin, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button, SegmentedControl, SettingsRow, SettingsSection } from "my-you-eye";
-import { getConfig } from "@/api";
-import { confirm } from "@/app/confirm";
 import { desktop } from "@/app/desktop";
 import { toastFail } from "@/app/toastFail";
+import { connectToServer } from "@/features/connect/store";
 import { Desc } from "./Desc";
 import { ServerList } from "./ServerList";
 import { AppAddresses } from "./AppAddresses";
@@ -26,16 +25,16 @@ const WHERE = [
  */
 export function LibrarySection() {
   const lib = useQuery({ queryKey: ["desktop", "library"], queryFn: () => desktop!.getLibrary(), enabled: !!desktop });
-  const config = useQuery({ queryKey: ["config", "library"], queryFn: getConfig, refetchInterval: 10_000 });
-  const remote = config.data?.library?.mode === "remote" ? config.data.library : null;
+  const remote = useRemoteLibrary();
   const dir = lib.data?.libraryDir ?? null;
   const [picked, setPicked] = useState<Where | null>(null);
   const [busy, setBusy] = useState(false);
   const library = useServerSaveMode();
+  const admin = useIsServerAdmin();
   if (!desktop && !remote && !library) return null;
   const where: Where = picked ?? (dir ? "computer" : "server");
 
-  async function apply(next: string | null) {
+  async function apply(next: string) {
     setBusy(true);
     try {
       await desktop!.setLibrary(next); // restarts the backend; the window reloads
@@ -53,15 +52,10 @@ export function LibrarySection() {
   async function switchTo(next: Where) {
     if (next === where) return;
     if (next === "server" && dir) {
-      const ok = await confirm({
-        title: "Use an Ametone server?",
-        description: "The app restarts and stops using this computer's music folder. The folder is not changed.",
-        confirmLabel: "Switch",
-      });
-      if (ok) await apply(null);
+      connectToServer(true); // the folder stays until that server worked (DSK-20)
       return;
     }
-    setPicked(next); // to "This computer": the folder row asks for a folder
+    setPicked(next); // to "This Computer": the folder row asks for a folder
   }
 
   return (
@@ -76,11 +70,15 @@ export function LibrarySection() {
             onValueChange={(v) => void switchTo(v)} />
         </SettingsRow>
       )}
-      {!desktop && !remote ? null : where === "computer" ? (
+      {!desktop && (!remote || !admin) ? null : where === "computer" ? (
         <SettingsRow label="Music Folder" description={<Desc>{dir ?? "No folder chosen yet."}</Desc>}>
           <Button variant={dir ? "secondary" : "primary"} size="sm" loading={busy} onClick={() => void choose()}>
             {dir ? "Change Folder…" : "Choose Folder…"}
           </Button>
+        </SettingsRow>
+      ) : desktop && !remote ? (
+        <SettingsRow label="Server" controlWidth="auto" description={<Desc>Not connected yet.</Desc>}>
+          <Button variant="primary" size="sm" onClick={() => connectToServer()}>Connect to Server</Button>
         </SettingsRow>
       ) : (
         <>

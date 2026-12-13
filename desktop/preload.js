@@ -7,8 +7,8 @@ contextBridge.exposeInMainWorld("ametoneDesktop", {
   getLibrary: () => ipcRenderer.invoke("library:get"),
   /** Opens a folder picker; resolves to the path or null. */
   chooseFolder: () => ipcRenderer.invoke("library:choose"),
-  /** Saves the choice and restarts the backend; the window reloads on Settings. */
-  setLibrary: (dir) => ipcRenderer.invoke("library:set", dir),
+  /** Saves the choice and restarts the backend; the window reloads on Settings, or on the Library (`view`). */
+  setLibrary: (dir, view) => ipcRenderer.invoke("library:set", dir, view),
   /** Where a dropped or picked file is on disk ("" when it has no path), for Delete After Import. */
   pathForFile: (file) => { try { return webUtils.getPathForFile(file) || ""; } catch { return ""; } },
   /** Delete After Import (docs/plan.md 15.4d): delete these originals; never one inside the library folder. */
