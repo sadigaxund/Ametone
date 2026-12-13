@@ -9,7 +9,7 @@ import type { AppConfig } from "../config";
 import { enqueue, recall, remember } from "./store";
 import { sendAndWait, sendWaiting } from "./send";
 import { back, sendNow, stopRetry, useAway, watchWaiting } from "./waiting";
-import { noteConfig, who } from "./who";
+import { noteConfig, ownLibrary, who } from "./who";
 import { AWAY_DETAIL, changeOf, pendingCount, writeAway, type Change } from "./writes";
 
 export { SERVER_BACK_EVENT, takeWhole, useAway } from "./waiting";
@@ -33,6 +33,7 @@ let relay = false;
 const RELAYED = /^\/(library|covers\/|playlists|facets|pins|suggestions|save\/peek|fx-presets|stats|cache-plan|playback|shares)/;
 export function setRelay(on: boolean, online?: boolean, config?: AppConfig) {
   relay = on;
+  if (!REMOTE_PAGE) ownLibrary(!on);
   if (!on) return;
   if (config) {
     // The first /config of a start comes before this: remembered here (this server was seen), and what waits is sent.

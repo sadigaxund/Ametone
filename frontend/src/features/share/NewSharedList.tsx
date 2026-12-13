@@ -79,7 +79,8 @@ export function NewSharedList({ items, playlists }: { items: LibraryItem[]; play
   }
   return (
     <Dialog open onOpenChange={(o) => !o && close()}>
-      <DialogContent size="md">
+      {/* On a touch screen the search is not focused: the keyboard would cover half of what there is to choose. */}
+      <DialogContent size="md" onOpenAutoFocus={(e) => { if (matchMedia("(hover: none)").matches) e.preventDefault(); }}>
         <DialogHeader>
           <DialogTitle>New Shared List</DialogTitle>
           <DialogDescription className="sr-only">Choose what to share.</DialogDescription>

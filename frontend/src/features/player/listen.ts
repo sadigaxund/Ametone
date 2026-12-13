@@ -1,4 +1,5 @@
-import { serverFetch, serverLink } from "@/api/server";
+import { isPhoneLibrary, serverFetch, serverLink } from "@/api/server";
+import { who, whoNow } from "@/api/away/who";
 import { SERVER_BACK_EVENT, SERVER_FRESH_EVENT } from "@/api/away";
 import { GUEST, guestPath } from "@/app/guest";
 import { guestFetch, shareOf, type GuestLink } from "@/features/guest/link";
@@ -72,30 +73,38 @@ const LISTEN_PATH = GUEST ? guestPath("/api/listen") : "/stats/listen";
 const QUEUE_MAX = 1000;
 let flushing = false;
 
-function readQueue(): string[] {
+/** A listen that waits, and whose it is: the server and account it was made with (api/away/who.ts), or the phone's own
+ *  library. It goes to no other one. "" (a page on its own server, or kept by an older version): whoever is there. */
+type Waiting = { to: string; body: string };
+const here = () => (isPhoneLibrary() ? "phone" : whoNow());
+
+function readQueue(): Waiting[] {
   try {
     const q: unknown = JSON.parse(localStorage.getItem(QUEUE) ?? "[]");
-    return Array.isArray(q) ? q.filter((x): x is string => typeof x === "string") : [];
+    return (Array.isArray(q) ? q : []).flatMap((x: unknown) =>
+      typeof x === "string" ? [{ to: "", body: x }] : x && typeof (x as Waiting).body === "string" ? [x as Waiting] : []);
   } catch {
     return [];
   }
 }
-const writeQueue = (q: string[]) => localStorage.setItem(QUEUE, JSON.stringify(q.slice(-QUEUE_MAX)));
+const writeQueue = (q: Waiting[]) => localStorage.setItem(QUEUE, JSON.stringify(q.slice(-QUEUE_MAX)));
+const mine = (x: Waiting) => !x.to || x.to === here();
 
 /** Send queued listens in order; stops at the first failure (offline, server down) and keeps the rest for later. */
 export async function flushListens(beacon = false) {
   if (flushing) return;
   flushing = true;
   try {
-    for (let q = readQueue(); q.length; q = readQueue()) {
-      const body = q[0]!;
+    if (!GUEST && !beacon) await who();
+    for (let next = readQueue().find(mine); next; next = readQueue().find(mine)) {
+      const { body } = next;
       const sent = beacon && !serverLink().base && !serverLink().token
         ? navigator.sendBeacon?.(LISTEN_PATH, new Blob([body], { type: "application/json" })) ?? false
         : await serverFetch(LISTEN_PATH, { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: true })
             .then((r) => r.ok)
             .catch(() => false);
       if (!sent) break;
-      writeQueue(readQueue().slice(1));
+      writeQueue(readQueue().filter((x) => x.body !== body)); // each has an id of its own
     }
   } finally {
     flushing = false;
@@ -119,7 +128,7 @@ export function endListen(beacon = false) {
     void flushLinkListens();
     return;
   }
-  writeQueue([...readQueue(), body]);
+  writeQueue([...readQueue(), { to: GUEST ? "" : here(), body }]);
   void flushListens(beacon);
 }
 

@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { Button, Card, CardContent, Collapsible, FormField, Input, SegmentedControl } from "my-you-eye";
-import { authStatus, claimPairCode, serverLink, setServerLink, signIn, type AppConfig } from "@/api";
+import { askAt, serverLink, setServerLink, signIn, type AppConfig, type SignedIn } from "@/api";
 import { says } from "@/features/connect/says";
 import { PHONE } from "@/api/server";
 import { extraHeadersFor } from "@/api/extraHeaders";
 import type { HeaderRow } from "@/components/local/HeaderListEditor";
 import { ExtraHeaders, saveRowsToDevice } from "@/features/settings/ExtraHeaders";
 import { APP_BUILD } from "./appBuild";
-import { switchToPhoneLibrary, useConnect } from "./connect";
+import { closeConnectPage, switchToPhoneLibrary, useConnect } from "./connect";
 import { addressNote, resolveAddress } from "@/util/address";
 import { Logo } from "@/app/Logo";
+import { useBackToClose } from "@/util/useBackToClose";
 import { useConfig } from "./configStore";
 
 /** True in an app whose page is bundled on the device (the Android app): it asks for the server's address too. */
@@ -35,7 +36,8 @@ export function SignIn() {
   const app = isAppShell();
   const load = useConfig((s) => s.load);
   const [server, setServer] = useState(serverLink().base === PHONE ? "" : serverLink().base);
-  const fromPhone = APP_BUILD && (serverLink().base === PHONE || useConnect.getState().open);
+  const over = useConnect((s) => s.open); // opened from Settings, over the phone's library or a server in use
+  useBackToClose(over, closeConnectPage);
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   // The app can sign in with a code shown on a signed-in device (Settings › Account › Connect a Device).
@@ -49,25 +51,30 @@ export function SignIn() {
     e.preventDefault();
     setBusy(true);
     setError("");
-    // A different server than this page last used: start the page over once connected, so nothing cached from the
-    // old one (library, playlists, settings) lingers.
-    const before = serverLink().base;
-    const done = async () => (app && serverLink().base !== before ? window.location.reload() : await load());
     try {
-      if (app) {
-        const base = resolveAddress(server);
-        if (rows.length) saveRowsToDevice(base, rows); // before the first request: the server may sit behind a login proxy
-        setServerLink({ base, token: "", mediaKey: "" });
-        // A server without sign-in needs no name: connect and go.
-        const st = await authStatus().catch(async () => {
-          if (before === PHONE) setServerLink({ base: PHONE }); // keep the phone library until a server answers
-          throw new Error(await whyNoAnswer(base));
-        });
-        if (!st.enabled) return void (await done());
+      if (!app) {
+        await signIn(name.trim(), password);
+        return await load();
       }
-      const s = app && how === "code" ? await claimPairCode(code, "Ametone for Android") : await signIn(name.trim(), password, app, app ? "Ametone for Android" : "");
-      if (app) setServerLink({ token: s.token, mediaKey: s.media_key });
-      await done();
+      const base = resolveAddress(server);
+      if (rows.length) saveRowsToDevice(base, rows); // before the first request: the server may sit behind a login proxy
+      // Asked at its own address: what the app uses now (a server, the phone's library) stays until this one worked.
+      const label = "Ametone for Android";
+      const st = await askAt<{ enabled: boolean }>(base, "/auth/status").catch(async () => { throw new Error(await whyNoAnswer(base)); });
+      // A server without sign-in needs no name: connect and go.
+      const s = !st.enabled ? null
+        : how === "code" ? await askAt<SignedIn>(base, "/auth/pair/claim", { code, label })
+        : await askAt<SignedIn>(base, "/auth/login", { name: name.trim(), password, app: true, label });
+      const before = serverLink().base;
+      setServerLink({ base, token: s?.token ?? "", mediaKey: s?.media_key ?? "" });
+      // Another server than this page last used: start the page over, so nothing cached from the old one (library,
+      // playlists, settings) lingers.
+      if (base !== before) {
+        history.replaceState(null, "", "#/library"); // its Library, as on the desktop (DSK-20)
+        return window.location.reload();
+      }
+      closeConnectPage();
+      await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -119,8 +126,9 @@ export function SignIn() {
             <Button type="submit" variant="primary" loading={busy}>{app ? "Connect" : "Sign In"}</Button>
             {app && how === "password" && <p className="m-0 text-xs text-muted">Only needed when the server has sign-in.</p>}
             {APP_BUILD && (
-              <Button type="button" variant="ghost" onClick={() => (fromPhone && serverLink().base === PHONE ? useConnect.setState({ open: false }) : switchToPhoneLibrary())}>
-                Use This Phone's Library
+              // Opened over a server in use (Change Server): Cancel goes back to it.
+              <Button type="button" variant="ghost" onClick={() => (over ? closeConnectPage() : switchToPhoneLibrary())}>
+                {over && serverLink().base !== PHONE ? "Cancel" : "Use This Phone's Library"}
               </Button>
             )}
           </form>

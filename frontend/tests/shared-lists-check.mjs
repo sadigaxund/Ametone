@@ -163,6 +163,12 @@ for (const [label, viewport] of [["computer", { width: 1280, height: 860 }], ["p
   ok((await shares()).find((x) => x.token === two.token).opens === 0, "your own link opens your own list, without a visit");
   ok(errors.length === 0, `no errors (${errors.join(" | ")})`);
 
+  // Also one the page has not heard of yet (made on another device).
+  const later = await s.api("POST", "/shares", { kind: "favorites", ref: "", title: "Made Elsewhere", duration: "once" });
+  await page.goto(`${s.base}/#/library/link/${encodeURIComponent(`${s.base}/share/${later.token}/`)}`);
+  await page.waitForURL(new RegExp(`library/shared/${later.token}`));
+  ok((await shares()).find((x) => x.token === later.token).opens === 0, "also one made on another device meanwhile");
+
   // The guest's page.
   const guest = await newContext(browser, { viewport, hasTouch: phone, ...(phone ? { userAgent: "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36" } : {}) });
   const g = await guest.newPage();

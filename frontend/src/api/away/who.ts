@@ -50,6 +50,12 @@ export async function who(): Promise<Who | null> {
   return now;
 }
 
+/** The same for what cannot wait for an answer (a listen kept while the page closes): "" while not known, and on a page
+ *  whose own server has the library (there is only that one). */
+export const whoNow = () => (own ? "" : now?.key ?? "");
+let own = false;
+export const ownLibrary = (is: boolean) => void (own = is);
+
 /** The server does not know packages after all (it was set back to an older version). */
 export function noPacks() {
   if (now) now = { ...now, packs: false };

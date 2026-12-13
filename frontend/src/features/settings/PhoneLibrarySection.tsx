@@ -55,7 +55,10 @@ export function PhoneLibrarySection() {
 
   if (!phone) {
     return (
-      <SettingsSection align="center" title="Library" description={`Library server: ${host}.`}>
+      <SettingsSection align="center" title="Library" description="Where your tracks and playlists live.">
+        <SettingsRow label="Server" controlWidth="auto" description={<Desc>{host}</Desc>}>
+          <Button variant="secondary" size="sm" onClick={openConnect}>Change Server</Button>
+        </SettingsRow>
         <AppAddresses />
         <DailyStoriesRow />
       <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? (data?.lost ? `${folder.name} · The app can no longer read it. Choose the folder again.` : `${folder.name} · ${data?.count ?? 0} tracks. Beside the server's library.`) : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
@@ -117,9 +120,12 @@ export function PhoneLibrarySection() {
         // One Server part for either kind of server (mock part 2, 2026-12-08): the line says which kind this is.
         <>
           <SettingsRow label="Server" controlWidth="auto" description={<Desc>{`Plugin Only: ${host}. Import's sources and effects run there; saves go into your Music Folder.`}</Desc>}>
-            <Button variant="secondary" size="sm" onClick={() => void confirm({ title: "Disconnect from the server?", description: "Import goes back to this phone's files only. Your library stays as it is.", confirmLabel: "Disconnect" }).then((ok) => { if (ok) switchToPhoneLibrary(); })}>
-              Disconnect
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" size="sm" onClick={openConnect}>Change Server</Button>
+              <Button variant="secondary" size="sm" onClick={() => void confirm({ title: "Disconnect from the server?", description: "Import goes back to this phone's files only. Your library stays as it is.", confirmLabel: "Disconnect" }).then((ok) => { if (ok) switchToPhoneLibrary(); })}>
+                Disconnect
+              </Button>
+            </div>
           </SettingsRow>
           <AppAddresses />
         </>

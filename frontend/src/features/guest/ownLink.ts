@@ -26,7 +26,7 @@ export async function isOwnLink(l: GuestLink): Promise<boolean> {
   const mode = useConfig.getState().config?.library?.mode;
   if ((mode !== "local" && mode !== "remote") || !onOwnServer(l)) return false;
   try {
-    const d = await queryClient.fetchQuery({ queryKey: sharesKey, queryFn: listShares, retry: false });
+    const d = await queryClient.fetchQuery({ queryKey: sharesKey, queryFn: listShares, retry: false, staleTime: 0 });
     return d.shares.some((s) => s.token === l.token);
   } catch {
     return false;

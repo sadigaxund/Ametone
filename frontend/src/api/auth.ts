@@ -1,5 +1,6 @@
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "./client";
 import { deviceId } from "./deviceId";
+import { extraHeadersFor } from "./extraHeaders";
 import { mediaUrl } from "./server";
 
 /** Roles (docs/plan.md 20): admin changes the server; editor changes the shared library; listener plays. */
@@ -44,6 +45,16 @@ export const signIn = (name: string, password: string, app = false, label = "") 
 export const pairCode = () => apiPost<{ code: string; expires: number }>("/auth/pair");
 /** …which that device trades for its own app session. */
 export const claimPairCode = (code: string, label = "") => apiPost<SignedIn>("/auth/pair/claim", { code, label, device: deviceId() });
+/** Ask an address this page does not use (yet): the server in use stays as it is until the new one worked. */
+export async function askAt<T>(base: string, path: string, body?: unknown): Promise<T> {
+  const r = await fetch(base + path, {
+    method: body ? "POST" : "GET", headers: { ...extraHeadersFor(base), ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify({ ...body, device: deviceId() }) : undefined, signal: AbortSignal.timeout(body ? 15000 : 6000),
+  });
+  const d = (await r.json().catch(() => ({}))) as T & { detail?: string };
+  if (!r.ok) throw new Error(d.detail || `The server answered ${r.status}.`);
+  return d;
+}
 /** Your picture (base64 JPEG/PNG); null goes back to the initial. */
 export const putPicture = (coverBase64: string | null) => apiPut<{ picture: string }>("/auth/picture", { cover_base64: coverBase64 });
 export const pictureUrl = (uid: string, version: string) => mediaUrl(`/users/${encodeURIComponent(uid)}/picture?v=${encodeURIComponent(version)}`);
