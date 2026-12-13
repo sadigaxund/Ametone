@@ -1,6 +1,0 @@
-- [ ] Spotify as a source — DRM means actual audio would come from YouTube matched via Spotify metadata (spotdl-style). Decide if wanted.
-- [ ] Universal scraper — yt-dlp already supports 1000+ sites; main work is relaxing the YouTube-only URL whitelist (`youtube_downloader.py` `validate_youtube_url`) and dropping the 11-char ID assumption.
-- [ ] (UNSURE) A metadata search, implement some API's or google-search???+ maybe LLM usage to standardize and clean up fetched data?
-- [ ] Offline app mode: cache the app shell in the service worker so the UI opens with no connection; gray out uncached tracks; per-track pin ("always cache") / blacklist ("never cache") feeding the cache plan
-- [ ] Play Store path: TWA (Bubblewrap) wrap of the PWA first; if going native later — client/server split with connection profiles in Settings (per-network server URL + auth, auto-pick by network, default fallback)
-- [ ] Verify on S22 after HTTPS is set up: PWA install (WebAPK), background playback, lock-screen controls
