@@ -65,7 +65,7 @@ export function SharedSummary({ range, items }: { range: StatsRange; items: Libr
             {data.top_lists.length ? data.top_lists.map((s, i) => (
               <MediaRow key={s.token} index={i + 1} title={s.title || "Shared"} cover={shareImageUrl(s, 96)}
                 fallbackIcon={s.kind === "favorites" ? <Heart aria-hidden className="fill-current" /> : <Link2 aria-hidden />}
-                subtitle={`${s.state === "ended" ? "ended · " : ""}${s.listeners} listener${s.listeners === 1 ? "" : "s"}${s.show_hearts ? ` · ${s.list_hearts ?? 0} ♥` : ""}`}
+                subtitle={`${s.state === "ended" ? "Ended · " : ""}${s.listeners} listener${s.listeners === 1 ? "" : "s"}${s.show_hearts ? ` · ${s.list_hearts ?? 0} ♥` : ""}`}
                 meta={fmtListen(s.seconds)} onSelect={() => navigate(paths.shared(s.token))} />
             )) : <span className="py-2 text-sm text-muted">Nobody has listened yet.</span>}
           </div>

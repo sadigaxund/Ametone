@@ -10,9 +10,9 @@ export function useShareLinks() {
   return on ? (q.data?.shares ?? []) : [];
 }
 
-/** "23 h", "6 days", "∞", "1 visit", "ended": how long a link has left (the sidebar's count column). */
+/** "23 h", "6 days", "∞", "1 visit", "Ended": how long a link has left (the sidebar's count column). */
 export function timeLeft(s: ShareLink): string {
-  if (s.state === "ended") return "ended";
+  if (s.state === "ended") return "Ended";
   if (s.duration === "once") return "1 visit";
   if (!s.expires) return "∞";
   const h = (s.expires * 1000 - Date.now()) / 3_600_000;
@@ -21,7 +21,7 @@ export function timeLeft(s: ShareLink): string {
 
 export function endsText(s: ShareLink): string {
   const t = timeLeft(s);
-  return t === "ended" ? "Ended" : t === "∞" ? "No end" : t === "1 visit" ? "One visit" : `Ends in ${t}`;
+  return t === "Ended" ? t : t === "∞" ? "No end" : t === "1 visit" ? "One visit" : `Ends in ${t}`;
 }
 
 /** Run a change to a link and refresh the list (errors become a toast). */

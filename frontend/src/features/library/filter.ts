@@ -16,6 +16,7 @@ export const SORT_OPTIONS: { value: string; label: string }[] = [
   { value: "updated_at", label: "Last Changed" },
   { value: "created_at", label: "Date Added" },
   { value: "title", label: "Title" },
+  { value: "subtitle", label: "Subtitle" },
   { value: "artist", label: "Artist" },
   { value: "album", label: "Album" },
   { value: "year", label: "Year" },
@@ -137,6 +138,8 @@ export function applySort(items: LibraryItem[], field: string, dir: 1 | -1): Lib
   return items.slice().sort((a, b) => {
     const va = fieldText(a, field);
     const vb = fieldText(b, field);
+    // Most tracks have no subtitle: they go last both ways (owner 2026-12-13).
+    if (field === "subtitle" && !va !== !vb) return va ? -1 : 1;
     if (numeric) return ((parseFloat(va) || 0) - (parseFloat(vb) || 0)) * dir;
     return va.localeCompare(vb) * dir;
   });

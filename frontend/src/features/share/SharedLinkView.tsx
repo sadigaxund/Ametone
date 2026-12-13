@@ -26,7 +26,7 @@ export function sharedStats(s: ShareLink, tracks: LibraryItem[]): Stat[] {
   return [
     { label: "Tracks", value: String(tracks.length) },
     { label: "Length", value: fmtTotal(tracks.reduce((t, it) => t + (it.duration || 0), 0)) },
-    { label: s.state === "ended" ? "State" : "Ends In", value: left === "ended" ? "Ended" : left === "∞" ? "No end" : left, hl: s.state === "live" },
+    { label: s.state === "ended" ? "State" : "Ends In", value: left === "∞" ? "No end" : left, hl: s.state === "live" },
     { label: "Opens", value: String(s.opens) },
     { label: "Listeners", value: String(s.listeners) },
     { label: "Listened", value: fmtListen(s.seconds) },
@@ -64,7 +64,7 @@ export function SharedLinkView({ token, items, manualPlaylists }: { token: strin
         tracks={shown} stats={sharedStats(s, tracks)} noShuffle
         extra={
           <>
-            {a.live && <BarButton label="Copy Link" tip={`Copy Link: ${shareUrl(s.token).replace(/^https?:\/\//, "").replace(/\/$/, "")}`} onClick={a.copy}><Link2 aria-hidden /></BarButton>}
+            {a.live && <BarButton label="Copy Link" tip={shareUrl(s.token).replace(/^https?:\/\//, "").replace(/\/$/, "")} onClick={a.copy}><Link2 aria-hidden /></BarButton>}
             {a.live && a.share && <BarButton label="Share Link" onClick={a.share}><Share2 aria-hidden /></BarButton>}
             <BarButton label="Add Tracks" onClick={a.add}><Plus aria-hidden /></BarButton>
             <DropdownMenu>

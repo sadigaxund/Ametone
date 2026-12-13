@@ -29,7 +29,7 @@ export function SpaceTab() {
       </FxRow>
       {pct("Reverb Mix", "How much reverb (room sound) is mixed in", "reverbWet")}
       <FxSlider
-        label="Echo Time" hint="Delay between repeats. Far left is off" min={0} max={800} step={10} value={fx.echoMs} text={fx.echoMs ? `${fx.echoMs} ms` : "off"} resetTo={0}
+        label="Echo Time" hint="Delay between repeats. Far left is off" min={0} max={800} step={10} value={fx.echoMs} text={fx.echoMs ? `${fx.echoMs} ms` : "Off"} resetTo={0}
         onChange={(v) => setFx({ echoMs: v })} onCommit={onEffectChange}
       />
       {pct("Repeats", "Echo repeats: how long the echo keeps going", "echoRepeats", 80)}

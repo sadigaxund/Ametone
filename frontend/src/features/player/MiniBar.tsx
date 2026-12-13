@@ -25,11 +25,11 @@ function ProgressSweep() {
  * `sheet` (phones): the floating island (docs/plan.md 15.8, mock D https://claude.ai/artifact/9Mx8sqGhnk5TvndznYN7Eg):
  * 0.5rem from the sides and above the gesture bar, see-through so the backdrop shows behind it; the cover inset with
  * its corners parallel to the island's, the progress as a soft sweep, Play / Pause as the icon alone; a tap anywhere
- * else opens the player; a swipe to the right from its left side closes the player. `dock` (desktop views without the panel): a full-width bar with prev/play/next.
+ * else opens the player; a swipe to either side closes the player. `dock` (desktop views without the panel): a full-width bar with prev/play/next.
  */
 export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen?: () => void }) {
   const track = usePlayer((s) => s.track);
-  // A swipe to the right from its left side closes the player and clears the queue (owner, 2026-12-06).
+  // A swipe to either side closes the player and clears the queue (owner, 2026-12-06, both ways 2026-12-13).
   const { ref, ...swipe } = useSwipeAway<HTMLDivElement>(closePlayer);
   if (!track) return null;
   const hit = (

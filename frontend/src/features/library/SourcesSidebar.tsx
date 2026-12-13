@@ -176,6 +176,18 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           />
         )}
       />
+      {links.length > 0 && (
+        <>
+          {/* Your Shared lists under your playlists, each with how long it has left. */}
+          <Separator className="my-1" />
+          <GroupHeading title="Shared" />
+          {links.map((s) => (
+            <SharedEntry key={s.token} s={s} active={screen.kind === "shared" && screen.token === s.token} onOpen={() => open(paths.shared(s.token))} />
+          ))}
+        </>
+      )}
+      {/* Links other people shared, saved on this device (W1, docs/plan.md 26): under your own Shared lists. */}
+      <SharedWithMeGroup current={screen.kind === "link" ? screen.link : null} onOpen={(l) => open(paths.link(l))} />
       {pins.length > 0 && (
         <>
           <Separator className="my-1" />
@@ -198,18 +210,6 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           />
         </>
       )}
-      {links.length > 0 && (
-        <>
-          {/* Your Shared lists under your playlists, each with how long it has left. */}
-          <Separator className="my-1" />
-          <GroupHeading title="Shared" />
-          {links.map((s) => (
-            <SharedEntry key={s.token} s={s} active={screen.kind === "shared" && screen.token === s.token} onOpen={() => open(paths.shared(s.token))} />
-          ))}
-        </>
-      )}
-      {/* Links other people shared, saved on this device (W1, docs/plan.md 26): under your own Shared lists. */}
-      <SharedWithMeGroup current={screen.kind === "link" ? screen.link : null} onOpen={(l) => open(paths.link(l))} />
       {/* The very bottom, always there so the sidebar never jumps (the phone's own library has a Trash too, 2026-12-08). */}
       {hasTrash && (
         <>

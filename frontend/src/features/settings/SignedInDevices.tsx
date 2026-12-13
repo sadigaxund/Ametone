@@ -4,12 +4,12 @@ import { Button } from "my-you-eye";
 import { endSession, listSessions, type SessionInfo } from "@/api";
 import { confirm } from "@/app/confirm";
 
-/** "now" inside five minutes, then today / yesterday / N days ago (`last` is in seconds). */
+/** "Now" inside five minutes, then Today / Yesterday / N days ago (`last` is in seconds). */
 export const ago = (t: number) => {
   const secs = Date.now() / 1000 - t;
-  if (secs < 300) return "now";
+  if (secs < 300) return "Now";
   const d = Math.round(secs / 86400);
-  return d <= 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
+  return d <= 0 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago`;
 };
 
 /** A browser's user-agent string as "Chrome on Linux" (sessions keep the raw string their sign-in sent). */

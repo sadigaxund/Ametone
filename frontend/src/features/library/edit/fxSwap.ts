@@ -4,10 +4,18 @@
 import type { TrackEffects } from "@/api";
 import { setPreviewHold } from "@/features/download/preview/controller";
 import { BANDS } from "@/features/download/effects/eqProfiles";
+import { ENHANCE_INTENSITY } from "@/features/download/effects/options";
 import { EFFECT_DEFAULTS, useEffects, type EffectsState } from "@/stores/downloadEffects";
 
 type SavedFx = Record<string, unknown>;
 const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+
+/** The Strength button for a saved number (1 is "1.0"). An Enhance kind saved without one is Mid, the value both sides
+ *  leave out (mixFx.ts, Fx.render_dict). */
+const strengthOf = (v: unknown): string => {
+  const n = v == null ? 1.5 : Number(v);
+  return ENHANCE_INTENSITY.find((o) => Number(o.value) === n)?.value ?? String(v);
+};
 
 /** The card's controls for a saved effect set: the inverse of mixFx.fxFrom (the server's Fx names and units). */
 export function stateFromFx(fx: SavedFx): EffectsState {
@@ -16,7 +24,7 @@ export function stateFromFx(fx: SavedFx): EffectsState {
   s.sub = Math.round(num(fx.sub, 0) * 100);
   s.air = Math.round(num(fx.air, 0) * 100);
   s.enhanceMode = typeof fx.enhance_mode === "string" ? fx.enhance_mode : "";
-  if (fx.enhance_intensity != null) s.enhanceIntensity = String(fx.enhance_intensity);
+  if (s.enhanceMode) s.enhanceIntensity = strengthOf(fx.enhance_intensity);
   s.denoise = fx.denoise === true;
   s.deess = fx.deess === true;
   s.reverb = typeof fx.reverb === "string" ? fx.reverb : "";
@@ -48,7 +56,7 @@ export function stateFromTrack(eff: TrackEffects | undefined): EffectsState {
   if (e.fx) return stateFromFx(e.fx);
   const s: EffectsState = { ...EFFECT_DEFAULTS, groupOn: { ...EFFECT_DEFAULTS.groupOn } };
   s.enhanceMode = e.enhance_mode || "";
-  if (e.enhance_intensity != null) s.enhanceIntensity = String(e.enhance_intensity);
+  if (s.enhanceMode) s.enhanceIntensity = strengthOf(e.enhance_intensity);
   s.normalize = e.normalize !== false;
   if (e.normalize_i != null) s.normalizeI = String(e.normalize_i);
   return s;
