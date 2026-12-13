@@ -109,6 +109,18 @@ export const dequeue = (n: number) => req("queue", "readwrite", (s) => s.delete(
 /** The changes waiting for this server and account, in the order they were made. */
 export const queued = async (who: string): Promise<Op[]> => (await all()).filter((o) => o.scope === who);
 
+/** How many changes wait for this server, from any account of it on this device. */
+export const waitingFor = async (serverId: string) => (await all()).filter((o) => o.scope.startsWith(`id:${serverId}|`)).length;
+
+/** Forget the lists remembered from a server (Change Server). What waits for it stays in the queue. */
+export async function forgetServer(addresses: string[]) {
+  const its = (k: string) => addresses.some((a) => k.startsWith(`${a}|`));
+  soon.forEach((t, k) => { if (its(k)) { clearTimeout(t); soon.delete(k); } });
+  for (const k of [...mem.keys()]) if (its(k)) mem.delete(k);
+  const keys = await req<IDBValidKey[]>("snap", "readonly", (s) => s.getAllKeys()).catch((): IDBValidKey[] => []);
+  for (const k of keys) if (its(String(k))) await req("snap", "readwrite", (s) => s.delete(k)).catch(() => {});
+}
+
 /**
  * Changes kept by an app from before 2026-12-14, under an address and a sign-in of then: they are this account's when
  * the config remembered beside them names the same server and account (`same`).

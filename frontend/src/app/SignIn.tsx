@@ -7,6 +7,7 @@ import { extraHeadersFor } from "@/api/extraHeaders";
 import type { HeaderRow } from "@/components/local/HeaderListEditor";
 import { ExtraHeaders, saveRowsToDevice } from "@/features/settings/ExtraHeaders";
 import { APP_BUILD } from "./appBuild";
+import { agreeToLeave, forgetOldServer, isSameServer, sameServerAt } from "./changeServer";
 import { closeConnectPage, switchToPhoneLibrary, useConnect } from "./connect";
 import { addressNote, resolveAddress } from "@/util/address";
 import { Logo } from "@/app/Logo";
@@ -61,15 +62,26 @@ export function SignIn() {
       // Asked at its own address: what the app uses now (a server, the phone's library) stays until this one worked.
       const label = "Ametone for Android";
       const st = await askAt<{ enabled: boolean }>(base, "/auth/status").catch(async () => { throw new Error(await whyNoAnswer(base)); });
-      // A server without sign-in needs no name: connect and go.
-      const s = !st.enabled ? null
+      const was = serverLink(), same = await isSameServer(base);
+      // A server without sign-in needs no name: connect and go. The same server at another address with no name typed:
+      // this device is signed in there already.
+      const still = same && how === "password" && !name.trim() && !!was.token;
+      const s = !st.enabled || still ? null
         : how === "code" ? await askAt<SignedIn>(base, "/auth/pair/claim", { code, label })
         : await askAt<SignedIn>(base, "/auth/login", { name: name.trim(), password, app: true, label });
-      const before = serverLink().base;
-      setServerLink({ base, token: s?.token ?? "", mediaKey: s?.media_key ?? "" });
+      const token = s?.token ?? (still ? was.token : ""), mediaKey = s?.media_key ?? (still ? was.mediaKey : "");
+      if (same) sameServerAt(base, token, mediaKey);
+      else {
+        if (!(await agreeToLeave())) {
+          if (token) void fetch(`${base}/auth/logout`, { method: "POST", headers: { ...extraHeadersFor(base), Authorization: `Bearer ${token}` } }).catch(() => {});
+          return;
+        }
+        await forgetOldServer();
+        setServerLink({ base, token, mediaKey });
+      }
       // Another server than this page last used: start the page over, so nothing cached from the old one (library,
       // playlists, settings) lingers.
-      if (base !== before) {
+      if (base !== was.base) {
         history.replaceState(null, "", "#/library"); // its Library, as on the desktop (DSK-20)
         return window.location.reload();
       }

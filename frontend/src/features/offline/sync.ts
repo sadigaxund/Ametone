@@ -10,7 +10,7 @@ import { trackKey } from "@/features/library/filter";
 import { keptKey, makePlan, type Plan } from "./plan";
 import { useOfflinePrefs } from "./prefs";
 import { filesHere } from "./keep";
-import { backgroundBatch } from "./background";
+import { backgroundBatch, stopBatch } from "./background";
 import { keepAnalysis, reconcileAnalyses } from "./analysisStore";
 import { listStored, removeStored, useOffline, type TrackStatus } from "./store";
 import type { FromWorker, Job, ToWorker } from "./worker";
@@ -70,6 +70,14 @@ export function startOffline() {
   (navigator as unknown as { connection?: EventTarget }).connection?.addEventListener?.("change", () => scheduleSync(1000));
   setInterval(() => { round = true; scheduleSync(0); }, 10 * 60 * 1000);
   scheduleSync(0);
+}
+
+/** Stop for good on this page (Change Server: the copies go, and the page starts over). */
+export function stopOffline() {
+  worker?.terminate(); // it may hold a file open
+  worker = null;
+  if (timer) clearTimeout(timer);
+  void stopBatch();
 }
 
 export function scheduleSync(delay: number) {

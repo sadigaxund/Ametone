@@ -10,7 +10,9 @@ it in the sidebar.
    that answers. Behind Cloudflare Access, give an address its **Extra Headers**.
 
 To use another server, press **Change Server** in Settings › Library. The app stays on the one it has until the new one
-worked. Changes still waiting for the old server are kept for it and sent when you go back to it.
+worked. Offline copies from the old server are removed from the phone, and the app says so first. Changes still waiting
+for the old server are kept for it and sent when you go back to it. Another address of the same server changes nothing
+on the phone: it joins the list of addresses.
 
 **Import** runs on the server, with effects and source plugins. Tracks in the phone's Music Folder can be uploaded to
 the server from their menu (**Upload and Add to…**, **Upload and Share**).

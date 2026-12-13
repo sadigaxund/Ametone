@@ -86,9 +86,13 @@ export async function removeStored(base: string): Promise<void> {
 export async function removeAllStored(): Promise<void> {
   void clearAnalyses();
   const root = await navigator.storage.getDirectory();
-  try {
-    await root.removeEntry(OFFLINE_DIR, { recursive: true });
-  } catch {
-    /* nothing stored */
+  // A download stopped a moment ago can hold its file a little longer: tried again for a second.
+  for (let i = 0; i < 5; i++) {
+    try {
+      return await root.removeEntry(OFFLINE_DIR, { recursive: true });
+    } catch (e) {
+      if ((e as DOMException).name === "NotFoundError") return; // nothing stored
+      await new Promise((r) => setTimeout(r, 200));
+    }
   }
 }
