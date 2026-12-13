@@ -18,7 +18,7 @@ import { cancelReview, skipReviewItem, useReviewPlace } from "../review";
 /**
  * The Download view's bottom action bar (plan R5), at the end of the page, not floating (owner, 2026-12-06: pinned
  * above the player it covered the Metadata fields on phones and floated mid-page, so it is `position="static"`):
- * [file name | .ext dropdown || status | Advanced | New | Import], all one control height, progress line on the top edge
+ * [file name | .ext dropdown || status | Advanced | New | Save], all one control height, progress line on the top edge
  * (cache half success, process half primary). From md up the bar is two columns lined up with the Effects and Metadata
  * cards above it. Phone: two rows (joined name control, then the rest).
  */
