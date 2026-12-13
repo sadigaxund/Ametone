@@ -522,6 +522,7 @@ Design rule (spec VIS-25; owner locked 2026-12-11: "fine, as long as the final s
   - Share dialog and Edit: a third switch, Keep Up to Date, off by default. On: tracks, order, name and picture follow the source. Off (the default): the copy of the item above. Switched off later, the list stays as it is at that moment.
   - Only for lists: a playlist (manual or dynamic), Favorites, a Browse group. Not for one track or hand-picked tracks: there is no list to follow, and a track's own details are read from the library on every request anyway, so they are always current. No switch is shown there.
   - A list that keeps up to date has no Add Tracks, no × on its rows, and is not offered in "Add to...".
+  - For Favorites the switch's (i) says "Every track you heart later shows up here too." No other warning (owner 2026-12-13: "thats enough").
   - + on the Shared heading (New Shared List), option A: first choose what to share (Pick Tracks, Favorites, a playlist, an artist or album by search), then the same Share dialog with Back. Share on a list opens the dialog directly, as now.
   - Build note: a Browse group's tracks are worked out in the page today (`trackIds`), so the server needs the same rule to follow one.
   - Every Browse group can be shared from +, without pinning it first (owner 2026-12-13): the chooser has Browse's tabs (Lists, Albums, Artists, Genres, Years, then every custom key in the library, also the ones not shown as a tab in Browse), and its search looks through all of them at once. "No Artist" and the like stay out, as in Browse.
