@@ -69,7 +69,7 @@ Who may see and do what (owner 2026-12-13: one place, "so that it does not drift
 
 Notes:
 
-1. Not decided on purpose, only how it is today: a listener can save any track as a file.
+1. Everyone with an account may save tracks as files (owner 2026-12-13). A switch per person comes later, if it is ever needed.
 2. On a server without a library Import is shown to a listener today and then refused. Decided: hidden.
 3. Shown to a listener today, without its buttons. Decided: hidden.
 4. Shown greyed out today (SET-45). Decided: hidden.
