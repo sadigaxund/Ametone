@@ -104,8 +104,8 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
             {moved && <p className="m-0 text-sm text-warning">The old address stops working when you save. Send the new one to your listeners.</p>}
           </div>
           {s.can_follow && <SwitchLine label="Keep Up to Date" hint={followText(s)} checked={follow} onChange={setFollow} />}
-          <SwitchLine label="Allow Download" hint="Off keeps it to listening. Sharing files is the legally risky part." checked={allowSave} onChange={setAllowSave} />
-          <SwitchLine label="Show Hearts" hint="Listeners can heart tracks and you see the count." checked={hearts} onChange={setHearts} />
+          <SwitchLine label="Allow Download" hint="People with the link can save the files, not only listen." checked={allowSave} onChange={setAllowSave} />
+          <SwitchLine label="Show Hearts" hint="People with the link can heart tracks, and you see how many did." checked={hearts} onChange={setHearts} />
           <ShareBackground value={bg} onChange={setBg} pictureUrl={s.bg?.image ? shareBackgroundUrl(s.token, s.bg.image.v) : null} />
         </DialogBody>
         <DialogFooter>

@@ -56,7 +56,7 @@ export function AmbienceSection() {
     <SettingsSection align="center" title="Ambience" description="This device only.">
       {/* Background Sound and its mixes read as one block, with no lines around the mixes (owner, 2026-12-04). */}
       <div className="!border-b-0 pb-2">
-      <SettingsRow label={<InfoLabel info="It gives way when a track starts and comes back after you pause.">Background Sound</InfoLabel>} controlWidth="auto" htmlFor="ambient-on" description={<Desc>Rain and water while no music plays.</Desc>}>
+      <SettingsRow label={<InfoLabel info="It stops when you play music and comes back when you pause.">Background Sound</InfoLabel>} controlWidth="auto" htmlFor="ambient-on" description={<Desc>Rain and water while no music plays.</Desc>}>
         <Switch id="ambient-on" size="sm" checked={prefs.on} onCheckedChange={setAmbientOn} />
       </SettingsRow>
       <div className={`flex flex-col gap-3 pt-2 ${prefs.on ? "" : "opacity-60"}`}>

@@ -1,13 +1,12 @@
-// The one Colour (Settings › Display › Colour; owner, 2026-12-06, docs/plan.md 15.8): Rain Blue, From the Image (with
-// the image look), From the Cover (the playing track's), RGB (the hue goes round the wheel, owner 2026-12-08) or Custom. It sets the accent, the logo's gradient and the
+// The one Colour (Settings › Display › Colour; owner, 2026-12-06, docs/plan.md 15.8): Rain Blue, From
+// the Cover (the playing track's), RGB (the hue goes round the wheel, owner 2026-12-08) or Custom. It sets the accent, the logo's gradient and the
 // backdrop's colours together. Only the hue changes for the accent and the logo: lightness and strength stay ours, so
-// text on the accent keeps its contrast. The backdrop takes the image's or the cover's own three colours when it has
+// text on the accent keeps its contrast. The backdrop takes the cover's own three colours when it has
 // them, else three shades around the hue. This device only, like the rest of Display.
 import { useEffect } from "react";
 import { create } from "zustand";
 import { usePlayer } from "@/stores/playerStore";
-import { coverColours, pick, toRgb, type Rgb } from "./colours";
-import { imageUrl, useImageInfo } from "./deviceImage";
+import { coverColours, toRgb, type Rgb } from "./colours";
 import { useBackdrop } from "./prefs";
 
 /** rgb -> OKLCH hue in degrees. */
@@ -49,20 +48,6 @@ function apply(hue: number | null, palette: Rgb[] | null) {
   useColour.setState({ hue: hue ?? RAIN_BLUE_HUE, palette: palette ?? shadesOf(hue ?? RAIN_BLUE_HUE) });
 }
 
-const loadImage = (url: string) =>
-  new Promise<Rgb[] | null>((ok) => {
-    const el = new Image();
-    el.onload = () => {
-      try {
-        ok(pick(el));
-      } catch {
-        ok(null);
-      }
-    };
-    el.onerror = () => ok(null);
-    el.src = url;
-  });
-
 /** RGB: the whole wheel in 10 minutes at one even speed (mock A, 2026-12-08: steady, never with the music; a music-driven
  *  hue looked choppy). Read from the clock, so every tab and device shows the same hue and a reload goes on from
  *  there. 0.6° a second is too little to see, so it is set once a second (each change restyles the page). */
@@ -71,12 +56,9 @@ export const rgbHue = (ms = Date.now()) => ((ms / 1000) * RGB_DEG_PER_S) % 360;
 
 /** Applies the chosen colour to the whole page (mounted once, in the app shell and the guest page). */
 export function useAccent() {
-  const look = useBackdrop((s) => s.look);
   const accent = useBackdrop((s) => s.accent);
   const hue = useBackdrop((s) => s.accentHue);
   const track = usePlayer((s) => s.track);
-  const fromImage = accent === "image" && look === "image";
-  const img = useImageInfo();
   const cover = accent === "cover" && track ? `${track.id}@${track.updated_at}` : "";
   useEffect(() => {
     if (accent === "custom") {
@@ -96,12 +78,11 @@ export function useAccent() {
     }
     let live = true;
     const from = (c: Rgb[] | null) => live && (c ? apply(hueOf(c[0]!), c) : apply(null, null)); // colourless: Rain Blue
-    if (fromImage && img.has) void imageUrl(0).then((u) => (u ? loadImage(u).then(from) : from(null)));
-    else if (cover && track) void coverColours(track.id, track.updated_at).then(from);
+    if (cover && track) void coverColours(track.id, track.updated_at).then(from);
     else apply(null, null);
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `cover` stands for the track
-  }, [accent, hue, fromImage, img.has, img.v, cover]);
+  }, [accent, hue, cover]);
 }

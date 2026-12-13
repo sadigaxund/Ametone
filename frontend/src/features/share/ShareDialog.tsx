@@ -125,8 +125,8 @@ export function ShareDialog() {
               onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
             />
             {canFollow && <SwitchLine label="Keep Up to Date" hint={followText(target)} checked={follow} onChange={setFollow} />}
-            <SwitchLine label="Allow Download" hint="Off keeps it to listening. Sharing files is the legally risky part." checked={allowSave} onChange={setAllowSave} />
-            <SwitchLine label="Show Hearts" hint="Listeners can heart tracks and you see the count." checked={hearts} onChange={setHearts} />
+            <SwitchLine label="Allow Download" hint="People with the link can save the files, not only listen." checked={allowSave} onChange={setAllowSave} />
+            <SwitchLine label="Show Hearts" hint="People with the link can heart tracks, and you see how many did." checked={hearts} onChange={setHearts} />
             <ShareBackground value={bg} onChange={setBg} />
           </DialogBody>
         )}

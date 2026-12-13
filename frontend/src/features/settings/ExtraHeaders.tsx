@@ -13,7 +13,7 @@ export function ExtraHeaders({ rows, onChange }: { rows: HeaderRow[]; onChange: 
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex min-w-0 items-center text-xs text-muted">
-        <InfoLabel info="Sent with every request to this address only, for a server behind a login proxy such as Cloudflare Access. Kept on this device.">
+        <InfoLabel info="Only needed when a login page stands in front of your server, such as Cloudflare Access. They stay on this device.">
           Extra Headers (Optional)
         </InfoLabel>
       </div>

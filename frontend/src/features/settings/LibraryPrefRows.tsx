@@ -39,7 +39,7 @@ export function LibraryPrefRows() {
   return (
     <>
       {can && <SettingsRow
-        label={<InfoLabel info="Between the values of a field with several (Artist, Album, Genre, custom tags): typing it in a field adds a value, and files hold them joined with it where a format keeps one text. Most players split on ;.">Tag Separator</InfoLabel>}
+        label={<InfoLabel info="When a field has several values, for example two artists, they are saved in the file with this sign between them.">Tag Separator</InfoLabel>}
         htmlFor="tag-separator" controlWidth="auto" description={<Desc>For the whole library. Changing it offers to write the tracks again.</Desc>}
       >
         {/* Up to 5 characters: a small box beside the label at every width (owner, 2026-12-09). */}

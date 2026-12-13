@@ -7,7 +7,7 @@ import type { WaveKind } from "./looks/waves";
 
 export const LOOKS = ["fog", "fireflies", "aurora", "motes", "waves", "bars", "image", "none"] as const;
 export type Look = (typeof LOOKS)[number];
-export type Colour = "rain" | "image" | "cover" | "rgb" | "custom";
+export type Colour = "rain" | "cover" | "rgb" | "custom";
 export const MUSIC_LOOKS = ["fog", "fireflies", "aurora", "motes", "waves", "bars"] as const;
 export type MusicLook = (typeof MUSIC_LOOKS)[number];
 export const WAVE_KINDS: WaveKind[] = ["eased", "ridgeline", "swell"];
@@ -47,8 +47,6 @@ export interface ImagePrefs {
   bandRound: number;
   /** How dark the band and outlines are at their darkest (0-1). */
   bandDark: number;
-  /** Before 2026-12-04 the accent lived here; read once into BackdropPrefs.accent. */
-  scheme?: "rain" | "image";
 }
 
 export interface BackdropPrefs {
@@ -68,8 +66,7 @@ export interface BackdropPrefs {
   barsHeight: number;
   ripples: boolean;
   image: ImagePrefs;
-  /** The one Colour (features/backdrop/accent.ts): accent, logo and backdrop. From the Image applies only with the
-   *  image look; From the Cover follows the playing track. */
+  /** The one Colour (features/backdrop/accent.ts): accent, logo and backdrop. From the Cover follows the playing track. */
   accent: Colour;
   /** Custom accent hue, OKLCH degrees. */
   accentHue: number;
@@ -82,7 +79,7 @@ const IMAGE_DEFAULTS: ImagePrefs = {
 const each = <T,>(f: (k: MusicLook) => T) => Object.fromEntries(MUSIC_LOOKS.map((k) => [k, f(k)])) as Record<MusicLook, T>;
 const DEFAULTS: BackdropPrefs = {
   look: "fog", amount: each((k) => AMOUNT[k].v), reaction: each(() => 0.7), auroraPosition: 0.5, auroraSpread: 0.5,
-  waves: "eased", ridgeTrue: false, ridgeMirror: false, barsMirrored: false, barsHeight: 0.3, ripples: true, image: IMAGE_DEFAULTS, accent: "image", accentHue: 300,
+  waves: "eased", ridgeTrue: false, ridgeMirror: false, barsMirrored: false, barsHeight: 0.3, ripples: true, image: IMAGE_DEFAULTS, accent: "rain", accentHue: 300,
 };
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 
@@ -113,10 +110,9 @@ function read(): BackdropPrefs {
         return im.fit === "fill" || im.fit === "fit" ? im : { ...im, fit: "fill" as const }; // Centre is gone (2026-12-04)
       })(),
       // Before 2026-12-06 the backdrop had its own Colours (Rain Blue or From the Cover): the cover wins where the
-      // accent was not set apart (Custom, or From the Image with the image look).
-      accent: v.colours === "cover" && v.accent !== "custom" && !(v.accent === "image" && v.look === "image") ? "cover"
-        : v.accent === "rain" || v.accent === "image" || v.accent === "custom" || v.accent === "cover" || v.accent === "rgb" ? v.accent
-        : (v.image as Partial<ImagePrefs> | undefined)?.scheme === "rain" ? "rain" : DEFAULTS.accent,
+      // accent was not set apart (Custom). From the Image is gone since 2026-12-14: it reads as Rain Blue.
+      accent: v.colours === "cover" && v.accent !== "custom" ? "cover"
+        : v.accent === "custom" || v.accent === "cover" || v.accent === "rgb" ? v.accent : DEFAULTS.accent,
       accentHue: typeof v.accentHue === "number" ? v.accentHue : DEFAULTS.accentHue,
     };
   } catch {

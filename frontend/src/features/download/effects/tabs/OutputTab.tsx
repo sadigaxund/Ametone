@@ -24,7 +24,7 @@ export function OutputTab() {
   );
   return (
     <GroupPane group="output">
-      <FxRow label="Loudness" hint="Off keeps the source level. Quiet, Normal, Loud measure the song and set it to −23, −16, −12 LUFS, with a peak limiter" wide>
+      <FxRow label="Loudness" hint="Makes songs equally loud. Off keeps the song as loud as it is" wide>
         <SegmentedControl
           size="sm" aria-label="Loudness" fullWidth options={LOUD} value={fx.normalize ? fx.normalizeI : ""}
           onValueChange={(v) => changeFx(v ? { normalize: true, normalizeI: v } : { normalize: false })}

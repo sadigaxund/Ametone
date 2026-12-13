@@ -119,7 +119,7 @@ export function PhoneLibrarySection() {
       {isProcessing() ? (
         // One Server part for either kind of server (mock part 2, 2026-12-08): the line says which kind this is.
         <>
-          <SettingsRow label="Server" controlWidth="auto" description={<Desc>{`Plugin Only: ${host}. Import's sources and effects run there; saves go into your Music Folder.`}</Desc>}>
+          <SettingsRow label="Server" controlWidth="auto" description={<Desc>{`Plugin Only: ${host}. Links and effects work through it, and what you save goes into your Music Folder.`}</Desc>}>
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="sm" onClick={openConnect}>Change Server</Button>
               <Button variant="secondary" size="sm" onClick={() => void confirm({ title: "Disconnect from the server?", description: "Import goes back to this phone's files only. Your library stays as it is.", confirmLabel: "Disconnect" }).then((ok) => { if (ok) switchToPhoneLibrary(); })}>

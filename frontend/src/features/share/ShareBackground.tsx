@@ -7,7 +7,7 @@ import { editShare, putShareBackground, type ShareBg, type ShareDisplay, type Sh
 import { rainLevel } from "@/app/rain";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { deviceImageFile } from "@/features/backdrop/deviceImage";
-import { useBackdrop } from "@/features/backdrop/prefs";
+import { useBackdrop, type Colour } from "@/features/backdrop/prefs";
 import { accentColour, RAIN_BLUE_HUE } from "@/features/backdrop/accent";
 import { ShareLookRows, Stacked } from "./ShareLookRows";
 import { SharePreview } from "./SharePreview";
@@ -16,7 +16,7 @@ const LOOK_OPTIONS: { value: ShareLook; label: string }[] = [
   { value: "fog", label: "Fog" }, { value: "fireflies", label: "Fireflies" }, { value: "aurora", label: "Aurora" }, { value: "motes", label: "Beams" },
   { value: "waves", label: "Waves" }, { value: "bars", label: "Bars" }, { value: "image", label: "Picture" }, { value: "none", label: "None" },
 ];
-const DEFAULTS = { rain: "steady", ripples: true, accent: "image", accentHue: 300, blur: 0, dim: 0.2 } as const;
+const DEFAULTS = { rain: "steady", ripples: true, accent: "rain", accentHue: 300, blur: 0, dim: 0.2 } as const;
 const SETTING_KEYS = ["rain", "ripples", "accent", "accentHue", "fit", "focusX", "focusY", "zoom", "blur", "dim", "readability", "bandStart", "bandEase", "bandRound", "bandDark",
   "waves", "ridgeTrue", "ridgeMirror", "barsMirrored", "barsHeight", "auroraPosition", "auroraSpread", "amount", "reaction"] as const;
 const opts = <T extends string>(...p: [T, string][]) => p.map(([value, label]) => ({ value, label }));
@@ -70,14 +70,15 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
   const local = useMemo(() => (value.picture ? URL.createObjectURL(value.picture) : ""), [value.picture]);
   useEffect(() => () => { if (local) URL.revokeObjectURL(local); }, [local]);
   const picture = value.picture === undefined ? pictureUrl ?? "" : local;
-  const s = { ...DEFAULTS, ...value.settings };
+  // A link made before 2026-12-14 may still say "image" (the picture's colour): Native since then.
+  const s = { ...DEFAULTS, ...value.settings, accent: value.settings.accent && value.settings.accent !== "image" ? value.settings.accent : DEFAULTS.accent };
   const set = (patch: ShareDisplay) => onChange({ ...value, settings: { ...value.settings, ...patch } });
   const pic = value.look === "image";
   // The dialog itself takes the link's accent while it is open (owner, 2026-12-05: the Hue slider shows its colour on
-  // the dialog's own controls). From Image keeps the app's: its hue comes from the picture on the guest's page.
+  // the dialog's own controls).
   const root = useRef<HTMLDivElement>(null);
   // Only while Display is open: a closed section changes nothing on screen (owner, 2026-12-05: no flash of another colour).
-  const linkAccent = !open ? null : s.accent === "custom" ? accentColour(s.accentHue) : s.accent === "rain" || !pic ? accentColour(RAIN_BLUE_HUE) : null;
+  const linkAccent = !open ? null : s.accent === "custom" ? accentColour(s.accentHue) : accentColour(RAIN_BLUE_HUE);
   useEffect(() => {
     const dialog = root.current?.closest<HTMLElement>("[role=dialog]");
     if (!dialog) return;
@@ -106,8 +107,8 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
   const summary = [
     LOOK_OPTIONS.find((o) => o.value === value.look)?.label,
     { off: "No Rain", drizzle: "Drizzle", steady: "Steady Rain" }[s.rain],
-    // The app's Colour names (Settings › Display: Native, Image, Cover, RGB, Custom).
-    { rain: "Native Colour", image: pic ? "Image Colour" : "Native Colour", cover: "Cover Colour", rgb: "RGB Colour", custom: "Custom Colour" }[s.accent],
+    // The app's Colour names (Settings › Display: Native, Cover, RGB, Custom).
+    { rain: "Native Colour", cover: "Cover Colour", rgb: "RGB Colour", custom: "Custom Colour" }[s.accent],
   ].filter(Boolean).join(" · ");
 
   return (
@@ -144,8 +145,8 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
           {pic && <Stacked label="Blur"><Slider size="sm" aria-label="Blur" min={0} max={40} step={2} value={s.blur} onValueChange={(blur) => set({ blur })} /></Stacked>}
           {pic && <Stacked label="Dim"><Slider size="sm" aria-label="Dim" min={0} max={0.9} step={0.05} value={s.dim} formatValue={(v) => `${Math.round(v * 100)}%`} onValueChange={(dim) => set({ dim })} /></Stacked>}
           <Stacked label="Colour">
-            <SegmentedControl fullWidth size="sm" aria-label="Colour" value={pic || s.accent !== "image" ? s.accent : "rain"} onValueChange={(accent) => set({ accent })}
-              options={pic ? opts<"rain" | "image" | "cover" | "rgb" | "custom">(["rain", "Native"], ["image", "Image"], ["cover", "Cover"], ["rgb", "RGB"], ["custom", "Custom"]) : opts<"rain" | "image" | "cover" | "rgb" | "custom">(["rain", "Native"], ["cover", "Cover"], ["rgb", "RGB"], ["custom", "Custom"])} />
+            <SegmentedControl fullWidth size="sm" aria-label="Colour" value={s.accent} onValueChange={(accent) => set({ accent })}
+              options={opts<Colour>(["rain", "Native"], ["cover", "Cover"], ["rgb", "RGB"], ["custom", "Custom"])} />
           </Stacked>
           {s.accent === "custom" && (
             <Stacked label="Hue" reveal>

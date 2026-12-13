@@ -10,8 +10,7 @@ const WAVE_OPTIONS: { value: WaveKind; label: string }[] = [
   { value: "swell", label: "Swell" },
 ];
 const WAVE_INFO =
-  "Eased: a line per band, kicked by its hits. Ridgeline: each line is the whole sound at one moment, rising like a mountain range. " +
-  "Swell: one sea lifted by the loudness, a crest on every kick.";
+  "• Eased: calm lines that jump with the beat.\n• Ridgeline: lines like a mountain range.\n• Swell: one sea that rises when the music gets louder.";
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 /** Settings › Display: the chosen look's own rows (docs/plan.md 15.8): its Amount and Reaction, and what only it has. */
@@ -28,10 +27,10 @@ export function LookRows({ look }: { look: MusicLook }) {
       )}
       {look === "waves" && p.waves === "ridgeline" && (
         <>
-          <SettingsRow label={<InfoLabel info="Each ridge measured like the bars, on one scale: the real shape of the sound (bass hills on the left, highs only when they are there). Off: each band against its own range, livelier.">True Shape</InfoLabel>} controlWidth="auto" htmlFor="ridge-true" description={<Desc>Measured like the bars.</Desc>}>
+          <SettingsRow label={<InfoLabel info="Shows how loud each part of the sound really is, from bass on the left to treble on the right. Off moves more, also in quiet parts.">True Shape</InfoLabel>} controlWidth="auto" htmlFor="ridge-true" description={<Desc>As loud as it really is.</Desc>}>
             <Switch id="ridge-true" size="sm" checked={p.ridgeTrue} onCheckedChange={(ridgeTrue) => setBackdrop({ ridgeTrue })} />
           </SettingsRow>
-          <SettingsRow label={<InfoLabel info="Lows at both edges, the highs meeting in the middle.">Mirrored</InfoLabel>} controlWidth="auto" htmlFor="ridge-mirror" description={<Desc>Two halves.</Desc>}>
+          <SettingsRow label={<InfoLabel info="Bass at both sides and treble in the middle.">Mirrored</InfoLabel>} controlWidth="auto" htmlFor="ridge-mirror" description={<Desc>Two halves.</Desc>}>
             <Switch id="ridge-mirror" size="sm" checked={p.ridgeMirror} onCheckedChange={(ridgeMirror) => setBackdrop({ ridgeMirror })} />
           </SettingsRow>
         </>
@@ -63,7 +62,7 @@ export function LookRows({ look }: { look: MusicLook }) {
           <SettingsRow label="Height" description={<Desc>How high the tallest bar reaches.</Desc>}>
             <Slider size="sm" aria-label="Height" min={0.1} max={0.6} step={0.05} value={p.barsHeight} formatValue={pct} onValueChange={(barsHeight) => setBackdrop({ barsHeight })} />
           </SettingsRow>
-          <SettingsRow label={<InfoLabel info="Lows at both edges, the highs meeting in the middle.">Mirrored</InfoLabel>} controlWidth="auto" htmlFor="bars-mirrored" description={<Desc>Two halves.</Desc>}>
+          <SettingsRow label={<InfoLabel info="Bass at both sides and treble in the middle.">Mirrored</InfoLabel>} controlWidth="auto" htmlFor="bars-mirrored" description={<Desc>Two halves.</Desc>}>
             <Switch id="bars-mirrored" size="sm" checked={p.barsMirrored} onCheckedChange={(barsMirrored) => setBackdrop({ barsMirrored })} />
           </SettingsRow>
         </>

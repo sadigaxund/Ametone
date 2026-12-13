@@ -27,7 +27,8 @@ export async function applyShareBackground(bg: ShareBg | undefined) {
     barsMirrored: pick("barsMirrored", false), barsHeight: pick("barsHeight", 0.3),
     auroraPosition: pick("auroraPosition", 0.5), auroraSpread: pick("auroraSpread", 0.5), amount, reaction,
     ripples: pick("ripples", true),
-    accent: pick("accent", "image"), accentHue: pick("accentHue", d.accentHue),
+    // A link made before 2026-12-14 may still say "image": Native since then.
+    accent: bg.accent && bg.accent !== "image" ? bg.accent : "rain", accentHue: pick("accentHue", d.accentHue),
     image: {
       ...d.image, fit: pick("fit", "fill"), focusX: pick("focusX", 50), focusY: pick("focusY", 50), zoom: pick("zoom", 1),
       blur: pick("blur", 0), dim: pick("dim", 0.2), readability: pick("readability", "band"), bandStart: pick("bandStart", 0.55),

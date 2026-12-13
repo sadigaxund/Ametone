@@ -10,7 +10,7 @@ const SOURCES = [
   { id: "compact", label: "Compact (Cache)", tone: "bg-chart-3" },
 ] as const;
 const SHORT = { device: "Device", ssd: "Hot", hdd: "Library", compact: "Compact" } as const;
-const SOURCE_INFO = "Device: this device's own copy. Hot: hot copies on the server's Cache drive. Library: straight from the library drive. Compact: compact copies on the Cache drive. Wake-ups: times the library drive had to spin up.";
+const SOURCE_INFO = "• Device: kept on this device.\n• Hot: the faster drive.\n• Library: the music drive.\n• Compact: a smaller copy.\n• Wake-ups: how often the music drive had to start up.";
 const lx = (ms: number) => (Math.log10(Math.min(10_000, Math.max(10, ms))) - 1) / 3; // 10 ms .. 10 s
 const fmtMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
 

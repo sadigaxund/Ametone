@@ -16,11 +16,11 @@ export function ServerStorageSection() {
   const refresh = () => setTimeout(() => void qc.invalidateQueries({ queryKey: statusKey }), 1500); // the server re-syncs in the background
   const meters = data
     ? [
-        { label: "Hot Copies", info: "Copies of the tracks you play most, kept on the Cache drive (usually an SSD), so they play without waking the library drive. Picked from your listening, with the size set below.", used: data.used, budget: data.budget, right: `${fmtBytes(data.used)} of ${fmtBytes(data.budget)} · ${plural(data.tracks, "track")}` },
+        { label: "Hot Copies", info: "Copies of the tracks you play most, on the faster drive. They start at once and the music drive can rest.", used: data.used, budget: data.budget, right: `${fmtBytes(data.used)} of ${fmtBytes(data.budget)} · ${plural(data.tracks, "track")}` },
         ...(data.compact?.available
-          ? [{ label: "Compact Copies", info: "A smaller copy of every track (Opus, about 160 kbps), made in the background. Phones and slow connections can stream it, and offline copies can use it to save space. Your original files are never changed.", used: data.compact.tracks, budget: data.compact.total, right: `${fmtBytes(data.compact.used)} · ${data.compact.tracks} of ${data.compact.total} tracks` }]
+          ? [{ label: "Compact Copies", info: "A smaller copy of every track, for slow connections and to save space on your devices. Your own files are never changed.", used: data.compact.tracks, budget: data.compact.total, right: `${fmtBytes(data.compact.used)} · ${data.compact.tracks} of ${data.compact.total} tracks` }]
           : []),
-        ...(data.preview ? [{ label: "Preview Cache", info: "Audio rendered while you try effects in Import, kept so going back to a setting is instant. The oldest goes first when it is full, and clearing it loses nothing.", used: data.preview.used, budget: data.preview.budget, right: `${fmtBytes(data.preview.used)} of ${fmtBytes(data.preview.budget)}` }] : []),
+        ...(data.preview ? [{ label: "Preview Cache", info: "What you heard while trying effects, kept so you can go back to it at once. The oldest goes first. Nothing is lost when it is emptied.", used: data.preview.used, budget: data.preview.budget, right: `${fmtBytes(data.preview.used)} of ${fmtBytes(data.preview.budget)}` }] : []),
       ]
     : [];
   return (
@@ -47,7 +47,7 @@ export function ServerStorageSection() {
       </div>
       <SettingRow settingKey="preview_cache_gb" label="Preview Cache Size" help="Oldest previews go first." onSaved={refresh} short />
       <SettingRow settingKey="upload_max_gb" label="Largest Upload" help="The largest file this server takes in one upload." onSaved={refresh} short />
-      <SettingRow settingKey="library_write_delay" label="Library Write Delay" help="Lets the library drive sleep." info="Edits (titles, covers, playlists, plays) wait in the Cache and reach the Library together: after this many minutes, when 50 are waiting, when the library drive wakes up to play anyway, or when the server stops. 0 writes each one at once." onSaved={refresh} short />
+      <SettingRow settingKey="library_write_delay" label="Library Write Delay" help="Lets the library drive sleep." info="Changes are saved right away and written to the music drive together a little later, so it can rest. This is the longest they wait. 0 writes each one at once." onSaved={refresh} short />
       <MaintenanceRows />
     </SettingsSection>
   );
