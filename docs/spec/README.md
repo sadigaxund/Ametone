@@ -30,6 +30,7 @@ Ids are per area and numbered in reading order. An id is never reused; a removed
 | [phone.md](phone.md) | PHN | Android app, phone library, upload, away mode, offline |
 | [desktop.md](desktop.md) | DSK | Desktop app and its modes |
 | [server.md](server.md) | SRV | Modes, storage tiers, plugins, accounts, compatibility, deployment |
+| [roles.md](roles.md) | ROL | Who may see and do what: Listener, Editor, Admin, guests |
 | [visual-language.md](visual-language.md) | VIS | Rules that apply to every screen |
 | [process.md](process.md) | PRC | How work is done: mockups, guards, commits, releases |
 | [conflicts.md](conflicts.md) | C | Disagreements between sources, and how the owner settled them |
