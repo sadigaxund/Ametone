@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowDownToLine, CloudUpload, FileDown, FolderDown, ListMinus, Pencil, Share2, Trash2 } from "lucide-react";
+import { ArrowDownToLine, CloudUpload, FileDown, FolderDown, ListMinus, Pencil, Search, Share2, Trash2 } from "lucide-react";
 import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
 import { openShare } from "@/features/share/ShareDialog";
 import { useShareAvailable } from "@/features/share/available";
@@ -9,6 +9,7 @@ import { useRoute } from "@/app/router";
 import { useCanEdit } from "@/app/configStore";
 import { toggleKeep, useIsKept, useKeepAvailable } from "@/features/offline/keep";
 import { trackKey } from "./filter";
+import { lookAgain, removeMissing } from "./missingActions";
 import { paths } from "./route";
 import { useShareLinks, useLinkAction } from "@/features/share/links";
 import { addItemToPlaylist, deleteItem, downloadItem, rememberNewPlaylist, removeItemFromPlaylist } from "./trackActions";
@@ -68,6 +69,15 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
       await addItemToPlaylist(p.id, it);
     },
   } : null;
+  // Its file is not found: only what helps with that (LIB-62), for those who may change the library.
+  if (item.missing) {
+    const look: MenuAction = { label: "Look Again", icon: <Search aria-hidden />, onSelect: () => void lookAgain(item) };
+    return {
+      name, addTo: null, missing: true,
+      rest: canEdit || item.id < 0 ? [look] : [],
+      danger: canEdit || item.id < 0 ? { label: "Remove", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => void removeMissing(item) } : null,
+    };
+  }
   const rest: MenuAction[] = [];
   if (canShare && viaUpload) rest.push({ label: `${up}Share`, icon: <Share2 aria-hidden />, onSelect: viaServer((it) => openShare({ kind: "track", ref: trackKey(it), title: trackTitle(it) })) });
   if (canEdit || phoneRow) rest.push({ label: "Edit", icon: <Pencil aria-hidden />, onSelect: () => go(paths.edit(item.id)) });
@@ -79,5 +89,5 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
   if (phoneRow) danger = { label: "Delete from Phone", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => void deleteItem(item) };
   else if (inPlaylistId) danger = { label: "Remove", icon: <ListMinus aria-hidden />, destructive: true, onSelect: () => void removeItemFromPlaylist(inPlaylistId, item) };
   else if (canEdit) danger = { label: "Delete", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => void deleteItem(item) };
-  return { name, addTo, rest, danger };
+  return { name, addTo, rest, danger, missing: false };
 }

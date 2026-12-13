@@ -91,9 +91,22 @@ export function selKeepOffline() {
 
 export async function selTrash() {
   const list = picked();
+  const lost = list.filter((t) => t.missing).length; // without a file there is nothing to keep in the Trash (LIB-62)
+  if (lost === list.length) {
+    const gone = await confirm({
+      title: `Remove ${lost === 1 ? `"${trackTitle(list[0]!)}"` : n(lost)} from the library?`,
+      description: "Their plays, Favorites and places in playlists go too. This cannot be undone.".replace("Their", lost === 1 ? "Its" : "Their"),
+      confirmLabel: "Remove", destructive: true,
+    });
+    if (!gone) return;
+    clearSelection();
+    const left = await trashNow(list);
+    if (left.length) toastError(`${n(left.length)} not removed`);
+    return;
+  }
   const ok = await confirm({
     title: list.length === 1 ? `Move "${trackTitle(list[0]!)}" to the Trash?` : `Move ${n(list.length)} to the Trash?`,
-    description: "You can restore them from the Trash for 30 days.",
+    description: `You can restore them from the Trash for 30 days.${lost ? ` ${n(lost)} without a file ${lost === 1 ? "is" : "are"} removed for good.` : ""}`,
     confirmLabel: "Move to Trash",
     destructive: true,
   });

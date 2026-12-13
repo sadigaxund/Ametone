@@ -117,6 +117,22 @@ The music is shared by everyone; playlists, Favorites, plays and share links are
 wait 30 days in the Trash. A phone or another computer signs in with a password, or with a code from
 Settings › Account › Connect a Device.
 
+## Changing the Music Folder Yourself
+
+You can move, rename, edit or delete the music files with other programs while Ametone runs:
+
+- A **moved or renamed** file stays the same track, with its playlists, Favorites and plays.
+- **Details changed by another program** (Picard, Kid3 and the like) show up in Ametone by themselves.
+- A **deleted** file leaves its track in place with a warning icon, so nothing is lost if the file comes back. Its menu
+  has Look Again and Remove. The filter and Stats list all of them.
+- **New files** come in with Look for New Files (Settings › Server Storage).
+
+Edits made from another computer over a network share are noticed when a track is played, when the server starts, or
+with Look for New Files.
+
+When the whole folder cannot be read, for example a drive that is not connected, Ametone says so and changes nothing
+until it is back. To start over on purpose with an empty folder at the same place, also empty the cache folder.
+
 ## Links and Search
 
 The server imports audio files on its own. Links and search come from source plugins: see [Plugins](plugins.md).

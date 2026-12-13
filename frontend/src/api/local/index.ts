@@ -5,7 +5,8 @@ import type { LibraryPatch } from "../library";
 import type { PlaylistBody, PlaylistDetail } from "../playlists";
 import type { StatsRange } from "../stats";
 import { phoneDoc, saveSoon } from "./db";
-import { asItem, editTrack, resolveTracks } from "./library";
+import { editTrack } from "./editFile";
+import { asItem, resolveTracks } from "./library";
 import { buildReport, recordListen } from "./report";
 import { trashCall, trashTrack } from "./trash";
 

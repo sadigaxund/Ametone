@@ -10,6 +10,7 @@ import { trackKey } from "@/features/library/filter";
 import { keptKey, makePlan, type Plan } from "./plan";
 import { useOfflinePrefs } from "./prefs";
 import { filesHere } from "./keep";
+import { fileBase, otherQuality } from "./names";
 import { backgroundBatch, stopBatch } from "./background";
 import { keepAnalysis, reconcileAnalyses } from "./analysisStore";
 import { listStored, removeStored, useOffline, type TrackStatus } from "./store";
@@ -111,7 +112,7 @@ async function sync() {
     const held = queryClient.getQueryData<{ items: LibraryItem[] }>(["library"]);
     const { items } = held ?? (await listLibrary());
     const known = lastSizes;
-    const need = round || !known || items.some((t) => !t.unresolved && known.sizes[String(t.id)] === undefined);
+    const need = round || !known || items.some((t) => !t.unresolved && !t.missing && known.sizes[String(t.id)] === undefined);
     const { sizes, compact: compactSizes } = need ? (lastSizes = await getLibrarySizes()) : known;
     round = false;
     // Without Compact copies on the server, everything is kept in the original quality.
@@ -156,7 +157,10 @@ async function sync() {
     // A track that had a copy of another version (re-saved, or a demo restart) is fetched again quietly.
     const hadCopy = new Set(stored.filter((f) => f.complete).map((f) => f.base.split("_")[0]));
     for (const e of plan.entries) if (hadCopy.has(e.base.split("_")[0]) && !stored.some((f) => f.base === e.base)) refreshes.add(e.base);
+    // A track whose file is not found on the server keeps its copy here: it may be the only one left.
+    const lost = new Set(items.filter((t) => t.missing).map((t) => fileBase(trackKey(t), "", "original").split("_")[0]));
     for (const f of stored) {
+      if (f.complete && lost.has(f.base.split("_")[0])) continue;
       if (wanted.has(f.base)) continue; // least wanted first is implicit: not in the plan
       // A quality change keeps the old copy (the service worker falls back to it) until the new one is complete.
       const next = otherQuality(f.base);
@@ -167,7 +171,7 @@ async function sync() {
     const have = new Map(stored.filter((f) => wanted.has(f.base)).map((f) => [f.base, f]));
 
     const todo = plan.entries
-      .filter((e) => !have.get(e.base)?.complete)
+      .filter((e) => !have.get(e.base)?.complete && !e.item.missing)
       .map((e) => ({ size: e.size, started: (have.get(e.base)?.have ?? 0) > 0, job: { base: e.base, quality: e.quality, url: audioUrl(e.item) + (e.quality === "compact" ? "&q=compact" : "") } as Job }));
     const allowed = networkAllows();
     // A big batch of new downloads goes to the browser (Background Fetch); the worker does the rest.
@@ -241,11 +245,6 @@ function onWorker(m: FromWorker) {
 }
 
 export { keptKey };
-
-/** The same track and version in the other quality. */
-function otherQuality(base: string): string {
-  return base.replace(/_(original|compact)$/, (_, q: string) => (q === "original" ? "_compact" : "_original"));
-}
 
 // Starts timers and listeners once per page: a hot update would add a second set, so reload instead (dev only).
 if (import.meta.hot) import.meta.hot.dispose(() => location.reload());

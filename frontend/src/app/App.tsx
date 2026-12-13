@@ -24,6 +24,7 @@ import { ShareDialog } from "@/features/share/ShareDialog";
 import { REMOTE_PAGE } from "./appBuild";
 import { useConnect } from "./connect";
 import { AwayBanner } from "./AwayBanner";
+import { FolderAwayBanner } from "./FolderAwayBanner";
 import { CompatBanner } from "./CompatBanner";
 import { FirstStart } from "./FirstStart";
 import { AddToSheet } from "@/features/library/AddToSheet";
@@ -70,6 +71,7 @@ function Shell() {
   }, [blocked, noImport]);
 
   const connecting = useConnect((s) => s.open);
+  const waiting = useConfig((s) => s.waiting);
   const firstStart = useConfig((s) => !!s.config?.auth?.setup);
   // Nothing but the background until the server has answered (owner, 2026-12-08): the screens below would ask a
   // server still on its setup card or sign-in for lists it refuses. A reload keeps "ready", so this is the first load.
@@ -77,6 +79,13 @@ function Shell() {
     return (
       <div className="relative isolate min-h-full bg-bg text-fg">
         <Backdrop />
+      </div>
+    );
+  if (waiting && !connecting)
+    return (
+      <div className="relative isolate min-h-full bg-bg text-fg">
+        <Backdrop />
+        <main className="mx-auto max-w-xl px-3 pt-[calc(var(--spacing-safe-top)+4rem)]"><FolderAwayBanner /></main>
       </div>
     );
   if (firstStart && !noServer && !connecting)
@@ -101,6 +110,7 @@ function Shell() {
       <DailyStories />
       <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] sm:px-6">
         <AwayBanner />
+        <FolderAwayBanner />
         <CompatBanner />
         <FolderAccessBanner />
         <FolderQuestion />

@@ -4,10 +4,11 @@ import { useListUi } from "@/stores/libraryUi";
 import { describeRule } from "./rules";
 
 /** Active rule chips (in words) on the left; "Clear all" and the count right-aligned. Nothing to show: no row. */
-export function FilterChips({ count, phone = false }: { count: string | null; phone?: boolean }) {
+export function FilterChips({ count, phone = false, missing = false }: { count: string | null; phone?: boolean; missing?: boolean }) {
   const ui = useListUi();
   const notOnServer = phone && ui.notOnServer;
-  if (!ui.filters.length && !ui.offlineOnly && !notOnServer && count === null) return null;
+  const missingOnly = missing && ui.missingOnly;
+  if (!ui.filters.length && !ui.offlineOnly && !notOnServer && !missingOnly && count === null) return null;
   const remove = (i: number) => ui.patch({ filters: ui.filters.filter((_, j) => j !== i) });
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -51,10 +52,23 @@ export function FilterChips({ count, phone = false }: { count: string | null; ph
             </Badge>
           </li>
         )}
+        {missingOnly && (
+          <li className="flex min-w-0 max-w-full">
+            <Badge variant="neutral" tone="soft" className="min-w-0 max-w-full gap-1 pr-1">
+              <span className="min-w-0 truncate">Missing files</span>
+              <Button
+                type="button" variant="ghost" size="xs" className="size-4 min-h-0 shrink-0 p-0"
+                aria-label="Remove the missing files filter" onClick={() => ui.patch({ missingOnly: false })}
+              >
+                <X aria-hidden className="size-3" />
+              </Button>
+            </Badge>
+          </li>
+        )}
       </ul>
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        {(ui.filters.length > 0 || ui.offlineOnly || notOnServer) && (
-          <Button type="button" variant="ghost" size="sm" onClick={() => ui.patch({ filters: [], offlineOnly: false, notOnServer: false })}>Clear all</Button>
+        {(ui.filters.length > 0 || ui.offlineOnly || notOnServer || missingOnly) && (
+          <Button type="button" variant="ghost" size="sm" onClick={() => ui.patch({ filters: [], offlineOnly: false, notOnServer: false, missingOnly: false })}>Clear all</Button>
         )}
         {count !== null && <span className="text-xs text-muted" aria-live="polite">{count}</span>}
       </div>

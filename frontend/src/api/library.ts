@@ -40,6 +40,8 @@ export interface LibraryItem {
   skips?: number;
   recent_plays?: number;
   unresolved: boolean;
+  /** Its file is not where it was (moved or deleted outside Ametone); `rel_path` is the last place. */
+  missing?: number | boolean;
   /** Phone library only: the key of the folder the file is in (`folderKey`). */
   folder?: string;
   created_at: string;
@@ -193,6 +195,8 @@ export const discoverLibrary = (recursive: boolean) =>
 export const importFiles = async (files: File[], later = false) =>
   apiPost<ImportResult>("/library/import", await importForm(files.map((file) => ({ file })), undefined, later));
 /** Unresolved: these tracks go into the library as they are (Add All to Library, Add as They Are). */
+/** Look through the music folder for the files of tracks that lost them. `away`: the folder cannot be reached. */
+export const lookForFiles = () => apiPost<{ away: boolean; found: number; missing: number }>("/library/look");
 /** `ids`: the ones that left Unresolved (servers from 2026.12.5). */
 export const resolveTracks = (ids: number[]) => apiPost<{ resolved: number; ids?: number[] }>("/library/resolve", { ids });
 export const batchEdit = (body: BatchEditBody) =>

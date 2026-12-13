@@ -25,6 +25,8 @@ import threading
 import time
 from typing import Callable, Optional
 
+from . import folder
+
 log = logging.getLogger("ametone.writeback")
 
 _lock = threading.RLock()
@@ -102,7 +104,17 @@ def set_job_runner(fn: Callable[[str], None]) -> None:
 
 
 def _deferred(path: str) -> bool:
-    return bool(_root) and os.path.abspath(path).startswith(_root) and delay_s() > 0
+    if not _root or not os.path.abspath(path).startswith(_root):
+        return False
+    # Its folder is not there: a new one, or the whole music folder just went? Nothing is made in an absent drive's place.
+    return delay_s() > 0 or folder.away(look=not os.path.isdir(os.path.dirname(path)))
+
+
+def _gone(path: str) -> None:
+    """A library file is not there: none at all, or is the whole music folder away? Then nobody may go on as if the
+    file were empty (folder.py)."""
+    if _root and os.path.abspath(path).startswith(_root) and folder.away():
+        raise folder.FolderAway()
 
 
 def _to_disk(fh) -> None:
@@ -241,6 +253,7 @@ def read_text(path: str) -> Optional[str]:
         with open(path, encoding="utf-8") as fh:
             return fh.read()
     except FileNotFoundError:
+        _gone(path)
         return None
 
 
@@ -281,7 +294,11 @@ def read_json(path: Optional[str], valid: Callable[[object], bool] = lambda d: i
         if not valid(data):
             raise ValueError("not the expected content")
         return data
+    except folder.FolderAway:
+        raise
     except (OSError, ValueError) as e:
+        if folder.away():
+            raise folder.FolderAway() from e
         if path not in _blocked:
             set_aside(path, e)
         return None
@@ -291,11 +308,16 @@ def exists(path: str) -> bool:
     with _lock:
         if path in _pending:
             return True
-    return os.path.exists(path)
+    there = os.path.exists(path)
+    if not there:
+        _gone(path)
+    return there
 
 
 def remove(path: str) -> None:
     """Delete a library file (and any waiting write of it)."""
+    if not os.path.exists(path):
+        _gone(path)
     with _lock:
         _drop_shadow(_pending.pop(path, None))
     _save_journal()
@@ -345,6 +367,8 @@ def _awake_fire() -> None:
 def flush() -> int:
     """Write everything waiting now: file updates first (they may rename), then the JSON files. Returns the count."""
     with _flush_lock:
+        if folder.away():
+            return 0  # all of it waits, in the journal too, until the music folder is back
         with _lock:
             jobs = list(_jobs) if _job_runner else []  # no runner yet: they wait
         done = 0

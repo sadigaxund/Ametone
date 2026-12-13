@@ -16,6 +16,8 @@ interface LibraryUiState {
   favOnly: boolean;
   /** Filter popover's "Only on this device" (a chip while on). */
   offlineOnly: boolean;
+  /** Only tracks whose file is not found. */
+  missingOnly: boolean;
   /** Filter popover's "Only not on the server": On This Phone beside a server (inert in other lists). */
   notOnServer: boolean;
   /** Active Browse-by tab (album, artist, genre, year or a pinned custom key). */
@@ -40,6 +42,7 @@ export const useLibraryUi = create<LibraryUiState>((set) => ({
   sortDir: -1,
   favOnly: false,
   offlineOnly: false,
+  missingOnly: false,
   notOnServer: false,
   browseField: "album",
   browseOpen: false,
@@ -54,6 +57,6 @@ export const useLibraryUi = create<LibraryUiState>((set) => ({
  *  the list was drawn again for it (2026-12-12, the list picker's stutter). */
 export const useListUi = () =>
   useLibraryUi(useShallow((s) => ({
-    search: s.search, filters: s.filters, sortField: s.sortField, sortDir: s.sortDir, favOnly: s.favOnly, offlineOnly: s.offlineOnly,
+    search: s.search, filters: s.filters, sortField: s.sortField, sortDir: s.sortDir, favOnly: s.favOnly, offlineOnly: s.offlineOnly, missingOnly: s.missingOnly,
     notOnServer: s.notOnServer, browseField: s.browseField, browseOpen: s.browseOpen, facetVer: s.facetVer, patch: s.patch,
   })));

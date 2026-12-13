@@ -121,6 +121,10 @@ function rotateLog(file) {
   } catch { /* no file yet, or busy: ignore */ }
 }
 
+/** The backend is there: also while it waits for a music folder whose drive is not connected (504, LIB-63): the window
+ *  says so and lets another folder be chosen. */
+const answers = (status) => status === 200 || status === 504;
+
 async function startBackend() {
   port = await stablePort();
   const cache = path.join(data, "cache");
@@ -163,7 +167,7 @@ async function startBackend() {
     if (unexpected && win) void recover(`The Ametone backend stopped (exit code ${code}).`);
   });
   for (let i = 0; i < 120; i++) {
-    if ((await get("/config")) === 200) {
+    if (answers(await get("/config"))) {
       started = true;
       log.write(`--- answering on port ${port}; later output is in backend.log ---\n`);
       return;
@@ -185,7 +189,7 @@ async function recover(reason) {
     let ok = true;
     if (!backend) ok = await startBackend().then(() => true, () => false);
     for (let i = 0; ok && i < 30; i++) {
-      if ((await get("/config")) === 200) {
+      if (answers(await get("/config"))) {
         if (!win || win.isDestroyed()) return;
         await session.defaultSession.cookies.set({ url: `http://127.0.0.1:${port}/`, name: COOKIE, value: TOKEN, httpOnly: true, sameSite: "strict" });
         await win.loadURL(`http://127.0.0.1:${port}/?started=${Date.now()}`);

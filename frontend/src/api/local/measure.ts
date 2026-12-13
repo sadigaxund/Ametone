@@ -31,7 +31,7 @@ function lengthOf(uri: string): Promise<number> {
 
 /** Measure every track of the document that has no duration; never blocks, each file is tried once a session. */
 export function measureMissing(d: PhoneDoc): void {
-  const todo: PhoneTrack[] = d.tracks.filter((t) => !t.duration && !tried.has(t.uri));
+  const todo: PhoneTrack[] = d.tracks.filter((t) => !t.duration && !t.missing && !tried.has(t.uri));
   if (!todo.length) return;
   let changed = 0;
   const flush = () => {

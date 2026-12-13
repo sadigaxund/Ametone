@@ -88,6 +88,7 @@
  "POST /library/discover": "admin",
  "POST /library/import": "editor",
  "POST /library/import/check": "editor",
+ "POST /library/look": "editor",
  "POST /library/rebuild": "admin",
  "POST /library/resolve": "editor",
  "POST /library/rewrite-separator": "admin",

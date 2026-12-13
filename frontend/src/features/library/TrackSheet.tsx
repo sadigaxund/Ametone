@@ -5,6 +5,7 @@ import { artistText, trackCoverUrl, type LibraryItem } from "@/api";
 import { enqueue, playNext } from "@/features/player";
 import { useBackToClose } from "@/util/useBackToClose";
 import { useDragToClose } from "@/util/useDragToClose";
+import { MissingNote } from "./Missing";
 import { openAddTo } from "./AddToSheet";
 import { toggleFav } from "./trackActions";
 import type { AddToModel, MenuAction } from "./trackMenuModel";
@@ -16,6 +17,8 @@ interface Sheet {
   addTo: AddToModel | null;
   rest: MenuAction[];
   danger: MenuAction | null;
+  /** Its file is not found: that is said instead of the big buttons. */
+  missing: boolean;
 }
 
 const useSheet = create<{ open: boolean; s: Sheet | null }>(() => ({ open: false, s: null }));
@@ -60,7 +63,7 @@ export function TrackSheet() {
               </div>
             </DrawerHeader>
             <div ref={dragRef} className="flex max-h-[65dvh] min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-3 pb-4">
-              <div className="flex gap-2">
+              {s.missing ? <div className="px-1"><MissingNote item={s.item} /></div> : <div className="flex gap-2">
                 {big("Next", "Play Next", <ListStart aria-hidden />, () => playNext(s.item))}
                 {big("Queue", "Add to Queue", <ListEnd aria-hidden />, () => enqueue(s.item))}
                 {big(s.item.favorite ? "Unfavorite" : "Favorite", s.item.favorite ? "Unfavorite" : "Favorite", <Heart aria-hidden className={s.item.favorite ? "fill-current" : undefined} />, () => void toggleFav(s.item))}
@@ -69,9 +72,9 @@ export function TrackSheet() {
                   const to = s.addTo!;
                   setTimeout(() => openAddTo(to), 200);
                 })}
-              </div>
+              </div>}
               <div className="flex flex-col gap-0.5">
-                {s.onPick && row({ label: "Select", icon: <SquareCheck aria-hidden />, onSelect: s.onPick })}
+                {s.onPick && !s.missing && row({ label: "Select", icon: <SquareCheck aria-hidden />, onSelect: s.onPick })}
                 {s.rest.map(row)}
                 {s.danger && row(s.danger)}
               </div>

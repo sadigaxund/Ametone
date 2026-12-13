@@ -1,4 +1,4 @@
-import { ChevronRight, FileAudio, HardDrive, ListMusic, Timer } from "lucide-react";
+import { ChevronRight, FileAudio, HardDrive, ListMusic, Timer, TriangleAlert } from "lucide-react";
 import { Card, CardContent } from "my-you-eye";
 import { StatTile, TileBar } from "@/components/local/StatTile";
 import type { LibraryItem, Stats } from "@/api";
@@ -6,6 +6,8 @@ import { openStatsList } from "./statsList";
 import { BarRow, Box, fmtGb, MonthBars, monthLetter, monthName, SectionHead } from "./parts";
 
 const FORMAT_TONE = ["bg-primary", "bg-chart-7", "bg-muted"];
+
+const LOST = "missing_file";
 
 /** Library: what you have, not what you played. */
 export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: LibraryItem[] }) {
@@ -17,6 +19,9 @@ export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: Lib
   const avg = lib.tracks ? Math.round(lib.seconds / lib.tracks / 60) : 0;
   const decMax = Math.max(1, ...lib.decades.map((d) => d.count));
   const genMax = Math.max(1, ...lib.genres.map((d) => d.count));
+  // Tracks whose file is not found (LIB-62), a line only while there are any.
+  const lost = items.filter((it) => it.missing).map((it) => it.id);
+  const rows = lost.length ? [...lib.missing, { key: LOST, label: "File not found", count: lost.length, ids: lost }] : lib.missing;
   return (
     <section aria-label="Library" className="flex min-w-0 flex-col gap-3.5">
       <SectionHead title="Library" />
@@ -57,12 +62,12 @@ export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: Lib
         </Box>
       </div>
       <Box title="Missing metadata">
-        {lib.missing.map((m, i) => (
+        {rows.map((m, i) => (
           <div key={m.key} className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2.5 py-1.75 text-[0.8125rem] ${i ? "border-t border-border" : ""}`}>
-            <span>{m.label}</span>
+            <span className="flex items-center gap-1.5">{m.label}{m.key === LOST && <TriangleAlert aria-hidden className="size-4 text-warning" />}</span>
             <span className="text-xs text-muted tabular-nums">{m.count} track{m.count === 1 ? "" : "s"}</span>
             <button type="button" disabled={!m.count}
-              onClick={() => openStatsList({ title: m.label, icon: m.key, ids: m.ids, detail: "Tracks without this tag", section: "Missing Metadata" })}
+              onClick={() => openStatsList({ title: m.label, icon: m.key, ids: m.ids, detail: m.key === LOST ? "Their files are not where they were" : "Tracks without this tag", section: "Missing Metadata" })}
               className="inline-flex cursor-pointer items-center text-xs text-primary disabled:cursor-default disabled:text-muted">
               Show <ChevronRight aria-hidden className="size-4" />
             </button>

@@ -63,7 +63,8 @@ try:
     os.remove(os.path.join(lib, first["Two"]["rel_path"]))
     os.remove(os.path.join(lib, ".ametone", "playlists", f"{gone['id']}.json"))
     p, c = start()
-    check({k: t["id"] for k, t in rows().items()} == {k: v for k, v in ids.items() if k != "Two"}, "a file deleted while stopped leaves the library, the others keep their numbers")
+    now = rows()
+    check({k: t["id"] for k, t in now.items()} == ids and [k for k, t in now.items() if t.get("missing")] == ["Two"], "a track whose file was deleted while stopped stays, marked, and every number with it (LIB-59)")
     check([x["id"] for x in c.get("/playlists").json()["items"]] == [pl["id"]], "a playlist without its file leaves too")
 
     three = first["Three"]
@@ -76,7 +77,7 @@ try:
     check(c.get(f"/library/{ids['One']}/audio").status_code == 200, "without t the number alone decides, as before")
 
     stop(p); shutil.rmtree(cache); p, c = start()
-    check(set(rows()) == {"One", "Three"}, "a wiped cache folder rebuilds the index")
+    check(set(rows()) == {"One", "Two", "Three"} and rows()["Two"].get("missing"), "a wiped cache folder rebuilds the index")
 finally:
     if p and p.poll() is None:
         stop(p)

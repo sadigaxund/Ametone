@@ -10,7 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import api, settings, __version__, auth, compact, remote, sources
+from .. import api, settings, __version__, auth, compact, folder, remote, sources
 from ..render import archive_original, render_track, find_cache_file, get_audio_duration
 from ..fx_chain import Fx
 from ..config import BROWSER_DOWNLOAD_MODE, CACHE_DIR, DOWNLOAD_DIR, ORIGINALS_DIR, ensure_cache_dirs, log, plain_paths, remote_mode
@@ -47,7 +47,7 @@ async def get_config_endpoint(request: Request):
                 "owner_id": owner.get("server_id"), "owner_features": owner.get("features"),
                 "owner_compat": api.owner_compat(owner.get("api")) if owner else "ok", "browser_download_mode": False, "save_directory": owner.get("save_directory") if folder_ok else None,
                 # Where that server is: for the admins here.
-                "library": remote.status() if folder_ok else {**remote.status(), "server": None, "addresses": []}, "compact": bool(owner.get("compact")),
+                "library": {**remote.status(), **({} if folder_ok else {"server": None, "addresses": []}), **({"away": True} if (owner.get("library") or {}).get("away") else {})}, "compact": bool(owner.get("compact")),
                 "version": __version__, "owner_version": owner.get("version"), "sources": sources.describe(), "auth": sign_in,
                 "owner_auth": owner.get("auth") or (remote.signed_in_user() and {"enabled": True, "user": remote.signed_in_user()}), "owner_name": (remote.signed_in_user() or {}).get("name"),
                 # Share links point at the owner: its Public Address, else the address this backend reaches it at.
@@ -59,7 +59,8 @@ async def get_config_endpoint(request: Request):
         "server_id": server_id(),
         "browser_download_mode": BROWSER_DOWNLOAD_MODE,
         "save_directory": DOWNLOAD_DIR if folder_ok else None,
-        "library": {"mode": "none" if BROWSER_DOWNLOAD_MODE else "local"},
+        # `away`: the music folder cannot be reached (a drive not mounted); asking looks again.
+        "library": {"mode": "none" if BROWSER_DOWNLOAD_MODE else "local", **({"away": True} if folder.away() else {})},
         "compact": (not BROWSER_DOWNLOAD_MODE) and compact.available(),
         "sources": sources.describe(),
         "auth": sign_in,

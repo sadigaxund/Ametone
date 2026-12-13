@@ -96,7 +96,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
         title="No tracks match."
         description="Try a different search or remove a filter."
         action={
-          <Button variant="secondary" onClick={() => { patch({ search: "", filters: [], favOnly: false, offlineOnly: false }); if (v.favOnly) go("library"); }}>
+          <Button variant="secondary" onClick={() => { patch({ search: "", filters: [], favOnly: false, offlineOnly: false, missingOnly: false }); if (v.favOnly) go("library"); }}>
             Clear search and filters
           </Button>
         }

@@ -253,6 +253,7 @@
    "body:staged": false
   },
   "POST /library/import/check": {},
+  "POST /library/look": {},
   "POST /library/rebuild": {},
   "POST /library/resolve": {},
   "POST /library/rewrite-separator": {

@@ -17,7 +17,7 @@ import threading
 import time
 from typing import Optional
 
-from . import writeback
+from . import folder, writeback
 from .config import DOWNLOAD_DIR, META_DIR, ORIGINALS_DIR, db, log
 
 DAYS = 30
@@ -125,9 +125,13 @@ def trash(audio_id: int) -> dict:
         tid = detail.get("track_id") or detail["youtube_id"]
         sc = read_sidecar(tid) or {}
         rel = sc.get("rel_path") or detail.get("rel_path")
+        if rel and not os.path.exists(os.path.join(DOWNLOAD_DIR, rel)):
+            if folder.away():
+                raise folder.FolderAway()
+            return _remove_missing(audio_id, tid, sc)
         os.makedirs(_dir(), exist_ok=True)
         trash_rel = None
-        if rel and os.path.exists(os.path.join(DOWNLOAD_DIR, rel)):
+        if rel:
             trash_rel = os.path.join(".ametone", "trash", f"{tid}{os.path.splitext(rel)[1]}")
             os.replace(os.path.join(DOWNLOAD_DIR, rel), os.path.join(DOWNLOAD_DIR, trash_rel))
         pls, links = _places_out(tid)
@@ -142,6 +146,32 @@ def trash(audio_id: int) -> dict:
         writeback.write_json(_index_path(), idx)
         # `playlists`: the ones it was taken out of, so a page can lower their counts in place.
         return {"track_id": tid, **idx[tid], "playlists": [pid for pid, _ in pls]}
+
+
+def _remove_missing(audio_id: int, tid: str, sc: dict) -> dict:
+    """Remove a track whose file is not there (LIB-62): there is nothing to keep in the Trash, so its record goes for
+    good, with its place in playlists and links, and its archived original when no other track uses it."""
+    from . import library_files
+    from .store import sidecar_path_for
+    pls, _ = _places_out(tid)
+    db.delete_audio(audio_id)
+    writeback.remove(sidecar_path_for(tid))
+    library_files.forget(tid)
+    _drop_original(sc.get("youtube_id") or "", _read_index())
+    return {"track_id": tid, "gone": True, "playlists": [pid for pid, _ in pls]}
+
+
+def _drop_original(vid: str, idx: dict) -> None:
+    """Delete an archived original no track uses, in the library or in the Trash."""
+    if not vid or db.count_tracks_for_video(vid) or any(v.get("youtube_id") == vid for v in idx.values()):
+        return
+    from .render import find_original
+    orig = find_original(ORIGINALS_DIR, vid)
+    if orig and os.path.exists(orig):
+        try:
+            os.remove(orig)
+        except OSError as e:
+            log.warning("Trash: could not delete the original %s: %s", orig, e)
 
 
 def items() -> list:
@@ -203,15 +233,7 @@ def _forget(track_id: str, idx: dict) -> None:
     writeback.remove(sidecar_path_for(track_id))
     vid = sc.get("youtube_id") or ""
     idx.pop(track_id, None)
-    still = db.count_tracks_for_video(vid) if vid else 1
-    if vid and not still and not any(v.get("youtube_id") == vid for v in idx.values()):
-        from .render import find_original
-        orig = find_original(ORIGINALS_DIR, vid)
-        if orig and os.path.exists(orig):
-            try:
-                os.remove(orig)
-            except OSError as e:
-                log.warning("Trash: could not delete the original %s: %s", orig, e)
+    _drop_original(vid, idx)
 
 
 def delete_forever(track_id: str) -> None:

@@ -25,6 +25,8 @@ export interface PhoneTrack {
   cover_edit?: string | null;
   /** Older installs only: the file had no title or artist tag and waits in Unresolved until its details are saved. New files are never marked (docs/plan.md 30). */
   untagged?: boolean;
+  /** Its file was not in the folder at the last scan (moved or deleted outside the app): it keeps its place (LIB-59). */
+  missing?: boolean;
   /** Its details were saved here once: it stays out of Unresolved, as on the server. */
   resolved?: boolean;
   /** Review Later was chosen (a new Music Folder, a file skipped in a review): it waits in Unresolved, tagged or not. */

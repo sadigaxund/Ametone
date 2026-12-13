@@ -28,3 +28,8 @@ export function parseBase(name: string): { quality: Quality } | null {
   const m = /^k[0-9a-z]+_[0-9a-z]+_(original|compact)$/.exec(name);
   return m ? { quality: m[1] as Quality } : null;
 }
+
+/** The same track and version in the other quality. */
+export function otherQuality(base: string): string {
+  return base.replace(/_(original|compact)$/, (_, q: string) => (q === "original" ? "_compact" : "_original"));
+}

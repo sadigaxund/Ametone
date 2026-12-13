@@ -1,4 +1,5 @@
 // Player actions (the public surface for the Library view). State lives in `usePlayer`.
+import { useOffline } from "@/features/offline/store";
 import type { LibraryItem } from "@/api";
 import { saveModes, usePlayer, type PlayerState } from "@/stores/playerStore";
 import { HISTORY_MAX, identityOrder, shuffledOrder, startOrder } from "./order";
@@ -38,9 +39,14 @@ export function playList(tracks: LibraryItem[], startIndex = 0, contextLabel = "
   control(() => playListHere(tracks, startIndex, contextLabel, opts), true);
 }
 
-function playListHere(tracks: LibraryItem[], startIndex: number, contextLabel: string, opts: { shuffle?: boolean }) {
+/** Its file is not found and this device has no copy: a list goes on without it (LIB-62). */
+const gone = (t: LibraryItem) => !!t.missing && useOffline.getState().byTrack[t.id]?.state !== "stored";
+
+function playListHere(all: LibraryItem[], from: number, contextLabel: string, opts: { shuffle?: boolean }) {
   const shuffle = opts.shuffle ?? state().shuffle;
-  const track = tracks[startIndex];
+  const track = [...all.slice(from), ...all.slice(0, from)].find((t) => !gone(t));
+  const tracks = all.some(gone) ? all.filter((t) => !gone(t)) : all;
+  const startIndex = track ? tracks.indexOf(track) : 0;
   if (!track) return;
   pushHistory();
   if (opts.shuffle !== undefined) saveModes(shuffle, state().repeat);
@@ -132,7 +138,7 @@ export function step(delta: 1 | -1, auto = false) {
   else control(() => stepHere(delta, false), true);
 }
 
-function stepHere(delta: 1 | -1, auto: boolean) {
+function stepHere(delta: 1 | -1, auto: boolean, left = state().list.length + state().queue.length) {
   const { queue, list, order, pos, repeat, shuffle, history } = state();
   if (delta > 0) {
     if (auto && repeat === "one" && state().track) {
@@ -142,6 +148,10 @@ function stepHere(delta: 1 | -1, auto: boolean) {
     }
     if (queue.length) {
       const [next, ...rest] = queue;
+      if (next && gone(next.track)) {
+        patch({ queue: rest });
+        return stepHere(delta, auto, left - 1);
+      }
       pushHistory();
       patch({ queue: rest });
       if (next) playTrack(next.track);
@@ -160,6 +170,8 @@ function stepHere(delta: 1 | -1, auto: boolean) {
       nextOrder = shuffle ? shuffledOrder(list.length, null, currentIndex()) : identityOrder(list.length);
       at = -1;
     }
+    // Files that went missing while the list plays are stepped over.
+    while (left-- > 0 && at + 2 < nextOrder.length && gone(list[nextOrder[at + 1]!]!)) at++;
     const next = list[nextOrder[at + 1]!];
     if (!next) return;
     pushHistory();

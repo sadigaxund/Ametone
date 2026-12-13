@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from . import compact, preview_chunks, remote, stats
 from . import __version__
+from . import folder as _folder
 from fastapi.exception_handlers import http_exception_handler
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import plain_paths
@@ -22,10 +23,17 @@ from .store import _abs, cleanup_stale_sidecars, heal_db_if_needed, remember_db_
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    from . import auth, plugins
-    auth.declare_admin(log)  # AMETONE_ADMIN_USER: the admin from the environment, before the setup code is shown
-    if not _LAUNCH_TOKEN and not auth.enabled():
+    from . import auth, folder, plugins
+    if not folder.at_start:
+        auth.declare_admin(log)  # AMETONE_ADMIN_USER: the admin from the environment, before the setup code is shown
+    if not folder.at_start and not _LAUNCH_TOKEN and not auth.enabled():
         auth.announce_setup_code(log)
+    if folder.at_start:
+        # The music folder's drive is not there yet: wait for it and start over (folder.py). Nothing is read or written.
+        log.warning("%s Waiting for it: %s", folder.SAYS, DOWNLOAD_DIR)
+        folder.wait_at_start(lambda: plugins.restart(0))
+        yield
+        return
     plugins.startup()  # AMETONE_PLUGINS / added plugins: install missing ones, or stage updates for the next start
     # Rebuild the DB index from the on-disk sidecars so the DB is fully
     # disposable. Globals below are defined later at module load but resolved
@@ -40,6 +48,7 @@ async def lifespan(app: FastAPI):
             p = db.rebuild_playlists_from_sidecars(PLAYLISTS_DIR)
             log.info("Library index: %d track(s), %d playlist(s) loaded from sidecars.", n, p)
             remember_db_ident()
+            _follow_files()
         except Exception as e:
             log.warning("Startup library rebuild failed: %s", e)
         # SSD hot tier: initial sync + periodic refresh, off the request path.
@@ -67,6 +76,49 @@ async def lifespan(app: FastAPI):
     from . import writeback
     stats.flush()  # the listens of the last seconds too
     writeback.flush()  # stopping: everything waiting reaches the library disk
+
+
+def _follow_files() -> None:
+    """Music files changed outside Ametone (library_files.py): one look now, then the system's change notices, and
+    word of it to the open pages."""
+    import asyncio
+    from . import auth, folder, folder_watch, library_files, playback
+    loop = asyncio.get_running_loop()
+
+    def news(what: dict) -> None:
+        # How many tracks lost their files is for those who can do something about it; everyone's list follows.
+        def for_account(uid: str) -> dict:
+            editor = not auth.enabled() or auth.at_least(auth.user_by_id(uid), "editor")
+            return {**what, "lost": what.get("lost", 0) if editor else 0}
+        loop.call_soon_threadsafe(playback.tell, "library", for_account)
+
+    def look_at_all() -> None:
+        try:
+            library_files.look()
+        except Exception as e:
+            log.warning("Looking at the music files failed: %s", e, exc_info=True)
+
+    def changed(away: bool) -> None:
+        news({"away": away})
+        if not away:
+            library_files.soon([DOWNLOAD_DIR])
+            folder_watch.start(DOWNLOAD_DIR, library_files.soon, folder_lost)
+            threading.Thread(target=writeback_now, daemon=True).start()
+
+    def writeback_now() -> None:
+        from . import writeback
+        writeback.flush()
+
+    def folder_lost() -> None:
+        if not folder.away():
+            library_files.soon([DOWNLOAD_DIR])
+
+    def first() -> None:
+        look_at_all()
+        library_files.on_news(news)  # from here on: never at the start
+        folder_watch.start(DOWNLOAD_DIR, library_files.soon, folder_lost)
+    folder.on_change(changed)
+    threading.Thread(target=first, daemon=True, name="library-files").start()
 
 
 class _HideKeys(logging.Filter):
@@ -146,6 +198,12 @@ async def static_revalidate(request, call_next):
     return response
 
 
+@app.exception_handler(_folder.FolderAway)
+async def _folder_away(request, exc):
+    from fastapi.responses import JSONResponse
+    return JSONResponse({"detail": _folder.SAYS, "away": True}, status_code=503)
+
+
 _LAUNCH_TOKEN = os.environ.get("AMETONE_LAUNCH_TOKEN", "")
 _HEAL_PREFIXES = ("/library", "/playlists", "/facets", "/suggestions", "/cache", "/save")
 
@@ -181,7 +239,7 @@ _ADMIN_WRITES = ("/settings", "/plugins", "/remote", "/library/discover", "/libr
 _EDITOR = [(set(m.split()), re.compile(p)) for m, p in (
     ("GET HEAD", r"^/(info|search|source-search|source-items|yt-search|cache-status|silence-info|progress/[^/]+|preview/(info|envelope|segment))$"),
     ("POST", r"^/(upload|save|save/peek|preview/focus|preview-cache/clear)$"),
-    ("POST", r"^/library/(upload|import|import/check|batch-edit|resolve)$"),
+    ("POST", r"^/library/(upload|import|import/check|batch-edit|resolve|look)$"),
     ("POST", r"^/library/[^/]+/(edit-source|reprocess)$"),
     ("POST", r"^/library/trash/[^/]+/restore$"),
     ("GET HEAD", r"^/library/trash$"),
@@ -321,6 +379,24 @@ async def auth_gate(request, call_next):
         return await call_next(request)
     finally:
         accounts.reset(mark)
+
+
+# The music folder is away (folder.py): nothing changes the library until it is back, what plays from elsewhere goes on.
+# Away already at the start there is nothing to answer with: 504, which the apps take as a server that is not there and
+# go on with what they remember.
+@app.middleware("http")
+async def folder_away(request, call_next):
+    if BROWSER_DOWNLOAD_MODE:
+        return await call_next(request)
+    from fastapi.responses import JSONResponse
+    path, method = request.url.path, request.method
+    if _folder.at_start:
+        if _page_file(path) or method == "OPTIONS":
+            return await call_next(request)
+        return JSONResponse({"detail": _folder.SAYS, "away": True}, status_code=504)
+    if method not in ("GET", "HEAD", "OPTIONS") and not path.startswith("/playback/") and path != "/library/look" and _folder.away():
+        return JSONResponse({"detail": _folder.SAYS, "away": True}, status_code=503)
+    return await call_next(request)
 
 
 # Upload limits (uploads.py): a file larger than Largest Upload, or one that would leave a drive under 2 GB free, is

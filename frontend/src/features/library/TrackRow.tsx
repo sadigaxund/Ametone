@@ -4,7 +4,7 @@ import { HeartIcon } from "@/features/player/Transport";
 import { Button, Tooltip, MediaRow } from "my-you-eye";
 import { trackCoverUrl, artistText, rowTitle, trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
 import { navigate } from "@/app/router";
-import { useCanEdit } from "@/app/configStore";
+import { useCanEdit, useFolderAway } from "@/app/configStore";
 import { toggleTrack, usePlayer } from "@/features/player";
 import { OfflineMark } from "@/features/offline/OfflineMark";
 import { useTrackOffline } from "@/features/offline/useTrackOffline";
@@ -14,6 +14,7 @@ import { APP_BUILD } from "@/app/appBuild";
 import { linkedFile } from "@/api/local/links";
 import { toastInfo } from "@/app/toast";
 import { fmtDuration, statsTooltip } from "./filter";
+import { MissingMark } from "./Missing";
 import { RowMenu } from "./RowMenu";
 import { paths } from "./route";
 import { toggleFav } from "./trackActions";
@@ -49,10 +50,12 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   const subtitle = [artistText(item), item.genres.join(", ")].filter(Boolean).join("  ·  ");
   const offline = useTrackOffline(item);
   // Server away: only tracks kept on this device can play (docs/plan.md 9b).
-  const away = useUnreachable(); // away, or opened from memory and the server not answered yet (0.8 s)
+  const folderAway = useFolderAway(); // the server is there, its music folder is not (LIB-63)
+  const serverAway = useUnreachable(); // away, or opened from memory and the server not answered yet (0.8 s)
   const kept = useOffline((st) => st.byTrack[item.id]?.state === "stored");
   // A track uploaded from this phone plays from its file (docs/plan.md 9c); phone tracks (negative ids) are local.
-  const unavailable = away && !kept && item.id > 0 && !(APP_BUILD && linkedFile(item.track_id || item.youtube_id));
+  const unavailable = (serverAway || folderAway) && !kept && item.id > 0 && !(APP_BUILD && linkedFile(item.track_id || item.youtube_id));
+  const lost = !!item.missing && !kept; // its file is not found (LIB-62); a copy on this device still plays
   // Selecting several (mock S1, owner 2026-12-08): a long-press starts it on a phone; on a computer the cover's hover
   // checkbox, Ctrl-click or Shift-click. While it is on, a tap toggles the row, and its right end is the tick.
   // Right-click (a mouse) opens the row's ⋮ menu; the visible button stays. Not selectable text, so a hold never
@@ -65,7 +68,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
       {leading}
       <span className="relative flex min-w-0 flex-1">
       <MediaRow
-        disabled={unavailable}
+        disabled={unavailable || lost}
         className="min-w-0 flex-1"
         title={trackTitle(item)}
         titleSuffix={item.subtitle || undefined}
@@ -74,13 +77,14 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
         // draws nothing, and every unmarked row then started with a blank (2026.12.2, owner 2026-12-10).
         subtitleLeading={subtitle && offline.mark ? <OfflineMark kind={offline.mark} /> : undefined}
         cover={trackCoverUrl(item, 96)}
-        meta={selecting ? undefined : fmtDuration(item.duration)}
+        meta={selecting || lost ? undefined : fmtDuration(item.duration)}
         active={selecting ? selected : current}
         playing={playing ? true : current ? "paused" : false}
         hint={[statsTooltip(item), offline.label].filter(Boolean).join("  ·  ")}
-        onSelect={() => (selecting ? pick() : editOnSelect ? navigate(paths.edit(item.id)) : unavailable ? toastInfo("Not kept on this device, it plays when the server answers") : toggleTrack(list, index, contextLabel))}
+        onSelect={() => (selecting ? pick() : editOnSelect ? navigate(paths.edit(item.id)) : lost ? undefined : unavailable ? toastInfo(folderAway ? "The music folder can't be reached" : "Not kept on this device, it plays when the server answers") : toggleTrack(list, index, contextLabel))}
         actions={selecting ? <SelectTick selected={selected} onToggle={pick} name={name} /> : (
           <>
+            {lost && <MissingMark item={item} />}
             <Tooltip content={item.favorite ? "Unfavorite" : "Favorite"}>
               <Button
                 size="icon-sm"

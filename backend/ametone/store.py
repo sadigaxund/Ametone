@@ -8,7 +8,7 @@ import re
 import threading
 from fastapi import HTTPException, Request
 from typing import Optional
-from . import writeback
+from . import file_tags, folder, library_files, writeback
 from . import accounts, compact, merge, stats
 from . import sources
 from .render import get_audio_duration, read_cover, retag_mp3_in_place
@@ -17,48 +17,23 @@ from .jobs import ALLOWED_UPLOAD_EXTS
 
 
 def cleanup_stale_sidecars():
-    """Remove sidecars/playlists/originals whose MP3 file no longer exists."""
-    if BROWSER_DOWNLOAD_MODE:
+    """Remove archived originals no track uses any more. A track whose file is not there keeps its record, its place in
+    playlists and its original (LIB-59; until 2026-12-14 every start deleted all three, also when the file had only been
+    moved)."""
+    if BROWSER_DOWNLOAD_MODE or folder.away():
         return
-    writeback.flush()  # it reads and rewrites the folder directly
-    # 1. Remove stale meta sidecars. Collect the youtube_ids still referenced
-    #    by live sidecars — needed in step 3 because sidecar filenames are
-    #    track_ids, which no longer always equal the video id.
+    writeback.flush()  # it reads the folder directly
+    # The ids of every track's source. Sidecar filenames are track_ids, which do not always equal them.
     live_video_ids = set()
     for path in glob.glob(os.path.join(META_DIR, "*.json")):
         base = os.path.splitext(os.path.basename(path))[0]
         try:
             with open(path) as f:
-                sc = json.load(f)
-            rel = sc.get("rel_path")
-            if rel and not os.path.exists(os.path.join(DOWNLOAD_DIR, rel)):
-                os.remove(path)
-            else:
-                live_video_ids.add(sc.get("youtube_id") or base)
+                live_video_ids.add(json.load(f).get("youtube_id") or base)
         except Exception:
-            # Unreadable sidecar: keep it, and keep its original too.
-            live_video_ids.add(base)
-    # 2. Clean up playlists: drop track_ids whose track is gone. A playlist is never deleted here: a smart playlist
-    #    lists no tracks (its rule picks them) and a new one starts empty; both were lost at every start until
-    #    2026-12-07. Only Delete removes a playlist.
-    existing_ids = {os.path.splitext(f)[0] for f in os.listdir(META_DIR) if f.endswith(".json")}
-    for path in glob.glob(os.path.join(PLAYLISTS_DIR, "*.json")):
-        try:
-            with open(path) as f:
-                pl = json.load(f)
-            ids = pl.get("track_ids", [])
-            if not existing_ids:  # no track records at all (a disk not there yet?): never empty the playlists
-                continue
-            keep = [tid for tid in ids if tid in existing_ids]
-            if len(keep) < len(ids):
-                pl["track_ids"] = keep
-                tmp = path + ".tmp"
-                with open(tmp, "w") as f:
-                    json.dump(pl, f, indent=2)
-                os.replace(tmp, path)
-        except Exception:
-            pass
-    # 3. Remove orphaned originals (no sidecar references their video id).
+            return  # an unreadable record may be the one that uses an original: nothing is deleted this time
+    if not live_video_ids:
+        return  # no records at all: not a reason to delete every original
     for fname in os.listdir(ORIGINALS_DIR):
         vid = os.path.splitext(fname)[0]
         if vid not in live_video_ids:
@@ -69,6 +44,19 @@ def cleanup_stale_sidecars():
     # Index rows without a sidecar go in the rebuild that follows (database.rebuild_from_sidecars).
 
 
+def _local_id(rel_path: str) -> str:
+    """The id of a file taken in as it is: by its place. A track that came from this place and is elsewhere now (moved,
+    or in the Trash) keeps its id and its record, so a new file here gets another one."""
+    n = 0
+    while True:
+        tid = "loc" + hashlib.sha1(f"{rel_path}{chr(0) + str(n) if n else ''}".encode("utf-8")).hexdigest()[:12]
+        had = read_sidecar(tid)
+        if not had or (not had.get("trashed") and os.path.normpath(had.get("rel_path") or "") == os.path.normpath(rel_path)
+                       and not library_files.reserved(_abs(rel_path))):
+            return tid
+        n += 1
+
+
 def adopt_file(abs_path: str, rel_path: str, later: bool = False) -> str:
     """
     Write a sidecar for an audio file that has no metadata entry, prefilled from its embedded tags. It goes into the
@@ -77,7 +65,7 @@ def adopt_file(abs_path: str, rel_path: str, later: bool = False) -> str:
     Deterministic id: re-discovering the same path is an update, not a duplicate.
     """
     from .render import read_audio_tags
-    track_id = "loc" + hashlib.sha1(rel_path.encode("utf-8")).hexdigest()[:12]
+    track_id = _local_id(rel_path)
     try:
         tags = read_audio_tags(abs_path) or {}
     except Exception:
@@ -124,6 +112,7 @@ def adopt_file(abs_path: str, rel_path: str, later: bool = False) -> str:
         "created_at": prev.get("created_at") or created,
         "updated_at": now,
     }
+    library_files.note(sidecar, own=False)  # taken in as it is: nothing is written into it
     write_sidecar(track_id, sidecar)
     return track_id
 
@@ -161,12 +150,14 @@ def discover_unindexed(recursive: bool = False) -> int:
     writeback.flush()
     if BROWSER_DOWNLOAD_MODE:
         return 0
+    library_files.look()  # first the tracks' own files: moved ones are linked, not taken in again
     referenced = set()
+    lost = {r["track_id"] for r in db.track_files() if r["missing"]}  # another file may be in their place now
     for path in glob.glob(os.path.join(META_DIR, "*.json")):
         try:
             with open(path) as f:
                 rel = json.load(f).get("rel_path")
-            if rel:
+            if rel and os.path.splitext(os.path.basename(path))[0] not in lost:
                 referenced.add(os.path.normpath(rel))
         except Exception:
             pass
@@ -229,7 +220,7 @@ def remember_db_ident():
 def heal_db_if_needed(force: bool = False):
     """Rebuild the disposable DB index from sidecars if the file vanished or was replaced."""
     global _db_ident
-    if BROWSER_DOWNLOAD_MODE:
+    if BROWSER_DOWNLOAD_MODE or folder.away(look=False):
         return
     if not force and _db_ident is not None and _db_stat_ident() == _db_ident:
         return
@@ -253,7 +244,7 @@ def get_unique_path(directory: str, filename: str) -> str:
     base, ext = os.path.splitext(filename)
     path = os.path.join(directory, filename)
     counter = 1
-    while os.path.exists(path):
+    while os.path.exists(path) or library_files.reserved(path):
         path = os.path.join(directory, f"{base}_copy{counter}{ext}")
         counter += 1
     return path
@@ -377,6 +368,8 @@ def read_sidecar(track_id: str) -> Optional[dict]:
     try:
         text = writeback.read_text(path)
         return json.loads(text) if text is not None else None
+    except folder.FolderAway:
+        raise  # never "no record": the next save would replace it
     except Exception as e:
         log.warning("Failed to read sidecar %s: %s", path, e)
         return None
@@ -404,7 +397,10 @@ def _facet_dir(field: str) -> str:
     if field not in FACET_FIELDS and not _FACET_NAME_RE.fullmatch(field):
         raise HTTPException(status_code=422, detail="invalid facet field name")
     d = os.path.join(FACETS_DIR, field)
-    os.makedirs(d, exist_ok=True)
+    if not os.path.isdir(d):
+        if folder.away():
+            raise folder.FolderAway()  # nothing is made in an absent drive's place
+        os.makedirs(d, exist_ok=True)
     return d
 
 
@@ -442,6 +438,8 @@ def read_playlist_sidecar(pid: str) -> Optional[dict]:
     try:
         text = writeback.read_text(path)
         return json.loads(text) if text is not None else None
+    except folder.FolderAway:
+        raise
     except Exception as e:
         log.warning("Failed to read playlist sidecar %s: %s", path, e)
         return None
@@ -521,6 +519,7 @@ def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_tim
             **{k: prev[k] for k in ("favorite_at", "edited", "lost") if k in prev},
         }
         merge.stamp(sidecar, prev.get("metadata") or sidecar["metadata"], sidecar["metadata"], accounts.me())
+        library_files.note(sidecar)
         # Review Later (several plugin results at once, docs/plan.md 34): into Unresolved, the review-later inbox.
         later = bool(meta.get("later"))
         if later:
@@ -543,6 +542,7 @@ def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_tim
             created_at=created_at.replace("T", " ")[:19],
             unresolved=True if later else None,
         )
+        db.set_missing([track_id], False)
     except Exception as e:
         log.warning("Failed to archive/index metadata: %s", e)
     compact.kick()
@@ -596,10 +596,17 @@ def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, no
     eff = sidecar.get("effects", detail.get("effects", {})) or {}
     # A new cover is written at once (covers are read from the file); everything else waits for the next batch of
     # library writes (writeback.py), so a title change does not wake the music disk.
-    later = not payload.get("thumbnail_base64") and writeback.delay_s() > 0 and bool(old_rel)
+    here = bool(old_rel) and os.path.exists(_abs(old_rel))
+    if not here and payload.get("thumbnail_base64"):
+        raise HTTPException(status_code=409, detail="This track's file is not found, so its cover cannot be changed.")
+    later = bool(old_rel) and (not here or (not payload.get("thumbnail_base64") and writeback.delay_s() > 0))
     if later:
         new_rel, new_filename = old_rel, os.path.basename(old_rel)
         sidecar["file_pending"] = True
+        if "wrote" not in sidecar:  # what the file holds until then, for a look at it meanwhile (library_files.py)
+            was = file_tags.as_written(sidecar)
+            if was:
+                sidecar["wrote"] = {k: v for k, v in was.items() if v}
     else:
         new_rel, new_filename = _sync_file(old_rel, meta, eff, sidecar.get("source_url", ""), payload.get("thumbnail_base64"))
         sidecar.pop("file_pending", None)
@@ -621,6 +628,8 @@ def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, no
         sidecar["updated_at"] = datetime.datetime.now().isoformat()
     # Saving metadata is what "resolving" a discovered/imported track means.
     sidecar.pop("unresolved", None)
+    if not later:
+        library_files.note(sidecar)
     write_sidecar(track_id, sidecar)
 
     db.upsert_audio(
@@ -633,9 +642,9 @@ def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, no
         custom_fields={t["key"]: t.get("value") for t in custom_tags if t.get("key")},
         unresolved=False,
     )
-    if later:
+    if later and here:
         writeback.defer_job(track_id)
-    else:
+    elif here:
         compact.kick()
     return db.get_audio_detail(audio_id)
 
@@ -676,7 +685,7 @@ def _sync_file(old_rel: Optional[str], meta: dict, eff: dict, source_url: str, t
                                   ext=os.path.splitext(old_rel or "")[1].lstrip(".") or "mp3", subtitle=meta.get("subtitle"))
     new_abs = old_abs
     if old_abs and os.path.basename(old_abs) != new_filename:
-        new_abs = get_unique_path(DOWNLOAD_DIR, new_filename)
+        new_abs = get_unique_path(os.path.dirname(old_abs), new_filename)  # in the folder it is in (LIB-60)
         try:
             os.rename(old_abs, new_abs)
         except Exception as e:
@@ -714,11 +723,13 @@ def sync_pending_file(track_id: str) -> None:
         sc = read_sidecar(track_id)
         if not sc or sc.get("trashed"):
             return  # in the Trash: its file waits there as it is; Restore brings it in line (trash.restore)
-        if not sc.pop("file_pending", None):
-            return
+        if not sc.get("file_pending") or not library_files.there(sc):
+            return  # its file is not there: the edit follows when it is back (library_files._take)
+        sc.pop("file_pending")
         new_rel, new_filename = _sync_file(sc.get("rel_path"), sc.get("metadata") or {}, sc.get("effects") or {},
                                            sc.get("source_url", ""))
         sc["rel_path"], sc["filename"] = new_rel, new_filename
+        library_files.note(sc)
         write_sidecar(track_id, sc)
         db.upsert_from_sidecar(sc, f"{track_id}.json")
     compact.kick()

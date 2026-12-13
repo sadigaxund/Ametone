@@ -20,7 +20,7 @@ player.
 import asyncio
 import json
 import time
-from typing import Optional
+from typing import Callable, Optional
 
 HANDOVER_S = 8.0      # an incoming device that does not start within this keeps the old one playing
 GONE_S = 20.0         # a device without a stream (or, while active and playing, without reports) for this long is gone
@@ -77,6 +77,14 @@ def _broadcast(r: Room) -> None:
     msg = json.dumps(snapshot(r))
     for q in list(r.streams):
         q.put_nowait(msg)
+
+
+def tell(event: str, data: Callable[[str], dict]) -> None:
+    """Send every open page something that is not about playback, as an event of its own name (pages that do not know
+    it ignore it). `data(account)`: what that account's pages get."""
+    for uid, r in list(_rooms.items()):
+        for q in list(r.streams):
+            q.put_nowait((event, json.dumps(data(uid))))
 
 
 def _bump(r: Room) -> None:
@@ -233,7 +241,8 @@ async def events(r: Room, device: str, name: str, kind: str, disconnected):
         while True:
             try:
                 msg = await asyncio.wait_for(q.get(), timeout=PING_S)
-                yield f"event: state\ndata: {msg}\n\n"
+                name, text = msg if isinstance(msg, tuple) else ("state", msg)
+                yield f"event: {name}\ndata: {text}\n\n"
             except asyncio.TimeoutError:
                 if await disconnected():
                     break

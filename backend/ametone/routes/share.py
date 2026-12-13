@@ -262,7 +262,7 @@ def _library_items() -> list:
     from .library import library_list
     now = time.monotonic()
     if _LIST[1] is None or now - _LIST[0] > 5:
-        _LIST[:] = [now, library_list()["items"]]
+        _LIST[:] = [now, [it for it in library_list()["items"] if not it.get("missing")]]  # guests never see a track without its file
     return _LIST[1]
 
 

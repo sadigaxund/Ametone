@@ -150,6 +150,10 @@ class AudioMetadataDB:
                 conn.execute("ALTER TABLE audio_files ADD COLUMN subtitle TEXT")
             except Exception:
                 pass
+            try:  # additive: the track's file is not where it was (library_files.py)
+                conn.execute("ALTER TABLE audio_files ADD COLUMN missing INTEGER DEFAULT 0")
+            except sqlite3.OperationalError:
+                pass
             try:  # accounts with their own data (accounts.py): '' = the first admin's
                 conn.execute("ALTER TABLE playlists ADD COLUMN owner TEXT DEFAULT ''")
             except sqlite3.OperationalError:
@@ -345,8 +349,20 @@ class AudioMetadataDB:
                     albums.get(f["id"], []) or ([f["album"]] if f["album"] else []), f["album"])
                 d["custom_fields"] = custom.get(f["id"], {})
                 d.pop("effects_json", None)
+                if not d.get("missing"):
+                    d.pop("missing", None)
                 items.append(d)
             return items
+
+    def track_files(self) -> List[dict]:
+        """Every track's file: {id, track_id, youtube_id, rel_path, missing}."""
+        with self.get_connection() as conn:
+            return [dict(r) for r in conn.execute(
+                "SELECT id, track_id, youtube_id, rel_path, COALESCE(missing, 0) AS missing FROM audio_files WHERE rel_path IS NOT NULL")]
+
+    def set_missing(self, track_ids, missing: bool) -> None:
+        with self.get_connection() as conn:
+            conn.executemany("UPDATE audio_files SET missing=? WHERE track_id=?", [(1 if missing else 0, t) for t in track_ids])
 
     def id_for(self, audio_file_id: int, track_id: Optional[str]) -> int:
         """The row a page means: the one of `track_id` when it names one (ids start over with a new cache folder, so
@@ -528,30 +544,31 @@ class AudioMetadataDB:
         )
 
     def rebuild_from_sidecars(self, meta_dir: str, save_dir: str) -> int:
-        """Bring the DB in line with the sidecar JSONs. Skips tracks whose MP3 is gone, and drops the rows that have no
-        sidecar any more. Rows are updated in place, so a track keeps its id across restarts: pages that stay open
+        """Bring the DB in line with the sidecar JSONs: a track whose file is not there is marked missing (it keeps its
+        place, LIB-59), and the rows that have no sidecar any more go. Rows are updated in place, so a track keeps its id across restarts: pages that stay open
         (and the apps, which open from remembered lists) go on using it. Emptying the table first gave every track a
         new id at each start until 2026.12.5."""
         with self.get_connection() as conn:
             before = {r["track_id"] for r in conn.execute("SELECT track_id FROM audio_files")}
-        seen = set()
+        seen, missing = set(), {}
         count = 0
         for path in glob.glob(os.path.join(meta_dir, "*.json")):
             try:
                 with open(path, "r", encoding="utf-8") as fh:
                     sc = json.load(fh)
                 rel = sc.get("rel_path")
-                if rel and not os.path.exists(os.path.join(save_dir, rel)):
-                    continue  # stale sidecar, file removed
                 if sc.get("trashed"):
                     continue  # in the Trash (trash.py): not in the library until restored
                 self.upsert_from_sidecar(sc, os.path.basename(path))
-                seen.add(sc.get("track_id") or sc["youtube_id"])
+                tid = sc.get("track_id") or sc["youtube_id"]
+                seen.add(tid)
+                missing[tid] = 1 if rel and not os.path.exists(os.path.join(save_dir, rel)) else 0
                 count += 1
             except Exception as e:
                 print(f"Warning: failed to index sidecar {path}: {e}")
         with self.get_connection() as conn:  # only rows from before: a track saved meanwhile stays
             conn.executemany("DELETE FROM audio_files WHERE track_id=?", [(t,) for t in before - seen])
+            conn.executemany("UPDATE audio_files SET missing=? WHERE track_id=?", [(m, t) for t, m in missing.items()])
         return count
 
     # -------------------------------------------------------------- playlists

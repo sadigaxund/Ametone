@@ -75,7 +75,7 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
         </div>
       </div>
       {/* The count shows only while something hides tracks; the sidebar already shows each source's total. */}
-      <FilterChips phone={v.phoneList} count={v.hiding ? `${v.visible.length} of ${v.baseCount} shown` : null} />
+      <FilterChips phone={v.phoneList} missing={v.missingOnly} count={v.hiding ? `${v.visible.length} of ${v.baseCount} shown` : null} />
     </div>
   );
 }

@@ -47,7 +47,7 @@ class Index:
         self._fp: dict[str, str] = {}
         for it in db.get_library():
             rel = it.get("rel_path")
-            if not rel:
+            if not rel or it.get("missing"):  # a lost track: whatever is in its place now is not its file
                 continue
             p = os.path.join(DOWNLOAD_DIR, rel)
             try:

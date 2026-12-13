@@ -5,7 +5,7 @@ import os
 from typing import Optional
 import tempfile
 import threading
-from . import __version__, writeback, pins, taken, accounts, auth, shares, covers, envelope, fx_presets, plugins, remote, settings, sources
+from . import __version__, folder, writeback, pins, taken, accounts, auth, shares, covers, envelope, fx_presets, plugins, remote, settings, sources
 from .database import AudioMetadataDB
 
 
@@ -264,8 +264,10 @@ if not BROWSER_DOWNLOAD_MODE:
     # Expand user and resolve to absolute path for reliability
     DOWNLOAD_DIR = os.path.abspath(os.path.expanduser(ENV_SAVE_DIR))
 
+    FOLDER_AWAY = folder.configure(DOWNLOAD_DIR, CACHE_ROOT)  # a drive that is not there (yet): nothing is made in its place
     try:
-        os.makedirs(DOWNLOAD_DIR, exist_ok=True)
+        if not FOLDER_AWAY:
+            os.makedirs(DOWNLOAD_DIR, exist_ok=True)
     except Exception:
         # Fallback to a safe temp directory if provided path is unwritable (common in Docker)
         fallback = os.path.join(tempfile.gettempdir(), "yt2mp3_fallback")
@@ -280,10 +282,11 @@ if not BROWSER_DOWNLOAD_MODE:
     META_DIR = os.path.join(LIB_DATA_DIR, "meta")
     PLAYLISTS_DIR = os.path.join(LIB_DATA_DIR, "playlists")
     FACETS_DIR = os.path.join(LIB_DATA_DIR, "facets")
-    os.makedirs(ORIGINALS_DIR, exist_ok=True)
-    os.makedirs(META_DIR, exist_ok=True)
-    os.makedirs(PLAYLISTS_DIR, exist_ok=True)
-    os.makedirs(FACETS_DIR, exist_ok=True)
+    if not FOLDER_AWAY:
+        for _d in (ORIGINALS_DIR, META_DIR, PLAYLISTS_DIR, FACETS_DIR):
+            os.makedirs(_d, exist_ok=True)
+        folder.configure(DOWNLOAD_DIR, CACHE_ROOT)  # the fallback folder, say
+        folder.settle()
 
 
 fx_presets.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT)

@@ -42,6 +42,7 @@ Who may see and do what (owner 2026-12-13: one place, "so that it does not drift
 | Upload a phone's music to the server | – | Yes | Yes |
 | Unresolved | – | Yes | Yes |
 | Delete (moves to the Trash) | – | Yes | Yes |
+| A track whose file is not found: Look Again (`POST /library/look`), Remove, the message about lost files | – | Yes | Yes |
 | Trash: see and restore | – | Yes | Yes |
 | Trash: delete for good, empty | – | – | Yes |
 

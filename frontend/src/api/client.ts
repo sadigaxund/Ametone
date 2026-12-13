@@ -6,10 +6,13 @@ import { remoteFetch } from "./away";
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** The server's whole music folder cannot be reached (backend folder.py). */
+  readonly folderAway: boolean;
+  constructor(status: number, message: string, folderAway = false) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.folderAway = folderAway;
   }
 }
 
@@ -78,7 +81,10 @@ async function request<T>(
     throw e;
   }
   if (res.status === 401 && !path.startsWith("/auth/")) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
-  if (!res.ok) throw new ApiError(res.status, await errorMessage(res));
+  if (!res.ok) {
+    const away = res.status === 503 || res.status === 504 ? await res.clone().json().then((d: { away?: boolean }) => !!d.away, () => false) : false;
+    throw new ApiError(res.status, await errorMessage(res), away);
+  }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }

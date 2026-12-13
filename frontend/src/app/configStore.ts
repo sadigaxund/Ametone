@@ -6,12 +6,15 @@ import { getConfig, sayDevice, type AppConfig } from "@/api";
 import { setRelay } from "@/api/away";
 import { desktop } from "./desktop";
 import { switchAccountPrefs } from "./accountPrefs";
+import { ApiError } from "@/api/client";
 import { hasFeature } from "@/api/compat";
 
 interface ConfigState {
   config: AppConfig | null;
   /** idle -> loading -> ready | failed (failed behaves as browser-download mode). */
   status: "idle" | "loading" | "ready" | "failed";
+  /** The server started without its music folder and waits for it (backend folder.py): nothing else answers. */
+  waiting: boolean;
   load: () => Promise<void>;
 }
 
@@ -20,6 +23,7 @@ let reloading = false;
 export const useConfig = create<ConfigState>((set, get) => ({
   config: null,
   status: "idle",
+  waiting: false,
   load: async () => {
     if (get().status === "loading" || reloading) return;
     // A reload keeps "ready" (and the config) until the answer is here: screens wait for the first config only, so a
@@ -40,7 +44,7 @@ export const useConfig = create<ConfigState>((set, get) => ({
         window.location.reload();
         return;
       }
-      set({ config, status: "ready" });
+      set({ config, status: "ready", waiting: false });
       if (auth?.enabled && auth.user) void sayDevice(config.server_id ?? "", auth.user.id);
       // The desktop app on another server's library: the banner and waiting changes while that server is away.
       const lib = config.library;
@@ -49,8 +53,10 @@ export const useConfig = create<ConfigState>((set, get) => ({
       if (config.tag_separator && !isPhoneLibrary()) useMeta.getState().patch({ delimiter: config.tag_separator });
       // Remote library not reached yet (the owner's details, Compact among them, are missing): ask again shortly.
       if (config.library?.mode === "remote" && !config.owner_version) setTimeout(() => void get().load(), 5000);
-    } catch {
-      set({ config: null, status: "failed" });
+    } catch (e) {
+      const waiting = e instanceof ApiError && e.folderAway;
+      set({ config: null, status: "failed", waiting });
+      if (waiting) setTimeout(() => void get().load(), 5000);
     } finally {
       reloading = false;
     }
@@ -83,6 +89,9 @@ export const useIsServerAdmin = () => useConfig((s) => (s.config?.library?.mode 
 export const useCanEdit = () => useConfig(canEditIn);
 /** The same answer outside React. */
 export const canEdit = () => canEditIn(useConfig.getState());
+
+/** The server's music folder cannot be reached: one banner says so, and only tracks kept on this device play. */
+export const useFolderAway = () => useConfig((s) => s.waiting || !!s.config?.library?.away);
 
 /** The backend uses another Ametone server's library (remote.py). */
 export const useRemoteLibrary = () => useConfig((s) => s.config?.library?.mode === "remote");

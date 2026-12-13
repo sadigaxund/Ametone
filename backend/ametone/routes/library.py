@@ -7,7 +7,7 @@ import shutil
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import accounts, changes, compact, covers, dupes, envelope, merge, stats, trash, writeback
+from .. import accounts, changes, compact, covers, dupes, envelope, folder, library_files, merge, stats, trash, writeback
 from ..render import clean_effects, find_original, merge_effects, get_audio_duration, read_cover, reprocess_from_original
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
@@ -200,6 +200,16 @@ def library_rebuild():
     return {"indexed": n}
 
 
+@router.post("/library/look")
+def library_look():
+    """Look Again: look for the files of tracks that lost them, by name, size and date in the whole music folder."""
+    _require_library()
+    if folder.away():
+        return {"away": True, "found": 0, "missing": 0}
+    found = library_files.look()["found"]
+    return {"away": False, "found": len(found), "missing": sum(1 for r in db.track_files() if r["missing"])}
+
+
 @router.post("/library/discover")
 def library_discover(recursive: bool = Query(False)):
     """
@@ -323,7 +333,8 @@ async def library_import(files: list[UploadFile] = File(None), staged: list[str]
         dest = get_unique_path(folder, f"{base}.{ext}")
         shutil.move(tmp, dest)
         rel = os.path.normpath(os.path.relpath(dest, DOWNLOAD_DIR))
-        track_id = adopt_file(dest, rel, later=later)
+        back = library_files.link(dest)  # the file of a track that had lost it
+        track_id = back or adopt_file(dest, rel, later=later)
         audio_id = db.upsert_from_sidecar(read_sidecar(track_id), f"{track_id}.json")
         index.add(dest, {"id": audio_id, "title": base, "track_id": track_id})
         imported.append({"filename": os.path.basename(dest), "source": raw, "track_id": track_id,
@@ -665,6 +676,7 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
         log.warning("reprocess failed: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="Applying the effects failed.")
 
+    library_files.note(sidecar)
     sidecar["effects"] = effects
     sidecar.pop("audio_at", None)  # new audio: its copies are remade
     sidecar["updated_at"] = datetime.datetime.now().isoformat()
@@ -784,8 +796,9 @@ def library_audio(audio_id: int, request: Request, q: Optional[str] = Query(None
             return FileResponse(small, media_type=compact.MIME, headers={"X-Ametone-Quality": "compact"})
         compact.kick()
     path = _abs(detail["rel_path"])
+    library_files.played(detail)
     if not os.path.exists(path):
-        raise HTTPException(status_code=404, detail="File missing")
+        raise HTTPException(status_code=404, detail=folder.SAYS if folder.away() else "This track's file is not found.")
     # Prefer a fresh SSD hot-tier copy so playback leaves the HDD idle.
     hot = os.path.join(HOT_DIR, (detail.get("track_id") or "") + os.path.splitext(path)[1])
     try:

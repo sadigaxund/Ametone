@@ -1,11 +1,10 @@
-import { holdFile } from "./fileHold";
 // Tracks of the phone library: folders scanned into tracks, the user's edits, Favorites and plays.
-import type { LibraryItem, LibraryPatch } from "../library";
+import type { LibraryItem } from "../library";
 import { phoneDoc, saveSoon, type PhoneDoc, type PhoneFolder, type PhoneTrack } from "./db";
-import { phonePlugin, type FileTags, type ScannedFile } from "./native";
+import { phonePlugin, type ScannedFile } from "./native";
 import { toastError } from "@/app/toast";
-import { toastFail } from "@/app/toastFail";
 import { pruneLinks } from "./links";
+import { matchMoved, replaced } from "./moved";
 import { measureMissing } from "./measure";
 
 const now = () => new Date().toISOString().slice(0, 19);
@@ -31,7 +30,7 @@ export function asItem(t: PhoneTrack): LibraryItem {
     album: g.album, albums: g.albums, artists: g.artists, genres: g.genres, year: g.year, duration: t.duration,
     rel_path: t.rel, filename: t.name, play_count: t.play_count, last_played: t.last_played, favorite: t.favorite,
     unresolved: (!!t.untagged || !!t.held) && !t.resolved && !t.edit, folder: folderKey(t.folder), created_at: t.created_at, updated_at: t.updated_at, custom_fields: g.custom,
-    listened: 0, skips: 0, recent_plays: 0,
+    listened: 0, skips: 0, recent_plays: 0, ...(t.missing ? { missing: true } : {}),
   };
 }
 
@@ -46,19 +45,29 @@ function tagsOf(f: ScannedFile): PhoneTrack["tags"] {
   };
 }
 
+/** A new track's id, by its file's place. A track that came from there and is elsewhere now keeps that id (LIB-60). */
+function newId(d: PhoneDoc, folder: string, rel: string): string {
+  for (let n = 0; ; n++) {
+    const id = `ph${folder}${hash(n ? `${rel}\u0000${n}` : rel)}`;
+    if (!d.tracks.some((t) => t.track_id === id)) return id;
+  }
+}
+
 /** A phone track for a file of the folder (`prev`: the same file read before, whose edits and plays stay). */
 export function trackFrom(d: PhoneDoc, folder: PhoneFolder, f: ScannedFile, prev?: PhoneTrack): PhoneTrack {
   const updated = new Date(f.modified || Date.now()).toISOString().slice(0, 19);
   return {
     ...(prev ?? { id: d.nextId++, favorite: false, play_count: 0, last_played: null, created_at: now() }),
-    track_id: prev?.track_id ?? `ph${hash(folder.copiedFrom ?? folder.uri)}${hash(f.rel)}`,
+    missing: undefined,
+    track_id: prev?.track_id ?? newId(d, hash(folder.copiedFrom ?? folder.uri), f.rel),
     uri: f.uri, folder: folder.uri, rel: f.rel, name: f.name, size: f.size, modified: f.modified, cover: f.cover ?? null,
     duration: f.duration ? Math.round(f.duration) : prev && prev.size === f.size ? prev.duration : 0, tags: tagsOf(f), untagged: prev?.untagged && !(f.title?.trim() && f.artist?.trim()), updated_at: prev && prev.updated_at >= updated ? prev.updated_at : updated,
   };
 }
 
 /**
- * Read a folder again: new files come in, gone ones go, changed ones are re-read (edits and plays are kept). Files
+ * Read a folder again: new files come in, changed ones are re-read (edits and plays are kept), moved and renamed ones
+ * are matched with their tracks (moved.ts), and a track whose file is gone stays, marked as missing (LIB-59). Files
  * already read with the same size and time are not opened again (owner 2026-12-11, PHN-31): the plugin lists them as
  * `same` and their tracks stay as they are.
  */
@@ -69,18 +78,27 @@ export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
   const known = [...old.values()].filter((t) => t.modified != null).map((t) => [t.uri, t.size, t.modified, t.cover ?? ""].join("\t"));
   const { files } = await p.scan({ uri: folder.uri, known });
   const kept: PhoneTrack[] = [];
+  for (const uri of replaced(old, files)) { // another file took its place
+    old.set(`gone:${uri}`, old.get(uri)!);
+    old.delete(uri);
+  }
+  const here = new Set(files.map((f) => f.uri));
+  const gone = [...old].filter(([uri]) => !here.has(uri)).map(([, t]) => t);
+  const moved = matchMoved(gone, files.filter((f) => !old.has(f.uri)));
   for (const f of files) {
-    const prev = old.get(f.uri);
-    if (f.same && prev) { kept.push({ ...prev, rel: f.rel, name: f.name }); continue; }
+    const prev = old.get(f.uri) ?? moved.get(f.uri);
+    if (f.same && prev) { kept.push({ ...prev, rel: f.rel, name: f.name, missing: undefined }); continue; }
     // A file whose tags could not be read still comes in, as it is: the page shows "No Title" / "No Artist" (docs/plan.md 30).
     kept.push(trackFrom(d, folder, f, prev));
   }
+  const found = new Set(moved.values());
+  for (const t of gone) if (!found.has(t)) kept.push({ ...t, missing: true });
   d.tracks = [...d.tracks.filter((t) => t.folder !== folder.uri), ...kept];
   pruneLinks(d);
   folder.scanned = now();
   saveSoon();
   measureMissing(d); // lengths the tags lack, in the background (PHN-05)
-  return kept.length;
+  return kept.filter((t) => !t.missing).length;
 }
 
 /**
@@ -192,50 +210,4 @@ export async function rescanAll() {
   let n = 0;
   for (const f of d.folders) n += await scanFolder(d, f);
   return n;
-}
-
-/**
- * Save the user's edit, then write it into the file (docs/plan.md 9b). Written: the edit becomes the file's own tags.
- * Not written (no write access, a format the tag library refuses): the edit stays in the app, shown on top, and
- * the user is told why.
- */
-export async function editTrack(t: PhoneTrack, body: LibraryPatch) {
-  const e = { ...(t.edit ?? {}) };
-  if (body.title !== undefined) e.title = body.title;
-  if (body.subtitle !== undefined) e.subtitle = body.subtitle;
-  if (body.artists) e.artists = body.artists;
-  if (body.genres) e.genres = body.genres;
-  if (body.albums) { e.albums = body.albums; e.album = body.albums[0] ?? ""; }
-  else if (body.album !== undefined) { e.album = body.album; e.albums = body.album ? [body.album] : []; }
-  if (body.year !== undefined) e.year = body.year === null ? null : String(body.year);
-  if (body.custom_tags) e.custom = Object.fromEntries(body.custom_tags.filter((c) => c.key).map((c) => [c.key, String(c.value ?? "")]));
-  t.edit = e;
-  t.resolved = true;
-  if (body.thumbnail_base64) t.cover_edit = `data:image/jpeg;base64,${body.thumbnail_base64}`;
-  t.updated_at = now();
-  saveSoon();
-  await writeIntoFile(t, body.thumbnail_base64 ?? undefined);
-}
-
-async function writeIntoFile(t: PhoneTrack, cover?: string) {
-  const p = phonePlugin();
-  if (!p || !t.edit) return;
-  const g = { ...t.tags, ...t.edit };
-  const removed = Object.keys(t.tags.custom).filter((k) => !(k in g.custom));
-  const tags: FileTags = {
-    title: g.title ?? "", subtitle: g.subtitle ?? "", album: g.album ?? "", year: g.year ?? "",
-    artists: g.artists, genres: g.genres, custom: g.custom, removed, ...(cover ? { cover } : {}),
-  };
-  const release = holdFile(t.id);
-  try {
-    const r = await p.writeTags({ uri: t.uri, name: t.name, tags });
-    t.tags = { title: g.title, subtitle: g.subtitle, artists: g.artists, album: g.album, albums: g.albums, genres: g.genres, year: g.year, custom: g.custom };
-    delete t.edit;
-    t.size = r.size;
-    saveSoon();
-  } catch (e) {
-    toastFail("Saved in the app, but the file could not be changed", "Writing tags failed", e);
-  } finally {
-    release();
-  }
 }

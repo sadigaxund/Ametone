@@ -183,6 +183,11 @@ def role_of(u: Optional[dict]) -> str:
     return "editor" if r == "member" else r if r in ROLES else "listener"
 
 
+def user_by_id(uid: Optional[str]) -> Optional[dict]:
+    with _lock:
+        return next((u for u in _load()["users"] if u["id"] == uid), None)
+
+
 def at_least(u: Optional[dict], role: str) -> bool:
     return bool(u) and _RANK[role_of(u)] >= _RANK[role]
 

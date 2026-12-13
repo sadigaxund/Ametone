@@ -1149,11 +1149,13 @@ def retag_mp3_in_place(mp3_path: str, source_url: str, user_metadata: dict, *,
                        normalize_i=-16.0, enhance_mode=None, trim_silence=False,
                        original=False):
     """
-    Rewrite ID3 tags + cover on an existing MP3 without touching the audio
-    (no re-download, no FFmpeg). Used by the library metadata editor.
+    Rewrite tags + cover on an existing library file without touching the audio
+    (no re-download, no FFmpeg). Used by the library metadata editor. MP3, WAV
+    and FLAC; other formats have no writer here and keep their tags.
     """
-    embed_custom_metadata(
-        mp3_path, source_url=source_url,
+    fmt = os.path.splitext(mp3_path)[1].lstrip(".").lower()
+    embed_metadata(
+        mp3_path, output_format=fmt if fmt in ("flac", "wav") else "mp3", source_url=source_url,
         eq_preset=eq_preset, mbc_preset=mbc_preset, normalize=normalize,
         normalize_i=normalize_i, enhance_mode=enhance_mode,
         trim_silence=trim_silence, original=original,

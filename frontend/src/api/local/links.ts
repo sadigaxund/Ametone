@@ -12,7 +12,7 @@ export function linkedFile(serverTrackId: string): PhoneTrack | undefined {
   const l = d?.links?.[serverTrackId];
   if (!d || !l) return undefined;
   const t = d.tracks.find((x) => x.track_id === l.phone);
-  return t && t.size === l.size ? t : undefined;
+  return t && !t.missing && t.size === l.size ? t : undefined;
 }
 
 /** The server track a phone track was uploaded as (by its link). */
@@ -32,7 +32,7 @@ export function pruneLinks(d: PhoneDoc) {
   const byId = new Map(d.tracks.map((t) => [t.track_id, t]));
   for (const [k, l] of Object.entries(d.links)) {
     const t = byId.get(l.phone);
-    if (!t || t.size !== l.size) delete d.links[k];
+    if (!t || (!t.missing && t.size !== l.size)) delete d.links[k];
   }
 }
 
@@ -73,7 +73,7 @@ export async function uploadTracks(ids: number[]): Promise<{ sent: number; error
   let sent = 0;
   for (const id of ids) {
     const t = d.tracks.find((x) => x.id === id);
-    if (!t || uploadedAs(d, t.track_id)) continue;
+    if (!t || t.missing || uploadedAs(d, t.track_id)) continue;
     const folder = d.folders.find((f) => f.uri === t.folder)?.name ?? "Phone";
     try {
       const blob = await fetch(fileSrc(t.uri)).then((r) => { if (!r.ok) throw new Error("the phone did not give the file"); return r.blob(); });

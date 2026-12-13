@@ -27,6 +27,13 @@ const daysLeft = (t: PhoneTrashed) => Math.max(0, TRASH_DAYS - Math.floor((now()
 /** Move `t` to the Trash. */
 export async function trashTrack(d: PhoneDoc, t: PhoneTrack): Promise<Response> {
   const p = phonePlugin();
+  if (t.missing) { // no file to keep in the Trash: the track goes for good (LIB-62)
+    for (const pl of d.playlists) pl.track_ids = pl.track_ids.filter((id) => id !== t.track_id);
+    if (d.links) for (const [k, l] of Object.entries(d.links)) if (l.phone === t.track_id) delete d.links[k];
+    d.tracks = d.tracks.filter((x) => x !== t);
+    saveSoon();
+    return json({ deleted: true });
+  }
   if (!p?.trashFile) return fail(501, "This version of the app cannot move files to the Trash: update it.");
   let uri: string;
   try {
