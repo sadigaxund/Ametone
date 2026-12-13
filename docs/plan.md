@@ -42,7 +42,7 @@ Everything agreed in the review of 2026-12-03/04, in build order. Mocks: https:/
 - [x] Stats keeps its range and Top tab.
 - [x] ~~Android app: no Import tab; files are imported from Library › Unresolved (always listed there).~~ Superseded 2026-12-04: the app has an Import tab (section 15.4f).
 - [x] Player: a track that errors or stays stuck loading is reloaded once from the server at the same place, and the cause is logged (renderer.log / Android log); the offline worker falls back to the server when a stored copy cannot be read. Android lock-screen updates only on changes.
-- [ ] Playback halt after a pause with Background Sound (desktop, 2026-12-04; earlier on a phone after ~2 min): not reproduced. Lead: the track had just been hearted, so its offline copy was made mid-play and later requests were answered by the offline worker (the failed seek never reached the server). If it happens again, renderer.log now has the cause.
+- [ ] Playback halt after a pause with Background Sound (desktop, 2026-12-04; earlier on a phone after ~2 min): not reproduced. Lead: the track had just been hearted, so its offline copy was made mid-play and later requests were answered by the offline worker (the failed seek never reached the server). If it happens again, renderer.log now has the cause. (Owner 2026-12-14: no playback log, no self-checks. If it happens again, they note what they were doing and try to recreate it, then I look with the steps in hand.)
 
 ## 5. Lists, Shared and Pins
 - [x] One list page (U1) for playlists, Favorites and Shared: image, kind, title, icon-only action group, stat cards, tracks. Phones: cards in a 3-wide grid (C1) or one sideways row (C2); try both, keep one. (Kept C2: one row scrolling sideways, like the other card rows.)
