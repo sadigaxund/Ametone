@@ -4,6 +4,7 @@ import { InfoTip } from "@/features/settings/InfoLabel";
 
 /** "41 h 12 m", "38 m". */
 export function fmtListen(sec: number): string {
+  if (sec > 0 && sec < 60) return "Under 1 m";
   const m = Math.round(sec / 60);
   return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} m` : `${m} m`;
 }
@@ -49,16 +50,18 @@ export function SectionHead({ title, children }: { title: string; children?: Rea
 }
 
 /** 12 thin bars (≤ 22 px) with a letter under each; values in the tooltip. */
+/** Thin bars, one column each: 12 months, or the days of a week or a month. */
 export function MonthBars({ values, labels, titles }: { values: number[]; labels: string[]; titles: string[] }) {
   const max = Math.max(1, ...values);
+  const columns = { gridTemplateColumns: `repeat(${values.length}, minmax(0, 1fr))` };
   return (
     <div className="min-w-0">
-      <div className="grid h-27.5 grid-cols-12 items-end border-b border-border">
+      <div style={columns} className="grid h-27.5 items-end border-b border-border">
         {values.map((v, i) => (
           <i key={i} title={titles[i]} className="block min-h-0.5 w-[min(1.375rem,70%)] justify-self-center rounded-t bg-primary" style={{ height: `${(v / max) * 100}%` }} />
         ))}
       </div>
-      <div className="mt-1.5 grid grid-cols-12 text-center text-[0.6875rem] text-muted">{labels.map((l, i) => <span key={i}>{l}</span>)}</div>
+      <div style={columns} className="mt-1.5 grid text-center text-[0.6875rem] text-muted">{labels.map((l, i) => <span key={i}>{l}</span>)}</div>
     </div>
   );
 }
