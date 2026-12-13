@@ -24,6 +24,8 @@ import { usePreview } from "@/stores/previewStore";
 import { currentFx } from "../preview/mixFx";
 import { applyRange, initRange, invalidateSilence, loadBars, resetPreviewSession, stopPlayback } from "../preview/controller";
 import { onSourceReady } from "../source/hydrate";
+import { isPhoneLibrary } from "@/api/server";
+import { usePhoneImport } from "@/stores/phoneImport";
 
 type Plain<T> = { [K in keyof T as T[K] extends (...a: never[]) => unknown ? never : K]: T[K] };
 const plain = <T extends object>(s: T) => Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v !== "function")) as Plain<T>;
@@ -34,6 +36,8 @@ let aside: null | {
   meta: ReturnType<typeof plain<ReturnType<typeof useMeta.getState>>>;
   effects: ReturnType<typeof plain<ReturnType<typeof useEffects.getState>>>;
   range: { duration: number; start: number; end: number };
+  /** The phone's own Import: the file open in its editor. */
+  phoneFile: ReturnType<typeof usePhoneImport.getState>["file"];
 } = null;
 
 const cutOf = (): [number, number] => {
@@ -67,7 +71,31 @@ let openSeq = 0;
 function setAside() {
   if (useEditTrack.getState().editing) return;
   const p = usePreview.getState();
-  aside = { source: plain(useSource.getState()), meta: plain(useMeta.getState()), effects: plain(useEffects.getState()), range: { duration: p.duration, start: p.start, end: p.end } };
+  aside = { source: plain(useSource.getState()), meta: plain(useMeta.getState()), effects: plain(useEffects.getState()), range: { duration: p.duration, start: p.start, end: p.end }, phoneFile: usePhoneImport.getState().file };
+  usePhoneImport.setState({ file: null });
+}
+
+/** A file on this phone: its own library, or its Music Folder beside a server (negative ids). */
+const onPhone = (id: number) => id < 0 || isPhoneLibrary();
+
+/** A phone file in the editor: its details only (no original, no effects), written into the file on Save. */
+async function openPhoneTrack(id: number, back: string): Promise<boolean> {
+  let detail: LibraryItemDetail;
+  try {
+    detail = await getTrack(id);
+  } catch (e) {
+    toastFail("Could not open this track", "Open in Import failed", e);
+    return false;
+  }
+  stopPlayback();
+  setAside();
+  const m = metaFrom(detail, coverUrl(detail.id, detail.updated_at));
+  useMeta.getState().patch({
+    title: m.title, subtitle: m.subtitle, artists: m.artists, albums: m.albums, genres: m.genres, year: m.year,
+    tags: m.tags, thumbSrc: m.coverSrc, thumbBase64: null, fnameCustomOn: false, fnameCustom: "",
+  });
+  useEditTrack.setState({ editing: { detail, hasOriginal: false, baseFx: "", baseCut: [0, 0], baseMeta: metaKey(m), back, phone: true } });
+  return true;
 }
 
 /** The track's original and full details in Import (the editor may be open already, from the library row). */
@@ -97,6 +125,7 @@ function fill(detail: LibraryItemDetail, src: Awaited<ReturnType<typeof editSour
  */
 export async function openInImport(id: number, back: string): Promise<boolean> {
   const seq = ++openSeq;
+  if (onPhone(id)) return openPhoneTrack(id, back);
   const row = queryClient.getQueryData<{ items: LibraryItem[] }>(["library"])?.items.find((t) => t.id === id);
   if (!row) {
     let detail: LibraryItemDetail, src: Awaited<ReturnType<typeof editSource>>;
@@ -198,6 +227,7 @@ export function leaveEdit() {
   useSource.getState().patch(a.source);
   useMeta.getState().patch(a.meta);
   useEffects.getState().patch(a.effects);
+  usePhoneImport.setState({ file: a.phoneFile });
   if (a.source.loaded) {
     resetPreviewSession();
     initRange(a.range.duration);

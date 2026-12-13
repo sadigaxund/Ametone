@@ -16,6 +16,9 @@ export interface EditTrackState {
     back: string;
     /** Opened from the library row; the original and full details are still on their way (Save waits). */
     loading?: boolean;
+    /** A file on this phone (the phone's own library, or its Music Folder beside a server): no original, no effects;
+     *  the details go into the file. */
+    phone?: boolean;
   };
   saving: boolean;
 }

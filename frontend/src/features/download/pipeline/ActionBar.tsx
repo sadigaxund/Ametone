@@ -1,20 +1,17 @@
 import { useImportPrefs } from "@/stores/importPrefs";
 import { canDeleteOriginals } from "../phone/deleteOriginals";
 import { DeleteAfterSwitch } from "../phone/DeleteAfterSwitch";
-import { Check, RefreshCw, SkipForward, X } from "lucide-react";
-import { endReview, nextInReview, useReviewQueue } from "@/stores/reviewQueue";
-import { paths } from "@/features/library/route";
+import { RefreshCw, SkipForward, X } from "lucide-react";
 import { ActionBar as LibActionBar, Button, Progress } from "my-you-eye";
 import { AdvancedPopover } from "@/features/metadata/AdvancedPopover";
-import { replaceWith } from "@/app/router";
 import { useEditTrack } from "@/stores/editTrack";
 import { usePipeline } from "@/stores/pipelineStore";
-import { closeEdit, leaveEdit, saveEdit } from "../edit/editMode";
 import { cancelUpload, resetToSearch } from "../source/actions";
 import { useSource } from "@/stores/downloadSource";
 import { ExportFields } from "./ExportFields";
 import { SaveStatus } from "./SaveStatus";
 import { ImportButton } from "./ImportButton";
+import { EditButtons } from "./EditButtons";
 import { startSave } from "./saveFlow";
 import { cancelReview, skipReviewItem, useReviewPlace } from "../review";
 
@@ -36,22 +33,8 @@ export function ActionBar() {
   const editing = useEditTrack((s) => !!s.editing);
   // A file from this device is open (the Android or desktop app): its original can go after Download.
   const hasOrigin = useImportPrefs((s) => s.origin.some(Boolean)) && canDeleteOriginals();
-  const editSaving = useEditTrack((s) => s.saving);
-  const editLoading = useEditTrack((s) => !!s.editing?.loading); // opened at once, the original still loading
-  // Review One by One (mock I3): Skip and Save move to the next picked track; Cancel ends the review.
-  const reviewAt = useReviewQueue((s) => s.at);
-  const reviewN = useReviewQueue((s) => s.ids.length);
-  const review = reviewN ? { at: reviewAt + 1, n: reviewN } : null;
   // Files picked in This Phone search, reviewed one by one: Skip opens the next, a finished save too (saveFlow).
   const phoneReview = useReviewPlace();
-  const next = () => {
-    const away = !window.location.hash.startsWith("#/library/edit/"); // the page was left while it saved
-    const id = away ? null : nextInReview();
-    if (away) endReview();
-    if (id == null) return void closeEdit(useReviewQueue.getState().back);
-    leaveEdit();
-    replaceWith(paths.edit(id));
-  };
   const cachePct = Math.min(100, pct * 2);
   const processPct = Math.max(0, (pct - 50) * 2);
   return (
@@ -80,20 +63,7 @@ export function ActionBar() {
           <AdvancedPopover side="top" />
           {!editing && hasOrigin && <DeleteAfterSwitch />}
           {editing ? (
-            <>
-              {review && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {review.at} of {review.n}</span>}
-              <Button type="button" variant="secondary" size="sm" className={BTN} disabled={editSaving} onClick={() => { endReview(); void closeEdit(); }}>
-                <X aria-hidden /> Cancel
-              </Button>
-              {review && (
-                <Button type="button" variant="secondary" size="sm" className={BTN} disabled={editSaving} onClick={next}>
-                  <SkipForward aria-hidden /> Skip
-                </Button>
-              )}
-              <Button type="button" size="sm" className={BTN} loading={editSaving} disabled={editLoading} onClick={() => void saveEdit().then((ok) => ok && (review ? next() : void closeEdit()))}>
-                <Check aria-hidden /> Save
-              </Button>
-            </>
+            <EditButtons className={BTN} />
           ) : (
             <>
               {phoneReview && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {phoneReview.at} of {phoneReview.n}</span>}

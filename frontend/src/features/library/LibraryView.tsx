@@ -12,7 +12,6 @@ import { useCanEdit } from "@/app/configStore";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { useIsMobile } from "@/util/useMediaQuery";
 import { useLibrary, usePlaylists } from "./data";
-import { EditScreen } from "./edit/EditScreen";
 import { BatchDialog } from "./BatchDialog";
 import { LibraryToolbar } from "./LibraryToolbar";
 import { paths, parseScreen, type ListSource } from "./route";
@@ -118,7 +117,6 @@ const ScreenBody = memo(function ScreenBody() {
     case "trash": return canEdit || APP_BUILD ? <TrashScreen /> : null; // else LibraryScreens goes to Browse
     case "unresolved": return canEdit ? <UnresolvedScreen /> : null;
     case "browse": return <BrowseScreen key={key} field={screen.field} value={screen.value} />;
-    case "edit": return <EditScreen key={key} id={screen.id} />;
     case "batch": return null; // redirects (LibraryScreens)
     case "link": return <LinkView key={key} link={screen.link} />;
     case "shared": return <SharedLinkView key={key} token={screen.token} items={[...data.items, ...data.unresolved]} manualPlaylists={manual} />; // guests get Unresolved tracks too

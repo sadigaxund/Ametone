@@ -1,7 +1,5 @@
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
-import { isPhoneLibrary } from "@/api/server";
 import { overlayMark } from "@/util/useBackToClose";
-import { APP_BUILD } from "./appBuild";
 
 export type ViewId = "import" | "library" | "stats" | "settings" | "kit";
 
@@ -18,8 +16,9 @@ function parse(hash: string): Route {
   const first = given === "download" ? "import" : given; // the tab's name before source plugins
   // The app opens on the Library (App falls back to Import where there is no library).
   const view = KNOWN.find((v) => v === first) ?? "library";
-  // A server track's editor is Import's, at the track's own address (IMP-40). The phone's tracks keep the Library's.
-  if (view === "library" && rest[0] === "edit" && Number(rest[1]) > 0 && !APP_BUILD && !isPhoneLibrary()) return { view: "import", rest };
+  // Every track's editor is Import's, at the track's own address (IMP-40), also in the Android app and for the phone's
+  // own files (owner 2026-12-14: one editor everywhere).
+  if (view === "library" && rest[0] === "edit" && Number(rest[1])) return { view: "import", rest };
   return { view, rest: KNOWN.includes(first as ViewId) ? rest.map(decodeURIComponent) : [] };
 }
 
