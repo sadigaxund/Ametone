@@ -6,7 +6,7 @@ import { SharedDialogs } from "@/features/share/SharedDialogs";
 import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Button, EmptyState } from "my-you-eye";
 import { CircleAlert, ListX } from "lucide-react";
-import { fixedScope, PageScope, useRoute } from "@/app/router";
+import { fixedScope, PageScope, replaceWith, useRoute } from "@/app/router";
 import { useCanEdit } from "@/app/configStore";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { useIsMobile } from "@/util/useMediaQuery";
@@ -145,15 +145,14 @@ function LibraryScreens() {
   }, [screen, key, patchUi]);
 
   // The old #/library/batch link: back to the last list, with the Batch Edit dialog open over it.
-  const { go } = useRoute();
   const canEdit = useCanEdit();
   const returnPath = useLibraryUi((st) => st.returnPath);
   const batchOpen = useLibraryUi((st) => st.batchOpen);
   useEffect(() => {
     if (screen.kind !== "batch") return;
     if (canEdit) patchUi({ batchOpen: true });
-    go(returnPath);
-  }, [screen.kind, returnPath, go, patchUi, canEdit]);
+    replaceWith(returnPath);
+  }, [screen.kind, returnPath, patchUi, canEdit]);
 
   // A list picked in the sources shows in a background render (VIS-26): built in one go it held the page for 100 to
   // 250 ms on a phone, and the picker closed in two or three frames. Every other way here shows at once, or the list

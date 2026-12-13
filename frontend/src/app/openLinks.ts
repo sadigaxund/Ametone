@@ -4,6 +4,7 @@
 // the Library; anything else is not ours.
 import { REMOTE_PAGE } from "./appBuild";
 import { desktop } from "./desktop";
+import { navigate } from "./router";
 import { parseShareLink, shareAddress } from "@/features/guest/link";
 import { paths } from "@/features/library/route";
 
@@ -17,7 +18,7 @@ export function openShareLink(text: string): boolean {
   const l = parseShareLink(text);
   if (!l) return false;
   if (!linksInPage) window.location.assign(shareAddress(l));
-  else window.location.hash = `#/${paths.link(l)}`;
+  else navigate(paths.link(l));
   return true;
 }
 

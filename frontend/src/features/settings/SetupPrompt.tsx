@@ -3,6 +3,7 @@ import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogH
 import { FolderOpen, Library, Server, X } from "lucide-react";
 import { useConfig } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
+import { navigate } from "@/app/router";
 import { toastFail } from "@/app/toastFail";
 
 // Desktop app without a library (no folder, no server): a dialog on the very first start (F1), then a banner on the
@@ -26,7 +27,7 @@ async function chooseFolder() {
   }
 }
 
-const toServer = () => (window.location.hash = "#/settings");
+const toServer = () => navigate("settings");
 
 function Choice({ icon, title, text, onClick }: { icon: React.ReactNode; title: string; text: string; onClick: () => void }) {
   return (

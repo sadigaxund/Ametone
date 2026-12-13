@@ -5,14 +5,14 @@ import { TooltipProvider } from "my-you-eye";
 import { queryClient } from "./queryClient";
 import { ToastHost } from "./toast";
 import { ConfirmHost } from "./confirm";
-import { useRoute } from "./router";
+import { replaceWith, useRoute } from "./router";
 import { KeptPages } from "./KeptPages";
 import { useCanEdit, useConfig, useServerSaveMode, useSettingsAvailable } from "./configStore";
 import { Topbar } from "./Topbar";
 import { Backdrop } from "@/features/backdrop/Backdrop";
 import { startAmbient } from "@/features/ambient/engine";
 import { KitView } from "@/views/KitView";
-import { DownloadView } from "@/features/download";
+import { ImportPage } from "@/features/download";
 import { LibraryView } from "@/features/library";
 import { PlayerChrome } from "@/features/player";
 import { SettingsView } from "@/features/settings";
@@ -35,7 +35,7 @@ import { useLogoIcons } from "@/app/Logo";
 import { serverLink } from "@/api";
 
 function Shell() {
-  const { view, rest, go } = useRoute();
+  const { view, rest } = useRoute();
   const status = useConfig((s) => s.status);
   const load = useConfig((s) => s.load);
   const serverSave = useServerSaveMode();
@@ -60,13 +60,14 @@ function Shell() {
   const canEdit = useCanEdit();
   // Someone's share link opens without a library too (docs/plan.md 26): its guest page alone (LibraryView).
   const linkOnly = view === "library" && rest[0] === "link";
-  const blocked = known && ((((view === "library" && !linkOnly) || view === "stats") && !serverSave) || (view === "settings" && !settings));
+  const editing = view === "import" && rest[0] === "edit"; // a track of a library that is not there
+  const blocked = known && ((((view === "library" && !linkOnly) || view === "stats" || editing) && !serverSave) || (view === "settings" && !settings));
   // A listener has no Import: they land in the Library.
   const noImport = known && !canEdit && view === "import" && serverSave;
   useEffect(() => {
-    if (noImport) go("library");
-    else if (blocked) go("import");
-  }, [blocked, noImport, go]);
+    if (noImport) replaceWith("library");
+    else if (blocked) replaceWith("import");
+  }, [blocked, noImport]);
 
   const connecting = useConnect((s) => s.open);
   const firstStart = useConfig((s) => !!s.config?.auth?.setup);
@@ -105,7 +106,7 @@ function Shell() {
         <FolderQuestion />
         <KeptPages
           view={view}
-          pages={{ import: () => <DownloadView />, library: () => <LibraryView />, stats: () => <StatsView />, settings: () => <SettingsView />, kit: () => <KitView /> }}
+          pages={{ import: () => <ImportPage />, library: () => <LibraryView />, stats: () => <StatsView />, settings: () => <SettingsView />, kit: () => <KitView /> }}
         />
       </main>
       <PlayerChrome />

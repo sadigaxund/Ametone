@@ -14,7 +14,7 @@ import { movePin, usePins } from "./pins";
 import { useQuery } from "@tanstack/react-query";
 import { listTrash, type LibraryItem, type PlaylistDetail, type PlaylistSummary } from "@/api";
 import { queryClient } from "@/app/queryClient";
-import { useRoute } from "@/app/router";
+import { replaceWith, useRoute } from "@/app/router";
 import { useKeepAvailable } from "@/features/offline/keep";
 import { useStoredIds } from "@/features/offline/useStoredIds";
 import { useLibraryUi } from "@/stores/libraryUi";
@@ -170,7 +170,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
             onEdit={() => setForm({ open: true, playlist: p })}
             onDelete={() => {
               void removePlaylist(p).then((gone) => {
-                if (gone && activePlaylist === p.id) go(paths.all);
+                if (gone && activePlaylist === p.id) replaceWith(paths.all);
               });
             }}
           />

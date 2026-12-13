@@ -6,10 +6,10 @@ import { endReview, nextInReview, useReviewQueue } from "@/stores/reviewQueue";
 import { paths } from "@/features/library/route";
 import { ActionBar as LibActionBar, Button, Progress } from "my-you-eye";
 import { AdvancedPopover } from "@/features/metadata/AdvancedPopover";
-import { useRoute } from "@/app/router";
+import { replaceWith } from "@/app/router";
 import { useEditTrack } from "@/stores/editTrack";
 import { usePipeline } from "@/stores/pipelineStore";
-import { leaveEdit, saveEdit } from "../edit/editMode";
+import { closeEdit, leaveEdit, saveEdit } from "../edit/editMode";
 import { cancelUpload, resetToSearch } from "../source/actions";
 import { useSource } from "@/stores/downloadSource";
 import { ExportFields } from "./ExportFields";
@@ -38,16 +38,20 @@ export function ActionBar() {
   const hasOrigin = useImportPrefs((s) => s.origin.some(Boolean)) && canDeleteOriginals();
   const editSaving = useEditTrack((s) => s.saving);
   const editLoading = useEditTrack((s) => !!s.editing?.loading); // opened at once, the original still loading
-  const { go } = useRoute();
-  // Edit mode (docs/plan.md 15.2): Cancel and Save take you back to where Edit was pressed.
-  const back = () => { const to = useEditTrack.getState().editing?.back ?? "library"; leaveEdit(); go(to); };
   // Review One by One (mock I3): Skip and Save move to the next picked track; Cancel ends the review.
   const reviewAt = useReviewQueue((s) => s.at);
   const reviewN = useReviewQueue((s) => s.ids.length);
   const review = reviewN ? { at: reviewAt + 1, n: reviewN } : null;
   // Files picked in This Phone search, reviewed one by one: Skip opens the next, a finished save too (saveFlow).
   const phoneReview = useReviewPlace();
-  const next = () => { leaveEdit(); const id = nextInReview(); go(id == null ? useReviewQueue.getState().back : paths.edit(id)); };
+  const next = () => {
+    const away = !window.location.hash.startsWith("#/library/edit/"); // the page was left while it saved
+    const id = away ? null : nextInReview();
+    if (away) endReview();
+    if (id == null) return void closeEdit(useReviewQueue.getState().back);
+    leaveEdit();
+    replaceWith(paths.edit(id));
+  };
   const cachePct = Math.min(100, pct * 2);
   const processPct = Math.max(0, (pct - 50) * 2);
   return (
@@ -78,7 +82,7 @@ export function ActionBar() {
           {editing ? (
             <>
               {review && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {review.at} of {review.n}</span>}
-              <Button type="button" variant="secondary" size="sm" className={BTN} disabled={editSaving} onClick={() => { endReview(); back(); }}>
+              <Button type="button" variant="secondary" size="sm" className={BTN} disabled={editSaving} onClick={() => { endReview(); void closeEdit(); }}>
                 <X aria-hidden /> Cancel
               </Button>
               {review && (
@@ -86,7 +90,7 @@ export function ActionBar() {
                   <SkipForward aria-hidden /> Skip
                 </Button>
               )}
-              <Button type="button" size="sm" className={BTN} loading={editSaving} disabled={editLoading} onClick={() => void saveEdit().then((ok) => ok && (review ? next() : back()))}>
+              <Button type="button" size="sm" className={BTN} loading={editSaving} disabled={editLoading} onClick={() => void saveEdit().then((ok) => ok && (review ? next() : void closeEdit()))}>
                 <Check aria-hidden /> Save
               </Button>
             </>

@@ -3,7 +3,8 @@ import { CircleX, Clock, Link2, Pencil, Plus, Share2, Trash2 } from "lucide-reac
 import { DropdownMenuItem, DropdownMenuSeparator, DropdownSubmenu, DropdownSubmenuContent, DropdownSubmenuTrigger } from "my-you-eye";
 import type { ShareLink } from "@/api";
 import { confirm } from "@/app/confirm";
-import { navigate } from "@/app/router";
+import { navigate, replaceWith } from "@/app/router";
+import { paths } from "@/features/library/route";
 import { DURATIONS } from "./ShareDialog";
 import { canShareLink, copyLink, shareLink } from "./sendLink";
 import { deleteShare, editShare, useLinkAction } from "./links";
@@ -34,7 +35,7 @@ export function useSharedActions(s: ShareLink | undefined) {
     end: () => void confirm({ title: `End "${s.title}" now?`, description: "Anyone listening hears the current song out. You can reopen it later.", confirmLabel: "End Now", destructive: true })
       .then((ok) => { if (ok) void run(() => editShare(s.token, { end: true })); }),
     remove: () => void confirm({ title: `Remove "${s.title}"?`, description: "Its numbers go with it.", confirmLabel: "Remove", destructive: true })
-      .then((ok) => { if (ok) void run(() => deleteShare(s.token)).then(() => navigate("library")); }),
+      .then((ok) => { if (ok) void run(() => deleteShare(s.token)).then(() => (window.location.hash === `#/${paths.shared(s.token)}` ? replaceWith : navigate)("library")); }),
   };
 }
 

@@ -10,6 +10,8 @@ import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
 import { layoutBar } from "./topbarGlide";
 import { startHash, useStartView } from "@/features/library/startView";
 import { AccountMenu } from "./AccountMenu";
+import { useEditTrack } from "@/stores/editTrack";
+import { paths } from "@/features/library/route";
 
 /**
  * Sets `data-fit` on the bar to the widest of FITS that fits, measured (not a breakpoint): the tabs must always be
@@ -68,6 +70,8 @@ export function Topbar({ view }: Props) {
       : []),
     ...(settings ? [{ id: "settings" as const, label: "Settings", icon: <SettingsIcon aria-hidden className="size-4" /> }] : []),
   ];
+  // With a track open in the editor, Import is that track's page (it stays open until Save or Cancel).
+  const editing = useEditTrack((s) => s.editing?.detail.id);
   const home = startHash(useStartView((s) => s.view));
   const box = useRef<HTMLDivElement>(null);
   const selecting = useSelecting();
@@ -92,7 +96,7 @@ export function Topbar({ view }: Props) {
               // Equal widths when every label fits; otherwise inactive tabs are icon-only and the active one keeps its
               // label (that goes too only when even this does not fit).
               <NavListItem
-                key={t.id} href={`#/${t.id}`} current={on} icon={t.icon} aria-label={t.label} title={t.label}
+                key={t.id} href={`#/${t.id === "import" && editing ? paths.edit(editing) : t.id}`} current={on} icon={t.icon} aria-label={t.label} title={t.label}
                 className={`flex-none overflow-hidden justify-start px-3.5 group-data-[fit=full]/bar:w-32 group-data-[fit=full]/bar:justify-center ${on ? "" : "w-11"}`}
               >
                 <span data-label="" className={`whitespace-nowrap ${on ? "group-data-[fit=icons]/bar:sr-only" : "sr-only group-data-[fit=full]/bar:not-sr-only"}`}>{t.label}</span>

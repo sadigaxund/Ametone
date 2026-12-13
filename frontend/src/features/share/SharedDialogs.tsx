@@ -2,7 +2,7 @@ import { ShareBackground, bgDraft, saveShareBackground, type BgDraft } from "./S
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Link2, RotateCcw } from "lucide-react";
-import { navigate, useRoute } from "@/app/router";
+import { replaceWith, useRoute } from "@/app/router";
 import { paths } from "@/features/library/route";
 import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Image, Input } from "my-you-eye";
 import { shareBackgroundUrl, editShare, putShareImage, shareBase, shareImageUrl, sharesKey, type ShareLink } from "@/api";
@@ -56,7 +56,7 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
       const token = (await editShare(s.token, { title: title.trim(), allow_save: allowSave, show_hearts: hearts, ...(moved ? { slug } : {}) })).token;
       if (image) await putShareImage(token, image.base64);
       await saveShareBackground(token, bg, s.bg);
-      if (token !== s.token && route.rest.join("/") === paths.shared(s.token).replace(/^library\//, "")) navigate(paths.shared(token));
+      if (token !== s.token && route.rest.join("/") === paths.shared(s.token).replace(/^library\//, "")) replaceWith(paths.shared(token));
       await qc.invalidateQueries({ queryKey: sharesKey });
       onClose();
     } catch (e) {

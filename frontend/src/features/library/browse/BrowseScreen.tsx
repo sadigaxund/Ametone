@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { SearchX } from "lucide-react";
 import { Button, EmptyState, Skeleton } from "my-you-eye";
-import { useRoute } from "@/app/router";
+import { replaceWith, useRoute } from "@/app/router";
 import { useLibraryUi, useListUi } from "@/stores/libraryUi";
 import { useLibrary, usePlaylists } from "../data";
 import { setStartView, useStartView } from "../startView";
@@ -44,9 +44,9 @@ function FacetView({ field, value }: { field: string; value: string }) {
   useEffect(() => {
     if (missing && useStartView.getState().view === `pin:${field}\u0000${value}`) {
       setStartView("all"); // the Library opened on it: open on Browse from now on, and go there now
-      go(paths.all);
+      replaceWith(paths.all);
     }
-  }, [missing, field, value, go]);
+  }, [missing, field, value]);
   if (missing) {
     return (
       <EmptyState icon={<SearchX aria-hidden />} title={`${facetName(field, value)} isn't in this library`} description="Nothing here has it any more."
@@ -82,13 +82,12 @@ function FacetView({ field, value }: { field: string; value: string }) {
  * (`#/library/browse[/<field>]`) land on Browse with that grid open.
  */
 export function BrowseScreen({ field, value }: { field?: string; value?: string }) {
-  const { go } = useRoute();
   const patch = useLibraryUi((s) => s.patch);
   useEffect(() => {
     if (field && value) return;
     patch({ browseOpen: true, ...(field ? { browseField: field } : {}) });
-    go(paths.all);
-  }, [field, value, patch, go]);
+    replaceWith(paths.all);
+  }, [field, value, patch]);
   if (field && value) return <FacetView field={field} value={value} />;
   return <TrackListSkeleton />;
 }

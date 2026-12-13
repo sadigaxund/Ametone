@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Bookmark, Clock, Heart, Music } from "lucide-react";
 import { Alert, Button, EmptyState, Spinner, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
-import { useRoute } from "@/app/router";
+import { replaceWith, useRoute } from "@/app/router";
 import { fmtTotal } from "@/features/library/listMeta";
 import { BarButton, ListHeader } from "@/features/library/ListHeader";
 import { LibraryToolbar } from "@/features/library/LibraryToolbar";
@@ -100,7 +100,7 @@ export function LinkView({ link: given }: { link: GuestLink }) {
     return (
       <EmptyState
         title="This link has ended." description="Ask whoever shared it for a new one."
-        action={saved ? <Button variant="secondary" onClick={() => { removeLink(link); go(paths.all); }}>Remove from Shared with Me</Button> : undefined}
+        action={saved ? <Button variant="secondary" onClick={() => { removeLink(link); replaceWith(paths.all); }}>Remove from Shared with Me</Button> : undefined}
       />
     );
 

@@ -231,6 +231,16 @@ async function openWindow() {
   // Links to other sites open in the system browser; the window only ever shows the local backend.
   win.webContents.setWindowOpenHandler(({ url: u }) => { if (/^https?:/.test(u)) shell.openExternal(u); return { action: "deny" }; });
   win.webContents.on("will-navigate", (e, u) => { if (!u.startsWith(url)) { e.preventDefault(); if (/^https?:/.test(u)) shell.openExternal(u); } });
+  // The page holds changes that are not saved (a track open in the editor) and the window is closing or reloading: ask
+  // here, because Electron shows no question of its own and the window would just stay. Not when the app itself
+  // restarts or stops its backend.
+  win.webContents.on("will-prevent-unload", (e) => {
+    const leave = quitting || restarting || recovering || dialog.showMessageBoxSync(win, {
+      type: "question", buttons: ["Leave", "Stay"], defaultId: 1, cancelId: 1, title: "Ametone",
+      message: "Leave without saving?", detail: "The track open in the editor has changes that are not saved.",
+    }) === 0;
+    if (leave) e.preventDefault(); // lets the page go
+  });
   win.on("closed", () => { win = null; });
   // A page that cannot reach its backend (connection refused and the like; -3 is a navigation that was replaced).
   win.webContents.on("did-fail-load", (_e, code, _desc, failed, isMainFrame) => {

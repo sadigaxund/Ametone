@@ -4,7 +4,7 @@ import { DropdownMenuItem } from "my-you-eye";
 import { playlistCoverUrl, type LibraryItem, type PlaylistDetail } from "@/api";
 import { addKeysToPlaylist } from "./trackActions";
 import { AddTracksDialog } from "./AddTracksDialog";
-import { useRoute } from "@/app/router";
+import { replaceWith, useRoute } from "@/app/router";
 import { useOffline } from "@/features/offline/store";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { BarButton, ListHeader } from "./ListHeader";
@@ -76,7 +76,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
           <DropdownMenuItem onSelect={() => editPlaylist({ editPlaylistId: playlist.id })}><Pencil aria-hidden /> Edit Playlist</DropdownMenuItem>
           {/* A manual playlist takes tracks picked from the whole library (owner, 2026-12-06); a dynamic one fills itself. */}
           {playlist.kind !== "dynamic" && <DropdownMenuItem onSelect={() => setAdding(true)}><ListPlus aria-hidden /> Add Tracks</DropdownMenuItem>}
-          <DropdownMenuItem destructive onSelect={() => void removePlaylist(playlist).then((gone) => gone && go(paths.all))}>
+          <DropdownMenuItem destructive onSelect={() => void removePlaylist(playlist).then((gone) => gone && replaceWith(paths.all))}>
             <Trash2 aria-hidden /> Delete playlist
           </DropdownMenuItem>
         </>

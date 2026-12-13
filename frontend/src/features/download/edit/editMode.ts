@@ -12,7 +12,11 @@ import { updateTrack } from "@/features/player";
 import { useEditTrack } from "@/stores/editTrack";
 import { usePipeline } from "@/stores/pipelineStore";
 import { queryClient } from "@/app/queryClient";
-import { navigate } from "@/app/router";
+import { closeTo, openedFrom, replaceWith } from "@/app/router";
+import { confirm } from "@/app/confirm";
+import { paths } from "@/features/library/route";
+import { useLibraryUi } from "@/stores/libraryUi";
+import { endReview, reviewing, useReviewQueue } from "@/stores/reviewQueue";
 import { useEffects } from "@/stores/downloadEffects";
 import { useMeta } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
@@ -37,6 +41,27 @@ const cutOf = (): [number, number] => {
   return [p.start, p.end];
 };
 
+/** The details that Save would write, as text to compare (empty tag rows do not count). */
+const metaKey = (m: Parameters<typeof toPatch>[0]) => JSON.stringify(toPatch(m, ";"));
+
+/** Cancel or Save was pressed and the page is on its way back: nothing to keep any more. */
+let closing = false;
+
+/** Was anything changed in the open editor since it opened? */
+export function editChanged(): boolean {
+  const ed = useEditTrack.getState().editing;
+  if (!ed || closing) return false;
+  const meta = useMeta.getState();
+  if (metaKey({ ...meta, coverSrc: meta.thumbSrc, coverBase64: meta.thumbBase64 }) !== ed.baseMeta) return true;
+  const [start, end] = cutOf();
+  return ed.hasOriginal && (JSON.stringify(currentFx()) !== ed.baseFx || start !== ed.baseCut[0] || end !== ed.baseCut[1]);
+}
+
+// The browser asks before a reload or a closed tab would drop changes (NAV-6).
+if (typeof window !== "undefined") window.addEventListener("beforeunload", (e) => { if (editChanged()) e.preventDefault(); });
+
+const onEditorPage = (id: number) => window.location.hash === `#/${paths.edit(id)}`;
+
 let openSeq = 0;
 
 function setAside() {
@@ -60,7 +85,7 @@ function fill(detail: LibraryItemDetail, src: Awaited<ReturnType<typeof editSour
   // handles to the original's silence edges (owner, 2026-12-07: a 31 min original cut to 8 min opened as 0:00-31:57).
   invalidateSilence();
   if (src.start_time != null || src.end_time != null) applyRange(src.start_time ?? 0, src.end_time ?? src.duration);
-  useEditTrack.setState({ editing: { detail, hasOriginal: src.has_original, baseFx: JSON.stringify(currentFx()), baseCut: cutOf(), back } });
+  useEditTrack.setState({ editing: { detail, hasOriginal: src.has_original, baseFx: JSON.stringify(currentFx()), baseCut: cutOf(), baseMeta: metaKey(m), back } });
   if (!src.has_original) toastInfo("This file has no original, so only its details can change");
 }
 
@@ -96,7 +121,7 @@ export async function openInImport(id: number, back: string): Promise<boolean> {
   useSource.getState().patch({ loaded: true, dropHidden: true, srcLabel: "Library", canPreview: false, limitReason: "Loading the original", duration: row.duration });
   const shown = { title: m.title, subtitle: m.subtitle, artists: m.artists, albums: m.albums, genres: m.genres, year: m.year, tags: m.tags };
   useMeta.getState().patch({ ...shown, thumbSrc: m.coverSrc, thumbBase64: null, fnameCustomOn: false, fnameCustom: "" });
-  useEditTrack.setState({ editing: { detail: early, hasOriginal: false, baseFx: "", baseCut: [0, 0], back, loading: true } });
+  useEditTrack.setState({ editing: { detail: early, hasOriginal: false, baseFx: "", baseCut: [0, 0], baseMeta: metaKey(m), back, loading: true } });
   initRange(row.duration); // its length at once
   // What it waits for, where a picked file says "Uploading" (the bar's status).
   const pl = usePipeline.getState();
@@ -115,12 +140,47 @@ export async function openInImport(id: number, back: string): Promise<boolean> {
     (e: unknown) => {
       if (seq !== openSeq || useEditTrack.getState().editing?.detail.id !== id) return;
       usePipeline.getState().reset();
-      leaveEdit();
-      navigate(back);
+      void closeEdit(back);
       toastFail("Could not open this track", "Open in Import failed", e);
     },
   );
   return true;
+}
+
+/**
+ * The editor's page (`#/library/edit/<id>`) shows: its track opens, or is open already (it stays open until Save or
+ * Cancel, whichever page shows meanwhile). Another track open with changes is asked about first. False: no such track.
+ */
+export async function enterEdit(id: number): Promise<boolean> {
+  const from = openedFrom();
+  const ed = useEditTrack.getState().editing;
+  if (ed?.detail.id === id) {
+    if (from) useEditTrack.setState({ editing: { ...ed, back: from } }); // Edit pressed again, from another page
+    return true;
+  }
+  if (ed && editChanged()) {
+    const drop = await confirm({ title: "Discard your changes?", description: "Another track is still open in the editor with changes that are not saved.", confirmLabel: "Discard Changes", cancelLabel: "Keep Editing", destructive: true });
+    if (!onEditorPage(id)) return true; // gone elsewhere meanwhile
+    if (!drop) {
+      replaceWith(paths.edit(ed.detail.id));
+      return true;
+    }
+  }
+  if (ed) leaveEdit();
+  const q = useReviewQueue.getState();
+  if (reviewing() && q.ids[q.at] !== id) endReview(); // a track of its own, not the review's next
+  return openInImport(id, from ?? useLibraryUi.getState().returnPath);
+}
+
+/** Cancel, or after Save: back to where Edit was pressed, then Import's own work comes back. */
+export async function closeEdit(to?: string) {
+  const ed = useEditTrack.getState().editing;
+  if (!ed) return;
+  closing = true;
+  // Saved while another page shows (Back, the Library tab): that page stays.
+  if (onEditorPage(ed.detail.id)) await closeTo(to ?? ed.back);
+  if (useEditTrack.getState().editing?.detail.id === ed.detail.id) leaveEdit();
+  closing = false;
 }
 
 /** Leave edit mode: Import's own work comes back as it was. */

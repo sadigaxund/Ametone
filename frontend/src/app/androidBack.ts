@@ -3,6 +3,8 @@
 // view (Settings › Library Opens On) it answers false and the app goes to the background, never closing, so the
 // music keeps playing and the page is not reloaded (a reload was a new device: "another device with my name").
 import { startHash, useStartView } from "@/features/library/startView";
+import { overlayMark } from "@/util/useBackToClose";
+import { replaceWith } from "./router";
 
 function atStart(): boolean {
   const h = window.location.hash;
@@ -11,7 +13,7 @@ function atStart(): boolean {
 }
 
 function back(): boolean {
-  if ((history.state as { ametoneOverlay?: number } | null)?.ametoneOverlay) {
+  if (overlayMark()) {
     history.back(); // an overlay's own entry (useBackToClose): Back closes it
     return true;
   }
@@ -21,8 +23,7 @@ function back(): boolean {
   // The first page of this session has nothing behind it: go to the start view instead.
   setTimeout(() => {
     if (window.location.hash !== was) return;
-    history.replaceState(null, "", window.location.pathname + window.location.search + startHash(useStartView.getState().view));
-    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    replaceWith(startHash(useStartView.getState().view));
   }, 250);
   return true;
 }
