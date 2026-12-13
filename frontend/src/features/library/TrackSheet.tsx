@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { Heart, ListEnd, ListPlus, ListStart, SquareCheck } from "lucide-react";
-import { Button, Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "my-you-eye";
+import { Heart, ListEnd, ListPlus, ListStart, Music, SquareCheck } from "lucide-react";
+import { Button, Drawer, DrawerContent, DrawerHeader, DrawerTitle, Image } from "my-you-eye";
 import { artistText, trackCoverUrl, type LibraryItem } from "@/api";
 import { enqueue, playNext } from "@/features/player";
 import { useBackToClose } from "@/util/useBackToClose";
@@ -55,7 +55,8 @@ export function TrackSheet() {
           <>
             <DrawerHeader>
               <div className="flex min-w-0 items-center gap-3">
-                <img src={trackCoverUrl(s.item, 96)} alt="" className="size-12 shrink-0 rounded-md bg-border object-cover" />
+                {/* No cover, or one that fails: the note, as in the rows and the player. */}
+                <Image src={trackCoverUrl(s.item, 96)} alt="" aspect="square" radius="md" fallback={<Music aria-hidden className="size-1/3" />} className="size-12 shrink-0" />
                 <div className="min-w-0">
                   <DrawerTitle className="truncate">{s.name}</DrawerTitle>
                   <p className="m-0 truncate text-sm text-muted">{artistText(s.item) || "No Artist"}</p>
