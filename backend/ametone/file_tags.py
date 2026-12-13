@@ -53,6 +53,17 @@ def details(path: str) -> dict:
         for field, key in (("track", "trkn"), ("disc", "disk")):
             out[field] = _clean(n[0] or "" for n in tags.get(key) or [])
         pics = [bytes(c) for c in tags.get("covr") or []]
+        for key, values in tags.items():  # freeform atoms (tags_mp4.py): subtitle, lists, the id, custom tags
+            if not key.startswith("----:"):
+                continue
+            name = key.rsplit(":", 1)[-1].strip().lower()
+            vals = _clean(bytes(v).decode("utf-8", "replace") for v in values)
+            if name == ID.lower():
+                out["id"] = (vals or [""])[0]
+            elif name in ("subtitle", "artists", "albums"):
+                out[name] = vals
+            elif name not in _TXXX:
+                out["custom"][name] = vals
     elif tags is not None and hasattr(tags, "keys"):  # Vorbis comments (flac, ogg, opus)
         for key in set(k.lower() for k in tags.keys()):
             values = _clean(tags.get(key))
@@ -77,12 +88,26 @@ def details(path: str) -> dict:
 
 
 def write_id(path: str, track: str) -> bool:
-    """Put the track's id into the file's hidden tag (MP3, WAV, FLAC: the formats Ametone writes). False: not there."""
+    """Put the track's id into the file's hidden tag (the formats Ametone writes, render.TAGGED_EXTS). False: not there."""
     ext = os.path.splitext(path)[1].lstrip(".").lower()
     try:
-        if ext == "flac":
-            from mutagen.flac import FLAC
-            f = FLAC(path)
+        if ext in ("m4a", "m4b", "mp4"):
+            from mutagen.mp4 import MP4, MP4FreeForm
+            f = MP4(path)
+            if f.tags is None:
+                f.add_tags()
+            key = f"----:com.apple.iTunes:{ID}"
+            if [bytes(v) for v in f.tags.get(key) or []] != [track.encode()]:
+                f.tags[key] = [MP4FreeForm(track.encode())]
+                f.save()
+            return True
+        if ext in ("flac", "ogg", "oga", "opus"):
+            from mutagen import File
+            f = File(path)
+            if f is None:
+                return False
+            if f.tags is None:
+                f.add_tags()
             if f.get(ID) != [track]:
                 f[ID] = track
                 f.save()

@@ -672,14 +672,22 @@ def _processing_summary(eq_preset, mbc_preset, normalize, normalize_i,
 def embed_metadata(audio_path, output_format=None, **kwargs):
     """
     Format-aware metadata embedder. Dispatches on the file's container:
-    mp3/wav -> ID3 (rich), flac -> Vorbis comments + Picture. `output_format`
+    mp3/wav -> ID3 (rich), flac/ogg/opus -> Vorbis comments + Picture, m4a -> MP4 atoms. `output_format`
     is optional; if omitted the extension decides.
     """
     fmt = (output_format or os.path.splitext(audio_path)[1].lstrip('.')).lower()
-    if fmt == 'flac':
+    if fmt in VORBIS_EXTS:
         return embed_flac_metadata(audio_path, **kwargs)
+    if fmt in MP4_EXTS:
+        from .tags_mp4 import embed_mp4_metadata
+        return embed_mp4_metadata(audio_path, **kwargs)
     return embed_custom_metadata(audio_path, container=fmt, **kwargs)
 
+
+VORBIS_EXTS = ("flac", "ogg", "oga", "opus")
+MP4_EXTS = ("m4a", "m4b", "mp4")
+# Every format whose tags Ametone writes (the rest keep theirs).
+TAGGED_EXTS = ("mp3", "wav") + VORBIS_EXTS + MP4_EXTS
 
 _JELLYFIN_KEYS = {"album artist", "albumartist", "track", "track number", "tracknumber", "disc", "disc number", "discnumber"}
 
@@ -899,25 +907,50 @@ def embed_flac_metadata(
     replace: bool = True,
 ):
     """
-    Embed metadata into a FLAC file: Vorbis comments for the text fields plus a
-    FLAC Picture block for cover art (normalized to JPEG, like the MP3 path).
+    Embed metadata into a FLAC, Ogg Vorbis or Opus file: Vorbis comments for the text fields plus a Picture block
+    for cover art (normalized to JPEG, like the MP3 path; in Ogg the block goes into METADATA_BLOCK_PICTURE).
     """
     import base64
+    from mutagen import File as MFile
     from mutagen.flac import FLAC, Picture
     from mutagen.id3 import PictureType
 
     user_metadata = user_metadata or {}
     try:
-        audio = FLAC(audio_path)
+        audio = MFile(audio_path)
+        if audio is None:
+            raise ValueError("not readable as audio")
+        if audio.tags is None:
+            audio.add_tags()
+        flac = isinstance(audio, FLAC)
+
+        def pictures() -> list:
+            if flac:
+                return list(audio.pictures)
+            out = []
+            for b in audio.get('metadata_block_picture') or []:
+                try:
+                    out.append(Picture(base64.b64decode(b)))
+                except Exception:
+                    pass
+            return out
+
+        def add_picture(pic) -> None:
+            if flac:
+                audio.add_picture(pic)
+            else:
+                audio['METADATA_BLOCK_PICTURE'] = [base64.b64encode(pic.write()).decode('ascii')]
 
         # Carry the existing cover forward on a re-tag when no new one is given.
         carried = None
         if replace:
+            had = pictures()
             if not (user_metadata.get('thumbnail_base64') or
-                    user_metadata.get('source_cover')) and audio.pictures:
-                carried = audio.pictures[0]
+                    user_metadata.get('source_cover')) and had:
+                carried = had[0]
             audio.clear()
-            audio.clear_pictures()
+            if flac:
+                audio.clear_pictures()
 
         def setc(key, val):
             if val:
@@ -983,13 +1016,13 @@ def embed_flac_metadata(
                 pic.type = PictureType.COVER_FRONT
                 pic.mime = mime
                 pic.data = data
-                audio.add_picture(pic)
+                add_picture(pic)
                 write_folder_cover(audio_path, data)
         elif carried is not None:
-            audio.add_picture(carried)
+            add_picture(carried)
 
         audio.save()
-        print(f"FLAC metadata embedded successfully into {audio_path}")
+        print(f"Vorbis metadata embedded successfully into {audio_path}")
     except Exception as e:
         print(f"Error embedding FLAC metadata: {e}")
 
@@ -1093,6 +1126,16 @@ def read_audio_tags(path: str) -> dict:
         if cover is None and getattr(raw, "pictures", None):  # FLAC
             p = raw.pictures[0]
             cover = (p.data, p.mime or "image/jpeg")
+        if cover is None and tags is not None and not hasattr(tags, "getall") and hasattr(tags, "get"):  # Ogg
+            for b in tags.get("metadata_block_picture") or []:
+                try:
+                    import base64
+                    from mutagen.flac import Picture
+                    p = Picture(base64.b64decode(b))
+                    cover = (p.data, p.mime or "image/jpeg")
+                    break
+                except Exception:
+                    pass
         if cover is None and tags is not None and "covr" in getattr(tags, "keys", lambda: [])():
             covr = tags["covr"]
             if covr:
@@ -1150,12 +1193,12 @@ def retag_mp3_in_place(mp3_path: str, source_url: str, user_metadata: dict, *,
                        original=False):
     """
     Rewrite tags + cover on an existing library file without touching the audio
-    (no re-download, no FFmpeg). Used by the library metadata editor. MP3, WAV
-    and FLAC; other formats have no writer here and keep their tags.
+    (no re-download, no FFmpeg). Used by the library metadata editor. Every format in TAGGED_EXTS; others (AIFF,
+    raw AAC, WMA) have no writer here and keep their tags.
     """
     fmt = os.path.splitext(mp3_path)[1].lstrip(".").lower()
     embed_metadata(
-        mp3_path, output_format=fmt if fmt in ("flac", "wav") else "mp3", source_url=source_url,
+        mp3_path, output_format=fmt if fmt in TAGGED_EXTS else "mp3", source_url=source_url,
         eq_preset=eq_preset, mbc_preset=mbc_preset, normalize=normalize,
         normalize_i=normalize_i, enhance_mode=enhance_mode,
         trim_silence=trim_silence, original=original,
