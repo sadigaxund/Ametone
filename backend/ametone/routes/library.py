@@ -341,9 +341,19 @@ def library_patch(audio_id: int, payload: dict = Body(...)):
     detail = db.get_audio_detail(audio_id)
     if not detail:
         raise HTTPException(status_code=404, detail="Track not found")
-    # An edit made while the server was away carries `base`: merged per field (merge.py).
-    payload, kept = merge.merge_edit(detail, payload)
-    out = apply_metadata_edit(detail, payload) if set(payload) - {"delimiter"} else dict(detail)
+    # An edit made while the server was away carries `base` and when it was made: the last edit wins per detail.
+    track_id = detail.get("track_id") or detail["youtube_id"]
+    payload, kept, notes = merge.merge_edit(detail, payload, read_sidecar(track_id), accounts.me())
+    if set(payload) - {"delimiter"}:
+        out = apply_metadata_edit(detail, payload, notes=notes)
+    else:
+        out = dict(detail)
+        if notes["lost"]:  # nothing to apply, and the values that lost are still kept
+            with SIDECAR_LOCK:
+                sc = read_sidecar(track_id)
+                if sc is not None:
+                    merge.stamp(sc, {}, {}, accounts.me(), notes)
+                    write_sidecar(track_id, sc)
     if kept:
         out = {**out, "kept_server": kept}
     return out
@@ -456,19 +466,20 @@ def library_batch_edit(payload: dict = Body(...)):
 
 
 @router.post("/library/{audio_id}/played")
-def library_played(audio_id: int):
+def library_played(audio_id: int, payload: Optional[dict] = Body(None)):
     """
-    Record one play: bump the DB counters and mirror them into the sidecar
+    Record one play (`at`: when, for one made while the server was away): bump the DB counters and mirror them into the sidecar
     (the sidecar is the source of truth, so stats survive a DB rebuild).
     Deliberately does NOT touch updated_at — that drives cover cache-busting.
     """
     _require_library()
+    at = merge.utc((payload or {}).get("at"))
     if not accounts.is_primary():
         d = db.get_audio_detail(audio_id)
         if not d:
             raise HTTPException(status_code=404, detail="Track not found")
-        return accounts.bump_play(d.get("track_id") or "")
-    stats = db.bump_play(audio_id)
+        return accounts.bump_play(d.get("track_id") or "", at)
+    stats = db.bump_play(audio_id, at.strftime("%Y-%m-%d %H:%M:%S") if at else None)
     if not stats:
         raise HTTPException(status_code=404, detail="Track not found")
     with SIDECAR_LOCK:
@@ -494,7 +505,7 @@ def library_favorite(audio_id: int, payload: dict = Body(...)):
     if not accounts.is_primary():
         if merge.newer(accounts.favorite_at(tid), at):
             return {"favorite": tid in accounts.favorites(), "kept_server": True}
-        accounts.set_favorite(tid, fav)
+        accounts.set_favorite(tid, fav, at)
         return {"favorite": fav}
     if merge.newer((read_sidecar(tid) or {}).get("favorite_at"), at):
         return {"favorite": bool(d.get("favorite")), "kept_server": True}
@@ -505,7 +516,7 @@ def library_favorite(audio_id: int, payload: dict = Body(...)):
         sidecar = read_sidecar(track_id)
         if sidecar is not None:
             sidecar["favorite"] = fav
-            sidecar["favorite_at"] = datetime.datetime.now(datetime.UTC).isoformat()
+            sidecar["favorite_at"] = (merge.utc(at) or datetime.datetime.now(datetime.UTC)).isoformat()
             write_sidecar(track_id, sidecar)
     return {"favorite": fav}
 

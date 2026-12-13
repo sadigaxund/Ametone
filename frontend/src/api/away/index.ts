@@ -2,19 +2,19 @@
 // the server's lists while it answers. When it stops answering, the app keeps working from them: kept tracks play
 // (the service worker answers their audio), the rest are greyed, and changes wait (writes.ts) until it answers again.
 import { applyChanges, type LibraryChanges, type LibraryList } from "../libraryChanges";
-import { create } from "zustand";
 import { REMOTE_PAGE } from "@/app/appBuild";
 import { apiUrl, authHeaders } from "../server";
 import { pickAddress } from "../addresses";
-import { recall, remember } from "./store";
-import { AWAY_DETAIL, flushAway, pendingCount, writeAway } from "./writes";
+import type { AppConfig } from "../config";
+import { enqueue, recall, remember } from "./store";
+import { sendAndWait, sendWaiting } from "./send";
+import { back, sendNow, stopRetry, useAway, watchWaiting } from "./waiting";
+import { noteConfig, who } from "./who";
+import { AWAY_DETAIL, changeOf, pendingCount, writeAway, type Change } from "./writes";
 
-export const useAway = create<{ away: boolean; since: string | null; pending: number; slow: boolean }>(() => ({ away: false, since: null, pending: 0, slow: false }));
+export { SERVER_BACK_EVENT, takeWhole, useAway } from "./waiting";
 /** Rows that cannot play now: the server is away, or (opening from memory) has not answered within 0.8 s. */
 export const useUnreachable = () => useAway((s) => s.away || s.slow);
-/** Fired once the server answers again and the waiting changes were sent; `detail` lists what it did not take. */
-export const SERVER_BACK_EVENT = "ametone:server-back";
-
 // Lists worth having while away (JSON reads); audio, covers and live streams are not.
 const KEEP = /^\/(config|library(\/\d+|\/sizes)?|playlists(\/[^/]+)?|pins|fx-presets|facets(\/.*)?|stats|shares|suggestions|auth\/me)(\?.*)?$/;
 const DOWN = new Set([502, 504, 530]); // a proxy or tunnel saying the server behind it is gone
@@ -31,9 +31,14 @@ let probe: ReturnType<typeof setInterval> | undefined;
  */
 let relay = false;
 const RELAYED = /^\/(library|covers\/|playlists|facets|pins|suggestions|save\/peek|fx-presets|stats|cache-plan|playback|shares)/;
-export function setRelay(on: boolean, online?: boolean) {
+export function setRelay(on: boolean, online?: boolean, config?: AppConfig) {
   relay = on;
   if (!on) return;
+  if (config) {
+    // The first /config of a start comes before this: remembered here (this server was seen), and what waits is sent.
+    void remember("/config", JSON.stringify(config));
+    void noteConfig(config).then((ok) => { if (ok && online) void sendNow(); });
+  }
   if (online === false) void goAway();
   else if (online && useAway.getState().away) void check();
 }
@@ -41,7 +46,8 @@ export function setRelay(on: boolean, online?: boolean) {
 async function goAway() {
   if (useAway.getState().away) return;
   const lib = await recall("/library");
-  useAway.setState({ away: true, since: lib?.at ?? null, pending: await pendingCount() });
+  useAway.setState({ away: true, since: lib?.at ?? null, pending: await pendingCount(), stuck: 0 });
+  stopRetry();
   clearInterval(probe);
   probe = setInterval(() => void check(), 10000);
 }
@@ -50,17 +56,24 @@ async function goAway() {
 async function check() {
   const ok = relay
     ? await fetch(apiUrl("/remote/probe"), { method: "POST", signal: AbortSignal.timeout(15000) }).then((r) => r.json() as Promise<{ online?: boolean }>).then((st) => !!st.online).catch(() => false)
-    : await pickAddress(true).then(() => fetch(apiUrl("/config"), { headers: authHeaders(), signal: AbortSignal.timeout(4000) })).then((r) => r.ok).catch(() => false);
+    : await pickAddress(true).then(askConfig).catch(() => false);
   if (!ok) return;
-  const send = (method: string, path: string, body?: unknown) =>
-    fetch(apiUrl(path), { method, headers: { ...authHeaders(), ...(body === undefined ? {} : { "content-type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(15000) });
-  const notes = await flushAway(send);
-  if (notes === null) return; // stopped answering mid-way: the rest wait for the next check
+  if ((await sendWaiting()) === "away") return; // stopped answering mid-way: the rest wait for the next check
   clearInterval(probe);
   fresh = true;
-  useAway.setState({ away: false, pending: 0 });
-  window.dispatchEvent(new CustomEvent(SERVER_BACK_EVENT, { detail: notes }));
+  useAway.setState({ away: false });
+  await back();
+  void sendNow(); // what it could not take just now
 }
+
+/** The server's /config, noting whose the waiting changes are. */
+const askConfig = () =>
+  fetch(apiUrl("/config"), { headers: authHeaders(), signal: AbortSignal.timeout(4000) }).then(async (r) => {
+    if (r.ok) await note(r);
+    return r.ok;
+  });
+const note = (r: Response) => r.clone().json().then((c) => noteConfig(c as AppConfig)).catch(() => false);
+const noteAndSend = (r: Response) => void note(r).then((ok) => { if (ok) void sendNow(); });
 
 // Opening from memory (owner 2026-12-11, docs/plan.md 34): a server seen before is not waited for. Its remembered lists
 // answer at once while one check asks the server; when it answers, the lists load afresh in place, and when it does
@@ -71,6 +84,7 @@ let checking: Promise<boolean> | null = null;
 /** Fired when the server answers after the app opened from memory: lists and the config load again in place. */
 export const SERVER_FRESH_EVENT = "ametone:server-fresh";
 const START_WAIT = 3000;
+if (typeof window !== "undefined") watchWaiting(() => (REMOTE_PAGE ? fresh : relay));
 let seenOnce: Promise<boolean> | null = null;
 /** This server answered on this device before (its config is remembered): asked once per start. */
 const seenBefore = () => (seenOnce ??= recall("/config").then(Boolean, () => false));
@@ -80,12 +94,17 @@ function startCheck(): Promise<boolean> {
     const slow = setTimeout(() => useAway.setState({ slow: true }), 800);
     // The address in use only: trying the others has its own waits; the away checks try them afterwards.
     checking = fetch(apiUrl("/config"), { headers: authHeaders(), signal: AbortSignal.timeout(START_WAIT) })
-      .then((r) => r.ok || !DOWN.has(r.status), () => false)
+      .then(async (r) => {
+        if (r.ok) await note(r);
+        return r.ok || !DOWN.has(r.status);
+      }, () => false)
       .then(async (ok) => {
         clearTimeout(slow);
         useAway.setState({ slow: false });
         if (ok) {
           fresh = true;
+          // What waits goes first, or the lists would load without it; a long queue goes on behind them.
+          if (await pendingCount()) await Promise.race([sendNow(), new Promise((r) => setTimeout(r, 4000))]);
           freshUntaken = true;
           window.dispatchEvent(new Event(SERVER_FRESH_EVENT));
         } else await goAway();
@@ -131,13 +150,7 @@ async function keep(path: string, text: string) {
 
 /** fetch() to the server for a page on another address: remembers lists, and answers from them while away. */
 export async function remoteFetch(method: string, path: string, init: RequestInit, real: () => Promise<Response>): Promise<Response> {
-  if (!REMOTE_PAGE && relay && /^\/config(\?|$)/.test(path)) {
-    // The desktop backend's own answer, always fresh; remembered only so "seen before" holds.
-    const r = await real();
-    if (r.ok) void r.clone().text().then((t) => remember(path, t));
-    return r;
-  }
-  if (!REMOTE_PAGE && !(relay && RELAYED.test(path))) return real();
+  if (!REMOTE_PAGE && !(relay && RELAYED.test(path))) return real(); // /config too: setRelay notes it
   const m = method.toUpperCase();
   const body = typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : undefined;
   if (REMOTE_PAGE && !fresh && !useAway.getState().away) {
@@ -153,6 +166,7 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
       if (r.ok) {
         fresh = true;
         void r.clone().text().then((t) => remember(path, t));
+        noteAndSend(r);
       }
       return r;
     }
@@ -174,8 +188,14 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
     useAway.setState({ pending: await pendingCount() });
     return r;
   }
+  if (m !== "GET" && (body as { thumbnail_base64?: unknown } | undefined)?.thumbnail_base64 === undefined) {
+    const w = await who();
+    const c = w?.packs ? await changeOf(m, path, body) : null;
+    if (c && (await enqueue(w!.key, c.op).then(() => true, () => false))) return press(c);
+  }
   try {
     const r = await real();
+    if (m === "GET" && r.ok && /^\/config(\?|$)/.test(path)) noteAndSend(r); // after a sign-in, say
     if (relay && r.headers.get("x-ametone-offline") === "1" && (await recall("/config"))) {
       await goAway();
       return remoteFetch(method, path, init, real);
@@ -195,4 +215,22 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
     await goAway();
     return remoteFetch(method, path, init, real);
   }
+}
+
+/** A change made while the server is there: kept on the device first, then sent. Its answer is the server's; when the
+ *  server does not answer it waits with the others, and the page goes on from the remembered lists. */
+async function press(c: Change): Promise<Response> {
+  let a = await sendAndWait(c.op.id!);
+  if (!a && (await pickAddress(true))) a = await sendAndWait(c.op.id!); // another address answers
+  if (!a) {
+    await goAway();
+    useAway.setState({ pending: await pendingCount() });
+    return c.apply();
+  }
+  if (a === "kept") {
+    void sendNow(); // again by itself, in a moment
+    return c.apply();
+  }
+  if (a.status === 200) return c.apply(a.answer);
+  return new Response(JSON.stringify({ detail: a.detail ?? "The server could not make this change." }), { status: a.status, headers: { "content-type": "application/json" } });
 }

@@ -242,6 +242,7 @@
   "POST /auth/setup": {},
   "POST /auth/users": {},
   "POST /cache/refresh": {},
+  "POST /changes": {},
   "POST /library/batch-edit": {},
   "POST /library/discover": {
    "query:recursive": false

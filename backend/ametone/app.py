@@ -403,6 +403,7 @@ app.add_middleware(
 from .routes import ui, download, library, preview, shared, system, playlists, facets, plugins as plugin_routes, auth as auth_routes, share as share_routes  # noqa: E402
 from .routes import stats as stats_routes  # noqa: E402
 from .routes import uploads as upload_routes  # noqa: E402
+from .routes import waiting as waiting_routes  # noqa: E402
 
-for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes, auth_routes, share_routes, upload_routes):
+for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes, auth_routes, share_routes, upload_routes, waiting_routes):
     app.include_router(_r.router)

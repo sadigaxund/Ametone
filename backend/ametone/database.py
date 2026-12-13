@@ -253,13 +253,14 @@ class AudioMetadataDB:
 
             return audio_id
 
-    def bump_play(self, audio_file_id: int) -> Optional[dict]:
-        """Increment play count + stamp last_played. Returns the new stats."""
+    def bump_play(self, audio_file_id: int, at: Optional[str] = None) -> Optional[dict]:
+        """Increment play count + stamp last_played (`at`, UTC, for a play made earlier; a later one stays). Returns
+        the new stats."""
         with self.get_connection() as conn:
             cur = conn.execute('''
                 UPDATE audio_files
-                SET play_count = COALESCE(play_count, 0) + 1, last_played = CURRENT_TIMESTAMP
-                WHERE id=?''', (audio_file_id,))
+                SET play_count = COALESCE(play_count, 0) + 1, last_played = MAX(COALESCE(last_played, ''), COALESCE(?, CURRENT_TIMESTAMP))
+                WHERE id=?''', (at, audio_file_id))
             if cur.rowcount == 0:
                 return None
             row = conn.execute(

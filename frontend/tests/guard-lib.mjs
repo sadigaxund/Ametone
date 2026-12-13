@@ -39,13 +39,14 @@ export function tone(file, seconds, freq = 440) {
 }
 
 /** Start the backend on a free port with an empty library; resolves { base, dir, upload, api, stop }. */
-export async function startBackend(label) {
+export async function startBackend(label, extra = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `ametone-guard-${label}-`));
   const lib = path.join(dir, "music"), cache = path.join(dir, "cache");
   fs.mkdirSync(lib);
   const port = await freePort();
   const env = { ...process.env, SAVE_DIRECTORY: lib, CACHE_DIRECTORY: cache, AMETONE_NO_DEFAULT_PLUGINS: "1", LIBRARY_WRITE_DELAY: "0", AMETONE_AUTH: "off" };
   delete env.REMOTE_URLS;
+  Object.assign(env, extra); // undefined leaves one out
   const child = spawn(process.env.AMETONE_PYTHON || "python3",
     ["-m", "uvicorn", "ametone.app:app", "--app-dir", path.join(REPO, "backend"), "--host", "127.0.0.1", "--port", String(port)],
     { env, stdio: ["ignore", fs.openSync(path.join(dir, "server.log"), "a"), fs.openSync(path.join(dir, "server.log"), "a")] });
@@ -61,12 +62,12 @@ export async function startBackend(label) {
     return r.json();
   };
   /** POST /library/upload: `audio` (+ optional `original`) files, `meta` fields (title, artist, ...), `cut` {start_time, end_time}. */
-  const upload = async ({ id, title, artist = "Tester", audio, original, cut = {} }) => {
+  const upload = async ({ id, title, artist = "Tester", audio, original, cut = {}, token }) => {
     const form = new FormData();
     form.set("meta", JSON.stringify({ video_id: id, filename_base: `${title} - ${artist}`, ...cut, effects: { ...cut }, meta: { title, artist } }));
     form.set("audio", new Blob([fs.readFileSync(audio)]), path.basename(audio));
     if (original) form.set("original", new Blob([fs.readFileSync(original)]), path.basename(original));
-    const r = await fetch(`${base}/library/upload`, { method: "POST", body: form });
+    const r = await fetch(`${base}/library/upload`, { method: "POST", body: form, headers: token ? { authorization: `Bearer ${token}` } : {} });
     if (!r.ok) throw new Error(`upload ${title}: ${r.status} ${await r.text()}`);
   };
   const items = async () => (await api("GET", "/library")).items;

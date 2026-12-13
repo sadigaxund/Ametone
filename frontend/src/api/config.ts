@@ -10,6 +10,9 @@ export interface AppConfig {
   /** This server's version; `owner_version` is the library owner's in remote mode (null while unreachable). */
   version?: string;
   owner_version?: string | null;
+  /** Remote mode: the library server's own id and additions, once it has answered. */
+  owner_id?: string | null;
+  owner_features?: string[] | null;
   /** Source plugins on the server that the Import box offers (links, and search where `search`). Empty: files only. */
   sources?: SourceDesc[];
   /** Settings › Sharing › Public Address: the base of every share link (null: the address this page uses). */

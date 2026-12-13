@@ -44,7 +44,7 @@ export const useConfig = create<ConfigState>((set, get) => ({
       if (auth?.enabled && auth.user) void sayDevice(config.server_id ?? "", auth.user.id);
       // The desktop app on another server's library: the banner and waiting changes while that server is away.
       const lib = config.library;
-      setRelay(desktop !== undefined && lib?.mode === "remote", lib?.mode === "remote" ? lib.online : undefined);
+      setRelay(desktop !== undefined && lib?.mode === "remote", lib?.mode === "remote" ? lib.online : undefined, config);
       // The library's Tag Separator is the one every device uses (docs/plan.md 17.8).
       if (config.tag_separator && !isPhoneLibrary()) useMeta.getState().patch({ delimiter: config.tag_separator });
       // Remote library not reached yet (the owner's details, Compact among them, are missing): ask again shortly.

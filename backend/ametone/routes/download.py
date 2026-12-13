@@ -43,6 +43,8 @@ async def get_config_endpoint(request: Request):
             await run_in_threadpool(remote.probe)
         owner = remote.owner_config() or {}
         return {"server_id": server_id(), "api": api.API, "features": api.FEATURES, "owner_api": owner.get("api"),
+                # The owner's own id and additions: changes made while it is away are kept for that server (SRV-40).
+                "owner_id": owner.get("server_id"), "owner_features": owner.get("features"),
                 "owner_compat": api.owner_compat(owner.get("api")) if owner else "ok", "browser_download_mode": False, "save_directory": owner.get("save_directory") if folder_ok else None,
                 "library": remote.status(), "compact": bool(owner.get("compact")),
                 "version": __version__, "owner_version": owner.get("version"), "sources": sources.describe(), "auth": sign_in,

@@ -9,7 +9,7 @@ import threading
 from fastapi import HTTPException, Request
 from typing import Optional
 from . import writeback
-from . import compact, stats
+from . import accounts, compact, merge, stats
 from . import sources
 from .render import get_audio_duration, read_cover, retag_mp3_in_place
 from .config import BROWSER_DOWNLOAD_MODE, DB_PATH, DOWNLOAD_DIR, FACETS_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, ensure_cache_dirs, log
@@ -518,7 +518,9 @@ def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_tim
             "favorite": favorite,
             "created_at": created_at,
             "updated_at": datetime.datetime.now().isoformat(),
+            **{k: prev[k] for k in ("favorite_at", "edited", "lost") if k in prev},
         }
+        merge.stamp(sidecar, prev.get("metadata") or sidecar["metadata"], sidecar["metadata"], accounts.me())
         # Review Later (several plugin results at once, docs/plan.md 34): into Unresolved, the review-later inbox.
         later = bool(meta.get("later"))
         if later:
@@ -557,9 +559,10 @@ def _abs(rel_path: str) -> str:
     return os.path.join(DOWNLOAD_DIR, rel_path)
 
 
-def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False) -> dict:
+def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, notes: Optional[dict] = None) -> dict:
     """Single-track metadata edit core, shared by PATCH and batch edits. `keep_time`: not the user's edit (a library-wide
-    separator rewrite), so the track keeps its place in Last Changed."""
+    separator rewrite), so the track keeps its place in Last Changed. `notes`: when its details were changed and which values lost
+    (merge.merge_edit), for an edit made while the server was away."""
     audio_id = detail["id"]
     video_id = detail["youtube_id"]
     track_id = detail.get("track_id") or video_id
@@ -606,6 +609,11 @@ def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False) ->
     sidecar.setdefault("track_id", track_id)
     sidecar["rel_path"] = new_rel
     sidecar["filename"] = new_filename
+    if not keep_time:
+        old = sidecar.get("metadata") or {
+            **{k: detail.get(k) for k in ("title", "subtitle", "artists", "albums", "genres", "year")},
+            "custom_tags": [{"key": k, "value": v} for k, v in (detail.get("custom_fields") or {}).items()]}
+        merge.stamp(sidecar, old, meta, accounts.me(), notes)
     sidecar["metadata"] = meta
     # The audio is unchanged: copies made from it (Compact, envelope, hot tier) keep their version (audio_at).
     sidecar.setdefault("audio_at", sidecar.get("updated_at") or detail.get("updated_at"))

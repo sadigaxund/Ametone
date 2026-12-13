@@ -1,5 +1,5 @@
 import { serverFetch, serverLink } from "@/api/server";
-import { SERVER_BACK_EVENT } from "@/api/away";
+import { SERVER_BACK_EVENT, SERVER_FRESH_EVENT } from "@/api/away";
 import { GUEST, guestPath } from "@/app/guest";
 import { guestFetch, shareOf, type GuestLink } from "@/features/guest/link";
 // Listening stats (Stats tab): one report per listen with the seconds actually heard, whether it counted as a play,
@@ -155,5 +155,6 @@ async function flushLinkListens() {
 // Listens made while the server was away go as soon as it answers again.
 if (typeof window !== "undefined") {
   window.addEventListener(SERVER_BACK_EVENT, () => void flushListens());
+  window.addEventListener(SERVER_FRESH_EVENT, () => void flushListens()); // kept from before the app was closed
   window.addEventListener("online", () => void flushLinkListens());
 }

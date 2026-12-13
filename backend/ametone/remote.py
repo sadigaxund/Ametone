@@ -36,7 +36,7 @@ log = logging.getLogger("ametone.remote")
 
 # Routes that belong to the library owner. Everything else (previews, search, downloads, settings) is local.
 # "/shares" is the owner's side of Shared lists (2026-12-05); guests open "/share/<token>/" on the owner itself.
-PROXIED = ("/library", "/covers/", "/playlists", "/facets", "/pins", "/suggestions", "/save/peek", "/fx-presets", "/stats", "/cache-plan", "/playback", "/shares")
+PROXIED = ("/library", "/covers/", "/playlists", "/facets", "/pins", "/suggestions", "/save/peek", "/fx-presets", "/stats", "/cache-plan", "/playback", "/shares", "/changes")
 REPROBE_S = 60
 PROBE_GAP_S = 10  # a request looks for the owner at most this often while it is away
 STORE_CAP = 256 * 1024 ** 2  # offline answers (JSON, covers) kept on disk
@@ -527,7 +527,7 @@ async def forward(request: Request) -> Response:
     for attempt in (0, 1):
         try:
             return await _send(request, base)
-        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.RemoteProtocolError) as e:
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError) as e:
             log.info("library server %s did not answer (%s)", base, type(e).__name__)
             with _lock:
                 if _state["active"] == base:

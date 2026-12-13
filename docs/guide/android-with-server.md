@@ -13,7 +13,7 @@ it in the sidebar.
 the server from their menu (**Upload and Add to…**, **Upload and Share**).
 
 **Offline:** Settings › Storage & Offline chooses what the phone keeps (Favorites, playlists, the most played). While
-the server is away the app plays what it keeps and sends your changes later. The app does not wait for the server when it opens: it shows
+the server is away the app plays what it keeps and sends your changes (Favorites, plays, edited details, playlists) by itself later, also when you close the app in between. When the same detail of a track was changed in two places, the last edit wins. The app does not wait for the server when it opens: it shows
 your library as last seen at once and checks the server behind it.
 
 **Playback** carries over: start on the computer, pause from the phone (one account's devices only).

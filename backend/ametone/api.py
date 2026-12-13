@@ -22,6 +22,7 @@ FEATURES = [
     "resolve",          # POST /library/resolve (Unresolved: Add All to Library); `later` on POST /library/import
     "save-later",       # `later` on POST /save: the saved track goes into Unresolved (several plugin results)
     "source-items",     # GET /source-items: a plugin lists the tracks of a link to several (sources[].items in /config)
+    "changes",          # POST /changes: what a device did while the server was away, in packages (SRV-40)
     "guest-app",        # the apps open share links: X-Ametone-Guest / ?g= name the visitor, POST /share/<token>/api/open
 ]
 

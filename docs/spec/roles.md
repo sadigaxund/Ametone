@@ -29,6 +29,7 @@ Who may see and do what (owner 2026-12-13: one place, "so that it does not drift
 | Keep Offline | Yes | Yes | Yes |
 | Save File, Save to Music Folder | Yes (1) | Yes | Yes |
 | Your devices: move playback between them | Yes | Yes | Yes |
+| Sending what was done while the server was away (`POST /changes`) | Yes, without edits of details | Yes | Yes |
 
 ### The shared music
 

@@ -116,14 +116,16 @@ def favorites() -> set:
         return set(_doc(uid() or "")["favorites"])
 
 
-def set_favorite(track_id: str, on: bool) -> None:
+def set_favorite(track_id: str, on: bool, at: Optional[str] = None) -> None:
+    """`at`: when it was pressed, for one made while the server was away."""
+    from .merge import utc
     with _lock:
         d = _doc(uid() or "")
         favs = [t for t in d["favorites"] if t != track_id]
         if on:
             favs.append(track_id)
         d["favorites"] = favs
-        d.setdefault("fav_at", {})[track_id] = datetime.now(UTC).isoformat()
+        d.setdefault("fav_at", {})[track_id] = (utc(at) or datetime.now(UTC)).isoformat()
         _save(uid() or "")
 
 
@@ -133,12 +135,13 @@ def favorite_at(track_id: str):
         return _doc(uid() or "").get("fav_at", {}).get(track_id)
 
 
-def bump_play(track_id: str) -> dict:
+def bump_play(track_id: str, at: Optional[datetime] = None) -> dict:
     with _lock:
         d = _doc(uid() or "")
         p = d["plays"].setdefault(track_id, {"n": 0, "last": None})
         p["n"] += 1
-        p["last"] = datetime.now().isoformat(sep=" ", timespec="seconds")
+        when = (at.astimezone().replace(tzinfo=None) if at else datetime.now()).isoformat(sep=" ", timespec="seconds")
+        p["last"] = max(p["last"] or "", when)
         _save(uid() or "")
         return {"play_count": p["n"], "last_played": p["last"]}
 
