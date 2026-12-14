@@ -4,7 +4,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ## Open
 
-- [ ] Playback stopped after a pause with Background Sound on (once on the desktop, once on a phone after about 2 minutes). Not reproduced. Lead: the track had just been hearted, so its offline copy was made while it played and later requests went to the offline worker. No log or self-check is wanted: when it happens again, the owner notes what they were doing and tries to recreate it.
+Nothing open.
 
 ## Later
 
@@ -22,3 +22,4 @@ Ideas kept for later. Not started until the owner says so.
 - **Desktop app as a home server:** a fixed port on the home network, sign-in on, its address or a pairing code shown, the computer kept awake, a tray icon, a guide page. About 3 to 5 days.
 - **Playlist and album links in the plugins that open single links only.** Nothing to change in Ametone for that, but worth adding with it: a private list refused in words, "First 500 of 820 tracks" when a list is cut, progress and Stop for a long import, and the list kept after one of its tracks is opened. A link to one item in a list opens the item and offers Show Whole Playlist (proposed).
 - **A switch per person for saving tracks as files**, only if it is ever needed (today everyone with an account may).
+- **Playback that stopped after a pause** with Background Sound on (once on the desktop, once on a phone after about 2 minutes). Not reproduced. Lead: the track had just been hearted, so its offline copy was made while it played and later requests went to the offline worker. No log or self-check is wanted.
