@@ -2,10 +2,7 @@ import { useSource } from "@/stores/downloadSource";
 
 let registered = false;
 
-/**
- * Clear this session's preview "mix" renders when the page closes (the source cache is
- * kept; the server's 2 h sweep is the backstop). Uploads are not cleared.
- */
+/** Clear this session's preview mixes when the page closes; the source cache and uploads stay. */
 export function registerDownloadGlobals() {
   if (registered) return;
   registered = true;

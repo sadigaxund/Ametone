@@ -22,11 +22,8 @@ interface Props {
   boxRef?: Ref<HTMLDivElement>;
 }
 
-/**
- * One result in Import: This Phone files and plugin results share it. The cover (a music note
- * when there is none), the length in the right column, ⋮ with Select and Open; a long press, right-click or Select
- * starts picking several, and the selection bar then offers the three import choices.
- */
+/** One result in Import, for This Phone files and plugin results: cover, title, length, ⋮. A long press, right-click or
+ *  Select starts picking several. */
 export function ResultRow({ item, index, ctx, title, subtitle, cover, length, onOpen, boxRef }: Props) {
   const sel = useRowSelect(item, index, ctx ?? { kind: "results", list: [], inPlaylistId: null, manualPlaylists: [] });
   const can = !!ctx;

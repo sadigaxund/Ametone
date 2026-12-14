@@ -6,11 +6,8 @@ import { useEditTrack } from "@/stores/editTrack";
 import { endReview, nextInReview, useReviewQueue } from "@/stores/reviewQueue";
 import { closeEdit, leaveEdit, saveEdit } from "../edit/editMode";
 
-/**
- * The bar's buttons while a library track is open in the editor (IMP-40), the same in Import's bar and the phone
- * editor's: Cancel goes back to where Edit was pressed, Save writes the changes. Review One by One (mock I3): Skip and
- * Save move to the next picked track.
- */
+/** The bar's buttons while a library track is open in the editor (IMP-40), in Import's bar and the phone editor's.
+ *  In Review One by One, Skip and Save move to the next picked track. */
 export function EditButtons({ className = "" }: { className?: string }) {
   const editSaving = useEditTrack((s) => s.saving);
   const editLoading = useEditTrack((s) => !!s.editing?.loading); // opened at once, the original still loading

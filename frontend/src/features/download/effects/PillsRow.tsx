@@ -4,13 +4,8 @@ import { useEffects } from "@/stores/downloadEffects";
 import { changeFx, turnAllOff } from "./fxActions";
 import { activePills } from "./pills";
 
-/**
- * Active effects (mock "M1 + count"), built like the Looks row above it: a 32px square at each end and 32px chips
- * between that scroll sideways. Left, the sliders square: pink-tinted while anything is on, with a count, so effects
- * past the fade are still announced. Each chip's x turns that effect off; the right square resets every effect.
- * Chips stay pink-tinted (what is on) while Looks stay neutral (what you can apply). The chip is app-drawn: Badge has
- * no control-height size (sadigaxund/my-you-eye#130), nor a corner-count size for the square (#134).
- */
+/** Active effects, built like the Looks row: the sliders square with a count, a chip per effect with ×, and Reset all.
+ *  The chips are drawn here (upstream: sadigaxund/my-you-eye#130, #134). */
 export function PillsRow() {
   const fx = useEffects();
   const pills = activePills(fx);

@@ -60,10 +60,8 @@ export function closeLane(ctx: AudioContext, l: Lane, at: number, fade: number, 
   }, (at - ctx.currentTime + fade) * 1000 + 300);
 }
 
-/**
- * Schedule a lane's decoded segments up to `horizon` (AudioContext time) and request the next ones. Stops at
- * the range `end` (song seconds). Returns "late" when the next segment is due now but not here yet.
- */
+/** Schedule a lane's decoded segments up to `horizon` (AudioContext time), no further than `end` (song seconds), and
+ *  request the next ones. "late": the next segment is due and not here yet. */
 export function fillLane(
   ctx: AudioContext, lane: Lane, store: SegmentStore, horizon: number, end: number,
 ): "ok" | "late" | "waiting" {

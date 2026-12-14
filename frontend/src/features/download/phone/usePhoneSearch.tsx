@@ -24,12 +24,8 @@ export interface PhoneSearch {
   below: ReactNode;
 }
 
-/**
- * This Phone as a source of Import's Search card (PHN-29): all audio on the phone, searched like a
- * source's results. Without access it asks for it instead of showing a disabled field. Music (Android's music,
- * without recordings and other apps' folders) or All Audio is remembered on this device; switching it searches
- * again in place.
- */
+/** This Phone as a source in Import's Search card (PHN-29). Without access it asks for it. Music or All Audio is
+ *  remembered on this device; switching searches again in place. */
 export function usePhoneSearch(active: boolean): PhoneSearch {
   const p = phonePlugin();
   const [access, setAccess] = useState("");

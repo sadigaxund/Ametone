@@ -9,11 +9,8 @@ const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).
 // Pictures already looked up (a repeated search shows them at once); "" = the file has none.
 const thumbs = new Map<string, string>();
 
-/**
- * One This Phone search result. Its picture is looked up only once the row scrolls into view:
- * a search can list 200 files, and reading every file's cover up front would make the list wait. Several can be picked:
- * a long-press, then Add as They Are or Review One by One in the selection bar.
- */
+/** One This Phone search result. Its picture is read only once the row scrolls into view, so a long list does not wait.
+ *  A long press starts picking several. */
 export function PhoneAudioRow({ r, index, ctx, onSelect }: { r: PhoneRow; index: number; ctx: SelectionContext; onSelect: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [cover, setCover] = useState<string | null>(thumbs.get(r.uri) || null);

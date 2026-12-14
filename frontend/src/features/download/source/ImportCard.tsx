@@ -2,10 +2,7 @@ import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "my-you-eye";
 import { InfoLabel } from "@/features/settings/InfoLabel";
 
-/**
- * One of Import's two cards: Files on top,
- * Search under it, the same on a computer and a phone. The explanation sits in the title's (i).
- */
+/** One of Import's two cards (Search on top, Files under it); the explanation sits in the title's (i). */
 export function ImportCard({ title, info, label, children }: { title: string; info: string; label?: string; children: ReactNode }) {
   return (
     <Card aria-label={label ?? title} className="min-w-0">

@@ -14,10 +14,8 @@ import { savePhoneFile } from "./phoneImport";
 import { meterElement } from "./meter";
 import { cancelReview, nextReviewItem, skipReviewItem, useReviewPlace } from "../review";
 
-/**
- * Import's editor in the phone's own library: no server, so no effects; listen to the file, give
- * it its details, Save copies it into the music folder. Also the editor of a track that is a file on this phone: its details, Cancel and Save, the details written into the file.
- */
+/** Import's editor for a file on this phone: play it, give it its details, Save. Picked in Import it is copied into the
+ *  Music Folder; a phone track from the library gets its details written into the file. */
 export function PhoneEditor() {
   const picked = usePhoneImport((s) => s.file);
   const track = useEditTrack((s) => (s.editing?.phone ? s.editing.detail : null));

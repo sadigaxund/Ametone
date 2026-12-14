@@ -10,12 +10,8 @@ import { SourceSearchCard } from "./SourceSearchCard";
 import { ImportCard } from "./ImportCard";
 import { openDropped, PageDrop } from "./PageDrop";
 
-/**
- * Import: a Files card on top (the drop
- * zone, Choose Folder, Delete After Import) and a Search card under it when the server has a source plugin (link or
- * words, one choice per source when there are two or more, the results inside it). The phone has the same two cards
- * (phone/PhoneSourcePanel.tsx).
- */
+/** Import on a computer: Search when the server has a source plugin, then Files (drop zone, Choose Folder, Delete After
+ *  Import). The phone's twin is phone/PhoneSourcePanel.tsx. */
 export function SourcePanel() {
   const library = useServerSaveMode(); // a whole folder goes straight into the library
   const busy = useSource((s) => s.busy);

@@ -5,12 +5,8 @@ import { useIsMobile } from "@/util/useMediaQuery";
 import { setGroup } from "./fxActions";
 import { groupHasSettings } from "./pills";
 
-/**
- * The on/off mark after a tab's name: accent tick when the group plays, empty ring
- * when it is switched off (its settings stay); on a phone a dot (filled / hollow). No mark while nothing is set in
- * the group. Rendered in the tab's
- * `trailing` slot (a sibling of the trigger, so no button in a button).
- */
+/** The mark after a tab's name: a tick while the group plays, a ring while it is off, a dot on a phone; none while
+ *  nothing is set. Rendered in the tab's `trailing` slot. */
 export function GroupMark({ group, name }: { group: FxGroup; name: string }) {
   const on = useEffects((s) => s.groupOn[group]);
   const has = useEffects((s) => groupHasSettings(s, group));

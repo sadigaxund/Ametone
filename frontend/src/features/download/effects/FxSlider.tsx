@@ -24,12 +24,8 @@ interface Props {
 /** The library's sm thumb is 12px (size-3): its centre runs from 6px to 100% - 6px. */
 const THUMB = 12;
 
-/**
- * A slider row of the effects grid (mock V1). No value column: the value floats over the knob while you move,
- * hover or focus it. The knob moves freely while dragging and settles on the step on release (`snap="release"`).
- * The bubble is app-side (the library Slider has no floating readout, sadigaxund/my-you-eye#127) and drawn like the
- * library's Tooltip: same surface, border, radius, text size and shadow.
- */
+/** A slider row of the effects card: the value floats over the knob while it is moved, hovered or focused, drawn like
+ *  the Tooltip (upstream: sadigaxund/my-you-eye#127). The knob settles on its step on release. */
 // Kept on purpose: its own reset slot and value bubble (my-you-eye#112, #127); adopting the library slider changes the layout.
 export function FxSlider({ label, value, min, max, step, text, onChange, onCommit, resetTo, hint }: Props) {
   const [hover, setHover] = useState(false);

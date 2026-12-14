@@ -1,6 +1,5 @@
-// Import in the Android app: files come from the system picker or the This Phone search.
-// With a server they are uploaded (one opens in the editor with effects; several go straight into the library);
-// in the phone's own library they are copied into the music folder (one through the editor, without effects).
+// Import in the Android app, from the system picker or This Phone search. With a server files are uploaded; in the
+// phone's own library they are copied into the Music Folder. One file opens the editor, several go in at once.
 import { confirm } from "@/app/confirm";
 import { startReview } from "../review";
 import { importFiles } from "@/api";

@@ -9,11 +9,8 @@ import { currentFx, mixId, sourceParam } from "./mixFx";
 
 const H = 56; // bar area height (px)
 
-/**
- * The preview's track (layout A): loudness bars, two trim handles, the playhead; click or drag on the bars to seek.
- * The bars sit inset by half a handle line (2 px), so the visible handle lines meet the card's content edges (where the play
- * button and Before / After line up). The trim times are typed in the row below (T2, PreviewPanel).
- */
+/** The preview's track: loudness bars, two trim handles, the playhead; click or drag to seek. Inset by half a handle
+ *  line (2 px), so the handle lines meet the card's content edges. */
 export function WaveBars() {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);

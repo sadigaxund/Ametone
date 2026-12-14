@@ -1,7 +1,5 @@
-// Import's edit mode: Edit on a library track opens it
-// in Import, from its archived original. New becomes Cancel and Download becomes Save Changes; Import's own work is
-// set aside and comes back afterwards. Save Changes writes the details, and rebuilds the file in place only when the
-// effects or the cut changed (never a sibling track).
+// Import's edit mode: Edit opens a library track in Import from its original, with Cancel and Save; Import's own work
+// is set aside meanwhile. Save writes the details and rebuilds the file in place only when effects or the cut changed.
 import { coverUrl, editSource, getTrack, patchTrack, reprocessTrack, type LibraryItem, type LibraryItemDetail } from "@/api";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
@@ -117,11 +115,8 @@ function fill(detail: LibraryItemDetail, src: Awaited<ReturnType<typeof editSour
   if (!src.has_original) toastInfo("This file has no original, so only its details can change");
 }
 
-/**
- * Load a library track into Import. With its row in the library list (the usual case) the editor opens at once with
- * the row's details while the original loads behind it ("Loading the original", Save waits; VIS-25, * like a picked file, IMP-66); a failure goes back to where Edit was pressed. Without the row it waits as before.
- * Resolves false when it could not open at all (the caller stays where it is).
- */
+/** Load a library track into Import. With its library row the editor opens at once and the original loads behind it
+ *  (Save waits); a failure goes back. False when it could not open at all. */
 export async function openInImport(id: number, back: string): Promise<boolean> {
   const seq = ++openSeq;
   if (onPhone(id)) return openPhoneTrack(id, back);
@@ -175,10 +170,8 @@ export async function openInImport(id: number, back: string): Promise<boolean> {
   return true;
 }
 
-/**
- * The editor's page (`#/library/edit/<id>`) shows: its track opens, or is open already (it stays open until Save or
- * Cancel, whichever page shows meanwhile). Another track open with changes is asked about first. False: no such track.
- */
+/** The editor's page shows: its track opens, or is open already. Another track open with changes is asked about first.
+ *  False: no such track. */
 export async function enterEdit(id: number): Promise<boolean> {
   const from = openedFrom();
   const ed = useEditTrack.getState().editing;

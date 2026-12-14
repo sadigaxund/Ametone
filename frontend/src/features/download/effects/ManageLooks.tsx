@@ -9,11 +9,8 @@ import { confirm } from "@/app/confirm";
 import { useFxPresets } from "@/stores/fxPresets";
 import { nameTaken, orderedLooks, tidyName, type LookItem } from "./looks";
 
-/**
- * Manage Looks (mock L1): every Look in row order. Drag a row to reorder (the whole row, as in the sidebar);
- * yours can be renamed or deleted from ⋮; built-ins can be hidden and shown again, never deleted. Each change is
- * stored straight away.
- */
+/** Manage Looks: drag a row to reorder; rename or delete yours from ⋮; hide or show built-ins. Each change is stored
+ *  at once. */
 export function ManageLooks({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const doc = useFxPresets((s) => s.doc);
   const update = useFxPresets((s) => s.update);

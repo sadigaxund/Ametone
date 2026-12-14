@@ -7,10 +7,8 @@ import { ResultRow } from "../ResultRow";
 import { runSearch } from "./actions";
 import { canImportLinks, linkRowId, type LinkRow } from "./importLinks";
 
-/**
- * Search results from a source plugin, in the same row as This Phone's: a tap opens the item like a
- * pasted link; several can be picked and imported with the three choices (`importLinks.ts`).
- */
+/** A source plugin's results, in This Phone's row: a tap opens one like a pasted link, several are imported together
+ *  (importLinks.ts). */
 export function SearchResults() {
   const results = useSource((s) => s.results);
   const rows: LinkRow[] = useMemo(() => results.map((r) => ({ ...r, id: linkRowId(r) })), [results]);

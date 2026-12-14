@@ -3,10 +3,7 @@ import { usePipeline } from "@/stores/pipelineStore";
 
 const SHOWN_MS = 4000;
 
-/**
- * What the save is doing, for the bar's status slot (computers) and the Import button (phones): "Saved ✓" and
- * "Failed" (the error toast carries the reason) stay 4 s, then the slot is empty again.
- */
+/** What the save is doing, for the bar's status slot and the phone's Save button. "Saved ✓" and "Failed" stay 4 s. */
 export function useSaveStatus() {
   const { visible, pct, label, success, failed } = usePipeline();
   const saved = !failed && (success || (visible && pct >= 100));

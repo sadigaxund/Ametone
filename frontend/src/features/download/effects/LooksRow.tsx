@@ -8,11 +8,8 @@ import { captureLook, lookKeys, lookMatches, nameTaken, orderedLooks } from "./l
 import { ManageLooks } from "./ManageLooks";
 import { NamePopover } from "./NamePopover";
 
-/**
- * One-click Looks on one line across the card (mock L1): "+" saves the current settings of every tab as a Look,
- * then the Looks in your order (yours first by default, hidden built-ins left out), then Manage to reorder, rename,
- * delete or hide. The chip whose values are currently set shows pressed. The row scrolls sideways.
- */
+/** Looks on one sideways-scrolling line: "+" saves every tab's settings as a Look, then the Looks in your order, then
+ *  Manage. The Look whose values are set shows pressed. */
 export function LooksRow() {
   const fx = useEffects();
   const doc = useFxPresets((s) => s.doc);

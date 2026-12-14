@@ -8,10 +8,7 @@ import { invalidateSilence, initRange, loadBars, resetPreviewSession, updateSile
 
 const GENRE_SPLIT = /[|,;]/;
 
-/**
- * `onSourceReady`: hydrate the editor and reveal preview/options for a resolved source,
- * either a link resolved by a source plugin (`/search`) or an uploaded file (`/upload`).
- */
+/** Fill the editor for a resolved source: a link (`/search`) or an opened file (`/upload`). */
 export function onSourceReady(data: SourceInfo | UploadInfo, opts: { url?: string; isUpload?: boolean } = {}) {
   const upload = "is_upload" in data && data.is_upload ? (data as UploadInfo) : null;
   const isUpload = !!(opts.isUpload || upload);

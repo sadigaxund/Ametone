@@ -9,11 +9,8 @@ import { changeFx, setFx } from "./fxActions";
 import { FxRow } from "./FxRow";
 import { NamePopover } from "./NamePopover";
 
-/**
- * The Tone tab's EQ row (mocks E1, P1, S): the profile chooser (your profiles, then built-ins; yours can be
- * deleted), a dot after the name once the sliders differ from the profile, and a save button in the row's slot that
- * stores the current sliders as a new profile.
- */
+/** The Tone tab's EQ row: the profile chooser (yours, then built-ins), a dot when the sliders differ from the
+ *  profile, and a save button that stores them as a new profile. */
 export function EqRow() {
   const fx = useEffects();
   const mine = useFxPresets((s) => s.doc.eq);

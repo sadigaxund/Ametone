@@ -9,11 +9,8 @@ import { ImportCard } from "../source/ImportCard";
 import { SourceSearchCard } from "../source/SourceSearchCard";
 import { openPhoneFile, reviewPhoneFiles } from "./phoneImport";
 
-/**
- * Import in the Android app, the computer's order: Search (the source picker
- * holds This Phone beside the server's sources, plan 32), then Files (the system picker, Delete After Import). One
- * file opens in the editor; several ask: Add as They Are or Review One by One.
- */
+/** Import in the Android app: Search (This Phone beside the server's sources), then Files. One file opens the editor;
+ *  several ask Add as They Are or Review One by One. */
 export function PhoneSourcePanel() {
   const p = phonePlugin();
   const [busy, setBusy] = useState(false);

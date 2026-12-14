@@ -9,12 +9,8 @@ import { SearchResults } from "./SearchResults";
 import { ImportCard } from "./ImportCard";
 import { PHONE_INFO, PHONE_SOURCE, usePhoneSearch } from "../phone/usePhoneSearch";
 
-/**
- * Import's Search card for the server's source plugins (link or words, one choice per source when there are two or
- * more, the results inside it). Nothing when the server has no source. The computer's Import (SourcePanel) and the
- * Android app's (phone/PhoneSourcePanel) both show it above their other cards: the app shows plugin sources too
- * (the app ships no plugins and names only openly licensed ones).
- */
+/** Import's Search card: a link or words, one chip per source when there are several, the results inside it. Nothing when
+ *  there is no source. */
 export function SourceSearchCard() {
   const urlText = useSource((s) => s.urlText);
   const busy = useSource((s) => s.busy);
@@ -68,9 +64,7 @@ export function SourceSearchCard() {
         }
       />}
       {entries.length > 1 && (
-        // Every source at its full name, the card's width on a phone; the row scrolls sideways with faded edges when they
-        // do not fit (and). The control scrolls itself: in a ScrollArea it shrank to the
-        // card's width and cut the names instead.
+        // The control scrolls itself: inside a ScrollArea it shrank to the card's width and cut the names.
         <SegmentedControl
           size="sm" scrollable fade aria-label="Source" value={onPhone ? PHONE_SOURCE : current!.id} onValueChange={(searchSource) => patch({ searchSource })}
           options={entries.map((s) => ({ value: s.id, label: s.name }))} className="self-start max-sm:w-full max-sm:[&>button]:grow"

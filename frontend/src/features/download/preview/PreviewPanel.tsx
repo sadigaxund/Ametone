@@ -7,10 +7,7 @@ import { applyRange, commitRangeKnob, togglePreview } from "./controller";
 import { TimeField } from "./TimeField";
 import { WaveBars } from "./WaveBars";
 
-/**
- * Layout A: the bars with the trim handles, then one row: play, position / total, the trim
- * times (T2, typed in place) (Before / After is gone).
- */
+/** The preview card: the bars with the trim handles, then play, position / total and the typed trim times. */
 export function PreviewPanel() {
   const duration = usePreview((s) => s.duration);
   const playing = usePreview((s) => s.playing);

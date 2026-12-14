@@ -1,6 +1,5 @@
-// The one-clock preview player (AGENTS.md "Preview playback rules"). Every mix is decoded 2 s segments scheduled
-// on ONE AudioContext; the playhead is one number in song time. A mix plays through its own GainNode ("lane");
-// switching starts the new mix at the identical sample and ramps both gains in AudioContext time.
+// The preview player (AGENTS.md "Preview playback rules"): 2 s segments on one AudioContext, one playhead in song time.
+// Each mix has its own GainNode ("lane"); a switch starts at the same sample and ramps both gains.
 import { getMixInfo, focusMix, type Fx, type PreviewSource } from "@/api/preview";
 import { closeLane, fillLane, openLane, type Lane } from "./lanes";
 import { LOOKAHEAD, SEEK_FADE, START_DELAY, TICK_MS, type PlayerHooks } from "./playerConfig";

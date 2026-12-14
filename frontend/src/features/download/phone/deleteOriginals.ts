@@ -1,6 +1,5 @@
-// After an import is confirmed: delete the originals when Delete After Import is on.
-// Android: the phone's media asks once per batch (system dialog); files from the picker go at once. Desktop app: the
-// files on disk (never inside the library folder). A browser cannot delete anything, so it never gets here.
+// After a confirmed import, delete the originals when Delete After Import is on: Android asks once per batch, the
+// desktop app deletes files (never inside the library folder). A browser never gets here.
 import { phonePlugin } from "@/api/local/native";
 import { desktop } from "@/app/desktop";
 import { toastInfo } from "@/app/toast";

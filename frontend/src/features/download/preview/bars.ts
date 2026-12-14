@@ -1,7 +1,5 @@
-// The preview's bars: loudness over song time, and which effects each part was
-// heard with. "Before" is the source, measured once on the server (GET /preview/envelope, dBFS every 50 ms, full
-// band). "After" is measured here from the very audio the preview plays: each decoded 2 s segment of a mix is
-// measured as it arrives, so the bars show what the effects really do; parts not rendered yet show the source.
+// The preview's bars: loudness over song time, measured from each decoded segment as it plays; parts not heard yet show
+// the source's loudness (GET /preview/envelope, dBFS every 50 ms).
 import { create } from "zustand";
 import type { Mix } from "./segments";
 

@@ -20,12 +20,8 @@ const busy = (b: boolean) => useSource.getState().patch({ busy: b });
 
 let linkSeq = 0;
 
-/**
- * Resolve a link through its source plugin; `/search` also starts the background pre-cache server-side. The editor
- * opens at once with "Looking up the link" in the bar (VIS-25) and fills in when the plugin answers;
- * what was typed meanwhile stays. A link to several goes back to the search with its tracks as results; a failure
- * goes back to the search with the link still in the field.
- */
+/** Resolve a link through its source plugin. The editor opens at once and fills in when the plugin answers, keeping what
+ *  was typed. A link to several shows its tracks as results; a failure goes back to the search with the link. */
 export async function runSearch(url: string) {
   if (openShareLink(url)) return; // someone's Ametone share link: its guest page in the Library
   resetToSearch();

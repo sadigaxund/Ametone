@@ -1,6 +1,5 @@
-// Painting the preview bars: one bar every STEP px, its height the loudness there (Before: the source; After: the
-// mix as rendered, the source where not rendered yet). One colour: the part already heard is brighter,
-// the trimmed-away part is the border colour; no colour per mix (that was too busy).
+// Paints the preview bars, one every STEP px, as high as the loudness there. One colour: heard parts brighter, the
+// trimmed-away part in the border colour.
 import { HZ, heardAt, type Heard } from "./bars";
 import { tokenColor } from "./tokens";
 

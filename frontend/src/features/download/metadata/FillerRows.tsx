@@ -3,11 +3,8 @@ import { Row } from "@/features/metadata/CustomTagRows";
 const NOOP = () => {};
 const MAX_ROWS = 16;
 
-/**
- * Empty custom-tag rows that fill whatever height the Metadata card is stretched to when the Effects card
- * is taller (LOCKED layout rule). Pure CSS, no measuring: the list is out of flow (never makes the card taller)
- * and wraps as a column, so a row that does not fully fit moves to a second column that is clipped away.
- */
+/** Empty custom-tag rows filling the Metadata card's height when the Effects card is taller. Out of flow and wrapped as
+ *  a column, so a row that does not fit moves to a clipped second column. */
 export function FillerRows() {
   return (
     <div data-filler className="relative min-h-0 flex-1" aria-hidden>

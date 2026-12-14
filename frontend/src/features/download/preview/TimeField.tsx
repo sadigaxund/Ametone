@@ -8,11 +8,8 @@ interface Props {
   onCommit: (seconds: number) => void;
 }
 
-/**
- * A time that is typed where it stands (mock 4): always the same field in the same font, size and place,
- * so nothing moves when it is clicked. Only an underline shows its state: hover, typing, a time that can't be read.
- * Enter or clicking away applies; Escape puts the old value back. Accepts 1:50, 110 (seconds) and 1m50.
- */
+/** A time typed where it stands; only an underline shows hover, typing or an unreadable time. Enter or clicking away
+ *  applies, Escape restores. Accepts 1:50, 110 (seconds) and 1m50. */
 export function TimeField({ label, value, onCommit }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? formatTime(value);

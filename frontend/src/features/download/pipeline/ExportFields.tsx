@@ -18,10 +18,8 @@ const FORMATS: { value: Format; label: string }[] = [
   { value: "wav", label: "WAV" },
 ];
 
-/**
- * Bar control: ONE joined control, [file name | ".ext v" dropdown]. The extension trigger sits in the Input's trailing slot
- * so a long name truncates before it, never under it (the Input pads itself by the slot's measured width).
- */
+/** One joined control: file name | extension. The extension sits in the Input's trailing slot, so a long name is cut
+ *  before it. */
 export function ExportFields() {
   const m = useMeta();
   const lossless = useSource((s) => s.lossless);
