@@ -9,10 +9,17 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 - [ ] **An import queue on the server.** Add and Review Later on several results are worked through by the page, one after another (`importLinks` in `frontend/src/features/download/source/importLinks.ts`): a page that is reloaded or closed leaves the rest out, and failures are only counted in a toast at the end. Wanted: the page sends the whole list once and the server does the rest. Proposed, not agreed yet:
   - The queue is kept on disk and goes on after a restart. An item already waiting or already in the library is not taken twice, so sending a list again is harmless.
   - Each track shows in the library as soon as it is in. A failed one is tried again by itself a few times, then listed with its reason and Try Again.
-  - Progress: one quiet line in Import ("Importing 4 of 10") that opens the list with Stop, gone when all went well. Mockups first.
+  - Progress: a pill in the toast's shape and place ("Importing 4 of 10", a ring), which stays until all is done and opens a list by a tap: the track coming in now, those waiting, the failed ones with their reason and Try Again, and Stop. The list is a sheet on a phone and a small panel on a computer, not a library view. Mockups first. The same pill can serve Upload progress (Later).
   - On a server without a library the server keeps the finished files for a while, and the app takes them into the Music Folder when it is open.
   - Skip and Cancel in a review use the same queue. An older server keeps today's way.
-- [ ] **Several artists from a link stay several, and its album is filled in.** A plugin's artists reach the editor as one text (`data.author` in `hydrate.ts`, `info.author` in `importLinks.ts`), so "A, B, C" becomes one artist. Commas are never split, names hold them too ("Earth, Wind & Fire"). Proposed, not agreed yet: a plugin may answer `artists` as a list, used as it is, and one without it keeps today's way; the `album` a plugin already answers is used in both places too.
+- [ ] **All details a link's source knows are filled in.** The editor (`hydrate.ts`) and the import of several results (`importLinks.ts`) take only title, author and the year of `upload_date`. To build, in both places and in the import queue alike:
+  - **Artists:** a plugin may answer `artists` as a list, used as it is. A text is never split at commas, names hold them ("Earth, Wind & Fire"). Without the list, `author` stays one artist as today.
+  - **Album:** plugins answer it already, Ametone drops it.
+  - **Year:** a plugin may answer `year`, the release's. Without it, the year of `upload_date` as today (a song released in 1987 and uploaded in 2021 says 2021).
+  - **Track number** (into the Track tag) and **genre**, where the source knows them, as optional answers too.
+  - The plugins: the links' one takes artists from the embedded player, album, year and track number from the page; the video one takes artists, album and release year where a music track names them, a plain video keeps its channel name and upload year; both archive.org ones answer all creators, not only the first, and the track number.
+  - Names and ids come from title, album and artist, so a track imported before would come in a second time under its fuller name: an import of several looks for the source item itself and leaves it alone when the library has it whole.
+  - With it: the guide's Writing a Plugin page, `docs/spec/import.md`, a guard with a stand-in plugin, new plugin versions.
 
 ## Later
 
