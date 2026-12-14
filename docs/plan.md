@@ -12,7 +12,7 @@ Ideas kept for later. Not started until the owner says so.
 
 - **More source plugins:** a link resolver through song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music), Bandcamp, SoundCloud. Not podcasts.
 - **Metadata search:** a new plugin kind that fills and fixes details: MusicBrainz (free, no key, one request a second), AcoustID fingerprints (free key for non-commercial use, needs `fpcalc`), lyrics from LRCLIB. Later perhaps recognising a song that plays nearby, which needs a recognition service such as AudD or ACRCloud.
-- **Play Store:** a developer account, a closed test of 14 days with 12 testers, a privacy policy, the Data Safety form, a trademark check on "Ametone" first. Open: whether it costs anything (Play Billing, a trial) and whether payouts work in the owner's country.
+- **Play Store:** deferred. Needed: an app bundle (`.aab`) from the release script, a privacy policy page linked in the app, the listing (texts, screenshots, banner), a background playback video, a test server for reviewers with openly licensed music and only the Internet Archive plugin, the Play Console forms, the existing signing key uploaded before the first release, a closed test with at least 12 testers for 14 days, and a trademark check on "Ametone" first. Open: what is free and what is paid.
 - **Home screen widget** on Android.
 - **Invite links** for new accounts, instead of the admin setting a first password.
 - **Jellyfin, Subsonic or Navidrome as a library source.** Open: how details map onto theirs (several values in a field, own tags, cut ranges), and whether edits are written back.
