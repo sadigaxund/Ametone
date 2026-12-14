@@ -1,5 +1,7 @@
-// Resume across reloads (ametone_resume in localStorage): remember what was playing + where.
-const KEY = "ametone_resume";
+// Resume across reloads (ametone_resume in localStorage): remember what was playing + where. Its list: keepList.ts.
+import { GUEST } from "@/app/guest";
+
+const KEY = GUEST ? `ametone_resume.${GUEST}` : "ametone_resume";
 
 export interface ResumeState {
   id: number;

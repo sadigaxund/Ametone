@@ -9,6 +9,7 @@ import { usePlayer, usePlayerTime, type QueueEntry } from "@/stores/playerStore"
 import { deviceId } from "./device";
 import { getAudio, setBorrowed, borrowed, soundsHere } from "./engine";
 import { fadeTo } from "./fade";
+import { withoutList } from "./keepList";
 import { pressedAt } from "./press";
 
 interface Shared {
@@ -127,6 +128,10 @@ export async function onState(s: SharedState) {
   joined = true;
   if (s.active === me) {
     mine = true;
+    if (withoutList() && s.track_id && sharedList.includes(s.track_id) && s.track_id === keyOf(usePlayer.getState().track)) {
+      const l = listOf(s);
+      if (l.list.length) usePlayer.getState().patch(l);
+    }
     if (closedAway && rejoined && !sounding) void postShared("close", { device: me });
     else if (rejoined) rejoinHandlers.forEach((fn) => fn());
   } else if (sounding && (!was || opening) && goesOn(s)) {
@@ -179,17 +184,25 @@ function libraryItems(): LibraryItem[] {
   return queryClient.getQueryData<{ items: LibraryItem[] }>(["library"])?.items ?? [];
 }
 
+const keyOf = (t: LibraryItem | null) => t && (t.track_id || t.youtube_id);
+
 let qid = 1e6;
-/** Show the active device's playback in this player: track, list, order, queue, modes, and a moving position. */
-function mirror(s: SharedState) {
+/** The server's list in this player's form: order, queue and modes with it. */
+function listOf(s: SharedState) {
   const byKey = new Map(libraryItems().map((it) => [it.track_id || it.youtube_id, it]));
   const list = sharedList.flatMap((k) => byKey.get(k) ?? []);
   const whole = list.length === sharedList.length;
   const queue: QueueEntry[] = s.queue.flatMap((k) => { const t = byKey.get(k); return t ? [{ qid: ++qid, track: t }] : []; });
+  return {
+    list, queue, shuffle: s.shuffle, repeat: s.repeat, contextLabel: s.label,
+    order: whole ? s.order : list.map((_, i) => i), pos: whole ? s.pos : Math.max(0, list.findIndex((t) => keyOf(t) === s.track_id)),
+  };
+}
+
+/** Show the active device's playback in this player: track, list, order, queue, modes, and a moving position. */
+function mirror(s: SharedState) {
   usePlayer.getState().patch({
-    track: (s.track_id && byKey.get(s.track_id)) || null,
-    list, queue, shuffle: s.shuffle, repeat: s.repeat, contextLabel: s.label, playing: sharedPlaying(s), loading: false,
-    order: whole ? s.order : list.map((_, i) => i), pos: whole ? s.pos : Math.max(0, list.findIndex((t) => (t.track_id || t.youtube_id) === s.track_id)),
+    ...listOf(s), track: libraryItems().find((t) => keyOf(t) === s.track_id) ?? null, playing: sharedPlaying(s), loading: false,
   });
   setBorrowed(!!usePlayer.getState().track);
   const tick = () => usePlayerTime.setState({ currentTime: Math.min(sharedPosition(s), s.duration || Infinity), duration: s.duration });

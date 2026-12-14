@@ -1,7 +1,7 @@
-// Display settings belong to the account: when another one signs in here, the current settings are set aside under the last
+// Display settings and the player's last track belong to the account: when another one signs in here, the current settings are set aside under the last
 // account's id, that account's come back, and the page reloads once.
 
-const KEYS = ["ametone.backdrop", "ametone.ambient", "ametone.rain", "ametone.uiScale", "ametone.libraryStart", "ametone.stories.daily", "ametone.stats.range", "ametone.stats.top"];
+const KEYS = ["ametone.backdrop", "ametone.ambient", "ametone.rain", "ametone.uiScale", "ametone.libraryStart", "ametone.stories.daily", "ametone.stats.range", "ametone.stats.top", "ametone_resume", "ametone_resume.list"];
 const LAST = "ametone.account";
 
 /** Called with the signed-in account's id (or "" when sign-in is off). Returns true when the page is reloading. */

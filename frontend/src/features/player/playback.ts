@@ -2,7 +2,7 @@
 import { useOffline } from "@/features/offline/store";
 import type { LibraryItem } from "@/api";
 import { saveModes, usePlayer, type PlayerState } from "@/stores/playerStore";
-import { HISTORY_MAX, identityOrder, shuffledOrder, startOrder } from "./order";
+import { HISTORY_MAX, identityOrder, placeIn, shuffledOrder, startOrder } from "./order";
 import { audioPosition, borrowed, dropLoad, getAudio, loadTrack, seekAudio, setBorrowed } from "./engine";
 import { control, handoverBusy } from "./handover";
 import { audibleIntent, softPause, softPlay } from "./fade";
@@ -123,7 +123,7 @@ export function hasNextAuto(): boolean {
   if (queue.length) return true;
   if (!list.length) return false;
   if (repeat !== "off") return true;
-  const at = order[pos] === currentIndex() ? pos : Math.max(0, order.indexOf(currentIndex()));
+  const at = placeIn(order, pos, currentIndex());
   return at + 1 < (order.length === list.length ? order.length : list.length);
 }
 
@@ -156,7 +156,7 @@ function stepHere(delta: 1 | -1, auto: boolean, left = state().list.length + sta
     }
     if (!list.length) return;
     // The order can be stale (a queued track played, or the list changed): continue from the current track.
-    let at = order[pos] === currentIndex() ? pos : Math.max(0, order.indexOf(currentIndex()));
+    let at = placeIn(order, pos, currentIndex());
     let nextOrder = order.length === list.length ? order : identityOrder(list.length);
     if (at + 1 >= nextOrder.length) {
       if (repeat === "off") {

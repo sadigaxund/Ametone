@@ -5,6 +5,7 @@ import { toastError } from "@/app/toast";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { audioPosition, borrowed, dropLoad, getAudio, loadTrack, onAudio, playLoaded, soundsHere } from "./engine";
 import { fadeTo } from "./fade";
+import { withoutList } from "./keepList";
 import { clearPress, notePress } from "./press";
 import { readResume } from "./resume";
 import { freeze, me, needsTakeover, noteState, onAsk, onRejoin, onState, onUnowned, pressedHere, setTaking, stopHere, sharedListIds, sharedPlaying, sharedPosition, useShared } from "./shared";
@@ -161,10 +162,13 @@ function snapshot(full = false) {
   const sig = `${ids.length}:${ids.join(",")}`;
   const withList = full || sig !== lastListSig || sharedListIds().join(",") !== ids.join(",");
   lastListSig = sig;
+  const list = withoutList() ? {} : {
+    pos: p.pos, order: p.order, queue: p.queue.map((e) => key(e.track)), shuffle: p.shuffle, repeat: p.repeat, label: p.contextLabel,
+    ...(withList ? { list: ids } : {}),
+  };
   return {
     position: audioPosition() || 0, playing: !el.paused, pressed: pressedHere(), duration: Number.isFinite(el.duration) ? el.duration : 0,
-    track_id: p.track ? key(p.track) : null, pos: p.pos, order: p.order, queue: p.queue.map((e) => key(e.track)),
-    shuffle: p.shuffle, repeat: p.repeat, label: p.contextLabel, ...(withList ? { list: ids } : {}),
+    track_id: p.track ? key(p.track) : null, ...list,
   };
 }
 

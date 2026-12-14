@@ -9,6 +9,11 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Fixed
+- The app opened again after it was closed, or after the phone ended it, has its whole list: Next and Previous work, and Up Next, Shuffle and Repeat are as they were. Before, only the track came back, and the other devices lost the list too.
+- After a queued track from outside the list, the list goes on from its place and not from its second track.
+- A Music Folder track in Up Next stays there when the library is loaded again.
+
 ## [2026.12.10] - 2026-12-14
 
 ### Upgrading

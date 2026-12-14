@@ -9,6 +9,7 @@ import { initPlayer } from "./events";
 import { startReports } from "./handover";
 import { startShared } from "./stream";
 import { playOpenedFile, useOpenedFile } from "./openedFile";
+import { startKeepingList } from "./keepList";
 import { restoreResume } from "./restore";
 import { MiniBar } from "./MiniBar";
 import { NowPlayingPanel } from "./NowPlayingPanel";
@@ -39,6 +40,7 @@ export function PlayerChrome() {
     // Shared playback across devices: follow the server, report while this device plays.
     startShared();
     startReports();
+    startKeepingList();
     void restoreResume();
   }, [serverSave]);
   const opened = useOpenedFile((s) => s.uri);

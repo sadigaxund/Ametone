@@ -41,7 +41,10 @@ export function syncLibrary(items: LibraryItem[]) {
   patch({
     track,
     list: s.list.map((t) => now(t) ?? t),
-    queue: s.queue.flatMap((e) => { const t = now(e.track); return t ? [{ ...e, track: t }] : []; }),
+    queue: s.queue.flatMap((e) => {
+      const t = now(e.track) ?? (e.track.share || e.track.file || e.track.id < 0 ? e.track : null);
+      return t ? [{ ...e, track: t }] : [];
+    }),
   });
 }
 
