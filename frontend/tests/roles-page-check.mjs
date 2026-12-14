@@ -1,6 +1,5 @@
-// What each role sees (docs/spec/roles.md, SET-45): signs in as a listener, an editor and an admin, on a server with a
-// library, on one without, and on one that uses another server's, and compares the page with the tables.
-// Usage: npm run build && node frontend/tests/roles-page-check.mjs   (starts its own servers)
+// What each role sees (docs/spec/roles.md, SET-45), on a server with a library, without one, and using another server's.
+// Usage (own backend; ffmpeg, npm run build): node frontend/tests/roles-page-check.mjs
 import fs from "node:fs";
 import path from "node:path";
 import { loadPlaywright, newContext, reporter, sleep, startBackend, tone } from "./guard-lib.mjs";

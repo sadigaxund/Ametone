@@ -1,7 +1,5 @@
-// Guard for PHN-33: Change Server in the Android app's page. The same server at another address keeps everything on the
-// device; another server says first what goes (with its size, and what could not be sent), and then the copies, the
-// choices of what to keep and the old server's remembered lists are gone while its waiting changes stay for it.
-// Starts its own backends on throwaway libraries (ffmpeg) and stops them again.
+// PHN-33: Change Server keeps everything when it is the same server at another address; another server says first what
+// goes, and only the old server's waiting changes stay.
 // Usage: VITE_APP=1 npx vite build --outDir <dir> --emptyOutDir; node frontend/tests/change-server-check.mjs <dir>
 import fs from "node:fs";
 import http from "node:http";

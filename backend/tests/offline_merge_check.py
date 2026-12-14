@@ -1,11 +1,7 @@
-"""
-Changes made while the server was away (SRV-40): the last edit wins per detail and the value that
-lost is kept, the latest Favorite change wins, POST /changes answers each change on its own and takes none twice, a
-wrong device clock is corrected, an app without times merges as before, a listen sent twice counts once.
+"""Changes made while the server was away (SRV-40): the last edit wins per detail and the losing value is kept, a change
+is taken once, a wrong clock is corrected, a listen sent twice counts once.
 
-Starts its own server on a throwaway library; nothing of yours is touched.
-Usage: python backend/tests/offline_merge_check.py   (project venv, ffmpeg; about 10 s)
-"""
+Usage (own throwaway server): python backend/tests/offline_merge_check.py   (ffmpeg; about 10 s)"""
 import datetime
 import json
 import os

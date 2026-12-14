@@ -1,7 +1,6 @@
-// Guard for LIB-62 and LIB-63 on the page: a track whose file is gone shows a warning mark in place of its length, its
-// menu offers Look Again and Remove, lists play past it, the filter and Stats show the missing ones, editors hear of it
-// once, and a music folder that is away is one banner. Computer and phone width. Own backend (ffmpeg).
-// Usage: npm run build; node frontend/tests/missing-files-check.mjs        (SHOTS=<dir> keeps pictures)
+// LIB-62 and LIB-63 on the page: the mark and menu of a missing track, lists that play past it, the filter, Stats, the
+// notice, and the banner for a folder that is away.
+// Usage (own backend; ffmpeg, npm run build): node frontend/tests/missing-files-check.mjs   (SHOTS=<dir> keeps pictures)
 import fs from "node:fs";
 import path from "node:path";
 import { loadPlaywright, newContext, reporter, sleep, startBackend, tone } from "./guard-lib.mjs";

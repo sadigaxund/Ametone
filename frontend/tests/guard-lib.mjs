@@ -1,6 +1,5 @@
-// Shared helpers for the guard tests that run against their own throwaway backend (ply-*, imp-*, lib-*):
-// start the app on a free port with an empty library in a temp folder, upload small tracks, stop only that process.
-// Needs ffmpeg, a Python with the backend's packages (AMETONE_PYTHON, default python3), and a built UI (npm run build).
+// Shared helpers for the guards: the app on a free port with an empty library, small uploaded tracks, and a clean stop.
+// Needs ffmpeg, a built UI and a Python with the backend's packages (AMETONE_PYTHON).
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
@@ -87,11 +86,8 @@ export async function newContext(browser, opts) {
   return ctx;
 }
 
-/**
- * The environment for an Electron window in a desktop guard: only on the virtual screen of `xvfb-run -a`, never on the
- * real one. An X11 session, its own empty runtime folder (no Wayland socket
- * to find), and a refusal to start on the real X display.
- */
+/** The environment for an Electron window in a desktop guard: only the virtual screen of `xvfb-run -a`, with its own runtime
+ *  folder; it refuses the real display. */
 export function desktopEnv(extra = {}) {
   const display = process.env.DISPLAY ?? "";
   if (!display || display === ":0" || display === ":1") {

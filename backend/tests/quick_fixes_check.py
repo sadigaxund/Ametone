@@ -1,9 +1,6 @@
-"""
-Checks for three hardening fixes: the accounts file, the browser download clean-up, and the numbers
-given to the audio filters. Runs on throwaway folders; your library and server are not touched.
+"""The accounts file, the browser download clean-up and the numbers given to the audio filters.
 
-Usage: python backend/tests/quick_fixes_check.py   (project venv or /usr/bin/python3 with the deps; a few seconds)
-"""
+Usage (own throwaway server): python backend/tests/quick_fixes_check.py"""
 import json
 import os
 import sys

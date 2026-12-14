@@ -1,9 +1,6 @@
-"""
-Shared lists are copies, and the ones with Keep Up to Date on follow their source (spec SHR-02, SHR-16, SHR-28).
+"""Shared lists are copies; the ones with Keep Up to Date follow their source (SHR-02, SHR-16, SHR-28).
 
-Starts its own server on a throwaway library with two accounts; your library and server are not touched.
-Usage: python backend/tests/share_follow_check.py   (project venv, ffmpeg; about 20 s)
-"""
+Usage (own throwaway server): python backend/tests/share_follow_check.py   (ffmpeg; about 20 s)"""
 import base64
 import io
 import json

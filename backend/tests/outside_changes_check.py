@@ -1,9 +1,6 @@
-"""
-Music files moved, renamed, changed or deleted outside Ametone (spec LIB-59 to LIB-62), and the whole music folder away.
+"""Music files moved, renamed, changed or deleted outside Ametone (LIB-59 to LIB-62), and the whole folder away.
 
-Starts its own server on a throwaway library; your library and server are not touched.
-Usage: python backend/tests/outside_changes_check.py   (project venv, ffmpeg; about 2 min)
-"""
+Usage (own throwaway server): python backend/tests/outside_changes_check.py   (ffmpeg; about 2 min)"""
 import json
 import os
 import shutil

@@ -1,6 +1,6 @@
-// Guard for LIB-63 in the desktop app: started while the drive with its music folder is not connected, the window says
-// so and offers another folder, makes nothing in its place, and opens the library by itself once the folder is there.
-// Needs Electron in desktop/node_modules (or ELECTRON=<binary>), ffmpeg, a built UI, a display.
+// LIB-63 in the desktop app: started without its music folder, the window says so, makes nothing in its place and opens
+// the library once the folder is there.
+// Needs Electron (desktop/node_modules or ELECTRON=<binary>), ffmpeg and a built UI.
 // Usage: xvfb-run -a node frontend/tests/desktop-folder-away-check.mjs
 import fs from "node:fs";
 import os from "node:os";

@@ -1,15 +1,7 @@
-// Guard for offline storage in the desktop app (AGENTS.md > Serving > Offline audio): in the desktop app on a remote
-// library, "Keep Offline" on Favorites stores the tracks in the page's storage (OPFS), they are still there after the
-// app is closed and started again (same address: desktop.json keeps the port), and still marked as kept.
-//
-// Usage: node frontend/tests/desktop-offline.mjs <ownerUrl> [dataDir]
-//   <ownerUrl>  a running Ametone server with at least one Favorite (e.g. http://127.0.0.1:8785); it must be reachable
-//               without sign-in. The app is pointed at it through PUT /remote/servers.
-//   [dataDir]   Electron's user-data folder (default: a fresh folder in the OS temp dir, removed first).
-// Env: AMETONE_PYTHON  the Python (with the backend's packages) the app starts its backend with (default python3)
-//      PLAYWRIGHT      path to Playwright's index.mjs (_electron needs Playwright)
-//      ELECTRON        the electron binary (default <repo>/desktop/node_modules/electron/dist/electron)
-// Needs a display: on a headless machine run it under xvfb-run. Audio is muted (--mute-audio).
+// Offline storage in the desktop app on a remote library: Keep Offline on Favorites stores the tracks, and they are still
+// there after a restart. <ownerUrl> needs a Favorite and no sign-in.
+// Env: AMETONE_PYTHON, PLAYWRIGHT=<index.mjs>, ELECTRON=<binary>.
+// Usage: xvfb-run -a node frontend/tests/desktop-offline.mjs <ownerUrl> [dataDir]
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

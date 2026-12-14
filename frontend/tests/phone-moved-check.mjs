@@ -1,5 +1,5 @@
-// Guard for LIB-59 and LIB-60 on the phone: files of the Music Folder moved, renamed, changed or deleted outside the
-// app. The app's page in a browser with a stand-in for the Android plugin; no server, no device.
+// LIB-59 and LIB-60 on the phone: files moved, renamed, changed or deleted outside the app. A stand-in replaces the
+// Android plugin.
 // Usage: VITE_APP=1 npx vite build --outDir <dir> --emptyOutDir; node frontend/tests/phone-moved-check.mjs <dir>
 import fs from "node:fs";
 import http from "node:http";

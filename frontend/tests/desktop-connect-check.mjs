@@ -1,6 +1,6 @@
-// Guard for DSK-20 to DSK-22 in the desktop app: the first start's dialog, each step and the reasons it does not work,
-// nothing kept before it worked, the Library at the end, Add Server, Sign In Again, and from a folder to a server.
-// Needs Electron in desktop/node_modules (or ELECTRON=<binary>), ffmpeg, a built UI, a display.
+// DSK-20 to DSK-22 in the desktop app: the first start's dialog, its steps and errors, nothing kept before it worked,
+// Add Server, Sign In Again, and from a folder to a server.
+// Needs Electron (desktop/node_modules or ELECTRON=<binary>), ffmpeg and a built UI.
 // Usage: xvfb-run -a node frontend/tests/desktop-connect-check.mjs [folder for screenshots]
 import fs from "node:fs";
 import http from "node:http";

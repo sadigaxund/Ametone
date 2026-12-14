@@ -1,8 +1,6 @@
-// Every toast text is one sentence of at most 90 characters (docs/spec TST-01): written for the
-// narrowest phone, three lines of about 30 characters, and with no semicolon (VIS-24). Scans frontend/src for toastInfo / toastError / toastFail calls.
-// A text must be a string or template literal (`${...}` counts as 4 characters, a number); anything else (a variable,
-// an error's message) fails, unless the line or the line above carries `// toast-passthrough: <why>`.
-// Usage: node frontend/tests/toast-length-check.mjs   (no browser)
+// TST-01, VIS-24: every toast text is a literal sentence of at most 90 characters without a semicolon, unless marked
+// `// toast-passthrough: <why>`.
+// Usage: node frontend/tests/toast-length-check.mjs
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, dirname } from "node:path";
 import { fileURLToPath } from "node:url";

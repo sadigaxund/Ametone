@@ -1,8 +1,6 @@
-// A server without a library, used as its owner and their friends do (SET-50): the first start, Settings with Users, a
-// user added by clicking, who signs in, imports a file and gets it back, and may change nothing on the server.
-//
-//   npm run build && node frontend/tests/plugin-only-check.mjs        (starts its own server on port 8747)
-// Playwright as in preview-click-probe.mjs (PLAYWRIGHT=/abs/path/index.mjs). Needs ffmpeg. Exit code 1 when a check fails.
+// SET-50: a server without a library: first start, Settings with Users, and a user who signs in, imports a file, gets it
+// back and may change nothing on the server.
+// Usage (own backend; ffmpeg, npm run build): node frontend/tests/plugin-only-check.mjs
 import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";

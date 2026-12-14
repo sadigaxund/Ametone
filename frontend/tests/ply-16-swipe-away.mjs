@@ -1,8 +1,6 @@
-// Guard for PLY-16 (docs/spec/player.md): on a phone, swiping the player island to either side closes the player and
-// clears the queue. Checks that a press on Play / Pause never starts one, that a short swipe springs back both ways, and
-// that a quick flick is enough to the right only.
-// Starts its own backend on a throwaway library (needs ffmpeg, a built UI: npm run build) and stops it again.
-// Usage: node frontend/tests/ply-16-swipe-away.mjs        Env: PLAYWRIGHT=<path to index.mjs>, AMETONE_PYTHON=<python>
+// PLY-16: swiping the island to either side closes the player and clears the queue; not from Play / Pause, not a short
+// swipe, and a quick flick only to the right.
+// Usage (own backend; ffmpeg, npm run build): node frontend/tests/ply-16-swipe-away.mjs
 import os from "node:os";
 import path from "node:path";
 import { loadPlaywright, newContext, reporter, sleep, startBackend, tone } from "./guard-lib.mjs";

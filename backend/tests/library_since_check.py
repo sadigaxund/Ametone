@@ -1,12 +1,7 @@
-"""
-The library list fetched as changes: `GET /library?since=<rev>` answers only the rows that changed
-and the ids that went. Every kind of change must show: an edit, a Favorite, a play, a delete, a restore, a new track;
-an unknown or old rev gets the whole list. A new route that changes tracks is covered without counting anything,
-because the server compares each row with what it sent before (changes.py); this check keeps it that way.
+"""`GET /library?since=<rev>` answers only the rows that changed and the ids that went, for every kind of change; an
+unknown rev gets the whole list.
 
-Starts its own server on a throwaway folder (needs ffmpeg); your library and server are not touched.
-Usage: python backend/tests/library_since_check.py
-"""
+Usage (own throwaway server): python backend/tests/library_since_check.py   (ffmpeg)"""
 import json
 import os
 import subprocess

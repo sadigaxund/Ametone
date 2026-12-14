@@ -1,12 +1,7 @@
-"""
-Sign-in hardening (throttle.py): tries to get past the limits on guessing.
+"""Tries to get past the limits on guessing passwords (throttle.py). Each test visitor is a made-up internet address in
+CF-Connecting-IP, which the server believes from this machine.
 
-Starts its own server on a throwaway folder; your library and server are not touched. Requests come from this
-machine, so the Cloudflare header `CF-Connecting-IP` is believed (as from a tunnel on this machine): each test
-"visitor" is a made-up internet address.
-
-Usage: python backend/tests/auth_hardening_check.py   (project venv; about 20 s)
-"""
+Usage (own throwaway server): python backend/tests/auth_hardening_check.py   (about 20 s)"""
 import os
 import socket
 import subprocess

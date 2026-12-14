@@ -1,12 +1,6 @@
-// Crossfade check (PLY-41): with Crossfade on, the last seconds of a track start the next one on the player's second
-// element; both fades run on the AudioContext clock (equal power: a² + b² stays 1) and the old element lets go after.
-// Off, or the page off screen: no second element, no audio engine (Firefox), the next track starts at the end.
-//
-//   node frontend/tests/crossfade-check.mjs [baseUrl]                 (default http://localhost:8765)
-//   BROWSER=firefox node frontend/tests/crossfade-check.mjs <url>
-// Needs a server with a list of 2+ tracks longer than 30 s in Favorites (`--demo` has them). Audio to a null sink, as
-// for the click probe: `M=$(pactl load-module module-null-sink sink_name=probe); PULSE_SINK=probe PROBE_NO_MUTE=1 ...`.
-// Playwright as in preview-click-probe.mjs (PLAYWRIGHT=/abs/path/index.mjs). Exit code 1 when a check fails.
+// PLY-41: the next track starts on the second element, with equal-power fades on the AudioContext clock; off or page
+// hidden: no second element. Needs 2+ Favorites over 30 s (`--demo`) and a null sink, as preview-click-probe.mjs.
+// Usage: [BROWSER=firefox] node frontend/tests/crossfade-check.mjs [baseUrl]   (default http://localhost:8765)
 const PW = process.env.PLAYWRIGHT ?? "/home/sakhund/Personal/Projects/Portfolio/node_modules/playwright/index.mjs";
 const { chromium, firefox } = await import(PW);
 const BASE = (process.argv[2] ?? "http://localhost:8765").replace(/\/$/, "");

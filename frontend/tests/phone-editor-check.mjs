@@ -1,7 +1,5 @@
-// Guard for IMP-40 in the Android app's own library: Edit on a phone track
-// opens Import's editor (no effects), Save writes the details into the file, Cancel and Back leave, the typed changes
-// stay for that track (NAV-4) and another track asks first (NAV-6). The app's page in a browser with a stand-in for
-// the Android plugin; no server, no device.
+// IMP-40 in the phone's own library: Edit opens Import's editor, Save writes the file, Cancel and Back leave, typed
+// changes stay (NAV-4) and another track asks first (NAV-6). A stand-in replaces the Android plugin.
 // Usage: VITE_APP=1 npx vite build --outDir <dir> --emptyOutDir; node frontend/tests/phone-editor-check.mjs <dir>
 import fs from "node:fs";
 import http from "node:http";

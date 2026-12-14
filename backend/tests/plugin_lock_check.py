@@ -1,11 +1,7 @@
-"""
-Plugin builds keep their dependencies where the last good build had them (plugins.py `_write_lock`): adding or
-removing a plugin does not move another plugin's libraries to whatever is newest that day; an update re-resolves
-them; a plugin that needs newer ones still installs (the build resolves afresh).
+"""Adding or removing a plugin moves no other plugin's libraries; an update, or a plugin that needs newer ones, resolves
+them again. Offline, with made-up wheels.
 
-Offline: small made-up wheels in a temporary folder stand in for an index (PIP_NO_INDEX, PIP_FIND_LINKS).
-Usage: python backend/tests/plugin_lock_check.py
-"""
+Usage: python backend/tests/plugin_lock_check.py"""
 import base64
 import hashlib
 import os

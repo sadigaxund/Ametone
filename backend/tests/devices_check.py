@@ -1,7 +1,6 @@
-"""Signed-In Devices keeps one entry per device (SET-38). Starts its own server on a throwaway folder.
+"""Signed-In Devices keeps one entry per device (SET-38).
 
-    python backend/tests/devices_check.py        (project venv)
-"""
+Usage (own throwaway server): python backend/tests/devices_check.py"""
 import json, os, shutil, socket, subprocess, sys, tempfile, time
 import httpx
 

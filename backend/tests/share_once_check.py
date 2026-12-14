@@ -1,9 +1,6 @@
-"""
-A "once" share link is used up by its first play, not its first open.
+"""A "once" share link is used up by its first play, not its first open.
 
-Starts its own server on a throwaway folder (needs ffmpeg); your library and server are not touched.
-Usage: python backend/tests/share_once_check.py
-"""
+Usage (own throwaway server): python backend/tests/share_once_check.py   (ffmpeg)"""
 import json
 import os
 import socket

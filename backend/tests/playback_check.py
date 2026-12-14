@@ -1,8 +1,6 @@
-"""
-Shared playback with two fake devices on live event streams.
+"""Shared playback with two fake devices on live event streams.
 
-Usage: python backend/tests/playback_check.py <library owner url>   (project venv; takes about 40 s)
-"""
+Usage: python backend/tests/playback_check.py <library owner url>   (about 40 s)"""
 import json
 import sys
 import threading

@@ -1,10 +1,6 @@
-"""
-Remote-library mode passes library routes to the owner with its own stored sign-in, so it must only do that for
-someone it would let in itself, and only for plain library paths (never /library/../settings).
+"""Remote-library mode passes on only plain library paths, and only for someone this backend would let in.
 
-Starts a throwaway owner and a remote-mode backend in front of it; nothing of yours is touched.
-Usage: python backend/tests/remote_gate_check.py
-"""
+Usage (own throwaway server): python backend/tests/remote_gate_check.py"""
 import os
 import socket
 import subprocess

@@ -1,9 +1,6 @@
-"""
-Roles: admin, editor, listener. The server refuses what a role may not do, whatever the page shows.
+"""Roles: the server refuses what an admin, editor or listener may not do. `--update` stores a new route's role.
 
-Starts its own server on a throwaway folder; your library and server are not touched.
-Usage: python backend/tests/roles_check.py
-"""
+Usage (own throwaway server): python backend/tests/roles_check.py"""
 import json
 import os
 import socket

@@ -1,10 +1,6 @@
-"""
-First start: a fresh server shows only its setup until the admin account exists or running
-without accounts is chosen (the setup code from the log, or AMETONE_AUTH=off on the server).
+"""A fresh server answers only its setup until the admin account exists or running without accounts is chosen.
 
-Starts its own servers on throwaway folders; your library and server are not touched.
-Usage: python backend/tests/first_start_check.py
-"""
+Usage (own throwaway server): python backend/tests/first_start_check.py"""
 import os
 import socket
 import subprocess

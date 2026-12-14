@@ -1,10 +1,6 @@
-"""
-Playlists survive a server start: smart playlists (a rule, no listed tracks) and new empty playlists were deleted by
-the start-up clean-up, with their covers.
+"""Smart playlists and new empty playlists, with their covers, survive a server start.
 
-Starts its own server twice on a throwaway folder; your library and server are not touched.
-Usage: python backend/tests/playlists_survive_check.py
-"""
+Usage (own throwaway server): python backend/tests/playlists_survive_check.py"""
 import base64
 import io
 import os

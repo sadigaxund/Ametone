@@ -1,8 +1,5 @@
-// Guard for LIB-21 (docs/spec/library.md): the default sort puts new and newly edited tracks first. Uploads three
-// tracks (oldest first), edits the OLDEST one's title (PATCH /library/<id>), then checks the Library list's first row
-// is the edited track, and that a newly added track goes to the top again.
-// Starts its own backend on a throwaway library (needs ffmpeg, a built UI: npm run build) and stops it again.
-// Usage: node frontend/tests/lib-21-default-sort.mjs        Env: PLAYWRIGHT=<path to index.mjs>, AMETONE_PYTHON=<python>
+// LIB-21: the default sort puts new and newly edited tracks first.
+// Usage (own backend; ffmpeg, npm run build): node frontend/tests/lib-21-default-sort.mjs
 import os from "node:os";
 import path from "node:path";
 import { loadPlaywright, newContext, reporter, sleep, startBackend, tone } from "./guard-lib.mjs";

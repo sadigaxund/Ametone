@@ -1,10 +1,6 @@
-"""
-Library files: a tagged folder tree is read fully (subfolders, several artists, album artist,
-track numbers, the folder's cover.jpg); a folder import keeps its folders; written tags carry what Jellyfin reads.
+"""A tagged folder tree is read fully, a folder import keeps its folders, and written tags carry what Jellyfin reads.
 
-Starts its own server on a throwaway library; nothing of yours is touched.
-Usage: python backend/tests/library_files_check.py   (project venv, ffmpeg; about 10 s)
-"""
+Usage (own throwaway server): python backend/tests/library_files_check.py   (ffmpeg; about 10 s)"""
 import io
 import os
 import shutil

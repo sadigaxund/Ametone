@@ -1,6 +1,6 @@
-// Guard for the LOCKED equal-height rule (AGENTS.md > Frontend > Layout rules). Run manually against a running server
-// that serves the built UI:   node frontend/tests/layout-equal-height.mjs [baseUrl]   (default http://localhost:8765)
-// Needs ffmpeg (makes a tone to upload) and Playwright (override the import path with PLAYWRIGHT=/abs/path/index.mjs).
+// The effects card and the Metadata card are always equal height (AGENTS.md, Layout rules). Needs ffmpeg and a running
+// server with the built UI.
+// Usage: node frontend/tests/layout-equal-height.mjs [baseUrl]   (default http://localhost:8765)
 import { execSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";

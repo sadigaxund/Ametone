@@ -1,9 +1,7 @@
-"""A server start keeps every track's number (-12-12): pages that stay open and the apps' remembered
-lists use them. Also: a deleted file and a deleted playlist leave the index, and an audio address with an older number
-finds its track by `t`, never another one. Starts its own server on a throwaway library.
+"""A server start keeps every track's number, deleted files and playlists leave the index, and an audio address with an
+older number finds its track by `t`.
 
-    python backend/tests/restart_ids_check.py        (project venv, ffmpeg)
-"""
+Usage (own throwaway server): python backend/tests/restart_ids_check.py   (ffmpeg)"""
 import json, os, shutil, socket, subprocess, sys, tempfile, time
 import httpx
 

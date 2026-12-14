@@ -1,11 +1,7 @@
-"""
-Checks for the smaller hardening fixes of 2026-12-09: picture answers for signed-in pages are never cacheable by a
-shared cache; listens for tracks the library does not have add no per-track keys; sign-in throttle marks; one first
-admin; an unknown name takes as long as a wrong password; the password hash cost (older hashes upgraded at sign-in);
-a browser sign-in answers without the token; the API pages only on request; media keys hidden in the access log; /search not from a page link; the library folder only for admins and no folder paths in errors; long share addresses and a limit on guessing them; files sharing a quick print never taken for each other; discovery skips links leaving the library; pairing codes end with a password change; plugin names never pip options; backslashes in searches; the page CSP. Runs on throwaway folders and its own server; nothing of yours is touched.
+"""Smaller hardening rules: picture caching, listens for unknown tracks, throttle marks, one first admin, password hash
+cost, tokens and media keys kept out of answers and logs, /search, folder paths.
 
-Usage: python backend/tests/lows_check.py   (project venv or /usr/bin/python3 with the deps; about half a minute)
-"""
+Usage (own throwaway server): python backend/tests/lows_check.py   (about 30 s)"""
 import os
 import re
 import socket
@@ -231,7 +227,7 @@ def small_ones():
             refused.append(spec)
     check("a plugin name never reaches pip as an option", len(refused) == 3, refused)
     check("a plain plugin name still works", plugins.parse("ametone-archive") == ("ametone-archive", "ametone-archive"))
-    # A backslash in a search is a character, not LIKE's escape character (it used to swallow the next % or _).
+    # A backslash in a search is a character, not LIKE's escape character (which would swallow the next % or _).
     check("searching with a backslash does not fail", isinstance(store.db.suggest_tags("genre", "x\\"), list))
 
 

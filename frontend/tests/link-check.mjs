@@ -1,8 +1,6 @@
-// Usage: start an owner server (sign-in off) with three tracks "Tone 1-3" shared as a list titled "Late Night Drive", an
-// app server, and the web client (npm run build:client, served statically), then:
-//   SERVER=<app server> SERVER_ID=<its /config server_id> node frontend/tests/link-check.mjs <web client url> <owner url> <token> [screenshot.png]
-// PLAYWRIGHT=/abs/path/index.mjs overrides the Playwright import.
-// The app (one address) opens another server's share link as a guest: page, Save, play, heart, listen, ended.
+// The app opens another server's share link as a guest: page, Save, play, heart, listen, ended. Needs an owner sharing
+// "Tone 1-3" as "Late Night Drive", an app server and the web client.
+// Usage: SERVER=<app server> SERVER_ID=<its server_id> node frontend/tests/link-check.mjs <web client url> <owner url> <token> [screenshot]
 const { chromium } = await import(process.env.PLAYWRIGHT ?? "/home/sakhund/Personal/Projects/Portfolio/node_modules/playwright/index.mjs");
 const [APP, OWNER, TOKEN, SHOT] = process.argv.slice(2);
 const results = [];

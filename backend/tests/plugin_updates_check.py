@@ -1,9 +1,6 @@
-"""
-Plugin updates: newer releases are looked up, shown, and installed only by Update.
-No network: the web lookups are replaced by canned answers.
+"""Newer plugin releases are looked up, shown, and installed only by Update. The web lookups are canned answers.
 
-Usage: python backend/tests/plugin_updates_check.py   (from the repo root; takes a second)
-"""
+Usage: python backend/tests/plugin_updates_check.py"""
 import os
 import sys
 import tempfile

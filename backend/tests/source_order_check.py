@@ -1,7 +1,6 @@
-"""Import's sources in their order (IMP-72): the plugins that come with Ametone first, then the others as they were added.
+"""Import's sources in their order (IMP-72): the plugins that come with Ametone first, then the others as added.
 
-    python backend/tests/source_order_check.py
-"""
+Usage: python backend/tests/source_order_check.py"""
 import os
 import sys
 import tempfile

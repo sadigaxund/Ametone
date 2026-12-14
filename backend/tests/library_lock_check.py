@@ -1,10 +1,6 @@
-"""
-One server per library folder (SRV-28): a second server on a folder in use refuses to start and says who holds it;
-once the first stops, the folder is free again.
+"""One server per library folder (SRV-28): a second one refuses to start and says who holds it, until the first stops.
 
-Starts its own servers on a throwaway folder; your library and server are not touched.
-Usage: python backend/tests/library_lock_check.py
-"""
+Usage (own throwaway server): python backend/tests/library_lock_check.py"""
 import os
 import socket
 import subprocess

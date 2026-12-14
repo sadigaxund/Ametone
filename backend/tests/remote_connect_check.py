@@ -1,10 +1,7 @@
-"""
-Connecting to a library server (spec DSK-20 to DSK-22, SRV-41): what each address says, nothing stored before it
-worked, the sign-in bound to one server, and a connected server that is a client only.
+"""Connecting to a library server (DSK-20 to DSK-22, SRV-41): what each address says, nothing stored before it worked, the
+sign-in bound to one server, and a connected server that is a client only.
 
-Starts its own servers on throwaway folders; nothing of yours is touched.
-Usage: python backend/tests/remote_connect_check.py   (project venv; about 40 s)
-"""
+Usage (own throwaway server): python backend/tests/remote_connect_check.py   (about 40 s)"""
 import json
 import os
 import shutil

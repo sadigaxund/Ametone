@@ -1,7 +1,5 @@
-// Helper for preview-click-probe.mjs: a click-track WAV, the page-side recorder (injected before the app loads) and
-// the analysis. The recorder wraps window.AudioContext so everything the page plays also goes through a worklet that
-// records the output samples with their frame numbers; analyze() then finds the clicks (one every 250 ms) and
-// reports their spacing (slip), the longest silence (dropout) and gaps between recorded blocks.
+// For preview-click-probe.mjs: the click-track WAV, a recorder that puts a worklet behind the page's AudioContext, and
+// analyze(), which reports click spacing, the longest silence and gaps.
 import fs from "node:fs";
 
 /** A mono 16-bit WAV: a quiet 330 Hz tone with a sharp click every 250 ms (the probe measures click spacing). */

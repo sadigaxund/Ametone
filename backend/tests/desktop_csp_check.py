@@ -1,11 +1,7 @@
-"""
-The page's Content Security Policy (SHR-25): the desktop app's own server (it has a launch token) lets its window
-fetch and play from other servers, for other people's share links; a server's page for browsers reaches only itself.
-Scripts are the page's own files in both.
+"""The page's Content Security Policy (SHR-25): the desktop app's window may reach other servers, a server's page for
+browsers only itself, and scripts are the page's own files in both.
 
-Starts its own servers on throwaway folders; yours are not touched.
-Usage: python backend/tests/desktop_csp_check.py
-"""
+Usage (own throwaway server): python backend/tests/desktop_csp_check.py"""
 import os
 import socket
 import subprocess

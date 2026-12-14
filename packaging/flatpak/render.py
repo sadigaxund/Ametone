@@ -1,7 +1,6 @@
-"""Fill the manifest's Ametone source with a tarball on this machine (CI builds the bundle from the one it just made):
+"""Fill the manifest's Ametone source with a tarball on this machine.
 
-  python packaging/flatpak/render.py <path to ametone-desktop-<version>-linux-x64.tar.gz> > build.yml
-"""
+Usage: python packaging/flatpak/render.py <ametone-desktop-<version>-linux-x64.tar.gz> > build.yml"""
 import hashlib
 import os
 import sys

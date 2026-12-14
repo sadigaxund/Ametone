@@ -1,10 +1,7 @@
-"""
-Setting a server up from files (declarative setup): AMETONE_ADMIN_USER with AMETONE_ADMIN_PASSWORD_FILE
-(or AMETONE_ADMIN_PASSWORD) makes the admin at the first start (no setup card), and never changes an existing account; AMETONE_REMOTE_HEADERS_FILE
-adds extra headers per library-server address, winning over stored ones. Runs its own servers on throwaway folders.
+"""Setting a server up from files: the admin account from the environment, made once and never changed, and extra headers
+from AMETONE_REMOTE_HEADERS_FILE, which win over stored ones.
 
-Usage: python backend/tests/declarative_check.py   (project venv or /usr/bin/python3 with the deps; about 20 s)
-"""
+Usage (own throwaway server): python backend/tests/declarative_check.py   (about 20 s)"""
 import json
 import os
 import socket

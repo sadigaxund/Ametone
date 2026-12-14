@@ -1,6 +1,5 @@
-// Guard for NAV-6 in the desktop app: closing the window with changes in the open editor asks first ("Stay" keeps the
-// window and the changes, "Leave" closes), and without changes it closes at once.
-// Needs Electron in desktop/node_modules (or ELECTRON=<binary>), ffmpeg, a built UI, a display.
+// NAV-6 in the desktop app: closing the window asks first while the editor has changes, and closes at once without.
+// Needs Electron (desktop/node_modules or ELECTRON=<binary>), ffmpeg and a built UI.
 // Usage: xvfb-run -a node frontend/tests/desktop-unsaved-check.mjs
 import fs from "node:fs";
 import os from "node:os";

@@ -1,11 +1,6 @@
-"""
-Accounts with their own data: two accounts, and every route tried against the other's data.
+"""Accounts with their own data: two accounts, and every route tried against the other's data.
 
-Starts its own server on a throwaway library (two generated tones) and turns sign-in on there; your library and
-server are not touched.
-
-Usage: python backend/tests/accounts_check.py   (project venv, ffmpeg; about 15 s)
-"""
+Usage (own throwaway server): python backend/tests/accounts_check.py   (ffmpeg; about 15 s)"""
 import os
 import shutil
 import socket

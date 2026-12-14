@@ -1,11 +1,7 @@
-"""
-Edits reach M4A, Ogg Vorbis and Opus files too (spec LIB-61): details, several artists and albums, genres, subtitle, a
-custom tag and a new cover go into the file in that format's own tags, the track's hidden id is there, a later edit
-keeps the cover, and a change made by another program comes back into the library.
+"""Edits reach M4A, Ogg Vorbis and Opus files in their own tags, cover and hidden id included, and changes made by another
+program come back (LIB-61).
 
-Starts its own server on a throwaway library; your library and server are not touched.
-Usage: python backend/tests/other_formats_check.py   (project venv, ffmpeg; about 30 s)
-"""
+Usage (own throwaway server): python backend/tests/other_formats_check.py   (ffmpeg; about 30 s)"""
 import base64
 import io
 import os

@@ -1,9 +1,7 @@
-"""Library files that cannot be read are never written over. Starts its own
-servers on a throwaway library: an unreadable, damaged, empty or missing stats file, the daily copies, the listens of the
-last seconds at a stop, the same for another account's files, and the first admin's data when its role changes.
+"""Library files that cannot be read are never written over; daily stats copies, the last listens at a stop, and the first
+admin's data when its role changes.
 
-    python backend/tests/stats_kept_check.py        (project venv, ffmpeg; not as root)
-"""
+Usage (own throwaway server): python backend/tests/stats_kept_check.py   (ffmpeg; not as root)"""
 import glob, json, os, shutil, socket, subprocess, sys, tempfile, time
 import httpx
 

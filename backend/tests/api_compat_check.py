@@ -1,17 +1,7 @@
-"""
-The API stays usable by older clients (SRV-34): the live outline (every route and method, its parameters and form
-fields and which are required, and the keys of /config) is compared with api_snapshot.json.
+"""The API stays usable by older clients (SRV-34): the live outline is compared with api_snapshot.json. Additions need
+`--update`; something removed, renamed or newly required needs a higher `api.API` first.
 
-- Same outline: pass.
-- Only additions (a new route, field or optional parameter, a parameter no longer required): fail until the snapshot
-  is rewritten in the same commit (`--update`), so the snapshot always shows today's API.
-- Something removed or renamed, or a parameter made required: breaking. Fails, and `--update` refuses, unless
-  `api.API` was raised above the snapshot's. A changed meaning (a field now saying something else) is breaking too;
-  this check cannot see it, so raise `api.API` by hand (AGENTS.md).
-
-Usage: python backend/tests/api_compat_check.py [--update]   (project venv or /usr/bin/python3 with the deps)
-A release step (Release).
-"""
+Usage: python backend/tests/api_compat_check.py [--update]"""
 import json
 import os
 import sys

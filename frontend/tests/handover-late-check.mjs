@@ -1,11 +1,6 @@
-// Two devices, and messages that come late (PLY-45; the owner's phone,: sound without a player on screen).
-// A proxy between the "phone" and the server holds the event stream back, slows the tracks down, or cuts the stream.
-// Whatever the order, one tap gives sound AND the player, the other device stays silent, and a real takeover or a
-// close on the other device still works.
-//
-//   python3 backend/main.py --demo --host 127.0.0.1 --port 8743
-//   node frontend/tests/handover-late-check.mjs [baseUrl]            (default http://127.0.0.1:8743)
-// Playwright as in preview-click-probe.mjs (PLAYWRIGHT=/abs/path/index.mjs). Muted. Exit code 1 when a check fails.
+// PLY-45: with late, slow or cut messages between two devices, one tap still gives sound and the player, the other device
+// stays silent, and a takeover or close still works.
+// Usage: python3 backend/main.py --demo --host 127.0.0.1 --port 8743; node frontend/tests/handover-late-check.mjs [baseUrl]
 import http from "node:http";
 const PW = process.env.PLAYWRIGHT ?? "/home/sakhund/Personal/Projects/Portfolio/node_modules/playwright/index.mjs";
 const { chromium } = await import(PW);

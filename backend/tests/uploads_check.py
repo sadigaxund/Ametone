@@ -1,10 +1,6 @@
-"""
-Uploads (uploads.py): the Largest Upload limit, and uploads in pieces (for tunnels that take at most 100 MB a
-request) taken by /upload and /library/import.
+"""The Largest Upload limit, and uploads in pieces taken by /upload and /library/import.
 
-Starts its own server on a throwaway folder (needs ffmpeg); your library and server are not touched.
-Usage: python backend/tests/uploads_check.py
-"""
+Usage (own throwaway server): python backend/tests/uploads_check.py   (ffmpeg)"""
 import os
 import socket
 import subprocess

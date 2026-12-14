@@ -1,9 +1,7 @@
-"""
-Story text rules: run with the project venv, no server needed.
+"""Every story with long names: at most 3 lines on the smallest card, no full stops, no comma in the big line, a number
+never split from its word.
 
-Builds every story rule from synthetic stats with long names and checks: at most 3 lines on the smallest card
-(a character budget), no full stops, no commas in the big line, a number never splits from its word.
-"""
+Usage: python backend/tests/stories_check.py   (no server)"""
 import os
 import re
 import sys

@@ -1,13 +1,7 @@
-"""Remote-library guard.
+"""A remote backend browses, plays, edits and saves through two relays to an owner, which are cut and brought back.
+The owner needs two tracks and LIBRARY_WRITE_DELAY=0.
 
-Usage: python backend/tests/remote_check.py [owner_url]   (default http://127.0.0.1:8000)
-
-Needs a running owner (a backend with --save-dir) holding at least two tracks, started with LIBRARY_WRITE_DELAY=0
-(the save step reads the owner's sidecars from disk; library writes otherwise wait in memory up to 15 minutes). The script starts two relays to the
-owner, a "home" one and a "public" one that refuses requests without the Access token (like Cloudflare Access), and
-a remote backend (no save dir, temporary cache) pointed at both. Then it browses, plays and edits through the
-remote backend, cuts the home relay, brings it back, cuts both, and checks each step. Takes about two minutes; needs ffmpeg.
-"""
+Usage: python backend/tests/remote_check.py [owner_url]   (default http://127.0.0.1:8000; ffmpeg; about 2 min)"""
 import asyncio
 import json
 import os
@@ -234,7 +228,7 @@ def save(base: str, source_id: str, eq: str) -> dict:
 
 
 def save_checks(R: str) -> None:
-    """Desktop step 2: a save through the remote backend matches a save on the owner; a re-save updates in place."""
+    """A save through the remote backend matches a save on the owner; a re-save updates in place."""
     tmp = tempfile.mkdtemp(prefix="ametone-tone-")
     tone = os.path.join(tmp, "tone.mp3")
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=12", "-b:a", "192k", tone],

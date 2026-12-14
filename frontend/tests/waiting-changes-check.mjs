@@ -1,7 +1,5 @@
-// Guard for SRV-40: changes made while the server is away always reach it, once. The web client (its
-// page on another address, like the Android app) with a server behind a switch: the app closed and opened again,
-// signed out and in, an ended sign-in, an answer lost on the way, an older server, a long queue, and a server that
-// cannot take them. Starts its own backends on throwaway libraries (ffmpeg) and stops them again.
+// SRV-40: changes made while the server is away reach it once, through restarts, sign-outs, lost answers, an older server
+// and a long queue.
 // Usage: VITE_CLIENT=1 npx vite build --outDir <dir> --emptyOutDir; node frontend/tests/waiting-changes-check.mjs <dir>
 import fs from "node:fs";
 import http from "node:http";

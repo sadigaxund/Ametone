@@ -1,6 +1,5 @@
-// Shared lists in the page (spec SHR-14, SHR-16, SHR-25 to SHR-29), at computer and phone width: the + on Shared and
-// its chooser, Keep Up to Date with its mark, what such a list does not offer, Edit, your own link, the guest's page.
-// Usage: npm run build && node frontend/tests/shared-lists-check.mjs [folder for screenshots]   (starts its own server)
+// Shared lists in the page (SHR-14, SHR-16, SHR-25 to SHR-29) at computer and phone width.
+// Usage (own backend; ffmpeg, npm run build): node frontend/tests/shared-lists-check.mjs [folder for screenshots]
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { loadPlaywright, newContext, reporter, sleep, startBackend, tone } from "./guard-lib.mjs";

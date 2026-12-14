@@ -1,9 +1,5 @@
-// Guard for IMP-40 (docs/spec/import.md): editing a library track opens Import with the track's previous cut restored
-// (start and end), and Save Changes without touching the cut leaves the track's cut as it was, in place (no sibling).
-// Uploads a track saved with a cut 0:05-0:20 of a 30 s original (and the original), opens #/library/edit/<id>,
-// reads the Trim fields, saves, and reads the cut back from the server.
-// Starts its own backend on a throwaway library (needs ffmpeg, a built UI: npm run build) and stops it again.
-// Usage: node frontend/tests/imp-40-edit-keeps-cut.mjs        Env: PLAYWRIGHT=<path to index.mjs>, AMETONE_PYTHON=<python>
+// IMP-40: Edit opens a track with its saved cut, and Save without touching it leaves the cut and the track as they were.
+// Usage (own backend; ffmpeg, npm run build): node frontend/tests/imp-40-edit-keeps-cut.mjs
 import { execFileSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";

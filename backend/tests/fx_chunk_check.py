@@ -1,14 +1,7 @@
-"""
-Guard for the preview playback rules: every effect must (1) render the same audio whether a mix is
-rendered whole or in chunks with pre-roll, and (2) stay time-aligned with the original, so a blend
-between two mixes never echoes.
+"""Every effect renders the same in chunks as in one go (joins <= -60 dB; Rubber Band within 2 samples) and stays aligned
+with the dry mix (offset 0).
 
-    python backend/tests/fx_chunk_check.py <audio file> [effect ...]
-
-Prints, per effect: the worst difference at chunk joins (dB below peak) and the time offset against
-the dry mix (samples). Pass: joins <= -60 dB (Rubber Band: aligned within 2 samples after the
-server's join alignment, checked separately) and offset == 0.
-"""
+Usage: python backend/tests/fx_chunk_check.py <audio file> [effect ...]"""
 import json
 import os
 import subprocess

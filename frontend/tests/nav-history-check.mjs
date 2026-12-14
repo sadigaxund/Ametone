@@ -1,7 +1,6 @@
-// Guard for docs/spec/navigation.md (NAV-1 to NAV-6): the browser's Back, Forward and reload, at computer and phone
-// width. Edit from a list, then Back, Forward, a reload, Cancel, Save; a review; a list opened from Stats; sheets.
-// Starts its own backend on a throwaway library (needs ffmpeg, a built UI: npm run build) and stops it again.
-// Usage: node frontend/tests/nav-history-check.mjs        Env: PLAYWRIGHT=<path to index.mjs>, AMETONE_PYTHON=<python>, BROWSER=firefox
+// NAV-1 to NAV-6: Back, Forward and reload at computer and phone width, with edits, a review, a list from Stats and
+// sheets.
+// Usage (own backend; ffmpeg, npm run build): node frontend/tests/nav-history-check.mjs   (BROWSER=firefox)
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

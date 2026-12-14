@@ -1,11 +1,7 @@
-"""
-Pictures next to the library (playlist, share link, account and Browse pictures) wait with the other batched library
-writes (spec SRV-06): served at once from the cache, written to the music disk with the next batch, kept across a
-restart.
+"""Pictures next to the library wait with the batched library writes (SRV-06): served at once from the cache, written with
+the next batch, kept across a restart.
 
-Starts its own server on a throwaway folder; your library and server are not touched.
-Usage: python backend/tests/pictures_batched_check.py
-"""
+Usage (own throwaway server): python backend/tests/pictures_batched_check.py"""
 import base64
 import io
 import os

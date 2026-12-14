@@ -1,9 +1,6 @@
-// Picking a list in the Library's sources (VIS-26): on a phone the picker closes smoothly while the list is built,
-// and every way to a list shows the right one, at its top, without the list open before flashing up.
-//
-//   python3 backend/main.py --demo --host 127.0.0.1 --port 8743
-//   node frontend/tests/pick-smooth-check.mjs [baseUrl]            (default http://127.0.0.1:8743)
-// Playwright as in preview-click-probe.mjs (PLAYWRIGHT=/abs/path/index.mjs). Exit code 1 when a check fails.
+// VIS-26: on a phone the sources picker closes smoothly while the list is built, and the right list shows at its top
+// without the previous one flashing.
+// Usage: python3 backend/main.py --demo --host 127.0.0.1 --port 8743; node frontend/tests/pick-smooth-check.mjs [baseUrl]
 const PW = process.env.PLAYWRIGHT ?? "/home/sakhund/Personal/Projects/Portfolio/node_modules/playwright/index.mjs";
 const { chromium } = await import(PW);
 const BASE = process.argv[2] ?? "http://127.0.0.1:8743";

@@ -1,8 +1,5 @@
-// Guard for PLY-15 (docs/spec/player.md): when the list runs out by itself (no next track, no loop) the player closes:
-// the island goes away and nothing stays queued. Plays the last track of a library list to its end (2 s tracks),
-// and checks that the island is still there while a next track exists.
-// Starts its own backend on a throwaway library (needs ffmpeg, a built UI: npm run build) and stops it again.
-// Usage: node frontend/tests/ply-15-close-at-end.mjs        Env: PLAYWRIGHT=<path to index.mjs>, AMETONE_PYTHON=<python>
+// PLY-15: when the list runs out the player closes and nothing stays queued; the island stays while a next track exists.
+// Usage (own backend; ffmpeg, npm run build): node frontend/tests/ply-15-close-at-end.mjs
 import os from "node:os";
 import path from "node:path";
 import { loadPlaywright, newContext, reporter, sleep, startBackend, tone } from "./guard-lib.mjs";
