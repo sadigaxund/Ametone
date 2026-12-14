@@ -15,6 +15,7 @@ log = logging.getLogger("ametone.writeback")
 
 _lock = threading.RLock()
 _flush_lock = threading.Lock()
+_journal_lock = threading.Lock()
 _pending: dict[str, dict] = {}      # path -> {"text", "mode", "at"}
 _jobs: dict[str, float] = {}        # job key -> first queued (monotonic)
 _job_runner: Optional[Callable[[str], None]] = None
@@ -188,8 +189,14 @@ def move(src: str, dest: str) -> None:
 
 
 def _save_journal() -> None:
+    """Write down what waits. One at a time: the newest content is always the last one written."""
     if not _journal:
         return
+    with _journal_lock:
+        _write_journal()
+
+
+def _write_journal() -> None:
     with _lock:
         doc = {"files": {p: ({"shadow": e["shadow"], "mode": e["mode"], "wall": e.get("wall")} if e.get("shadow") else {"text": e["text"], "mode": e["mode"], "wall": e.get("wall")})
                          for p, e in _pending.items()}, "jobs": list(_jobs)}
