@@ -1,10 +1,11 @@
-// Share links reaching the app, from Android (`window.ametoneOpenLink`, `AmetoneLinks.pending()`) and Import's link field,
-// open their guest page in the Library. Anything else is not handled here.
+// What Android hands to the app (`window.ametoneOpenLink`, `ametoneOpenFile`, `AmetoneLinks.pending()`): share links open
+// their guest page, also from Import's link field, and an audio file plays (openedFile.ts).
 import { REMOTE_PAGE } from "./appBuild";
 import { desktop } from "./desktop";
 import { navigate } from "./router";
 import { parseShareLink, shareAddress } from "@/features/guest/link";
 import { onOwnServer } from "@/features/guest/ownLink";
+import { takeFile } from "@/features/player/openedFile";
 import { paths } from "@/features/library/route";
 
 /** Can this page talk to another server? The apps, the web client and the desktop app can (app.py CSP_DESKTOP). A page a
@@ -20,10 +21,12 @@ export function openShareLink(text: string): boolean {
   return true;
 }
 
-type Links = { pending?: () => Promise<{ url?: string | null }> };
+type Links = { pending?: () => Promise<{ url?: string | null; file?: string | null }> };
 const native = () => (globalThis as { Capacitor?: { Plugins?: { AmetoneLinks?: Links } } }).Capacitor?.Plugins?.AmetoneLinks;
 
 export function installOpenLinks() {
-  (window as { ametoneOpenLink?: (url: string) => boolean }).ametoneOpenLink = openShareLink;
-  void native()?.pending?.().then((r) => { if (r?.url) openShareLink(r.url); }).catch(() => {});
+  const w = window as { ametoneOpenLink?: (url: string) => boolean; ametoneOpenFile?: (uri: string) => boolean };
+  w.ametoneOpenLink = openShareLink;
+  w.ametoneOpenFile = (uri) => { takeFile(uri); return true; };
+  void native()?.pending?.().then((r) => { if (r?.url) openShareLink(r.url); if (r?.file) takeFile(r.file); }).catch(() => {});
 }

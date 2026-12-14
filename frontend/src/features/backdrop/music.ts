@@ -37,7 +37,7 @@ const cache = new Map<string, Promise<Analysis | null>>();
 /** A track's analysis (`spectrum`: with the 48-point spectrum), loaded once and kept for the last 12 tracks. */
 export function loadAnalysis(track: LibraryItem, spectrum: boolean): Promise<Analysis | null> {
   const base = `${track.id}@${track.updated_at}`;
-  const phone = !track.share && (track.id < 0 || isPhoneLibrary()); // a link track is analysed by its server
+  const phone = !track.share && (!!track.file || track.id < 0 || isPhoneLibrary()); // a link track is analysed by its server
   const full = cache.get(`${base}@1`);
   if (full) return full; // the one with the spectrum serves both
   // The phone's own analysis always has the spectrum: one run serves both (it decodes the whole file).

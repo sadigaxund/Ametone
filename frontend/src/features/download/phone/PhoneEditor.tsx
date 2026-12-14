@@ -4,6 +4,7 @@ import { ActionBar, Button, Card, CardContent } from "my-you-eye";
 import { fileSrc } from "@/api/local/native";
 import { audioUrl, trackTitle } from "@/api";
 import { isPhoneLibrary } from "@/api/server";
+import { pauseAudio } from "@/features/player/engine";
 import { useEditTrack } from "@/stores/editTrack";
 import { EditButtons } from "../pipeline/EditButtons";
 import { useMeta } from "@/stores/downloadMeta";
@@ -31,7 +32,7 @@ export function PhoneEditor() {
       const el = (audio.current = new Audio(src));
       // The logo and the backdrop follow it; its own play / pause events keep the button true.
       meter.current = meterElement(el, () => void el.play());
-      el.onplay = () => setPlaying(true);
+      el.onplay = () => { setPlaying(true); pauseAudio(); }; // one player audible at a time
       el.onpause = el.onended = () => setPlaying(false);
     }
     if (playing) audio.current.pause();

@@ -21,6 +21,7 @@ import { watchAddresses } from "./api/addresses";
 import { pushExtraHeaders } from "./api/extraHeaders";
 import "./features/player/addressMove";
 import { installAndroidBack } from "./app/androidBack";
+import { pauseOffScreen } from "./features/download/preview/background";
 import { installOpenLinks } from "./app/openLinks";
 
 applyUiScale(); // before the first paint, so the UI never jumps size
@@ -43,6 +44,7 @@ createRoot(root).render(
   </StrictMode>,
 );
 
+if (!GUEST) pauseOffScreen();
 if (!GUEST) startPlayerLive(); // a track with no analysis is measured as it plays
 if (!APP_BUILD && !GUEST) registerServiceWorker();
 // The Android app has no service worker; the offline engine still keeps copies, played by the player itself

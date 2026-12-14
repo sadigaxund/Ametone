@@ -8,6 +8,7 @@ const PANEL_MIN_REM = 72;
 import { initPlayer } from "./events";
 import { startReports } from "./handover";
 import { startShared } from "./stream";
+import { playOpenedFile, useOpenedFile } from "./openedFile";
 import { restoreResume } from "./restore";
 import { MiniBar } from "./MiniBar";
 import { NowPlayingPanel } from "./NowPlayingPanel";
@@ -40,6 +41,12 @@ export function PlayerChrome() {
     startReports();
     void restoreResume();
   }, [serverSave]);
+  const opened = useOpenedFile((s) => s.uri);
+  useEffect(() => {
+    if (!opened) return;
+    useOpenedFile.setState({ uri: null });
+    void playOpenedFile(opened);
+  }, [opened]);
 
   // The panel needs room for a usable list beside it (sidebar 14rem + list 30rem + panel); else the bottom bar.
   const roomForPanel = useMinWidthRem(PANEL_MIN_REM);

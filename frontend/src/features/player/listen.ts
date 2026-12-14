@@ -30,6 +30,7 @@ let cur: Listen | null = null;
 /** A track was loaded. Sends the previous listen first. */
 export function beginListen(track: LibraryItem, compact: boolean, autoplay = true) {
   endListen();
+  if (track.file) return; // an opened file is in no stats
   const stored = useOffline.getState().byTrack[track.id]?.state === "stored";
   cur = {
     trackId: track.track_id || track.youtube_id, seconds: 0, played: false, finished: false,

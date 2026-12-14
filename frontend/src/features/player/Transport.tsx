@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
-import { Heart, ListMusic, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { Heart, Import, ListMusic, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { Button, Tooltip } from "my-you-eye";
+import type { LibraryItem } from "@/api";
+import { useCanEdit } from "@/app/configStore";
 import { usePlayer } from "@/stores/playerStore";
 import { DevicesMenu } from "./DevicesMenu";
+import { importOpenedFile } from "./openedFile";
 import { SleepMenu } from "./SleepMenu";
 import { RepeatButton, ShuffleButton } from "./ModeButtons";
 import { previousOrRestart, step, toggleFavorite, togglePlay } from "./playback";
@@ -76,6 +79,19 @@ export function FavoriteButton() {
     <Tooltip content={label}>
       <Button size="icon-sm" variant="ghost-soft" shape="round" aria-pressed={favorite} aria-label={label} onClick={() => void toggleFavorite()}>
         <HeartIcon on={favorite} />
+      </Button>
+    </Tooltip>
+  );
+}
+
+/** In the heart's place for a file opened with the app (PLY-47), for those who may import. */
+export function ImportFileButton({ track }: { track: LibraryItem }) {
+  const canEdit = useCanEdit();
+  if (!canEdit) return null;
+  return (
+    <Tooltip content="Import">
+      <Button size="icon-sm" variant="ghost-soft" shape="round" aria-label="Import" onClick={() => importOpenedFile(track)}>
+        <Import aria-hidden />
       </Button>
     </Tooltip>
   );

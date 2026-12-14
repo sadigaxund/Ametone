@@ -5,6 +5,7 @@ import { toastError } from "@/app/toast";
 import { stopPlayback as stopPreview } from "@/features/download/preview/controller";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { usePreview } from "@/stores/previewStore";
+import { pauseLive } from "@/features/backdrop/live";
 import { getMediaOwner } from "@/util/mediaOwner";
 import { allAudio, disarmStat, getArmedStatId, getAudio, onAudio } from "./engine";
 import { fadeWindow, prepareCrossfade, requestFade, takeFadeRequest } from "./crossfade";
@@ -27,7 +28,7 @@ let lastResumeSave = 0;
 function countPlay(id: number) {
   disarmStat();
   listenCounted();
-  if (isLinkId(id)) return; // someone else's link: the play counts there, through the listen report
+  if (isLinkId(id)) return; // someone else's link (the play counts there, through the listen report) or an opened file
   markPlayed(id)
     .then((stats) => {
       // The server's count, in the player and the library list (VIS-25: no whole-list download per play).
@@ -61,7 +62,8 @@ export function initPlayer() {
     listenPlayAsked();
     wakeOutput();
     patch({ playing: true });
-    stopPreview(); // one player audible at a time
+    pauseLive(); // one player audible at a time: the phone editor's, and Import's preview
+    stopPreview();
     claimSession();
   });
   onAudio("pause", () => {
@@ -136,7 +138,7 @@ export function initPlayer() {
     }
     const cur = usePlayer.getState().track;
     const id = cur?.id;
-    if (id == null || !cur) return;
+    if (id == null || !cur || cur.file) return;
     if (Date.now() - lastResumeSave > RESUME_SAVE_MS) {
       lastResumeSave = Date.now();
       saveResume(id, cur.track_id || cur.youtube_id, el.currentTime);

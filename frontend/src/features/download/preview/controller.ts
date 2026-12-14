@@ -44,6 +44,9 @@ export function getPlayer(): SegmentPlayer {
   return player;
 }
 
+/** Pause where it is. */
+export const pausePreview = () => player?.pause();
+
 /** The view went away: the preview stops, and the logo no longer offers it. */
 export function stopPlayback() {
   player?.pause();

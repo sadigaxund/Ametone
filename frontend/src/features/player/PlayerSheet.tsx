@@ -16,7 +16,12 @@ export function PlayerSheet() {
   useBackToClose(open, close);
   return (
     <Drawer open={open} onOpenChange={(expanded) => patch({ expanded })}>
-      <DrawerContent side="bottom" size="full" showClose={false} grabber={false} aria-describedby={undefined}>
+      <DrawerContent
+        side="bottom" size="full" showClose={false} grabber={false} aria-describedby={undefined}
+        // The sheet takes the focus, without a ring: a file can open it without a tap, and the hidden Close player would show.
+        className="outline-none"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
         {track && (
           <AmbientBackdrop src={trackCover(track)} className="flex min-h-0 flex-1 flex-col">
             {/* The header is the drag area and, on a phone, holds the cover (p-0: to the sheet's edges). It takes the height

@@ -6,7 +6,7 @@ import { TitleMarquee } from "./TitleMarquee";
 import { usePlayer } from "@/stores/playerStore";
 import { QueuePanel } from "./QueuePanel";
 import { SeekBar } from "./SeekBar";
-import { FavoriteButton, Transport } from "./Transport";
+import { FavoriteButton, ImportFileButton, Transport } from "./Transport";
 
 export const trackCover = (t: LibraryItem) => trackCoverUrl(t);
 
@@ -50,7 +50,7 @@ export function NowPlayingInfo({ track, large }: { track: LibraryItem; large?: b
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5">
         <TitleMarquee className={cn("font-bold", large ? "text-xl" : "text-lg")}>{trackTitle(track)}</TitleMarquee>
         <span className="-my-2 flex">
-          <FavoriteButton />
+          {track.file ? <ImportFileButton track={track} /> : <FavoriteButton />}
         </span>
         <TitleMarquee className="text-sm text-fg/80">{artistText(track)}</TitleMarquee>
         <PlayingElsewhere />

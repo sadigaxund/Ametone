@@ -34,7 +34,7 @@ export function updateEverywhere(id: number, fn: (t: LibraryItem) => LibraryItem
  *  that plays goes on. Matched by track_id, since numeric ids can change; link and phone tracks are left alone. */
 export function syncLibrary(items: LibraryItem[]) {
   const byKey = new Map(items.map((t) => [trackKey(t), t]));
-  const now = (t: LibraryItem) => (t.share ? undefined : byKey.get(trackKey(t)));
+  const now = (t: LibraryItem) => (t.share || t.file ? undefined : byKey.get(trackKey(t)));
   const s = state();
   const track = s.track ? (now(s.track) ?? s.track) : null;
   if (s.track && track && track.id !== s.track.id) followStat(s.track.id, track.id);
@@ -47,7 +47,7 @@ export function syncLibrary(items: LibraryItem[]) {
 
 /** Optimistic favorite toggle with rollback (`toggleFavorite`). Defaults to the playing track. */
 export async function toggleFavorite(track: LibraryItem | null = state().track) {
-  if (!track) return;
+  if (!track || track.file) return;
   if (GUEST) return void guestHeart(track); // a guest's heart counts on the link, never on the owner's Favorites
   if (track.share) return heartLinkTrack(track); // someone else's link opened in the app: the same, as this device
   const next = !track.favorite;

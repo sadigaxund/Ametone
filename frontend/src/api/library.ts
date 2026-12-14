@@ -54,6 +54,8 @@ export interface LibraryItem {
   /** A track of someone else's share link, opened in the app: where it lives. Its `id` is made up on
    *  this device (`features/guest/link.ts`), so it never matches a track of your own library. */
   share?: ShareRef;
+  /** A phone file opened with the app and in no library (`features/player/openedFile.ts`); its `id` is made up too. */
+  file?: { uri: string; name: string; cover?: string };
 }
 
 /** A share link's track: the link's server (origin), its token, and the track's id on that server. */
@@ -216,8 +218,9 @@ export const coverUrl = (id: number, updatedAt: string, size?: number) =>
   mediaUrl(`${GUEST ? guestPath("/api") : "/library"}/${GUEST ? "cover/" : ""}${id}${GUEST ? "" : "/cover"}?v=${enc(updatedAt || "")}${size ? `&s=${size}&f=1` : ""}`);
 /** A track's cover: the picture's shared address when the server gave one (tracks with one picture share a copy in
  *  browsers and offline), else the track's own. Editors use `coverUrl`: they show exactly that file's picture. */
-export const trackCoverUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "cover_hash" | "share">, size?: number) =>
-  it.share ? linkCoverUrl(it.share, it.updated_at || "", size)
+export const trackCoverUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "cover_hash" | "share" | "file">, size?: number) =>
+  it.file ? (it.file.cover ? fileSrc(it.file.cover) : "data:,")
+  : it.share ? linkCoverUrl(it.share, it.updated_at || "", size)
   : it.cover_hash && !GUEST && it.id > 0 && !isPhoneLibrary()
     ? mediaUrl(`/covers/${it.cover_hash}?f=1${size ? `&s=${size}` : ""}`)
     : coverUrl(it.id, it.updated_at || "", size);
@@ -226,7 +229,8 @@ export const trackCoverUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "cover
  *  writes it, so a tag edit does not look like new audio. */
 export const audioVersion = (it: Pick<LibraryItem, "updated_at" | "audio_at">) => (it.audio_at || it.updated_at || "").replace("T", " ").slice(0, 19);
 
-export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "audio_at" | "track_id" | "youtube_id" | "share">) => {
+export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "audio_at" | "track_id" | "youtube_id" | "share" | "file">) => {
+  if (it.file) return fileSrc(it.file.uri);
   if (it.share) return linkAudioUrl(it.share, it.updated_at || ""); // someone else's link
   // A track uploaded from this phone plays from the phone's file.
   const own = APP_BUILD ? linkedFile(it.track_id || it.youtube_id) : undefined;

@@ -55,6 +55,7 @@ const decoder = () => (globalThis as { Capacitor?: { Plugins?: { AmetoneDecode?:
 
 /** The phone file behind a track (the phone library's own, or the file a server track was uploaded from). */
 function fileOf(track: LibraryItem): string | undefined {
+  if (track.file) return track.file.uri;
   // Beside a server the phone's tracks carry negative ids (features/library/phoneFolders.ts).
   const id = isPhoneLibrary() ? track.id : -track.id;
   const own = loadedDoc()?.tracks.find((t) => t.id === id);
@@ -131,7 +132,7 @@ export async function phoneAnalysis(track: LibraryItem): Promise<Analysis | null
       const p = queue.then(() => run(track));
       queue = p.catch(() => {});
       r = await p;
-      void keep(key, r).catch(() => {});
+      if (!track.file) void keep(key, r).catch(() => {});
     }
     return { fps: r.fps, levels: r.levels, spec: r.spec, specN: r.specN, hits: r.hits, bpm: r.bpm, phase: r.phase };
   } catch {
