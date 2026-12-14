@@ -29,8 +29,7 @@ function Review({ items, choices }: { items: ReviewItem[]; choices: ReviewChoice
   const chosen = items.filter((i) => ticked.has(i.key));
   const close = () => useImportReview.setState({ items: null, choices: null });
   const flip = (keys: string[], on: boolean) => setTicked((t) => { const n = new Set(t); for (const k of keys) { if (on) n.add(k); else n.delete(k); } return n; });
-  // Add as They Are and Review Later work with the dialog open (it shows the progress); Review One by One closes it
-  // first, since the editor opens on the first file.
+  // Add and Review Later work with the dialog open (it shows the progress); Review closes it first, since the editor opens on the first file.
   const go = async (act: (keys: string[]) => Promise<void>) => {
     setBusy(true);
     try { await act(chosen.map((i) => i.key)); } finally { setBusy(false); close(); }
@@ -40,7 +39,7 @@ function Review({ items, choices }: { items: ReviewItem[]; choices: ReviewChoice
       <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>Import {items.length} File{items.length === 1 ? "" : "s"}</DialogTitle>
-          <DialogDescription>Untick to leave out. Files without a title or artist go in as they are, shown as No Title or No Artist.</DialogDescription>
+          <DialogDescription>Untick to leave out. A file without a title gets its file name as the title.</DialogDescription>
         </DialogHeader>
         <div className="flex max-h-[55vh] min-w-0 flex-col gap-3 overflow-y-auto pr-1">
           {groups.map(([dir, files]) => {
@@ -68,8 +67,8 @@ function Review({ items, choices }: { items: ReviewItem[]; choices: ReviewChoice
           {canDeleteOriginals() && <DeleteAfterSwitch />}
           <Button variant="ghost" disabled={busy} onClick={close}>Cancel</Button>
           <Button variant="secondary" disabled={busy || !chosen.length} onClick={() => void go(choices.later)}>Review Later</Button>
-          <Button variant="secondary" disabled={busy || !chosen.length} onClick={() => { const keys = chosen.map((i) => i.key); close(); void choices.each(keys); }}>Review One by One</Button>
-          <Button variant="primary" loading={busy} disabled={!chosen.length} onClick={() => void go(choices.asIs)}>Add {chosen.length} as They Are</Button>
+          <Button variant="secondary" disabled={busy || !chosen.length} onClick={() => { const keys = chosen.map((i) => i.key); close(); void choices.each(keys); }}>Review</Button>
+          <Button variant="primary" loading={busy} disabled={!chosen.length} onClick={() => void go(choices.asIs)}>Add {chosen.length}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

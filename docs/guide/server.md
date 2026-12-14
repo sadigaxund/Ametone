@@ -126,6 +126,14 @@ The music is shared by everyone; playlists, Favorites, plays and share links are
 wait 30 days in the Trash. A phone or another computer signs in with a password, or with a code from
 Settings › Account › Connect a Device.
 
+## Unresolved
+
+**Unresolved** holds tracks you set aside: with **Review Later** at an import, or with **Move to Unresolved** in a
+track's menu. They play from there, but are not in the rest of the library. **Review** opens one in the editor,
+**Resolve** puts it into the library as it is, and **Resolve All** does that with all of them.
+
+A file without a title is called by its file name, whole. A title or artist the file has is never changed.
+
 ## Changing the Music Folder Yourself
 
 You can move, rename, edit or delete the music files with other programs while Ametone runs:

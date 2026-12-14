@@ -1,5 +1,6 @@
 import { memo, useState, type ReactNode } from "react";
 import type { SelectionContext, SelectionKind } from "@/stores/selection";
+import { ListChecks } from "lucide-react";
 import { HeartIcon } from "@/features/player/Transport";
 import { Button, Tooltip, MediaRow } from "my-you-eye";
 import { trackCoverUrl, artistText, rowTitle, trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
@@ -31,16 +32,14 @@ interface Props {
   inPlaylistId: string | null;
   /** Rendered before the row (drag handle). */
   leading?: ReactNode;
-  /** Unresolved view: a click opens the editor instead of playing. */
-  editOnSelect?: boolean;
   /** Which actions the selection bar offers for this list (Unresolved has its own). */
   selectKind?: SelectionKind;
 }
 
 /** One library track: cover, title, artists/genres, duration, favorite and menu. */
-export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel, manualPlaylists, inPlaylistId, leading, editOnSelect: editWanted, selectKind = "tracks" }: Props) {
+export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel, manualPlaylists, inPlaylistId, leading, selectKind = "tracks" }: Props) {
   const canEdit = useCanEdit();
-  const editOnSelect = editWanted && canEdit; // a listener plays an Unresolved track instead
+  const toReview = selectKind === "unresolved" && canEdit;
   // Per-row selectors: a track change re-renders only the rows whose state flips.
   const current = usePlayer((s) => s.track?.id === item.id);
   const playing = usePlayer((s) => s.track?.id === item.id && s.playing);
@@ -78,11 +77,15 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
         active={selecting ? selected : current}
         playing={playing ? true : current ? "paused" : false}
         hint={[statsTooltip(item), offline.label].filter(Boolean).join("  ·  ")}
-        onSelect={() => (selecting ? pick() : editOnSelect ? navigate(paths.edit(item.id)) : lost ? undefined : unavailable ? toastInfo(folderAway ? "The music folder can't be reached" : "Not kept on this device, it plays when the server answers") : toggleTrack(list, index, contextLabel))}
+        onSelect={() => (selecting ? pick() : lost ? undefined : unavailable ? toastInfo(folderAway ? "The music folder can't be reached" : "Not kept on this device, it plays when the server answers") : toggleTrack(list, index, contextLabel))}
         actions={selecting ? <SelectTick selected={selected} onToggle={pick} name={name} /> : (
           <>
             {lost && <MissingMark item={item} />}
-            <Tooltip content={item.favorite ? "Unfavorite" : "Favorite"}>
+            {toReview ? (
+              <Tooltip content="Review">
+                <Button size="icon-sm" variant="ghost" aria-label={`Review ${name}`} onClick={() => navigate(paths.edit(item.id))}><ListChecks aria-hidden /></Button>
+              </Tooltip>
+            ) : <Tooltip content={item.favorite ? "Unfavorite" : "Favorite"}>
               <Button
                 size="icon-sm"
                 variant="ghost"
@@ -92,7 +95,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
               >
                 <HeartIcon on={!!item.favorite} />
               </Button>
-            </Tooltip>
+            </Tooltip>}
             <RowMenu onPick={pick} item={item} manualPlaylists={manualPlaylists} inPlaylistId={inPlaylistId} open={menuOpen} onOpenChange={setMenuOpen} />
           </>
         )}

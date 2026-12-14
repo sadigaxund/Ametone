@@ -219,7 +219,7 @@ def _take(tid: str, rel: Optional[str] = None) -> Optional[bool]:
     """One track's record follows its file: its new place (`rel`) and the details another program changed. True when the
     record changed, None when there is none."""
     from . import merge
-    from .store import SIDECAR_LOCK, read_sidecar, write_sidecar
+    from .store import SIDECAR_LOCK, name_title, read_sidecar, write_sidecar
     with SIDECAR_LOCK:
         sc = read_sidecar(tid)
         if not sc or sc.get("trashed"):
@@ -240,6 +240,8 @@ def _take(tid: str, rel: Optional[str] = None) -> Optional[bool]:
             was = sc.get("wrote") or file_tags.as_written(sc)
             meta = sc.get("metadata") or {}
             new = file_tags.changes(now, was, meta) if was else {}
+            if "title" in new and not new["title"]:
+                new["title"] = name_title(sc["rel_path"])
             stamp = datetime.datetime.now().isoformat()
             if new:
                 after = {**meta, **new}

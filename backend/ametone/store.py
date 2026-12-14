@@ -56,9 +56,14 @@ def _local_id(rel_path: str) -> str:
         n += 1
 
 
-def adopt_file(abs_path: str, rel_path: str, later: bool = False) -> str:
+def name_title(path: str) -> str:
+    """The title of a track without one: its file's name, whole, without the extension."""
+    return os.path.splitext(os.path.basename(path))[0].strip()
+
+
+def adopt_file(abs_path: str, rel_path: str, later: bool = False, name: str = "") -> str:
     """A sidecar for an audio file without one, filled from its own tags. It is a library track like any other;
-    only `later` (Review Later) puts it in Unresolved. The id comes from the path, so finding it again updates it."""
+    only `later` (Review Later) puts it in Unresolved. `name`: the file's own name before it was cleaned. The id comes from the path, so finding it again updates it."""
     from .render import read_audio_tags
     track_id = _local_id(rel_path)
     try:
@@ -90,7 +95,7 @@ def adopt_file(abs_path: str, rel_path: str, later: bool = False) -> str:
         "duration": get_audio_duration(abs_path),
         "effects": {},
         "metadata": {
-            "title": tags.get("title") or "",
+            "title": (tags.get("title") or "").strip() or name_title(name or abs_path),
             "album": tags.get("album"),
             "albums": [tags["album"]] if tags.get("album") else [],
             "year": tags.get("year"),
@@ -112,26 +117,45 @@ def adopt_file(abs_path: str, rel_path: str, later: bool = False) -> str:
     return track_id
 
 
-def resolve_tracks(audio_ids) -> list:
-    """Take tracks out of Unresolved as they are: only the flag changes (no tag is filled in, no file touched).
-    Returns the ids that left Unresolved."""
+def resolve_tracks(audio_ids, back: bool = False) -> list:
+    """Take tracks out of Unresolved as they are, or with `back` put them there: only the flag changes (no tag, no file).
+    Returns the ids that changed."""
     done = []
     for audio_id in audio_ids:
         detail = db.get_audio_detail(audio_id)
-        if not detail or not detail.get("unresolved"):
+        if not detail or bool(detail.get("unresolved")) == back:
             continue
         track_id = detail.get("track_id") or detail["youtube_id"]
-        sidecar = read_sidecar(track_id)
-        if not sidecar:
-            continue
-        sidecar.pop("unresolved", None)
-        write_sidecar(track_id, sidecar)
+        with SIDECAR_LOCK:
+            sidecar = read_sidecar(track_id)
+            if not sidecar:
+                continue
+            if back:
+                sidecar["unresolved"] = True
+            else:
+                sidecar.pop("unresolved", None)
+            write_sidecar(track_id, sidecar)
         db.upsert_from_sidecar(sidecar, f"{track_id}.json")
         done.append(audio_id)
     if done:
         from . import compact
         compact.kick()
     return done
+
+
+def _name_untitled() -> None:
+    """Tracks taken in without a title get their file's name."""
+    for it in db.get_library():
+        if it.get("title") or not it.get("rel_path"):
+            continue
+        track_id = it.get("track_id") or it["youtube_id"]
+        with SIDECAR_LOCK:
+            sc = read_sidecar(track_id)
+            if not sc or (sc.get("metadata") or {}).get("title"):
+                continue
+            sc["metadata"] = {**(sc.get("metadata") or {}), "title": name_title(it["rel_path"])}
+            write_sidecar(track_id, sc)
+        db.upsert_from_sidecar(sc, f"{track_id}.json")
 
 
 def discover_unindexed(recursive: bool = False) -> int:
@@ -153,6 +177,7 @@ def discover_unindexed(recursive: bool = False) -> int:
             pass
     from . import dupes
     index = dupes.Index()  # an exact copy of a track already in the library is left alone
+    _name_untitled()
     count = copies = 0
     for root, dirs, files in os.walk(DOWNLOAD_DIR):
         # Hidden folders (the .ametone data folder: archive, sidecars, covers) hold no library audio.

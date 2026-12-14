@@ -67,7 +67,7 @@ export async function importPicked(picked: Picked[]) {
     {
       asIs: async (keys) => { await sendPicked(of(keys), false); },
       later: async (keys) => { await sendPicked(of(keys), true); },
-      // Review One by One: the files wait in Unresolved while the editor goes through them, so a Skip or a Stop
+      // Review: the files wait in Unresolved while the editor goes through them, so a Skip or a Stop
       // leaves the rest there.
       each: async (keys) => {
         try {

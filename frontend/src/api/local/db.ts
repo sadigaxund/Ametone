@@ -31,6 +31,8 @@ export interface PhoneTrack {
   resolved?: boolean;
   /** Review Later was chosen (a new Music Folder, a file skipped in a review): it waits in Unresolved, tagged or not. */
   held?: boolean;
+  /** Moved to Unresolved from the library: there until it is resolved or its details are saved. */
+  aside?: boolean;
   favorite: boolean;
   play_count: number;
   last_played: string | null;
@@ -42,7 +44,7 @@ export interface PhoneFolder {
   /** Copied into the app (the original may be gone); the original's address. */
   copiedFrom?: string;
   scanned?: string;
-  /** Chosen and read for the first time: the Library asks once (Add as They Are, Review One by One or Review Later). */
+  /** Chosen and read for the first time: the Library asks once (Add, Review or Review Later). */
   ask?: boolean;
 }
 

@@ -260,6 +260,7 @@
   "POST /library/rewrite-separator": {
    "query:dry_run": false
   },
+  "POST /library/set-aside": {},
   "POST /library/trash/empty": {},
   "POST /library/trash/{track_id}/restore": {
    "path:track_id": true

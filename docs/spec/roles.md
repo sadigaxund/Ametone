@@ -40,7 +40,7 @@ Who may see and do what. The server enforces it (`need()` in `backend/ametone/ap
 | Batch edit | – | Yes | Yes |
 | Set or remove a Browse picture | – | Yes | Yes |
 | Upload a phone's music to the server | – | Yes | Yes |
-| Unresolved | – | Yes | Yes |
+| Unresolved, Move to Unresolved (`POST /library/set-aside`) | – | Yes | Yes |
 | Delete (moves to the Trash) | – | Yes | Yes |
 | A track whose file is not found: Look Again (`POST /library/look`), Remove, the message about lost files | – | Yes | Yes |
 | Trash: see and restore | – | Yes | Yes |

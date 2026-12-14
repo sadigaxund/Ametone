@@ -46,7 +46,7 @@ async function saveLink(r: SourceSearchResult, later: boolean): Promise<"saved" 
   return "saved";
 }
 
-/** Add as They Are (`later` false) or Review Later (true): every link saved in turn; one toast when all are done. */
+/** Add (`later` false) or Review Later (true): every link saved in turn; one toast when all are done. */
 export async function importLinks(rows: SourceSearchResult[], later: boolean, quiet = false) {
   if (!rows.length) return;
   if (!quiet) toastInfo(`Adding ${rows.length} track${rows.length === 1 ? "" : "s"}, this takes a while`);

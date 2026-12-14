@@ -92,6 +92,7 @@
  "POST /library/rebuild": "admin",
  "POST /library/resolve": "editor",
  "POST /library/rewrite-separator": "admin",
+ "POST /library/set-aside": "editor",
  "POST /library/trash/empty": "admin",
  "POST /library/trash/{track_id}/restore": "editor",
  "POST /library/upload": "editor",

@@ -14,9 +14,9 @@ export interface ReviewItem {
 type Act = (keys: string[]) => Promise<void>;
 /** The three choices every import of several files offers, each given the ticked files' keys. */
 export interface ReviewChoices {
-  /** Add as They Are: straight into the library. */
+  /** Add: straight into the library. */
   asIs: Act;
-  /** Review One by One: now, in the editor. */
+  /** Review: now, in the editor. */
   each: Act;
   /** Review Later: into Unresolved. */
   later: Act;

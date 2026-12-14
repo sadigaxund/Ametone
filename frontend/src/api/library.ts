@@ -192,11 +192,12 @@ export const discoverLibrary = (recursive: boolean) =>
 /** `later`: Review Later, the files wait in Unresolved. */
 export const importFiles = async (files: File[], later = false) =>
   apiPost<ImportResult>("/library/import", await importForm(files.map((file) => ({ file })), undefined, later));
-/** Unresolved: these tracks go into the library as they are (Add All to Library, Add as They Are). */
 /** Look through the music folder for the files of tracks that lost them. `away`: the folder cannot be reached. */
 export const lookForFiles = () => apiPost<{ away: boolean; found: number; missing: number }>("/library/look");
-/** `ids`: the ones that left Unresolved (servers from 2026.12.5). */
+/** Resolve: these tracks go into the library as they are. `ids`: the ones that did (servers from 2026.12.5). */
 export const resolveTracks = (ids: number[]) => apiPost<{ resolved: number; ids?: number[] }>("/library/resolve", { ids });
+/** Move to Unresolved (server feature "set-aside"). */
+export const setTracksAside = (ids: number[]) => apiPost<{ ids: number[] }>("/library/set-aside", { ids });
 export const batchEdit = (body: BatchEditBody) =>
   apiPost<{ affected: number; ids: number[] }>("/library/batch-edit", body);
 export const markPlayed = (id: number) =>

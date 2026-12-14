@@ -4,7 +4,7 @@ import { phoneDoc, saveSoon, type PhoneDoc, type PhoneFolder, type PhoneTrack } 
 import { phonePlugin, type ScannedFile } from "./native";
 import { toastError } from "@/app/toast";
 import { pruneLinks } from "./links";
-import { matchMoved, replaced } from "./moved";
+import { matchMoved, replaced, titleOf } from "./moved";
 import { measureMissing } from "./measure";
 
 const now = () => new Date().toISOString().slice(0, 19);
@@ -29,7 +29,7 @@ export function asItem(t: PhoneTrack): LibraryItem {
     id: t.id, track_id: t.track_id, youtube_id: t.track_id, title: g.title, subtitle: g.subtitle ?? null,
     album: g.album, albums: g.albums, artists: g.artists, genres: g.genres, year: g.year, duration: t.duration,
     rel_path: t.rel, filename: t.name, play_count: t.play_count, last_played: t.last_played, favorite: t.favorite,
-    unresolved: (!!t.untagged || !!t.held) && !t.resolved && !t.edit, folder: folderKey(t.folder), created_at: t.created_at, updated_at: t.updated_at, custom_fields: g.custom,
+    unresolved: !!t.aside || ((!!t.untagged || !!t.held) && !t.resolved && !t.edit), folder: folderKey(t.folder), created_at: t.created_at, updated_at: t.updated_at, custom_fields: g.custom,
     listened: 0, skips: 0, recent_plays: 0, ...(t.missing ? { missing: true } : {}),
   };
 }
@@ -40,7 +40,7 @@ function tagsOf(f: ScannedFile): PhoneTrack["tags"] {
   if (f.albumartist && f.albumartist !== splitNames(f.artist)[0]) custom["Album Artist"] = f.albumartist;
   if (f.track) custom.Track = f.track.split("/")[0]!;
   return {
-    title: f.title?.trim() || "", artists: splitNames(f.artist), album,
+    title: titleOf(f), artists: splitNames(f.artist), album,
     albums: album ? [album] : [], genres: splitNames(f.genre), year: f.year?.slice(0, 4) || null, custom,
   };
 }
@@ -83,8 +83,7 @@ export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
   const moved = matchMoved(gone, files.filter((f) => !old.has(f.uri)));
   for (const f of files) {
     const prev = old.get(f.uri) ?? moved.get(f.uri);
-    if (f.same && prev) { kept.push({ ...prev, rel: f.rel, name: f.name, missing: undefined }); continue; }
-    // A file whose tags could not be read still comes in, as it is: the page shows "No Title" / "No Artist".
+    if (f.same && prev) { kept.push({ ...prev, rel: f.rel, name: f.name, missing: undefined, tags: prev.tags.title ? prev.tags : { ...prev.tags, title: titleOf(f) } }); continue; }
     kept.push(trackFrom(d, folder, f, prev));
   }
   const found = new Set(moved.values());
@@ -129,7 +128,7 @@ export async function folderQuestion(): Promise<{ uri: string; name: string; cou
   return f ? { uri: f.uri, name: f.name, count: d.tracks.filter((t) => t.folder === f.uri).length } : null;
 }
 
-/** The answer to a new folder's question: Add as They Are takes every track, the other two put them in Unresolved.
+/** The answer to a new folder's question: Add takes every track, the other two put them in Unresolved.
  *  Returns the ids left there. */
 export async function answerFolder(uri: string, addAll: boolean): Promise<number[]> {
   const d = await phoneDoc();
@@ -146,14 +145,23 @@ export async function answerFolder(uri: string, addAll: boolean): Promise<number
   return held;
 }
 
-/** Add All to Library (Unresolved's header and Add as They Are): these tracks leave Unresolved as they are. */
+/** Resolve: these tracks leave Unresolved as they are. */
 export async function resolveTracks(ids: number[]) {
   const d = await phoneDoc();
   const on = new Set(ids);
   let n = 0;
-  for (const t of d.tracks) if (on.has(t.id) && asItem(t).unresolved) { t.resolved = true; n++; }
+  for (const t of d.tracks) if (on.has(t.id) && asItem(t).unresolved) { t.resolved = true; delete t.aside; n++; }
   if (n) saveSoon();
   return n;
+}
+
+/** Move to Unresolved. */
+export async function setAside(ids: number[]): Promise<number[]> {
+  const d = await phoneDoc();
+  const on = d.tracks.filter((t) => ids.includes(t.id));
+  for (const t of on) t.aside = true;
+  if (on.length) saveSoon();
+  return on.map((t) => t.id);
 }
 
 /** The Music Folder's path ("Music/Ametone/"), so the phone's search leaves its files out. Null inside the app or off the

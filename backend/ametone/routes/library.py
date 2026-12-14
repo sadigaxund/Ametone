@@ -218,12 +218,20 @@ def library_discover(recursive: bool = Query(False)):
 
 @router.post("/library/resolve")
 def library_resolve(payload: dict = Body(...)):
-    """Unresolved's Add All to Library / Add as They Are: these tracks leave Unresolved with their tags as they are."""
+    """Resolve: these tracks leave Unresolved with their details as they are."""
     _require_library()
     ids = [int(i) for i in (payload.get("ids") or []) if str(i).lstrip("-").isdigit()]
     done = resolve_tracks(ids)
     # `ids`: which ones left Unresolved, so a page can change just those rows (servers from 2026.12.5).
     return {"resolved": len(done), "ids": done}
+
+
+@router.post("/library/set-aside")
+def library_set_aside(payload: dict = Body(...)):
+    """Move to Unresolved: these tracks leave the library's lists until they are resolved. Nothing else changes."""
+    _require_library()
+    ids = [int(i) for i in (payload.get("ids") or []) if str(i).lstrip("-").isdigit()]
+    return {"ids": resolve_tracks(ids, back=True)}
 
 
 def _import_folder(raw: str) -> str:
@@ -322,7 +330,7 @@ async def library_import(files: list[UploadFile] = File(None), staged: list[str]
         shutil.move(tmp, dest)
         rel = os.path.normpath(os.path.relpath(dest, DOWNLOAD_DIR))
         back = library_files.link(dest)  # the file of a track that had lost it
-        track_id = back or adopt_file(dest, rel, later=later)
+        track_id = back or adopt_file(dest, rel, later=later, name=name)
         audio_id = db.upsert_from_sidecar(read_sidecar(track_id), f"{track_id}.json")
         index.add(dest, {"id": audio_id, "title": base, "track_id": track_id})
         imported.append({"filename": os.path.basename(dest), "source": raw, "track_id": track_id,
@@ -347,6 +355,9 @@ def library_patch(audio_id: int, payload: dict = Body(...)):
     if set(payload) - {"delimiter"}:
         out = apply_metadata_edit(detail, payload, notes=notes)
     else:
+        # Nothing differs: saved all the same, so it leaves Unresolved like after any edit.
+        if detail.get("unresolved") and resolve_tracks([audio_id]):
+            detail = db.get_audio_detail(audio_id)
         out = dict(detail)
         if notes["lost"]:  # nothing to apply, and the values that lost are still kept
             with SIDECAR_LOCK:

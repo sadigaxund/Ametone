@@ -10,7 +10,7 @@ import { SourceSearchCard } from "../source/SourceSearchCard";
 import { openPhoneFile, reviewPhoneFiles } from "./phoneImport";
 
 /** Import in the Android app: Search (This Phone beside the server's sources), then Files. One file opens the editor;
- *  several ask Add as They Are or Review One by One. */
+ *  several ask Add or Review. */
 export function PhoneSourcePanel() {
   const p = phonePlugin();
   const [busy, setBusy] = useState(false);
@@ -24,8 +24,8 @@ export function PhoneSourcePanel() {
     else if (files.length > 1) await reviewPhoneFiles(files);
   });
   const filesInfo = isPhoneLibrary()
-    ? "A file you pick is copied into your Music Folder with the details you give it. Several at once: add them as they are, or review them one by one."
-    : "A file you pick goes to the server with its details and effects. Several at once: add them as they are, or review them one by one.";
+    ? "A file you pick is copied into your Music Folder with the details you give it. Several at once: add them, or review each in the editor."
+    : "A file you pick goes to the server with its details and effects. Several at once: add them, or review each in the editor.";
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <SourceSearchCard />

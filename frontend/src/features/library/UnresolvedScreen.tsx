@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CircleCheck, FolderSearch, ListChecks, TriangleAlert } from "lucide-react";
+import { CheckCheck, CircleCheck, FolderSearch, TriangleAlert } from "lucide-react";
 import { discoverLibrary, type LibraryItem } from "@/api";
 import { isPhoneLibrary } from "@/api/server";
 import { confirm } from "@/app/confirm";
@@ -14,7 +14,7 @@ import { libraryKey, useLibrary, usePlaylists } from "./data";
 import { LibraryToolbar } from "./LibraryToolbar";
 import { TrackList, TrackListSkeleton } from "./TrackList";
 import { useVisible } from "./useVisible";
-import { addAsTheyAre } from "./select/selectActions";
+import { resolveHere } from "./unresolvedActions";
 import { useCanEdit, useIsServerAdmin } from "@/app/configStore";
 
 /** Look for New Files: audio in the library folder that nothing points to yet (subfolders too; exact copies of
@@ -33,27 +33,27 @@ async function lookForNewFiles(setBusy: (b: boolean) => void) {
   }
 }
 
-/** Add All to Library: every track in Unresolved goes in as it is, after one confirm. */
-async function addAllToLibrary(tracks: LibraryItem[], setBusy: (b: boolean) => void) {
+/** Resolve All: every track in Unresolved goes in as it is, after one confirm. */
+async function resolveAll(tracks: LibraryItem[], setBusy: (b: boolean) => void) {
   const k = tracks.length;
   const ok = await confirm({
-    title: "Add All to Library?",
-    description: `${k} track${k === 1 ? "" : "s"} leave${k === 1 ? "s" : ""} Unresolved and go into the library as ${k === 1 ? "it is" : "they are"}. A missing title or artist shows as No Title or No Artist.`,
-    confirmLabel: "Add All",
+    title: "Resolve All?",
+    description: `${k} track${k === 1 ? "" : "s"} leave${k === 1 ? "s" : ""} Unresolved and go into the library as ${k === 1 ? "it is" : "they are"}.`,
+    confirmLabel: "Resolve All",
   });
   if (!ok) return;
   setBusy(true);
   try {
-    const n = await addAsTheyAre(tracks); // in place (VIS-25)
-    toastInfo(`Added ${n} track${n === 1 ? "" : "s"} to the library`);
+    const n = await resolveHere(tracks); // in place (VIS-25)
+    toastInfo(`Resolved ${n} track${n === 1 ? "" : "s"}`);
   } catch (e) {
-    toastFail("Could not add those tracks", "Add all failed", e);
+    toastFail("Could not resolve those tracks", "Resolve all failed", e);
   } finally {
     setBusy(false);
   }
 }
 
-/** `#/library/unresolved`: the tracks set aside with Review Later, as a list like any other. */
+/** `#/library/unresolved`: the tracks set aside, as a list like any other. */
 export function UnresolvedScreen() {
   const data = useLibrary();
   const { manual } = usePlaylists();
@@ -67,12 +67,12 @@ export function UnresolvedScreen() {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <ListHeader
-        crumbs={[library]} kind="Built-in" info="Tracks you set aside with Review Later wait here. Add as They Are takes them in, Review One by One fills them in." title="Unresolved" stats={stats} cover={null} fallbackIcon={<TriangleAlert aria-hidden />} tracks={v.visible}
+        crumbs={[library]} kind="Built-in" info="Tracks you set aside wait here, outside your library. Resolve puts them into the library as they are. Review opens them in the editor." title="Unresolved" stats={stats} cover={null} fallbackIcon={<TriangleAlert aria-hidden />} tracks={v.visible}
         extra={(
           <>
             {canEdit && data.unresolved.length > 0 && (
-              <BarButton label="Add All to Library" tip="Add every track here to the library as it is" onClick={() => !busy && void addAllToLibrary(data.unresolved, setBusy)}>
-                <ListChecks aria-hidden />
+              <BarButton label="Resolve All" tip="Put every track here into the library as it is" onClick={() => !busy && void resolveAll(data.unresolved, setBusy)}>
+                <CheckCheck aria-hidden />
               </BarButton>
             )}
             {!phone && admin && (
@@ -94,7 +94,7 @@ export function UnresolvedScreen() {
         <>
           <LibraryToolbar items={data.unresolved} v={v} playlistOrder={false} />
           <TrackList
-            v={v} libraryCount={data.unresolved.length} contextLabel="Unresolved" editOnSelect selectKind="unresolved"
+            v={v} libraryCount={data.unresolved.length} contextLabel="Unresolved" selectKind="unresolved"
             manualPlaylists={manual}
           />
         </>

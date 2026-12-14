@@ -21,6 +21,7 @@ export async function editTrack(t: PhoneTrack, body: LibraryPatch) {
   if (body.custom_tags) e.custom = Object.fromEntries(body.custom_tags.filter((c) => c.key).map((c) => [c.key, String(c.value ?? "")]));
   t.edit = e;
   t.resolved = true;
+  delete t.aside;
   if (body.thumbnail_base64) t.cover_edit = `data:image/jpeg;base64,${body.thumbnail_base64}`;
   t.updated_at = now();
   saveSoon();

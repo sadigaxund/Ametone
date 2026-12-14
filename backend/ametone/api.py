@@ -11,13 +11,14 @@ FEATURES = [
     "pairing",          # /auth/pair, /auth/pair/claim
     "import-check",     # POST /library/import/check
     "uploads",          # pieces for large files (/uploads)
-    "resolve",          # POST /library/resolve (Unresolved: Add All to Library); `later` on POST /library/import
+    "resolve",          # POST /library/resolve (out of Unresolved); `later` on POST /library/import
     "save-later",       # `later` on POST /save: the saved track goes into Unresolved (several plugin results)
     "source-items",     # GET /source-items: a plugin lists the tracks of a link to several (sources[].items in /config)
     "changes",          # POST /changes: what a device did while the server was away, in packages (SRV-40)
     "connect",          # POST /remote/connect: a server's address and sign-in in one go, nothing kept before it worked
     "share-follow",     # Keep Up to Date (`follow`) and picked tracks (kind "tracks") on /shares (SHR-28, SHR-29)
     "guest-app",        # the apps open share links: X-Ametone-Guest / ?g= name the visitor, POST /share/<token>/api/open
+    "set-aside",        # POST /library/set-aside: a library track into Unresolved
     "play-separately",  # `alone` on /playback/events: a device with its own player, in no device list (PLY-46)
 ]
 

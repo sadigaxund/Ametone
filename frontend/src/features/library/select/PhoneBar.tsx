@@ -24,13 +24,13 @@ function reviewPicked() {
   void startReview(ctx?.kind === "results" ? (items as LinkRow[]).map((link) => ({ link })) : (items as PhoneRow[]).map((file) => ({ file })));
 }
 
-/** The selection bar for This Phone files and plugin results in Import: Add as They Are, Review One by One, Review Later. */
+/** The selection bar for This Phone files and plugin results in Import: Add, Review, Review Later. */
 export function ImportSelectionBar() {
   const results = useSelection((s) => s.ctx?.kind === "results");
   return (
     <ActionsBar what={results ? "results" : "files"} actions={[
-      { label: "Add as They Are", icon: <CheckCheck aria-hidden />, onSelect: () => void importPicked(false) },
-      { label: "Review One by One", icon: <ListChecks aria-hidden />, onSelect: reviewPicked },
+      { label: "Add", icon: <CheckCheck aria-hidden />, onSelect: () => void importPicked(false) },
+      { label: "Review", icon: <ListChecks aria-hidden />, onSelect: reviewPicked },
       (!results || canSaveLater()) && { label: "Review Later", icon: <Clock aria-hidden />, onSelect: () => void importPicked(true) },
     ]} />
   );

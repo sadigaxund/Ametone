@@ -5,7 +5,7 @@ import type { PlaylistBody, PlaylistDetail } from "../playlists";
 import type { StatsRange } from "../stats";
 import { phoneDoc, saveSoon } from "./db";
 import { editTrack } from "./editFile";
-import { asItem, resolveTracks } from "./library";
+import { asItem, resolveTracks, setAside } from "./library";
 import { buildReport, recordListen } from "./report";
 import { trashCall, trashTrack } from "./trash";
 
@@ -31,6 +31,7 @@ export async function phoneFetch(method: string, pathAndQuery: string, body: unk
   if (a === "library") {
     if (method === "GET" && !b) return json({ items: items() });
     if (method === "POST" && b === "resolve") return json({ resolved: await resolveTracks(((body as { ids?: number[] }).ids ?? []).map(Number)) });
+    if (method === "POST" && b === "set-aside") return json({ ids: await setAside(((body as { ids?: number[] }).ids ?? []).map(Number)) });
     if (b === "trash") return trashCall(d, method, c, parts[3]);
     if (method === "GET" && b === "sizes") return json({ sizes: Object.fromEntries(d.tracks.map((t) => [t.id, t.size])), compact: {} });
     const t = b ? track(b) : undefined;

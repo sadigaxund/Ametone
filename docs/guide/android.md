@@ -8,15 +8,19 @@ On its own, the Android app is a player and tag editor for one Music Folder on t
    <a href="https://play.google.com/store/apps/details?id=io.github.sadigaxund.ametone"><img alt="Get it on Google Play" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="64"></a>
 
 2. Open Library and **Choose Music Folder**. The app reads the folder's files and their tags; a new folder asks once
-   whether to **Add as They Are**, **Review One by One** or **Review Later** (Unresolved).
-3. Play, edit tags (written into the files), make playlists and Favorites. Files without a title or artist are in the
-   library like any other and show as No Title or No Artist.
+   whether to **Add**, **Review** or **Review Later** (Unresolved).
+3. Play, edit tags (written into the files), make playlists and Favorites. A file without a title is called by
+   its file name.
 
 **Import** (the Import tab): search the music already on the phone (**This Phone**, the first of the Search card's
 sources; **Music**, or **All Audio** for recordings and other sounds too; other apps' own folders, such as WhatsApp's,
 are never searched) or **Choose Files**. A file opens in the editor at once and is copied into the Music Folder with the
-details you give it; several at once ask whether to **Add as They Are**, **Review One by One** or **Review Later**. **Delete After Import** removes the
+details you give it; several at once ask whether to **Add**, **Review** or **Review Later**. **Delete After Import** removes the
 original once its copy is in.
+
+**Unresolved** holds tracks you set aside: with **Review Later** at an import, or with **Move to Unresolved** in a
+track's menu. They play from there, but are not in the rest of the library. **Review** opens one in the editor,
+**Resolve** puts it into the library as it is, and **Resolve All** does that with all of them.
 
 **Trash:** deleted tracks wait 30 days in the Music Folder's hidden `.trash` folder.
 

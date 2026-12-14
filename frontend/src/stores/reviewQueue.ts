@@ -1,4 +1,4 @@
-// Review One by One: picked tracks open in the editor one after another, "Reviewing 2 of
+// Review: picked tracks open in the editor one after another, "Reviewing 2 of
 // 5", Skip or Save moving to the next; Cancel, or the last one, goes back to where it started.
 import { create } from "zustand";
 

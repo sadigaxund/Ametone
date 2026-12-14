@@ -9,8 +9,7 @@ import { startReview } from "@/stores/reviewQueue";
 import { toastFail } from "@/app/toastFail";
 import { paths } from "./route";
 
-/** Asked once, after a new Music Folder's first scan: Add as They Are, Review One by One (they wait in Unresolved), or
- *  Review Later. */
+/** Asked once, after a new Music Folder's first scan: Add, Review (they wait in Unresolved meanwhile) or Review Later. */
 export function FolderQuestion() {
   const q = useQuery({ queryKey: ["phone-folders", "ask"], queryFn: folderQuestion, enabled: !!phonePlugin() });
   const f = q.data;
@@ -32,12 +31,12 @@ export function FolderQuestion() {
         <FolderOpen aria-hidden className="size-5 shrink-0 text-muted" />
         <div className="flex min-w-0 flex-1 basis-48 flex-col">
           <span className="text-sm font-semibold">{`${f.count} Track${f.count === 1 ? "" : "s"} in "${f.name}"`}</span>
-          <span className="text-sm text-muted">Add them as they are, go through them one by one, or leave them in Unresolved for later.</span>
+          <span className="text-sm text-muted">Add them to your library, review each in the editor, or leave them in Unresolved for later.</span>
         </div>
         <span className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row">
           <Button variant="secondary" size="sm" className="w-full sm:w-auto" onClick={() => answer("later")}>Review Later</Button>
-          <Button variant="secondary" size="sm" className="w-full sm:w-auto" onClick={() => answer("each")}>Review One by One</Button>
-          <Button size="sm" className="w-full sm:w-auto" onClick={() => answer("asIs")}>Add as They Are</Button>
+          <Button variant="secondary" size="sm" className="w-full sm:w-auto" onClick={() => answer("each")}>Review</Button>
+          <Button size="sm" className="w-full sm:w-auto" onClick={() => answer("asIs")}>Add</Button>
         </span>
       </CardContent>
     </Card>

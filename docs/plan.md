@@ -16,7 +16,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
   - Fully separate: the device is in no other device's list and has no list button of its own; no music is moved to or from it. To send music to it, its switch is turned off. Devices with the switch off keep today's device list.
   - Switched on while playing: the music goes on in its own player. Switched off: it joins the shared player, and takes it over if it is playing.
   - Older apps keep working. Hidden on a server without it and in the phone's own library.
-- [ ] Unresolved, made simple (changes LIB-49, LIB-50, IMP-06, IMP-58):
+- [x] Unresolved, made simple (changes LIB-49, LIB-50, IMP-06, IMP-58):
   - A track without a title gets its file name, without the extension, as its title, on every import and scan. The whole name, never split into artist and title. An existing title or artist is never changed.
   - Two actions only, for one track or several: Resolve (out of Unresolved as it is) and Review (the editor, one after another). Resolve replaces Add as They Are, and Fill In From File Names goes. The header's button is Resolve All.
   - A tap on a track in Unresolved plays it. The heart's place holds a Review button that opens that track in the editor.

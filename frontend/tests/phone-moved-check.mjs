@@ -101,6 +101,20 @@ try {
   await p.getByRole("button", { name: "Remove", exact: true }).click();
   await p.getByRole("alertdialog").or(p.getByRole("dialog")).getByRole("button", { name: "Remove" }).click();
   check(await until(async () => !(await doc()).tracks.some((t) => t.tags.title === "Changes") && !((await doc()).trash ?? []).length), "Remove takes a lost one out for good");
+  // IMP-06, LIB-64: a file without a title is called by its name, and a track moved to Unresolved comes back with Resolve.
+  await put([file("Rock/a.mp3", "Moves", 1000, t0), start[4], file("Rock/Some Band - Live (1999).mp3", "", 7000, t0 + 90000, { artist: "" })]);
+  await p.evaluate(() => { location.hash = "#/settings"; });
+  await p.getByRole("button", { name: "Rescan" }).click();
+  const named = async () => (await doc()).tracks.find((t) => t.tags.title === "Some Band - Live (1999)");
+  check(await until(named) && !(await named()).tags.artists.length, "a file without a title gets its whole name");
+  await p.evaluate(() => { location.hash = "#/library"; });
+  await row("Some Band - Live (1999)").click();
+  await p.getByRole("button", { name: "Move to Unresolved", exact: true }).click();
+  check(await until(async () => (await named())?.aside === true && await row("Some Band - Live (1999)").count() === 0), "Move to Unresolved takes it out of the library");
+  await p.evaluate(() => { location.hash = "#/library/unresolved"; });
+  await row("Some Band - Live (1999)").click();
+  await p.getByRole("button", { name: "Resolve", exact: true }).click();
+  check(await until(async () => !(await named()).aside && await row("Some Band - Live (1999)").count() === 0), "Resolve takes it back");
   check(errors.length === 0, `no page errors ${errors.join(" ").slice(0, 200)}`);
 } catch (e) {
   check(false, String(e).slice(0, 600));

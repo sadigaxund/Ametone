@@ -76,16 +76,29 @@ def main() -> int:
         items = {it["title"]: it for it in c.get("/library").json()["items"]}
         lan, tid = items.get("Lanterns"), items.get("Tidal")
         check("tagged files are ready (not Unresolved)", lan and tid and not lan.get("unresolved") and not tid.get("unresolved"), items.keys())
-        bare = [it for it in c.get("/library").json()["items"] if not it["title"]]
-        check("untagged file goes in like any other (no title, not Unresolved)", len(bare) == 1 and not bare[0].get("unresolved"), bare)
-        # Review Later puts a file in Unresolved; Add All to Library (POST /library/resolve) takes it out as it is.
+        bare = [it for it in c.get("/library").json()["items"] if it["title"] == "untagged"]
+        check("an untagged file goes in with its name as the title (not Unresolved)", len(bare) == 1 and not bare[0].get("unresolved") and not bare[0]["artists"], bare)
+        check("looking at the files again keeps it", c.post("/library/look").status_code == 200 and c.get(f"/library/{bare[0]['id']}").json()["title"] == "untagged")
+        # Review Later puts a file in Unresolved; Resolve (POST /library/resolve) takes it out as it is.
         with open(os.path.join(lib, "untagged.mp3"), "rb") as fh:
             raw = fh.read()
-        later = c.post("/library/import", data={"later": "true"}, files={"files": ("later.mp3", raw + b"\0" * 64)}).json()
+        later = c.post("/library/import", data={"later": "true"}, files={"files": ("Some Band - later (Live).mp3", raw + b"\0" * 64)}).json()
         check("Review Later: the import is in Unresolved", later["imported"] and later["imported"][0]["unresolved"], later)
         k = c.post("/library/resolve", json={"ids": [later["imported"][0]["id"]]}).json()
         again = [it for it in c.get("/library").json()["items"] if it["id"] == later["imported"][0]["id"]]
-        check("Add All to Library takes it out as it is", k["resolved"] == 1 and again and not again[0]["unresolved"] and not again[0]["title"], (k, again))
+        check("Resolve takes it out as it is, the whole file name as its title", k["resolved"] == 1 and again and not again[0]["unresolved"]
+              and again[0]["title"] == "Some Band - later (Live)" and not again[0]["artists"], (k, again))
+        # Move to Unresolved, and an edit that changes nothing takes it out again, also one with `base` (the apps).
+        aside = again[0]["id"]
+        row = lambda: next(it for it in c.get("/library").json()["items"] if it["id"] == aside)  # noqa: E731
+        k = c.post("/library/set-aside", json={"ids": [aside, 999999]}).json()
+        check("Move to Unresolved", k["ids"] == [aside] and row()["unresolved"], k)
+        same = {"title": again[0]["title"], "artists": [], "genres": [], "albums": [], "custom_tags": []}
+        r = c.patch(f"/library/{aside}", json={**same, "base": same}).json()
+        check("an edit that changes nothing resolves it", not r["unresolved"] and not row()["unresolved"], r)
+        c.post("/library/set-aside", json={"ids": [aside]})
+        c.post("/library/rebuild")
+        check("it stays in Unresolved through a rebuild of the index", next(it for it in c.get("/library").json()["items"] if it["title"] == again[0]["title"])["unresolved"])
         check("ARTISTS values become separate artists", sorted(lan["artists"]) == ["Cove", "Mara Velde"], lan["artists"])
         check("FLAC multi-value ARTIST becomes separate artists", sorted(tid["artists"]) == ["Dune", "Mara Velde"], tid["artists"])
         check("album artist and track number are kept", lan.get("custom_fields", {}).get("Album Artist") == "Echo Valley" and lan["custom_fields"].get("Track") == "1",

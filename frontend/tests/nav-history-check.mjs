@@ -106,7 +106,7 @@ async function run(name, opts) {
   say(await until(async () => (await at()) === "#/settings"), `Back after Save is what was before the list (${await at()})`);
   say(asked.filter((x) => x !== "beforeunload").length === 0, "no other browser question");
 
-  // Review One by One: each next track takes the place of the one before.
+  // Review: each next track takes the place of the one before.
   await page.evaluate(() => { location.hash = "#/library/unresolved"; });
   const onUnresolved = () => until(async () => (await at()) === "#/library/unresolved" && (await page.getByText("Wait One", { exact: true }).first().isVisible()));
   say(await onUnresolved(), "Unresolved shows the tracks set aside");
@@ -117,7 +117,7 @@ async function run(name, opts) {
   await page.getByText("Wait Two", { exact: true }).first().click();
   await sleep(300);
   await page.getByRole("button", { name: "Actions", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Review One by One" }).click();
+  await page.getByRole("menuitem", { name: "Review", exact: true }).click();
   say(await until(() => page.getByText("Reviewing 1 of 2").isVisible()), "a review starts");
   const first = await at();
   await page.getByRole("button", { name: "Skip", exact: true }).click();

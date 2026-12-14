@@ -1,12 +1,13 @@
-import { ArrowDownToLine, CheckCheck, FileText, Heart, ListChecks, ListEnd, ListMinus, ListPlus, ListStart, Trash2 } from "lucide-react";
+import { ArrowDownToLine, CheckCheck, Heart, ListChecks, ListEnd, ListMinus, ListPlus, ListStart, Trash2, TriangleAlert } from "lucide-react";
 import type { LibraryItem } from "@/api";
 import { useCanEdit } from "@/app/configStore";
 import { useKeepAvailable } from "@/features/offline/keep";
 import { useSelection } from "@/stores/selection";
 import { openAddTo } from "../AddToSheet";
 import {
-  selAddAsTheyAre, selAddToPlaylist, selEnqueue, selFavorite, selFillFromNames, selKeepOffline, selNewPlaylist, selPlayNext, selRemoveFromPlaylist, selReview, selTrash,
+  selAddToPlaylist, selEnqueue, selFavorite, selKeepOffline, selNewPlaylist, selPlayNext, selRemoveFromPlaylist, selTrash,
 } from "./selectActions";
+import { selResolve, selReview, selSetAside, useCanSetAside } from "../unresolvedActions";
 import { selRemoveFromShare } from "./otherActions";
 import { ActionsBar } from "./ActionsBar";
 import { TrashSelectionBar } from "./OtherBars";
@@ -23,6 +24,7 @@ function TracksBar() {
   const ctx = useSelection((s) => s.ctx);
   const canEdit = useCanEdit();
   const canKeep = useKeepAvailable();
+  const canSetAside = useCanSetAside() && canEdit && items.every((t) => t.id > 0 && !t.unresolved);
   const playlists = ctx?.manualPlaylists ?? [];
   const allFav = items.length > 0 && items.every((t) => t.favorite);
   const addTo = () => openAddTo({
@@ -32,12 +34,10 @@ function TracksBar() {
     onCreate: (name) => selNewPlaylist(name),
   });
   if (ctx?.kind === "unresolved") {
-    // Unresolved: its own actions, the import choices first.
     return (
       <ActionsBar what="tracks" actions={[
-        { label: "Add as They Are", icon: <CheckCheck aria-hidden />, onSelect: () => void selAddAsTheyAre() },
-        { label: "Review One by One", icon: <ListChecks aria-hidden />, onSelect: selReview },
-        { label: "Fill In From File Names", icon: <FileText aria-hidden />, onSelect: () => void selFillFromNames() },
+        { label: "Resolve", icon: <CheckCheck aria-hidden />, onSelect: () => void selResolve() },
+        { label: "Review", icon: <ListChecks aria-hidden />, onSelect: selReview },
         "-",
         canEdit && { label: "Move to Trash", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => void selTrash() },
       ]} />
@@ -50,6 +50,7 @@ function TracksBar() {
       { label: "Add to Queue", icon: <ListEnd aria-hidden />, onSelect: selEnqueue },
       { label: allFav ? "Unfavorite" : "Favorite", icon: <Heart aria-hidden className={allFav ? "fill-current" : undefined} />, onSelect: () => void selFavorite() },
       canKeep && { label: "Keep Offline", icon: <ArrowDownToLine aria-hidden />, onSelect: selKeepOffline },
+      canSetAside && !ctx?.shareToken && { label: "Move to Unresolved", icon: <TriangleAlert aria-hidden />, onSelect: () => void selSetAside() },
       ctx?.shareFollows ? false : "-",
       ctx?.shareFollows ? false : ctx?.shareToken ? { label: "Remove", icon: <ListMinus aria-hidden />, destructive: true, onSelect: () => void selRemoveFromShare(ctx.shareToken!) }
         : ctx?.inPlaylistId ? { label: "Remove", icon: <ListMinus aria-hidden />, destructive: true, onSelect: () => void selRemoveFromPlaylist(ctx.inPlaylistId!) }

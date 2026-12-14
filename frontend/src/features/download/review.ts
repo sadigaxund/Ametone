@@ -1,4 +1,4 @@
-// Review One by One: picked files or plugin results open in Import's editor one after another. Skip or a finished Save
+// Review: picked files or plugin results open in Import's editor one after another. Skip or a finished Save
 // opens the next, Cancel ends it; skipped and unreached ones go to Unresolved.
 import { create } from "zustand";
 import type { SourceSearchResult } from "@/api";

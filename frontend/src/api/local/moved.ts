@@ -6,6 +6,9 @@ import type { ScannedFile } from "./native";
 const ext = (name: string) => (name.split(".").pop() ?? "").toLowerCase();
 const norm = (s?: string | null) => (s ?? "").trim().toLowerCase();
 
+/** A file without a title is called by its name, whole, without the extension. */
+export const titleOf = (f: { title?: string | null; name: string }) => f.title?.trim() || f.name.replace(/\.[^.]+$/, "").trim();
+
 /** What says that a file is the track's, the surest first. A rule counts only when it names one file and one track. */
 const RULES: ((t: PhoneTrack, f: ScannedFile) => boolean)[] = [
   (t, f) => t.size === f.size && t.modified != null && Math.abs(t.modified - f.modified) < 2000, // moved or renamed
@@ -21,7 +24,7 @@ export function replaced(old: Map<string, PhoneTrack>, files: ScannedFile[]): st
   return files.filter((f) => {
     const t = old.get(f.uri);
     if (!t || f.same || RULES[0]!(t, f)) return false;
-    const other = norm(f.title) !== norm(t.tags.title) && !!t.duration && !!f.duration && Math.abs(t.duration - f.duration) > 1.5;
+    const other = norm(titleOf(f)) !== norm(t.tags.title || titleOf({ name: t.name })) && !!t.duration && !!f.duration && Math.abs(t.duration - f.duration) > 1.5;
     return other || files.some((x) => !old.has(x.uri) && RULES[0]!(t, x));
   }).map((f) => f.uri);
 }

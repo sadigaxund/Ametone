@@ -41,8 +41,6 @@ interface Props {
   libraryCount: number;
   contextLabel: string;
   manualPlaylists: PlaylistSummary[];
-  /** Rows open the editor instead of playing (unresolved view). */
-  editOnSelect?: boolean;
   /** The selection bar's actions for this list (selection.ts). */
   selectKind?: SelectionKind;
 }
@@ -115,7 +113,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
 
 /** The track rows, not virtualised: covers load lazily and the page itself scrolls, which a fixed-height VirtualList
  *  would replace. */
-export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, editOnSelect, selectKind }: Props) {
+export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, selectKind }: Props) {
   const qc = useQueryClient();
   // While selecting, a playlist's drag handle stays where it is but does not respond.
   const selecting = useSelecting();
@@ -124,7 +122,7 @@ export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, edit
   const row = (it: LibraryItem, i: number, leading?: React.ReactNode) => (
     <TrackRow
       key={it.id} item={it} list={v.visible} index={i} contextLabel={contextLabel}
-      manualPlaylists={manualPlaylists} inPlaylistId={pid} leading={leading} editOnSelect={editOnSelect} selectKind={selectKind}
+      manualPlaylists={manualPlaylists} inPlaylistId={pid} leading={leading} selectKind={selectKind}
     />
   );
 
