@@ -7,7 +7,7 @@ import { useConfig } from "./configStore";
 import { isAppShell } from "./SignIn";
 
 /**
- * A fresh server's first start (mock A, owner 2026-12-08): the admin account before anything else, in the sign-in
+ * A fresh server's first start: the admin account before anything else, in the sign-in
  * page's look. "Continue without accounts" is the deliberate other way (needs the same setup code); AMETONE_AUTH=off
  * on the server skips this page altogether. The server answers nothing else until one is done (auth.setup_pending).
  */

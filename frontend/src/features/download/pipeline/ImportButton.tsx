@@ -5,8 +5,7 @@ import { useSource } from "@/stores/downloadSource";
 import { useSaveStatus } from "./SaveStatus";
 
 /**
- * Save: Import's main button (owner 2026-12-14: Save from the start, the same word as when a track is edited; the tab
- * stays Import). On a phone the bar has no room for a status line, so the button says it (owner 2026-12-10): "Save", the
+ * Save: Import's main button. On a phone the bar has no room for a status line, so the button says it: "Save", the
  * percentage while saving (the bar's top edge fills meanwhile), "Saved ✓" or "Failed" for 4 s. Every label sits in
  * the same grid cell and only one is visible, so the button is always as wide as the widest and never changes size;
  * the labels are short enough never to be cut.
@@ -21,7 +20,7 @@ export function ImportButton({ className, saving, onClick }: { className: string
   if (up !== null) {
     return <Button type="button" size="sm" className={className} disabled aria-live="polite"><span className="tabular-nums">{up}%</span></Button>;
   }
-  // On a phone, where the bar has no status line, the lookup is a spinner (owner 2026-12-12).
+  // On a phone, where the bar has no status line, the lookup is a spinner.
   if (phone && lookingUp) {
     return <Button type="button" size="sm" className={className} loading aria-label="Looking up the link"><Check aria-hidden /> Save</Button>;
   }

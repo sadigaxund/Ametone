@@ -1,4 +1,4 @@
-"""Newest releases of the installed plugins (Settings › Plugins, docs/plan.md §21: like app updates).
+"""Newest releases of the installed plugins.
 
 Checked at start and again when older than CHECK_EVERY_S; never installed by itself: Update in Settings pins the plugin
 to the release it shows. Where a plugin came from decides where to look:

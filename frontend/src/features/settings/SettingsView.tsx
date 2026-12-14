@@ -46,7 +46,7 @@ function VersionLine() {
 export function SettingsView() {
   const loaded = useConfig((s) => s.status === "ready" || s.status === "failed"); // failed: shown as before (server address, sign-in)
   // Nothing until the server's config is here: its sections depend on it, and so do the header's tabs, which decide
-  // whether the side index shows (before, a phone's first start showed the index for a moment, 2026-12-07).
+  // whether the side index shows (before, a phone's first start showed the index for a moment).
   return loaded ? <SettingsPage /> : null;
 }
 
@@ -62,21 +62,21 @@ function SettingsPage() {
   // Compact together with the header: a side index beside a narrow column leaves the sections cramped.
   const mobile = useCompactChrome();
   const entries: Entry[] = [
-    // Display and Ambience first: the ones changed most (user 2026-12-02).
+    // Display and Ambience first: the ones changed most.
     { id: "display", label: "Display", icon: <Monitor aria-hidden className="size-4" />, body: <DisplaySection /> },
     { id: "ambience", label: "Ambience", icon: <AudioLines aria-hidden className="size-4" />, body: <AmbienceSection /> },
     // No library, no player and nothing to keep offline (a plugin-only server's page).
     ...(library || desktop ? [{ id: "playback", label: "Playback", icon: <Blend aria-hidden className="size-4" />, body: <PlaybackSection /> }] : []),
     ...(desktop || libMode === "remote" || (library && !APP_BUILD) ? [{ id: "library", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <LibrarySection /> }] : []),
     // The desktop app with its own music folder needs no offline storage (its tracks are already on this computer).
-    // The Android app beside a server keeps copies too (docs/plan.md 15.8); its own phone library needs none.
+    // The Android app beside a server keeps copies too; its own phone library needs none.
     ...((library || remote) && (!desktop || remote) && !(APP_BUILD && phone)
       ? [{ id: "storage", label: "Storage & Offline", icon: <HardDriveDownload aria-hidden className="size-4" />, body: <StorageSection /> }]
       : []),
     ...(APP_BUILD ? [{ id: "phone", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <PhoneLibrarySection /> }] : []),
     ...(admin && library && !remote && !phone ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
     ...(admin && library && !remote && !phone ? [{ id: "sharing", label: "Sharing", icon: <Share2 aria-hidden className="size-4" />, body: <SharingSection /> }] : []),
-    // The Android app shows plugin sources too (owner, 2026-12-08), so it manages a server's plugins as well.
+    // The Android app shows plugin sources too, so it manages a server's plugins as well.
     ...(admin && onServer ? [{ id: "plugins", label: "Plugins", icon: <Puzzle aria-hidden className="size-4" />, body: <PluginsSection /> }] : []),
     // The desktop app talks to its own local server (closed to all but its window); sign-in does not apply there yet.
     ...(!desktop && (!phone || processing) ? [{ id: "account", label: "Account", icon: <UserRound aria-hidden className="size-4" />, body: <AccountSection /> }] : []),
@@ -99,7 +99,7 @@ function SettingsPage() {
     // The sections are centred on the page and the index hangs to their left, so the eye stays in the middle; when the
     // window is too narrow for that, the index keeps its 11rem and the sections move right only as much as needed.
     <div className={mobile ? "mx-auto flex min-w-0 max-w-3xl flex-col gap-4" : "grid grid-cols-[minmax(12.5rem,1fr)_minmax(0,44rem)_minmax(0,1fr)] items-start"}>
-      {/* The index only beside the sections; compact, the sections just follow one another (user 2026-12-02). */}
+      {/* The index only beside the sections; compact, the sections just follow one another. */}
       {!mobile && <aside className="sticky top-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] mr-6 w-44 justify-self-end">{nav}</aside>}
       <div className="flex min-w-0 flex-col gap-4">
         <h1 className="m-0 font-display text-xl font-bold">Settings</h1>

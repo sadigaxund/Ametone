@@ -32,7 +32,7 @@ export async function uploadPhone(ids: number[]) {
 }
 
 /**
- * The server's copy of a phone track (docs/plan.md 15.4b): uploaded first when it is not there yet, so Add to… and
+ * The server's copy of a phone track: uploaded first when it is not there yet, so Add to… and
  * Share can use it. null when the upload failed (already said in a toast).
  */
 export async function serverCopy(phoneTrackId: string, phoneId: number): Promise<LibraryItem | null> {

@@ -1,4 +1,4 @@
-// The Tag Separator (docs/plan.md 17.8), the same in Import's Advanced and in Settings › Library: one setting for the
+// The Tag Separator, the same in Import's Advanced and in Settings › Library: one setting for the
 // library on the server (only an admin changes it), kept on the device in the phone's own library. A change is asked
 // about once, when the field is left: write the tracks saved with another separator again (Rewrite All Files), or
 // Not Now.

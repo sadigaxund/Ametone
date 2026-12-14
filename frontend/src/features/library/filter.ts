@@ -6,7 +6,7 @@ import { LISTENING_FIELDS, matchRule, ruleFieldLabel } from "./rules";
 /** Fields that sort as numbers. */
 export const NUMERIC_SORT = new Set(["year", "duration", "play_count", "listened", "skips", "recent_plays"]);
 
-/** New tracks and newly changed ones first (owner, 2026-12-07): a track's `updated_at` moves on every edit of its
+/** New tracks and newly changed ones first: a track's `updated_at` moves on every edit of its
  *  details, cover or audio, never on plays or Favorites. */
 export const DEFAULT_SORT = "updated_at";
 /** Pseudo sort field of a manual playlist: the order of its `track_ids`. */
@@ -138,7 +138,7 @@ export function applySort(items: LibraryItem[], field: string, dir: 1 | -1): Lib
   return items.slice().sort((a, b) => {
     const va = fieldText(a, field);
     const vb = fieldText(b, field);
-    // Most tracks have no subtitle: they go last both ways (owner 2026-12-13).
+    // Most tracks have no subtitle: they go last both ways.
     if (field === "subtitle" && !va !== !vb) return va ? -1 : 1;
     if (numeric) return ((parseFloat(va) || 0) - (parseFloat(vb) || 0)) * dir;
     return va.localeCompare(vb) * dir;

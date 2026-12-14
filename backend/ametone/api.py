@@ -1,4 +1,4 @@
-"""The API's compatibility number and feature list (docs/plan.md, client/server compatibility; SRV-34).
+"""The API's compatibility number and feature list (client/server compatibility; SRV-34).
 
 `API` is a whole number, raised only by a change that breaks older clients: a route, field or parameter removed or
 renamed, a parameter made required, or a changed meaning (the same field now saying something else). Additions never
@@ -13,7 +13,7 @@ API = 1
 
 # What a client may ask about before using it (added after API 1 began; older servers lack the name).
 FEATURES = [
-    "trash",            # /library/trash and restore (docs/plan.md 24)
+    "trash",            # /library/trash and restore
     "plugin-updates",   # POST /plugins/update, newer releases in GET /plugins
     "processing",       # library mode "none" with Import for a phone (SRV-33)
     "pairing",          # /auth/pair, /auth/pair/claim

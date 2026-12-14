@@ -1,4 +1,4 @@
-// Drag to pick a range (mock S1, owner 2026-12-08): after a long-press has picked a row, moving the finger over
+// Drag to pick a range: after a long-press has picked a row, moving the finger over
 // other rows picks every row from that one to the row under the finger; moving back gives them up again.
 import { useSelection, type Pickable, type SelectionContext } from "@/stores/selection";
 

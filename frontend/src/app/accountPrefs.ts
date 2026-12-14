@@ -1,4 +1,4 @@
-// Display settings belong to the account (docs/plan.md phase 7): on a browser shared by two accounts, each keeps its
+// Display settings belong to the account: on a browser shared by two accounts, each keeps its
 // own Background, Background Sound, rain, interface size, start view and stories choices. They stay in this browser's
 // storage; when another account signs in here, the current ones are set aside under the last account's id and that
 // account's come back (the page reloads once so every setting reads them).

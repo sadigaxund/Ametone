@@ -17,7 +17,7 @@ function parse(hash: string): Route {
   // The app opens on the Library (App falls back to Import where there is no library).
   const view = KNOWN.find((v) => v === first) ?? "library";
   // Every track's editor is Import's, at the track's own address (IMP-40), also in the Android app and for the phone's
-  // own files (owner 2026-12-14: one editor everywhere).
+  // own files.
   if (view === "library" && rest[0] === "edit" && Number(rest[1])) return { view: "import", rest };
   return { view, rest: KNOWN.includes(first as ViewId) ? rest.map(decodeURIComponent) : [] };
 }

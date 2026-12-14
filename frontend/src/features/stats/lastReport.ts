@@ -1,4 +1,4 @@
-// The last Stats report on this device (owner 2026-12-11, VIS-25): a first open shows it at once and the server's
+// The last Stats report on this device (VIS-25): a first open shows it at once and the server's
 // fresh one replaces it. Kept per server and account, so it never shows for another; stories are for one day, so an
 // older day's are left out.
 import type { Stats, StatsRange } from "@/api";

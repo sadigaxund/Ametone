@@ -22,7 +22,7 @@ export interface SharedState {
   label: string;
   duration: number;
   list_version: number;
-  /** When the player was last closed (island swiped away; owner 2026-12-08); null once something plays again. */
+  /** When the player was last closed (island swiped away); null once something plays again. */
   closed?: number | null;
   devices: SharedDevice[];
 }

@@ -69,7 +69,7 @@ export const onAsk = (fn: (s: SharedState) => void) => askHandlers.push(fn);
 /** This device was the one playing, and no other has taken over since. */
 let mine = false;
 /** A takeover runs here (handover.ts): the other device is still the active one until it succeeds, so its player must
- *  not be put over the track loading here (2026-12-12: sound without a player on the phone). */
+ *  not be put over the track loading here. */
 let taking = false;
 export const setTaking = (on: boolean) => void (taking = on);
 const unownedHandlers: ((s: SharedState) => void)[] = [];
@@ -114,7 +114,7 @@ export function noteState(s: SharedState | null) {
 }
 
 export async function onState(s: SharedState) {
-  if (!isSharedState(s)) return; // never let a stray body replace the state (it blanked the app: 2026-12-02)
+  if (!isSharedState(s)) return; // never let a stray body replace the state (it blanked the app)
   if (late(s)) return;
   newest = s.now;
   offset = s.now - Date.now() / 1000;
@@ -142,7 +142,7 @@ export async function onState(s: SharedState) {
     if (mine) lostActive();
     mine = false;
   } else if (mine) unownedHandlers.forEach((fn) => fn(s));
-  // Closed on a device (owner, 2026-12-08: swiping the island away on the phone came back on its next start): closed
+  // Closed on a device: closed
   // here too, including a track this device brought back from its own last session before the room said so.
   if (s.closed && s.closed !== lastClosed && usePlayer.getState().track && !started && !taking) closedHandlers.forEach((fn) => fn());
   lastClosed = s.closed;

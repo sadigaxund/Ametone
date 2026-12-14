@@ -59,7 +59,7 @@ export async function saveShareBackground(token: string, d: BgDraft, was?: Share
 }
 
 /**
- * Share dialog and Edit: what guests see behind the list (owner, 2026-12-05, display mock section 1). A line that opens
+ * Share dialog and Edit: what guests see behind the list (display mock section 1). A line that opens
  * (closed: a summary), then a large preview, the look beside Copy My Display (your current Display, picture included,
  * into every row; each row stays changeable), and the look's settings with their labels above them.
  */
@@ -74,10 +74,9 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
   const s = { ...DEFAULTS, ...value.settings, accent: value.settings.accent && value.settings.accent !== "image" ? value.settings.accent : DEFAULTS.accent };
   const set = (patch: ShareDisplay) => onChange({ ...value, settings: { ...value.settings, ...patch } });
   const pic = value.look === "image";
-  // The dialog itself takes the link's accent while it is open (owner, 2026-12-05: the Hue slider shows its colour on
-  // the dialog's own controls).
+  // The dialog takes the link's accent while it is open, so the Hue slider shows its colour on the dialog's controls.
   const root = useRef<HTMLDivElement>(null);
-  // Only while Display is open: a closed section changes nothing on screen (owner, 2026-12-05: no flash of another colour).
+  // Only while Display is open: a closed section changes nothing on screen.
   const linkAccent = !open ? null : s.accent === "custom" ? accentColour(s.accentHue) : accentColour(RAIN_BLUE_HUE);
   useEffect(() => {
     const dialog = root.current?.closest<HTMLElement>("[role=dialog]");
@@ -137,7 +136,7 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
           <Stacked label="Rain">
             <SegmentedControl<RainLevel> fullWidth size="sm" aria-label="Rain" options={RAIN_OPTIONS} value={s.rain} onValueChange={(rain) => set({ rain })} />
           </Stacked>
-          {/* Its own line under Rain (owner, 2026-12-09): beside the chooser it did not fit a phone. Steady rain only. */}
+          {/* Its own line under Rain: beside the chooser it did not fit a phone. Steady rain only. */}
           <label className={`flex min-w-0 cursor-pointer items-center justify-between gap-3 text-sm ${s.rain !== "steady" ? "opacity-50" : ""}`}>
             <span className="min-w-0">Ripples <span className="text-muted">· with Steady rain</span></span>
             <Switch size="sm" aria-label="Ripples" checked={ripplesOn(s.rain, s.ripples)} disabled={s.rain !== "steady"} onCheckedChange={(ripples) => set({ ripples })} />

@@ -1,4 +1,4 @@
-// The music analysis of a track kept on this device (docs/plan.md 32, spec BDP-): the backdrop and the logo need it,
+// The music analysis of a track kept on this device (spec BDP-): the backdrop and the logo need it,
 // and without the server it cannot be fetched. So each stored audio copy gets its analysis (the envelope JSON, tens of
 // KB, with the 48-point spectrum) in IndexedDB, by track and by `updated_at` like the audio; it goes when the copy goes.
 import type { LibraryItem } from "@/api";

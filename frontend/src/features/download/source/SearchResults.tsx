@@ -8,7 +8,7 @@ import { runSearch } from "./actions";
 import { canImportLinks, linkRowId, type LinkRow } from "./importLinks";
 
 /**
- * Search results from a source plugin, in the same row as This Phone's (owner 2026-12-11): a tap opens the item like a
+ * Search results from a source plugin, in the same row as This Phone's: a tap opens the item like a
  * pasted link; several can be picked and imported with the three choices (`importLinks.ts`).
  */
 export function SearchResults() {

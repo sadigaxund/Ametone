@@ -23,7 +23,7 @@ export const isAppShell = () => !!(globalThis as { __AMETONE_APP__?: boolean }).
  */
 /**
  * Why an address gave no Ametone answer. Ametone never redirects /config, so a redirect means a login page in front
- * of it (Cloudflare Access and the like), which an app cannot get through (2026-12-07).
+ * of it (Cloudflare Access and the like), which an app cannot get through.
  */
 async function whyNoAnswer(base: string): Promise<string> {
   const r = await fetch(`${base}/config`, { headers: extraHeadersFor(base), redirect: "manual", signal: AbortSignal.timeout(6000) }).catch(() => null);

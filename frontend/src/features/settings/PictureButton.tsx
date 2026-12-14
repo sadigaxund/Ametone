@@ -8,7 +8,7 @@ import { toastFail } from "@/app/toastFail";
 import { resizeImageFile } from "@/util/image";
 
 /**
- * Your picture as a button (Settings › Account, the Signed In As row, S1 2026-12-09): a photo for the header, any
+ * Your picture as a button (Settings › Account, the Signed In As row, S1): a photo for the header, any
  * time; without one the header shows your initial.
  */
 export function PictureButton() {
@@ -38,7 +38,7 @@ export function PictureButton() {
   const remove = () => void set(null);
   return (
     <>
-      {/* 1C (2026-12-04): the picture is the button. A pencil shows over it on hover; where there is no hover
+      {/* 1C: the picture is the button. A pencil shows over it on hover; where there is no hover
           (phones) a small pencil badge stays on its corner. */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

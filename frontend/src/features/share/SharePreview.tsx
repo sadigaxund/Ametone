@@ -6,7 +6,7 @@ import { placeImage } from "@/features/backdrop/placement";
 import { SKETCH } from "@/features/settings/LookPicker";
 
 /**
- * The Display section's preview (owner, 2026-12-05): what guests get, large. A picture shows with its blur and dim and
+ * The Display section's preview: what guests get, large. A picture shows with its blur and dim and
  * the small round Change / Remove on its corner (clicking it also changes it); a moving look shows its sketch; rain
  * draws its lines over either. A card in the middle stands for the page's content. Wide, the dialog's full width, on a
  * computer and a phone (SHR-14).

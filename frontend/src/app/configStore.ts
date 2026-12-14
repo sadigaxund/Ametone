@@ -28,7 +28,7 @@ export const useConfig = create<ConfigState>((set, get) => ({
     if (get().status === "loading" || reloading) return;
     // A reload keeps "ready" (and the config) until the answer is here: screens wait for the first config only, so a
     // reload must not take them down. Settings did, and its Plugins section asked again on every return: a loop of
-    // config, playlists and library requests, and Settings flashing empty (2026-12-08).
+    // config, playlists and library requests, and Settings flashing empty.
     if (get().status === "ready") reloading = true;
     else set({ status: "loading" });
     try {
@@ -49,7 +49,7 @@ export const useConfig = create<ConfigState>((set, get) => ({
       // The desktop app on another server's library: the banner and waiting changes while that server is away.
       const lib = config.library;
       setRelay(desktop !== undefined && lib?.mode === "remote", lib?.mode === "remote" ? lib.online : undefined, config);
-      // The library's Tag Separator is the one every device uses (docs/plan.md 17.8).
+      // The library's Tag Separator is the one every device uses.
       if (config.tag_separator && !isPhoneLibrary()) useMeta.getState().patch({ delimiter: config.tag_separator });
       // Remote library not reached yet (the owner's details, Compact among them, are missing): ask again shortly.
       if (config.library?.mode === "remote" && !config.owner_version) setTimeout(() => void get().load(), 5000);
@@ -67,8 +67,7 @@ export const useConfig = create<ConfigState>((set, get) => ({
 export const useServerSaveMode = () =>
   useConfig((s) => s.config !== null && !s.config.browser_download_mode);
 
-/** Settings exist on every server, also one without a library: its Users, Plugins and Account are there (SET-50; until
- *  2026-12-12 its admin could not add a user). And always in the desktop app (where the library is set up). */
+/** Settings exist on every server, also one without a library: its Users, Plugins and Account are there (SET-50; until * its admin could not add a user). And always in the desktop app (where the library is set up). */
 export const useSettingsAvailable = () => useConfig((s) => s.config !== null) || desktop !== undefined;
 
 type ForRoles = { config: Pick<AppConfig, "auth" | "owner_auth" | "library"> | null };
@@ -79,7 +78,7 @@ const rolesIn = (s: ForRoles): string[] =>
   s.config?.library?.mode === "phone" ? [] : [roleOf(s.config?.auth), ...(s.config?.library?.mode === "remote" ? [roleOf(s.config.owner_auth)] : [])];
 
 /** May change the shared library (import, tag edits, reprocess, batch edit, delete): sign-in off, the phone's own
- *  library, or an admin or editor (docs/plan.md 20). The server checks every request too; this only hides buttons. */
+ *  library, or an admin or editor. The server checks every request too; this only hides buttons. */
 const canEditIn = (s: ForRoles) => rolesIn(s).every((r) => r !== "listener");
 /** For good (Empty Trash, Delete for Good): an admin, sign-in off, or the phone's own library. */
 export const useIsAdmin = () => useConfig((s) => rolesIn(s).every((r) => r === "admin"));

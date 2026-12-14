@@ -50,7 +50,7 @@ const forced = () => {
     return null;
   }
 };
-// Chromium only: in Firefox (and Zen) the routed element stalled longer than the plain one (measured 2026-12-02).
+// Chromium only: in Firefox (and Zen) the routed element stalled longer than the plain one (measured).
 const chromium = () => /Chrome\//.test(navigator.userAgent) && !/Firefox\//.test(navigator.userAgent);
 const wanted = () =>
   typeof window !== "undefined" && "AudioContext" in window && forced() !== "plain" && chromium() && !/Android|iPhone|iPad/i.test(navigator.userAgent);

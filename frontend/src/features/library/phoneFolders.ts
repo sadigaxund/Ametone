@@ -6,9 +6,9 @@ import type { LibraryItem } from "@/api";
 
 export interface FolderEntry { key: string; uri: string; name: string; count: number }
 
-/** The phone's folders (docs/plan.md 9b / 9c: the Folders group); empty outside the app. */
+/** The phone's folders; empty outside the app. */
 export function usePhoneFolders(): FolderEntry[] {
-  // In the app, on a server or not (docs/plan.md 9c: the phone's folders stay visible while connected).
+  // In the app, on a server or not.
   const phone = APP_BUILD;
   const { data } = useQuery({
     queryKey: ["phone-folders", "list"],
@@ -21,7 +21,7 @@ export function usePhoneFolders(): FolderEntry[] {
   return phone ? (data ?? []) : [];
 }
 
-/** The phone's tracks as library rows beside a server's library (docs/plan.md 9c): negative ids, so they never mix
+/** The phone's tracks as library rows beside a server's library: negative ids, so they never mix
  *  with the server's; calls about them are answered from the phone (api/local phoneSide). */
 export function usePhoneItems(enabled: boolean): LibraryItem[] {
   const { data } = useQuery({

@@ -52,7 +52,7 @@ function left(endsAt: number | null | undefined): string {
 type Load = { state: "loading" } | { state: "ok"; info: LinkInfo } | { state: "ended" } | { state: "offline" };
 
 /**
- * Someone else's share link inside the app (docs/plan.md 26, G1): the list in the Library like any other, "Shared with
+ * Someone else's share link inside the app (G1): the list in the Library like any other, "Shared with
  * You" with the server in its (i), Save in the bar (it then sits in Shared with Me), the list's heart last. Everything comes from the
  * link's server as this device's guest (SHR-24); listens count there, not in your stats. Your own link is not a
  * guest's: it goes to your own Shared list before anything is asked of it (ownLink.ts).

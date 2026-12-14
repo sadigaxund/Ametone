@@ -40,7 +40,7 @@ function tidy(entries: BarEntry[]): (BarAction | "-")[] {
 }
 
 /**
- * Every selection bar is B (owner 2026-12-11): × and the count,
+ * Every selection bar is B: × and the count,
  * then one Actions button whose menu names every action in words; Select All is its first item while some are left
  * out. Esc ends the selection, as × does.
  */

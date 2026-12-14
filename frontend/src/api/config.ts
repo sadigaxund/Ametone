@@ -20,14 +20,14 @@ export interface AppConfig {
   sources?: SourceDesc[];
   /** Settings › Sharing › Public Address: the base of every share link (null: the address this page uses). */
   public_url?: string | null;
-  /** The library's tag separator (docs/plan.md 17.8). */
+  /** The library's tag separator. */
   tag_separator?: string;
   /** Remote mode: the library server's address, for share links when it has no Public Address. */
   share_base?: string | null;
   /** This server's own id (instance.py), the same at every address. */
   server_id?: string;
   /** Sign-in: on once the first admin exists. Signed out, the rest of this config is left out. */
-  /** setup: a fresh server, nothing set up yet (the first-start card; owner, 2026-12-08). */
+  /** setup: a fresh server, nothing set up yet (the first-start card). */
   auth?: { enabled: boolean; setup?: boolean; user: { id: string; name: string; role: "admin" | "editor" | "listener" | "member"; picture?: string } | null };
   /** Remote library mode: the library server's sign-in, as this app sees it (remote.py). */
   owner_auth?: { enabled: boolean; user: { id: string; name: string; role: "admin" | "editor" | "listener" | "member" } | null } | null;

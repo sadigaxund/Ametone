@@ -1,4 +1,4 @@
-// When a Shared list ends while its page is open (G2, owner 2026-12-05): the page says so, what this browser already
+// When a Shared list ends while its page is open (G2): the page says so, what this browser already
 // loaded keeps playing until the page is closed, and tracks it can no longer get are skipped quietly. When nothing is
 // left that plays, the page shows the ended view. The server sends nothing new after the end (beyond its 15-minute
 // grace for a song in progress); a fresh open shows the ended view.

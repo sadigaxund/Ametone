@@ -20,7 +20,7 @@ import { forgetNow, restoreNow } from "./trashNow";
 const daysLeft = (n: number) => (n <= 0 ? "Goes today" : n === 1 ? "1 day left" : `${n} days left`);
 
 /**
- * `#/library/trash`: deleted tracks, kept 30 days (docs/plan.md 24, LIB-46). Not playable. Editors and admins
+ * `#/library/trash`: deleted tracks, kept 30 days (LIB-46). Not playable. Editors and admins
  * restore; only an admin deletes for good or empties it.
  */
 export function TrashScreen() {
@@ -32,7 +32,7 @@ export function TrashScreen() {
   // Rows for selecting several (mock S1): a Trash entry's id is its track id.
   const items: TrashRow[] = useMemo(() => (q.data?.items ?? []).map((t) => ({ ...t, id: t.track_id })), [q.data]);
   const days = q.data?.days ?? 30;
-  // Beside a server the list holds both kinds: each says where it lives (owner, 2026-12-08).
+  // Beside a server the list holds both kinds: each says where it lives.
   const mixed = items.some((t) => t.where === "phone") && items.some((t) => t.where !== "phone");
 
   // Emptying the Trash changes only the Trash: the library and playlists are not loaded again.
@@ -94,7 +94,7 @@ function TrashEntry({ t, index, list, mixed, canEdit, admin, onRestore, onForeve
   // A Music Folder file is this phone's own: its owner restores and deletes it whatever the server role.
   const mayRestore = canEdit || t.where === "phone";
   const mayDelete = admin || t.where === "phone";
-  // One ⋮ holds everything (owner 2026-12-10, mock R1).
+  // One ⋮ holds everything.
   const actions = [
     mayRestore && { label: "Restore", icon: <RotateCcw aria-hidden />, onSelect: onRestore },
     mayDelete && { label: "Delete for Good", icon: <X aria-hidden />, onSelect: onForever, destructive: true },
@@ -116,7 +116,7 @@ function TrashEntry({ t, index, list, mixed, canEdit, admin, onRestore, onForeve
   );
 }
 
-/** Tracks, the space they take, and when the oldest goes for good (owner 2026-12-10). */
+/** Tracks, the space they take, and when the oldest goes for good. */
 function trashStats(items: TrashRow[]) {
   const bytes = items.reduce((a, t) => a + (t.size || 0), 0);
   const next = items.length ? Math.min(...items.map((t) => t.days_left)) : null;

@@ -1,7 +1,7 @@
 import { Switch, Tooltip } from "my-you-eye";
 import { setDeleteAfter, useImportPrefs } from "@/stores/importPrefs";
 
-/** Delete After Import (docs/plan.md 15.4d): off by default; only where the device can delete files at all. */
+/** Delete After Import: off by default; only where the device can delete files at all. */
 export function DeleteAfterSwitch({ className }: { className?: string }) {
   const on = useImportPrefs((s) => s.deleteAfter);
   return (

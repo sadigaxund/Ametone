@@ -1,4 +1,4 @@
-// Music measured as it plays (docs/plan.md 17.1): Import's preview is not a library track, so it has no stored
+// Music measured as it plays: Import's preview is not a library track, so it has no stored
 // analysis; while it plays, its own sound is measured here from an AnalyserNode, 30 times a second, into the same
 // shape the stored analysis gives (nine bands, the 48-point spectrum, kick / snare / hat hits; dB under the loudest
 // moment heard). The logo's music on the page gets each frame directly, the backdrop's thread through `onLiveFrame`.

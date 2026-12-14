@@ -74,7 +74,7 @@ def sized(key: str, version: str, size: int, load: Callable[[], Optional[bytes]]
     return data
 
 
-# ---- Track covers, each picture once (docs/plan.md 17.7) ----
+# ---- Track covers, each picture once ----
 # A picture used by many tracks (an album's) is kept once: `h/<hash>.<ext>` (the embedded original, so the music disk
 # is read once per picture version) and `h/<hash>_<size>.jpg`; `index.json` maps each track to its hash for the
 # version it has. `/library` gives that hash, so the app asks for `/covers/<hash>` and browsers and offline copies

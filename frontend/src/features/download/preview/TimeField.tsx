@@ -9,7 +9,7 @@ interface Props {
 }
 
 /**
- * A time that is typed where it stands (mock 4, 2026-12-04): always the same field in the same font, size and place,
+ * A time that is typed where it stands (mock 4): always the same field in the same font, size and place,
  * so nothing moves when it is clicked. Only an underline shows its state: hover, typing, a time that can't be read.
  * Enter or clicking away applies; Escape puts the old value back. Accepts 1:50, 110 (seconds) and 1m50.
  */

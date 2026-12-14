@@ -1,5 +1,5 @@
 """
-The library list fetched as changes (docs/plan.md 36): `GET /library?since=<rev>` answers only the rows that changed
+The library list fetched as changes: `GET /library?since=<rev>` answers only the rows that changed
 and the ids that went. Every kind of change must show: an edit, a Favorite, a play, a delete, a restore, a new track;
 an unknown or old rev gets the whole list. A new route that changes tracks is covered without counting anything,
 because the server compares each row with what it sent before (changes.py); this check keeps it that way.

@@ -16,15 +16,13 @@ import { startSave } from "./saveFlow";
 import { cancelReview, skipReviewItem, useReviewPlace } from "../review";
 
 /**
- * The Download view's bottom action bar (plan R5), at the end of the page, not floating (owner, 2026-12-06: pinned
- * above the player it covered the Metadata fields on phones and floated mid-page, so it is `position="static"`):
- * [file name | .ext dropdown || status | Advanced | New | Save], all one control height, progress line on the top edge
+ * The Download view's bottom action bar (plan R5), at the end of the page, not floating:
+ * [file name |.ext dropdown || status | Advanced | New | Save], all one control height, progress line on the top edge
  * (cache half success, process half primary). From md up the bar is two columns lined up with the Effects and Metadata
  * cards above it. Phone: two rows (joined name control, then the rest).
  */
 /** Each button starts at its label's width and grows (equal halves on phones); 8rem is a minimum, never a cap, and a
- *  row too narrow for them moves a whole button to the next line: a label never breaks ("Save Changes" did when
- *  the window was narrowed, 2026-12-07). */
+ *  row too narrow for them moves a whole button to the next line: a label never breaks ("Save Changes" did when * the window was narrowed). */
 const BTN = "flex-1 md:flex-auto lg:min-w-32 lg:flex-none";
 
 export function ActionBar() {

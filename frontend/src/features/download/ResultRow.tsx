@@ -23,9 +23,9 @@ interface Props {
 }
 
 /**
- * One result in Import (owner 2026-12-11): This Phone files and plugin results share it. The cover (a music note
+ * One result in Import: This Phone files and plugin results share it. The cover (a music note
  * when there is none), the length in the right column, ⋮ with Select and Open; a long press, right-click or Select
- * starts picking several (mock S1), and the selection bar then offers the three import choices.
+ * starts picking several, and the selection bar then offers the three import choices.
  */
 export function ResultRow({ item, index, ctx, title, subtitle, cover, length, onOpen, boxRef }: Props) {
   const sel = useRowSelect(item, index, ctx ?? { kind: "results", list: [], inPlaylistId: null, manualPlaylists: [] });

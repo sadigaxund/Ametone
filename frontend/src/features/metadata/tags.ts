@@ -8,8 +8,7 @@ export interface TagRow {
 let rowSeq = 0;
 export const newTagRow = (key = "", values: string[] = []): TagRow => ({ id: ++rowSeq, key, values });
 
-/** Tracks saved without a separator of their own: `|` or `;`, never a comma (commas live inside names, e.g.
- *  "Six Sonatas for Solo Violin, Op. 27"; owner, 2026-12-07). */
+/** Tracks saved without a separator of their own: `|` or `;`, never a comma (commas live inside names, e.g. * "Six Sonatas for Solo Violin, Op. 27"). */
 const VALUE_SPLIT = /[|;]/;
 
 /** A stored value split on the track's own separator. */

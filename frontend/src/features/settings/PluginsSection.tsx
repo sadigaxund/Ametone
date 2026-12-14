@@ -19,7 +19,7 @@ const ADD_INFO =
 
 /**
  * Wait for the restarted server after Restart Now, then load its config and lists again in place: the page stays, so
- * the music plays on (it reloaded until 2026-12-12, which left the track paused).
+ * the music plays on (it reloaded, which left the track paused).
  */
 async function waitForServer() {
   const until = Date.now() + 120_000;
@@ -117,7 +117,7 @@ export function PluginsSection() {
       <SettingsRow
         label={<InfoLabel info={ADD_INFO}>Add Plugin</InfoLabel>}
         controlWidth="auto"
-        // Why it is off, and what turns it on (owner, 2026-12-06: a greyed field with no reason was confusing).
+        // Why it is off, and what turns it on.
         description={<Desc>{data.can_install ? "Runs on the server with full access." : !auth?.enabled ? "Turn on sign-in under Account to add plugins from here." : "Only an admin can add plugins."}</Desc>}
       >
         {/* On a phone the field takes the rest of the full-width line beside Install (layout A). */}

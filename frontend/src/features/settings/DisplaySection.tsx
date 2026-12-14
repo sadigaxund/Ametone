@@ -21,14 +21,14 @@ export function DisplaySection() {
   const look = useBackdrop();
   return (
     <SettingsSection align="center" title="Display" controlWidth="lg" description="This device only.">
-      {/* One control width through the section (owner, 2026-12-04): selectors fill it; switches and Library Opens On keep their size.
+      {/* One control width through the section: selectors fill it; switches and Library Opens On keep their size.
           20rem, not 18: five equal cells must fit "100%" at the smaller Auto sizes (.dev/port/my-you-eye-notes.md). */}
       {!phone && (
         <SettingsRow label="Interface Size" description={<Desc>Auto is larger on wide screens.</Desc>}>
           <SegmentedControl<UiScale> fullWidth size="sm" aria-label="Interface size" options={SCALE_OPTIONS} value={scale} onValueChange={setUiScale} />
         </SettingsRow>
       )}
-      {/* The Background row and its picture row read as one: no lines above, between or below them (owner, 2026-12-04). */}
+      {/* The Background row and its picture row read as one: no lines above, between or below them. */}
       <div className="!border-b-0">
         <SettingsRow label={<InfoLabel info="Off when your system asks for less motion. Cards stay solid, so text reads the same on every look.">Background</InfoLabel>} controlWidth="auto" description={<Desc>Behind the page.</Desc>}>
           <span />
@@ -45,7 +45,7 @@ export function DisplaySection() {
       <SettingsRow label={<InfoLabel info="Off when your system asks for less motion.">Rain</InfoLabel>} description={<Desc>Falls behind the page.</Desc>}>
         <SegmentedControl<RainLevel> fullWidth size="sm" aria-label="Rain" options={RAIN_OPTIONS} value={rain} onValueChange={setRain} />
       </SettingsRow>
-      {/* Its own row again (owner, 2026-12-09); with Steady rain only. */}
+      {/* Its own row again; with Steady rain only. */}
       <SettingsRow label={<InfoLabel info="With Steady rain only.">Ripples</InfoLabel>} controlWidth="auto" htmlFor="rain-ripples" description={<Desc>Drops landing along the bottom.</Desc>}>
         <Switch id="rain-ripples" size="sm" checked={ripplesOn(rain, look.ripples)} disabled={rain !== "steady"} onCheckedChange={(ripples) => setBackdrop({ ripples })} />
       </SettingsRow>

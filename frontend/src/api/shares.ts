@@ -36,14 +36,14 @@ export interface ShareLink {
   follow?: boolean;
   /** There is a list to keep up with (a playlist that still exists, Favorites, a Browse group). */
   can_follow?: boolean;
-  /** What guests see and hear behind the list (docs/plan.md 15.6). */
+  /** What guests see and hear behind the list. */
   bg: ShareBg;
 }
 
 export type ShareLook = "fog" | "fireflies" | "aurora" | "motes" | "waves" | "bars" | "image" | "none";
 /** The rest of a link's Display (names as in features/backdrop/prefs.ts and app/rain.ts); unset = the default. */
 export interface ShareDisplay {
-  /** The look's own settings (features/backdrop/prefs.ts), so guests see it as the owner set it (2026-12-06). */
+  /** The look's own settings (features/backdrop/prefs.ts), so guests see it as the owner set it. */
   waves?: "eased" | "ridgeline" | "swell";
   ridgeTrue?: boolean;
   ridgeMirror?: boolean;
@@ -138,7 +138,7 @@ export interface ShareSummary {
   track_hearts: number;
   top_lists: ShareLink[];
   top_tracks: { key: string; plays: number; hearts: number }[];
-  /** Guests' listening per day, "YYYY-MM-DD" -> seconds (counted since 2026-12-05). */
+  /** Guests' listening per day, "YYYY-MM-DD" -> seconds (counted). */
   daily: Record<string, number>;
 }
 export const getShareSummary = () => apiGet<ShareSummary>("/shares/summary");

@@ -13,7 +13,7 @@ interface Props {
 
 /** Compact single-choice select over `{value,label}` options. */
 export function OptionSelect({ value, onChange, options, label, disabled, className }: Props) {
-  // With hints (owner 2026-12-11, Users role menu A): the list is as wide as its longest hint, opens from the
+  // With hints (Users role menu A): the list is as wide as its longest hint, opens from the
   // trigger's right edge so it stays on screen, and a hint that still does not fit wraps, never "…".
   const hinted = options.some((o) => o.hint);
   return (

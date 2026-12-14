@@ -11,7 +11,7 @@ export const playlistKey = (id: string) => ["playlists", id] as const;
 
 /** The one `GET /library` payload; unresolved stubs stay out of the resolved list (legacy `loadLibrary`). */
 export function useLibrary() {
-  // Each load asks only for what changed since the list held here (docs/plan.md 36), so loading on every mount is cheap.
+  // Each load asks only for what changed since the list held here, so loading on every mount is cheap.
   const query = useQuery({
     queryKey: libraryKey,
     queryFn: () => listLibrary(queryClient.getQueryData<Awaited<ReturnType<typeof listLibrary>>>(libraryKey)),

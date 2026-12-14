@@ -1,6 +1,6 @@
 """Share links.
 
-A Shared list is its own list under /share/<token>/ (docs/plan.md phase 5): filled from Favorites, a playlist, a Browse
+A Shared list is its own list under /share/<token>/: filled from Favorites, a playlist, a Browse
 group or tracks when it is made (`track_ids`), then it has its own title, image and tracks. It follows its source only
 with Keep Up to Date on (`follow`, share_source.py).
 Links made before that have no `track_ids` and are filled once from their source the first time they are listed
@@ -9,7 +9,7 @@ Links made before that have no `track_ids` and are filled once from their source
 Stored next to the library (`.ametone/shares.json`). Each share keeps its own numbers: opens, distinct listeners
 (a random id per browser, never an address), seconds listened, plays and hearts per track. Guest hearts count on
 the link, never on the owner's Favorites, once per browser: `hearted` holds, per track, the browsers (the visit
-cookie of a browser that opened the page) that hearted it; `hearts` is what was counted before that (2026-12-05) and
+cookie of a browser that opened the page) that hearted it; `hearts` is what was counted before that and
 stays as a fixed base.
 """
 from __future__ import annotations
@@ -87,10 +87,10 @@ def set_image(token: str, data: Optional[bytes]) -> None:
     writeback.write_bytes(path, data)
 
 
-# Per-link background (docs/plan.md 15.6): what guests see and hear behind the list. Looks match the page's
-# (features/backdrop/prefs.ts LOOKS); "image" is the link's own picture. No sound: Background Sound is for long sessions in the app, not for a link kept open in a tab (owner, 2026-12-05).
+# Per-link background: what guests see and hear behind the list. Looks match the page's
+# (features/backdrop/prefs.ts LOOKS); "image" is the link's own picture. No sound: Background Sound is for long sessions in the app, not for a link kept open in a tab.
 BG_LOOKS = ("fog", "fireflies", "aurora", "motes", "waves", "bars", "image", "none")
-# The rest of a link's Display (owner, 2026-12-05: the dialog's Display section and Copy My Display), checked here so
+# The rest of a link's Display, checked here so
 # a guest page never gets values it cannot draw. Names and ranges are features/backdrop/prefs.ts's and app/rain.ts's.
 _BG_CHOICE = {"rain": ("off", "drizzle", "steady"), "accent": ("rain", "image", "cover", "rgb", "custom"),
               "fit": ("fill", "fit"), "readability": ("off", "band", "auto", "both"), "waves": ("eased", "ridgeline", "swell")}
@@ -98,7 +98,7 @@ _BG_SWITCH = ("ripples", "ridgeTrue", "ridgeMirror", "barsMirrored")
 # Each look's Amount and Reaction ({look: number}); the page keeps them within its own ranges (guest/background.ts).
 _BG_PER_LOOK = {"amount": (0, 400), "reaction": (0, 1)}
 _MUSIC_LOOKS = ("fog", "fireflies", "aurora", "motes", "waves", "bars")
-# zoom from 0.1: the app zooms a picture out below 100% (blurred edges, 2026-12-06); the page keeps its own minimum.
+# zoom from 0.1: the app zooms a picture out below 100% (blurred edges); the page keeps its own minimum.
 _BG_NUMBER = {"accentHue": (0, 360), "focusX": (0, 100), "focusY": (0, 100), "zoom": (0.1, 3), "blur": (0, 40), "dim": (0, 0.9),
               "bandStart": (0, 1), "bandEase": (0, 1), "bandRound": (0, 1), "bandDark": (0, 1),
               "barsHeight": (0.1, 0.6), "auroraPosition": (0, 1), "auroraSpread": (0, 1)}
@@ -209,7 +209,7 @@ _TOKEN_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789"
 
 
 def new_token() -> str:
-    """A link's address: 16 letters and digits (about 82 bits; links made before 2026-12-09 have 8 and keep working)."""
+    """A link's address: 16 letters and digits (about 82 bits; links made before have 8 and keep working)."""
     return "".join(secrets.choice(_TOKEN_CHARS) for _ in range(16))
 
 
@@ -284,7 +284,7 @@ def update(token: str, *, extend: Optional[str] = None, end: bool = False, allow
             raise ShareError("No such link.")
         new = (slug or "").strip().lower()
         if new and new != token:
-            # A new address (owner, 2026-12-05, A1): the old one stops at once, so it can take a leaked link back.
+            # A new address (A1): the old one stops at once, so it can take a leaked link back.
             if not _SLUG.match(new):
                 raise ShareError("An ending has 3 to 40 letters, digits or dashes.")
             if any(x["token"] == new for x in doc["shares"]):
@@ -356,7 +356,7 @@ def delete(token: str) -> None:
 
 def delete_owner(owner: str) -> int:
     """An account was removed (routes/auth.py): every link it made ends at once and goes, with its pictures and its
-    numbers (owner, 2026-12-07). Returns how many."""
+    numbers. Returns how many."""
     if not owner:
         return 0
     with _lock:
@@ -458,8 +458,7 @@ def open_visit(s: dict, visitor: str) -> bool:
 
 
 def claim(s: dict, visitor: str) -> bool:
-    """A guest plays: a "once" link becomes the first playing browser's, and its time starts (owner, 2026-12-07: the
-    first play, not the first open, which is often a chat app fetching a preview of the link). False: someone else's."""
+    """A guest plays: a "once" link becomes the first playing browser's, and its time starts. False: someone else's."""
     if s["duration"] != "once":
         return True
     with _lock:
@@ -493,7 +492,7 @@ def allowed(s: dict, visitor: str, audio: bool = False) -> bool:
     return now - ended_at <= GRACE
 
 
-LIST = "*"  # the key of a heart on the whole list (owner, 2026-12-05), beside the tracks' keys in `hearted`
+LIST = "*"  # the key of a heart on the whole list, beside the tracks' keys in `hearted`
 
 
 def list_hearts(st: dict, visitor: str = "") -> int:
@@ -526,7 +525,7 @@ def heart(s: dict, visitor: str, track: str, on: bool) -> dict:
         return st
 
 
-# ---- Totals across links (Stats › Shared, owner 2026-12-05: S1 + S2) ----
+# ---- Totals across links ----
 # Per owner, beside the links: guests' listening per day (the chart), and what deleted links had counted, so the totals
 # and the guests' top tracks keep it (only the per-list ranking loses a deleted list). Never shown as its own entry.
 

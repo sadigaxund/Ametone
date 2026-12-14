@@ -21,7 +21,7 @@ interface Props {
   /** Controlled open state, so a right-click or long press on the row can open the same menu. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** Starts selecting several tracks with this one picked (owner 2026-12-10). */
+  /** Starts selecting several tracks with this one picked. */
   onPick?: () => void;
 }
 

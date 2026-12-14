@@ -1,4 +1,4 @@
-"""Music files moved, renamed, changed or deleted outside Ametone (spec LIB-59 to LIB-62, owner 2026-12-13).
+"""Music files moved, renamed, changed or deleted outside Ametone (spec LIB-59 to LIB-62).
 
 A file that is not where it was takes nothing from its track: the record, its place in playlists, plays and the archived
 original stay, with no time limit, and the track is shown as missing until the file is back or someone removes it. A

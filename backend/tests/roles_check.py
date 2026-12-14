@@ -1,5 +1,5 @@
 """
-Roles (docs/plan.md 20): admin, editor, listener. The server refuses what a role may not do, whatever the page shows.
+Roles: admin, editor, listener. The server refuses what a role may not do, whatever the page shows.
 
 Starts its own server on a throwaway folder; your library and server are not touched.
 Usage: python backend/tests/roles_check.py
@@ -104,7 +104,7 @@ def main() -> int:
         check("an editor cannot empty the Trash", c.post("/library/trash/empty", headers=eddie).status_code == 403)
         check("an editor cannot delete from the Trash for good", c.delete("/library/trash/x", headers=eddie).status_code == 403)
         # A page at another address (the Android app) can read why it was refused; without the header its WebView hides
-        # the answer, and the page took the server for away (2026-12-12).
+        # the answer, and the page took the server for away.
         app = {"origin": "http://localhost"}
         no = [c.patch("/settings", json={}, headers={**eddie, **app}), c.post("/library/rebuild", headers={**eddie, **app}),
               c.get("/library", headers=app)]

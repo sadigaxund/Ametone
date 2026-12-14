@@ -1,4 +1,4 @@
-// The phone library (docs/plan.md phase 9): the Android app without a server answers the page's API calls here, so
+// The phone library: the Android app without a server answers the page's API calls here, so
 // the Library, player, playlists, Favorites, pins, tags and Stats work as they do against a server. Paths that need
 // a server (effects, link import, Shared, accounts, server storage) answer 501 with a sentence saying so.
 import type { LibraryPatch } from "../library";
@@ -52,7 +52,7 @@ export async function phoneFetch(method: string, pathAndQuery: string, body: unk
       await editTrack(t, body as LibraryPatch);
       return json({ ...asItem(t), effects: {} });
     }
-    // The file moves into the Music Folder's .trash for 30 days (owner, 2026-12-08; trash.ts).
+    // The file moves into the Music Folder's.trash for 30 days (trash.ts).
     if (method === "DELETE" && !c) return trashTrack(d, t);
     return fail(501, NEEDS_SERVER);
   }
@@ -117,7 +117,7 @@ function playlists(d: Awaited<ReturnType<typeof phoneDoc>>, method: string, pid?
 }
 
 /**
- * The app on a server, with the phone's folders beside it (docs/plan.md 9c): phone tracks there carry negative ids,
+ * The app on a server, with the phone's folders beside it: phone tracks there carry negative ids,
  * so calls about them (audio, cover, plays, Favorites, edits) are answered here with the real id, and the answer's
  * ids are negative again. Null when `path` is not about a phone track.
  */

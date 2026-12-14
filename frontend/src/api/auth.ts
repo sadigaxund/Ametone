@@ -3,7 +3,7 @@ import { deviceId } from "./deviceId";
 import { extraHeadersFor } from "./extraHeaders";
 import { mediaUrl } from "./server";
 
-/** Roles (docs/plan.md 20): admin changes the server; editor changes the shared library; listener plays. */
+/** Roles: admin changes the server; editor changes the shared library; listener plays. */
 export type Role = "admin" | "editor" | "listener";
 export const roleOf = (r: string | undefined | null): Role => (r === "admin" || r === "listener" ? r : r === "editor" || r === "member" ? "editor" : "listener");
 
@@ -41,7 +41,7 @@ export const openServer = (code: string) => apiPost<{ open: boolean }>("/auth/op
 export const setupAuth = (name: string, password: string, app = false, code = "") => apiPost<SignedIn>("/auth/setup", { name, password, app, code, device: deviceId() });
 export const signIn = (name: string, password: string, app = false, label = "") =>
   apiPost<SignedIn>("/auth/login", { name, password, app, label, device: deviceId() });
-/** Sign-in by pairing (docs/plan.md 15.8): a short code for another device (5 minutes, single use)… */
+/** Sign-in by pairing: a short code for another device (5 minutes, single use)… */
 export const pairCode = () => apiPost<{ code: string; expires: number }>("/auth/pair");
 /** …which that device trades for its own app session. */
 export const claimPairCode = (code: string, label = "") => apiPost<SignedIn>("/auth/pair/claim", { code, label, device: deviceId() });

@@ -1,4 +1,4 @@
-"""A server start keeps every track's number (docs/plan.md, 2026-12-12): pages that stay open and the apps' remembered
+"""A server start keeps every track's number (-12-12): pages that stay open and the apps' remembered
 lists use them. Also: a deleted file and a deleted playlist leave the index, and an audio address with an older number
 finds its track by `t`, never another one. Starts its own server on a throwaway library.
 

@@ -1,7 +1,7 @@
 import { PillToaster, usePillToasts } from "@/components/local/Toaster";
 import { friendlyError } from "@/util/friendlyError";
 
-/** Every toast leaves after exactly 3 s (owner 2026-12-11); nothing pauses it. */
+/** Every toast leaves after exactly 3 s; nothing pauses it. */
 const SHOW_MS = 3000;
 
 /** Mounted once at the root (App, GuestApp): the pills under the top bar. */
@@ -21,7 +21,7 @@ function fresh(key: string, ms: number): boolean {
   return true;
 }
 
-/** Error toast. Never cut with an ellipsis (owner 2026-12-11): texts are written to fit three lines. */
+/** Error toast. Never cut with an ellipsis: texts are written to fit three lines. */
 export function toastError(message: string) {
   const text = friendlyError(message);
   if (import.meta.env.DEV && text.length > 90) console.warn(`Toast longer than 90 characters (${text.length}): ${text}`);

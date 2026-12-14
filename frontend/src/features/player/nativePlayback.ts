@@ -50,7 +50,7 @@ export function nativeUpdate(patch: Partial<NativeState>) {
   if (state.playing) closed = false;
   if (closed) return;
   // Play / pause goes at once: the system's buttons (headphones, lock screen) decide Play or Pause from what it was
-  // last told, so a late word makes the next press do the wrong thing (owner, 2026-12-06). Other changes (a new
+  // last told, so a late word makes the next press do the wrong thing. Other changes (a new
   // track's details, a seek) are gathered for 250 ms.
   if (sent && state.playing !== sent.playing) {
     clearTimeout(timer);

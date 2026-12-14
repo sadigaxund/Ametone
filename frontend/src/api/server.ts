@@ -17,16 +17,16 @@ export interface ServerLink {
   token: string;
   mediaKey: string;
   /** Every address of this server, in the order to try them (home first, say, then the public one); `base` is the one
-   *  in use (docs/plan.md 17.6). A new server (another sign-in) starts the list over. */
+   *  in use. A new server (another sign-in) starts the list over. */
   addresses: string[];
   /** The server's id from /config (`server_id`): an address is used only when it answers with the same. */
   serverId: string;
   /** A server without a library (`/config` library mode "none"), used for Import only: the phone keeps its own
-   *  library and every other call is answered by the phone (docs/plan.md, processing-only server, 2026-12-08). */
+   *  library and every other call is answered by the phone (processing-only server). */
   processing?: boolean;
 }
 
-/** The Android app without a server: the phone's own library (api/local/) answers instead (docs/plan.md phase 9). */
+/** The Android app without a server: the phone's own library (api/local/) answers instead. */
 export const PHONE = "phone:";
 
 const KEY = "ametone.server";
@@ -97,7 +97,7 @@ export const apiUrl = (path: string) => (/^https?:\/\//.test(path) ? path : link
 /** A media URL (<audio>, <img>, EventSource): the base, plus the media key when this page signs in with a token. */
 export function mediaUrl(path: string) {
   if (phoneAnswers(path)) return phoneMedia(path);
-  const side = phoneSide(path); // a phone track shown beside the server's library (docs/plan.md 9c)
+  const side = phoneSide(path); // a phone track shown beside the server's library
   if (side) return phoneMedia(side);
   const url = apiUrl(path);
   return link.mediaKey ? `${url}${url.includes("?") ? "&" : "?"}key=${encodeURIComponent(link.mediaKey)}` : url;
@@ -115,7 +115,7 @@ export function serverFetch(path: string, init: RequestInit = {}) {
   const body = typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : undefined;
   const side = phoneSide(path);
   if (side) return phoneSideFetch(init.method ?? "GET", side, body);
-  // A listen to a phone track while on a server counts in the phone's own stats (docs/plan.md 9c).
+  // A listen to a phone track while on a server counts in the phone's own stats.
   if (path === "/stats/listen" && String((body as { track_id?: unknown } | undefined)?.track_id ?? "").startsWith("ph")) return phoneFetch("POST", path, body);
   const headers = new Headers(init.headers);
   for (const [k, v] of Object.entries(authHeaders())) headers.set(k, v);
@@ -134,8 +134,7 @@ export const SIGNED_OUT_EVENT = "ametone:signed-out";
 
 /**
  * `url` with `param` ("name=value") added to its query, or unchanged where a query would break it: a data: URL (the
- * text would join its image data) and a file on this phone (Capacitor's file paths have no query; "&x=1" became part
- * of the file name, 2026-12-06).
+ * text would join its image data) and a file on this phone (Capacitor's file paths have no query; "&x=1" became part * of the file name).
  */
 export function withParam(url: string, param: string): string {
   if (url.startsWith("data:") || url.startsWith("blob:") || url.includes("/_capacitor_")) return url;

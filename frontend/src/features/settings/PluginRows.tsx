@@ -23,9 +23,8 @@ type Tone = "calm" | "update" | "warn" | "bad";
 const TONE: Record<Tone, string> = { calm: "", update: "font-medium text-primary", warn: "font-medium text-warning", bad: "font-medium text-danger" };
 
 /**
- * Every row has the same slots (P1, owner 2026-12-09): the name and version on the first line; under it the source,
- * then its state as plain words, coloured only when there is something to do (mock A, owner 2026-12-12: a badge in
- * front shouted that nothing was needed); Update, What's New, Details, Remove in a ⋮ menu; the switch slot.
+ * Every row has the same slots (P1): the name and version on the first line; under it the source,
+ * then its state as plain words, coloured only when there is something to do; Update, What's New, Details, Remove in a ⋮ menu; the switch slot.
  */
 function Row({ name, version, source, state, tone = "calm", note, actions, slot, dim }: {
   name: string; version?: string; source?: string; state?: string; tone?: Tone; note?: string; actions?: Action[]; slot: ReactNode; dim?: boolean;
@@ -78,7 +77,7 @@ export function PluginRows({ data, onRemove, onUpdate, onDismiss, onDetails, onS
   const shown = data.plugins.filter((p) => p.sources.length > 0 || !failedNames.has(norm(p.package)));
   const problems = data.problems.filter((p) => !data.plugins.some((q) => norm(q.package) === norm(p.package)));
   if (!shown.length && !problems.length && !installing && !failed.length) return null;
-  // One block under Add Plugin: the section's line above it, none between the plugins (owner, 2026-12-04).
+  // One block under Add Plugin: the section's line above it, none between the plugins.
   return (
     <div className="flex flex-col">
       {data.plugins.filter((p) => p.sources.length > 0 || !failedNames.has(norm(p.package))).map((p) => {

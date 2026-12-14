@@ -1,5 +1,5 @@
 """
-Trash (docs/plan.md 24): a deleted track waits 30 days, hidden everywhere, and Restore puts it back where it was.
+Trash: a deleted track waits 30 days, hidden everywhere, and Restore puts it back where it was.
 
 Starts its own server on a throwaway folder (needs ffmpeg); your library and server are not touched.
 Usage: python backend/tests/trash_check.py

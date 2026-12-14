@@ -10,7 +10,7 @@ fields and which are required, and the keys of /config) is compared with api_sna
   this check cannot see it, so raise `api.API` by hand (AGENTS.md).
 
 Usage: python backend/tests/api_compat_check.py [--update]   (project venv or /usr/bin/python3 with the deps)
-A release step (docs/plan.md, Release).
+A release step (Release).
 """
 import json
 import os

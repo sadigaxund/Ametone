@@ -1,4 +1,4 @@
-// A Shared list's background for its guests (docs/plan.md 15.6): the look or picture and the rest of the Display the owner
+// A Shared list's background for its guests: the look or picture and the rest of the Display the owner
 // chose for this link.
 // Applied for this visit only: nothing is written to the guest's own settings.
 import type { ShareBg } from "@/api";

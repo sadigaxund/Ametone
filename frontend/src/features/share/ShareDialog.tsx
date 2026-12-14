@@ -31,7 +31,7 @@ export const DURATIONS = [
   { value: "24h", label: "24 h" }, { value: "7d", label: "7 days" }, { value: "forever", label: "Forever" },
 ] as const satisfies readonly { value: ShareDuration; label: string }[];
 
-/** Phone labels: room for whole words in two rows (mock D1, owner 2026-12-08). */
+/** Phone labels: room for whole words in two rows. */
 const PHONE_LABEL: Partial<Record<ShareDuration, string>> = { "1h": "1 hour", "24h": "24 hours" };
 
 /** How long the link works: one row on a computer; on a phone two rows of three (one row cut its labels). */

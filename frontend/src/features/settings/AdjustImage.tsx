@@ -6,7 +6,7 @@ import { MAX_ZOOM, minZoom, reachableFocus } from "@/features/backdrop/placement
 import { setImagePrefs, useBackdrop } from "@/features/backdrop/prefs";
 
 /**
- * Settings › Display › Adjust (docs/plan.md 15.1): the page steps aside and the background itself is what you move.
+ * Settings › Display › Adjust: the page steps aside and the background itself is what you move.
  * Drag (mouse or one finger) to move it, the wheel or a pinch or the slider to zoom. Done keeps it; Reset centres it
  * at 1x; Escape (and Cancel) puts back what was there before.
  */

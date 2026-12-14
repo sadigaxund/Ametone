@@ -68,7 +68,7 @@ export function trackFrom(d: PhoneDoc, folder: PhoneFolder, f: ScannedFile, prev
 /**
  * Read a folder again: new files come in, changed ones are re-read (edits and plays are kept), moved and renamed ones
  * are matched with their tracks (moved.ts), and a track whose file is gone stays, marked as missing (LIB-59). Files
- * already read with the same size and time are not opened again (owner 2026-12-11, PHN-31): the plugin lists them as
+ * already read with the same size and time are not opened again (PHN-31): the plugin lists them as
  * `same` and their tracks stay as they are.
  */
 export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
@@ -88,7 +88,7 @@ export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
   for (const f of files) {
     const prev = old.get(f.uri) ?? moved.get(f.uri);
     if (f.same && prev) { kept.push({ ...prev, rel: f.rel, name: f.name, missing: undefined }); continue; }
-    // A file whose tags could not be read still comes in, as it is: the page shows "No Title" / "No Artist" (docs/plan.md 30).
+    // A file whose tags could not be read still comes in, as it is: the page shows "No Title" / "No Artist".
     kept.push(trackFrom(d, folder, f, prev));
   }
   const found = new Set(moved.values());
@@ -102,7 +102,7 @@ export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
 }
 
 /**
- * The phone's one music folder (docs/plan.md 15.4a/b): pick it; any other folder goes (its files stay on the phone).
+ * The phone's one music folder (/b): pick it; any other folder goes (its files stay on the phone).
  * Returns the tracks read, or null when cancelled. Choosing the same folder again just reads it again.
  */
 export async function chooseMusicFolder(initial?: string): Promise<number | null> {
@@ -136,7 +136,7 @@ export async function folderQuestion(): Promise<{ uri: string; name: string; cou
 }
 
 /**
- * The answer, once (owner, 2026-12-08, three choices 2026-12-11): Add as They Are takes every track as it is; Review
+ * The answer, once (three choices): Add as They Are takes every track as it is; Review
  * Later puts every one in Unresolved; Review One by One does that too and the page opens the first one in the editor.
  * Returns the ids of the tracks it left in Unresolved.
  */

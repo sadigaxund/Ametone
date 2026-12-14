@@ -827,7 +827,7 @@ def embed_custom_metadata(
                     tags.add(TXXX(encoding=3, desc='ALBUMS', text=album_list))  # one value each (ID3v2.4)
         if user_metadata.get('genre'):
             # One value per genre (ID3v2.4 keeps several values in one frame; Jellyfin, Navidrome, Picard and foobar
-            # read them as separate genres), in Title Case. The separator is only for typing (owner, 2026-12-07).
+            # read them as separate genres), in Title Case. The separator is only for typing.
             delim = user_metadata.get('delimiter', '|')
             genres = [g.strip().title() for g in user_metadata['genre'].split(delim) if g.strip()]
             if genres:
@@ -844,7 +844,7 @@ def embed_custom_metadata(
         processing_info = _processing_summary(eq_preset, mbc_preset, normalize,
                                               normalize_i, enhance_mode, trim_silence, original)
         # The source address lives in one tag (TXXX source_url); Comment says only how the audio was processed, and
-        # is left out when nothing was (owner, 2026-12-07).
+        # is left out when nothing was.
         if processing_info != "No processing":
             tags.add(COMM(encoding=3, lang='eng', desc='', text=f"Processing: {processing_info}"))
         if source_url:

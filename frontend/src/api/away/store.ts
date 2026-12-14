@@ -1,4 +1,4 @@
-// The server's lists as last seen, and the changes waiting for it (docs/plan.md 9b, "Server away"): one IndexedDB
+// The server's lists as last seen, and the changes waiting for it ("Server away"): one IndexedDB
 // database per app. The lists are kept per server address and sign-in, the changes per server and account (who.ts), so
 // two servers or accounts never mix and signing in again finds what still waits.
 import { serverHome, serverLink } from "../server";
@@ -39,7 +39,7 @@ function hash(s: string): string {
   return (h >>> 0).toString(36);
 }
 
-// Under the server's first address, so its other addresses share what was remembered (docs/plan.md 17.6).
+// Under the server's first address, so its other addresses share what was remembered.
 const scope = () => `${serverHome()}|${hash(serverLink().token)}|`;
 
 function req<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest): Promise<T> {

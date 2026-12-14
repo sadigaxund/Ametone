@@ -1,4 +1,4 @@
-// Moving tracks to the Trash answers at once (owner 2026-12-11, VIS-25): the rows leave the list and the player's list
+// Moving tracks to the Trash answers at once (VIS-25): the rows leave the list and the player's list
 // before the server is asked; the server moves the files behind them. A refusal puts its row back where it was.
 import { deleteForever, deleteTrack, restoreTrack, type LibraryItem, type PlaylistSummary, type TrashItem, type TrashList } from "@/api";
 import { queryClient } from "@/app/queryClient";

@@ -50,7 +50,7 @@ export function UsersSection({ meId }: { meId: string }) {
         const you = u.id === meId;
         const remove = () => void confirm({ title: `Remove ${u.name}?`, description: "Their account and sessions go. The library stays.", confirmLabel: "Remove" }).then(async (ok) => { if (ok) await run(() => removeUser(u.id)); });
         const setRole = (r: string) => void run(() => editUser(u.id, { role: r as Role }));
-        // Each person's picture before the name, as in the header (owner 2026-12-11); no role line under it, the role
+        // Each person's picture before the name, as in the header; no role line under it, the role
         // menu says what each role does.
         const who = (
           <span className="flex min-w-0 flex-1 items-center gap-2">
@@ -58,7 +58,7 @@ export function UsersSection({ meId }: { meId: string }) {
             <span className="min-w-0 break-words">{you ? `${u.name} (You)` : u.name}</span>
           </span>
         );
-        // One line per person, the rest behind ⋮, like the plugins (mock B, owner 2026-12-12; on every width 2026-12-13).
+        // One line per person, the rest behind ⋮, like the plugins (on every width).
         return (
           <div key={u.id} className="flex min-w-0 items-center gap-2 py-3 text-sm font-medium">
             {who}

@@ -1,4 +1,4 @@
-// The three roles' names and what each may do (docs/plan.md 20), shown in the account menu, Settings › Account and
+// The three roles' names and what each may do, shown in the account menu, Settings › Account and
 // Settings › Users.
 import type { Role } from "@/api";
 

@@ -212,7 +212,7 @@ def fetch_to_cache(url: str, cache_dir: str, progress_cb: Optional[Callable[[flo
                 progress_cb(100.0)
             return hit
         # Already in the library's originals (an earlier save of this item, e.g. another part of a long video): a
-        # local copy instead of downloading it again (owner, 2026-12-04).
+        # local copy instead of downloading it again.
         from .config import ORIGINALS_DIR
         from .render import find_original
         kept = find_original(ORIGINALS_DIR, iid) if ORIGINALS_DIR and os.path.isdir(ORIGINALS_DIR) else None

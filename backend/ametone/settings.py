@@ -137,7 +137,7 @@ def get_text(key: str) -> str:
 
 
 def tag_separator() -> str:
-    """The library's tag separator (docs/plan.md 17.8): never empty, at most 5 characters."""
+    """The library's tag separator: never empty, at most 5 characters."""
     v = str(_env(SPECS["tag_separator"]) or _file().get("tag_separator") or "")[:5]
     return v if v.strip() or v == " " else ";"
 

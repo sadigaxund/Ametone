@@ -2,15 +2,15 @@
 
 /* Ametone dark theme: overrides the library `.dark` palette. App is dark-only. */
 .dark {
-  /* Browse's row <-> grid glide (owner, 2026-12-06). */
+  /* Browse's row <-> grid glide. */
   --duration-glide: 220ms;
-  /* The phone's floating player (docs/plan.md 15.8, D): its corners; the cover inside, inset 6 px, uses radius-ui-lg
+  /* The phone's floating player (D): its corners; the cover inside, inset 6 px, uses radius-ui-lg
      (10 px), so the two curves run parallel. */
   --radius-island: 16px;
   --color-bg: oklch(0.177 0.009 264);
   --color-fg: oklch(0.97 0 0);
   --color-muted: oklch(0.711 0.035 257);
-  /* Rain Blue (2026-12-02, replaces the pink): sky #38bdf8; light, so text and icons on it are near-black blue. */
+  /* Rain Blue (replaces the pink): sky #38bdf8; light, so text and icons on it are near-black blue. */
   --color-primary: oklch(0.746 0.16 233);
   --color-primary-fg: oklch(0.2 0.04 235);
   --color-secondary: oklch(0.25 0.012 270);

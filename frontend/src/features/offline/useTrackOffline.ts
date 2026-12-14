@@ -24,8 +24,8 @@ export function useTrackOffline(item: { id: number; track_id?: string | null }):
   const id = item.id;
   const s = useOffline((st) => st.byTrack[id]);
   const engine = useKeepAvailable();
-  // A file in the Music Folder beside a server (negative id: On This Phone, its Unresolved files): always marked
-  // (owner, 2026-12-06: the same mark everywhere): a phone when the server has it too, a crossed-out cloud while it
+  // A file in the Music Folder beside a server (negative id: On This Phone, its Unresolved files): always marked:
+  // a phone when the server has it too, a crossed-out cloud while it
   // does not (what still needs uploading; the "Not on Server" filter lists those). The phone's own library without a
   // server: no marks, everything is on the phone.
   if (id < 0) {

@@ -27,7 +27,7 @@ export function DownloadView() {
   // A track that is a file on this phone, open from the library: the phone editor, without effects (IMP-40).
   const phoneTrack = useEditTrack((s) => !!s.editing?.phone);
   if (phoneTrack) return <PhoneEditor />;
-  // The Android app (docs/plan.md 15.4): This Phone and the system picker; the phone's own library edits without effects.
+  // The Android app: This Phone and the system picker; the phone's own library edits without effects.
   // A processing-only server gives the phone's library the server's editor (sources, effects; saved into the folder).
   if (APP_BUILD && isPhoneLibrary() && !isProcessing()) return phoneFile ? <PhoneEditor /> : <PhoneSourcePanel />;
   if (!loaded) return APP_BUILD ? <PhoneSourcePanel /> : <SourcePanel />;

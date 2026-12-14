@@ -1,4 +1,4 @@
-// Extra headers per server address in the app and the web client (docs/plan.md section 24, SET-39): kept on this
+// Extra headers per server address in the app and the web client (section 24, SET-39): kept on this
 // device, sent with every request the page makes to that address; in the Android app the native AmetoneHeaders plugin
 // adds them to the requests the WebView makes itself (audio, covers, the event stream). Values never leave the device.
 

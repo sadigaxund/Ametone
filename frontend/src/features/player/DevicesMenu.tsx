@@ -46,7 +46,7 @@ export function DevicesMenu() {
             <DropdownMenuItem
               key={d.id} onSelect={() => choose(d)}
               media={<span className={`grid size-full place-items-center rounded-ui-sm ${playing ? "bg-primary-soft text-primary" : "bg-secondary text-muted"}`}><DeviceIcon kind={d.kind} className="size-4" /></span>}
-              // "This device" on the second line: beside the name it cut the name off (owner, 2026-12-08).
+              // "This device" on the second line: beside the name it cut the name off.
               description={<span className={playing ? "text-primary" : undefined}>{[d.id === me ? "This device" : "", playing ? (d.online ? "Playing now" : "Not answering") : d.id === me ? "" : kind].filter(Boolean).join(" · ")}</span>}
               trailing={playing && d.online ? <Bars /> : <i aria-hidden className={`block size-2 shrink-0 rounded-full ${d.online ? "bg-success" : "bg-fg/25"}`} />}
             >

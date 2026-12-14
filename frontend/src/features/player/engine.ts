@@ -65,7 +65,7 @@ export function loadTrack(track: LibraryItem, opts: { autoplay: boolean; startAt
   const compact = streamCompact();
   beginListen(track, compact, opts.autoplay);
   const url = audioUrl(track);
-  // A file on this phone (docs/plan.md 9c) has no server query to add the Compact choice to.
+  // A file on this phone has no server query to add the Compact choice to.
   const net = compact && url.includes("?") ? `${url}&q=compact` : url;
   el.dataset.server = net; // the player's one retry goes here (recover.ts), also when a stored copy was playing
   const token = ++loads;

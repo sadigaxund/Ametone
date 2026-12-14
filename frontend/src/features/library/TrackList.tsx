@@ -60,7 +60,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
         description="Choose the folder your music is in on this phone, or connect to an Ametone server."
         action={
           <span className="flex flex-wrap justify-center gap-2">
-            {/* The phone's one Music Folder (docs/plan.md 15.4b), the same as Settings › Library: picking another replaces it. */}
+            {/* The phone's one Music Folder, the same as Settings › Library: picking another replaces it. */}
             <Button variant="primary" onClick={() => void chooseMusicFolder().then((n) => { if (n !== null) toastInfo(n ? `Added ${n} track${n === 1 ? "" : "s"}` : "Music Folder chosen, it has no music yet"); return qc.invalidateQueries(); }).catch((e: unknown) => toastFail("Could not use that folder", "Choose Music Folder failed", e))}>Choose Music Folder</Button>
             <Button variant="secondary" onClick={openConnect}>Connect to a Server</Button>
           </span>
@@ -119,7 +119,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
  */
 export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, editOnSelect, selectKind }: Props) {
   const qc = useQueryClient();
-  // While selecting, a playlist's drag handle stays where it is but does not respond (owner, 2026-12-08).
+  // While selecting, a playlist's drag handle stays where it is but does not respond.
   const selecting = useSelecting();
   if (v.visible.length === 0) return <Zero v={v} libraryCount={libraryCount} />;
   const pid = v.playlist?.kind === "manual" ? v.playlist.id : null;

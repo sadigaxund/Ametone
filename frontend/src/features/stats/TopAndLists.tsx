@@ -21,7 +21,7 @@ const RANGE_LABEL: Record<StatsRange, string> = { week: "This Week", month: "Thi
 const valuesOf = (it: LibraryItem, field: string) => (field === "album" ? (it.albums?.length ? it.albums : [it.album]) : field === "artist" ? it.artists : it.genres) ?? [];
 
 /**
- * Top five by time listened in the range (mock D, 2026-12-02): number one large with its cover, two to five as a
+ * Top five by time listened in the range: number one large with its cover, two to five as a
  * compact list with the time. Hero 5.5rem + four 2.6875rem rows = the Lists card's five 3.25rem rows.
  */
 export function TopCard({ top, items, range }: { top: Stats["top"]; items: LibraryItem[]; range: StatsRange }) {
@@ -90,7 +90,7 @@ const LIST_DETAIL: Record<string, string> = {
 
 export function ListsCard({ lists, ambience }: { lists: IdList[]; ambience?: Stats["ambience"] }) {
   // Phones show one column, nothing to keep level with: empty lists are left out, and the card goes when nothing is
-  // left (owner, 2026-12-06). Wider screens keep every row, beside Top.
+  // left. Wider screens keep every row, beside Top.
   const phone = useIsMobile();
   const shown = phone ? lists.filter((l) => l.count > 0) : lists;
   const heard = ambience && (!phone || ambience.seconds > 0) ? ambience : undefined;
@@ -112,7 +112,7 @@ export function ListsCard({ lists, ambience }: { lists: IdList[]; ambience?: Sta
             </button>
           </div>
         ))}
-        {/* Background Sound heard in this range (user 2026-12-02). Not a list: no button, an empty chevron slot. */}
+        {/* Background Sound heard in this range. Not a list: no button, an empty chevron slot. */}
         {heard && (
           <div className={`flex ${ROW} items-center`}>
             <div className={LROW}>

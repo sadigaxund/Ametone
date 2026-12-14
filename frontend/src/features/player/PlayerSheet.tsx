@@ -28,8 +28,7 @@ export function PlayerSheet() {
                 the title (cropped at the sides when the screen is taller than square) instead of leaving a band of
                 plain blur between them. At most 1.3× as tall as wide (a quarter of the art cropped at most); on a very tall
                 screen the rest stays above it, under the handle. At least 12rem of it stays on a short screen. */}
-            {/* The handle strip at the top is part of the drag area (a button there took the press, so the place you
-                would grab first did not drag, owner 2026-12-06); a tap on it still closes. The header holds the pointer
+            {/* The handle strip at the top is part of the drag area (a button there took the press, so the place you would grab first did not drag); a tap on it still closes. The header holds the pointer
                 while it drags, so the tap is told by where it lands. A hidden button closes for keyboards and readers. */}
             <DrawerHeader
               className="relative min-h-48 flex-1 basis-0 justify-end gap-0 border-b-0 p-0"

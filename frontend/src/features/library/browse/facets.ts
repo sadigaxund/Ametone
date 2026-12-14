@@ -14,7 +14,7 @@ const KIND_LABELS: Record<string, string> = { album: "Album", artist: "Artist", 
 export const kindLabel = (field: string) => KIND_LABELS[field] ?? field;
 
 /**
- * The built-in group of tracks without a value for a tag (owner, 2026-12-08): "No Artist", "No Album", "No Genre",
+ * The built-in group of tracks without a value for a tag: "No Artist", "No Album", "No Genre",
  * "No Year", last in its Browse row, shown only when such tracks exist. Not pinned, shared or given a picture.
  */
 export const NONE = "__none__";

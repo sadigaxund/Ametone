@@ -1,4 +1,4 @@
-// The backdrop's drawing loop (2026-12-06: moved off the page): colours gliding, the music, the look, rain and
+// The backdrop's drawing loop: colours gliding, the music, the look, rain and
 // ripples. It runs in the backdrop's worker (backdropWorker.ts) on canvases the page handed over, so nothing the page
 // does (a tab switch, a long list) can hold a frame back; where a browser cannot hand canvases over it runs on the
 // page instead (useBackdropLoop.ts). At most 30 frames a second (it moves slowly), 10 while the window is not
@@ -50,7 +50,7 @@ export class BackdropEngine {
   private size = { w: 1, h: 1, dpr: 1 };
   private focused = true;
   /** Shown on screen. Hidden (screen off, app in the background), nothing is drawn at all: frames the screen does
-   *  not take piled up in Android's WebView, several GB in seconds (2026-12-06, the app was killed). */
+   *  not take piled up in Android's WebView, several GB in seconds (the app was killed). */
   private visible = true;
   private pauseLoop: (() => void) | null = null;
   private resumeLoop: (() => void) | null = null;
@@ -168,7 +168,7 @@ export class BackdropEngine {
     // Pacing: the browser's own rate from consecutive frames; late frames for 3 s halve the share.
     let id = 0, guard: ReturnType<typeof setTimeout> | undefined, prev = performance.now(), last = 0, slowFor = 0, calmFor = 0, share = 1;
     // A frame that does not come in 40 ms is drawn on a timer: the Honor 400 Pro's WebView once stopped giving the
-    // backdrop's thread animation frames altogether (after a track change, 2026-12-06), and the look stood still.
+    // backdrop's thread animation frames altogether (after a track change), and the look stood still.
     const schedule = () => {
       id = raf(tick);
       clearTimeout(guard);

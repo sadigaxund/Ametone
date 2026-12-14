@@ -25,7 +25,7 @@ export function ServerStorageSection() {
     : [];
   return (
     <SettingsSection align="center" title="Server Storage" description="On the machine that holds the library.">
-      {/* The meters and the first size row share one block: no divider between them (owner, 2026-12-04). */}
+      {/* The meters and the first size row share one block: no divider between them. */}
       <div>
       <div className="flex min-w-0 flex-col gap-3 py-3">
         {isPending && <Skeleton shape="rect" height="6rem" />}

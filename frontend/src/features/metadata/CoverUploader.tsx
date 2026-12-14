@@ -16,7 +16,7 @@ export interface CoverProps {
 }
 
 /**
- * Cover preview (spans the Title and Artist rows, option C approved 2026-11-29) with an edit button on it that
+ * Cover preview (spans the Title and Artist rows) with an edit button on it that
  * opens Upload / Back to original. One item of the MetadataFields grid, placed in column 1.
  */
 export function CoverUploader({ src, onPick, onReset }: CoverProps) {

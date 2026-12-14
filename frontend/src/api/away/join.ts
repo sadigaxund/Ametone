@@ -1,4 +1,4 @@
-// What waits, made short before it is sent (owner 2026-12-13): what belongs together goes as one. A track's Favorite is
+// What waits, made short before it is sent: what belongs together goes as one. A track's Favorite is
 // its last state, edits of one track are one edit, a track added to a playlist and taken out again is only taken out.
 // Plays stay apart, each has its own time.
 import { FAV, PL, PL_ADD, PL_DEL, PLAYED, TRACK } from "./writes";

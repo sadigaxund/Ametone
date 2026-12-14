@@ -25,7 +25,7 @@ export interface MetaState {
 }
 
 
-/** The tag separator, kept on this device (`;` by default: most players split on it; owner, 2026-12-07). */
+/** The tag separator, kept on this device (`;` by default: most players split on it). */
 const DELIM_KEY = "ametone.tagSeparator";
 export const savedDelimiter = () => { try { return localStorage.getItem(DELIM_KEY) || ";"; } catch { return ";"; } };
 

@@ -1,6 +1,5 @@
 """
-Is this file already in the library? (Imports, docs/plan.md: a folder chosen twice, or the library's own folder
-chosen as a source, must not add copies.) Two files are the same when they have the same size and the same first and
+Is this file already in the library? Two files are the same when they have the same size and the same first and
 last 64 KB: exact copies match, and nothing else in a music library realistically does. Only library files of the
 same size are read, so an import reads almost nothing back from the music disk.
 """

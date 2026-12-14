@@ -1,4 +1,4 @@
-// After phone tracks are uploaded (docs/plan.md 15.7): they keep their place in the phone's playlists and Favorites on
+// After phone tracks are uploaded: they keep their place in the phone's playlists and Favorites on
 // the server too. Everything happens for the account signed in on this phone (the server keeps playlists and
 // Favorites per account), only ever adds (no track leaves a playlist, nothing is reordered, no Favorite is taken
 // away), and matches playlists by name, so a second upload fills in the same playlist instead of making another.

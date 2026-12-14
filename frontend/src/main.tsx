@@ -24,12 +24,12 @@ import { installAndroidBack } from "./app/androidBack";
 import { installOpenLinks } from "./app/openLinks";
 
 applyUiScale(); // before the first paint, so the UI never jumps size
-// The Android app opens on the phone's own library until a server is connected (docs/plan.md phase 9).
+// The Android app opens on the phone's own library until a server is connected.
 if (APP_BUILD && !serverLink().base) setServerLink({ base: PHONE });
-// The app: use the first of the server's addresses that answers (docs/plan.md 17.6).
+// The app: use the first of the server's addresses that answers.
 if (APP_BUILD) pushExtraHeaders(); // before the first request to any address
 watchAddresses();
-if (APP_BUILD) void phoneDoc(); // the phone's folders and upload links are read synchronously later (docs/plan.md 9c)
+if (APP_BUILD) void phoneDoc(); // the phone's folders and upload links are read synchronously later
 if (!APP_BUILD && !GUEST) takeSharedLink(); // a link shared to the installed app opens the Import tab (before the router reads the hash)
 if (!GUEST) applyStartView(); // the Library view chosen in Settings › Display
 

@@ -1,4 +1,4 @@
-// Import in the Android app (docs/plan.md 15.4c): files come from the system picker or the This Phone search.
+// Import in the Android app: files come from the system picker or the This Phone search.
 // With a server they are uploaded (one opens in the editor with effects; several go straight into the library);
 // in the phone's own library they are copied into the music folder (one through the editor, without effects).
 import { confirm } from "@/app/confirm";
@@ -100,7 +100,7 @@ export async function reviewPhoneFiles(files: ScannedFile[]) {
   );
 }
 
-/** Several files at once: straight into the library as they are (docs/plan.md 30); `later` (Review Later, a skipped
+/** Several files at once: straight into the library as they are; `later` (Review Later, a skipped
  *  file) puts them in Unresolved instead; `quiet` says nothing. */
 export async function importPhoneFiles(files: Pick<ScannedFile, "uri" | "name">[], later = false, quiet = false) {
   const done: string[] = [];

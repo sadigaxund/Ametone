@@ -22,12 +22,12 @@ let linkSeq = 0;
 
 /**
  * Resolve a link through its source plugin; `/search` also starts the background pre-cache server-side. The editor
- * opens at once with "Looking up the link" in the bar (owner 2026-12-11, VIS-25) and fills in when the plugin answers;
+ * opens at once with "Looking up the link" in the bar (VIS-25) and fills in when the plugin answers;
  * what was typed meanwhile stays. A link to several goes back to the search with its tracks as results; a failure
  * goes back to the search with the link still in the field.
  */
 export async function runSearch(url: string) {
-  if (openShareLink(url)) return; // someone's Ametone share link: its guest page in the Library (docs/plan.md 26)
+  if (openShareLink(url)) return; // someone's Ametone share link: its guest page in the Library
   resetToSearch();
   const id = ++linkSeq;
   const mine = () => id === linkSeq;
@@ -38,7 +38,7 @@ export async function runSearch(url: string) {
   pl.progress(0, "Looking up the link");
   busy(true);
   try {
-    // A link to several (an album, a playlist, a show): its tracks as results to pick, like a search (docs/plan.md 34).
+    // A link to several (an album, a playlist, a show): its tracks as results to pick, like a search.
     const list = await listResults(url);
     if (!mine()) return;
     if (list) {
@@ -107,7 +107,7 @@ export function submitSearch() {
     return;
   }
   // The picked source takes links only (Spotify): search with one that can, instead of the server's bare "has no
-  // search" (owner, 2026-12-06).
+  // search".
   const picked = sources.find((s) => s.id === useSource.getState().searchSource) ?? sources[0];
   if (picked && !picked.search) {
     const other = sources.find((s) => s.search)!;

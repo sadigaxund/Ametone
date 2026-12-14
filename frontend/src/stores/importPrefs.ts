@@ -1,4 +1,4 @@
-// Delete After Import (docs/plan.md 15.4d): a device setting, off by default; and where the file open in Import came
+// Delete After Import: a device setting, off by default; and where the file open in Import came
 // from on this device, so its original can go once the import is confirmed.
 import { create } from "zustand";
 

@@ -25,7 +25,7 @@ export function StorageStats({ st }: { st: Stats["storage"] }) {
         <div className="my-2 mb-1.5 flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-secondary">
           {SOURCES.map((s) => (st.sources[s.id] ? <i key={s.id} className={`block h-full ${s.tone}`} style={{ width: `${(st.sources[s.id] / plays) * 100}%` }} /> : null))}
         </div>
-        {/* 2 x 2: swatch and name on the left, the share on the right (P2, owner 2026-12-11). */}
+        {/* 2 x 2: swatch and name on the left, the share on the right (P2). */}
         <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[0.8125rem]">
           {SOURCES.map((s) => (
             <span key={s.id} className="flex min-w-0 items-center gap-1.5 text-muted">

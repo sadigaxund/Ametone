@@ -1,5 +1,5 @@
 """
-Plugin updates (docs/plan.md §21, mock A): newer releases are looked up, shown, and installed only by Update.
+Plugin updates: newer releases are looked up, shown, and installed only by Update.
 No network: the web lookups are replaced by canned answers.
 
 Usage: python backend/tests/plugin_updates_check.py   (from the repo root; takes a second)

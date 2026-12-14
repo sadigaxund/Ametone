@@ -1,5 +1,5 @@
 """This server's id: a random name made once and kept in the cache folder. The Android app keeps several addresses
-of one server (home and public, docs/plan.md 17.6) and checks a new address against it before sending its sign-in
+of one server (home and public) and checks a new address against it before sending its sign-in
 there, so an address that leads to some other server is never used."""
 import os
 import secrets

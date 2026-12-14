@@ -11,8 +11,8 @@ contextBridge.exposeInMainWorld("ametoneDesktop", {
   setLibrary: (dir, view) => ipcRenderer.invoke("library:set", dir, view),
   /** Where a dropped or picked file is on disk ("" when it has no path), for Delete After Import. */
   pathForFile: (file) => { try { return webUtils.getPathForFile(file) || ""; } catch { return ""; } },
-  /** Delete After Import (docs/plan.md 15.4d): delete these originals; never one inside the library folder. */
+  /** Delete After Import: delete these originals; never one inside the library folder. */
   deleteFiles: (paths) => ipcRenderer.invoke("files:delete", paths),
-  /** The window and taskbar icon in the chosen Colour (docs/plan.md 15.8): a PNG data URL, or null for the default. */
+  /** The window and taskbar icon in the chosen Colour: a PNG data URL, or null for the default. */
   setIcon: (dataUrl) => ipcRenderer.invoke("window:icon", dataUrl),
 });

@@ -1,6 +1,6 @@
-// Review One by One (owner, 2026-12-08, mock S1): several picked files (This Phone search) or plugin results open in
+// Review One by One: several picked files (This Phone search) or plugin results open in
 // Import's editor one after another, "Reviewing 2 of 5"; Skip or a finished Save opens the next, Cancel ends it.
-// Skipped and unreached ones go to Unresolved (docs/plan.md 30).
+// Skipped and unreached ones go to Unresolved.
 import { create } from "zustand";
 import type { SourceSearchResult } from "@/api";
 import type { ScannedFile } from "@/api/local/native";

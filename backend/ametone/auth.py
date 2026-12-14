@@ -11,9 +11,9 @@ request needs a signed-in session, except the app's own files and /auth (the gat
   `?key=`. <audio>, <img> and EventSource cannot send headers, and an app page is on another origin than the server,
   so its cookies would not travel. A leaked media key can play and show, never change anything. Same-origin browser
   pages need none: their cookie travels with <audio> and <img>.
-- Roles (docs/plan.md 20): admin (everything, including server settings, plugins and users), editor (changes the
+- Roles: admin (everything, including server settings, plugins and users), editor (changes the
   shared library: import, tag edits, reprocess, batch edit, delete) and listener (plays; own playlists, Favorites,
-  pins, stats, Looks and share links). Accounts saved as "member" (before 2026-12-07) are editors. The gate in app.py
+  pins, stats, Looks and share links). Accounts saved as "member" (before) are editors. The gate in app.py
   checks every request against `need()`.
 
 Stored next to the library (`<save dir>/.ametone/auth.json`, mode 600) so it survives a wiped cache; a server
@@ -83,7 +83,7 @@ def _load() -> dict:
 def _keep_primary(doc: dict) -> None:
     """Write down once whose the library's first data is (accounts.py): the first admin at that moment. It never moves
     with a role again; worked out from the roles on each request, it made plays, Favorites and stats seem gone when the
-    first admin became an editor (2026-12-12)."""
+    first admin became an editor."""
     if not doc.get("primary"):
         admins = sorted((u for u in doc["users"] if u.get("role") == "admin"), key=lambda u: u.get("created") or 0)
         if admins:
@@ -206,7 +206,7 @@ def _public(u: dict) -> dict:
 def enabled() -> bool:
     """Sign-in is on: an admin exists (or the file is locked). Never on the desktop app's own server: it answers only
     its window (the launch token), so a library folder that has accounts from a server it was used with before does
-    not ask the desktop app to sign in (2026-12-10: it showed a sign-in no one could pass)."""
+    not ask the desktop app to sign in."""
     if os.environ.get("AMETONE_LAUNCH_TOKEN"):
         return False
     with _lock:
@@ -218,7 +218,7 @@ _OFF = ("off", "0", "false", "no")
 
 
 def open_mode() -> bool:
-    """No accounts, on purpose (owner, 2026-12-08): AMETONE_AUTH=off on the server, "Continue without accounts" at the
+    """No accounts, on purpose: AMETONE_AUTH=off on the server, "Continue without accounts" at the
     first start (auth.json "open"), or the desktop app's own server (its window's launch token). Until an admin exists
     and none of these hold, the server shows only its first-start setup (setup_pending)."""
     if os.environ.get("AMETONE_AUTH", "").strip().lower() in _OFF or os.environ.get("AMETONE_LAUNCH_TOKEN"):
@@ -399,7 +399,7 @@ def _new_session(u: dict, app: bool, label: str, device: str = "") -> dict:
     return {"token": token, "media_key": mk, "user": _public(u), "expires": s["expires"], "session": s["id"]}
 
 
-# The first admin needs a one-time setup code (docs/plan.md 21; owner 2026-12-07): printed in the server's log at the
+# The first admin needs a one-time setup code: printed in the server's log at the
 # start, new at every start, so only someone who can read the server's log (its owner) can claim a fresh server, even
 # when the home-network rule is fooled (a container network, a proxy on the same machine). AMETONE_SETUP_CODE sets it.
 # The desktop app's local server skips it (its window carries the launch token).
@@ -466,7 +466,7 @@ def announce_setup_code(log) -> None:
     else:
         what = ["Sign-in is off. To create the admin account later",
                 "(Settings > Account), use this code."]
-    # A side border on every line: some log viewers drop empty lines (owner, 2026-12-09), and these spacers must stay.
+    # A side border on every line: some log viewers drop empty lines, and these spacers must stay.
     inner = 78
     body = ["AMETONE SETUP CODE", "", f"    {c[:4]}-{c[4:]}", ""] + what + ["It is new at every start (AMETONE_SETUP_CODE fixes it)."]
     rule = "+" + "-" * inner + "+"
@@ -474,7 +474,7 @@ def announce_setup_code(log) -> None:
     log.warning("\n".join(lines))
 
 
-# Sign-in by pairing (docs/plan.md 15.8): a signed-in device shows a short code; another device (a phone) types it and
+# Sign-in by pairing: a signed-in device shows a short code; another device (a phone) types it and
 # gets its own session for the same account. Codes live in memory only, are single-use, end after PAIR_SECONDS, and
 # every wrong try counts against the code (PAIR_TRIES) and, by its address, against the guesser.
 PAIR_SECONDS = 300

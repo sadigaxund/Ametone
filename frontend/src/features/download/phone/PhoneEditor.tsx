@@ -15,9 +15,8 @@ import { meterElement } from "./meter";
 import { cancelReview, nextReviewItem, skipReviewItem, useReviewPlace } from "../review";
 
 /**
- * Import's editor in the phone's own library (docs/plan.md 15.4c): no server, so no effects; listen to the file, give
- * it its details, Save copies it into the music folder. Also the editor of a track that is a file on this phone (IMP-40,
- * owner 2026-12-14: one editor everywhere): its details, Cancel and Save, the details written into the file.
+ * Import's editor in the phone's own library: no server, so no effects; listen to the file, give
+ * it its details, Save copies it into the music folder. Also the editor of a track that is a file on this phone: its details, Cancel and Save, the details written into the file.
  */
 export function PhoneEditor() {
   const picked = usePhoneImport((s) => s.file);
@@ -32,7 +31,7 @@ export function PhoneEditor() {
   const toggle = () => {
     if (!audio.current) {
       const el = (audio.current = new Audio(src));
-      // The logo and the backdrop follow it (docs/plan.md 17.1); its own play / pause events keep the button true.
+      // The logo and the backdrop follow it; its own play / pause events keep the button true.
       meter.current = meterElement(el, () => void el.play());
       el.onplay = () => setPlaying(true);
       el.onpause = el.onended = () => setPlaying(false);

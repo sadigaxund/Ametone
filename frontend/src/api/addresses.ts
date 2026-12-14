@@ -1,4 +1,4 @@
-// Several addresses of one server in the Android app (docs/plan.md 17.6): home and public, say. The app uses the first
+// Several addresses of one server in the Android app: home and public, say. The app uses the first
 // that answers, in the owner's order, and only an address that answers with this server's id (`server_id` in
 // /config), so its sign-in never goes to another server. Checked when the app starts, every minute, and at once when
 // the address in use stops answering (before the app falls back to what it remembered). The same sign-in works at

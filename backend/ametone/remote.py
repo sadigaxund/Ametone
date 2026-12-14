@@ -35,7 +35,7 @@ from . import changes, settings
 log = logging.getLogger("ametone.remote")
 
 # Routes that belong to the library owner. Everything else (previews, search, downloads, settings) is local.
-# "/shares" is the owner's side of Shared lists (2026-12-05); guests open "/share/<token>/" on the owner itself.
+# "/shares" is the owner's side of Shared lists; guests open "/share/<token>/" on the owner itself.
 PROXIED = ("/library", "/covers/", "/playlists", "/facets", "/pins", "/suggestions", "/save/peek", "/fx-presets", "/stats", "/cache-plan", "/playback", "/shares", "/changes")
 REPROBE_S = 60
 PROBE_GAP_S = 10  # a request looks for the owner at most this often while it is away
@@ -76,8 +76,7 @@ def _tokens_path() -> Optional[str]:
 
 
 def _tokens() -> dict:
-    """Per-address extra headers: {url: {"headers": [{"name", "value"}]}} (docs/plan.md 24; older files hold a
-    Cloudflare Access token as {"id", "secret"}, read as its two headers). The first read after an upgrade copies the
+    """Per-address extra headers: {url: {"headers": [{"name", "value"}]}} (older files hold a Cloudflare Access token as {"id", "secret"}, read as its two headers). The first read after an upgrade copies the
     old global token onto every address once, so nothing disconnects."""
     path = _tokens_path()
     if not path:
@@ -655,8 +654,7 @@ class UploadError(RuntimeError):
 
 class _Counting:
     """A file object that reports how much of the upload has been read. It passes on the file's own `fileno`, `seek`
-    and `tell`, so httpx knows its size and the upload states its length: the owner refuses one that does not (411,
-    `upload_limits` in app.py; without these every save into another server's library failed, 2026-12-12)."""
+    and `tell`, so httpx knows its size and the upload states its length: the owner refuses one that does not (411, `upload_limits` in app.py; without these every save into another server's library failed)."""
 
     def __init__(self, f, total: int, seen: list, on_progress):
         self.f, self.total, self.seen, self.on_progress = f, max(total, 1), seen, on_progress

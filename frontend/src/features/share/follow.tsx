@@ -14,7 +14,7 @@ export function followText(s: Pick<ShareLink, "kind" | "title">): string {
 /** The same for someone who opened the link. */
 export const FOLLOW_GUEST = "New tracks appear here when its owner adds them.";
 
-/** The mark of a list that keeps up to date: waves (owner 2026-12-13). */
+/** The mark of a list that keeps up to date: waves. */
 export const FollowMark = ({ className = "size-3.5" }: { className?: string }) => (
   <Radio role="img" aria-label="Keeps up to date" className={`shrink-0 ${className}`} />
 );

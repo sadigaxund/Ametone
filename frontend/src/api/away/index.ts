@@ -1,4 +1,4 @@
-// Server away (docs/plan.md 9b, was state G): a page on another address (the Android app, the web client) remembers
+// Server away (was state G): a page on another address (the Android app, the web client) remembers
 // the server's lists while it answers. When it stops answering, the app keeps working from them: kept tracks play
 // (the service worker answers their audio), the rest are greyed, and changes wait (writes.ts) until it answers again.
 import { applyChanges, type LibraryChanges, type LibraryList } from "../libraryChanges";
@@ -24,7 +24,7 @@ const answer = (v: { text: string }) => new Response(v.text, { status: 200, head
 let probe: ReturnType<typeof setInterval> | undefined;
 
 /**
- * The desktop app on another server's library (docs/plan.md 9b, 2026-12-08): its own backend passes the library on
+ * The desktop app on another server's library (-12-08): its own backend passes the library on
  * and answers from stored copies while the server is away (header X-Ametone-Offline). The page treats that like an
  * app page losing its server: the banner, greyed rows, changes waiting. Its own routes (settings, storage) never go
  * away, so only the library's paths (backend remote.PROXIED) are handled here.
@@ -76,7 +76,7 @@ const askConfig = () =>
 const note = (r: Response) => r.clone().json().then((c) => noteConfig(c as AppConfig)).catch(() => false);
 const noteAndSend = (r: Response) => void note(r).then((ok) => { if (ok) void sendNow(); });
 
-// Opening from memory (owner 2026-12-11, docs/plan.md 34): a server seen before is not waited for. Its remembered lists
+// Opening from memory: a server seen before is not waited for. Its remembered lists
 // answer at once while one check asks the server; when it answers, the lists load afresh in place, and when it does
 // not within 3 s, the app is away (the banner). A server never seen before is asked as before, for at most 3 s.
 let fresh = false; // the server has answered since this page started
@@ -117,7 +117,7 @@ function startCheck(): Promise<boolean> {
 
 /**
  * True once after the server answered for a start from memory: the lists then reload. Kept until taken, because the
- * answer can come before the page has mounted its listener (2026-12-12 on Waydroid: the list never reloaded).
+ * answer can come before the page has mounted its listener.
  */
 export function takeFresh(): boolean {
   const was = freshUntaken;
@@ -134,7 +134,7 @@ const limited = (real: () => Promise<Response>) => Promise.race([
 /** Try the server again now (the banner's Retry). */
 export const retryServer = () => void check();
 
-/** Where an answer is remembered: the library list whole, whatever `since` asked (docs/plan.md 36). */
+/** Where an answer is remembered: the library list whole, whatever `since` asked. */
 const memoryPath = (path: string) => (/^\/library\?since=/.test(path) ? "/library" : path);
 
 /** Remember a GET's answer; a library changes answer is applied to the remembered whole list. */

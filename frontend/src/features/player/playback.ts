@@ -163,7 +163,7 @@ function stepHere(delta: 1 | -1, auto: boolean, left = state().list.length + sta
     let nextOrder = order.length === list.length ? order : identityOrder(list.length);
     if (at + 1 >= nextOrder.length) {
       if (repeat === "off") {
-        // The list ran out by itself: the player closes (owner, 2026-12-06), so the island goes and the logo rests.
+        // The list ran out by itself: the player closes, so the island goes and the logo rests.
         if (auto) closePlayer();
         return;
       }

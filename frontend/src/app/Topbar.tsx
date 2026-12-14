@@ -60,7 +60,7 @@ export function Topbar({ view }: Props) {
   const settings = useSettingsAvailable();
   const canEdit = useCanEdit();
   const tabs: Tab[] = [
-    // In the Android app too (docs/plan.md 15.4f). A listener has none (SET-45).
+    // In the Android app too. A listener has none (SET-45).
     ...(canEdit ? [{ id: "import" as const, label: "Import", icon: <Import aria-hidden className="size-4" /> }] : []),
     ...(serverSave
       ? [
@@ -80,11 +80,11 @@ export function Topbar({ view }: Props) {
   return (
     <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
       <div ref={box} data-fit="full" data-topbar="" className="group/bar relative mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
-        {/* Tracks selected: the bar turns into the selection bar (mock S1, owner 2026-12-08). */}
+        {/* Tracks selected: the bar turns into the selection bar. */}
         {selecting ? <SelectionBar /> : <>
         <div className="flex shrink-0 items-center gap-2.5">
-          {/* 36 px, the drop alone: at 24 px in its tile the bars blurred together (user 2026-12-02). Its bars show what
-              plays; a tap pauses and resumes everything (docs/plan.md 15.8). */}
+          {/* 36 px, the drop alone: at 24 px in its tile the bars blurred together. Its bars show what
+              plays; a tap pauses and resumes everything. */}
           <NowPlayingLogo home={home} className="size-9" />
           <a href={home} className="font-display text-lg font-extrabold text-fg no-underline group-data-[fit=icons]/bar:sr-only group-data-[fit=tight]/bar:sr-only">Ametone</a>
         </div>

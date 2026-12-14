@@ -80,7 +80,7 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
           <DialogDescription className="sr-only">Name, image and options of this Shared list.</DialogDescription>
         </DialogHeader>
         <DialogBody className="flex flex-col gap-4">
-          {/* E1 (owner, 2026-12-05): the name and the image buttons beside the image, close together, centred on it. */}
+          {/* E1: the name and the image buttons beside the image, close together, centred on it. */}
           <div className="flex items-center gap-4">
             <Image src={shown ?? ""} alt="" aspect="square" radius="sm" fallback={<span className="grid size-full place-items-center bg-primary-soft text-primary"><Link2 aria-hidden className="size-1/3" /></span>} className="size-24 shrink-0" />
             <div className="flex min-w-0 flex-1 flex-col gap-2">

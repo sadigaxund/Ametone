@@ -13,7 +13,7 @@ state itself and reports it once it plays).
   devices can never both believe they are active
 - devices: id -> name, kind, connected streams, last seen, last report (online = connected, and reporting while it plays)
 
-Per account (owner, 2026-12-07): each account has its own room (state, list, devices); one person's devices never
+Per account: each account has its own room (state, list, devices); one person's devices never
 see or take over another's. Without sign-in there is one room. In memory only: a restart forgets it like a paused
 player.
 """
@@ -171,7 +171,7 @@ def transfer(r: Room, device: str, target: str, version: int) -> dict:
 
 
 def close(r: Room, device: str) -> dict:
-    """Close the player on every device (the phone's island swiped away, owner 2026-12-08): no track, nothing queued,
+    """Close the player on every device (the phone's island swiped away): no track, nothing queued,
     and `closed` set, so the device making the sound stops and one that starts later does not bring the track back."""
     _seen(r, device)
     r.state.update(track_id=None, playing=False, pos=0, order=[], queue=[], label="", duration=0.0, position=0.0,

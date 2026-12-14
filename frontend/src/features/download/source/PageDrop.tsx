@@ -1,4 +1,4 @@
-// Files dropped anywhere on Import (docs/plan.md 17.4), not only on the drop area: the same rules (one file opens
+// Files dropped anywhere on Import, not only on the drop area: the same rules (one file opens
 // here, several files or a folder go into the library). The drop area keeps its own drops (it marks them handled).
 import { useEffect, useState } from "react";
 import { desktop } from "@/app/desktop";

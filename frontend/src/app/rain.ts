@@ -1,4 +1,4 @@
-// Rain behind the page (Settings > Display > Rain; this device). Steady by default (user pick 2026-12-02).
+// Rain behind the page (Settings > Display > Rain; this device). Steady by default (user pick).
 import { useSyncExternalStore } from "react";
 
 export const RAIN_LEVELS = ["off", "drizzle", "steady"] as const;
@@ -40,8 +40,7 @@ export function setRain(level: RainLevel) {
 export const useRain = () => useSyncExternalStore((cb) => (listeners.add(cb), () => listeners.delete(cb)), read, () => "steady" as RainLevel);
 
 /**
- * The Rain chooser: Off · Drizzle · Steady. Ripples is a switch on its own row (owner, 2026-12-09: a one-pick chooser
- * read "+ Ripples" as a fourth kind of rain, and it did not fit a computer's column); it works with Steady only.
+ * The Rain chooser: Off · Drizzle · Steady. Ripples is a switch on its own row; it works with Steady only.
  */
 export const RAIN_OPTIONS = [
   { value: "off", label: "Off" }, { value: "drizzle", label: "Drizzle" }, { value: "steady", label: "Steady" },

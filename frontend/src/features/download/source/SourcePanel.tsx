@@ -11,7 +11,7 @@ import { ImportCard } from "./ImportCard";
 import { openDropped, PageDrop } from "./PageDrop";
 
 /**
- * Import (owner, 2026-12-06): a Files card on top (the drop
+ * Import: a Files card on top (the drop
  * zone, Choose Folder, Delete After Import) and a Search card under it when the server has a source plugin (link or
  * words, one choice per source when there are two or more, the results inside it). The phone has the same two cards
  * (phone/PhoneSourcePanel.tsx).
@@ -27,13 +27,13 @@ export function SourcePanel() {
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
       {!dropHidden && <PageDrop library={library} />}
       <SetupBanner />
-      {/* Search above Files (owner, 2026-12-08): a search hides Files, and with Files on top the search card jumped
+      {/* Search above Files: a search hides Files, and with Files on top the search card jumped
           up the page each time. */}
       <SourceSearchCard />
       {!dropHidden && (
         <ImportCard title="Files" info={filesInfo}>
           <FolderDrop off={!library}>
-            {/* A 2:1 box (owner 2026-11-29; lost in the mock A rebuild, back 2026-12-10, IMP-65). */}
+            {/* A 2:1 box (lost in the rebuild, back, IMP-65). */}
             <FileDrop
               size="sm"
               className="aspect-[2/1] h-auto"
@@ -43,7 +43,7 @@ export function SourcePanel() {
               busyLabel="Uploading…"
               aria-label="Drop audio files here, or browse"
               hint={library ? "One opens here, and several files or a folder go straight into your library." : "Lossless files stay lossless."}
-              // One file opens here to edit; several (or a folder) go straight into the library (docs/plan.md 15.3).
+              // One file opens here to edit; several (or a folder) go straight into the library.
               onDrop={(files) => openDropped(files, library)}
               onReject={(r) => toastRejected(r)}
             />

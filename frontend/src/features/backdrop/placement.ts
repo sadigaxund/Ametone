@@ -1,6 +1,6 @@
-// Where Fill puts your image (docs/plan.md 15.1): scaled to just cover the screen, times the zoom, with the image's
-// focus point at the screen's centre as far as the edges allow. Zoom goes below 1 down to the whole image in view
-// (owner, 2026-12-06); then the image stays on screen and the gap shows a blurred copy of it (ImageLayer).
+// Where Fill puts your image: scaled to just cover the screen, times the zoom, with the image's
+// focus point at the screen's centre as far as the edges allow. Zoom goes below 1 down to the whole image in view;
+// then the image stays on screen and the gap shows a blurred copy of it (ImageLayer).
 
 export interface Placed {
   w: number;

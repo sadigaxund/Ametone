@@ -117,7 +117,7 @@ export async function startSave() {
           p.patch({ saving: false, cache: "done", process: "done", connectorDone: true });
           p.progress(100, "Done");
           void playDoneSound();
-          // Delete After Import: the original on this phone goes (docs/plan.md 15.4d); on a processing-only server
+          // Delete After Import: the original on this phone goes; on a processing-only server
           // only once its copy is in the Music Folder.
           if (!(data.browser_download && isProcessing())) deleteOpenOriginal();
           if (data.browser_download && data.path && isProcessing()) {

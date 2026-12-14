@@ -25,7 +25,7 @@ export interface PhoneSearch {
 }
 
 /**
- * This Phone as a source of Import's Search card (docs/plan.md 32, PHN-29): all audio on the phone, searched like a
+ * This Phone as a source of Import's Search card (PHN-29): all audio on the phone, searched like a
  * source's results. Without access it asks for it instead of showing a disabled field. Music (Android's music,
  * without recordings and other apps' folders) or All Audio is remembered on this device; switching it searches
  * again in place.

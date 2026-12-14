@@ -27,13 +27,13 @@ async function rescan(key: string) {
   toastInfo(n ? `Read ${n} track${n === 1 ? "" : "s"}` : "No audio files found in that folder");
 }
 
-/** A phone folder's list header (docs/plan.md 9b): Library › Folders, the folder's name, Rescan. */
+/** A phone folder's list header: Library › Folders, the folder's name, Rescan. */
 export function FolderHeader({ id, tracks }: { id: string; tracks: LibraryItem[] }) {
   const { library } = useCrumbs();
   const stats = useListStats(tracks);
   const folder = usePhoneFolders().find((f) => f.key === id);
   const [busy, setBusy] = useState(false);
-  // On a server (docs/plan.md 9c): which of these files the server has, and Upload for the rest.
+  // On a server: which of these files the server has, and Upload for the rest.
   const server = !isPhoneLibrary();
   const canEdit = useCanEdit();
   const serverItems = useLibrary().items;

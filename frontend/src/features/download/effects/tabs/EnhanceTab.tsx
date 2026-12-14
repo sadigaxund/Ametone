@@ -11,7 +11,7 @@ import { ENHANCE_INTENSITY, ENHANCE_KINDS } from "../options";
 const STRENGTH = [{ value: "off", label: "Off" }, ...ENHANCE_INTENSITY];
 
 /**
- * Enhance: the dropdown picks the kind, the Strength row Off / Low / Mid / High (approved 2026-11-29). Off only turns
+ * Enhance: the dropdown picks the kind, the Strength row Off / Low / Mid / High. Off only turns
  * the Enhance effect off; Denoise and De-ess below are separate effects of the same group. The kind is remembered
  * while off, so picking a strength again brings it back.
  */

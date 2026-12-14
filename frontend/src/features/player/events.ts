@@ -117,7 +117,7 @@ export function initPlayer() {
     else step(1, true);
   });
   onAudio("timeupdate", (el) => {
-    // Safety net (2026-12-06): the shown play state follows the sound. Once the phone showed Paused while the track
+    // Safety net: the shown play state follows the sound. Once the phone showed Paused while the track
     // played on (cause still being looked for); a pause still fading out counts as paused, so it is never undone.
     const audible = audibleIntent(el);
     if (audible !== usePlayer.getState().playing && usePlayer.getState().track) patch({ playing: audible });

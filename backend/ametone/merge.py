@@ -1,13 +1,13 @@
 """
-Changes a device made while the server was away (docs/plan.md 9b), merged when they arrive.
+Changes a device made while the server was away, merged when they arrive.
 
-The last edit wins, per detail, by the time it was made (owner 2026-12-13, SRV-40). An edit carries `base`, the values
+The last edit wins, per detail, by the time it was made (SRV-40). An edit carries `base`, the values
 the device started from, and `at`, when it was made (or `times`, one per detail). A detail the device did not change
 keeps the server's value. One changed on both sides goes to the later change, and the value that lost is kept with the
 track (`lost` in the sidecar: the last LOST_MAX per detail), so nothing typed is gone. The sidecar's `edited` holds
 when and by whom each detail was last changed. Each custom tag is its own detail ("custom:<key>").
 
-An edit without a time (an app from before 2026-12-14) loses to a server change, as it did then.
+An edit without a time (an app from before) loses to a server change, as it did then.
 
 Favorites: a change carries `at`; one older than the server's last change of that track is ignored.
 """

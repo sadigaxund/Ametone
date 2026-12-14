@@ -1,4 +1,4 @@
-"""Uploads in pieces, and the limits on uploads (docs/plan.md 21-22; owner 2026-12-07).
+"""Uploads in pieces, and the limits on uploads (-22).
 
 A tunnel such as Cloudflare's takes at most 100 MB in one request, so a bigger file goes up in pieces: POST /uploads
 starts one (name, size), PUT /uploads/{id}?offset= sends each piece (at most PIECE_MAX), and the ordinary endpoints

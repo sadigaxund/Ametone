@@ -1,5 +1,5 @@
 """
-Setting a server up from files (docs/plan.md, declarative setup): AMETONE_ADMIN_USER with AMETONE_ADMIN_PASSWORD_FILE
+Setting a server up from files (declarative setup): AMETONE_ADMIN_USER with AMETONE_ADMIN_PASSWORD_FILE
 (or AMETONE_ADMIN_PASSWORD) makes the admin at the first start (no setup card), and never changes an existing account; AMETONE_REMOTE_HEADERS_FILE
 adds extra headers per library-server address, winning over stored ones. Runs its own servers on throwaway folders.
 

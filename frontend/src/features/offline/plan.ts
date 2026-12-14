@@ -22,7 +22,7 @@ export interface Plan {
   keptStats: Record<string, { ids: number[]; waiting: number; bytes: number }>;
   /** Bytes the kept items need beyond the budget. */
   missingBytes: number;
-  /** Tracks already on this device as the phone's own files (uploaded from it, docs/plan.md 9c): never downloaded. */
+  /** Tracks already on this device as the phone's own files (uploaded from it): never downloaded. */
   local: Set<number>;
 }
 

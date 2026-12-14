@@ -30,7 +30,7 @@ interface Props {
   crumbs: Crumb[];
   /** What kind of list, after the trail ("· Dynamic", "· Built-in"); omitted when the trail says it. */
   kind?: string;
-  /** A list's explanation: an (i) after the kind (owner 2026-12-10, mock B). */
+  /** A list's explanation: an (i) after the kind. */
   info?: string;
   /** The list keeps up to date by itself (SHR-28): waves in the top right corner, which say this (place F). */
   live?: string;
@@ -52,11 +52,11 @@ interface Props {
   menu?: ReactNode;
   /** What Share shares (third in the bar, mock 3); no Share when absent. */
   share?: ShareTarget;
-  /** A Browse group's pin to the Library sidebar (P1, 2026-12-03): filled while pinned. */
+  /** A Browse group's pin to the Library sidebar (P1): filled while pinned. */
   pin?: { pinned: boolean; onToggle: () => void };
   /** Extra segments at the end of the bar (a Shared list's Copy Link, Add Tracks, Extend...). */
   extra?: ReactNode;
-  /** One action of its own beside Play, apart from the bar (someone's link: Save, owner 2026-12-09). */
+  /** One action of its own beside Play, apart from the bar (someone's link: Save). */
   end?: ReactNode;
   /** No Shuffle segment (a Shared list's bar is its own actions). */
   noShuffle?: boolean;
@@ -75,7 +75,7 @@ export function BarButton({ label, tip, onClick, children, pressed, wide, badge 
         className={`relative grid h-full ${wide ? "px-3" : "w-10"} ${badge ? "rounded-r-[calc(var(--radius-ui)-1px)]" : ""} cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-[1.0625rem] [&>span>svg]:size-[1.0625rem]`}
       >
         {children}
-        {/* A count badge over the bar's top-right corner (owner, 2026-12-06, mock B): the icon stays centred whatever the number. Only on the
+        {/* A count badge over the bar's top-right corner: the icon stays centred whatever the number. Only on the
             bar's last button; the bar lets it show past its edge. */}
         {badge && <span data-corner-badge className="pointer-events-none absolute -right-2 -top-2 z-10">{badge}</span>}
       </button>
@@ -84,7 +84,7 @@ export function BarButton({ label, tip, onClick, children, pressed, wide, badge 
 }
 
 /**
- * Header of every list (U1, 2026-12-04; laid out as C, LIB-58, 2026-12-12): image beside the breadcrumb ("Library ›
+ * Header of every list (U1, laid out as C, LIB-58): image beside the breadcrumb ("Library ›
  * Browse › Artists", links in the accent colour; "· Built-in" or "· Dynamic" after it) and the name, then the stat
  * cards, then one row with the icon-only group on the left and a round Play at the right end, where a right thumb
  * reaches it. The same everywhere; under 32rem of its own width (phones, a narrow middle column) the image shrinks and
@@ -200,7 +200,7 @@ function StatCards({ stats, keep }: { stats: Stat[]; keep?: KeptItem }) {
   );
 }
 
-/** Save to Music Folder (docs/plan.md 15.7, the Android app on a server): the list as shown becomes files in the
+/** Save to Music Folder (the Android app on a server): the list as shown becomes files in the
  *  Music Folder. Pressed once every track of it is there. */
 function SaveSegment({ tracks, title }: { tracks: LibraryItem[]; title: string }) {
   const left = notInFolder(tracks).length;

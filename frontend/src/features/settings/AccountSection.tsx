@@ -20,7 +20,7 @@ import { SignedInDevices } from "./SignedInDevices";
 
 /**
  * Name, password and confirmation; `onSubmit` gets the name and password. Used to set up sign-in. Nothing appears
- * under the fields (owner, 2026-12-06): the name's rule is its placeholder, and a repeat that differs shows on the
+ * under the fields: the name's rule is its placeholder, and a repeat that differs shows on the
  * button itself (and on the field's state), so the form never changes height.
  */
 function NewAccountForm({ heading, submitLabel, onSubmit }: { heading?: ReactNode; submitLabel: string; onSubmit: (name: string, pw: string, code: string) => Promise<void> }) {
@@ -114,7 +114,7 @@ export function AccountSection() {
   return (
     <>
       <SettingsSection align="center" title="Account" description="On the server.">
-        {/* S1 (owner, 2026-12-09): you as the row: your picture (its pencil changes it; the Picture row merged in), name
+        {/* S1: you as the row: your picture (its pencil changes it; the Picture row merged in), name
             and role badge (tapping it says what the role may do), Sign Out on the right. One line on phones too. */}
         <div className="flex min-w-0 items-center gap-3 py-3">
           <PictureButton />

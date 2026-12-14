@@ -20,7 +20,7 @@ function dropRev() {
 }
 
 /**
- * While the server is away (docs/plan.md 9b): what is shown and what waits, with Retry. When it answers again, every
+ * While the server is away: what is shown and what waits, with Retry. When it answers again, every
  * list loads afresh and the changes it did not take are named.
  */
 export function AwayBanner() {
@@ -33,13 +33,13 @@ export function AwayBanner() {
       const refused = (e as CustomEvent<number>).detail;
       if (refused) toastError(`The server did not accept ${refused} change${refused === 1 ? "" : "s"} made earlier`);
     };
-    // Opened from memory and the server answered (docs/plan.md 34): its config and lists again, in place.
+    // Opened from memory and the server answered: its config and lists again, in place.
     const fresh = () => {
       if (!takeFresh()) return; // already reloaded for this answer
       dropRev();
       void useConfig.getState().load();
       // A list still loading from memory when the server answered is not loaded again by the invalidation below:
-      // react-query joins the load already running (2026-12-12, Waydroid: the library list stayed the remembered one).
+      // react-query joins the load already running.
       // Load each of those again once its load is in.
       const cache = queryClient.getQueryCache();
       const loading = new Set(cache.findAll({ fetchStatus: "fetching" }).map((q) => q.queryHash));
@@ -51,7 +51,7 @@ export function AwayBanner() {
         });
       }
       // full-refetch: the lists shown came from this device's memory; the server's own answer replaces them once (the
-      // library list as changes since the remembered one, docs/plan.md 36).
+      // library list as changes since the remembered one).
       void queryClient.invalidateQueries();
     };
     window.addEventListener(SERVER_BACK_EVENT, back);
@@ -76,7 +76,7 @@ export function AwayBanner() {
     );
   }
   if (!away) return null;
-  // A plain outlined card, no coloured side band (owner, 2026-12-06); short words.
+  // A plain outlined card, no coloured side band; short words.
   return (
     <Card variant="outlined" className="mb-4">
       <CardContent className="flex items-center gap-3">

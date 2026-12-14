@@ -24,7 +24,7 @@ export const AMOUNT: Record<MusicLook, { name: string; min: number; max: number;
 export type ImageFit = "fill" | "fit";
 export type Readability = "off" | "band" | "auto" | "both";
 
-/** Your own image (docs/plan.md phase 11; the image itself is kept per account on the server). */
+/** Your own image (the image itself is kept per account on the server). */
 export interface ImagePrefs {
   fit: ImageFit;
   /** Fill: the image's point at the screen's centre, 0-100 across and down (kept as a point, so a phone and a wide
@@ -107,7 +107,7 @@ function read(): BackdropPrefs {
       ripples: typeof v.ripples === "boolean" ? v.ripples : DEFAULTS.ripples,
       image: (() => {
         const im = { ...IMAGE_DEFAULTS, ...(typeof v.image === "object" && v.image ? (v.image as Partial<ImagePrefs>) : {}) };
-        return im.fit === "fill" || im.fit === "fit" ? im : { ...im, fit: "fill" as const }; // Centre is gone (2026-12-04)
+        return im.fit === "fill" || im.fit === "fit" ? im : { ...im, fit: "fill" as const }; // Centre is gone
       })(),
       // Before 2026-12-06 the backdrop had its own Colours (Rain Blue or From the Cover): the cover wins where the
       // accent was not set apart (Custom). From the Image is gone since 2026-12-14: it reads as Rain Blue.

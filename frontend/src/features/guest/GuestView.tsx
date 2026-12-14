@@ -136,7 +136,7 @@ function GuestRow({ t, list, index, info }: { t: LibraryItem; list: LibraryItem[
         actions={
           <>
             {info.show_hearts && (
-              // B2 (owner, 2026-12-05): the count as small raised text past the heart's upper right, never on it.
+              // The count as small raised text past the heart's upper right, never on it.
               <span className="relative mr-6 flex" title={`${count.toLocaleString()} heart${count === 1 ? "" : "s"}`}>
                 <Button size="icon-sm" variant="ghost-soft" shape="round" aria-pressed={mine} aria-label={`Heart ${trackTitle(t)}${count ? `, ${count} hearts` : ""}`} onClick={() => void guestHeart(t)}>
                   <HeartIcon on={mine} />

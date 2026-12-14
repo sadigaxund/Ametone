@@ -12,7 +12,7 @@ import { Desc } from "./Desc";
 import { ExtraHeaders, saveRowsToDevice } from "./ExtraHeaders";
 
 /**
- * The server's addresses in the Android app (docs/plan.md 17.6): tried from the top, the one in use highlighted, the
+ * The server's addresses in the Android app: tried from the top, the one in use highlighted, the
  * same look as the desktop's Servers list (ServerList.tsx). Add checks that the address leads to this server.
  */
 export function AppAddresses() {

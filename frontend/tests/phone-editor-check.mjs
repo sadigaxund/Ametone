@@ -1,4 +1,4 @@
-// Guard for IMP-40 in the Android app's own library (owner 2026-12-14: one editor everywhere): Edit on a phone track
+// Guard for IMP-40 in the Android app's own library: Edit on a phone track
 // opens Import's editor (no effects), Save writes the details into the file, Cancel and Back leave, the typed changes
 // stay for that track (NAV-4) and another track asks first (NAV-6). The app's page in a browser with a stand-in for
 // the Android plugin; no server, no device.

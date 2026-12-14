@@ -1,4 +1,4 @@
-// The music, as the backdrop looks see it (docs/plan.md 15.8). Each track is analysed once (the server's envelope.py,
+// The music, as the backdrop looks see it. Each track is analysed once (the server's envelope.py,
 // or analyse.ts on the phone for its own files): nine bands 30 times a second, hit times of kicks / lows, snares /
 // mids and hats / highs, the tempo and first beat, and a 48-point spectrum. This part lives on the page: it loads the
 // analysis and reads the player; musicCore.ts turns them into motion (here for the logo, in the backdrop's worker
@@ -58,7 +58,7 @@ export function loadAnalysis(track: LibraryItem, spectrum: boolean): Promise<Ana
           .catch(() => null)
           // The server does not answer (away) or cannot analyse: the copy kept with the offline audio, if any.
           .then(async (a) => a ?? (GUEST ? null : fromWire(parse(await storedAnalysis(track))))));
-    // A failed load (the server away, a network error) is not remembered: the next ask tries again (owner 2026-12-11).
+    // A failed load (the server away, a network error) is not remembered: the next ask tries again.
     const mine = p;
     void p.then((a) => { if (!a && cache.get(key) === mine) cache.delete(key); });
     cache.set(key, p);

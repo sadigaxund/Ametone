@@ -2,8 +2,8 @@
 import { Check } from "lucide-react";
 
 /**
- * A selecting row's right end (rows never move, mock S1): filled when picked, an empty circle when not. A tap on it
- * toggles the row like a tap on the row (owner 2026-12-11); the button's padding takes the place of the old margin,
+ * A selecting row's right end (rows never move): filled when picked, an empty circle when not. A tap on it
+ * toggles the row like a tap on the row; the button's padding takes the place of the old margin,
  * so the circle sits where it did and the target is 40 px.
  */
 export function SelectTick({ selected, onToggle, name }: { selected: boolean; onToggle: () => void; name: string }) {

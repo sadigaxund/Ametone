@@ -597,7 +597,7 @@ class AudioMetadataDB:
                 "SELECT * FROM playlists ORDER BY position, name COLLATE NOCASE").fetchall()
             counts = {}
             # Only tracks that exist: an entry whose track is gone (its file deleted outside the app) stays in the
-            # playlist, so the track slots back in if it returns, but is not counted (docs/plan.md 34).
+            # playlist, so the track slots back in if it returns, but is not counted.
             for r in conn.execute("SELECT pt.playlist_id, COUNT(*) c FROM playlist_tracks pt "
                                   "JOIN audio_files a ON a.track_id = pt.track_id GROUP BY pt.playlist_id"):
                 counts[r["playlist_id"]] = r["c"]

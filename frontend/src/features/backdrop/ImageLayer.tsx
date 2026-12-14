@@ -17,7 +17,7 @@ function useViewport() {
 }
 
 /**
- * Your own image behind the page (docs/plan.md phase 11): Fill (zoom and focus point, set by Adjust) or Whole Image, blurred
+ * Your own image behind the page: Fill (zoom and focus point, set by Adjust) or Whole Image, blurred
  * by the server, dimmed at least as much as its brightness needs, then the readability layer (band and/or the
  * content's outlines). Rain and ripples are drawn above it by the backdrop.
  */
@@ -80,7 +80,7 @@ export function ImageLayer() {
   }, [p, data.has]); // the canvas exists only once the image's details are in
   if (!data.has) return null;
   // Where the image leaves part of the screen open (zoomed out, or Whole Image on another shape): a blurred, darker
-  // copy of it, stretched to cover, so the edges carry its colours instead of bars (owner, 2026-12-06).
+  // copy of it, stretched to cover, so the edges carry its colours instead of bars.
   const gap = at ? at.w < W - 0.5 || at.h < H - 0.5 : p.fit === "fit" && !!data.width && !!data.height && Math.abs(data.width / data.height - W / H) > 0.01;
   return (
     <>

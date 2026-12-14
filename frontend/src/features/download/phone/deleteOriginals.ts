@@ -1,4 +1,4 @@
-// After an import is confirmed: delete the originals when Delete After Import is on (docs/plan.md 15.4d).
+// After an import is confirmed: delete the originals when Delete After Import is on.
 // Android: the phone's media asks once per batch (system dialog); files from the picker go at once. Desktop app: the
 // files on disk (never inside the library folder). A browser cannot delete anything, so it never gets here.
 import { phonePlugin } from "@/api/local/native";

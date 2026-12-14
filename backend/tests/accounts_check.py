@@ -1,5 +1,5 @@
 """
-Accounts with their own data (docs/plan.md phase 7): two accounts, and every route tried against the other's data.
+Accounts with their own data: two accounts, and every route tried against the other's data.
 
 Starts its own server on a throwaway library (two generated tones) and turns sign-in on there; your library and
 server are not touched.

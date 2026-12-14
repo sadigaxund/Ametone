@@ -7,7 +7,7 @@ import { clearQueue, playFromQueue, removeFromQueue } from "./playback";
 import { reorderQueueTo } from "./queue";
 
 /**
- * "Up next": click a row to play it now (no dragging: Play Next and Clear are enough, owner 2026-12-10), hidden when empty (as in the old panel). `fill`: the full
+ * "Up next": click a row to play it now (no dragging: Play Next and Clear are enough), hidden when empty (as in the old panel). `fill`: the full
  * player's side panel: it takes the panel's height, says so when empty, and has a ✕ (`onClose`).
  */
 export function QueuePanel({ fill, onClose }: { fill?: boolean; onClose?: () => void }) {
@@ -44,7 +44,7 @@ export function QueuePanel({ fill, onClose }: { fill?: boolean; onClose?: () => 
 }
 
 function QueueRowView({ e, index }: { e: QueueEntry; index: number }) {
-  // One ⋮ holds everything (owner 2026-12-10, mock R1); no selecting here (LIB-49, owner 2026-12-11). A right-click or
+  // One ⋮ holds everything; no selecting here (LIB-49). A right-click or
   // a long press opens the same menu.
   const actions = [
     { label: "Play Next", icon: <ListStart aria-hidden />, disabled: index === 0, onSelect: () => reorderQueueTo((q) => [...q.filter((x) => x.qid === e.qid), ...q.filter((x) => x.qid !== e.qid)]) },

@@ -1,8 +1,8 @@
-// The logo as Now Playing (docs/plan.md 15.8): its bars move
+// The logo as Now Playing: its bars move
 // while music plays (lows, mids, highs) or Background Sound plays (a slow sway). It is a global pause button: a tap
 // pauses everything playing and the next tap resumes the same. Paused it shows three dots, however the pause came
-// (the logo, the player, headphones, the notification: owner, 2026-12-06), and a tap resumes. Only with nothing
-// loaded is it the still logo, and a tap goes to the Library. Import's preview counts as music here (docs/plan.md
+// (the logo, the player, headphones, the notification), and a tap resumes. Only with nothing
+// loaded is it the still logo, and a tap goes to the Library. Import's preview counts as music here (
 // 17.1): its bars move with it and a tap pauses it, while the player keeps its own paused track. The state is read from the player and Background Sound stores each time,
 // never tracked from events.
 import { useEffect, useRef } from "react";

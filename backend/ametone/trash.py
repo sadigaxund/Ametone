@@ -1,4 +1,4 @@
-"""Trash (docs/plan.md 24; owner 2026-12-07): a deleted track waits here for 30 days, restorable.
+"""Trash: a deleted track waits here for 30 days, restorable.
 
 Deleting a track moves its audio file into `<library>/.ametone/trash/` (other players scanning the folder stop
 showing it) and marks its sidecar `trashed` with where it was: its file's place, and its place in every playlist and
@@ -178,7 +178,7 @@ def items() -> list:
     """What is in the Trash, newest first, with the days left."""
     now = time.time()
     idx = _read_index()
-    # Entries written before the Size card have no size: measured once and kept (2026-12-10).
+    # Entries written before the Size card have no size: measured once and kept.
     missing = [k for k, v in idx.items() if "size" not in v]
     if missing:
         with _lock:

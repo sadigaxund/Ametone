@@ -1,7 +1,7 @@
-// Music analysis of the phone's own files (docs/plan.md 15.8): the server analyses its tracks; a file in the phone's
+// Music analysis of the phone's own files: the server analyses its tracks; a file in the phone's
 // Music Folder is read here once (decoded at 24 kHz, analysed in a worker) and the result kept in this device's
 // IndexedDB, so the backdrops move with it too. The app decodes a file a minute at a time (its AmetoneDecode plugin,
-// docs/plan.md 17.3), so length does not matter; without that plugin (an older app) the page decodes the whole file
+//), so length does not matter; without that plugin (an older app) the page decodes the whole file
 // and long ones are skipped.
 import { audioUrl, type LibraryItem } from "@/api";
 import { loadedDoc } from "@/api/local/db";
@@ -41,7 +41,7 @@ let queue: Promise<unknown> = Promise.resolve(); // one file at a time
 
 /**
  * Longest track analysed on the phone. The whole file is decoded at once, so a long recording (an opera, a mix) took
- * gigabytes and Android killed the app (2026-12-06); those are left still, the backdrop simply does not react.
+ * gigabytes and Android killed the app; those are left still, the backdrop simply does not react.
  */
 const MAX_SECONDS = 15 * 60;
 const MAX_BYTES = 30e6;

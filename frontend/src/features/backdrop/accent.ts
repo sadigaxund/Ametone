@@ -1,5 +1,5 @@
-// The one Colour (Settings › Display › Colour; owner, 2026-12-06, docs/plan.md 15.8): Rain Blue, From
-// the Cover (the playing track's), RGB (the hue goes round the wheel, owner 2026-12-08) or Custom. It sets the accent, the logo's gradient and the
+// The one Colour (Settings › Display › Colour): Rain Blue, From
+// the Cover (the playing track's), RGB (the hue goes round the wheel) or Custom. It sets the accent, the logo's gradient and the
 // backdrop's colours together. Only the hue changes for the accent and the logo: lightness and strength stay ours, so
 // text on the accent keeps its contrast. The backdrop takes the cover's own three colours when it has
 // them, else three shades around the hue. This device only, like the rest of Display.
@@ -48,8 +48,7 @@ function apply(hue: number | null, palette: Rgb[] | null) {
   useColour.setState({ hue: hue ?? RAIN_BLUE_HUE, palette: palette ?? shadesOf(hue ?? RAIN_BLUE_HUE) });
 }
 
-/** RGB: the whole wheel in 10 minutes at one even speed (mock A, 2026-12-08: steady, never with the music; a music-driven
- *  hue looked choppy). Read from the clock, so every tab and device shows the same hue and a reload goes on from
+/** RGB: the whole wheel in 10 minutes at one even speed (steady, never with the music; a music-driven * hue looked choppy). Read from the clock, so every tab and device shows the same hue and a reload goes on from
  *  there. 0.6° a second is too little to see, so it is set once a second (each change restyles the page). */
 export const RGB_DEG_PER_S = 360 / 600;
 export const rgbHue = (ms = Date.now()) => ((ms / 1000) * RGB_DEG_PER_S) % 360;

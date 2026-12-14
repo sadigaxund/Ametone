@@ -21,7 +21,7 @@ interface Listen {
   last: number | null;
   duration: number;
   position: number;
-  /** Someone else's link (docs/plan.md 26): the listen counts there, as this device's guest. */
+  /** Someone else's link: the listen counts there, as this device's guest. */
   link?: GuestLink;
 }
 

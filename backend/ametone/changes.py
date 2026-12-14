@@ -1,4 +1,4 @@
-"""What changed in the library list since a page last had it (docs/plan.md 36, owner 2026-12-11).
+"""What changed in the library list since a page last had it.
 
 `GET /library` answers with `rev`. Sent back as `?since=<rev>`, the answer holds only the rows that changed since then
 and the ids that went (`removed`). Nothing on the write side has to remember to count: every list request compares each

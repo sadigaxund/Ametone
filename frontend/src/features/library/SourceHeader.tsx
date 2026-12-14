@@ -74,7 +74,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
       menu={
         <>
           <DropdownMenuItem onSelect={() => editPlaylist({ editPlaylistId: playlist.id })}><Pencil aria-hidden /> Edit Playlist</DropdownMenuItem>
-          {/* A manual playlist takes tracks picked from the whole library (owner, 2026-12-06); a dynamic one fills itself. */}
+          {/* A manual playlist takes tracks picked from the whole library; a dynamic one fills itself. */}
           {playlist.kind !== "dynamic" && <DropdownMenuItem onSelect={() => setAdding(true)}><ListPlus aria-hidden /> Add Tracks</DropdownMenuItem>}
           <DropdownMenuItem destructive onSelect={() => void removePlaylist(playlist).then((gone) => gone && replaceWith(paths.all))}>
             <Trash2 aria-hidden /> Delete playlist

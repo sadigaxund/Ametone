@@ -13,7 +13,7 @@ import { PHONE_INFO, PHONE_SOURCE, usePhoneSearch } from "../phone/usePhoneSearc
  * Import's Search card for the server's source plugins (link or words, one choice per source when there are two or
  * more, the results inside it). Nothing when the server has no source. The computer's Import (SourcePanel) and the
  * Android app's (phone/PhoneSourcePanel) both show it above their other cards: the app shows plugin sources too
- * (owner, 2026-12-08; the app ships no plugins and names only openly licensed ones).
+ * (the app ships no plugins and names only openly licensed ones).
  */
 export function SourceSearchCard() {
   const urlText = useSource((s) => s.urlText);
@@ -23,7 +23,7 @@ export function SourceSearchCard() {
   const patch = useSource((s) => s.patch);
   const sources = useConfig((s) => s.config?.sources) ?? [];
   const input = useRef<HTMLInputElement>(null);
-  // The Android app's This Phone is one more entry of the picker (docs/plan.md 32): the first, and the one selected
+  // The Android app's This Phone is one more entry of the picker: the first, and the one selected
   // until another is picked (IMP-72).
   const onPhone = !!phonePlugin() && !sources.some((s) => s.id === picked);
   const phone = usePhoneSearch(onPhone);
@@ -58,7 +58,7 @@ export function SourceSearchCard() {
             submitSearch();
           }
         }}
-        // Find lives in the field (owner, 2026-12-04: F3's look, shown whenever there is text): Enter does the same.
+        // Find lives in the field: Enter does the same.
         trailing={
           urlText.trim() || busy ? (
             <Button type="button" variant="secondary" size="icon-sm" loading={busy} aria-label={canSearch ? "Find" : "Open link"} onClick={submitSearch}>
@@ -69,7 +69,7 @@ export function SourceSearchCard() {
       />}
       {entries.length > 1 && (
         // Every source at its full name, the card's width on a phone; the row scrolls sideways with faded edges when they
-        // do not fit (owner, 2026-12-09 and 2026-12-12). The control scrolls itself: in a ScrollArea it shrank to the
+        // do not fit (and). The control scrolls itself: in a ScrollArea it shrank to the
         // card's width and cut the names instead.
         <SegmentedControl
           size="sm" scrollable fade aria-label="Source" value={onPhone ? PHONE_SOURCE : current!.id} onValueChange={(searchSource) => patch({ searchSource })}

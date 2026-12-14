@@ -1,6 +1,5 @@
 """
-A "once" share link is used up by its first play, not its first open (owner, 2026-12-07: chat apps open a link to
-show a preview before the person it was sent to does).
+A "once" share link is used up by its first play, not its first open.
 
 Starts its own server on a throwaway folder (needs ffmpeg); your library and server are not touched.
 Usage: python backend/tests/share_once_check.py

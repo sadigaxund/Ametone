@@ -1,4 +1,4 @@
-// The page's side of the backdrop (2026-12-06): the drawing runs on its own thread (backdropWorker.ts) on canvases
+// The page's side of the backdrop: the drawing runs on its own thread (backdropWorker.ts) on canvases
 // handed over to it, so the page's work (a tab switch, a long list) never holds a frame back. The page tells it the
 // settings, colours, size, focus, the player's clock and each track's analysis. A browser that cannot hand canvases
 // over draws on the page with the same engine (engine.ts).

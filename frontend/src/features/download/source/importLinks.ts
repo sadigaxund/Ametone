@@ -1,4 +1,4 @@
-// Several plugin results at once (docs/plan.md 34, owner 2026-12-11): the same three choices as several files (Add as
+// Several plugin results at once: the same three choices as several files (Add as
 // They Are, Review One by One, Review Later). Each link is resolved by its plugin and saved with its own details and
 // no effects, one after another; on a processing-only server the finished file goes into this phone's Music Folder.
 import { save, savePeek, searchSource, type SaveParams, type SourceSearchResult } from "@/api";

@@ -1,5 +1,5 @@
 """
-First start (owner, 2026-12-08): a fresh server shows only its setup until the admin account exists or running
+First start: a fresh server shows only its setup until the admin account exists or running
 without accounts is chosen (the setup code from the log, or AMETONE_AUTH=off on the server).
 
 Starts its own servers on throwaway folders; your library and server are not touched.

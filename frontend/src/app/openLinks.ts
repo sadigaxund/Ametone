@@ -1,4 +1,4 @@
-// Share links reaching the app (docs/plan.md 26): from Android (the web page's Open in the App, "Open with", the share
+// Share links reaching the app: from Android (the web page's Open in the App, "Open with", the share
 // sheet: ametone-android MainActivity hands the address to `window.ametoneOpenLink` and keeps the one it was started
 // with for `AmetoneLinks.pending()`), and from Import's link field everywhere. A share link opens its guest page in
 // the Library; anything else is not ours.

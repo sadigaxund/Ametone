@@ -141,7 +141,7 @@ def setup(request: Request, response: Response, body: dict = Body(...)):
 
 @router.post("/auth/open")
 def open_server(request: Request, body: dict = Body(...)):
-    """The first start's "Continue without accounts" (owner, 2026-12-08): same checks as the first admin."""
+    """The first start's "Continue without accounts": same checks as the first admin."""
     if not auth.setup_pending():
         raise HTTPException(status_code=409, detail="This server is already set up.")
     _first_start(request, body)

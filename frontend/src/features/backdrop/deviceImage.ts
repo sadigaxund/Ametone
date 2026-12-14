@@ -1,6 +1,5 @@
-// Your background image, kept on this device like the rest of Display (owner, 2026-12-04: a device's look is not
-// the account's). In this browser's IndexedDB, one per account that uses this browser (app/accountPrefs.ts). Works in
-// the phone library too, where there is no server. Blurred copies are made here, once per strength per visit.
+// Your background image, kept on this device like the rest of Display: in IndexedDB, one per account (app/accountPrefs.ts),
+// also in the phone library. Blurred copies are made here, once per strength per visit.
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 export interface ImageInfo {

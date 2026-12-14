@@ -29,7 +29,7 @@ export function BrowseTabs({ items, field, onField }: Props) {
     if (field === k) onField("album"); // the active tab was unpinned
   };
 
-  // "+" is the last segment of the tab row itself (user 2026-12-02): picking it opens the pin menu, anchored at the row's
+  // "+" is the last segment of the tab row itself: picking it opens the pin menu, anchored at the row's
   // end, and leaves the current tab selected.
   const pick = (v: string) => {
     if (v !== PIN) return onField(v);

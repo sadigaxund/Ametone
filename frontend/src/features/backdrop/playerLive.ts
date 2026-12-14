@@ -1,4 +1,4 @@
-// The player's own sound as live music (docs/plan.md 32): a track with no analysis (the server away and no copy kept,
+// The player's own sound as live music: a track with no analysis (the server away and no copy kept,
 // or a server that cannot analyse) is measured as it plays, the way Import's preview is (live.ts). It only taps the
 // shared output where the player already routes its elements (player/output.ts: desktop Chromium, or crossfade on);
 // on plain elements (phones, Firefox) there is nothing to tap, and the logo and backdrop stay calm. It stops the

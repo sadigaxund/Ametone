@@ -203,7 +203,7 @@ settings.init(CACHE_ROOT)
 remote.init(CACHE_ROOT)
 envelope.init(CACHE_ROOT)
 covers.init(CACHE_ROOT)
-covers.drop_per_track()  # once: the hashed copies replace them (2026-12-07)
+covers.drop_per_track()  # once: the hashed copies replace them
 plugins.init(CACHE_ROOT)  # before sources.load: puts the plugin folder on sys.path
 sources.load()
 
@@ -213,7 +213,7 @@ _same_drive: Optional[bool] = None
 
 def cache_on_library_drive() -> bool:
     """The cache folder is on the same drive (filesystem) as the library: hot copies would only duplicate files on
-    one disk, so there are none (owner, 2026-12-07; Settings says why). Checked once per start."""
+    one disk, so there are none (Settings says why). Checked once per start."""
     global _same_drive
     if _same_drive is None:
         try:

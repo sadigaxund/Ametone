@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type { Quality } from "./names";
 
 /** What the user chose to keep on this device. `key` is the track_id (stable), playlist id, the album/artist name, or
- *  for any other Browse group (genre, year, a tag value; 2026-12-05) "field\u0000value". */
+ *  for any other Browse group (genre, year, a tag value) "field\u0000value". */
 export interface KeptItem {
   kind: "track" | "playlist" | "album" | "artist" | "favorites" | "group";
   key: string;
@@ -27,7 +27,7 @@ export const DEFAULT_PREFS: OfflinePrefs = {
   budgetGb: 10,
   offlineQuality: "original",
   streamingQuality: "compact-on-data",
-  autoCopies: false, // off until chosen (2026-12-02): opening the app must not start gigabytes of downloads
+  autoCopies: false, // off until chosen: opening the app must not start gigabytes of downloads
   downloadOn: "wifi",
   kept: [],
 };

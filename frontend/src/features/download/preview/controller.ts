@@ -32,7 +32,7 @@ export function getPlayer(): SegmentPlayer {
     },
     onPlaying: (playing) => {
       patch({ playing, loading: false, pointer: true });
-      // The logo shows it and pauses it, the backdrop moves with it (docs/plan.md 17.1).
+      // The logo shows it and pauses it, the backdrop moves with it.
       if (player) setLiveSource((live ??= { analyser: player.analyser, pause: () => player?.pause(), resume: () => player?.paused && togglePreview() }), playing);
       if (playing) activateSession();
     },

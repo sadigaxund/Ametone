@@ -18,8 +18,7 @@ const Page = memo(
 
 /**
  * The main pages. Once visited, Library, Stats and Settings stay built and are only hidden while another page shows,
- * so a switch shows a page instead of building it (building one took 50-100 ms on a phone: a stutter, owner
- * 2026-12-06). A hidden page keeps the address it last had (PageScope) and each page its own scroll position.
+ * so a switch shows a page instead of building it (building one took 50-100 ms on a phone: a stutter, owner *). A hidden page keeps the address it last had (PageScope) and each page its own scroll position.
  */
 export function KeptPages({ view, pages }: { view: ViewId; pages: Partial<Record<ViewId, () => ReactNode>> }) {
   const [seen, setSeen] = useState<ViewId[]>([]);

@@ -22,14 +22,14 @@ function ProgressSweep() {
 }
 
 /**
- * `sheet` (phones): the floating island (docs/plan.md 15.8):
+ * `sheet` (phones): the floating island:
  * 0.5rem from the sides and above the gesture bar, see-through so the backdrop shows behind it; the cover inset with
  * its corners parallel to the island's, the progress as a soft sweep, Play / Pause as the icon alone; a tap anywhere
  * else opens the player; a swipe to either side closes the player. `dock` (desktop views without the panel): a full-width bar with prev/play/next.
  */
 export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen?: () => void }) {
   const track = usePlayer((s) => s.track);
-  // A swipe to either side closes the player and clears the queue (owner, 2026-12-06, both ways 2026-12-13).
+  // A swipe to either side closes the player and clears the queue (both ways).
   const { ref, ...swipe } = useSwipeAway<HTMLDivElement>(closePlayer);
   if (!track) return null;
   const hit = (
@@ -88,7 +88,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
           <StepButtons>
             <PlayPauseButton size="icon-sm" />
           </StepButtons>
-          {/* Close (mock B, owner 2026-12-06): set apart by a divider so it is not hit for Next. */}
+          {/* Close: set apart by a divider so it is not hit for Next. */}
           <span aria-hidden className="mx-1 h-6 w-px bg-border" />
           <Tooltip content="Close player">
             <Button type="button" variant="ghost-soft" shape="round" size="icon-sm" aria-label="Close player" onClick={closePlayer}>

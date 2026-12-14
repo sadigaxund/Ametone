@@ -30,7 +30,7 @@ async def get_config_endpoint(request: Request):
     remote mode). Signed out on a server with sign-in on: only the version and that sign-in is needed."""
     u = getattr(request.state, "user", None)
     sign_in = {"enabled": auth.enabled(), "user": u and {**{k: u[k] for k in ("id", "name", "role")}, "picture": auth.picture_version(u["id"])}}
-    if auth.setup_pending():  # a fresh server: the page shows the first-start setup (owner, 2026-12-08)
+    if auth.setup_pending():  # a fresh server: the page shows the first-start setup
         return {"version": __version__, "api": api.API, "features": api.FEATURES, "server_id": server_id(), "auth": {**sign_in, "setup": True}, "browser_download_mode": False, "save_directory": None}
     if sign_in["enabled"] and not u:
         return {"version": __version__, "api": api.API, "features": api.FEATURES, "server_id": server_id(), "auth": sign_in, "browser_download_mode": False, "save_directory": None}
@@ -186,7 +186,7 @@ async def upload_source(file: Optional[UploadFile] = File(None), staged: Optiona
     if ext not in ALLOWED_UPLOAD_EXTS:
         raise HTTPException(status_code=400, detail="This file type is not supported. Upload an audio file.")
 
-    # The id comes from the file itself (owner, 2026-12-04: prevent copies): the same file opened again is the same
+    # The id comes from the file itself: the same file opened again is the same
     # source, so saving it again updates that track (and /save/peek warns) instead of adding a second one.
     # Deliberately not an 11-char YT id.
     from .. import dupes

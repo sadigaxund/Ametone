@@ -105,7 +105,7 @@ function post(pathname) {
   req.end();
 }
 
-// Logs must not pile up (owner 2026-12-11): a file at AMETONE_LOG_MAX_MB (10) or more moves to .1, .1 to .2 ...,
+// Logs must not pile up: a file at AMETONE_LOG_MAX_MB (10) or more moves to.1,.1 to.2...,
 // keeping AMETONE_LOG_KEEP (3) old ones.
 const LOG_MAX = Math.max(0.001, Number(process.env.AMETONE_LOG_MAX_MB) || 10) * 1024 * 1024;
 const LOG_KEEP = Number.isFinite(Number(process.env.AMETONE_LOG_KEEP)) && process.env.AMETONE_LOG_KEEP !== undefined && process.env.AMETONE_LOG_KEEP !== "" ? Math.max(0, Math.floor(Number(process.env.AMETONE_LOG_KEEP))) : 3;
@@ -144,7 +144,7 @@ async function startBackend() {
     : [env("PYTHON") || "python3", ["-m", "uvicorn", "ametone.app:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(port), "--timeout-graceful-shutdown", "2", "--no-server-header"], { cwd: REPO }];
   rotateLog(path.join(data, "backend.log"));
   rotateLog(path.join(data, "backend-start.log"));
-  // backend-start.log holds the start only (owner 2026-12-11: it repeated all of backend.log): the output until the
+  // backend-start.log holds the start only: the output until the
   // server answers. After that the last output is kept in memory and written only if the server stops by itself.
   const log = fs.createWriteStream(path.join(data, "backend-start.log"), { flags: "a" });
   log.on("error", () => {});
@@ -259,7 +259,7 @@ async function openWindow() {
   await win.loadURL(url);
 }
 
-// Page errors and crashes go to renderer.log beside backend.log (2026-12-02: a blank window left no trace). A page
+// Page errors and crashes go to renderer.log beside backend.log. A page
 // whose process died is reloaded rather than left blank.
 function watchRenderer(w) {
   const file = path.join(data, "renderer.log");
@@ -335,7 +335,7 @@ handle("library:set", async (_e, dir, view) => {
   return prefs();
 });
 
-// Delete After Import (docs/plan.md 15.4d): originals of files whose copies are now in the library. A file inside the
+// Delete After Import: originals of files whose copies are now in the library. A file inside the
 // library folder is never deleted (it may be the copy itself); only absolute paths to files.
 handle("files:delete", async (_e, paths) => {
   const lib = prefs().libraryDir;
@@ -369,7 +369,7 @@ setInterval(() => {
 // ---------------------------------------------------------------------------------------------------- start
 
 // A copy whose window was closed holds the one-copy lock while it stops its backend (up to 5 s): a copy opened meanwhile
-// waited for nothing, quit, and no window came (2026-12-14). The closing copy leaves a note with the time, and a new
+// waited for nothing, quit, and no window came. The closing copy leaves a note with the time, and a new
 // copy that finds a fresh one waits for the lock instead.
 const CLOSING = path.join(data, "closing");
 const closingCopy = () => {

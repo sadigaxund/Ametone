@@ -13,8 +13,7 @@ import { InfoLabel } from "./InfoLabel";
 type Job = "scan" | "rebuild";
 
 /**
- * Index repair and adoption of files added outside the app. Look for New Files always includes subfolders (owner, 2026-12-05: imports
- * keep their folders; hidden folders, indexed files and exact copies are skipped, so the app's own files never come in). Part of Server
+ * Index repair and adoption of files added outside the app. Look for New Files always includes subfolders. Part of Server
  * Storage since 2026-12-04 (Maintenance merged in); neither touches audio files.
  */
 export function MaintenanceRows() {

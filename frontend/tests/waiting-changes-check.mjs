@@ -1,4 +1,4 @@
-// Guard for SRV-40 (docs/plan.md 9b): changes made while the server is away always reach it, once. The web client (its
+// Guard for SRV-40: changes made while the server is away always reach it, once. The web client (its
 // page on another address, like the Android app) with a server behind a switch: the app closed and opened again,
 // signed out and in, an ended sign-in, an answer lost on the way, an older server, a long queue, and a server that
 // cannot take them. Starts its own backends on throwaway libraries (ffmpeg) and stops them again.

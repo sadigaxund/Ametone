@@ -1,4 +1,4 @@
-// A Year group's picture until one is chosen (owner, 2026-12-04): a two-colour gradient picked from the year, with
+// A Year group's picture until one is chosen: a two-colour gradient picked from the year, with
 // the year written large, in the style of the demo library's album covers (backend/ametone/demo.py `_cover`). Drawn
 // once per year into a PNG address; the colours are artwork, like a cover, not interface colours.
 const PALETTE = ["#ff1f5a", "#5b2be0", "#0f9b8e", "#e8792a", "#3a7bd5", "#c2185b", "#7a9b0f", "#8e44ad"];

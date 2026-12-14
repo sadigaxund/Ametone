@@ -1,4 +1,4 @@
-// The Android app's Back button (docs/plan.md 22, owner 2026-12-07): the native side (ametone-android MainActivity)
+// The Android app's Back button: the native side (ametone-android MainActivity)
 // asks `window.ametoneBack()` first. It closes an open overlay or goes back a screen and answers true; on the start
 // view (Settings › Library Opens On) it answers false and the app goes to the background, never closing, so the
 // music keeps playing and the page is not reloaded (a reload was a new device: "another device with my name").

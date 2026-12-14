@@ -11,7 +11,7 @@ export interface RowAction {
   icon: ReactNode;
   onSelect: () => void;
   destructive?: boolean;
-  /** Shown greyed out instead of left out, so the menu keeps its shape (owner 2026-12-10: no appearing items). */
+  /** Shown greyed out instead of left out, so the menu keeps its shape. */
   disabled?: boolean;
 }
 
@@ -31,7 +31,7 @@ interface Props {
 }
 
 /**
- * The menu of a Trash, Up Next, Shared list or This Phone row (owner 2026-12-10, LIB-49, mock R1): a right-click or a
+ * The menu of a Trash, Up Next, Shared list or This Phone row (LIB-49): a right-click or a
  * long press opens it at the pointer, and the row's ⋮ (`RowMore`, same actions) opens it from the button. Select first.
  */
 export function RowContextMenu({ children, onPick, selecting, actions }: Props) {

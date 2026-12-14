@@ -1,4 +1,4 @@
-// The phone's Import preview, measured as it plays (docs/plan.md 17.1): the file's audio element is routed through an
+// The phone's Import preview, measured as it plays: the file's audio element is routed through an
 // AnalyserNode so the logo and the backdrop follow it like the server preview (features/backdrop/live.ts).
 import { setLiveSource, type LiveSource } from "@/features/backdrop/live";
 

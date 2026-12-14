@@ -89,8 +89,7 @@ export async function newContext(browser, opts) {
 
 /**
  * The environment for an Electron window in a desktop guard: only on the virtual screen of `xvfb-run -a`, never on the
- * real one (2026-12-14: without WAYLAND_DISPLAY Electron still found the default `wayland-0` socket in the runtime
- * folder and opened windows on the owner's screen). An X11 session, its own empty runtime folder (no Wayland socket
+ * real one. An X11 session, its own empty runtime folder (no Wayland socket
  * to find), and a refusal to start on the real X display.
  */
 export function desktopEnv(extra = {}) {

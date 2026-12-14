@@ -1,7 +1,7 @@
 // A library track that fails to load (an error, or "waiting" for 10 s while it should play) is loaded once more,
 // straight from the server and at the same position: `&net=1` makes the service worker skip this browser's stored
 // copy (public/sw.js). Each failure is written to the console, which the desktop app keeps in renderer.log and Android
-// in its system log, so the next report comes with its cause (2026-12-04: a halt after a pause left no trace).
+// in its system log, so the next report comes with its cause.
 import { rebase, withParam } from "@/api/server";
 import { setSource } from "./output";
 import { getAudio, onAudio } from "./engine";
@@ -17,7 +17,7 @@ export function recoverOnce(el: HTMLAudioElement, why: string): boolean {
   if (!src || src.includes("net=1") || retried === src) return false;
   retried = src;
   // A stored copy (blob address, the Android app) retries from the server.
-  // On the address in use: the track may have started on another address of the server (docs/plan.md 17.6).
+  // On the address in use: the track may have started on another address of the server.
   const server = rebase(src.startsWith("blob:") ? el.dataset.server || "" : src);
   if (!server) return false;
   const at = el.currentTime;

@@ -36,7 +36,7 @@ export function updateEverywhere(id: number, fn: (t: LibraryItem) => LibraryItem
  * playing, like the legacy player.
  * Tracks are matched by track_id: numeric ids can differ from the remembered list's (a server up to 2026.12.5 numbered
  * its tracks anew at every start, and any server does with a new cache folder), and then Play asked for a track that
- * was gone (2026-12-12). Someone else's link tracks and the phone's own files are not the server's: left as they are.
+ * was gone. Someone else's link tracks and the phone's own files are not the server's: left as they are.
  */
 export function syncLibrary(items: LibraryItem[]) {
   const byKey = new Map(items.map((t) => [trackKey(t), t]));

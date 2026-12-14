@@ -23,7 +23,7 @@ export function GuestApp() {
             <Backdrop />
             <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
               <div className="mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-2.5 px-3 sm:px-6">
-                {/* The live logo, as in the app: its bars follow the music, a tap pauses or resumes (owner, 2026-12-06). */}
+                {/* The live logo, as in the app: its bars follow the music, a tap pauses or resumes. */}
                 <NowPlayingLogo home={location.hash} homeLabel="Ametone" className="size-9" />
                 <span className="font-display text-lg font-extrabold">Ametone</span>
                 <OpenInApp />

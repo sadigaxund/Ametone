@@ -54,13 +54,13 @@ export function AmbienceSection() {
   }, []);
   return (
     <SettingsSection align="center" title="Ambience" description="This device only.">
-      {/* Background Sound and its mixes read as one block, with no lines around the mixes (owner, 2026-12-04). */}
+      {/* Background Sound and its mixes read as one block, with no lines around the mixes. */}
       <div className="!border-b-0 pb-2">
       <SettingsRow label={<InfoLabel info="It stops when you play music and comes back when you pause.">Background Sound</InfoLabel>} controlWidth="auto" htmlFor="ambient-on" description={<Desc>Rain and water while no music plays.</Desc>}>
         <Switch id="ambient-on" size="sm" checked={prefs.on} onCheckedChange={setAmbientOn} />
       </SettingsRow>
       <div className={`flex flex-col gap-3 pt-2 ${prefs.on ? "" : "opacity-60"}`}>
-        {/* Names on the left, controls flush right (owner, 2026-12-06). When the box is too narrow for the Play
+        {/* Names on the left, controls flush right. When the box is too narrow for the Play
             chooser beside its name (phones), the slider and the chooser take their own full-width line under the name,
             as phone layout A does; the menus stay beside theirs. */}
         <div ref={box} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-ui-lg border border-border p-3 text-sm text-muted ${stack ? "gap-y-2" : "gap-y-3"}`}>
@@ -107,7 +107,7 @@ export function AmbienceSection() {
       </div>
       </div>
       <SettingsRow label={<InfoLabel info="At full volume, whatever the volume above. Only while no music plays.">Download Finished Sound</InfoLabel>} controlWidth="auto" description={<Desc>A water drop when a download or a kept track finishes.</Desc>}>
-        {/* Choosing Tap plays it once, so it can be heard (no separate play button: owner, 2026-12-06). */}
+        {/* Choosing Tap plays it once, so it can be heard (no separate play button). */}
         <span data-short>
         <SegmentedControl<DoneSound>
           size="sm" aria-label="Download finished sound" options={DONE_OPTIONS} value={prefs.doneSound}

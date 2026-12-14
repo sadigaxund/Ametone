@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { LibraryItemDetail } from "@/api";
 
-/** Import's edit mode (docs/plan.md 15.2): which library track Import is showing instead of a new source. */
+/** Import's edit mode: which library track Import is showing instead of a new source. */
 export interface EditTrackState {
   editing: null | {
     detail: LibraryItemDetail;

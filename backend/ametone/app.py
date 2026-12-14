@@ -170,7 +170,7 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; font-src 'self' data:; "
        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
 # The desktop app's own server (it has a launch token) serves one window on this computer, which also opens other
-# people's share links as guests (docs/plan.md 26, SHR-25): there the page may fetch and play from other servers.
+# people's share links as guests (SHR-25): there the page may fetch and play from other servers.
 # Scripts stay its own files only, as everywhere; a server's page for browsers keeps connections to itself.
 CSP_DESKTOP = CSP.replace("media-src 'self'", "media-src 'self' https: http:").replace("connect-src 'self'", "connect-src 'self' https: http:")
 
@@ -234,7 +234,7 @@ _PUBLIC_PREFIXES = ("/assets/", "/ambient/", "/auth/", "/share/")  # /share/: sc
 _MEDIA_GET = re.compile(r"^/(library/[^/]+/(audio|cover)|covers/[^/]+|playlists/[^/]+/cover|facets/.+/cover|playback/events|users/[^/]+/picture|shares/[^/]+/image)$")
 # Only admins change the server, once sign-in is on.
 _ADMIN_WRITES = ("/settings", "/plugins", "/remote", "/library/discover", "/library/rebuild", "/library/rewrite-separator")
-# Editors and admins change the shared library (docs/plan.md 20): import (links, search, preview, files), tag edits,
+# Editors and admins change the shared library: import (links, search, preview, files), tag edits,
 # reprocess, batch edit, delete, Browse pictures. Listeners play and keep their own lists, Favorites, pins and links.
 _EDITOR = [(set(m.split()), re.compile(p)) for m, p in (
     ("GET HEAD", r"^/(info|search|source-search|source-items|yt-search|cache-status|silence-info|progress/[^/]+|preview/(info|envelope|segment))$"),
@@ -249,7 +249,7 @@ _EDITOR = [(set(m.split()), re.compile(p)) for m, p in (
 )]
 
 
-# Only admins delete for good (the Trash, docs/plan.md 24); editors move to the Trash and restore. What only an admin
+# Only admins delete for good (the Trash); editors move to the Trash and restore. What only an admin
 # can change, only an admin reads (docs/spec/roles.md).
 _ADMIN = [(set(m.split()), re.compile(p)) for m, p in (
     ("GET HEAD", r"^/(settings|remote/servers|plugins|plugins/log)$"),
@@ -345,7 +345,7 @@ async def auth_gate(request, call_next):
         return await call_next(request)
     path, method = request.url.path, request.method
     if auth.setup_pending():
-        # A fresh server (owner, 2026-12-08): only its first-start setup until an admin exists or running without
+        # A fresh server: only its first-start setup until an admin exists or running without
         # accounts is chosen (AMETONE_AUTH=off, or "Continue without accounts" with the setup code). The page answers
         # under any name, so the owner sees why; /auth/setup and /auth/open check the network and the code themselves.
         if _page_file(path) or path in ("/config", "/auth/status", "/auth/setup", "/auth/open") or method == "OPTIONS":
@@ -482,7 +482,7 @@ async def launch_token(request, call_next):
 
 # CORS: pages at another address (the Android app, the web client) may call the API. Added last, so it is the outermost
 # layer and the refusals of the ones above (sign-in, roles, upload limits) carry its headers too: without them such a
-# page cannot read a refusal and takes it for a server that does not answer (2026-12-12). It opens nothing: those layers
+# page cannot read a refusal and takes it for a server that does not answer. It opens nothing: those layers
 # still refuse the request itself.
 app.add_middleware(
     CORSMiddleware,

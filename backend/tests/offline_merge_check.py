@@ -1,5 +1,5 @@
 """
-Changes made while the server was away (SRV-40, docs/plan.md 9b): the last edit wins per detail and the value that
+Changes made while the server was away (SRV-40): the last edit wins per detail and the value that
 lost is kept, the latest Favorite change wins, POST /changes answers each change on its own and takes none twice, a
 wrong device clock is corrected, an app without times merges as before, a listen sent twice counts once.
 

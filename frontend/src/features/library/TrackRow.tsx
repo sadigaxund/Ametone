@@ -46,17 +46,17 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   const playing = usePlayer((s) => s.track?.id === item.id && s.playing);
   const name = rowTitle(item);
   // Never empty: the state mark is drawn at the start of this line (app.css); a track without an artist shows
-  // "No Artist" (docs/plan.md 30).
+  // "No Artist".
   const subtitle = [artistText(item), item.genres.join(", ")].filter(Boolean).join("  ·  ");
   const offline = useTrackOffline(item);
-  // Server away: only tracks kept on this device can play (docs/plan.md 9b).
+  // Server away: only tracks kept on this device can play.
   const folderAway = useFolderAway(); // the server is there, its music folder is not (LIB-63)
   const serverAway = useUnreachable(); // away, or opened from memory and the server not answered yet (0.8 s)
   const kept = useOffline((st) => st.byTrack[item.id]?.state === "stored");
-  // A track uploaded from this phone plays from its file (docs/plan.md 9c); phone tracks (negative ids) are local.
+  // A track uploaded from this phone plays from its file; phone tracks (negative ids) are local.
   const unavailable = (serverAway || folderAway) && !kept && item.id > 0 && !(APP_BUILD && linkedFile(item.track_id || item.youtube_id));
   const lost = !!item.missing && !kept; // its file is not found (LIB-62); a copy on this device still plays
-  // Selecting several (mock S1, owner 2026-12-08): a long-press starts it on a phone; on a computer the cover's hover
+  // Selecting several: a long-press starts it on a phone; on a computer the cover's hover
   // checkbox, Ctrl-click or Shift-click. While it is on, a tap toggles the row, and its right end is the tick.
   // Right-click (a mouse) opens the row's ⋮ menu; the visible button stays. Not selectable text, so a hold never
   // shows Copy.
@@ -74,7 +74,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
         titleSuffix={item.subtitle || undefined}
         subtitle={subtitle}
         // Only when there is a mark: MediaRow keeps a slot and its gap for anything passed, even a component that
-        // draws nothing, and every unmarked row then started with a blank (2026.12.2, owner 2026-12-10).
+        // draws nothing, and every unmarked row then started with a blank (2026.12.2).
         subtitleLeading={subtitle && offline.mark ? <OfflineMark kind={offline.mark} /> : undefined}
         cover={trackCoverUrl(item, 96)}
         meta={selecting || lost ? undefined : fmtDuration(item.duration)}

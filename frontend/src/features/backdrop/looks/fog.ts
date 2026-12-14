@@ -1,4 +1,4 @@
-// Fog (owner, 2026-12-06: the original mist back): three octaves of value noise, folded by two more noise fields so
+// Fog: three octaves of value noise, folded by two more noise fields so
 // it flows instead of drifting as a block, like a slowly moving height map with no definite shapes. Drawn small
 // (128 cells along the screen's long side, the short side in proportion, so a phone held upright is not stretched)
 // and scaled up smoothly. The music: the loudness lets it breathe, and each hit lights a patch of it from

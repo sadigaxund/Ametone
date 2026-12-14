@@ -1,4 +1,4 @@
-// Crossfade (owner 2026-12-09, Settings › Playback): the next track starts on the player's second element while this
+// Crossfade (Settings › Playback): the next track starts on the player's second element while this
 // one plays its last seconds; both fades are scheduled on the AudioContext's clock (equal-power curves: two different
 // songs, so the loudness stays even). Only while it is known to keep running: the page on screen and the shared output
 // running; anything else is today's cut (the next track starts at "ended"). Off = no audio engine at all.

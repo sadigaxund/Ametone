@@ -1,4 +1,4 @@
-// Crossfade (Settings › Playback, owner 2026-12-09, mock C): Off or 2, 5, 8 or 12 seconds; this device only.
+// Crossfade (Settings › Playback): Off or 2, 5, 8 or 12 seconds; this device only.
 import { create } from "zustand";
 
 export const CROSSFADE_CHOICES = [0, 2, 5, 8, 12] as const;

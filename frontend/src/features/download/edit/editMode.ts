@@ -1,4 +1,4 @@
-// Import's edit mode (docs/plan.md 15.2, owner 2026-12-04: one editor everywhere): Edit on a library track opens it
+// Import's edit mode: Edit on a library track opens it
 // in Import, from its archived original. New becomes Cancel and Download becomes Save Changes; Import's own work is
 // set aside and comes back afterwards. Save Changes writes the details, and rebuilds the file in place only when the
 // effects or the cut changed (never a sibling track).
@@ -110,7 +110,7 @@ function fill(detail: LibraryItemDetail, src: Awaited<ReturnType<typeof editSour
   });
   useEffects.getState().patch(stateFromTrack(detail.effects));
   // The track's own cut wins: the silence check Import starts for every new source would land later and move the
-  // handles to the original's silence edges (owner, 2026-12-07: a 31 min original cut to 8 min opened as 0:00-31:57).
+  // handles to the original's silence edges.
   invalidateSilence();
   if (src.start_time != null || src.end_time != null) applyRange(src.start_time ?? 0, src.end_time ?? src.duration);
   useEditTrack.setState({ editing: { detail, hasOriginal: src.has_original, baseFx: JSON.stringify(currentFx()), baseCut: cutOf(), baseMeta: metaKey(m), back } });
@@ -119,8 +119,7 @@ function fill(detail: LibraryItemDetail, src: Awaited<ReturnType<typeof editSour
 
 /**
  * Load a library track into Import. With its row in the library list (the usual case) the editor opens at once with
- * the row's details while the original loads behind it ("Loading the original", Save waits; owner 2026-12-11, VIS-25,
- * like a picked file, IMP-66); a failure goes back to where Edit was pressed. Without the row it waits as before.
+ * the row's details while the original loads behind it ("Loading the original", Save waits; VIS-25, * like a picked file, IMP-66); a failure goes back to where Edit was pressed. Without the row it waits as before.
  * Resolves false when it could not open at all (the caller stays where it is).
  */
 export async function openInImport(id: number, back: string): Promise<boolean> {

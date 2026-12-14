@@ -11,7 +11,7 @@ export function canShareLink(): boolean {
   return !!native()?.share || typeof navigator.share === "function";
 }
 
-/** Copy Link: always the clipboard (owner, 2026-12-09: a copy is a copy; the sheet is Share Link beside it). */
+/** Copy Link: always the clipboard. */
 export async function copyLink(token: string) {
   try {
     await copyText(shareUrl(token));

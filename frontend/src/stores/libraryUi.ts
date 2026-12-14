@@ -54,7 +54,7 @@ export const useLibraryUi = create<LibraryUiState>((set) => ({
 }));
 
 /** The toolbar's state for a list on screen. Not the whole store: opening a page sets `returnPath`, and every row of
- *  the list was drawn again for it (2026-12-12, the list picker's stutter). */
+ *  the list was drawn again for it (the list picker's stutter). */
 export const useListUi = () =>
   useLibraryUi(useShallow((s) => ({
     search: s.search, filters: s.filters, sortField: s.sortField, sortDir: s.sortDir, favOnly: s.favOnly, offlineOnly: s.offlineOnly, missingOnly: s.missingOnly,

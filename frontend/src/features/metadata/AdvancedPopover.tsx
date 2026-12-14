@@ -19,7 +19,7 @@ export function AdvancedPopover({ side = "top" }: Props) {
         </Button>
       </PopoverTrigger>
       <PopoverContent side={side} align="end" className="w-64 max-w-[calc(100vw-2rem)]">
-        {/* The explanation in an (i) beside the name, not a paragraph under the field (owner 2026-12-10). */}
+        {/* The explanation in an (i) beside the name, not a paragraph under the field. */}
         <div className="flex flex-col gap-y-1.5">
           <InfoLabel info="When a field has several values, for example two artists, they are saved in the file with this sign between them.">
             <Label htmlFor="advanced-tag-separator">Tag Separator</Label>

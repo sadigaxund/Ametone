@@ -26,7 +26,7 @@ function reviewPicked() {
 
 /**
  * The top bar while files found on this phone or plugin results are selected (Import): the three choices every import
- * of several offers (docs/plan.md 30, 34), in the Actions menu: Add as They Are, Review One by One, Review Later.
+ * of several offers, in the Actions menu: Add as They Are, Review One by One, Review Later.
  */
 export function ImportSelectionBar() {
   const results = useSelection((s) => s.ctx?.kind === "results");

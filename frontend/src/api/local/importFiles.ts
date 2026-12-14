@@ -1,4 +1,4 @@
-// Import on the phone (docs/plan.md 15.4c): a file is copied into the music folder and becomes a phone track at once.
+// Import on the phone: a file is copied into the music folder and becomes a phone track at once.
 // Its details are then saved like an edit (written into the copy). The original is left alone unless the caller
 // deletes it afterwards (Delete After Import).
 import type { LibraryItem } from "../library";
@@ -30,7 +30,7 @@ export async function addToMusicFolder(f: Pick<ScannedFile, "uri" | "name" | "co
   // The picked file's length stands in if the copy's could not be read.
   if (!copy.duration && f.duration) copy.duration = f.duration;
   const d = await phoneDoc();
-  // A kind the tag writer cannot handle (AMR, raw AAC: owner, 2026-12-08) went in as it was: the details stay in the
+  // A kind the tag writer cannot handle (AMR, raw AAC) went in as it was: the details stay in the
   // app as an edit, like a write that failed.
   const inApp = !!tags && copy.tagsWritten === false;
   const t: PhoneTrack = trackFrom(d, folder, tags && !inApp ? { ...copy, title: tags.title, artist: tags.artists.join(", "), album: tags.album, genre: tags.genres.join(", "), year: tags.year, cover: f.cover } : copy);

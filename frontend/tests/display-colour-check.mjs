@@ -1,5 +1,5 @@
 // Guard for BDP-03 and VIS-27: Settings › Display › Colour has the same four options with every background, none cut
-// short; a stored or linked "image" colour (gone 2026-12-14) shows as Native; an (i) text that lists options puts
+// short; a stored or linked "image" colour (gone) shows as Native; an (i) text that lists options puts
 // each on its own line, in the hover text (computer) and in the popup (phone).
 // Usage: npm run build; node frontend/tests/display-colour-check.mjs [screenshot dir]
 import path from "node:path";

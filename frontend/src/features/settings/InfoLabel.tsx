@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger, Tooltip } from "my-you-eye";
 /** Touch screens have no hover: there the (i) opens on a tap instead of showing a tooltip. */
 const touch = () => typeof matchMedia !== "undefined" && matchMedia("(hover: none)").matches;
 
-/** The one (i) popup that is open: opening another closes it (owner 2026-12-12). */
+/** The one (i) popup that is open: opening another closes it. */
 const useOpenInfo = create<{ id: string | null }>(() => ({ id: null }));
 const closeInfo = (id: string) => useOpenInfo.setState((s) => (s.id === id ? { id: null } : s));
 

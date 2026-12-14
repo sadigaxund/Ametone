@@ -9,7 +9,7 @@ import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
 /**
- * Settings › Account › Connect a Device (docs/plan.md 15.8): a short code that signs another device (the Android app)
+ * Settings › Account › Connect a Device: a short code that signs another device (the Android app)
  * into this account without typing the password there. Shown until it ends (5 minutes) or is used.
  */
 export function PairRow() {
@@ -37,7 +37,7 @@ export function PairRow() {
       controlWidth="auto"
       description={<Desc>{live ? `Type it on the other device. Ends in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}.` : "Sign in a phone with a code."}</Desc>}
     >
-      {/* Mock A (owner, 2026-12-12): the code in a field with its copy button; on a phone the field fills the line. */}
+      {/* Mock A: the code in a field with its copy button; on a phone the field fills the line. */}
       <span className="flex min-w-0 items-center gap-2">
         {live && (
           <span className="w-44 @max-[36rem]/settings-row:w-auto @max-[36rem]/settings-row:min-w-0 @max-[36rem]/settings-row:flex-1">

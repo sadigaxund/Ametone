@@ -48,10 +48,10 @@ export interface LibraryItem {
   updated_at: string;
   /** The audio's own version (sidecar `audio_at`): unchanged by tag-only edits. */
   audio_at?: string | null;
-  /** The cover picture's own address on the server, once it was seen (docs/plan.md 17.7). */
+  /** The cover picture's own address on the server, once it was seen. */
   cover_hash?: string;
   custom_fields: Record<string, string | string[]>;
-  /** A track of someone else's share link, opened in the app (docs/plan.md 26): where it lives. Its `id` is made up on
+  /** A track of someone else's share link, opened in the app: where it lives. Its `id` is made up on
    *  this device (`features/guest/link.ts`), so it never matches a track of your own library. */
   share?: ShareRef;
 }
@@ -127,7 +127,7 @@ const normalise = <T extends { favorite: unknown }>(t: T): T & { favorite: boole
 
 /**
  * The library list. With the list the page holds (`have`, with its `rev`) only what changed since is fetched and
- * applied (docs/plan.md 36); without one, or from a server that answers the whole list, the whole list.
+ * applied; without one, or from a server that answers the whole list, the whole list.
  */
 export const listLibrary = async (have?: LibraryList<LibraryItem>): Promise<LibraryList<LibraryItem>> => {
   const res = await apiGet<LibraryChanges<LibraryItem>>(have?.rev ? `/library?since=${encodeURIComponent(have.rev)}` : "/library");
@@ -156,7 +156,7 @@ export interface TrashItem {
   where?: "phone" | "server";
 }
 export type TrashList = { items: TrashItem[]; days: number };
-// Beside a server, the Android app's Trash also holds Music Folder files (owner, 2026-12-08): one list, each item
+// Beside a server, the Android app's Trash also holds Music Folder files: one list, each item
 // going back to where it lives. A phone track's id starts with "ph".
 const besideServer = () => APP_BUILD && !isPhoneLibrary();
 const phoneCall = async <T>(method: string, path: string): Promise<T> => {
@@ -228,15 +228,15 @@ export const trackCoverUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "cover
  * service worker may answer with (features/offline/names.ts). The server ignores `t`.
  */
 /**
- * The version of a track's audio, for offline copies and the audio address (owner, 2026-12-08): `audio_at` when only
+ * The version of a track's audio, for offline copies and the audio address: `audio_at` when only
  * its details changed since, else `updated_at`, written like the index writes `updated_at` ("YYYY-MM-DD HH:MM:SS"), so
  * the first tag edit does not look like new audio.
  */
 export const audioVersion = (it: Pick<LibraryItem, "updated_at" | "audio_at">) => (it.audio_at || it.updated_at || "").replace("T", " ").slice(0, 19);
 
 export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "audio_at" | "track_id" | "youtube_id" | "share">) => {
-  if (it.share) return linkAudioUrl(it.share, it.updated_at || ""); // someone else's link (docs/plan.md 26)
-  // A track uploaded from this phone plays from the phone's file (docs/plan.md 9c: no second copy).
+  if (it.share) return linkAudioUrl(it.share, it.updated_at || ""); // someone else's link
+  // A track uploaded from this phone plays from the phone's file.
   const own = APP_BUILD ? linkedFile(it.track_id || it.youtube_id) : undefined;
   if (own) return fileSrc(own.uri);
   // Guests keep updated_at: their audio is cached for a year at the edge, and a re-tagged file under the same address
@@ -244,7 +244,7 @@ export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "audio_at" 
   return mediaUrl(`${GUEST ? guestPath(`/api/audio/${it.id}`) : `/library/${it.id}/audio`}?v=${enc(GUEST ? it.updated_at || "" : audioVersion(it))}&t=${enc(it.track_id || it.youtube_id || "")}`);
 };
 
-/** What a row, the player and the lock screen show for a tag the file does not have (docs/plan.md 30): display only,
+/** What a row, the player and the lock screen show for a tag the file does not have: display only,
  *  the tag stays empty. The same words Browse uses for its group of tracks without a value. */
 export const NO_TITLE = "No Title";
 export const NO_ARTIST = "No Artist";

@@ -1,4 +1,4 @@
-"""Music analysis of a track, for the backdrops that move with the music (docs/plan.md 15.8).
+"""Music analysis of a track, for the backdrops that move with the music.
 
 Per track version, once: nine bands (40 Hz to 12 kHz, log-spaced) 30 times a second in dB, the hit times of kicks /
 lows, snares / mids and hats / highs, the tempo and the first beat, and a 48-point spectrum for Bars and True Shape.

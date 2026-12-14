@@ -1,4 +1,4 @@
-// The readability layer over your own image (docs/plan.md phase 11, W2): dark behind the content, the image vivid at
+// The readability layer over your own image (W2): dark behind the content, the image vivid at
 // the sides. Drawn small (a distance field per pixel) and stretched to the screen: the fades are smooth anyway.
 import { create } from "zustand";
 import type { ImagePrefs } from "./prefs";
@@ -29,7 +29,7 @@ export function contentBoxes(): Box[] {
   if (!main) return [];
   const out: Box[] = [];
   // Only what can be seen: a box inside a scrolling area (the Browse row's tiles off to the side) counts for its visible
-  // part, or not at all (owner, 2026-12-05: hidden tiles darkened a block beside the player card).
+  // part, or not at all.
   type Clip = { l: number; t: number; r: number; b: number };
   const add = (r: DOMRect, clip: Clip) => {
     const l = Math.max(r.left, clip.l), t = Math.max(r.top, clip.t), rr = Math.min(r.right, clip.r), bb = Math.min(r.bottom, clip.b);
@@ -63,8 +63,7 @@ export function contentBoxes(): Box[] {
 
 const ownText = (el: Element) => Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "");
 
-/** Stacked boxes this close become one rectangle (owner, 2026-12-05: close rows read as one shape, with straight edges;
- *  a smooth join of each row's rounded box left a wavy edge). Never side by side: that joined the player card with its
+/** Stacked boxes this close become one rectangle. Never side by side: that joined the player card with its
  *  neighbour into a block over empty wallpaper. */
 const BRIDGE_Y = 28;
 
@@ -98,7 +97,7 @@ export const luminance = ([r, g, b]: readonly number[]) => 0.2126 * lin(r ?? 0) 
 
 /** How bright the screen's picture is (the image as placed, then Dim): the luminance 90% of it stays under. Auto takes
  *  one even darkness from it, enough for the quietest text to read (4.5:1) on the bright parts; measuring per spot
- *  made the surface copy the picture (blotches, halos along its lines; owner, 2026-12-05). */
+ *  made the surface copy the picture (blotches, halos along its lines). */
 export interface Luma { bright: number }
 
 export function lumaGrid(img: HTMLImageElement, vw: number, vh: number, place: { x: number; y: number; w: number; h: number }, bg: readonly number[], dim: number): Luma | null {

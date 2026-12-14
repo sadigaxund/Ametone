@@ -49,7 +49,7 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
       onOpen={() => onOpen(f)}
     />
   ));
-  // Icon only, flipping down/up (user 2026-12-02: the "All 28" label was long and the number told nothing).
+  // Icon only, flipping down/up.
   const toggle = (
     <Tooltip content={open ? "Show as a row" : "Show as a grid"}>
       <Button variant="ghost" size="sm" aria-expanded={open} aria-label={open ? "Show as a row" : "Show as a grid"} onClick={() => {
@@ -67,14 +67,13 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
         <div className="min-w-0 flex-1">
           <BrowseTabs items={items} field={field} onField={onField} />
         </div>
-        {/* Always there and always works: a row or a grid on every tab, whatever the count (user 2026-12-02; the open/closed
-            choice is shared by all tabs, so a tab under the row limit had no way back from a grid). */}
+        {/* Always there and always works: a row or a grid on every tab, whatever the count (the open/closed choice is shared by all tabs, so a tab under the row limit had no way back from a grid). */}
         <div className="ml-auto shrink-0">{toggle}</div>
       </div>
       {shown.length === 0 ? (
         <EmptyState icon={<LayoutGrid aria-hidden />} title="Nothing to group yet" description="No saved track has a value for this tag." />
       ) : (
-        // One container for the row and the grid (owner, 2026-12-06): only its layout changes, so the cards stay (no
+        // One container for the row and the grid: only its layout changes, so the cards stay (no
         // cover blinks) and glide to their places (useFlip). The grid keeps the row's card size in fixed tracks; spread
         // to both edges only when it has more cards than one row holds, so cards that all fit sit where the row has them.
         // pb-3 in both: the row's scrollbar lane, so the height is the same too. The fade marks an edge with more cards.
@@ -111,7 +110,7 @@ function useColumns(ref: RefObject<HTMLDivElement | null>, any: boolean) {
 /** Card width, the same in the row and the open grid: about 3½ cards on a phone, so the cut-off one says "swipe". */
 const CARD_W = "w-24 shrink-0 snap-start sm:w-36";
 
-/** Where the count sits on the cover: centred on the bottom edge, the same on square and round covers (user pick 2026-11-29). */
+/** Where the count sits on the cover: centred on the bottom edge, the same on square and round covers (user pick). */
 const BADGE_PLACEMENT = "tab";
 
 /** Track count as a small badge on the card's cover. As wide as it is tall for one or two digits. */

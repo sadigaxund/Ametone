@@ -13,7 +13,7 @@ const WAVE_INFO =
   "• Eased: calm lines that jump with the beat.\n• Ridgeline: lines like a mountain range.\n• Swell: one sea that rises when the music gets louder.";
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
-/** Settings › Display: the chosen look's own rows (docs/plan.md 15.8): its Amount and Reaction, and what only it has. */
+/** Settings › Display: the chosen look's own rows: its Amount and Reaction, and what only it has. */
 export function LookRows({ look }: { look: MusicLook }) {
   const p = useBackdrop();
   const a = AMOUNT[look];

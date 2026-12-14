@@ -59,7 +59,7 @@ function Shell() {
   // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.
   const known = status !== "idle" && status !== "loading";
   const canEdit = useCanEdit();
-  // Someone's share link opens without a library too (docs/plan.md 26): its guest page alone (LibraryView).
+  // Someone's share link opens without a library too: its guest page alone (LibraryView).
   const linkOnly = view === "library" && rest[0] === "link";
   const editing = view === "import" && rest[0] === "edit"; // a track of a library that is not there
   const blocked = known && ((((view === "library" && !linkOnly) || view === "stats" || editing) && !serverSave) || (view === "settings" && !settings));
@@ -73,7 +73,7 @@ function Shell() {
   const connecting = useConnect((s) => s.open);
   const waiting = useConfig((s) => s.waiting);
   const firstStart = useConfig((s) => !!s.config?.auth?.setup);
-  // Nothing but the background until the server has answered (owner, 2026-12-08): the screens below would ask a
+  // Nothing but the background until the server has answered: the screens below would ask a
   // server still on its setup card or sign-in for lists it refuses. A reload keeps "ready", so this is the first load.
   if (!known && !noServer && !connecting)
     return (

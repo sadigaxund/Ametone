@@ -9,7 +9,7 @@ const mb = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.max
 const STATE = { ready: "Ready", needs: "Needs Details", already: "Already in Library" } as const;
 
 /**
- * The import review (docs/plan.md 15.4c): before a folder or several files go into the library, the files found,
+ * The import review: before a folder or several files go into the library, the files found,
  * grouped by folder and all ticked except those already in the library; Import copies the ticked ones.
  */
 export function ImportReview() {

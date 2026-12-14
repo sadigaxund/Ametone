@@ -3,8 +3,7 @@ import { RotateCw, TriangleAlert } from "lucide-react";
 import { Button, EmptyState } from "my-you-eye";
 
 /**
- * Last line of defence: an error while drawing the page shows this with a Reload button, never an empty window
- * (2026-12-02: one bad value from the server blanked the desktop app until it was restarted).
+ * Last line of defence: an error while drawing the page shows this with a Reload button, never an empty window.
  */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null };

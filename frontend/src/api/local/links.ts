@@ -1,4 +1,4 @@
-// Phone files uploaded to the server (docs/plan.md 9c, Upload only). The server track keeps a link to the phone file
+// Phone files uploaded to the server (Upload only). The server track keeps a link to the phone file
 // it came from: it counts as kept on this device and plays from that file, so no second copy is downloaded. The link
 // goes when the phone file is gone or changed (a rescan checks).
 import type { LibraryItem } from "../library";

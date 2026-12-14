@@ -34,7 +34,7 @@ export const audibleIntent = (el: HTMLAudioElement) => !el.paused && !fadingOut;
 
 /**
  * No fade while the page is not on screen (headphones, lock screen, notification): its timers run late or not at all
- * there, so a fade could hold the pause back for seconds (owner, 2026-12-06).
+ * there, so a fade could hold the pause back for seconds.
  */
 const unseen = () => typeof document !== "undefined" && document.visibilityState !== "visible";
 

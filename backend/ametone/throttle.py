@@ -1,9 +1,9 @@
-"""Limits on guessing passwords and pairing codes (auth.py; owner, 2026-12-07).
+"""Limits on guessing passwords and pairing codes (auth.py).
 
 Every try is counted before the password is checked, so tries sent in parallel cannot slip past a limit, and a
 refused try is answered at once (429 with the seconds to wait) instead of holding a server thread asleep.
 
-- Per address and account: after 3 wrong passwords, each next try waits twice as long (2 s, 4 s, ... up to 15 min).
+- Per address and account: after 3 wrong passwords, each next try waits twice as long (2 s, 4 s,... up to 15 min).
   A right password clears it.
 - Per address: 20 wrong tries in 15 minutes, any accounts, and that address waits out the window.
 - Per account, from every address together: after 50 wrong tries in an hour, one try a minute. Someone guessing from

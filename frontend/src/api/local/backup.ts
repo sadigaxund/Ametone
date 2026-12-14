@@ -1,4 +1,4 @@
-// A backup file of the phone library (docs/plan.md 9b, Q1): everything in the app's own document (folders, tag
+// A backup file of the phone library (Q1): everything in the app's own document (folders, tag
 // edits, playlists, Favorites, plays, pins, stats). The music files are not in it; they stay in their folders.
 import { phoneDoc, replaceDoc, type PhoneDoc } from "./db";
 import { scanFolder } from "./library";

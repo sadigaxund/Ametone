@@ -102,7 +102,7 @@ async function sync() {
   running = true;
   try {
     const config = await getConfig();
-    // Only a library this page may use (owner, 2026-12-08): not a server on its setup card or sign-in (it refuses
+    // Only a library this page may use: not a server on its setup card or sign-in (it refuses
     // with 401/403), nor one without a library. The music on this device already (phone library, desktop app on a
     // local folder): nothing to copy.
     const lib = config.library?.mode;
@@ -135,7 +135,7 @@ async function sync() {
       }
     }
     // The server's order, in this page's ids: the list held here can be a remembered one with other ids, and then
-    // nothing matched, every automatic copy was deleted and downloaded again (2026-12-12). While the two lists do not
+    // nothing matched, every automatic copy was deleted and downloaded again. While the two lists do not
     // agree (`behind`), nothing is deleted; the fresh list runs the sync again.
     const wants = prefs.autoCopies && prefs.budgetGb > 0 ? (await getCachePlan(prefs.budgetGb)).tracks : [];
     const idOf = new Map(items.map((it) => [trackKey(it), it.id]));
@@ -237,8 +237,8 @@ function onWorker(m: FromWorker) {
     }
     void keepAnalysis(entry.item);
     s.patch({ byTrack: { ...s.byTrack, [entry.item.id]: { state: "stored", origin: entry.origin, progress: 1 } }, usage, kept });
-    // A track you asked to keep has arrived: the same drop as a finished download, one per track as they come in
-    // (owner, 2026-12-04). Automatic copies stay silent: they happen on their own, in the background.
+    // A track you asked to keep has arrived: the same drop as a finished download, one per track as they come in.
+    // Automatic copies stay silent: they happen on their own, in the background.
     // A new version of a track that was already here is not news: no drop (a restart of the demo replaced them all).
     if (entry.origin === "kept" && !refreshes.delete(entry.base)) void playDoneSound();
   }

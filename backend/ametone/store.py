@@ -18,8 +18,7 @@ from .jobs import ALLOWED_UPLOAD_EXTS
 
 def cleanup_stale_sidecars():
     """Remove archived originals no track uses any more. A track whose file is not there keeps its record, its place in
-    playlists and its original (LIB-59; until 2026-12-14 every start deleted all three, also when the file had only been
-    moved)."""
+    playlists and its original (LIB-59; every start deleted all three, also when the file had only been moved)."""
     if BROWSER_DOWNLOAD_MODE or folder.away():
         return
     writeback.flush()  # it reads the folder directly
@@ -60,7 +59,7 @@ def _local_id(rel_path: str) -> str:
 def adopt_file(abs_path: str, rel_path: str, later: bool = False) -> str:
     """
     Write a sidecar for an audio file that has no metadata entry, prefilled from its embedded tags. It goes into the
-    library like any other, tagged or not (docs/plan.md 30): an empty title or artist stays empty in the file and the
+    library like any other, tagged or not: an empty title or artist stays empty in the file and the
     page shows "No Title" / "No Artist". Only `later` (Review Later) puts it in Unresolved, the review-later inbox.
     Deterministic id: re-discovering the same path is an update, not a duplicate.
     """
@@ -162,7 +161,7 @@ def discover_unindexed(recursive: bool = False) -> int:
         except Exception:
             pass
     from . import dupes
-    index = dupes.Index()  # an exact copy of a track already in the library is left alone (owner, 2026-12-04)
+    index = dupes.Index()  # an exact copy of a track already in the library is left alone
     count = copies = 0
     for root, dirs, files in os.walk(DOWNLOAD_DIR):
         # Hidden folders (the .ametone data folder: archive, sidecars, covers) hold no library audio.
@@ -520,7 +519,7 @@ def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_tim
         }
         merge.stamp(sidecar, prev.get("metadata") or sidecar["metadata"], sidecar["metadata"], accounts.me())
         library_files.note(sidecar)
-        # Review Later (several plugin results at once, docs/plan.md 34): into Unresolved, the review-later inbox.
+        # Review Later (several plugin results at once): into Unresolved, the review-later inbox.
         later = bool(meta.get("later"))
         if later:
             sidecar["unresolved"] = True
@@ -650,7 +649,7 @@ def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, no
 
 
 def separator_rewrites(new: str, apply: bool) -> int:
-    """Tracks saved with another tag separator than `new` (docs/plan.md 17.8); with `apply`, their tags are joined
+    """Tracks saved with another tag separator than `new`; with `apply`, their tags are joined
     with `new` again and their files rewritten in the next batch of library writes."""
     n = 0
     for it in db.get_library():

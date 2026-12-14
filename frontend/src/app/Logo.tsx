@@ -1,4 +1,4 @@
-// The logo (a raindrop with three bars) in the chosen Colour (docs/plan.md 15.8): its gradient turns with the hue, both
+// The logo (a raindrop with three bars) in the chosen Colour: its gradient turns with the hue, both
 // stops keeping their lightness and strength and their 44.4° step; at Rain Blue it is the original drawing
 // (#38bdf8 -> #6366f1). Also keeps the browser tab icon and the desktop window icon in the same colour.
 import { useEffect, useId } from "react";

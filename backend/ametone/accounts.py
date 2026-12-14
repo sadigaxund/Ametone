@@ -1,4 +1,4 @@
-"""Accounts with their own data (docs/plan.md phase 7).
+"""Accounts with their own data.
 
 Music files are shared by every account (like Jellyfin). Each account has its own playlists, Favorites, plays and
 listening stats, pins, Shared lists, and saved Looks and EQ profiles.

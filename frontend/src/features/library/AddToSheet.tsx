@@ -34,9 +34,9 @@ export const openAddTo = (v: Omit<AddTo, "open">) => useAddTo.setState({ ...v, o
 const close = () => useAddTo.setState({ open: false });
 
 /**
- * "Add To" on a phone (mock A, owner 2026-12-08): a sheet from the bottom instead of a submenu beside the menu, which
+ * "Add To" on a phone: a sheet from the bottom instead of a submenu beside the menu, which
  * ran off a phone's screen with long playlist names. New Playlist, then the playlists, then the Shared lists, full
- * width, scrolling when long. It closes like the track menu: a drag down from anywhere, no × (owner 2026-12-12). Computers keep the submenu (RowMenu).
+ * width, scrolling when long. It closes like the track menu: a drag down from anywhere, no ×. Computers keep the submenu (RowMenu).
  */
 export function AddToSheet() {
   const s = useAddTo();

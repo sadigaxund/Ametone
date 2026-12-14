@@ -7,7 +7,7 @@ import { linkParam, parseShareLink, type GuestLink } from "@/features/guest/link
 //   #/library/playlist/<id>        a playlist
 //   #/library/folder/<key>         a folder on the phone (phone library)
 //   #/library/shared/<token>       one share link's numbers (mock 5 A)
-//   #/library/link/<address>       someone else's share link, as a guest (docs/plan.md 26)
+//   #/library/link/<address>       someone else's share link, as a guest
 //   #/library/trash                deleted tracks, kept 30 days
 //   #/library/unresolved | browse[/<field>[/<value>]] | edit/<id> | batch     (step 5b screens)
 

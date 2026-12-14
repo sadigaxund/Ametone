@@ -39,7 +39,7 @@ def _guard(request: Request):
 @router.get("/plugins")
 def _state(request: Request) -> dict:
     # Every answer carries can_install: the page takes each answer as the new state, and without it the Add field
-    # greyed out after Dismiss until a reload (2026-12-06).
+    # greyed out after Dismiss until a reload.
     return {**plugins.status(), "can_install": may_install(request)}
 
 

@@ -21,7 +21,7 @@ function useLingering(on: boolean, ms: number): boolean {
   return on && shown;
 }
 
-/** `bare`: the icon alone (the phone's island player, docs/plan.md 15.8): no fill, a light highlight when pressed. */
+/** `bare`: the icon alone (the phone's island player): no fill, a light highlight when pressed. */
 export function PlayPauseButton({ size = "lg", round, bare }: { size?: "lg" | "icon-sm"; round?: boolean; bare?: boolean }) {
   const playing = usePlayer((s) => s.playing);
   const loading = useLingering(usePlayer((s) => s.loading && s.playing), 250);

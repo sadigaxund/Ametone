@@ -98,7 +98,7 @@ def _listing(it: dict, heard: dict) -> dict:
     it["listened"] = round(h.get("s", 0))
     it["skips"] = h.get("k", 0)
     it["recent_plays"] = h.get("r", 0)
-    # The picture's own address once it was seen (docs/plan.md 17.7): tracks sharing a picture share one copy.
+    # The picture's own address once it was seen: tracks sharing a picture share one copy.
     ch = covers.known_hash(it.get("track_id") or "", it.get("updated_at") or "")
     if ch:
         it["cover_hash"] = ch
@@ -257,7 +257,7 @@ def _import_folder_image(raw: str, data: bytes) -> None:
 @router.post("/library/import/check")
 def library_import_check(payload: dict = Body(...)):
     """
-    The import review (docs/plan.md 15.4c): which of these files are already in the library. Each file is
+    The import review: which of these files are already in the library. Each file is
     {key, size, fp}, fp being the page's sha1 of the size and the file's first and last 64 KB (dupes.fingerprint), so
     nothing is uploaded to ask. Answers {already: {key: title}}.
     """
@@ -434,7 +434,7 @@ def library_batch_edit(payload: dict = Body(...)):
             raise HTTPException(status_code=422, detail="field and match required")
         m = norm(match)
         list_fields = {"artist": "artists", "genre": "genres", "album": "albums"}
-        # One value each (owner, 2026-12-07: Subtitle was missing): the whole value matches, case-insensitive.
+        # One value each: the whole value matches, case-insensitive.
         single_fields = {"title", "subtitle", "year"}
         if field == "title" and not replace:
             raise HTTPException(status_code=422, detail="A title cannot be empty.")
@@ -547,7 +547,7 @@ def _baked(eff: dict) -> bool:
 def _keep_as_original(detail: dict) -> Optional[str]:
     """
     A track with no archived original (an imported or found file) whose file is untouched: keep the file itself as its
-    original, so effects and a cut render from it and can be changed again later (owner, 2026-12-05). Done on the first
+    original, so effects and a cut render from it and can be changed again later. Done on the first
     save that needs it, so a details-only edit costs no disk. None when the file already carries effects.
     """
     track_id = detail.get("track_id") or detail["youtube_id"]
@@ -565,7 +565,7 @@ def _keep_as_original(detail: dict) -> Optional[str]:
 @router.post("/library/{audio_id}/edit-source")
 def library_edit_source(audio_id: int):
     """
-    Import's edit mode (docs/plan.md 15.2): put the track's archived original into the work cache under its source
+    Import's edit mode: put the track's archived original into the work cache under its source
     id, so Import previews and renders it like an opened file, and say what the form needs (length, format, the saved
     cut). Without an original (imported or found files) the library file itself is used: details and listening only.
     """
@@ -740,7 +740,7 @@ def library_cover(audio_id: int, s: Optional[int] = Query(None)):
 
 @router.post("/library/rewrite-separator")
 def library_rewrite_separator(dry_run: bool = Query(False)):
-    """Write every track again with the library's Tag Separator (Settings, docs/plan.md 17.8). `dry_run`: only count
+    """Write every track again with the library's Tag Separator (Settings). `dry_run`: only count
     the tracks saved with another one. The files follow in the batched library writes."""
     _require_library()
     from .. import settings

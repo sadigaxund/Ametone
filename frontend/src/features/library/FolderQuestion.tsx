@@ -10,7 +10,7 @@ import { toastFail } from "@/app/toastFail";
 import { paths } from "./route";
 
 /**
- * A new Music Folder's first scan asks once, in place (owner, 2026-12-08; the three choices of every import, 2026-12-11):
+ * A new Music Folder's first scan asks once, in place (the three choices of every import):
  * Add as They Are takes every track as it is; Review One by One opens each in the editor (they wait in Unresolved
  * meanwhile); Review Later puts them all in Unresolved. No setting.
  */

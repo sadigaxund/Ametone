@@ -1,4 +1,4 @@
-// Two devices, and messages that come late (PLY-45; the owner's phone, 2026-12-12: sound without a player on screen).
+// Two devices, and messages that come late (PLY-45; the owner's phone,: sound without a player on screen).
 // A proxy between the "phone" and the server holds the event stream back, slows the tracks down, or cuts the stream.
 // Whatever the order, one tap gives sound AND the player, the other device stays silent, and a real takeover or a
 // close on the other device still works.

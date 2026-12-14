@@ -1,4 +1,4 @@
-"""Signed-In Devices keeps one entry per device (SET-38, owner 2026-12-12). Starts its own server on a throwaway folder.
+"""Signed-In Devices keeps one entry per device (SET-38). Starts its own server on a throwaway folder.
 
     python backend/tests/devices_check.py        (project venv)
 """

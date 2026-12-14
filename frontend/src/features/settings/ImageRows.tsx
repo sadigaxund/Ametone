@@ -19,7 +19,7 @@ const FIT_INFO = "• Fill: covers the whole screen. Adjust picks which part you
 const READ_INFO =
   "Darkens the picture behind text so it is easier to read.\n• Band: the middle of the screen.\n• Auto: only behind the cards.\n• Both: the two together.";
 
-/** Settings › Display, when Your Image is the background (docs/plan.md phase 11). */
+/** Settings › Display, when Your Image is the background. */
 export function ImageRows() {
   const p = useBackdrop((s) => s.image);
   const data = useImageInfo();
@@ -43,7 +43,7 @@ export function ImageRows() {
   return (
     <>
       <SettingsRow label="Image" description={<Desc>Kept on this device.</Desc>}>
-        {/* Two equal halves the width of the controls below (owner, 2026-12-05: an icon-only Remove broke the symmetry). */}
+        {/* Two equal halves the width of the controls below. */}
         <div className="grid grid-cols-2 gap-2">
           <Button variant="secondary" size="sm" className={data.has ? "w-full" : "col-span-2 w-full"} loading={busy} onClick={() => input.current?.click()}><ImagePlus aria-hidden /> {data.has ? "Change" : "Choose Image"}</Button>
           {data.has && (

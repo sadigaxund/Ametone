@@ -33,7 +33,7 @@ async function lookForNewFiles(setBusy: (b: boolean) => void) {
   }
 }
 
-/** Add All to Library: every track in Unresolved goes in as it is, after one confirm (docs/plan.md 30). */
+/** Add All to Library: every track in Unresolved goes in as it is, after one confirm. */
 async function addAllToLibrary(tracks: LibraryItem[], setBusy: (b: boolean) => void) {
   const k = tracks.length;
   const ok = await confirm({
@@ -54,8 +54,8 @@ async function addAllToLibrary(tracks: LibraryItem[], setBusy: (b: boolean) => v
 }
 
 /**
- * `#/library/unresolved`: a list like any other (docs/plan.md 15.3): the review-later inbox, only tracks set aside with
- * Review Later (docs/plan.md 30). A file without a title or artist goes into the library like any other.
+ * `#/library/unresolved`: a list like any other: the review-later inbox, only tracks set aside with
+ * Review Later. A file without a title or artist goes into the library like any other.
  */
 export function UnresolvedScreen() {
   const data = useLibrary();

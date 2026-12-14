@@ -1,4 +1,4 @@
-// Every toast text is one sentence of at most 90 characters (docs/spec TST-01, docs/plan.md 32): written for the
+// Every toast text is one sentence of at most 90 characters (docs/spec TST-01): written for the
 // narrowest phone, three lines of about 30 characters, and with no semicolon (VIS-24). Scans frontend/src for toastInfo / toastError / toastFail calls.
 // A text must be a string or template literal (`${...}` counts as 4 characters, a number); anything else (a variable,
 // an error's message) fails, unless the line or the line above carries `// toast-passthrough: <why>`.

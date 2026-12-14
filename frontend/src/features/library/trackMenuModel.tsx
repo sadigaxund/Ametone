@@ -45,7 +45,7 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
   const shared = useShareLinks();
   const run = useLinkAction();
   const key = trackKey(item);
-  // A phone track beside the server's library (docs/plan.md 9c, 15.4b): everything works; what needs the server
+  // A phone track beside the server's library: everything works; what needs the server
   // (playlists, Shared lists, sharing) uploads it first, in the same tap.
   const phoneRow = item.id < 0;
   const inFolder = !phoneRow && notInFolder([item]).length === 0;

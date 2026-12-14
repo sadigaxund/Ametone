@@ -1,5 +1,5 @@
 """
-Checks for three hardening fixes (2026-12-07): the accounts file, the browser download clean-up, and the numbers
+Checks for three hardening fixes: the accounts file, the browser download clean-up, and the numbers
 given to the audio filters. Runs on throwaway folders; your library and server are not touched.
 
 Usage: python backend/tests/quick_fixes_check.py   (project venv or /usr/bin/python3 with the deps; a few seconds)

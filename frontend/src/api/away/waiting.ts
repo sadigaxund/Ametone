@@ -35,7 +35,7 @@ async function settle() {
   return s;
 }
 
-// Whatever still waits while the server is there goes by itself (owner 2026-12-13: fully automatic): at every start,
+// Whatever still waits while the server is there goes by itself: at every start,
 // when the network or the app comes back, and after a failure again with growing pauses.
 const PAUSES = [5, 15, 60, 300];
 const STUCK_AFTER = 180_000;

@@ -5,7 +5,7 @@ import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
 import { APP_BUILD } from "./appBuild";
 
 /** A phone: the Android app, or a touch screen whose window is phone-sized either way round. Interface Size is
- *  hidden there and Auto applies (owner, 2026-12-06); desktops and tablets keep it. */
+ *  hidden there and Auto applies; desktops and tablets keep it. */
 export const PHONE_UI_QUERY = "(hover: none) and (max-width: 599px), (hover: none) and (max-height: 599px)";
 export const isPhoneUi = () => APP_BUILD || (typeof matchMedia !== "undefined" && matchMedia(PHONE_UI_QUERY).matches);
 

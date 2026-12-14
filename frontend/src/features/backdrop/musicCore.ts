@@ -1,4 +1,4 @@
-// The music as the backdrop looks see it, without the page (docs/plan.md 15.8): it runs on the page for the logo and in
+// The music as the backdrop looks see it, without the page: it runs on the page for the logo and in
 // the backdrop's worker for the looks, each with its own copy. Fed a track's analysis (music.ts loads it) and the
 // player's position; each frame every band sits between its running floor (follows quiet over ~3 s, drops at once)
 // and its peak (forgets over ~4 s), quick up and a short fall; hits are jolts that fade in 0.12 to 0.25 s.
@@ -174,7 +174,7 @@ export function measureSpectrum(st: SpectrumState, m: number, dt: number, reacti
     loudest = Math.max(loudest, db[b]!);
   }
   // The ceiling follows quieter passages down, but never past 30 dB under the track's loudest moment (0 dB here):
-  // in near silence it would sink to the noise and lift every bar to the top (owner, 2026-12-06).
+  // in near silence it would sink to the noise and lift every bar to the top.
   const aim = Math.max(loudest, CEIL_FLOOR_DB);
   st.ceil += (aim - st.ceil) * (1 - Math.exp(-dt / (aim > st.ceil ? 0.05 : 3)));
   const gain = 0.55 + reaction * 0.6;

@@ -1,4 +1,4 @@
-// The preview's bars (layout A, approved 2026-12-03): loudness over song time, and which effects each part was
+// The preview's bars: loudness over song time, and which effects each part was
 // heard with. "Before" is the source, measured once on the server (GET /preview/envelope, dBFS every 50 ms, full
 // band). "After" is measured here from the very audio the preview plays: each decoded 2 s segment of a mix is
 // measured as it arrives, so the bars show what the effects really do; parts not rendered yet show the source.

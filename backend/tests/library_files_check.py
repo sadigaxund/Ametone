@@ -1,5 +1,5 @@
 """
-Library files (docs/plan.md phase 8): a tagged folder tree is read fully (subfolders, several artists, album artist,
+Library files: a tagged folder tree is read fully (subfolders, several artists, album artist,
 track numbers, the folder's cover.jpg); a folder import keeps its folders; written tags carry what Jellyfin reads.
 
 Starts its own server on a throwaway library; nothing of yours is touched.
@@ -81,7 +81,7 @@ def main() -> int:
         lan, tid = items.get("Lanterns"), items.get("Tidal")
         check("tagged files are ready (not Unresolved)", lan and tid and not lan.get("unresolved") and not tid.get("unresolved"), items.keys())
         bare = [it for it in c.get("/library").json()["items"] if not it["title"]]
-        check("untagged file goes in like any other (no title, not Unresolved; docs/plan.md 30)", len(bare) == 1 and not bare[0].get("unresolved"), bare)
+        check("untagged file goes in like any other (no title, not Unresolved)", len(bare) == 1 and not bare[0].get("unresolved"), bare)
         # Review Later puts a file in Unresolved; Add All to Library (POST /library/resolve) takes it out as it is.
         with open(os.path.join(lib, "untagged.mp3"), "rb") as fh:
             raw = fh.read()
@@ -108,7 +108,7 @@ def main() -> int:
         check("no errors for the cover", not r.get("errors"), r.get("errors"))
 
         # The same folder again, and the library's own folder chosen as a source: nothing is copied twice and no
-        # nested folder appears (owner, 2026-12-04).
+        # nested folder appears.
         n_before = len(c.get("/library").json()["items"])
         again = [("files", ("Imported Album/Disc/a.mp3", open(os.path.join(src, "Disc", "a.mp3"), "rb"), "audio/mpeg")),
                  ("files", ("Imported Album/cover.jpg", jpeg(), "image/jpeg"))]

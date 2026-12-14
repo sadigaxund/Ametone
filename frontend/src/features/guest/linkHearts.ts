@@ -1,4 +1,4 @@
-// Hearts on someone else's link opened in the app (docs/plan.md 26): they count on that link, as this device's
+// Hearts on someone else's link opened in the app: they count on that link, as this device's
 // guest (SHR-24), never in your own Favorites. The server's answer wins over what was pressed here.
 import { create } from "zustand";
 import type { LibraryItem } from "@/api";

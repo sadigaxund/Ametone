@@ -10,7 +10,7 @@ import { SourceSearchCard } from "../source/SourceSearchCard";
 import { openPhoneFile, reviewPhoneFiles } from "./phoneImport";
 
 /**
- * Import in the Android app (docs/plan.md 15.4), the computer's order (owner, 2026-12-08): Search (the source picker
+ * Import in the Android app, the computer's order: Search (the source picker
  * holds This Phone beside the server's sources, plan 32), then Files (the system picker, Delete After Import). One
  * file opens in the editor; several ask: Add as They Are or Review One by One.
  */

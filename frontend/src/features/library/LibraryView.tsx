@@ -35,7 +35,7 @@ function SourceList({ source, data, manual }: ListProps) {
   const { go } = useRoute();
   const patch = useLibraryUi((s) => s.patch);
   // A phone folder lists all its files, the ones waiting in Unresolved too.
-  // On a server, a folder's rows are the phone's own tracks (docs/plan.md 9c).
+  // On a server, a folder's rows are the phone's own tracks.
   const phoneRows = usePhoneItems(source.type === "folder" && !isPhoneLibrary());
   const all = useMemo(() => (source.type !== "folder" ? data.items : isPhoneLibrary() ? [...data.items, ...data.unresolved] : phoneRows), [source.type, data.items, data.unresolved, phoneRows]);
   const v = useVisible(source, all);

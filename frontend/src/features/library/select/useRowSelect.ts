@@ -1,5 +1,5 @@
-// One row's part in selecting several (mock S1, owner 2026-12-08), shared by every track list. Select is the first
-// item of the row's menu (right-click, long press, ⋮; owner 2026-12-10); Ctrl-click or Shift-click on a computer.
+// One row's part in selecting several, shared by every track list. Select is the first
+// item of the row's menu (right-click, long press, ⋮); Ctrl-click or Shift-click on a computer.
 // While selecting, a tap toggles the row, and a long press then picks a range by dragging.
 import { useRef, type MouseEvent, type PointerEvent } from "react";
 import { selectRange, toggleSelected, useIsSelected, useSelecting, useSelection, type Pickable, type SelectionContext } from "@/stores/selection";

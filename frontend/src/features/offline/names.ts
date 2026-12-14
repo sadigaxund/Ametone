@@ -5,7 +5,7 @@
  * complete; `<that>.etag` is the server's ETag of a download in progress (it resumes only on the same file).
  * Keyed by track_id because numeric ids are renumbered when the server rebuilds its index. The audio version
  * (`audioVersion`: `audio_at`, else `updated_at`) changes when the audio does (a re-save, new effects or cut), so the old
- * copy stops matching and is evicted; a tag-only edit keeps it (owner, 2026-12-08).
+ * copy stops matching and is evicted; a tag-only edit keeps it.
  */
 export type Quality = "original" | "compact";
 

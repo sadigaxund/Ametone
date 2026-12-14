@@ -1,4 +1,4 @@
-// Waves, six kinds (owner, 2026-12-06), 6 to 24 lines, full screen.
+// Waves, six kinds, 6 to 24 lines, full screen.
 // Eased: each line's height follows its band through a spring, and every hit kicks the springs of its lines (kicks
 // the bottom third, snares the middle, hats the top), so the bass makes them jump and they settle smoothly.
 // Swell: one sea: loudness lifts every line, the lows stretch the waves, each kick sends a crest up and kicks every line.
@@ -54,7 +54,7 @@ export function wavesLook(kind: WaveKind, ridge: { truth: boolean; mirror: boole
       const amp = gapY * Math.max(0, spring(k, target, dt, k > n * 0.66 ? 13 : 11));
       const len = kind === "swell" ? 0.09 + 0.08 * band3(reaction)[0] : 0.11;
       // Wave length from a landscape width: an upright phone shows a slice of the same sea, not the whole width's
-      // waves squeezed three times steeper (owner, 2026-12-06).
+      // waves squeezed three times steeper.
       const span = Math.max(w, h * 1.6);
       const ph = (music.playing && music.bpm ? music.beats * Math.PI * 0.5 : t * 0.8) + k * 0.55;
       x.beginPath();

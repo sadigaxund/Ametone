@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-/** One file in the import review (docs/plan.md 15.4c). */
+/** One file in the import review. */
 export interface ReviewItem {
   key: string;
   /** "Album/CD1/01 Song.flac": its folder shows as a group. */
@@ -12,7 +12,7 @@ export interface ReviewItem {
 }
 
 type Act = (keys: string[]) => Promise<void>;
-/** The three choices every import of several files offers (docs/plan.md 30), each given the ticked files' keys. */
+/** The three choices every import of several files offers, each given the ticked files' keys. */
 export interface ReviewChoices {
   /** Add as They Are: straight into the library. */
   asIs: Act;

@@ -8,8 +8,8 @@ import { TimeField } from "./TimeField";
 import { WaveBars } from "./WaveBars";
 
 /**
- * Layout A (approved 2026-12-03): the bars with the trim handles, then one row: play, position / total, the trim
- * times (T2, typed in place) (Before / After is gone, owner 2026-12-11).
+ * Layout A: the bars with the trim handles, then one row: play, position / total, the trim
+ * times (T2, typed in place) (Before / After is gone).
  */
 export function PreviewPanel() {
   const duration = usePreview((s) => s.duration);

@@ -29,8 +29,7 @@ _STAGE_TEXT = {
 
 
 def friendly_download_error(e, stage: str = "fetch") -> str:
-    """A failure as one fixed sentence chosen by the stage that failed (docs/plan.md 32: a toast never shows raw error
-    text, and a source plugin's wording is not passed on). The real text goes to the log."""
+    """A failure as one fixed sentence chosen by the stage that failed. The real text goes to the log."""
     if isinstance(e, remote.UploadError):
         return str(e)  # worded by remote.py, fixed sentences
     log.warning("%s failed: %s", stage, _ANSI.sub("", str(e)).strip()[:500], exc_info=True)

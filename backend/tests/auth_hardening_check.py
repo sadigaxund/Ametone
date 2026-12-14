@@ -1,5 +1,5 @@
 """
-Sign-in hardening (throttle.py, owner 2026-12-07): tries to get past the limits on guessing.
+Sign-in hardening (throttle.py): tries to get past the limits on guessing.
 
 Starts its own server on a throwaway folder; your library and server are not touched. Requests come from this
 machine, so the Cloudflare header `CF-Connecting-IP` is believed (as from a tunnel on this machine): each test

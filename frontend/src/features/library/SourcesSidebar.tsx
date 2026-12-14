@@ -82,7 +82,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const pins = usePins();
   const canEdit = useCanEdit();
   const trashHere = useFeature("trash") && (canEdit || APP_BUILD); // an older server without one shows none (api/compat.ts)
-  // Its count, like every other built-in (owner 2026-12-10); the same query as the Trash page.
+  // Its count, like every other built-in; the same query as the Trash page.
   const trashCount = useQuery({ queryKey: ["trash"], queryFn: () => listTrash(canEdit), enabled: trashHere }).data?.items.length;
   const hasTrash = trashHere && (canEdit || !!trashCount); // a listener: only their own phone's files, when there are any
   // A pinned group's page lights up its own row, not Browse.
@@ -118,7 +118,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           )}
         </BuiltinEntry>
       )}
-      {/* The phone's one Music Folder, a built-in (owner 2026-12-10: no Folders heading for a single folder), in the
+      {/* The phone's one Music Folder, a built-in, in the
           phone's library and beside a server. */}
       {APP_BUILD && folders.slice(-1).map((f) => (
         <MediaRow
@@ -179,7 +179,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         )}
       />
       <SharedGroup current={screen.kind === "shared" ? screen.token : null} onOpen={(token) => open(paths.shared(token))} />
-      {/* Links other people shared, saved on this device (W1, docs/plan.md 26): under your own Shared lists. */}
+      {/* Links other people shared, saved on this device (W1): under your own Shared lists. */}
       <SharedWithMeGroup current={screen.kind === "link" ? screen.link : null} onOpen={(l) => open(paths.link(l))} />
       {pins.length > 0 && (
         <>
@@ -203,7 +203,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           />
         </>
       )}
-      {/* The very bottom, always there so the sidebar never jumps (the phone's own library has a Trash too, 2026-12-08). */}
+      {/* The very bottom, always there so the sidebar never jumps (the phone's own library has a Trash too). */}
       {hasTrash && (
         <>
           <Separator className="my-1" />

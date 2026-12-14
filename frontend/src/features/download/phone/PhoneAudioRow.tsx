@@ -10,9 +10,9 @@ const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).
 const thumbs = new Map<string, string>();
 
 /**
- * One This Phone search result. Its picture is looked up only once the row scrolls into view (owner, 2026-12-08):
- * a search can list 200 files, and reading every file's cover up front would make the list wait. Several can be picked
- * (mock S1): a long-press, then Add as They Are or Review One by One in the selection bar.
+ * One This Phone search result. Its picture is looked up only once the row scrolls into view:
+ * a search can list 200 files, and reading every file's cover up front would make the list wait. Several can be picked:
+ * a long-press, then Add as They Are or Review One by One in the selection bar.
  */
 export function PhoneAudioRow({ r, index, ctx, onSelect }: { r: PhoneRow; index: number; ctx: SelectionContext; onSelect: () => void }) {
   const box = useRef<HTMLDivElement>(null);

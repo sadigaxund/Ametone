@@ -1,4 +1,4 @@
-// Save to Music Folder (docs/plan.md 15.7): server tracks become real files in the Music Folder on this phone (the
+// Save to Music Folder: server tracks become real files in the Music Folder on this phone (the
 // Android app beside a server). Each file is the server's original, its details written in as the library shows them
 // (a server edit may still wait to reach the file), and it is linked to its server track: the library shows it once,
 // it plays from the folder, it is never also copied for offline, and it stays when the app leaves the server.

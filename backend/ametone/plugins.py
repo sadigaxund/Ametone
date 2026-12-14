@@ -14,7 +14,7 @@ plugin anywhere: what to install is the user's choice.
 A plugin is remembered only once its install worked; a failed one is listed under `failures` (with pip's log) until
 dismissed, and is never added to the plugins to have.
 
-Plugins are pinned (docs/plan.md §21, like app updates): a package name is remembered as `name==<installed version>`,
+Plugins are pinned (like app updates): a package name is remembered as `name==<installed version>`,
 a GitHub address as its newest release's tag when it has one. `plugin_updates` looks up newer releases at start; one
 is installed only by Update in Settings (`update(name)`), never by itself.
 """
@@ -323,11 +323,11 @@ def set_enabled(source_id: str, on: bool) -> None:
     save_state(st)
 
 
-# Plugins that come with Ametone (owner, 2026-12-06): still plugins (their own repos and releases), added once on the
+# Plugins that come with Ametone: still plugins (their own repos and releases), added once on the
 # first start as if added in Settings › Plugins, so they can be removed and stay removed. AMETONE_NO_DEFAULT_PLUGINS=1
 # skips them (a server without internet, say).
 # Pinned to one release's commit (never a moving branch): an update is a new pin here, shipped with Ametone, so what
-# runs on a server is what was reviewed (security audit 2026-12-07).
+# runs on a server is what was reviewed.
 DEFAULT_PLUGINS = {
     "ametone-archive": "ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/0e67945680df8e32626e138ed5650c11f8b5926f.zip",  # 1.3.0
 }

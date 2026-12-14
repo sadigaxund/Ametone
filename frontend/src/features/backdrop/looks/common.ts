@@ -1,4 +1,4 @@
-// Shared by the backdrop looks (docs/plan.md 15.8).
+// Shared by the backdrop looks.
 import type { Rgb } from "../colours";
 import type { HitKind } from "../musicCore";
 

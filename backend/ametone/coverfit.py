@@ -1,5 +1,4 @@
-"""Letterboxed covers: a video frame padded into a square with even bars (owner, 2026-12-09: files from some
-downloaders embed a 16:9 thumbnail inside white or black bars, and the player showed the bars).
+"""Letterboxed covers: a video frame padded into a square with even bars.
 
 `trim_bars` removes such bars and keeps the picture inside. It acts only when the pattern is clear, so ordinary album
 art is left alone: two opposite sides (top and bottom, or left and right) each have a bar of one even colour, at least

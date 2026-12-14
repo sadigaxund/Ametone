@@ -48,7 +48,7 @@ export function SharedLinkView({ token, items, manualPlaylists }: { token: strin
   const { library } = useCrumbs();
   const tracks = useMemo(() => {
     const byId = new Map(items.map((it) => [it.track_id || it.youtube_id, it]));
-    // On a Shared list a heart means a guest's heart (owner, 2026-12-05): `favorite` here is "hearted by a guest", so
+    // On a Shared list a heart means a guest's heart: `favorite` here is "hearted by a guest", so
     // the toolbar's heart shows those tracks, the ones whose rows carry a heart count.
     return (s?.track_ids ?? []).map((id) => byId.get(id)).filter((x): x is LibraryItem => !!x)
       .map((it) => ({ ...it, favorite: (s?.hearts[it.track_id || it.youtube_id] ?? 0) > 0 }));
@@ -113,7 +113,7 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
   // Selecting several (mock S1): the bar's ⋮ has Remove.
   const ctx: SelectionContext = { kind: "shared", list, inPlaylistId: null, manualPlaylists, shareToken: s.token, shareFollows: s.follow };
   const { selecting, selected, pick, rowProps } = useRowSelect(it, index, ctx);
-  // One ⋮ holds everything (owner 2026-12-10, mock R1; "Remove": the menu belongs to the list, owner 2026-12-11).
+  // One ⋮ holds everything ("Remove": the menu belongs to the list).
   const actions = [
     { label: "Play Next", icon: <ListStart aria-hidden />, onSelect: () => playNext(it) },
     { label: "Add to Queue", icon: <ListEnd aria-hidden />, onSelect: () => enqueue(it) },

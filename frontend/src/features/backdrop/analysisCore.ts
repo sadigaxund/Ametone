@@ -58,7 +58,7 @@ export function analyse(mono: Float32Array): CoreResult {
 }
 
 /**
- * The analysis fed a piece at a time (docs/plan.md 17.3): pieces follow each other without a gap, and the samples
+ * The analysis fed a piece at a time: pieces follow each other without a gap, and the samples
  * a frame still needs wait for the next piece, so the result matches one long array without ever holding it.
  */
 export class Analyser {

@@ -1,4 +1,4 @@
-// Selecting several tracks (owner, 2026-12-08): one list at a
+// Selecting several tracks: one list at a
 // time. A long-press (phone), Ctrl-click, Shift-click or a row menu's Select (computer) starts it; while it is
 // on, a tap on a row toggles it; the top bar turns into the selection bar. Leaving the screen or × ends it.
 import { create } from "zustand";

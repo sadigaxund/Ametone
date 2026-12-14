@@ -13,8 +13,7 @@ batch when any of these happens:
 Reads go through `read_text` so a waiting write is seen at once. Renaming and re-tagging audio files after a
 metadata edit wait the same way (`defer_job`), run by the flush before the JSON files.
 
-A file that exists but cannot be read is never written over (docs/plan.md, 2026-12-12: a stats file was, and a year of
-listening went): `read_json` puts it aside under another name first, and says so in the log.
+A file that exists but cannot be read is never written over: `read_json` puts it aside under another name first, and says so in the log.
 """
 from __future__ import annotations
 

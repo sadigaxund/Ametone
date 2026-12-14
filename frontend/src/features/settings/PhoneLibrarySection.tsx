@@ -22,7 +22,7 @@ function useRefresh() {
 }
 
 /**
- * Settings › Library in the Android app (docs/plan.md phase 9, 15.4b). The phone's one music folder (everything in it
+ * Settings › Library in the Android app. The phone's one music folder (everything in it
  * is the phone's library; imports are copied into it), Rescan, Backup and Connect to a Server. With a server: the
  * same folder (shown as On This Phone beside the server's library) and the way back to the phone's own library.
  */

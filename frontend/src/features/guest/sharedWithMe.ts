@@ -1,4 +1,4 @@
-// Shared with Me (docs/plan.md 26, W1): links other people shared, saved on this device. A bookmark, nothing copied:
+// Shared with Me (W1): links other people shared, saved on this device. A bookmark, nothing copied:
 // the tracks stay on the link's server and play from there while the link lives. Kept in localStorage, per device.
 import { create } from "zustand";
 import { isOwnLink } from "./ownLink";

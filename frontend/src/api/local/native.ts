@@ -49,7 +49,7 @@ interface Plugin {
   writeTags(o: { uri: string; name: string; tags: FileTags }): Promise<{ size: number }>;
   /** The system save dialog; `uri` is missing when the user cancelled. */
   saveFile(o: { name: string; mime: string; data: string }): Promise<{ uri?: string }>;
-  // Import (docs/plan.md 15.4)
+  // Import
   /** Reading all audio on the phone (This Phone): "granted", "denied", "prompt"… */
   audioAccess(): Promise<{ state: string }>;
   requestAudioAccess(): Promise<{ state: string }>;

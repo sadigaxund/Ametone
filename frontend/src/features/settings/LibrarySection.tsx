@@ -63,7 +63,7 @@ export function LibrarySection() {
       {/* The web client talks to its server at another address, like the app: the same address list. */}
       {REMOTE_PAGE && !desktop && <AppAddresses />}
       <DailyStoriesRow />
-      {/* Full width of the section's control column, so it lines up with Change Folder below (owner, 2026-12-04). */}
+      {/* Full width of the section's control column, so it lines up with Change Folder below. */}
       {desktop && (
         <SettingsRow label="Location" description={<Desc>Switching restarts the app.</Desc>}>
           <SegmentedControl<Where> size="md" fullWidth aria-label="Library location" options={WHERE} value={where}

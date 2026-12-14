@@ -187,7 +187,7 @@ def _make_audio(path: str, i: int, seconds: int, title: str, artist: str, album:
 def _cover(album: str) -> bytes:
     """Abstract cover art for an album, 500 px JPEG: a two-colour gradient with one of four motifs (a sun over a
     horizon, waves, rings, soft blobs) and a little grain, picked and placed from the album's name, so each album looks
-    like itself and nothing reads as a placeholder (2026-12-09: the README's screenshots come from the demo)."""
+    like itself and nothing reads as a placeholder."""
     import numpy as np
     from PIL import Image, ImageDraw, ImageFilter
     h = int(hashlib.md5(album.encode()).hexdigest(), 16)

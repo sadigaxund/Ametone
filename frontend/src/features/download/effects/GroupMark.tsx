@@ -6,7 +6,7 @@ import { setGroup } from "./fxActions";
 import { groupHasSettings } from "./pills";
 
 /**
- * The on/off mark after a tab's name (approved 2026-11-29, option B): accent tick when the group plays, empty ring
+ * The on/off mark after a tab's name: accent tick when the group plays, empty ring
  * when it is switched off (its settings stay); on a phone a dot (filled / hollow). No mark while nothing is set in
  * the group. Rendered in the tab's
  * `trailing` slot (a sibling of the trigger, so no button in a button).

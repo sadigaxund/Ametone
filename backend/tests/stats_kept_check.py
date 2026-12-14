@@ -1,4 +1,4 @@
-"""Library files that cannot be read are never written over (docs/plan.md, 2026-12-12: a stats file was). Starts its own
+"""Library files that cannot be read are never written over. Starts its own
 servers on a throwaway library: an unreadable, damaged, empty or missing stats file, the daily copies, the listens of the
 last seconds at a stop, the same for another account's files, and the first admin's data when its role changes.
 

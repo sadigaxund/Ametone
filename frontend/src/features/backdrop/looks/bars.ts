@@ -1,4 +1,4 @@
-// Bars (owner, 2026-12-06): bars along the bottom, lows on the left, highs on the right, coloured by height; Mirrored
+// Bars: bars along the bottom, lows on the left, highs on the right, coloured by height; Mirrored
 // runs lows to highs to lows, the highs meeting in the middle. One shared decibel scale (music.ts measureSpectrum),
 // so neighbours never flatten into a box. Count 16-96, Height (how high the tallest may reach), Reaction.
 import { measureSpectrum, spectrumState } from "../musicCore";

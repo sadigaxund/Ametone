@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import { InfoTip } from "@/features/settings/InfoLabel";
 
 /**
- * One row of the effects card (option A, approved 2026-11-29; columns revised 2026-11-30, mock R). Every tab uses
+ * One row of the effects card (columns). Every tab uses
  * the same three columns, label (8.5rem: the longest name plus its (i)) | control | slot, and rows at least 40px tall, so switching tabs only swaps what is
  * inside the rows. The slot (2.5rem, the width of a 40px button) holds a slider's reset, centred, so the gap from
  * the track to the button equals the gap from the button to the card's edge. A control that is not a slider
  * (`wide`) spans the slot too, ending on the same edge. On a narrow card (the card's content under 28rem: phones, and
  * tablets with the cards side by side; a container query on the card) every label goes on its own line above its
- * control, so sliders and choices get the card's full width (mock N2).
+ * control, so sliders and choices get the card's full width.
  */
 export const ROW_GRID =
   "grid min-h-10 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-y-1 py-1 @md:grid-cols-[8.5rem_minmax(0,1fr)_2.5rem] @md:gap-y-0 @md:py-0";

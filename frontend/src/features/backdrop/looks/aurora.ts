@@ -1,4 +1,4 @@
-// Aurora: the 3D Night Sky (owner, 2026-12-06), drawn per pixel on the graphics card. Curtains stand at different
+// Aurora: the 3D Night Sky, drawn per pixel on the graphics card. Curtains stand at different
 // distances; each is a sheet from its foot upwards, waving sideways. A pixel's ray hits each sheet once: the light
 // fades with height, is streaked by noise along the sheet, and is brighter where you look along a fold. Lows light the
 // feet, low-mids raise the curtains, high-mids swing the folds wider, highs shimmer the streaks, each snare sends a

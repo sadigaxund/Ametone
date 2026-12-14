@@ -6,13 +6,13 @@ import { InfoLabel } from "./InfoLabel";
 const COLOUR_INFO =
   "The colour of buttons, the logo and the background.\n• Native: the app's own blue.\n• Cover: from the song that plays.\n• RGB: slowly goes through all colours.\n• Custom: a colour you pick.";
 
-/** Settings › Display › Colour (docs/plan.md 15.8): one colour for the accent, the logo and the backdrop: Rain Blue,
+/** Settings › Display › Colour: one colour for the accent, the logo and the backdrop: Rain Blue,
  *  From the Cover (the playing track's), RGB (round the colour wheel), or Custom. */
 export function AccentRows() {
   const accent = useBackdrop((s) => s.accent);
   const hue = useBackdrop((s) => s.accentHue);
   const options: { value: Colour; label: string }[] = [
-    // Short, so four fit across a phone (owner, 2026-12-06): Native is Rain Blue, the app's own colour.
+    // Short, so four fit across a phone: Native is Rain Blue, the app's own colour.
     { value: "rain", label: "Native" },
     { value: "cover", label: "Cover" },
     { value: "rgb", label: "RGB" },

@@ -51,7 +51,7 @@ export async function walkAll(entries: FileSystemEntry[]): Promise<Picked[]> {
 }
 
 /**
- * A folder or several files (docs/plan.md 15.4c): the review first (files already in the library unticked), then
+ * A folder or several files: the review first (files already in the library unticked), then
  * the ticked ones go into the library keeping their folders.
  */
 export async function importPicked(picked: Picked[]) {
@@ -71,7 +71,7 @@ export async function importPicked(picked: Picked[]) {
       asIs: async (keys) => { await sendPicked(of(keys), false); },
       later: async (keys) => { await sendPicked(of(keys), true); },
       // Review One by One: the files wait in Unresolved while the editor goes through them, so a Skip or a Stop
-      // leaves the rest there (docs/plan.md 30).
+      // leaves the rest there.
       each: async (keys) => {
         try {
           const ids = await sendPicked(of(keys), true, true);
