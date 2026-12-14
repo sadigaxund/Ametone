@@ -1,15 +1,13 @@
-import { GUEST } from "@/app/guest";
-import { guestHeart } from "@/features/guest/hearts";
 // Player actions (the public surface for the Library view). State lives in `usePlayer`.
-import { setFavorite, type LibraryItem } from "@/api";
-import { toastError } from "@/app/toast";
-import { queryClient } from "@/app/queryClient";
+import { useOffline } from "@/features/offline/store";
+import type { LibraryItem } from "@/api";
 import { saveModes, usePlayer, type PlayerState } from "@/stores/playerStore";
 import { HISTORY_MAX, identityOrder, shuffledOrder, startOrder } from "./order";
-import { getAudio, loadTrack, seekAudio } from "./engine";
+import { dropLoad, getAudio, loadTrack, seekAudio } from "./engine";
 import { control, handoverBusy } from "./handover";
 import { audibleIntent, softPause, softPlay } from "./fade";
-import { needsTakeover } from "./shared";
+import { me, needsTakeover, onClosed, useShared } from "./shared";
+import { postShared } from "@/api";
 import { nativeStop } from "./nativePlayback";
 import { clearResume } from "./resume";
 import { usePlayerTime } from "@/stores/playerStore";
@@ -41,9 +39,14 @@ export function playList(tracks: LibraryItem[], startIndex = 0, contextLabel = "
   control(() => playListHere(tracks, startIndex, contextLabel, opts), true);
 }
 
-function playListHere(tracks: LibraryItem[], startIndex: number, contextLabel: string, opts: { shuffle?: boolean }) {
+/** Its file is not found and this device has no copy: a list goes on without it (LIB-62). */
+const gone = (t: LibraryItem) => !!t.missing && useOffline.getState().byTrack[t.id]?.state !== "stored";
+
+function playListHere(all: LibraryItem[], from: number, contextLabel: string, opts: { shuffle?: boolean }) {
   const shuffle = opts.shuffle ?? state().shuffle;
-  const track = tracks[startIndex];
+  const track = [...all.slice(from), ...all.slice(0, from)].find((t) => !gone(t));
+  const tracks = all.some(gone) ? all.filter((t) => !gone(t)) : all;
+  const startIndex = track ? tracks.indexOf(track) : 0;
   if (!track) return;
   pushHistory();
   if (opts.shuffle !== undefined) saveModes(shuffle, state().repeat);
@@ -88,6 +91,14 @@ function togglePlayHere() {
  * shows (no island, no bar) and the logo rests. At the end of the list, or swiped away on a phone.
  */
 export function closePlayer() {
+  closeHere();
+  // Every device closes too, and none brings the track back on its next start (the server's room keeps `closed`).
+  if (useShared.getState().connected) void postShared("close", { device: me });
+}
+onClosed(closeHere);
+
+function closeHere() {
+  dropLoad();
   const el = getAudio();
   el.pause();
   el.removeAttribute("src");
@@ -103,6 +114,20 @@ export function closePlayer() {
 }
 
 /**
+ * Whether the end of this track moves on to another one (step(1, true) loads a track): the queue, the rest of the
+ * order, or Repeat All. Repeat One (it loops) and the end of the list (the player closes) do not. For Crossfade.
+ */
+export function hasNextAuto(): boolean {
+  const { queue, list, order, pos, repeat, track } = state();
+  if (!track || repeat === "one") return false;
+  if (queue.length) return true;
+  if (!list.length) return false;
+  if (repeat !== "off") return true;
+  const at = order[pos] === currentIndex() ? pos : Math.max(0, order.indexOf(currentIndex()));
+  return at + 1 < (order.length === list.length ? order.length : list.length);
+}
+
+/**
  * Next (`delta` 1) drains the queue first, then follows the play order. At the end: Repeat starts a new pass (a
  * fresh shuffle when Shuffle is on), otherwise playback stops. `auto` is the end of a track: Repeat One replays it.
  * Previous (`delta` -1) walks back through what was heard, then through the order.
@@ -113,7 +138,7 @@ export function step(delta: 1 | -1, auto = false) {
   else control(() => stepHere(delta, false), true);
 }
 
-function stepHere(delta: 1 | -1, auto: boolean) {
+function stepHere(delta: 1 | -1, auto: boolean, left = state().list.length + state().queue.length) {
   const { queue, list, order, pos, repeat, shuffle, history } = state();
   if (delta > 0) {
     if (auto && repeat === "one" && state().track) {
@@ -123,6 +148,10 @@ function stepHere(delta: 1 | -1, auto: boolean) {
     }
     if (queue.length) {
       const [next, ...rest] = queue;
+      if (next && gone(next.track)) {
+        patch({ queue: rest });
+        return stepHere(delta, auto, left - 1);
+      }
       pushHistory();
       patch({ queue: rest });
       if (next) playTrack(next.track);
@@ -141,6 +170,8 @@ function stepHere(delta: 1 | -1, auto: boolean) {
       nextOrder = shuffle ? shuffledOrder(list.length, null, currentIndex()) : identityOrder(list.length);
       at = -1;
     }
+    // Files that went missing while the list plays are stepped over.
+    while (left-- > 0 && at + 2 < nextOrder.length && gone(list[nextOrder[at + 1]!]!)) at++;
     const next = list[nextOrder[at + 1]!];
     if (!next) return;
     pushHistory();
@@ -199,7 +230,7 @@ function cycleRepeatHere() {
 
 export const seek = (seconds: number) => control(() => seekAudio(seconds));
 
-export { clearQueue, enqueue, playFromQueue, playNext, removeFromQueue, reorderQueue } from "./queue";
+export { clearQueue, enqueue, playFromQueue, playNext, removeFromQueue } from "./queue";
 
 // ---- Sleep timer ----
 let sleepTimer: ReturnType<typeof setTimeout> | null = null;
@@ -216,45 +247,4 @@ export function setSleep(mode: "off" | number | "eot") {
   }
 }
 
-// ---- Favorites / library sync ----
-const mapTrack = (t: LibraryItem, id: number, fn: (t: LibraryItem) => LibraryItem) => (t.id === id ? fn(t) : t);
-
-/** Apply a change to every copy of a track the player holds (current, list, queue). */
-export function updateTrack(id: number, fn: (t: LibraryItem) => LibraryItem) {
-  const s = state();
-  patch({
-    track: s.track ? mapTrack(s.track, id, fn) : null,
-    list: s.list.map((t) => mapTrack(t, id, fn)),
-    queue: s.queue.map((e) => ({ ...e, track: mapTrack(e.track, id, fn) })),
-  });
-}
-
-/**
- * Call after the library list is (re)fetched: refreshes the player's copies (favorite, play stats,
- * updated_at) and drops queued tracks that no longer exist. A playing track that was deleted keeps
- * playing, like the legacy player.
- */
-export function syncLibrary(items: LibraryItem[]) {
-  const byId = new Map(items.map((t) => [t.id, t]));
-  const s = state();
-  patch({
-    track: s.track ? (byId.get(s.track.id) ?? s.track) : null,
-    list: s.list.map((t) => byId.get(t.id) ?? t),
-    queue: s.queue.flatMap((e) => { const t = byId.get(e.track.id); return t ? [{ ...e, track: t }] : []; }),
-  });
-}
-
-/** Optimistic favorite toggle with rollback (`toggleFavorite`). Defaults to the playing track. */
-export async function toggleFavorite(track: LibraryItem | null = state().track) {
-  if (!track) return;
-  if (GUEST) return void guestHeart(track); // a guest's heart counts on the link, never on the owner's Favorites
-  const next = !track.favorite;
-  updateTrack(track.id, (t) => ({ ...t, favorite: next }));
-  try {
-    await setFavorite(track.id, next);
-    void queryClient.invalidateQueries({ queryKey: ["library"] });
-  } catch {
-    updateTrack(track.id, (t) => ({ ...t, favorite: !next }));
-    toastError("Could not update favorite");
-  }
-}
+export { syncLibrary, toggleFavorite, updateEverywhere, updateTrack } from "./trackSync";

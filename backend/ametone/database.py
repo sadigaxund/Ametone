@@ -150,6 +150,10 @@ class AudioMetadataDB:
                 conn.execute("ALTER TABLE audio_files ADD COLUMN subtitle TEXT")
             except Exception:
                 pass
+            try:  # additive: the track's file is not where it was (library_files.py)
+                conn.execute("ALTER TABLE audio_files ADD COLUMN missing INTEGER DEFAULT 0")
+            except sqlite3.OperationalError:
+                pass
             try:  # accounts with their own data (accounts.py): '' = the first admin's
                 conn.execute("ALTER TABLE playlists ADD COLUMN owner TEXT DEFAULT ''")
             except sqlite3.OperationalError:
@@ -253,13 +257,14 @@ class AudioMetadataDB:
 
             return audio_id
 
-    def bump_play(self, audio_file_id: int) -> Optional[dict]:
-        """Increment play count + stamp last_played. Returns the new stats."""
+    def bump_play(self, audio_file_id: int, at: Optional[str] = None) -> Optional[dict]:
+        """Increment play count + stamp last_played (`at`, UTC, for a play made earlier; a later one stays). Returns
+        the new stats."""
         with self.get_connection() as conn:
             cur = conn.execute('''
                 UPDATE audio_files
-                SET play_count = COALESCE(play_count, 0) + 1, last_played = CURRENT_TIMESTAMP
-                WHERE id=?''', (audio_file_id,))
+                SET play_count = COALESCE(play_count, 0) + 1, last_played = MAX(COALESCE(last_played, ''), COALESCE(?, CURRENT_TIMESTAMP))
+                WHERE id=?''', (at, audio_file_id))
             if cur.rowcount == 0:
                 return None
             row = conn.execute(
@@ -287,6 +292,14 @@ class AudioMetadataDB:
                 return None
             conn.execute("DELETE FROM audio_files WHERE id=?", (audio_file_id,))
             return dict(row)
+
+    def has_track(self, track_id: str) -> bool:
+        """Is there a track with this id (its track_id, or the source id older tracks are known by)?"""
+        if not track_id:
+            return False
+        with self.get_connection() as conn:
+            return conn.execute("SELECT 1 FROM audio_files WHERE track_id=? OR youtube_id=? LIMIT 1",
+                                (track_id, track_id)).fetchone() is not None
 
     def count_tracks_for_video(self, youtube_id: str) -> int:
         """How many tracks (segments) still reference this youtube_id."""
@@ -336,8 +349,29 @@ class AudioMetadataDB:
                     albums.get(f["id"], []) or ([f["album"]] if f["album"] else []), f["album"])
                 d["custom_fields"] = custom.get(f["id"], {})
                 d.pop("effects_json", None)
+                if not d.get("missing"):
+                    d.pop("missing", None)
                 items.append(d)
             return items
+
+    def track_files(self) -> List[dict]:
+        """Every track's file: {id, track_id, youtube_id, rel_path, missing}."""
+        with self.get_connection() as conn:
+            return [dict(r) for r in conn.execute(
+                "SELECT id, track_id, youtube_id, rel_path, COALESCE(missing, 0) AS missing FROM audio_files WHERE rel_path IS NOT NULL")]
+
+    def set_missing(self, track_ids, missing: bool) -> None:
+        with self.get_connection() as conn:
+            conn.executemany("UPDATE audio_files SET missing=? WHERE track_id=?", [(1 if missing else 0, t) for t in track_ids])
+
+    def id_for(self, audio_file_id: int, track_id: Optional[str]) -> int:
+        """The row a page means: the one of `track_id` when it names one (ids start over with a new cache folder, so
+        a remembered id may be gone or another track's), else the id itself. 0 when that track is not here."""
+        if not track_id:
+            return audio_file_id
+        with self.get_connection() as conn:
+            row = conn.execute("SELECT id FROM audio_files WHERE track_id=?", (track_id,)).fetchone()
+        return row["id"] if row else 0
 
     def get_audio_detail(self, audio_file_id: int) -> Optional[dict]:
         with self.get_connection() as conn:
@@ -372,8 +406,8 @@ class AudioMetadataDB:
         with self.get_connection() as conn:
             if q:
                 # Prefix matches first, then contains; merged + de-duped.
-                like_prefix = q.replace("%", r"\%").replace("_", r"\_") + "%"
-                like_contains = "%" + q.replace("%", r"\%").replace("_", r"\_") + "%"
+                like_prefix = q.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_") + "%"
+                like_contains = "%" + q.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_") + "%"
                 rows = conn.execute('''
                     SELECT value FROM tags WHERE kind=? AND value LIKE ? ESCAPE '\\'
                     ORDER BY value LIMIT ?''', (kind, like_prefix, limit)).fetchall()
@@ -399,7 +433,7 @@ class AudioMetadataDB:
     @staticmethod
     def _prefix_then_contains(conn, sql, params_for, q, limit):
         """Run a value query prefix-first then contains, deduped (ci)."""
-        esc = q.replace("%", r"\%").replace("_", r"\_")
+        esc = q.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
         out, seen = [], set()
         for pat in (esc + "%", "%" + esc + "%"):
             if len(out) >= limit:
@@ -417,12 +451,12 @@ class AudioMetadataDB:
     def suggest_values(self, field: str, q: str = "", limit: int = 10) -> List[str]:
         """
         Distinct value suggestions for a metadata field:
-          album / year       -> audio_files
+          album / year / title / subtitle -> audio_files
           composer / <key>   -> metadata_fields (by field_name)
         """
         q = (q or "").strip()
         with self.get_connection() as conn:
-            if field in ("album", "year"):
+            if field in ("album", "year", "title", "subtitle"):
                 col = field
                 if not q:
                     rows = conn.execute(
@@ -510,19 +544,31 @@ class AudioMetadataDB:
         )
 
     def rebuild_from_sidecars(self, meta_dir: str, save_dir: str) -> int:
-        """Repopulate the DB from sidecar JSONs. Skips tracks whose MP3 is gone."""
+        """Bring the DB in line with the sidecar JSONs: a track whose file is not there is marked missing (it keeps its
+        place, LIB-59), and the rows that have no sidecar any more go. Rows are updated in place, so a track keeps its id across restarts: pages that stay open
+        (and the apps, which open from remembered lists) go on using it. Emptying the table first gave every track a
+        new id at each start until 2026.12.5."""
+        with self.get_connection() as conn:
+            before = {r["track_id"] for r in conn.execute("SELECT track_id FROM audio_files")}
+        seen, missing = set(), {}
         count = 0
         for path in glob.glob(os.path.join(meta_dir, "*.json")):
             try:
                 with open(path, "r", encoding="utf-8") as fh:
                     sc = json.load(fh)
                 rel = sc.get("rel_path")
-                if rel and not os.path.exists(os.path.join(save_dir, rel)):
-                    continue  # stale sidecar, file removed
+                if sc.get("trashed"):
+                    continue  # in the Trash (trash.py): not in the library until restored
                 self.upsert_from_sidecar(sc, os.path.basename(path))
+                tid = sc.get("track_id") or sc["youtube_id"]
+                seen.add(tid)
+                missing[tid] = 1 if rel and not os.path.exists(os.path.join(save_dir, rel)) else 0
                 count += 1
             except Exception as e:
                 print(f"Warning: failed to index sidecar {path}: {e}")
+        with self.get_connection() as conn:  # only rows from before: a track saved meanwhile stays
+            conn.executemany("DELETE FROM audio_files WHERE track_id=?", [(t,) for t in before - seen])
+            conn.executemany("UPDATE audio_files SET missing=? WHERE track_id=?", [(m, t) for t, m in missing.items()])
         return count
 
     # -------------------------------------------------------------- playlists
@@ -550,7 +596,10 @@ class AudioMetadataDB:
             rows = conn.execute(
                 "SELECT * FROM playlists ORDER BY position, name COLLATE NOCASE").fetchall()
             counts = {}
-            for r in conn.execute("SELECT playlist_id, COUNT(*) c FROM playlist_tracks GROUP BY playlist_id"):
+            # Only tracks that exist: an entry whose track is gone (its file deleted outside the app) stays in the
+            # playlist, so the track slots back in if it returns, but is not counted (docs/plan.md 34).
+            for r in conn.execute("SELECT pt.playlist_id, COUNT(*) c FROM playlist_tracks pt "
+                                  "JOIN audio_files a ON a.track_id = pt.track_id GROUP BY pt.playlist_id"):
                 counts[r["playlist_id"]] = r["c"]
             out = []
             for r in rows:
@@ -583,6 +632,9 @@ class AudioMetadataDB:
             return dict(r)
 
     def rebuild_playlists_from_sidecars(self, pdir) -> int:
+        with self.get_connection() as conn:
+            before = {r["id"] for r in conn.execute("SELECT id FROM playlists")}
+        seen = set()
         count = 0
         for path in glob.glob(os.path.join(pdir, "*.json")):
             try:
@@ -593,16 +645,10 @@ class AudioMetadataDB:
                     filters=pl.get("filters", []), sort=pl.get("sort", {}),
                     has_cover=pl.get("has_cover", False), track_ids=pl.get("track_ids", []),
                     position=pl.get("position", 0), owner=pl.get("owner", ""))
+                seen.add(pl["id"])
                 count += 1
             except Exception as e:
                 print(f"Warning: failed to index playlist {path}: {e}")
-        return count
-
-    def prune_stale(self, meta_dir: str, playlists_dir: str):
-        """Delete all DB rows so the subsequent rebuild only inserts what still has sidecars."""
         with self.get_connection() as conn:
-            conn.execute("DELETE FROM metadata_fields")
-            conn.execute("DELETE FROM audio_tags")
-            conn.execute("DELETE FROM audio_files")
-            conn.execute("DELETE FROM playlist_tracks")
-            conn.execute("DELETE FROM playlists")
+            conn.executemany("DELETE FROM playlists WHERE id=?", [(p,) for p in before - seen])
+        return count

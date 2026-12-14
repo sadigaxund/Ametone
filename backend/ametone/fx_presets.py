@@ -7,7 +7,6 @@ a library keeps it in its cache root. A remote-library backend passes `/fx-prese
 """
 from __future__ import annotations
 
-import json
 import os
 import threading
 from typing import Optional
@@ -37,12 +36,11 @@ def load() -> dict:
             return clean(accounts.get("fx_presets") or empty())
         except PresetError:
             return empty()
-    text = writeback.read_text(_path) if _path else None
-    if text is None:
-        return empty()
+    data = writeback.read_json(_path)
     try:
-        return clean(json.loads(text))
-    except (OSError, ValueError, PresetError):
+        return clean(data) if data else empty()
+    except PresetError as e:
+        writeback.set_aside(_path, e)
         return empty()
 
 
@@ -70,7 +68,7 @@ def _unique(items: list, what: str) -> list:
     for it in items:
         k = it["name"].lower()
         if k in seen:
-            raise PresetError(f'Two {what} are named "{it["name"]}".')
+            raise PresetError(f"Two {what} have the same name.")
         seen.add(k)
     return items
 
@@ -120,5 +118,5 @@ def save(doc) -> dict:
     if not _path:
         raise PresetError("Presets are not available here.")
     with _lock:
-        writeback.write_json(_path, data, indent=1)
+        writeback.write_json(_path, data, indent=1, mode=0o600)
     return data

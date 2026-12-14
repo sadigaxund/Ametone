@@ -79,7 +79,7 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
         // to both edges only when it has more cards than one row holds, so cards that all fit sit where the row has them.
         // pb-3 in both: the row's scrollbar lane, so the height is the same too. The fade marks an edge with more cards.
         <ScrollArea
-          ref={rowRef} data-browse-cards orientation="horizontal" fade
+          ref={rowRef} orientation="horizontal" fade
           className={`-mx-1 scroll-px-1 gap-x-3 px-1 pb-3 ${open ? `grid grid-cols-[repeat(auto-fill,6rem)] sm:grid-cols-[repeat(auto-fill,9rem)] ${shown.length > fit ? "justify-between" : "justify-start"}` : "flex snap-x"}`}
         >
           {cards}

@@ -1,7 +1,7 @@
 import { Button, Image, AmbientBackdrop, Tooltip } from "my-you-eye";
 import { TitleMarquee } from "./TitleMarquee";
 import { Music, X } from "lucide-react";
-import { trackTitle } from "@/api";
+import { artistText, trackTitle } from "@/api";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { trackCover } from "./NowPlayingBody";
 import { PlayPauseButton, StepButtons } from "./Transport";
@@ -25,11 +25,11 @@ function ProgressSweep() {
  * `sheet` (phones): the floating island (docs/plan.md 15.8, mock D https://claude.ai/artifact/9Mx8sqGhnk5TvndznYN7Eg):
  * 0.5rem from the sides and above the gesture bar, see-through so the backdrop shows behind it; the cover inset with
  * its corners parallel to the island's, the progress as a soft sweep, Play / Pause as the icon alone; a tap anywhere
- * else opens the player; a swipe to the right from its left side closes the player. `dock` (desktop views without the panel): a full-width bar with prev/play/next.
+ * else opens the player; a swipe to either side closes the player. `dock` (desktop views without the panel): a full-width bar with prev/play/next.
  */
 export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen?: () => void }) {
   const track = usePlayer((s) => s.track);
-  // A swipe to the right from its left side closes the player and clears the queue (owner, 2026-12-06).
+  // A swipe to either side closes the player and clears the queue (owner, 2026-12-06, both ways 2026-12-13).
   const { ref, ...swipe } = useSwipeAway<HTMLDivElement>(closePlayer);
   if (!track) return null;
   const hit = (
@@ -57,7 +57,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
         <Image src={trackCover(track)} alt="" aspect="square" radius="lg" fallback={<Music aria-hidden className="size-1/3" />} className="relative size-11 shrink-0" />
         <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
           <TitleMarquee className="text-sm font-semibold">{trackTitle(track)}</TitleMarquee>
-          <TitleMarquee className="text-xs text-fg/80">{track.artists.join(", ") || " "}</TitleMarquee>
+          <TitleMarquee className="text-xs text-fg/80">{artistText(track)}</TitleMarquee>
         </div>
         {hit}
         <span data-no-swipe className="relative shrink-0">
@@ -80,7 +80,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
           <Image src={trackCover(track)} alt="" aspect="square" radius="sm" fallback={<Music aria-hidden className="size-1/3" />} className="relative size-16 shrink-0" />
           <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
             <TitleMarquee className="text-sm font-semibold">{trackTitle(track)}</TitleMarquee>
-            <TitleMarquee className="text-xs text-fg/80">{track.artists.join(", ") || " "}</TitleMarquee>
+            <TitleMarquee className="text-xs text-fg/80">{artistText(track)}</TitleMarquee>
           </div>
           {hit}
         </div>

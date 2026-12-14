@@ -5,11 +5,12 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { useIdle } from "@/util/idle";
 import { isPhoneUi } from "@/app/uiScale";
-import { getAudio } from "@/features/player/engine";
+import { allAudio, getAudio } from "@/features/player/engine";
 import { usePlayer } from "@/stores/playerStore";
 import { rainColours, toRgb } from "./colours";
 import { useColour } from "./accent";
 import { BackdropEngine, type Surfaces } from "./engine";
+import { onLiveFrame } from "./live";
 import { loadAnalysis, stepMusic } from "./music";
 import type { ToWorker } from "./backdropWorker";
 import type { BackdropPrefs } from "./prefs";
@@ -86,38 +87,47 @@ function hand(el: HTMLCanvasElement | null): number | null {
 
 /** The player's clock and the track's analysis, for the worker's music (the logo's runs on the page). */
 function bridgeMusic(spectrumWanted: () => boolean) {
-  const el = getAudio();
   const clock = () => {
     const { track } = usePlayer.getState();
+    const el = getAudio(); // a crossfade swaps the element
     // The sound itself decides (not the shown state, which once disagreed with it).
     post({ type: "clock", t: track ? el.currentTime : 0, playing: !!track && !el.paused, at: performance.timeOrigin + performance.now() });
   };
-  let key = "", spec = false;
+  let key = "", spec = false, has = false, at = 0;
   const analysis = () => {
-    const { track } = usePlayer.getState();
+    const { track, playing } = usePlayer.getState();
     const k = track ? `${track.id}@${track.updated_at}` : "", want = spectrumWanted() || (k === key && spec);
-    if (k === key && want === spec) return;
+    // Without an analysis (it failed, e.g. the server was away), ask again every 10 s while the track plays.
+    const retry = !!track && playing && !has && performance.now() - at > 10_000;
+    if (k === key && want === spec && !retry) return;
     if (k !== key) post({ type: "analysis", analysis: null });
     key = k;
     spec = want;
-    if (track) void loadAnalysis(track, want).then((a) => { if (key === k) post({ type: "analysis", analysis: a }); });
+    has = false;
+    at = performance.now();
+    if (track) void loadAnalysis(track, want).then((a) => { if (key === k) { has = !!a; post({ type: "analysis", analysis: a }); } });
   };
   // timeupdate (about 4 a second) keeps the worker's clock true; the rest are the jumps.
   const events = ["play", "playing", "pause", "seeked", "ratechange", "timeupdate", "emptied", "loadedmetadata"];
-  events.forEach((ev) => el.addEventListener(ev, clock));
+  // Both elements (crossfade.ts): the clock reads the playing one either way.
+  const onEvent = () => { clock(); analysis(); }; // analysis(): a missing one is asked for again (10 s apart)
+  for (const el of allAudio()) events.forEach((ev) => el.addEventListener(ev, onEvent));
   const off = usePlayer.subscribe((s, was) => {
     if (s.track !== was.track || s.playing !== was.playing) {
       clock();
       analysis();
     }
   });
+  // Import's preview, measured as it plays, takes over while it plays.
+  const offLive = onLiveFrame((frame, hits) => post({ type: "live", frame, hits }));
   clock();
   analysis();
   return {
     analysis,
     stop: () => {
-      events.forEach((ev) => el.removeEventListener(ev, clock));
+      for (const el of allAudio()) events.forEach((ev) => el.removeEventListener(ev, onEvent));
       off();
+      offLive();
     },
   };
 }

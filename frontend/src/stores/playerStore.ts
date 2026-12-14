@@ -72,7 +72,7 @@ export const usePlayer = create<PlayerState & PlayerActions>((set) => ({
   queue: [],
   sleep: "off",
   sleepEndsAt: null,
-  showQueue: true,
+  showQueue: false,
   expanded: false,
   ...readModes(),
   order: [],

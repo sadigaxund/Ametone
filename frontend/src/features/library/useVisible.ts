@@ -3,7 +3,7 @@ import { hasPhoneRows, notOnServer } from "./phoneRows";
 import type { LibraryItem, PlaylistDetail } from "@/api";
 import { useStoredIds } from "@/features/offline/useStoredIds";
 import { useStatsList } from "@/features/stats/statsList";
-import { useLibraryUi } from "@/stores/libraryUi";
+import { useListUi } from "@/stores/libraryUi";
 import { usePlaylistDetail } from "./data";
 import { applyFilters, applySort, DEFAULT_SORT, dynamicTracks, PLAYLIST_ORDER, trackKey } from "./filter";
 import type { ListSource } from "./route";
@@ -30,17 +30,21 @@ export interface Visible {
   offlineSource: boolean;
   /** The list holds Music Folder files beside a server (On This Phone): "Not on the server" applies. */
   phoneList: boolean;
+  /** Only tracks whose file is not found are shown. */
+  missingOnly: boolean;
 }
 
 /** Legacy `sourceItems()` -> `applyFilters` -> `applySort`. Dynamic playlists are evaluated client-side. */
 export function useVisible(source: ListSource, items: LibraryItem[], opts?: { ordered?: boolean }): Visible {
-  const ui = useLibraryUi();
+  const ui = useListUi();
   const stored = useStoredIds();
   const statsList = useStatsList((s) => s.list);
   const offlineOnly = source.type === "offline" || ui.offlineOnly;
   // "Not on Server" only means something in On This Phone beside a server; elsewhere it rests until that list.
   const phoneList = hasPhoneRows(items);
   const phoneFilter = ui.notOnServer && phoneList;
+  // Rests once nothing is missing any more: its switch is gone then.
+  const missingOnly = useMemo(() => ui.missingOnly && items.some((it) => it.missing), [ui.missingOnly, items]);
   const pid = source.type === "playlist" ? source.id : null;
   const folderId = source.type === "folder" ? source.id : null;
   const detail = usePlaylistDetail(pid);
@@ -73,9 +77,9 @@ export function useVisible(source: ListSource, items: LibraryItem[], opts?: { or
   const visible = useMemo(() => {
     const filtered = applyFilters(sourceItems, { search: ui.search, favOnly, filters: ui.filters }).filter(
       (it) => !offlineOnly || stored.has(it.id),
-    ).filter((it) => !phoneFilter || notOnServer(it));
+    ).filter((it) => (!phoneFilter || notOnServer(it)) && (!missingOnly || it.missing));
     return sortField === PLAYLIST_ORDER ? filtered : applySort(filtered, sortField, ui.sortDir);
-  }, [sourceItems, ui.search, ui.filters, ui.sortDir, favOnly, sortField, offlineOnly, stored, phoneFilter]);
+  }, [sourceItems, ui.search, ui.filters, ui.sortDir, favOnly, sortField, offlineOnly, stored, phoneFilter, missingOnly]);
 
   return {
     visible,
@@ -84,12 +88,13 @@ export function useVisible(source: ListSource, items: LibraryItem[], opts?: { or
     playlistStatus: pid === null ? "idle" : detail.status,
     sortField,
     manualOrder: manual === true && sortField === PLAYLIST_ORDER,
-    narrowed: ui.search !== "" || ui.filters.length > 0 || favOnly || offlineOnly || phoneFilter,
+    narrowed: ui.search !== "" || ui.filters.length > 0 || favOnly || offlineOnly || phoneFilter || missingOnly,
     hiding:
-      ui.search !== "" || ui.filters.length > 0 || (ui.favOnly && source.type !== "favorites") || (ui.offlineOnly && source.type !== "offline") || phoneFilter,
+      ui.search !== "" || ui.filters.length > 0 || (ui.favOnly && source.type !== "favorites") || (ui.offlineOnly && source.type !== "offline") || phoneFilter || missingOnly,
     baseCount: source.type === "favorites" ? sourceItems.filter((it) => it.favorite).length : sourceItems.length,
     favOnly,
     offlineSource: source.type === "offline",
     phoneList,
+    missingOnly,
   };
 }

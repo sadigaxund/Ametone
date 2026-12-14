@@ -2,7 +2,7 @@
 // a long list) never holds a frame back. The page tells it the settings, colours, size, focus, the player's clock and
 // the track's analysis (bridge.ts); the music is worked out here from those (musicCore.ts).
 import { BackdropEngine, type EngineConfig } from "./engine";
-import { currentAnalysis, music, setAnalysis, stepCore, type Analysis } from "./musicCore";
+import { currentAnalysis, isLive, liveHit, music, setAnalysis, setLive, stepCore, type Analysis, type HitKind, type LiveFrame } from "./musicCore";
 import type { Rgb } from "./colours";
 import type { BackdropPrefs } from "./prefs";
 
@@ -18,6 +18,8 @@ export type ToWorker =
   /** The player at `t` seconds, playing or not, as of `at` (ms since the epoch, performance.timeOrigin based). */
   | { type: "clock"; t: number; playing: boolean; at: number }
   | { type: "analysis"; analysis: Analysis | null }
+  /** Music measured as it plays (Import's preview, live.ts): this frame and the hits in it; null when it stops. */
+  | { type: "live"; frame: LiveFrame | null; hits: HitKind[] }
   | { type: "stop" }
   /** Answered with the times of the last frames drawn (a check that a busy page does not hold frames back). */
   | { type: "frames" };
@@ -66,11 +68,15 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     case "analysis":
       setAnalysis(m.analysis);
       break;
+    case "live":
+      setLive(m.frame);
+      m.hits.forEach(liveHit);
+      break;
     case "stop":
       engine.stop();
       break;
     case "frames":
-      self.postMessage({ type: "frames", drawn: engine.drawn, music: { playing: music.playing, t: music.t, energy: music.energy, analysis: !!currentAnalysis(), spectrum: !!currentAnalysis()?.spec } });
+      self.postMessage({ type: "frames", drawn: engine.drawn, music: { live: isLive(), playing: music.playing, t: music.t, energy: music.energy, analysis: !!currentAnalysis(), spectrum: !!currentAnalysis()?.spec } });
       break;
   }
 };

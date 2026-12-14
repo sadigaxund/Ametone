@@ -1,11 +1,13 @@
 """
-Changes made while the server was away (docs/plan.md 9b): tag edits merged per field, the latest Favorite change wins,
-a listen sent twice counts once.
+Changes made while the server was away (SRV-40, docs/plan.md 9b): the last edit wins per detail and the value that
+lost is kept, the latest Favorite change wins, POST /changes answers each change on its own and takes none twice, a
+wrong device clock is corrected, an app without times merges as before, a listen sent twice counts once.
 
 Starts its own server on a throwaway library; nothing of yours is touched.
 Usage: python backend/tests/offline_merge_check.py   (project venv, ffmpeg; about 10 s)
 """
 import datetime
+import json
 import os
 import shutil
 import socket
@@ -38,7 +40,7 @@ def main() -> int:
     t.add(TALB(encoding=3, text="First"))
     t.save(mp3)
     port = (lambda s: (s.bind(("127.0.0.1", 0)), s.getsockname()[1], s.close())[1])(socket.socket())
-    env = {**os.environ, "SAVE_DIRECTORY": lib, "CACHE_DIRECTORY": cache, "LIBRARY_WRITE_DELAY": "0"}
+    env = {**os.environ, "SAVE_DIRECTORY": lib, "CACHE_DIRECTORY": cache, "AMETONE_AUTH": "off", "LIBRARY_WRITE_DELAY": "0"}
     srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "ametone.app:app", "--app-dir", ROOT, "--port", str(port)],
                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     c = httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=30)
@@ -82,6 +84,68 @@ def main() -> int:
         future = (datetime.datetime.now(datetime.UTC) + datetime.timedelta(seconds=5)).isoformat()
         c.patch(f"/library/{tid}/favorite", json={"favorite": False, "at": future})
         check("a newer offline Favorite change applies", not c.get(f"/library/{tid}").json()["favorite"])
+
+        # ---- With times (POST /changes): the last edit wins per detail.
+        now_utc = lambda **k: (datetime.datetime.now(datetime.UTC) - datetime.timedelta(**k)).isoformat()  # noqa: E731
+        key = item["track_id"]
+        send = lambda *changes, now=None: c.post("/changes", json={"now": now or now_utc(), "changes": list(changes), "reply": True})  # noqa: E731
+        sc = lambda: json.load(open(os.path.join(lib, ".ametone", "meta", f"{key}.json")))  # noqa: E731
+        now = c.get(f"/library/{tid}").json()
+        start = {"title": now["title"], "albums": now["albums"], "year": now["year"],
+                 "custom_tags": [{"key": k, "value": v} for k, v in now["custom_fields"].items()]}
+        edit = lambda i, at, **v: {"id": i, "kind": "edit", "track": key, "at": at, "base": start, "set": {**start, **v}}  # noqa: E731
+        c.patch(f"/library/{tid}", json={"title": "Server Title"})  # changed here, just now
+        r = send(edit("e1", now_utc(hours=2), title="Older Phone Title", year="1999"))
+        got = c.get(f"/library/{tid}").json()
+        check("an older edit loses to a later one on the server", got["title"] == "Server Title", got["title"])
+        check("its other detail is applied", str(got["year"]) == "1999", got["year"])
+        check("the value that lost is kept with the track", [x["value"] for x in sc().get("lost", {}).get("title", [])] == ["Older Phone Title"], sc().get("lost"))
+        time.sleep(0.05)
+        r = send(edit("e2", now_utc(), title="Later Phone Title"))
+        got = c.get(f"/library/{tid}").json()
+        check("a later edit wins over the server's", got["title"] == "Later Phone Title", (got["title"], r.json()))
+        check("and the server's value is kept", [x["value"] for x in sc()["lost"]["title"]] == ["Older Phone Title", "Server Title"], sc().get("lost"))
+        check("a detail left alone keeps its value", str(got["year"]) == "1999", got["year"])
+        r = send(edit("e2", now_utc(), title="Again"))
+        check("a change sent twice is answered as done and not made again", r.json()["results"][0].get("repeated") and c.get(f"/library/{tid}").json()["title"] == "Later Phone Title", r.text)
+
+        # A device whose clock is a day ahead: its older edit stays older.
+        ahead = now_utc(days=-1)
+        c.patch(f"/library/{tid}", json={"title": "Server Again"})
+        send(edit("e3", (datetime.datetime.now(datetime.UTC) + datetime.timedelta(hours=23)).isoformat(), title="Clock Ahead"), now=ahead)
+        check("a device's clock that is off is corrected", c.get(f"/library/{tid}").json()["title"] == "Server Again", c.get(f"/library/{tid}").json()["title"])
+
+        # Plays: each counts, at its own time.
+        before = c.get(f"/library/{tid}").json()["play_count"]
+        r = send({"id": "p1", "kind": "played", "track": key, "at": now_utc(days=3)}, {"id": "p2", "kind": "played", "track": key, "at": now_utc(days=2)},
+                 {"id": "p1", "kind": "played", "track": key, "at": now_utc(days=3)})
+        got = c.get(f"/library/{tid}").json()
+        check("two plays and one repeated count as two", got["play_count"] == before + 2, (before, got["play_count"]))
+        check("Last Played is when it was played", got["last_played"][:10] == now_utc(days=2)[:10], got["last_played"])
+        c.post(f"/library/{tid}/played")
+        send({"id": "p3", "kind": "played", "track": key, "at": now_utc(days=1)})
+        check("an earlier play does not move Last Played back", c.get(f"/library/{tid}").json()["last_played"][:10] == now_utc()[:10])
+
+        # Favorites keep when they were pressed: a third device's change from in between wins.
+        send({"id": "f1", "kind": "favorite", "track": key, "favorite": True, "at": now_utc(hours=-0)})
+        time.sleep(0.05)
+        send({"id": "f2", "kind": "favorite", "track": key, "favorite": False, "at": now_utc()})
+        c.patch(f"/library/{tid}/favorite", json={"favorite": True})
+        sid = sc()
+        check("a Favorite keeps the time it was pressed", "favorite_at" in sid, sid.get("favorite_at"))
+        send({"id": "f3", "kind": "favorite", "track": key, "favorite": False, "at": now_utc(minutes=5)})
+        check("an older Favorite change is ignored", bool(c.get(f"/library/{tid}").json()["favorite"]))
+
+        # Playlists, and changes that cannot be made: each answered on its own.
+        pl = c.post("/playlists", json={"name": "List"}).json()["id"]
+        r = send({"id": "l1", "kind": "playlist-add", "playlist": pl, "track": key, "at": now_utc()},
+                 {"id": "g1", "kind": "favorite", "track": "gone", "favorite": True, "at": now_utc()},
+                 {"id": "g2", "kind": "playlist-add", "playlist": "gone", "track": key, "at": now_utc()},
+                 {"id": "g3", "kind": "nonsense"},
+                 {"id": "l2", "kind": "playlist-add", "playlist": pl, "track": key, "at": now_utc()}).json()["results"]
+        check("each change has its own answer", [x["status"] for x in r] == [200, 404, 404, 422, 200], r)
+        check("the rest of the package is applied", c.get(f"/playlists/{pl}").json()["track_ids"] == [key])
+        check("more than 100 are refused", send(*[{"id": f"x{i}", "kind": "played", "track": key} for i in range(101)]).status_code == 422)
 
         # A listen sent twice (the answer was lost) counts once.
         body = {"id": "listen-1", "at": datetime.datetime.now(datetime.UTC).isoformat(), "track_id": item["track_id"],

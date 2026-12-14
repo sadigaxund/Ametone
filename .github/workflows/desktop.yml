@@ -19,6 +19,10 @@ on:
         description: "Attach to the release of that tag"
         type: boolean
         default: false
+      release:
+        description: "Release tag to attach to, when it is not the ref built (e.g. a fixed build script)"
+        required: false
+        default: ""
 
 # Actions are pinned to commits; only the last job may write (to the release).
 permissions:
@@ -27,6 +31,7 @@ permissions:
 env:
   TAG: ${{ github.event.release.tag_name || inputs.ref }}
   VERSION_IN: ${{ inputs.version }}
+  RELEASE: ${{ github.event.release.tag_name || inputs.release || inputs.ref }}
 
 jobs:
   tarball:
@@ -68,6 +73,8 @@ jobs:
       - run: tar -C dist -xzf dist/ametone-desktop-*-linux-x64.tar.gz
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - name: AppImage
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: packaging/appimage/build.sh "${{ needs.tarball.outputs.version }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -128,7 +135,9 @@ jobs:
         with:
           bundle: Ametone-${{ needs.tarball.outputs.version }}-x86_64.flatpak
           manifest-path: packaging/flatpak/build.yml
-          cache-key: flatpak-builder-${{ github.sha }}
+          # Keyed on the manifest template, not the commit: rubberband, ffmpeg and deno come from the cache until their
+          # versions change (each module is cached separately; only the ametone module rebuilds per release).
+          cache-key: flatpak-builder-${{ hashFiles('packaging/flatpak/io.github.sadigaxund.Ametone.yml') }}
 
   publish:
     needs: [tarball, appimage, flatpak-deps, flatpak]
@@ -152,4 +161,4 @@ jobs:
           find artifacts -type f \( -name '*.tar.gz' -o -name '*.AppImage' -o -name '*.flatpak' \) -exec cp {} out/ \;
           cp docker-compose.yml out/
           (cd out && sha256sum * > SHA256SUMS)
-          gh release upload "$TAG" out/* --clobber
+          gh release upload "$RELEASE" out/* --clobber

@@ -6,7 +6,7 @@
  * (src/features/offline) decides what is stored and downloads it in the background; this worker never starts a
  * download itself, so it never competes with playback. The one exception it handles: a big batch the page handed to
  * Background Fetch (Chromium; the browser finishes it even with the page closed) is written to the same folder here. File names must match
- * src/features/offline/names.ts: `k<fnv(t)>_<fnv(v)>_<quality>` (t = track_id, v = updated_at, both in the URL),
+ * src/features/offline/names.ts: `k<fnv(t)>_<fnv(v)>_<quality>` (t = track_id, v = the audio version, both in the URL),
  * plus `<name>.ok` (JSON: type, size) once complete.
  * Range requests slice the stored File, which reads only the bytes asked for.
  *

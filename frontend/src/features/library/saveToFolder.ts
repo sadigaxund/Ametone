@@ -12,6 +12,7 @@ import { APP_BUILD } from "@/app/appBuild";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
+import { playDoneSound } from "@/features/ambient/done";
 import { scheduleSync } from "@/features/offline/sync";
 
 /** Save to Music Folder is offered: the Android app, on a server. */
@@ -30,7 +31,7 @@ export async function saveToFolder(items: LibraryItem[], what: string) {
   if (!p || running) return;
   const todo = notInFolder(items);
   if (!todo.length) {
-    toastInfo("Already in your Music Folder", items.length === 1 ? undefined : "Every track of it is there.");
+    toastInfo(items.length === 1 ? "Already in your Music Folder" : "Every track is already in your Music Folder");
     return;
   }
   let folder = await musicFolder();
@@ -44,14 +45,14 @@ export async function saveToFolder(items: LibraryItem[], what: string) {
   const n = todo.length;
   const ok = await confirm({
     title: `Save ${what} to your Music Folder?`,
-    description: `${n} track${n === 1 ? "" : "s"}${bytes ? `, ${fmt(bytes)}` : ""}, into "${folder.name}". They become files on this phone and play from there; tracks already in the folder are skipped.`,
+    description: `${n} track${n === 1 ? "" : "s"}${bytes ? `, ${fmt(bytes)}` : ""}, into "${folder.name}". They become files on this phone and play from there. Tracks already in the folder are skipped.`,
     confirmLabel: "Save",
   });
   if (!ok) return;
   running = true;
-  if (n > 1) toastInfo(`Saving ${n} tracks…`, "You can keep using the app.");
+  if (n > 1) toastInfo(`Saving ${n} tracks, you can keep using the app`);
   let saved = 0;
-  const errors: string[] = [];
+  let failed = 0;
   try {
     for (const it of todo) {
       try {
@@ -68,14 +69,17 @@ export async function saveToFolder(items: LibraryItem[], what: string) {
         saveSoon();
         saved++;
       } catch (e) {
-        errors.push(`${it.title}: ${e instanceof Error ? e.message : String(e)}`);
+        failed++;
+        console.warn("Save to Music Folder failed", e);
       }
     }
   } finally {
     running = false;
   }
+  // full-refetch: several tracks were copied into the phone's Music Folder (the phone's own lists, read on the device).
   await queryClient.invalidateQueries();
   scheduleSync(300); // offline copies of what is now in the folder are not needed any more
-  if (saved) toastInfo(`Saved ${saved} track${saved === 1 ? "" : "s"} to your Music Folder`, `In "${folder.name}". They play from there now.`);
-  if (errors.length) toastError(`Not saved: ${errors.slice(0, 3).join("; ")}${errors.length > 3 ? ` and ${errors.length - 3} more` : ""}`);
+  if (saved) void playDoneSound(); // the same drop as a finished Import (IMP-57); silent while music plays
+  if (saved) toastInfo(`Saved ${saved} track${saved === 1 ? "" : "s"} to your Music Folder`);
+  if (failed) toastError(`${failed} track${failed === 1 ? "" : "s"} not saved to your Music Folder`);
 }

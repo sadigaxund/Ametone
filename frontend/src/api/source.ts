@@ -1,4 +1,6 @@
 import { apiGet, apiPost } from "./client";
+import { phoneAnswers } from "./server";
+import { PIECES_ABOVE, postFormProgress, uploadInPieces } from "./uploads";
 
 export interface SourceSearchResult {
   video_id: string;
@@ -57,12 +59,20 @@ export interface SilenceInfo {
 export const sourceSearch = (q: string, source?: string) =>
   apiGet<{ results: SourceSearchResult[] }>("/source-search", { query: { q, ...(source ? { source } : {}) } });
 export const searchSource = (url: string) => apiGet<SourceInfo>("/search", { query: { url } });
+/** The tracks of a link to several, to pick from; `results: null` when it names one track. */
+export const sourceItems = (url: string) =>
+  apiGet<{ results: SourceSearchResult[] | null }>("/source-items", { query: { url } });
 export const getCacheStatus = (url: string) =>
   apiGet<CacheStatus>("/cache-status", { query: { url } });
-export const uploadSource = (file: File) => {
+export const uploadSource = async (file: File, opts: { signal?: AbortSignal; onProgress?: (sent: number, total: number) => void } = {}) => {
   const fd = new FormData();
+  if (file.size > PIECES_ABOVE) {
+    fd.append("staged", await uploadInPieces(file, undefined, opts.onProgress, opts.signal));
+    return apiPost<UploadInfo>("/upload", fd, { signal: opts.signal });
+  }
   fd.append("file", file);
-  return apiPost<UploadInfo>("/upload", fd);
+  if (opts.onProgress && !phoneAnswers("/upload")) return postFormProgress<UploadInfo>("/upload", fd, opts.onProgress, opts.signal);
+  return apiPost<UploadInfo>("/upload", fd, { signal: opts.signal });
 };
 export const getSilenceInfo = (q: { url?: string; source_id?: string; silence_thresh: number }) =>
   apiGet<SilenceInfo>("/silence-info", { query: q });

@@ -17,7 +17,7 @@ Goal: tracks play instantly and offline on phones and desktops. A first play ove
 | Same code for phone and desktop browsers | Yes | Differences: Background Fetch (Chromium) for big batches, and Wi-Fi detection only on Android. |
 | Kept items | Never evicted automatically. What doesn't fit waits ("waiting for space"), and Settings shows how much is missing, with three fixes: raise the budget, switch to Compact, keep less. | Silently dropping something the user chose is the confusing case. |
 | Automatic copies | Off until the user turns them on (revised 2026-12-02: a visitor's browser must not start downloading the library). Then: favorites, most played, recent; they only use space left over by kept items. When over budget, the least played go first. | One rule: "evict the least played" equals "keep the most played". |
-| Quality | Global Offline Quality (Original / Compact), plus a per-kept-item override, only in Settings. Streaming Quality: Original / Compact on Data (default) / Compact. | The library never shows quality. |
+| Quality | Global Offline Quality (Original / Compact), one setting for everything kept (superseded 2026-12-06: no per-item override). Streaming Quality: Original / Compact on Data (default) / Compact. | The library never shows quality. |
 | Compact copies | Opus 160 kbps, stored on the server's cache SSD; made at save time, plus a backfill pass for existing tracks. Disposable, rebuilt from the originals. About 1/6 the size. | Seeking breaks in an on-the-fly transcode, and the CPU work would repeat. The SSD keeps the HDD idle. "Compact", not "preview" (preview means the effects preview). |
 | Kept item | A track, playlist, album, artist or Favorites. A kept playlist also keeps tracks added later. | |
 | Existing "Download" menu item | Renamed "Save File" (it saves a file to the device's Downloads folder) | Keep Offline is the new action. |
@@ -64,7 +64,7 @@ Goal: tracks play instantly and offline on phones and desktops. A first play ove
 
 ## Settings
 
-The page has one card per section. A section index on the left scrolls the page and marks the current section; on a phone the index becomes a row of chips. Every description is one line at 12 px. Sections that don't apply are hidden.
+The page has one card per section. A section index on the left scrolls the page and marks the current section; on a phone the index is hidden and the sections stack (superseded: no chips on a phone). Every description is one line at 12 px (superseded 2026-12-06: one line on a computer, may wrap to two on a phone, never cut). Sections that don't apply are hidden.
 
 1. **Library**
    - **Location:** This Computer / Ametone Server.
@@ -78,7 +78,7 @@ The page has one card per section. A section index on the left scrolls the page 
      - Add Server opens the same form, empty.
    - **Token migration:** the old global Access ID and secret move onto every existing address once, so nothing disconnects.
 2. **Storage & Offline** (this device)
-   - **Header:** a red "Remove All" button. It asks first, then empties the device and keeps it empty: nothing stays kept and automatic copies turn off (revised 2026-12-01: it used to download everything again at once).
+   - **Header:** a red "Remove All" button (superseded: the button is a plain "Clear"). It asks first, then empties the device and keeps it empty: nothing stays kept and automatic copies turn off (revised 2026-12-01: it used to download everything again at once).
    - **Usage meter:** kept / automatic / free, plus free space on the disk.
    - **Settings:** Offline Budget (GB), Offline Quality, Streaming Quality, Automatic Copies, Download On (Wi-Fi Only / Any Network; phones only).
    - **Kept Offline list:** each row shows an icon, the name, "182 of 230 · 19.4 GB" and "N waiting" if any, then an Original/Compact dropdown and ×. Add opens a picker.
@@ -88,6 +88,7 @@ The page has one card per section. A section index on the left scrolls the page 
    - No refresh button: the hot tier syncs every 30 minutes and when its size changes.
 4. **Display:** Interface Size; Daily Stories (on by default: full screen on the first open of the day; the Stats tab always shows them). Added 2026-12-02.
 5. **Maintenance**
+   *Superseded 2026-12-03: Maintenance is merged into Server Storage (docs/spec/settings.md SET-18).*
    - Find New Files: a Subfolders switch and a Scan button.
    - Rebuild Index.
 
@@ -194,7 +195,7 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [x] Stopping Keep Offline on a large item asks first
 
 **5. Settings**
-- [x] One card per section; section index on the left (chips on a phone) that scrolls and marks the current section
+- [x] One card per section; section index on the left (no chips on a phone: hidden, sections stack; superseded) that scrolls and marks the current section
 - [x] Every description one line at 12 px; sections that don't apply hidden
 - [x] Library: Location segmented control
 - [x] Servers list: grip, status dot (green answers, red down), address, key mark if a token is set, response time or "Down", chevron
@@ -203,10 +204,10 @@ Tick an item (`[x]`) in the same commit that builds it. A session that starts af
 - [x] Inline editor: Address; Cloudflare Access ID + secret for that server only (secret placeholder "Saved"); test result, Remove, Cancel, Save & Test right under the fields
 - [x] Add Server opens the same form, empty
 - [x] Settings model: a list of servers with per-server tokens; the old global token copied onto every existing address once
-- [x] Storage & Offline: red "Remove All" in the header, with a confirm dialog that states the space freed
+- [x] Storage & Offline: red "Remove All" in the header (superseded: now a plain "Clear"), with a confirm dialog that states the space freed
 - [x] Usage meter: kept / automatic / free, plus free space on the disk
 - [x] Rows: Offline Budget, Offline Quality, Streaming Quality, Automatic Copies, Download On
-- [x] Kept Offline list: icon, name, "182 of 230 · 19.4 GB" (+ "N waiting"), Original/Compact dropdown, ×; Add opens a picker; one line on a phone
+- [x] Kept Offline list: icon, name, "182 of 230 · 19.4 GB" (+ "N waiting"), ~~Original/Compact dropdown~~ (removed 2026-12-06), ×; Add opens a picker; one line on a phone
 - [x] Server Storage: three meters together (Hot Tier, Compact Copies, Preview Cache), then Hot Tier Size and Preview Cache Size; no refresh button
 - [x] Display: Interface Size
 - [x] Maintenance: Find New Files (Subfolders switch + Scan) and Rebuild Index

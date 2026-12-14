@@ -1,7 +1,7 @@
 // OS media integration for library playback (updateMediaSession / bindMediaHandlers in library.js).
 // Coordinated with the download preview through `mediaOwner`: whoever plays last re-applies its
 // own metadata + handlers, and only the owner may change `playbackState`.
-import { coverUrl, trackTitle, type LibraryItem } from "@/api";
+import { trackCoverUrl, artistText, trackTitle, type LibraryItem } from "@/api";
 import { getMediaOwner, setMediaOwner } from "@/util/mediaOwner";
 import { usePlayer } from "@/stores/playerStore";
 import { getAudio, seekAudio } from "./engine";
@@ -14,14 +14,14 @@ const supported = () => "mediaSession" in navigator;
 
 export function updateMetadata(track: LibraryItem | null = usePlayer.getState().track) {
   if (!track) return;
-  const src = new URL(coverUrl(track.id, track.updated_at, 600), window.location.href).href; // absolute; the app's page is elsewhere
-  nativeUpdate({ title: trackTitle(track), artist: track.artists.join(", "), album: track.album || "", artwork: src });
+  const src = new URL(trackCoverUrl(track, 600), window.location.href).href; // absolute; the app's page is elsewhere
+  nativeUpdate({ title: trackTitle(track), artist: artistText(track), album: track.album || "", artwork: src });
   if (!supported()) return;
   // Firefox can throw on artwork shapes it dislikes; never let that break playback.
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: trackTitle(track),
-      artist: track.artists.join(", "),
+      artist: artistText(track),
       album: track.album || "",
       artwork: ["96x96", "256x256", "512x512"].map((sizes) => ({ src, sizes, type: "image/jpeg" })),
     });
@@ -47,11 +47,11 @@ export function updatePosition() {
 }
 
 export function bindHandlers() {
-  const el = getAudio();
+  const el = () => getAudio(); // asked at each press: a crossfade swaps the element
   bindNative({
-    play: () => softPlay(el),
-    pause: () => softPause(el),
-    stop: () => softPause(el),
+    play: () => softPlay(el()),
+    pause: () => softPause(el()),
+    stop: () => softPause(el()),
     previous: previousOrRestart,
     next: () => step(1),
     seekto: (t) => {
@@ -68,8 +68,8 @@ export function bindHandlers() {
       /* unsupported action */
     }
   };
-  set("play", () => softPlay(el));
-  set("pause", () => softPause(el));
+  set("play", () => softPlay(el()));
+  set("pause", () => softPause(el()));
   set("previoustrack", previousOrRestart);
   set("nexttrack", () => step(1));
   set("seekto", (d) => {
@@ -78,8 +78,8 @@ export function bindHandlers() {
       updatePosition();
     }
   });
-  set("seekbackward", (d) => seekAudio(el.currentTime - (d.seekOffset || SEEK_DEFAULT)));
-  set("seekforward", (d) => seekAudio(Math.min(el.duration || 1e9, el.currentTime + (d.seekOffset || SEEK_DEFAULT))));
+  set("seekbackward", (d) => seekAudio(el().currentTime - (d.seekOffset || SEEK_DEFAULT)));
+  set("seekforward", (d) => seekAudio(Math.min(el().duration || 1e9, el().currentTime + (d.seekOffset || SEEK_DEFAULT))));
 }
 
 /** Library `play`: take the session (Firefox/Zen only pick metadata + handlers up after a play). */

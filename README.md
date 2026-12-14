@@ -8,218 +8,76 @@
 
 [![Docker image](https://img.shields.io/docker/v/sakhund/ametone?sort=semver&style=flat-square&label=docker&color=38bdf8)](https://hub.docker.com/r/sakhund/ametone)
 [![Docker pulls](https://img.shields.io/docker/pulls/sakhund/ametone?style=flat-square&color=38bdf8)](https://hub.docker.com/r/sakhund/ametone)
-[![Build](https://img.shields.io/github/actions/workflow/status/sadigaxund/Ametone/docker-image.yml?style=flat-square&label=build)](https://github.com/sadigaxund/Ametone/actions/workflows/docker-image.yml)
+[![Linux desktop](https://img.shields.io/github/v/release/sadigaxund/Ametone?style=flat-square&label=linux%20desktop&color=38bdf8)](https://github.com/sadigaxund/Ametone/releases/latest)
+[![Android](https://img.shields.io/badge/android-Google%20Play%20%C2%B7%20soon-3ddc84?style=flat-square&logo=android&logoColor=white)](docs/guide/android.md)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg?style=flat-square)](LICENSE)
-<!-- ![Platform](https://img.shields.io/badge/platform-web%20%7C%20linux%20%7C%20android-lightgrey.svg?style=flat-square) -->
 
-[Install](#install) • [What it does](#what-it-does) • [How it works](#how-it-works) • [Configuration](#configuration)
+[Quick Start](#quick-start) • [What It Does](#what-it-does) • [Guide](docs/guide/README.md)
 
 </div>
 
-Ametone keeps your music in plain files on your own disk and plays it everywhere. Bring in a track from a link or a file, shape its sound, tag it, and save it. Then play it from any phone, tablet or computer, online or off.
+Ametone keeps your music as plain files in a folder you choose, and plays it on every browser, phone and computer you own, online or off.
 
 <p align="center">
-  <img src="docs/screenshots/library-live.webp" alt="The Library with rain, ripples and mist moving behind it, a track playing in the panel" width="100%" />
-  <br>
-  <em>Browse by album, artist, genre or year. Rain, mist and optional background sound when the music stops.</em>
+  <img src="docs/screenshots/hero.webp" alt="The Library with rain falling behind it and a track playing" width="100%" />
 </p>
 
-> [!TIP]
-> Try it on a made-up library first: `python backend/main.py --demo` starts with 32 tracks and a year of listening.
+## Quick Start
 
-## Install
+| | | |
+|---|---|---|
+| **A server** | On a NAS or any Linux machine, with Docker. | [Set it up →](docs/guide/server.md) |
+| **The desktop app** | Linux: AppImage, Flatpak or Nix. | [Install it →](docs/guide/desktop.md) |
+| **The Android app** | On its own, or with your server. | [Get it →](docs/guide/android.md) |
 
-**Docker** (a server, a NAS, any Linux box)
+Every other setup, and every setting, is in the [guide](docs/guide/README.md).
 
-```console
-docker run -d --name ametone -p 8000:8000 \
-  -v /path/to/music:/music \
-  -v /path/to/cache:/cache \
-  -e SAVE_DIRECTORY=/music \
-  -e PUID=$(id -u) -e PGID=$(id -g) \
-  sakhund/ametone:latest
-```
-
-Open `http://localhost:8000`. With Compose, edit the paths in [`docker-compose.yml`](docker-compose.yml) and run `docker compose up -d`.
-
-**Links and search** come from source plugins. Ametone itself imports audio files; add source plugins with `-e AMETONE_PLUGINS=<package name or Git address>` to fetch from links and search, for example `https://github.com/sadigaxund/ametone-spotdl` for Spotify links. Plugins install themselves on start and are listed in **Settings › Plugins**.
-
-**Desktop app** (Linux, with Nix)
-
-```console
-nix run github:sadigaxund/Ametone#ametone-desktop
-```
-
-`nix profile install github:sadigaxund/Ametone#ametone-desktop` adds it to your app menu. It brings its own Python, ffmpeg and Electron. The app keeps its library in a folder on your computer, or uses your Ametone server.
-
-**Python** (Python 3.11+ and ffmpeg)
-
-```console
-git clone https://github.com/sadigaxund/Ametone.git && cd Ametone
-pip install .
-ametone --save-dir ~/Music
-```
-
-The UI is prebuilt into the Docker image and the Nix package. From a checkout, build it once with `cd frontend && npm ci && npm run build`.
-
-> [!TIP]
-> Serve Ametone over HTTPS (`tailscale serve`, or a reverse proxy with a certificate). Phones then get lock-screen controls, offline copies and the home-screen install.
-
-## What it does
+## What It Does
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/download.webp" alt="Effects and metadata while saving a track" /></td>
-    <td width="50%"><img src="docs/screenshots/stats.webp" alt="Stats: stories, totals and a year of listening" /></td>
+    <td width="55%"><img src="docs/screenshots/import-search.webp" alt="Searching the Internet Archive from Import" /></td>
+    <td>
+      <h3>Bring Music In</h3>
+      Drop in files or whole folders, or search and paste links through plugins. Openly licensed music from the Internet Archive comes built in.
+    </td>
   </tr>
   <tr>
-    <td><sub>Shape the sound while it plays, then tag and save.</sub></td>
-    <td><sub>Stories and totals from your own listening, kept on your server.</sub></td>
+    <td>
+      <h3>Tag It Your Way</h3>
+      Title, artist, album, cover, and any field you make up. Everything is written into the file, so other players see it too.
+    </td>
+    <td width="55%"><img src="docs/screenshots/tag-it.webp" alt="The Metadata card with a cover, title, artist and custom tags" /></td>
+  </tr>
+  <tr>
+    <td width="55%"><img src="docs/screenshots/shape-sound.webp" alt="The effects card with Slowed + Reverb on, and the track's preview" /></td>
+    <td>
+      <h3>Shape the Sound</h3>
+      Slowed + Reverb, Nightcore, 8D, EQ, space and speed. Changes play live while the track plays, and the saved file sounds exactly like what you heard.
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <h3>Play Everywhere</h3>
+      In the browser, on Android and on the desktop. Keep tracks offline, crossfade between them, and pick up on another device where you left off.
+    </td>
+    <td width="55%"><img src="docs/screenshots/play-everywhere.webp" alt="The library and the player on a phone" /></td>
+  </tr>
+  <tr>
+    <td width="55%"><img src="docs/screenshots/stats.webp" alt="Stats: stories about the month, totals and a year of listening" /></td>
+    <td>
+      <h3>See Your Listening</h3>
+      Daily stories, streaks and a whole year of listening, kept on your own server and nowhere else.
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <h3>Share a List</h3>
+      Send a link. Friends listen in their browser without an account, until the link ends.
+    </td>
+    <td width="55%" align="center"><img src="docs/screenshots/share.webp" alt="A shared list opened on a phone" width="300" /></td>
   </tr>
 </table>
-
-**Save**
-
-- Bring in a track from a link, a search or an audio file you drop in.
-- Cut it to a time range, and save as MP3 320, FLAC or WAV in one encode.
-- Tag title, artist, album, genre, year, cover art and any field you invent.
-
-**Shape**
-
-- Five effect groups: Tone, Enhance, Space, Speed and Output, each with its own on/off switch.
-- Looks apply a whole sound in one click: Slowed + Reverb, Nightcore, 8D Audio, Concert and more. Save your own.
-- The preview changes in place while it plays, with no gap. The saved file sounds exactly like the preview.
-
-**Play**
-
-- Browse by album, artist, genre, year or any tag you pin.
-- Manual playlists, and dynamic ones built from rules like "played 10+ times" or "not heard in 3 months".
-- Shuffle, repeat, a queue and a sleep timer. Media keys and lock-screen controls on Linux and Android.
-- Pick up on another device: start on the computer, pause from the phone.
-
-**Keep**
-
-- Every track stays a normal audio file in your folder. Other players, like Jellyfin, read the same files.
-- Each browser keeps the tracks you choose for offline play, downloaded in the background.
-- Favourite and recent tracks are mirrored to the SSD, so the music disk can sleep.
-- A desktop app or a second server can use the library of your main server, over the LAN first and the internet second.
-
-**Feel**
-
-- Fog behind the page, in Rain Blue or the playing cover's colours, that brightens on the loud moments of a track.
-- Rain and ripples, or none of it. Everything rests when the window is hidden.
-- Background sound while no music plays: nine mixes of rain, waves, wind and fire, fading out when a track starts.
-
-<details>
-<summary><b>Phone screenshots</b></summary>
-<br>
-<p align="center">
-  <img src="docs/screenshots/mobile-library.webp" width="240" alt="Library on a phone" />
-  <img src="docs/screenshots/mobile-player.webp" width="240" alt="The player on a phone" />
-  <img src="docs/screenshots/mobile-stats.webp" width="240" alt="Stats on a phone" />
-</p>
-</details>
-
-## How it works
-
-One small server owns the library. It serves the web app, so every device opens the same address and nothing needs installing.
-
-Your music folder holds the audio files and a hidden `.ametone/` folder. That folder keeps each track's details, playlists, stats and the original source, so a track can be re-rendered without fetching it again. The database lives in the cache folder and is rebuilt from `.ametone/` whenever it is missing.
-
-The effect preview plays 2-second lossless segments on one audio clock. The server renders them in 10-second chunks around the playhead, through the same filter graph the export uses. A change starts the new mix at the same sample and crossfades to it. The design notes are in [`docs/`](docs/).
-
-## Configuration
-
-Settings come from the command line, then environment variables, then the **Settings** page. Cache sizes can be changed on the page; a value set by environment shows there read-only.
-
-| Flag | Environment | Default | Effect |
-|---|---|---|---|
-| `--save-dir` | `SAVE_DIRECTORY` | none | The music library. Without it, files download to the browser instead. |
-| `--cache-dir` | `CACHE_DIRECTORY` | `~/.cache/ametone` | Working files and the database. `/cache` in Docker. |
-| | `HOT_CACHE_GB` | `2` | SSD space for favourite and recent tracks. |
-| | `PREVIEW_CACHE_GB` | `2` | Space for rendered effect previews. |
-| | `REMOTE_URLS` | none | Use another Ametone server's library: its addresses, tried in order, comma-separated. |
-| | `REMOTE_ACCESS_ID`, `REMOTE_ACCESS_SECRET` | none | A Cloudflare Access service token for those addresses. |
-| | `PUID`, `PGID` | `568` | Docker only. The user and group that own written files. |
-| | `AMETONE_PLUGINS` | none | Source plugins to install, space-separated, as package names (from PyPI), Git or zip links, e.g. `https://github.com/sadigaxund/ametone-spotdl`. They live in the cache folder. |
-| | `AMETONE_ALLOW_PLUGIN_INSTALL` | `0` | `1` lets **Settings › Plugins** add, update and remove plugins from any device (that runs code on the server; until sign-in exists it is allowed only from the server's own machine). |
-| | `YTDLP_AUTO_UPDATE` | `1` | Docker only. `0` skips updating plugins on start. |
-| | `LIBRARY_WRITE_DELAY` | `15` | Minutes small edits (titles, plays, playlists) wait on the cache disk before they are written to the music disk together; sooner when it is awake anyway. `0` writes each at once. |
-| | `LIBRARY_WRITE_BATCH` | `50` | Write the waiting edits once this many have collected. |
-| | `SERVE_UI` | `1` | `0` runs the server for the apps only: no web app at its address (share links still work). |
-| | `LOG_LEVEL` | `INFO` | Log detail. |
-
-<details>
-<summary><b>Desktop app settings</b></summary>
-<br>
-
-On first start the app asks where the library is: a folder on this computer, or an Ametone server. **Settings › Library** changes it later, along with the server addresses and the Access token.
-
-Its files live in `~/.config/ametone-desktop`. You can edit them while the app is closed.
-
-```jsonc
-// desktop.json: a folder on this computer, or null to use a server
-{ "libraryDir": "/home/me/Music" }
-```
-
-| Environment | Effect |
-|---|---|
-| `AMETONE_PYTHON` | The Python that runs the server, from a checkout. The Nix package brings its own. |
-| `AMETONE_NO_PLUGIN_UPDATE` | `1` skips updating plugins on start. Add plugins in **Settings › Plugins**. |
-
-From a checkout: `cd desktop && npm install && AMETONE_PYTHON=$(which python) npm start`.
-
-</details>
-
-<details>
-<summary><b>Sharing over the internet (Cloudflare)</b></summary>
-<br>
-
-A Shared list is opened at `<Public Address>/share/<name>/`. Guests only ever load paths under `/share/`, so behind Cloudflare Tunnel and Access one rule is enough:
-
-1. **Access:** add a Bypass policy (or a separate application) for `your.domain/share/*`. Everything else stays behind sign-in.
-2. **Cache:** under Caching › Cache Rules, add a rule for URI Path matching `/share/*/api/audio/*` or `/share/*/api/cover/*` or `/share/*/api/playlist-cover`, with **Eligible for cache** and Edge TTL **Use cache-control header if present**. Ametone sends `public, max-age=31536000, immutable` for those answers, and their addresses carry the track's version, so a changed track gets a new address. Each track then leaves your server once per Cloudflare location, not once per guest.
-
-Set **Settings › Sharing › Public Address** to the Cloudflare address, so copied links use it. Copies already in a cache can outlive a link you end; the page and the track list stop at once.
-
-</details>
-
-<details>
-<summary><b>The web app on a separate host</b></summary>
-<br>
-
-The server serves the web app itself, but you can also host the web app apart from it, on any static host (Cloudflare Pages, GitHub Pages, a plain web server), and point it at your server:
-
-```console
-cd frontend && npm ci && npm run build:client    # writes dist-client/
-```
-
-Upload `dist-client/`. The page asks for your server's address on its sign-in page and signs in with a token, like the Android app. Everything works as on the server's own page: links, effects, offline copies (they belong to the static site's address).
-
-The server must be on **https** (a page on https cannot reach a plain http address). A Cloudflare Tunnel gives it one: `cloudflared tunnel --url http://localhost:8000` for a quick test, or a named tunnel with your domain. Behind Cloudflare Access, the client's requests need the same sign-in as any browser.
-
-</details>
-
-<details>
-<summary><b>Upgrading from Youtify</b></summary>
-<br>
-
-Ametone was called Youtify before 3.4.0. Coming from Youtify 3.3 or older, run any 3.5.x release once first: it moves `.youtify/` in the library to `.ametone/` (one rename, nothing copied or deleted). Later releases no longer carry that move. The image is `sakhund/ametone`.
-
-</details>
-
-<details>
-<summary><b>Development</b></summary>
-<br>
-
-```console
-python backend/main.py --save-dir ~/Music    # API on :8000
-cd frontend && npm ci && npm run dev          # UI on :5173, proxied to :8000
-```
-
-`npm run validate` runs the type check, lint and build. [`AGENTS.md`](AGENTS.md) maps the code.
-
-</details>
 
 ## License
 

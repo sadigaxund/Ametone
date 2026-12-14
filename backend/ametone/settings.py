@@ -31,6 +31,10 @@ SPECS: dict[str, Spec] = {
         env="HOT_CACHE_GB", default=2.0, min=0.0, max=1000.0, label="Hot Tier Budget",
         help="Space for copies of your most-listened tracks on the cache disk. 0 turns the hot tier off.",
     ),
+    "upload_max_gb": Spec(
+        env="UPLOAD_MAX_GB", default=4.0, min=0.1, max=1000.0, label="Largest Upload",
+        help="The largest file this server takes in one upload (imports, phone tracks).",
+    ),
     "preview_cache_gb": Spec(
         env="PREVIEW_CACHE_GB", default=2.0, min=0.5, max=1000.0, label="Preview Cache Size",
         help="Space for rendered preview chunks; the oldest are removed beyond it.",
@@ -39,6 +43,11 @@ SPECS: dict[str, Spec] = {
         env="PUBLIC_URL", default="", kind="text", unit="", label="Public Address",
         help="The address people outside your home use to reach this server (e.g. https://music.example.com). "
              "Share links always use it, whichever address you opened Ametone at.",
+    ),
+    "tag_separator": Spec(
+        env="TAG_SEPARATOR", default=";", kind="text", unit="", label="Tag Separator",
+        help="Between the values of a field with several (artists, genres, custom tags) where a file holds them as one "
+             "text. Most players split on \";\".",
     ),
     "library_write_delay": Spec(
         env="LIBRARY_WRITE_DELAY", default=15.0, min=0.0, max=1440.0, unit="min", label="Library Write Delay",
@@ -127,6 +136,12 @@ def get_text(key: str) -> str:
     return str(get(key))
 
 
+def tag_separator() -> str:
+    """The library's tag separator (docs/plan.md 17.8): never empty, at most 5 characters."""
+    v = str(_env(SPECS["tag_separator"]) or _file().get("tag_separator") or "")[:5]
+    return v if v.strip() or v == " " else ";"
+
+
 def describe() -> list[dict]:
     """Every setting with its value, where the value comes from, and whether the page may change it."""
     stored = _file()
@@ -154,9 +169,9 @@ def update(changes: dict) -> list[dict]:
     for key, value in changes.items():
         spec = SPECS.get(key)
         if spec is None:
-            raise SettingError(f"Unknown setting: {key}")
+            raise SettingError("Unknown setting.")
         if _env(spec) is not None:
-            raise SettingError(f"{spec.label} is set by the {spec.env} environment variable")
+            raise SettingError(f"{spec.label} is set by the server and cannot be changed here.")
         if value is not None and not _valid(spec, value):
             if spec.kind != "number":
                 raise SettingError(f"{spec.label} must be text")
@@ -173,5 +188,6 @@ def update(changes: dict) -> list[dict]:
         tmp = _path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
+        os.chmod(tmp, 0o600)  # may hold secrets (settings of kind "secret")
         os.replace(tmp, _path)
     return describe()

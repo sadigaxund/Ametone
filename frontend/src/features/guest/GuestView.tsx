@@ -3,7 +3,7 @@ import { fmtDuration } from "@/features/library/filter";
 import { useEffect, useMemo, useState } from "react";
 import { Clock, Heart, MoreVertical, Music } from "lucide-react";
 import { Alert, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Spinner } from "my-you-eye";
-import { coverUrl, rowTitle, trackTitle, type LibraryItem, type ShareBg } from "@/api";
+import { coverUrl, artistText, trackTitle, type LibraryItem, type ShareBg } from "@/api";
 import { serverFetch } from "@/api/server";
 import { guestPath } from "@/app/guest";
 import { HeartIcon } from "@/features/player/Transport";
@@ -11,6 +11,7 @@ import { enqueue, playList, playNext, usePlayer } from "@/features/player";
 import { fmtTotal } from "@/features/library/listMeta";
 import { applyShareBackground } from "./background";
 import { heartKey, guestHeart, guestHeartList, serverHearts, shortCount, useGuestHearts } from "./hearts";
+import { FOLLOW_GUEST } from "@/features/share/follow";
 import { BarButton, ListHeader } from "@/features/library/ListHeader";
 import { LibraryToolbar } from "@/features/library/LibraryToolbar";
 import { useVisible } from "@/features/library/useVisible";
@@ -30,6 +31,8 @@ interface ShareInfo {
   list?: { count: number; mine: boolean } | null;
   items: Partial<LibraryItem>[];
   background?: ShareBg;
+  /** Its tracks come and go with their source (SHR-28). */
+  follow?: boolean;
 }
 
 /** The share's tracks as library items (the player takes those); fields a guest never sees get empty values. */
@@ -89,6 +92,7 @@ export function GuestView() {
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-3">
       <ListHeader
         crumbs={[{ label: "Shared with You" }]} title={info.title} cover={cover} tracks={v.visible}
+        info={info.follow ? FOLLOW_GUEST : undefined} live={info.follow ? FOLLOW_GUEST : undefined}
         fallbackIcon={info.kind === "favorites" ? <Heart aria-hidden className="fill-current" /> : <Music aria-hidden />}
         stats={[
           { label: "Tracks", value: String(items.length) },
@@ -96,20 +100,19 @@ export function GuestView() {
           { label: "Ends In", value: ended ? "Ended" : left || "No end", hl: !ended },
         ]}
         middle={list && (
-          <BarButton wide={list.count > 0} label={list.mine ? `You hearted this list (${list.count})` : `Heart this list (${list.count})`} pressed={list.mine} onClick={() => void guestHeartList()}>
-            {/* B2: the count raised beside the heart's upper right, with a gap, never on it. */}
-            <span className="flex items-start gap-1">
-              <HeartIcon on={list.mine} />
-              {list.count > 0 && (
-                <span aria-hidden className={`-mt-1 text-[0.625rem] font-semibold leading-3 tabular-nums ${list.mine ? "text-primary" : "text-muted"}`}>{shortCount(list.count)}</span>
-              )}
-            </span>
+          <BarButton
+            label={list.mine ? `You hearted this list (${list.count})` : `Heart this list (${list.count})`} pressed={list.mine} onClick={() => void guestHeartList()}
+            badge={list.count > 0 && (
+              <span aria-hidden className={`block min-w-4 rounded-full px-1 text-center text-[0.625rem] font-semibold leading-4 tabular-nums ${list.mine ? "bg-primary text-primary-fg" : "bg-surface-opaque text-muted ring-1 ring-border"}`}>{shortCount(list.count)}</span>
+            )}
+          >
+            <HeartIcon on={list.mine} />
           </BarButton>
         )}
       />
       {ended && (
         <Alert variant="note" size="sm" icon={<Clock aria-hidden />} title="This link has ended">
-          What you've already loaded plays until you close this page; nothing new comes from the server.
+          What you've already loaded plays until you close this page, but nothing new comes from the server.
         </Alert>
       )}
       {items.length > 1 && <LibraryToolbar items={items} v={v} playlistOrder orderLabel="Shared Order" guest />}
@@ -128,7 +131,7 @@ function GuestRow({ t, list, index, info }: { t: LibraryItem; list: LibraryItem[
   return (
     <li className="min-w-0">
       <MediaRow
-        title={rowTitle(t)} subtitle={t.artists.join(", ")} cover={coverUrl(t.id, t.updated_at, 96)}
+        title={trackTitle(t)} titleSuffix={t.subtitle || undefined} subtitle={artistText(t)} cover={coverUrl(t.id, t.updated_at, 96)}
         active={active} hint="Play" meta={fmtDuration(t.duration)} onSelect={() => playList(list, index, info.title)}
         actions={
           <>

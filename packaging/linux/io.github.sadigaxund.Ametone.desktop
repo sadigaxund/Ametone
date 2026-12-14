@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Ametone
+Comment=Your music library: import, tag, play and keep music offline
+Exec=ametone %U
+Icon=io.github.sadigaxund.Ametone
+Terminal=false
+StartupWMClass=Ametone
+Categories=AudioVideo;Audio;Player;
+Keywords=music;library;player;tags;

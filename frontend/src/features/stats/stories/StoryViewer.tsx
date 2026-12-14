@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import type { Story } from "@/api";
 import { navigate } from "@/app/router";
+import { useBackToClose } from "@/util/useBackToClose";
 import { storyAction, StoryIcon, storyTone } from "./look";
 import { openStory } from "./openStory";
 
@@ -23,18 +24,15 @@ export function StoryViewer({ stories, onClose }: { stories: Story[]; onClose: (
     if (n >= stories.length) close();
     else setI(Math.max(0, n));
   };
+  useBackToClose(true, onClose);
   useEffect(() => {
-    history.pushState({ stories: true }, ""); // Back closes the stories
-    const onPop = () => onClose();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
       if (e.key === "ArrowRight") step(1);
       if (e.key === "ArrowLeft") step(-1);
     };
-    window.addEventListener("popstate", onPop);
     window.addEventListener("keydown", onKey);
     return () => {
-      window.removeEventListener("popstate", onPop);
       window.removeEventListener("keydown", onKey);
     };
   });

@@ -4,19 +4,22 @@ import json
 import os
 import shutil
 import tempfile
+import threading
 import uuid
 from starlette.concurrency import run_in_threadpool
-from fastapi import APIRouter, BackgroundTasks, Body, File, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import settings, __version__, auth, compact, remote, sources
-from ..downloader import archive_original, download_youtube_audio, find_cache_file, get_audio_duration
+from .. import api, settings, __version__, auth, compact, folder, remote, sources
+from ..render import archive_original, render_track, find_cache_file, get_audio_duration
 from ..fx_chain import Fx
-from ..config import BROWSER_DOWNLOAD_MODE, CACHE_DIR, DOWNLOAD_DIR, ORIGINALS_DIR, ensure_cache_dirs, log, remote_mode
+from ..config import BROWSER_DOWNLOAD_MODE, CACHE_DIR, DOWNLOAD_DIR, ORIGINALS_DIR, ensure_cache_dirs, log, plain_paths, remote_mode
 from ..hotcache import cleanup_cache, clear_other_video_cache
 from ..jobs import ALLOWED_UPLOAD_EXTS, cache_progress, download_progress, friendly_download_error, precache_with_progress, resolve_source, silence_cache
 from .facets import fetch_artist_pfp_task
 from ..store import get_unique_path, read_sidecar, record_saved_track, resolve_track_id, save_filename_base, split_multi
+
+from ..instance import server_id
 
 router = APIRouter()
 
@@ -27,29 +30,42 @@ async def get_config_endpoint(request: Request):
     remote mode). Signed out on a server with sign-in on: only the version and that sign-in is needed."""
     u = getattr(request.state, "user", None)
     sign_in = {"enabled": auth.enabled(), "user": u and {**{k: u[k] for k in ("id", "name", "role")}, "picture": auth.picture_version(u["id"])}}
+    if auth.setup_pending():  # a fresh server: the page shows the first-start setup (owner, 2026-12-08)
+        return {"version": __version__, "api": api.API, "features": api.FEATURES, "server_id": server_id(), "auth": {**sign_in, "setup": True}, "browser_download_mode": False, "save_directory": None}
     if sign_in["enabled"] and not u:
-        return {"version": __version__, "auth": sign_in, "browser_download_mode": False, "save_directory": None}
+        return {"version": __version__, "api": api.API, "features": api.FEATURES, "server_id": server_id(), "auth": sign_in, "browser_download_mode": False, "save_directory": None}
+    # The library's folder on the server: for its admins (or anyone, with sign-in off), not every account.
+    folder_ok = not sign_in["enabled"] or bool(u and u.get("role") == "admin")
     if remote_mode():
         # Right after start the first look at the owner may still be under way: wait for it, so the page does not
         # take "no Compact" (and the rest) from an empty answer.
         if remote.owner_config() is None and not remote.checked_once():
             await run_in_threadpool(remote.probe)
         owner = remote.owner_config() or {}
-        return {"browser_download_mode": False, "save_directory": owner.get("save_directory"),
-                "library": remote.status(), "compact": bool(owner.get("compact")),
+        return {"server_id": server_id(), "api": api.API, "features": api.FEATURES, "owner_api": owner.get("api"),
+                # The owner's own id and additions: changes made while it is away are kept for that server (SRV-40).
+                "owner_id": owner.get("server_id"), "owner_features": owner.get("features"),
+                "owner_compat": api.owner_compat(owner.get("api")) if owner else "ok", "browser_download_mode": False, "save_directory": owner.get("save_directory") if folder_ok else None,
+                # Where that server is: for the admins here.
+                "library": {**remote.status(), **({} if folder_ok else {"server": None, "addresses": []}), **({"away": True} if (owner.get("library") or {}).get("away") else {})}, "compact": bool(owner.get("compact")),
                 "version": __version__, "owner_version": owner.get("version"), "sources": sources.describe(), "auth": sign_in,
-                "owner_auth": owner.get("auth"),
+                "owner_auth": owner.get("auth") or (remote.signed_in_user() and {"enabled": True, "user": remote.signed_in_user()}), "owner_name": (remote.signed_in_user() or {}).get("name"),
                 # Share links point at the owner: its Public Address, else the address this backend reaches it at.
                 "public_url": owner.get("public_url"), "share_base": remote._active()}
     return {
         "version": __version__,
+        "api": api.API,
+        "features": api.FEATURES,
+        "server_id": server_id(),
         "browser_download_mode": BROWSER_DOWNLOAD_MODE,
-        "save_directory": DOWNLOAD_DIR,
-        "library": {"mode": "none" if BROWSER_DOWNLOAD_MODE else "local"},
+        "save_directory": DOWNLOAD_DIR if folder_ok else None,
+        # `away`: the music folder cannot be reached (a drive not mounted); asking looks again.
+        "library": {"mode": "none" if BROWSER_DOWNLOAD_MODE else "local", **({"away": True} if folder.away() else {})},
         "compact": (not BROWSER_DOWNLOAD_MODE) and compact.available(),
         "sources": sources.describe(),
         "auth": sign_in,
         "public_url": settings.get_text("public_url").strip().rstrip("/") or None,
+        "tag_separator": settings.tag_separator(),
     }
 
 
@@ -58,8 +74,10 @@ def video_info(url: str = Query(..., description="A link a source plugin handles
     """Metadata for a link, from its source plugin."""
     try:
         return sources.info(url)
+    except sources.NoSource as e:
+        raise HTTPException(status_code=404, detail=str(e))  # our own fixed sentences (sources.py)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=friendly_download_error(e))
+        raise HTTPException(status_code=400, detail=friendly_download_error(e, "info"))
 
 
 @router.get("/source-search")
@@ -72,23 +90,46 @@ def source_search(q: str = Query(..., description="Free-text search query"),
     except sources.NoSource as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=friendly_download_error(e))
+        raise HTTPException(status_code=500, detail=friendly_download_error(e, "search"))
+
+
+@router.get("/source-items")
+def source_items(url: str = Query(..., description="A link a source plugin handles")):
+    """The tracks of a link to several (an album, a playlist, a show) to pick from, as `results` like a search;
+    `results: null` when the link names one track or no plugin lists it (open it with /search)."""
+    try:
+        return {"results": sources.items(url)}
+    except sources.NoSource as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        log.warning("source-items: %s", e, exc_info=True)
+        raise HTTPException(status_code=400, detail=sources.friendly_error(e) or "This link is not one a source can open.")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=friendly_download_error(e, "search"))
 
 
 @router.get("/progress/{session_id}")
 async def get_progress(session_id: str):
     """Get progress for a specific session"""
-    return download_progress.get(session_id, {"status": "not_started", "progress": 0})
+    p = dict(download_progress.get(session_id, {"status": "not_started", "progress": 0}))
+    if isinstance(p.get("message"), str):
+        p["message"] = plain_paths(p["message"])  # an error names folders by role (config.plain_paths)
+    return p
 
 
 @router.get("/search")
 def search_video(
+    request: Request,
     background_tasks: BackgroundTasks,
     url: str = Query(..., description="A link a source plugin handles")
 ):
     """
     Validates URL, extracts info, and triggers pre-caching in the background.
     """
+    # It starts a download: only for the app's own calls, never for a link opened from another page (the browser
+    # marks those as a navigation, and would send the sign-in cookie with it).
+    if request.headers.get("sec-fetch-mode") == "navigate" or request.headers.get("sec-fetch-dest") == "document":
+        raise HTTPException(status_code=403, detail="Search from Ametone's Import tab.")
     try:
         # 1. Which source, and its item id
         video_id = sources.item_id(url)
@@ -116,33 +157,34 @@ def search_video(
     except sources.NoSource as e:
         raise HTTPException(status_code=404, detail=str(e))
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        log.warning("search: %s", e, exc_info=True)
+        raise HTTPException(status_code=400, detail="This link is not one a source can open.")
     except Exception as e:
-        # Provide meaningful error messages for search/cache failures
-        error_msg = str(e)
-        if "Invalid data found" in error_msg:
-            error_msg = "Corrupted audio data received from the source. Please try again."
-        elif "ffprobe" in error_msg.lower():
-            error_msg = "ffmpeg/ffprobe analysis failed. The video format might be unsupported."
-        else:
-            error_msg = friendly_download_error(e)
-        raise HTTPException(status_code=500, detail=error_msg)
+        raise HTTPException(status_code=500, detail=friendly_download_error(e, "info"))
 
 
 @router.post("/upload")
-async def upload_source(file: UploadFile = File(...)):
+async def upload_source(file: Optional[UploadFile] = File(None), staged: Optional[str] = Form(None)):
     """
     Ingest a manually-uploaded audio file as a generic source: save it into the
-    working cache under a non-YouTube id, probe it (duration + lossless), and
+    working cache under a non-source id, probe it (duration + lossless), and
     read its embedded tags + cover so the form can be pre-filled. The returned
     shape mirrors /search so the frontend treats it like any other source.
     """
     import secrets
-    from ..downloader import probe_audio, get_audio_duration, read_audio_tags, normalize_cover
+    from ..render import probe_audio, get_audio_duration, read_audio_tags, normalize_cover
+    if file is None:  # a file sent in pieces first (uploads.py)
+        from .. import accounts, uploads
+        if not staged:
+            raise HTTPException(status_code=400, detail="Send a file.")
+        try:
+            file = uploads.take([staged], accounts.me())[0]
+        except uploads.UploadError as e:
+            raise HTTPException(status_code=e.status, detail=str(e))  # uploads.py: fixed sentences
 
     ext = os.path.splitext(file.filename or "")[1].lower().lstrip(".")
     if ext not in ALLOWED_UPLOAD_EXTS:
-        raise HTTPException(status_code=400, detail=f"Unsupported file type '.{ext}'. Upload an audio file.")
+        raise HTTPException(status_code=400, detail="This file type is not supported. Upload an audio file.")
 
     # The id comes from the file itself (owner, 2026-12-04: prevent copies): the same file opened again is the same
     # source, so saving it again updates that track (and /save/peek warns) instead of adding a second one.
@@ -157,6 +199,10 @@ async def upload_source(file: UploadFile = File(...)):
         await file.close()
     source_id = "up" + dupes.fingerprint(tmp)[:12]
     dest = os.path.join(CACHE_DIR, f"{source_id}.{ext}")
+    if os.path.exists(dest) and not dupes.same_bytes(tmp, dest):
+        # Another file with the same size and ends (the print reads only those): never put it in place of that one.
+        source_id = "up" + dupes.full_hash(tmp)[:12]
+        dest = os.path.join(CACHE_DIR, f"{source_id}.{ext}")
     os.replace(tmp, dest)
 
     duration = get_audio_duration(dest)
@@ -224,6 +270,7 @@ def save_audio(
     meta_composer: Optional[str] = Query(None, description="Composer metadata tag"),
     meta_subtitle: Optional[str] = Query(None, description="Subtitle metadata tag (ID3 TIT3, Vorbis SUBTITLE)"),
     delimiter: str = Query("|", description="Delimiter used between artist/genre tags"),
+    later: bool = Query(False, description="Review Later: the saved track goes into Unresolved"),
     # Sent in the POST body (not the query string): a base64 cover image can be
     # large and would blow past URL/header length limits if put in the URL.
     metadata_json: Optional[str] = Body(None, embed=True, description="JSON string with custom_tags and thumbnail_base64")
@@ -232,8 +279,8 @@ def save_audio(
     Downloads and saves audio directly to /mnt/Apps.
     """
     try:
-        # 1. Resolve the source: YouTube url OR an already-cached upload.
-        from ..downloader import resolve_output_format
+        # 1. Resolve the source: a link OR an already-cached upload.
+        from ..render import resolve_output_format
         video_id, source_path = resolve_source(url, source_id)
         is_upload = source_path is not None
         out_fmt = resolve_output_format(output_format, source_path) if is_upload \
@@ -245,7 +292,7 @@ def save_audio(
         
         download_progress[session_id] = {"status": "starting", "phase": "cache", "progress": 0}
 
-        # Unified progress: the downloader reports (phase, percent) for both the
+        # Unified progress: the renderer reports (phase, percent) for both the
         # cache download and the single FFmpeg processing pass.
         proc_log = {"step": 0, "span": None}
 
@@ -326,8 +373,9 @@ def save_audio(
         try:
             fx_obj = Fx.from_json(fx) if fx else None
         except (ValueError, TypeError) as e:
-            raise HTTPException(status_code=400, detail=f"Bad effect settings: {e}")
-        output_path = download_youtube_audio(
+            log.warning("save: bad effect settings: %s", e)
+            raise HTTPException(status_code=400, detail="These effect settings are not valid.")
+        output_path = render_track(
             url=url,
             source_path=source_path,
             output_format=out_fmt,
@@ -370,7 +418,7 @@ def save_audio(
             effects["fx"] = {**fx_obj.render_dict(), "fade_in": fx_obj.fade_in, "fade_out": fx_obj.fade_out}
         save_meta = {"title": meta_title, "artist": meta_artist, "album": meta_album, "genre": meta_genre,
                      "year": meta_year, "composer": meta_composer, "subtitle": meta_subtitle, "delimiter": delimiter,
-                     "custom_tags": custom_tags}
+                     "custom_tags": custom_tags, "later": later}
         uploaded = False
         if not BROWSER_DOWNLOAD_MODE:
             original_dest = archive_original(CACHE_DIR, video_id, ORIGINALS_DIR)
@@ -407,6 +455,8 @@ def save_audio(
         }
 
         if browser_download:
+            with _ready_lock:
+                _ready[os.path.realpath(output_path)] = output_dir
             return {
                 "status": "success",
                 "message": "Ready for download",
@@ -425,15 +475,10 @@ def save_audio(
 
 
     except Exception as e:
-        msg = friendly_download_error(e)
+        msg = friendly_download_error(e, "save")
         if session_id in download_progress:
             download_progress[session_id] = {"status": "error", "message": msg}
         raise HTTPException(status_code=500, detail=msg)
-
-    except ValueError as e:
-        if session_id in download_progress:
-            download_progress[session_id] = {"status": "error", "message": str(e)}
-        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.post("/save/peek")
@@ -483,35 +528,33 @@ def save_peek(
             "filename": (sc or {}).get("filename")}
 
 
+# Browser downloads waiting to be fetched: real file path -> its own work folder (made by /save with mkdtemp).
+_ready: dict = {}
+_ready_lock = threading.Lock()
+
+
 @router.get("/download-file")
 async def download_file(
     path: str = Query(..., description="Path to the file to download"),
     filename: str = Query(..., description="Filename for the download"),
     background_tasks: BackgroundTasks = None
 ):
-    """
-    Stream a file to browser for download (used in browser download mode).
-    Cleans up temp file after download.
-    """
-    if not os.path.exists(path):
+    """Stream a finished browser download (browser download mode) once, then delete its own work folder. Only a file
+    this server has just made for that (`_ready`, filled by /save) is served; any other path is refused."""
+    real = os.path.realpath(path)
+    with _ready_lock:
+        work_dir = _ready.pop(real, None)
+    if not work_dir or not os.path.isfile(real):
         raise HTTPException(status_code=404, detail="File not found")
-    
-    # Security check - only allow files from temp directory
-    if not path.startswith(tempfile.gettempdir()):
-        raise HTTPException(status_code=403, detail="Access denied")
-    
+    path = real
+
     def cleanup_temp():
-        try:
-            parent_dir = os.path.dirname(path)
-            if parent_dir.startswith(tempfile.gettempdir()) and os.path.exists(parent_dir):
-                shutil.rmtree(parent_dir)
-        except Exception as e:
-            log.warning("Failed to cleanup temp dir: %s", e)
-    
+        shutil.rmtree(work_dir, ignore_errors=True)
+
     # Schedule cleanup after response is sent
     if background_tasks:
         background_tasks.add_task(cleanup_temp)
-    
+
     import urllib.parse
     encoded_filename = urllib.parse.quote(filename)
     mime = {"flac": "audio/flac", "wav": "audio/wav", "mp3": "audio/mpeg"}.get(
@@ -553,7 +596,7 @@ def silence_info(
     Returns leading and trailing silence offsets for the cached audio.
     Returns defaults (0, 0) if analysis fails to avoid blocking playback.
     """
-    from ..downloader import get_silence_offsets
+    from ..render import get_silence_offsets
     import traceback
     try:
         video_id, source_path = resolve_source(url, source_id)
@@ -570,4 +613,4 @@ def silence_info(
         # Log the error but return defaults so playback can continue
         log.warning("silence-info failed for %s: %s", url, e)
         traceback.print_exc()
-        return {"leading_silence": 0, "trailing_silence": 0, "error": friendly_download_error(e)}
+        return {"leading_silence": 0, "trailing_silence": 0, "error": friendly_download_error(e, "fetch")}

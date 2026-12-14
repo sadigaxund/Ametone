@@ -52,7 +52,7 @@ export function coverColours(id: number, updatedAt: string): Promise<Rgb[] | nul
   return p;
 }
 
-export function pick(img: HTMLImageElement): Rgb[] | null {
+function pick(img: HTMLImageElement): Rgb[] | null {
   const c = document.createElement("canvas");
   c.width = c.height = 24;
   const x = c.getContext("2d", { willReadFrequently: true });

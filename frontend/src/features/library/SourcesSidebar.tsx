@@ -1,26 +1,30 @@
 import { APP_BUILD } from "@/app/appBuild";
 import { useState } from "react";
-import { ArrowDownToLine, Heart, LayoutGrid, ListMusic, Plus, Smartphone, TriangleAlert } from "lucide-react";
-import { isPhoneLibrary } from "@/api/server";
+import { ArrowDownToLine, Heart, LayoutGrid, ListMusic, Plus, Smartphone, Trash2, TriangleAlert } from "lucide-react";
 import { usePhoneFolders } from "./phoneFolders";
-import { useShareLinks } from "@/features/share/links";
-import { SharedEntry } from "@/features/share/SharedEntry";
+import { SharedGroup } from "@/features/share/SharedGroup";
+import { SharedWithMeGroup } from "@/features/guest/SharedWithMeEntry";
+import { findSaved } from "@/features/guest/sharedWithMe";
 import { Button, MediaRow, Collapsible, SortableList, Separator, Tooltip } from "my-you-eye";
+import { GroupHeading } from "./GroupHeading";
+import { BuiltinEntry } from "./BuiltinEntry";
 import { PinnedEntry } from "./PinnedEntry";
 import { movePin, usePins } from "./pins";
-import type { LibraryItem, PlaylistSummary } from "@/api";
+import { useQuery } from "@tanstack/react-query";
+import { listTrash, type LibraryItem, type PlaylistDetail, type PlaylistSummary } from "@/api";
 import { queryClient } from "@/app/queryClient";
-import { useRoute } from "@/app/router";
+import { replaceWith, useRoute } from "@/app/router";
 import { useKeepAvailable } from "@/features/offline/keep";
 import { useStoredIds } from "@/features/offline/useStoredIds";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { useIsMobile } from "@/util/useMediaQuery";
-import { playlistsKey } from "./data";
+import { playlistKey, playlistsKey } from "./data";
 import { dynamicTracks } from "./filter";
 import { PlaylistEntry } from "./PlaylistEntry";
 import { PlaylistForm } from "./PlaylistForm";
 import { moveEntry, removePlaylist } from "./playlistActions";
 import { isListSource, paths, type Screen } from "./route";
+import { useCanEdit, useFeature } from "@/app/configStore";
 
 interface Props {
   screen: Screen;
@@ -28,6 +32,8 @@ interface Props {
   unresolvedCount: number;
   playlists: PlaylistSummary[];
   playlistsLoaded: boolean;
+  /** Told the address before a pick opens it (LibraryView shows it without holding up the picker). */
+  onPick: (path: string) => void;
 }
 
 type FormState = { open: false } | { open: true; playlist: PlaylistSummary | null };
@@ -35,11 +41,13 @@ type FormState = { open: false } | { open: true; playlist: PlaylistSummary | nul
 /** Current source's name: the mobile picker label (legacy `plToggle`). */
 export function sourceLabel(screen: Screen, playlists: PlaylistSummary[], folders: { key: string; name: string }[] = []): string {
   if (screen.kind === "unresolved") return "Unresolved";
+  if (screen.kind === "trash") return "Trash";
   if (screen.kind === "browse") return "Browse";
   if (screen.kind === "shared") return "Shared";
+  if (screen.kind === "link") return findSaved(screen.link)?.title ?? "Shared with You";
   if (screen.kind !== "list") return "Browse";
   if (screen.source.type === "favorites") return "Favorites";
-  if (screen.source.type === "offline") return "On This Device";
+  if (screen.source.type === "offline") return "Kept Offline";
   if (screen.source.type === "folder") { const id = screen.source.id; return folders.find((f) => f.key === id)?.name ?? "Folder"; }
   if (screen.source.type === "playlist") {
     const id = screen.source.id;
@@ -48,21 +56,10 @@ export function sourceLabel(screen: Screen, playlists: PlaylistSummary[], folder
   return "Browse";
 }
 
-/** A sidebar group's small heading, with an optional button at its end (New Playlist). */
-function GroupHeading({ title, action }: { title: string; action?: React.ReactNode }) {
-  return (
-    // data-readable: the whole row gets the wallpaper's dark backing (Auto readability), not just the word.
-    <div data-readable className="flex min-h-7 items-center justify-between gap-2 pl-3">
-      <h2 className="m-0 text-xs font-medium uppercase tracking-wider text-muted">{title}</h2>
-      {action}
-    </div>
-  );
-}
-
 /** Empty slot as wide as a playlist row's ⋮ button, so every row's count sits in one column (mock R1). */
 const ACTION_SLOT = <span aria-hidden className="block size-6 shrink-0" />;
 
-export function SourcesSidebar({ screen, items, unresolvedCount, playlists, playlistsLoaded }: Props) {
+export function SourcesSidebar({ screen, items, unresolvedCount, playlists, playlistsLoaded, onPick }: Props) {
   const { go } = useRoute();
   const mobile = useIsMobile();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -81,14 +78,19 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const stored = useStoredIds();
   const storedCount = items.reduce((n, it) => n + (stored.has(it.id) ? 1 : 0), 0);
   const activePlaylist = screen.kind === "list" && screen.source.type === "playlist" ? screen.source.id : null;
-  const links = useShareLinks();
   const folders = usePhoneFolders();
   const pins = usePins();
+  const canEdit = useCanEdit();
+  const trashHere = useFeature("trash") && (canEdit || APP_BUILD); // an older server without one shows none (api/compat.ts)
+  // Its count, like every other built-in (owner 2026-12-10); the same query as the Trash page.
+  const trashCount = useQuery({ queryKey: ["trash"], queryFn: () => listTrash(canEdit), enabled: trashHere }).data?.items.length;
+  const hasTrash = trashHere && (canEdit || !!trashCount); // a listener: only their own phone's files, when there are any
   // A pinned group's page lights up its own row, not Browse.
   const pinnedOpen = screen.kind === "browse" && pins.some((p) => p.field === screen.field && p.value === screen.value);
 
   const open = (path: string) => {
     setPickerOpen(false); // selecting a source collapses the mobile picker
+    onPick(path);
     go(path);
   };
 
@@ -98,29 +100,39 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         size="sm" title="Browse" actions={ACTION_SLOT} fallbackIcon={<LayoutGrid aria-hidden />} meta={items.length}
         active={isListSource(screen, "all") || (screen.kind === "browse" && !pinnedOpen)} onSelect={() => open(paths.all)}
       />
-      <MediaRow
-        size="sm" title="Favorites" actions={ACTION_SLOT} fallbackIcon={<Heart aria-hidden />} meta={favCount}
-        active={isListSource(screen, "favorites")} onSelect={() => open(paths.favorites)}
-      />
+      <BuiltinEntry title="Favorites" tracks={items.filter((it) => it.favorite)} keep={{ kind: "favorites", key: "favorites", name: "Favorites" }}>
+        {(slot) => (
+          <MediaRow
+            size="sm" title="Favorites" actions={slot} fallbackIcon={<Heart aria-hidden />} meta={favCount}
+            active={isListSource(screen, "favorites")} onSelect={() => open(paths.favorites)}
+          />
+        )}
+      </BuiltinEntry>
       {canKeep && (
-        <MediaRow
-          size="sm" title="On This Device" actions={ACTION_SLOT} fallbackIcon={<ArrowDownToLine aria-hidden />} meta={storedCount}
-          active={isListSource(screen, "offline")} onSelect={() => open(paths.offline)}
-        />
+        <BuiltinEntry title="Kept Offline" tracks={items.filter((it) => stored.has(it.id))}>
+          {(slot) => (
+            <MediaRow
+              size="sm" title="Kept Offline" actions={slot} fallbackIcon={<ArrowDownToLine aria-hidden />} meta={storedCount}
+              active={isListSource(screen, "offline")} onSelect={() => open(paths.offline)}
+            />
+          )}
+        </BuiltinEntry>
       )}
-      {/* Always there (user 2026-12-04). */}
-      <MediaRow
-        size="sm" title="Unresolved" actions={ACTION_SLOT} fallbackIcon={<TriangleAlert aria-hidden />} meta={unresolvedCount}
-        active={screen.kind === "unresolved"} onSelect={() => open(paths.unresolved)}
-      />
-      {/* Beside a server, the phone's music folder is one entry (docs/plan.md 15.4b); in the phone's own library that
-          folder is the whole library, so there is nothing to list. */}
-      {APP_BUILD && !isPhoneLibrary() && folders.slice(-1).map((f) => (
+      {/* The phone's one Music Folder, a built-in (owner 2026-12-10: no Folders heading for a single folder), in the
+          phone's library and beside a server. */}
+      {APP_BUILD && folders.slice(-1).map((f) => (
         <MediaRow
-          key={f.key} size="sm" title="On This Phone" actions={ACTION_SLOT} fallbackIcon={<Smartphone aria-hidden />} meta={f.count}
+          key={f.key} size="sm" title="Music Folder" actions={ACTION_SLOT} fallbackIcon={<Smartphone aria-hidden />} meta={f.count}
           active={screen.kind === "list" && screen.source.type === "folder" && screen.source.id === f.key} onSelect={() => open(paths.folder(f.key))}
         />
       ))}
+      {/* Only while something waits there (LIB-26), and for those who may work on it. */}
+      {canEdit && unresolvedCount > 0 && (
+        <MediaRow
+          size="sm" title="Unresolved" actions={ACTION_SLOT} fallbackIcon={<TriangleAlert aria-hidden />} meta={unresolvedCount}
+          active={screen.kind === "unresolved"} onSelect={() => open(paths.unresolved)}
+        />
+      )}
       {/* A thin line between the built-in sources and the playlists; each group below has a small heading, and New
           Playlist sits on the Playlists heading so the groups follow each other without a button between them. */}
       <Separator className="my-1" />
@@ -160,12 +172,15 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
             onEdit={() => setForm({ open: true, playlist: p })}
             onDelete={() => {
               void removePlaylist(p).then((gone) => {
-                if (gone && activePlaylist === p.id) go(paths.all);
+                if (gone && activePlaylist === p.id) replaceWith(paths.all);
               });
             }}
           />
         )}
       />
+      <SharedGroup current={screen.kind === "shared" ? screen.token : null} onOpen={(token) => open(paths.shared(token))} />
+      {/* Links other people shared, saved on this device (W1, docs/plan.md 26): under your own Shared lists. */}
+      <SharedWithMeGroup current={screen.kind === "link" ? screen.link : null} onOpen={(l) => open(paths.link(l))} />
       {pins.length > 0 && (
         <>
           <Separator className="my-1" />
@@ -188,14 +203,14 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           />
         </>
       )}
-      {links.length > 0 && (
+      {/* The very bottom, always there so the sidebar never jumps (the phone's own library has a Trash too, 2026-12-08). */}
+      {hasTrash && (
         <>
-          {/* Your Shared lists under your playlists, each with how long it has left. */}
           <Separator className="my-1" />
-          <GroupHeading title="Shared" />
-          {links.map((s) => (
-            <SharedEntry key={s.token} s={s} active={screen.kind === "shared" && screen.token === s.token} onOpen={() => open(paths.shared(s.token))} />
-          ))}
+          <MediaRow
+            size="sm" title="Trash" actions={ACTION_SLOT} fallbackIcon={<Trash2 aria-hidden />} meta={trashCount}
+            active={screen.kind === "trash"} onSelect={() => open(paths.trash)}
+          />
         </>
       )}
     </nav>
@@ -218,9 +233,16 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           onOpenChange={(o) => !o && closeForm()}
           playlist={shown.open ? shown.playlist : null}
           items={items}
-          onSaved={(id) => {
-            void queryClient.invalidateQueries({ queryKey: playlistsKey });
-            open(paths.playlist(id));
+          onSaved={(saved) => {
+            // Into the sidebar's list from the server's answer (VIS-25): a manual playlist keeps its count.
+            queryClient.setQueryData<{ items: PlaylistSummary[] }>(playlistsKey, (d) => {
+              if (!d) return d;
+              const had = d.items.find((x) => x.id === saved.id);
+              const next = { ...saved, count: had?.count ?? 0 };
+              return { ...d, items: had ? d.items.map((x) => (x.id === saved.id ? next : x)) : [...d.items, next] };
+            });
+            queryClient.setQueryData<PlaylistDetail>(playlistKey(saved.id), (d) => d && { ...d, ...saved, count: d.count });
+            open(paths.playlist(saved.id));
           }}
         />
       )}

@@ -2,9 +2,10 @@
 import argparse
 import logging
 import os
+from typing import Optional
 import tempfile
 import threading
-from . import __version__, writeback, pins, accounts, auth, shares, covers, envelope, fx_presets, plugins, remote, settings, sources
+from . import __version__, folder, writeback, pins, taken, accounts, auth, shares, covers, envelope, fx_presets, plugins, remote, settings, sources
 from .database import AudioMetadataDB
 
 
@@ -23,6 +24,47 @@ except Exception:
 
 
 log = logging.getLogger("ametone")
+
+
+class _NoRequestLines(logging.Filter):
+    """One line per request is 95% of a log and says nothing at INFO: only LOG_LEVEL=DEBUG keeps them."""
+    def filter(self, record):
+        return logging.getLogger().getEffectiveLevel() <= logging.DEBUG
+
+
+logging.getLogger("uvicorn.access").addFilter(_NoRequestLines())
+
+
+def _file_log():
+    """AMETONE_LOG_FILE: also log to that file, rotated at AMETONE_LOG_MAX_MB (10) keeping AMETONE_LOG_KEEP (3) old ones."""
+    path = os.getenv("AMETONE_LOG_FILE")
+    if not path:
+        return
+    from logging.handlers import RotatingFileHandler
+    try:
+        mb = float(os.getenv("AMETONE_LOG_MAX_MB") or 10)
+        keep = int(os.getenv("AMETONE_LOG_KEEP") or 3)
+        h = RotatingFileHandler(path, maxBytes=int(mb * 1024 * 1024), backupCount=max(keep, 0), encoding="utf-8")
+    except (OSError, ValueError):
+        return
+    h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    logging.getLogger().addHandler(h)
+    server = logging.getLogger("uvicorn")
+    if not server.propagate:  # started by the uvicorn command: its lines do not reach the root logger
+        server.addHandler(h)
+
+
+_file_log()
+
+# Pictures from outside (covers in imported files, uploaded images): a few KB can declare a huge image and allocate
+# gigabytes when decoded. Over this many pixels Pillow refuses it (its default only warns up to twice its limit).
+try:
+    from PIL import Image as _Image
+    _Image.MAX_IMAGE_PIXELS = 40_000_000  # e.g. 6300 x 6300; covers are made at most ~1000 px
+    import warnings as _w
+    _w.simplefilter("error", _Image.DecompressionBombWarning)
+except ImportError:
+    pass
 
 
 class _QuietPolling(logging.Filter):
@@ -161,12 +203,32 @@ settings.init(CACHE_ROOT)
 remote.init(CACHE_ROOT)
 envelope.init(CACHE_ROOT)
 covers.init(CACHE_ROOT)
+covers.drop_per_track()  # once: the hashed copies replace them (2026-12-07)
 plugins.init(CACHE_ROOT)  # before sources.load: puts the plugin folder on sys.path
 sources.load()
 
 
+_same_drive: Optional[bool] = None
+
+
+def cache_on_library_drive() -> bool:
+    """The cache folder is on the same drive (filesystem) as the library: hot copies would only duplicate files on
+    one disk, so there are none (owner, 2026-12-07; Settings says why). Checked once per start."""
+    global _same_drive
+    if _same_drive is None:
+        try:
+            _same_drive = (not BROWSER_DOWNLOAD_MODE and DOWNLOAD_DIR is not None
+                           and os.stat(CACHE_ROOT).st_dev == os.stat(DOWNLOAD_DIR).st_dev)
+        except OSError:
+            _same_drive = False
+    return _same_drive
+
+
 def hot_cache_bytes() -> int:
-    """SSD hot tier budget: HOT_CACHE_GB env > Settings page > 2 GB (read on every use)."""
+    """Hot copies' budget: HOT_CACHE_GB env > Settings page > 2 GB (read on every use); none when the cache shares
+    the library's drive."""
+    if cache_on_library_drive():
+        return 0
     return int(settings.get_number("hot_cache_gb") * (1024 ** 3))
 
 
@@ -202,8 +264,10 @@ if not BROWSER_DOWNLOAD_MODE:
     # Expand user and resolve to absolute path for reliability
     DOWNLOAD_DIR = os.path.abspath(os.path.expanduser(ENV_SAVE_DIR))
 
+    FOLDER_AWAY = folder.configure(DOWNLOAD_DIR, CACHE_ROOT)  # a drive that is not there (yet): nothing is made in its place
     try:
-        os.makedirs(DOWNLOAD_DIR, exist_ok=True)
+        if not FOLDER_AWAY:
+            os.makedirs(DOWNLOAD_DIR, exist_ok=True)
     except Exception:
         # Fallback to a safe temp directory if provided path is unwritable (common in Docker)
         fallback = os.path.join(tempfile.gettempdir(), "yt2mp3_fallback")
@@ -218,10 +282,11 @@ if not BROWSER_DOWNLOAD_MODE:
     META_DIR = os.path.join(LIB_DATA_DIR, "meta")
     PLAYLISTS_DIR = os.path.join(LIB_DATA_DIR, "playlists")
     FACETS_DIR = os.path.join(LIB_DATA_DIR, "facets")
-    os.makedirs(ORIGINALS_DIR, exist_ok=True)
-    os.makedirs(META_DIR, exist_ok=True)
-    os.makedirs(PLAYLISTS_DIR, exist_ok=True)
-    os.makedirs(FACETS_DIR, exist_ok=True)
+    if not FOLDER_AWAY:
+        for _d in (ORIGINALS_DIR, META_DIR, PLAYLISTS_DIR, FACETS_DIR):
+            os.makedirs(_d, exist_ok=True)
+        folder.configure(DOWNLOAD_DIR, CACHE_ROOT)  # the fallback folder, say
+        folder.settle()
 
 
 fx_presets.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT)
@@ -229,11 +294,12 @@ writeback.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT)
 auth.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT)
 shares.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR)
 pins.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR)
+taken.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR)
 accounts.configure(None if BROWSER_DOWNLOAD_MODE else DOWNLOAD_DIR, CACHE_ROOT)
 
 
 print_startup_banner(
-    mode=("Demo (made-up library; history rebuilt each start)" if os.environ.get("AMETONE_DEMO") else "Server Save")
+    mode=("Demo (made-up library, history rebuilt each start)" if os.environ.get("AMETONE_DEMO") else "Server Save")
     if not BROWSER_DOWNLOAD_MODE else "Browser Download (temporary)",
     save_dir=DOWNLOAD_DIR,
     originals_dir=ORIGINALS_DIR,
@@ -245,3 +311,13 @@ print_startup_banner(
 
 if BROWSER_DOWNLOAD_MODE:
     log.info("No save directory set. Use --save-dir or SAVE_DIRECTORY to keep files + build a library.")
+
+
+def plain_paths(text: str) -> str:
+    """Error messages name the server's folders by role, not by path: where the library and cache live is the
+    server's business, and ffmpeg and plugin errors quote whole paths (shown to every signed-in account)."""
+    import tempfile
+    for path, name in ((DOWNLOAD_DIR, "<library>"), (CACHE_ROOT, "<cache>"), (tempfile.gettempdir(), "<temp>")):
+        if path and len(path) > 1:
+            text = text.replace(path.rstrip("/"), name)
+    return text

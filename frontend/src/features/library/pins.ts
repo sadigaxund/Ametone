@@ -2,7 +2,7 @@ import { flushSync } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { getPins, pinsKey, putPins, type Pin } from "@/api";
 import { queryClient } from "@/app/queryClient";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 
 export const samePin = (a: Pin, b: Pin) => a.field === b.field && a.value === b.value;
 
@@ -23,7 +23,7 @@ export async function savePins(next: Pin[]) {
     queryClient.setQueryData(pinsKey, await putPins(next));
   } catch (e) {
     queryClient.setQueryData(pinsKey, before);
-    toastError(e instanceof Error ? e.message : String(e));
+    toastFail("Could not change the pins", "Pins failed", e);
   }
 }
 

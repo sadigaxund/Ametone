@@ -10,8 +10,8 @@ The class (instantiated once, without arguments) has:
 
     api: int                      # must equal API below
     id: str                       # short and stable, e.g. "example"; one plugin per id
-    name: str                     # shown on its chip, e.g. "YouTube"
-    hint: str                     # placeholder for the link box, e.g. "YouTube link or search terms"
+    name: str                     # shown on its chip, e.g. "Internet Archive"
+    hint: str                     # placeholder for the link box, e.g. "Link or search terms"
     item_id(url) -> str | None    # None: not our link. ValueError: our link, but broken. Else the item's id:
                                   #   [A-Za-z0-9_-]{1,64}, stable and unique among all sources (it names cache files
                                   #   and becomes part of a track's identity), so a new source prefixes its ids.
@@ -21,7 +21,13 @@ The class (instantiated once, without arguments) has:
                                   # download the best audio to dest_dir/<item_id>.<ext>, call progress(0-100),
                                   #   return the path
     search(query, limit) -> list  # optional: [{id, url, title, author, duration, thumbnail}]
+    items(url) -> list | None     # optional: the tracks of a link that holds several (an album, a playlist, a show),
+                                  #   in the shape of search results, to pick from; None when the link is not this
+                                  #   plugin's or names one track (it then opens as one). ValueError: our link, but
+                                  #   broken. Without it a link to several opens as today (the plugin decides).
     artist_image(ref) -> bytes | None   # optional: a picture of the artist, any image format
+    cover(url) -> bytes | None    # optional: the item's cover picture, any image format (used when a track is saved
+                                  #   without a cover of its own; without it a linked track gets no cover)
     friendly_error(exc) -> str | None   # optional: one plain sentence for a failure, None if not its own
 
 The core keeps all the UI, so plugins ship no UI code. Disabled plugins (Settings › Plugins) are loaded but unused.
@@ -39,6 +45,11 @@ _problems: list = []  # [{package, version, message}] for Settings › Plugins
 _lock = threading.Lock()
 
 
+def valid_id(item_id) -> bool:
+    """An item id as plugins must give them (it names cache files and archived originals)."""
+    return isinstance(item_id, str) and bool(_ID.match(item_id))
+
+
 class NoSource(ValueError):
     """No enabled source plugin handles this link (or none is installed)."""
 
@@ -54,16 +65,16 @@ def load() -> None:
             obj = ep.load()
             src = obj() if isinstance(obj, type) else obj
         except Exception as e:  # a broken plugin must not take the server down
-            problems.append({"package": pkg, "version": ver, "message": f"Could not load: {e}"})
+            problems.append({"package": pkg, "version": ver, "message": "Could not load this plugin.", "log": f"Could not load: {e}"})
             continue
         if getattr(src, "api", None) != API:
             problems.append({"package": pkg, "version": ver,
-                             "message": f"Made for plugin API {getattr(src, 'api', '?')}; this Ametone has API {API}."})
+                             "message": "This plugin is made for another plugin API version."})
             continue
         sid = str(getattr(src, "id", ep.name))
         if sid in found:
             problems.append({"package": pkg, "version": ver,
-                             "message": f"Source id '{sid}' is already used by {found[sid]._ametone_pkg}."})
+                             "message": "Another plugin already uses this source id."})
             continue
         src._ametone_pkg, src._ametone_ver = pkg, ver
         found[sid] = src
@@ -71,11 +82,6 @@ def load() -> None:
         _sources.clear()
         _sources.update(found)
         _problems[:] = problems
-
-
-def _disabled() -> set:
-    from . import plugins
-    return set(plugins.state().get("disabled", []))
 
 
 def all_sources() -> list:
@@ -87,21 +93,30 @@ def problems() -> list:
 
 
 def active() -> list:
-    off = _disabled()
-    return [s for sid, s in _sources.items() if sid not in off]
+    """The sources in use, in the order Import lists them (IMP-72): the plugins that come with Ametone, then the others
+    in the order they were added. (The load order is the plugin folder's, which says nothing.)"""
+    from . import plugins
+    st = plugins.state()
+    off = set(st["disabled"])
+    order = {}
+    for name in (*plugins.DEFAULT_PLUGINS, *st["specs"], *plugins.env_specs()):
+        order.setdefault(plugins._norm(name), len(order))
+    on = [s for sid, s in _sources.items() if sid not in off]
+    return sorted(on, key=lambda s: order.get(plugins._norm(getattr(s, "_ametone_pkg", "")), len(order)))
 
 
 def describe() -> list:
-    """For /config: what the Import box offers."""
+    """For /config: what the Import box offers (`items`: a link to several can list its tracks)."""
     return [{"id": s.id, "name": getattr(s, "name", s.id), "hint": getattr(s, "hint", ""),
-             "search": callable(getattr(s, "search", None))} for s in active()]
+             "search": callable(getattr(s, "search", None)), "items": callable(getattr(s, "items", None))}
+            for s in active()]
 
 
 def _get(source_id: Optional[str]):
     for s in active():
         if s.id == source_id:
             return s
-    raise NoSource(f"The source '{source_id}' is not installed or is turned off (Settings › Plugins).")
+    raise NoSource("This source is not installed or is turned off (Settings › Plugins).")
 
 
 def resolve(url: str):
@@ -117,7 +132,7 @@ def resolve(url: str):
         if iid is None:
             continue
         if not _ID.match(str(iid)):
-            raise ValueError(f"The {getattr(s, 'name', s.id)} source gave an unusable id for this link.")
+            raise ValueError("A source gave an unusable id for this link.")
         return s, str(iid)
     raise NoSource("No installed source handles this link.")
 
@@ -141,7 +156,7 @@ def search(query: str, limit: int = 30, source_id: Optional[str] = None) -> list
         raise NoSource("Search needs a source plugin on the server (Settings › Plugins).")
     s = srcs[0]
     if not callable(getattr(s, "search", None)):
-        raise NoSource(f"The {getattr(s, 'name', s.id)} source has no search.")
+        raise NoSource("This source has no search.")
     out = []
     for r in s.search(query, limit) or []:
         r = dict(r)
@@ -151,9 +166,43 @@ def search(query: str, limit: int = 30, source_id: Optional[str] = None) -> list
     return out
 
 
+def items(url: str, limit: int = 500) -> Optional[list]:
+    """The tracks of a link to several (an album, a playlist, a show) as search results, from the first plugin whose
+    optional `items` answers; None when no plugin lists it (the link then opens as one track)."""
+    if not url or not isinstance(url, str):
+        raise ValueError("Enter a link.")
+    url = url.strip()
+    refused = None
+    for s in active():
+        fn = getattr(s, "items", None)
+        if not callable(fn):
+            continue
+        # Two plugins can share a site (archive.org: Internet Archive and Live Music Archive): one refusing a link
+        # (no open licence) leaves it to the next; the refusal is said only when no plugin lists it.
+        try:
+            got = fn(url)
+        except ValueError as e:
+            refused = refused or e
+            continue
+        if got is None:
+            continue
+        out = []
+        for r in list(got)[:limit]:
+            r = dict(r)
+            r.setdefault("video_id", r.get("id"))
+            if not _ID.match(str(r.get("video_id") or "")) or not r.get("url"):
+                continue  # an unusable entry is left out, never shown
+            r["source"] = s.id
+            out.append(r)
+        return out
+    if refused:
+        raise refused
+    return None
+
+
 def fetch_to_cache(url: str, cache_dir: str, progress_cb: Optional[Callable[[float], None]] = None) -> str:
     """The item's audio in cache_dir as <item id>.<ext>, downloaded once (one download per item at a time)."""
-    from .downloader import find_cache_file, get_video_lock, is_partial_download
+    from .render import find_cache_file, get_video_lock, is_partial_download
     s, iid = resolve(url)
     os.makedirs(cache_dir, exist_ok=True)
     with get_video_lock(iid):
@@ -165,7 +214,7 @@ def fetch_to_cache(url: str, cache_dir: str, progress_cb: Optional[Callable[[flo
         # Already in the library's originals (an earlier save of this item, e.g. another part of a long video): a
         # local copy instead of downloading it again (owner, 2026-12-04).
         from .config import ORIGINALS_DIR
-        from .downloader import find_original
+        from .render import find_original
         kept = find_original(ORIGINALS_DIR, iid) if ORIGINALS_DIR and os.path.isdir(ORIGINALS_DIR) else None
         if kept:
             dest = os.path.join(cache_dir, os.path.basename(kept))
@@ -194,6 +243,21 @@ def artist_image(source_id: Optional[str], ref) -> Optional[bytes]:
         return fn(ref) if callable(fn) else None
     except Exception:
         return None
+
+
+COVER_MAX = 20 * 1024 * 1024
+
+
+def cover(url: str) -> Optional[bytes]:
+    """The item's cover from its source plugin (`cover(url)`), or None: no such method, a failure, or not a picture
+    of a sensible size. The core itself fetches nothing (the plugin does)."""
+    try:
+        s, _ = resolve(url)
+        fn = getattr(s, "cover", None)
+        data = fn(url) if callable(fn) else None
+    except Exception:
+        return None
+    return bytes(data) if isinstance(data, (bytes, bytearray)) and 0 < len(data) <= COVER_MAX else None
 
 
 def friendly_error(e) -> Optional[str]:

@@ -14,6 +14,8 @@ Locked 2026-12-02 from the mocks "Ametone Fog Mock" and "Ametone Background Soun
 | Ripples | on/off | on |
 | Rain | Off · Drizzle · Steady | Steady |
 
+*Superseded: Fog Colours is now one Colour setting (2026-12-06); Breathes with the Music is Reacts To Music (2026-12-04); the look is picked from cards (BDP-01).*
+
 - Still is the old two-glow backdrop, not moving. Glow is four soft patches drifting and swelling (60 to 110 s loops). Mist is flowing noise drawn small on a canvas and stretched.
 - A still grain sits over the fog at very low opacity: faint gradients otherwise show as rings (banding).
 - From the Cover takes three colours from the playing track's cover and glides to them over 2.5 s.
@@ -26,7 +28,7 @@ Locked 2026-12-02 from the mocks "Ametone Fog Mock" and "Ametone Background Soun
 Rain and water while no music plays. Off by default.
 
 - Toolbar: Volume · Play (One Mix, All in Turn, Shuffle) · Change Every (3, 10, 30 min; off for One Mix) · Stop When Idle For (Never, 30 min, 1 hour, 2 hours; default 1 hour).
-- Nine mix cards in a 3 by 3 grid (2 columns on tablets, 1 on phones), each with a play button, name, a short line and a live level meter. The playing card is lit. No list of the single sounds.
+- (Superseded 2026-12-06: ten mixes, see docs/spec/backdrop.md BDP-16.) Nine mix cards in a 3 by 3 grid (2 columns on tablets, 1 on phones), each with a play button, name, a short line and a live level meter. The playing card is lit. No list of the single sounds.
 - Mixes: Rainy Night, By the Window, Shore, Rain at Sea, Night Storm, Forest Rain, Cabin, Brook, Windy Coast, Rainy Highway (added 2026-12-02, ten so the cards fill two columns; cars hiss past, no horns or engines). Every card is tagged Light, Medium or Heavy. Their layers and random events are in `frontend/src/features/ambient/mixes.ts`.
 - Every loop crossfades its end into its start. Events (thunder, single waves, gusts) fire at random times and sides, so a mix never repeats exactly.
 - No high, ringing sounds (birdsong, crickets, chimes): the user dislikes them.

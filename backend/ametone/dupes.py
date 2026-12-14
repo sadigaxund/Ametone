@@ -4,6 +4,7 @@ chosen as a source, must not add copies.) Two files are the same when they have 
 last 64 KB: exact copies match, and nothing else in a music library realistically does. Only library files of the
 same size are read, so an import reads almost nothing back from the music disk.
 """
+import filecmp
 import hashlib
 import os
 
@@ -23,6 +24,21 @@ def fingerprint(path: str) -> str:
     return h.hexdigest()
 
 
+def same_bytes(a: str, b: str) -> bool:
+    try:
+        return filecmp.cmp(a, b, shallow=False)
+    except OSError:
+        return False
+
+
+def full_hash(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
 class Index:
     """The library's audio files by size, built once per import request."""
 
@@ -31,7 +47,7 @@ class Index:
         self._fp: dict[str, str] = {}
         for it in db.get_library():
             rel = it.get("rel_path")
-            if not rel:
+            if not rel or it.get("missing"):  # a lost track: whatever is in its place now is not its file
                 continue
             p = os.path.join(DOWNLOAD_DIR, rel)
             try:
@@ -52,7 +68,9 @@ class Index:
                     self._fp[p] = fingerprint(p)
                 except OSError:
                     continue
-            if self._fp[p] == fp:
+            # The print reads only the size and both ends: a match is confirmed byte for byte, so a different file
+            # made to share them is never taken for a copy (and dropped, or its original deleted after import).
+            if self._fp[p] == fp and same_bytes(path, p):
                 return it
         return None
 

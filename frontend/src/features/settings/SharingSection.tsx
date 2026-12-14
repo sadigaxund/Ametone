@@ -5,6 +5,7 @@ import { Button, Input, SettingsRow, SettingsSection } from "my-you-eye";
 import { getSettings, patchSettings, settingsKey } from "@/api";
 import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
+import { serverSaid } from "@/app/toastFail";
 import { Desc } from "./Desc";
 
 /**
@@ -23,21 +24,22 @@ export function SharingSection() {
   const value = draft ?? saved;
   const save = async () => {
     const v = resolveAddress(value);
-    if (v && /\s/.test(v)) return toastError("An address has no spaces.");
+    if (v && /\s/.test(v)) return toastError("An address has no spaces");
     setBusy(true);
     try {
       qc.setQueryData(settingsKey, await patchSettings({ public_url: v || null }));
       setDraft(null);
       await reload();
-      toastInfo(v ? "Share links use " + v : "Share links use this server's own address");
+      toastInfo(v ? "Share links use your address" : "Share links use this server's own address");
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      // toast-passthrough: the server says what is wrong with the address
+      toastError(serverSaid(e, "Could not save the address"));
     } finally {
       setBusy(false);
     }
   };
   return (
-    <SettingsSection title="Sharing" description="On the server.">
+    <SettingsSection align="center" title="Sharing" description="On the server.">
       <SettingsRow label="Public Address" controlWidth="lg" description={<Desc>{s.locked ? `Set by ${s.env} on the server.` : (draft !== null && addressNote(value)) || "Every share link uses it."}</Desc>}>
         <span className="flex w-full items-center gap-2">
           <Input size="sm" className="min-w-0 flex-1" aria-label="Public address" placeholder="e.g. music.example.com" disabled={s.locked} value={value} onChange={(e) => setDraft(e.target.value)} />

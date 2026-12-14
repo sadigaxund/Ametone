@@ -10,7 +10,7 @@ type Format = MetaState["format"];
 
 /** Menu rows: format name + what it gives you (R11). Auto resolves to the source's extension. */
 const quality = (f: Format, auto: string): string =>
-  ({ auto: `.${auto} for this source`, mp3: "320 kbps", flac: "lossless", wav: "uncompressed" })[f];
+  ({ auto: `.${auto} for this source`, mp3: "320 kbps", flac: "Lossless", wav: "Uncompressed" })[f];
 const FORMATS: { value: Format; label: string }[] = [
   { value: "auto", label: "Auto" },
   { value: "mp3", label: "MP3" },
@@ -20,8 +20,7 @@ const FORMATS: { value: Format; label: string }[] = [
 
 /**
  * Bar control: ONE joined control, [file name | ".ext v" dropdown]. The extension trigger sits in the Input's trailing slot
- * so a long name truncates before it, never under it. GAP: my-you-eye has no input-group/addon pattern and `Input`'s
- * trailing slot reserves a fixed `pr-11`, so the right padding is widened with a layout class to fit ".flac v". Button `xs` is an icon-only tier (size-5), so `sm` is used.
+ * so a long name truncates before it, never under it (the Input pads itself by the slot's measured width).
  */
 export function ExportFields() {
   const m = useMeta();

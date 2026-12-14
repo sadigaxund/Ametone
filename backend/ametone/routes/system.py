@@ -3,8 +3,8 @@ import os
 import threading
 from fastapi import APIRouter, Body, HTTPException, Query
 from typing import Optional
-from .. import compact, fx_presets, preview_chunks, remote, settings
-from ..config import BROWSER_DOWNLOAD_MODE, HOT_DIR, hot_cache_bytes, remote_mode
+from .. import compact, fx_presets, preview_chunks, remote, remote_connect, settings
+from ..config import BROWSER_DOWNLOAD_MODE, HOT_DIR, cache_on_library_drive, hot_cache_bytes, remote_mode
 from ..hotcache import _js_encode_uri_component, compute_cache_plan, refresh_hot_cache
 from ..store import _require_library
 
@@ -22,7 +22,8 @@ def cache_status():
             count += 1
         except OSError:
             pass
-    return {"budget": hot_cache_bytes(), "used": used, "tracks": count, "compact": compact.status(),
+    return {"budget": hot_cache_bytes(), "used": used, "tracks": count, "same_drive": cache_on_library_drive(),
+            "compact": compact.status(),
             "preview": {"used": preview_chunks.usage(), "budget": preview_chunks.cache_cap()}}
 
 
@@ -89,9 +90,40 @@ def remote_servers_put(payload: dict = Body(...)):
 def remote_signin(body: dict = Body(...)):
     """Sign this app in to the library server, when that server has sign-in on (remote.py)."""
     try:
-        return {"user": remote.sign_in(str(body.get("name") or ""), str(body.get("password") or ""))}
-    except ValueError as e:
+        return {"user": remote.sign_in(str(body.get("name") or ""), str(body.get("password") or ""), str(body.get("code") or ""))}
+    except remote_connect.Refused as e:
+        said = {"wrong": "Wrong username or password.", "code": "This code does not work. Get a new one on the other device.",
+                "client": remote_connect.CLIENT, "wait": "Too many tries. Try again later."}.get(e.why, "The library server does not answer.")
+        raise HTTPException(status_code=429 if e.why == "wait" else 400, detail=said, headers={"Retry-After": str(e.seconds)} if e.seconds else None)
+
+
+@router.post("/remote/connect")
+def remote_connect_step(body: dict = Body(...)):
+    """Connect to Your Server (remote_connect.connect): `url`, its extra `headers`, and once it asks for a sign-in
+    `name` and `password` or a `code`. Answers {"state"}. `hold`: what worked waits for `/remote/connect/finish`.
+    Without `url`: sign in again to the server in use."""
+    url = str(body.get("url") or "").strip().rstrip("/")
+    if not url and remote_mode():
+        try:
+            return {"state": "connected", "user": remote.sign_in(str(body.get("name") or ""), str(body.get("password") or ""), str(body.get("code") or ""))}
+        except remote_connect.Refused as e:
+            return {"state": e.why, "seconds": e.seconds}
+    if not url.startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="Start the address with http:// or https://")
+    if settings.locked("remote_urls"):
+        raise HTTPException(status_code=409, detail="Set by the REMOTE_URLS environment variable.")
+    try:
+        return remote_connect.connect(url, body.get("headers"), str(body.get("name") or ""), str(body.get("password") or ""),
+                                      str(body.get("code") or ""), bool(body.get("hold")))
+    except settings.SettingError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/remote/connect/finish")
+def remote_connect_finish(body: dict = Body(...)):
+    """`keep`: use the server reached with `hold`, else forget it (and sign out there)."""
+    remote_connect.finish(bool(body.get("keep")))
+    return {"ok": True}
 
 
 @router.post("/remote/signout")
@@ -111,16 +143,20 @@ def remote_check():
 
 @router.post("/remote/test")
 def remote_test(payload: dict = Body(...)):
-    """Test one address with the token typed in the form (or the stored secret when none is typed)."""
+    """Test one address with the extra headers typed in the form (a value of null: the stored one)."""
     url = str(payload.get("url") or "").strip().rstrip("/")
     if not url.startswith(("http://", "https://")):
         raise HTTPException(status_code=400, detail="Start the address with http:// or https://")
-    cid = str(payload.get("access_id") or "").strip()
-    secret = payload.get("access_secret")
-    if secret is None:
-        secret = (remote._tokens().get(url) or {}).get("secret", "")
-    headers = {"CF-Access-Client-Id": cid, "CF-Access-Client-Secret": secret} if cid and secret else {}
-    return remote.check(url, headers=headers)
+    stored = remote._headers_of(remote._tokens().get(url) or {})
+    try:
+        if "headers" in payload:
+            hs = remote.clean_headers(payload.get("headers"), stored)
+        else:  # an older page: the two Cloudflare fields
+            hs = remote.clean_headers([{"name": remote.CF_ID, "value": payload.get("access_id") or ""},
+                                       {"name": remote.CF_SECRET, "value": payload.get("access_secret")}], stored)
+    except settings.SettingError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return remote.check(url, headers={h["name"]: h["value"] for h in hs if h["value"]})
 
 
 @router.post("/cache/refresh")
@@ -139,7 +175,7 @@ def cache_plan(budget_gb: Optional[float] = Query(None, ge=0, le=1000)):
     """
     _require_library()
     return {"tracks": [
-        {"id": p["id"],
+        {"id": p["id"], "track_id": p["track_id"],
          "url": f"/library/{p['id']}/audio?v={_js_encode_uri_component(p['updated_at'] or '')}",
          "size": p["size"]}
         for p in compute_cache_plan(None if budget_gb is None else int(budget_gb * 1024 ** 3))]}

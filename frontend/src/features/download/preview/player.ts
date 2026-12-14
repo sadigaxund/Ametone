@@ -3,25 +3,14 @@
 // switching starts the new mix at the identical sample and ramps both gains in AudioContext time.
 import { getMixInfo, focusMix, type Fx, type PreviewSource } from "@/api/preview";
 import { closeLane, fillLane, openLane, type Lane } from "./lanes";
+import { LOOKAHEAD, SEEK_FADE, START_DELAY, TICK_MS, type PlayerHooks } from "./playerConfig";
 import { SegmentStore, type Mix } from "./segments";
-
-const LOOKAHEAD = 1.2; // seconds of audio scheduled ahead
-const START_DELAY = 0.06; // a scheduled change lands this far after "now"
-const SEEK_FADE = 0.005;
-const TICK_MS = 40;
-
-export interface PlayerHooks {
-  range(): { start: number; end: number };
-  onTime(songSeconds: number): void;
-  onPlaying(playing: boolean): void;
-  onWaiting(waiting: boolean): void;
-  onError(message: string): void;
-}
 
 export class SegmentPlayer {
   blend = 0.15;
   private ctxObj: AudioContext | null = null;
   private master: GainNode | null = null;
+  private meter: AnalyserNode | null = null;
   private store: SegmentStore;
   private lanes: Lane[] = [];
   private mix: Mix | null = null;
@@ -41,6 +30,12 @@ export class SegmentPlayer {
   /** The mix being heard (the bars colour what was heard by it). */
   get mixId(): string | null {
     return this.mix?.id ?? null;
+  }
+
+  /** What is heard, for measuring it (the logo, the backdrop). */
+  get analyser(): AnalyserNode {
+    this.ctx();
+    return this.meter!;
   }
 
   get paused() {
@@ -150,7 +145,10 @@ export class SegmentPlayer {
     if (!this.ctxObj) {
       this.ctxObj = new AudioContext({ latencyHint: "playback" });
       this.master = this.ctxObj.createGain();
-      this.master.connect(this.ctxObj.destination);
+      // Everything heard passes the meter, which the logo and the backdrop read (features/backdrop/live.ts).
+      this.meter = this.ctxObj.createAnalyser();
+      this.master.connect(this.meter);
+      this.meter.connect(this.ctxObj.destination);
     }
     return this.ctxObj;
   }
@@ -160,7 +158,8 @@ export class SegmentPlayer {
     try {
       return { id, src, fx, info: await getMixInfo(src, fx) };
     } catch (e) {
-      this.h.onError(e instanceof Error ? e.message : String(e));
+      console.warn("Preview failed", e);
+      this.h.onError("The preview could not play");
       return null;
     }
   }

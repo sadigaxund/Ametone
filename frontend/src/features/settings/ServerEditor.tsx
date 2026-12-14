@@ -3,7 +3,9 @@ import { addressNote, resolveAddress } from "@/util/address";
 import { Trash2 } from "lucide-react";
 import { Button, Input, StatusDot } from "my-you-eye";
 import { testServer, type ServerCheck, type ServerEntry, type ServerInput } from "@/api";
-import { InfoLabel } from "./InfoLabel";
+import type { HeaderRow } from "@/components/local/HeaderListEditor";
+import { says } from "@/features/connect/says";
+import { ExtraHeaders, headersInput, rowsFromEntry } from "./ExtraHeaders";
 
 interface Props {
   /** The address being edited, or null for Add Server. */
@@ -17,29 +19,26 @@ interface Props {
 }
 
 /**
- * One server opened in place: the address, then that server's own Cloudflare Access pair (optional), and the test
+ * One server opened in place: the address, then that server's own Extra Headers (optional, e.g. a Cloudflare Access token), and the test
  * result with Remove / Cancel / Save & Test right under the fields. Esc cancels.
  */
 export function ServerEditor({ entry, onSave, onRemove, onCancel, onDone }: Props) {
   const [url, setUrl] = useState(entry?.url ?? "");
-  const [id, setId] = useState(entry?.access_id ?? "");
-  const [secret, setSecret] = useState("");
+  const [rows, setRows] = useState<HeaderRow[]>(() => rowsFromEntry(entry));
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ServerCheck | null>(null);
 
-  const input = (): ServerInput => ({
-    url: resolveAddress(url),
-    access_id: id.trim(),
-    // Nothing typed keeps the stored secret; clearing the ID clears both.
-    access_secret: secret ? secret : id.trim() ? undefined : "",
-  });
+  const input = (): ServerInput => ({ url: resolveAddress(url), headers: headersInput(rows) });
 
   const saveAndTest = async () => {
     setBusy(true);
     try {
       const value = input();
-      const check = await testServer(value).catch((e: unknown) => ({ ok: false, ms: null, error: e instanceof Error ? e.message : String(e) }));
-      setResult(check);
+      const check: ServerCheck = await testServer(value).catch((e: unknown) => ({ ok: false, ms: null, error: e instanceof Error ? e.message : String(e) }));
+      // Only other addresses of the server in use go into the list (DSK-22).
+      const never = check.state === "different" || check.state === "client";
+      setResult(never ? { ...check, error: says({ state: check.state as "different" | "client" }) } : check);
+      if (never) return;
       if ((await onSave(value)) && check.ok) setTimeout(onDone, 900);
     } finally {
       setBusy(false);
@@ -59,22 +58,10 @@ export function ServerEditor({ entry, onSave, onRemove, onCancel, onDone }: Prop
         <Input size="sm" autoFocus={!entry} value={url} placeholder="e.g. music.example.com" onChange={(e) => setUrl(e.target.value)} autoComplete="off" />
         {addressNote(url) && <span>{addressNote(url)}</span>}
       </label>
-      <div className="flex min-w-0 flex-col gap-1">
-        {/* Titled with "(Optional)" and its meaning behind the (i) (owner, 2026-12-06): the side note read as a label
-            of the secret field. */}
-        <div className="flex min-w-0 items-center text-xs text-muted">
-          <InfoLabel info="Only when this server sits behind Cloudflare Access: the service token's Client ID and Client Secret, sent with every request to this address only. Leave both empty otherwise.">
-            Cloudflare Access (Optional)
-          </InfoLabel>
-        </div>
-        <div className="grid min-w-0 gap-2 sm:grid-cols-2">
-          <Input size="sm" aria-label="Access client ID" placeholder="Client ID" value={id} onChange={(e) => setId(e.target.value)} autoComplete="off" />
-          <Input
-            size="sm" type="password" aria-label="Access client secret" autoComplete="new-password"
-            placeholder={entry?.has_secret ? "Saved" : "Client Secret"} value={secret} onChange={(e) => setSecret(e.target.value)}
-          />
-        </div>
-      </div>
+      <ExtraHeaders rows={rows} onChange={setRows} />
+      {!!entry?.fixed_headers?.length && (
+        <p className="m-0 text-xs text-muted">{`Also sent, set on the server: ${entry.fixed_headers.join(", ")}.`}</p>
+      )}
       <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
         <span className="flex min-w-0 basis-full items-center gap-2 text-xs sm:me-auto sm:basis-auto" aria-live="polite">
           {result ? (

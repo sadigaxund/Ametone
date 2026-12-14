@@ -16,7 +16,6 @@ export function fxFrom(e: EffectsState): Fx {
   } else {
     fx.normalize = false;
   }
-  if (e.original) return { ...fx, original: true };
   if (on.tone) {
     for (const b of BANDS) if (e[b.key]) (fx as Record<string, number>)[b.fx] = e[b.key];
     if (e.sub) fx.sub = e.sub / 100;

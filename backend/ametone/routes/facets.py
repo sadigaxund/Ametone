@@ -4,9 +4,9 @@ import os
 from fastapi import APIRouter, Body, HTTPException, Query, Response
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import covers
+from .. import writeback, covers
 from .. import sources
-from ..downloader import normalize_cover
+from ..render import normalize_cover
 from ..config import FACETS_DIR, db, log
 from ..store import FACET_FIELDS, _facet_dir, _facet_index_read, _facet_index_write, _facet_slug, _require_library, facet_cover_path, save_facet_cover
 
@@ -27,16 +27,17 @@ def facets_list():
 @router.get("/facets/{field}/{value}/cover")
 def facet_cover(field: str, value: str, s: Optional[int] = Query(None)):
     _require_library()
-    path = facet_cover_path(field, value)
-    if not os.path.exists(path):
+    lib_path = facet_cover_path(field, value)
+    if not writeback.exists(lib_path):
         raise HTTPException(status_code=404, detail="No cover")
+    path = writeback.path(lib_path)  # a picture waiting to be written is read from the cache
     size = covers.snap(s)
     if size:
-        data = covers.sized("fc-" + os.path.basename(path), str(os.path.getmtime(path)), size, lambda: open(path, "rb").read())
+        data = covers.sized("fc-" + os.path.basename(lib_path), str(writeback.mtime(lib_path)), size, lambda: open(path, "rb").read())
         if data:
-            return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+            return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
     return FileResponse(path, media_type="image/jpeg",
-                        headers={"Cache-Control": "public, max-age=86400"})
+                        headers={"Cache-Control": "private, max-age=86400"})
 
 
 @router.put("/facets/{field}/{value}/cover")
@@ -61,11 +62,11 @@ def facet_cover_delete(field: str, value: str):
     _require_library()
     slug = _facet_slug(value)
     path = os.path.join(_facet_dir(field), f"{slug}.jpg")
-    if os.path.exists(path):
-        try:
-            os.remove(path)
-        except OSError as e:
-            raise HTTPException(status_code=500, detail=str(e))
+    try:
+        writeback.remove(path)
+    except OSError as e:
+        log.warning("facet cover delete failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="Could not remove the picture.")
     idx = _facet_index_read(field)
     if slug in idx:
         idx.pop(slug)
@@ -76,12 +77,12 @@ def facet_cover_delete(field: str, value: str):
 def fetch_artist_pfp_task(url: str, artist: str):
     """
     Background task at save time: if the saved track's first artist IS the
-    uploader on the source (a YouTube channel, say) and that artist has no facet cover yet, ask the source plugin
+    uploader on the source (a channel, say) and that artist has no facet cover yet, ask the source plugin
     for the artist's picture as their default image. Best-effort — any failure
     just means the facet keeps its track-cover fallback.
     """
     try:
-        if os.path.exists(facet_cover_path("artist", artist)):
+        if writeback.exists(facet_cover_path("artist", artist)):
             return
         info = sources.info(url)
         if (info.get("author") or "").strip().lower() != artist.strip().lower():
@@ -101,7 +102,7 @@ def suggestions(kind: Optional[str] = Query(None), field: Optional[str] = Query(
     """
     Autocomplete sourced from the library.
       kind=artist|genre              -> normalized tags
-      field=album|year|composer|<k>  -> distinct values for that field/custom key
+      field=album|year|title|subtitle|composer|<k>  -> distinct values for that field/custom key
       field=__keys__                 -> distinct custom-tag key names
     limit lets callers that need the full value space (e.g. batch edit)
     request more than the dropdown default.

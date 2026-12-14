@@ -7,7 +7,7 @@ const SLOP_PX = 10;
  * Press-and-hold on touch (iOS Safari has no `contextmenu` on long press; Android does, and both just open).
  * Spread the handlers on the element; the click that follows a long press is swallowed.
  */
-export function useLongPress(onLongPress: () => void) {
+export function useLongPress(onLongPress: () => void, enabled = true) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const origin = useRef<{ x: number; y: number } | null>(null);
   const fired = useRef(false);
@@ -18,7 +18,7 @@ export function useLongPress(onLongPress: () => void) {
   return {
     onPointerDown: (e: PointerEvent) => {
       fired.current = false;
-      if (e.pointerType !== "touch") return;
+      if (!enabled || e.pointerType !== "touch") return;
       origin.current = { x: e.clientX, y: e.clientY };
       timer.current = setTimeout(() => {
         fired.current = true;

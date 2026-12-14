@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { useRain } from "@/app/rain";
+import { ripplesOn, useRain } from "@/app/rain";
 import { startIdle, useIdle } from "@/util/idle";
 import { useBackdrop } from "./prefs";
 import { useBackdropLoop } from "./useBackdropLoop";
@@ -51,7 +51,7 @@ export function Backdrop() {
   const pattern = useRef<HTMLCanvasElement>(null);
   const weather = useRef<HTMLCanvasElement>(null);
   useEffect(startIdle, []);
-  const rings = prefs.ripples && rain !== "off" && motion ? RIPPLES_PER_SECOND[rain] : 0;
+  const rings = ripplesOn(rain, prefs.ripples) && motion ? RIPPLES_PER_SECOND[rain] : 0;
   const streaks = motion ? COUNT[rain] : 0;
   const drops = useMemo(() => ({ streaks, rings }), [streaks, rings]);
   useBackdropLoop({ root, pattern, sky, weather }, prefs, drops, motion);

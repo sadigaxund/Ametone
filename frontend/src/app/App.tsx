@@ -1,18 +1,18 @@
 import { ImportReview } from "@/features/library/ImportReview";
 import { useEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Toaster, TooltipProvider } from "my-you-eye";
+import { TooltipProvider } from "my-you-eye";
 import { queryClient } from "./queryClient";
-import { ToastBridge } from "./toast";
+import { ToastHost } from "./toast";
 import { ConfirmHost } from "./confirm";
-import { useRoute } from "./router";
+import { replaceWith, useRoute } from "./router";
 import { KeptPages } from "./KeptPages";
-import { useConfig, useServerSaveMode, useSettingsAvailable } from "./configStore";
+import { useCanEdit, useConfig, useServerSaveMode, useSettingsAvailable } from "./configStore";
 import { Topbar } from "./Topbar";
 import { Backdrop } from "@/features/backdrop/Backdrop";
 import { startAmbient } from "@/features/ambient/engine";
 import { KitView } from "@/views/KitView";
-import { DownloadView } from "@/features/download";
+import { ImportPage } from "@/features/download";
 import { LibraryView } from "@/features/library";
 import { PlayerChrome } from "@/features/player";
 import { SettingsView } from "@/features/settings";
@@ -24,13 +24,19 @@ import { ShareDialog } from "@/features/share/ShareDialog";
 import { REMOTE_PAGE } from "./appBuild";
 import { useConnect } from "./connect";
 import { AwayBanner } from "./AwayBanner";
+import { FolderAwayBanner } from "./FolderAwayBanner";
+import { CompatBanner } from "./CompatBanner";
+import { FirstStart } from "./FirstStart";
+import { AddToSheet } from "@/features/library/AddToSheet";
+import { TrackSheet } from "@/features/library/TrackSheet";
 import { FolderAccessBanner } from "@/features/library/FolderAccessBanner";
+import { FolderQuestion } from "@/features/library/FolderQuestion";
 import { useAccent } from "@/features/backdrop/accent";
 import { useLogoIcons } from "@/app/Logo";
 import { serverLink } from "@/api";
 
 function Shell() {
-  const { view, go } = useRoute();
+  const { view, rest } = useRoute();
   const status = useConfig((s) => s.status);
   const load = useConfig((s) => s.load);
   const serverSave = useServerSaveMode();
@@ -52,12 +58,43 @@ function Shell() {
 
   // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.
   const known = status !== "idle" && status !== "loading";
-  const blocked = known && (((view === "library" || view === "stats") && !serverSave) || (view === "settings" && !settings));
+  const canEdit = useCanEdit();
+  // Someone's share link opens without a library too (docs/plan.md 26): its guest page alone (LibraryView).
+  const linkOnly = view === "library" && rest[0] === "link";
+  const editing = view === "import" && rest[0] === "edit"; // a track of a library that is not there
+  const blocked = known && ((((view === "library" && !linkOnly) || view === "stats" || editing) && !serverSave) || (view === "settings" && !settings));
+  // A listener has no Import: they land in the Library.
+  const noImport = known && !canEdit && view === "import" && serverSave;
   useEffect(() => {
-    if (blocked) go("import");
-  }, [blocked, go]);
+    if (noImport) replaceWith("library");
+    else if (blocked) replaceWith("import");
+  }, [blocked, noImport]);
 
   const connecting = useConnect((s) => s.open);
+  const waiting = useConfig((s) => s.waiting);
+  const firstStart = useConfig((s) => !!s.config?.auth?.setup);
+  // Nothing but the background until the server has answered (owner, 2026-12-08): the screens below would ask a
+  // server still on its setup card or sign-in for lists it refuses. A reload keeps "ready", so this is the first load.
+  if (!known && !noServer && !connecting)
+    return (
+      <div className="relative isolate min-h-full bg-bg text-fg">
+        <Backdrop />
+      </div>
+    );
+  if (waiting && !connecting)
+    return (
+      <div className="relative isolate min-h-full bg-bg text-fg">
+        <Backdrop />
+        <main className="mx-auto max-w-xl px-3 pt-[calc(var(--spacing-safe-top)+4rem)]"><FolderAwayBanner /></main>
+      </div>
+    );
+  if (firstStart && !noServer && !connecting)
+    return (
+      <div className="relative isolate min-h-full bg-bg text-fg">
+        <Backdrop />
+        <FirstStart />
+      </div>
+    );
   if (signedOut || noServer || connecting)
     return (
       <div className="relative isolate min-h-full bg-bg text-fg">
@@ -73,15 +110,20 @@ function Shell() {
       <DailyStories />
       <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] sm:px-6">
         <AwayBanner />
+        <FolderAwayBanner />
+        <CompatBanner />
         <FolderAccessBanner />
+        <FolderQuestion />
         <KeptPages
           view={view}
-          pages={{ import: () => <DownloadView />, library: () => <LibraryView />, stats: () => <StatsView />, settings: () => <SettingsView />, kit: () => <KitView /> }}
+          pages={{ import: () => <ImportPage />, library: () => <LibraryView />, stats: () => <StatsView />, settings: () => <SettingsView />, kit: () => <KitView /> }}
         />
       </main>
       <PlayerChrome />
       <SetupDialog />
       <ShareDialog />
+      <AddToSheet />
+      <TrackSheet />
       <ImportReview />
     </div>
   );
@@ -91,11 +133,11 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <Toaster placement="top-right" mobilePlacement="top-center">
-          <ToastBridge />
+        <>
+          <ToastHost />
           <Shell />
           <ConfirmHost />
-        </Toaster>
+        </>
       </TooltipProvider>
     </QueryClientProvider>
   );

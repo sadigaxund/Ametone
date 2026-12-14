@@ -13,6 +13,15 @@ export const BROWSE_CAP = 4;
 const KIND_LABELS: Record<string, string> = { album: "Album", artist: "Artist", genre: "Genre", year: "Year" };
 export const kindLabel = (field: string) => KIND_LABELS[field] ?? field;
 
+/**
+ * The built-in group of tracks without a value for a tag (owner, 2026-12-08): "No Artist", "No Album", "No Genre",
+ * "No Year", last in its Browse row, shown only when such tracks exist. Not pinned, shared or given a picture.
+ */
+export const NONE = "__none__";
+export const isNone = (value: string) => value === NONE;
+/** A group's name as shown. */
+export const facetName = (field: string, value: string) => (value === NONE ? `No ${kindLabel(field)}` : value);
+
 export interface Facet {
   value: string;
   count: number;
@@ -42,10 +51,18 @@ export function valuesOf(it: LibraryItem, field: string): string[] {
   }
 }
 
-/** Groups sorted by track count (desc), then name. */
+/** Groups sorted by track count (desc), then name; then the tracks without a value (NONE), when there are some. */
 export function facetsFor(items: LibraryItem[], field: string): Facet[] {
   const map = new Map<string, Facet>();
+  let none: Facet | null = null;
   for (const it of items) {
+    if (!valuesOf(it, field).some((v) => String(v).trim())) {
+      if (KIND_LABELS[field]) {
+        none ??= { value: NONE, count: 0, coverId: it.id, updated: it.updated_at };
+        none.count++;
+      }
+      continue;
+    }
     for (const raw of valuesOf(it, field)) {
       const value = String(raw).trim();
       if (!value) continue;
@@ -54,11 +71,14 @@ export function facetsFor(items: LibraryItem[], field: string): Facet[] {
       map.set(value, e);
     }
   }
-  return [...map.values()].sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
+  const groups = [...map.values()].sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
+  return none ? [...groups, none] : groups;
 }
 
 export const itemsForFacet = (items: LibraryItem[], field: string, value: string) =>
-  items.filter((it) => valuesOf(it, field).some((v) => String(v).trim() === value));
+  value === NONE
+    ? items.filter((it) => !valuesOf(it, field).some((v) => String(v).trim()))
+    : items.filter((it) => valuesOf(it, field).some((v) => String(v).trim() === value));
 
 /** Every custom key in the library, case-insensitive de-dupe. */
 export function customKeys(items: LibraryItem[]): string[] {

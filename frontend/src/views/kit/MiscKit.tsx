@@ -25,7 +25,7 @@ export function MiscKit() {
         </Collapsible>
         <Collapsible title="Disabled" disabled><p>Hidden</p></Collapsible>
       </KitSection>
-      <KitSection title="AmbientBackdrop" note="Cross-fades when the image changes; renders nothing without a url.">
+      <KitSection title="AmbientBackdrop" note="Cross-fades when the image changes, and renders nothing without a url.">
         <div className="min-w-0 overflow-hidden rounded-ui-lg border border-border">
           <AmbientBackdrop src={none ? null : COVERS[cover]} className="flex min-h-40 min-w-0 flex-col justify-end gap-3 p-4">
           <div className="relative min-w-0">
@@ -39,7 +39,7 @@ export function MiscKit() {
           </AmbientBackdrop>
         </div>
       </KitSection>
-      <KitSection title="Marquee" note="Scrolls only when clipped; pauses on hover or focus; ellipsis under reduced motion.">
+      <KitSection title="Marquee" note="Scrolls only when clipped, pauses on hover or focus, and shows an ellipsis under reduced motion.">
         <Case label="Overflowing (220 chars) in a narrow box"><div className="w-56 max-w-full"><Marquee>{LONG}</Marquee></div></Case>
         <Case label="Overflowing with spaces"><div className="w-56 max-w-full"><Marquee>Around the World (Remastered 2021) - Daft Punk feat. Many Guests</Marquee></div></Case>
         <Case label="Fits: stays static"><div className="w-56 max-w-full"><Marquee>Nightcall</Marquee></div></Case>

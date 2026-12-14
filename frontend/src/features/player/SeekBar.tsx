@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { SeekBar as Bar } from "my-you-eye";
 import { usePlayerTime } from "@/stores/playerStore";
-import { getAudio } from "./engine";
 import { seek } from "./playback";
 import { fmtDur } from "./format";
 
@@ -24,22 +23,10 @@ export function SeekBar() {
   if (hold !== null && Math.abs(currentTime - hold) < 1) setHold(null); // playback caught up
 
   const value = drag ?? hold ?? currentTime;
-  // Keys seek by 5 s (Page: 30 s) from the real position, so repeats stack. Caught before the bar, whose keys move
-  // by `step` (1 s); sadigaxund/my-you-eye#113.
-  const onKey = (e: React.KeyboardEvent) => {
-    const by: Record<string, number> = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 30, PageDown: -30 };
-    const to = e.key === "Home" ? 0 : e.key === "End" ? duration - 1 : by[e.key] !== undefined ? getAudio().currentTime + by[e.key]! : null;
-    if (to === null || !duration) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const t = Math.min(Math.max(0, to), duration);
-    setHold(t);
-    seek(t);
-  };
   return (
-    <div className="flex min-w-0 flex-col gap-1" onKeyDownCapture={onKey}>
+    <div className="flex min-w-0 flex-col gap-1">
       <Bar
-        aria-label="Seek" min={0} max={duration || 0} step={1} value={value} disabled={!duration}
+        aria-label="Seek" min={0} max={duration || 0} step={1} keyStep={5} pageStep={30} value={value} disabled={!duration}
         formatValue={(v) => `${fmtDur(v) || "0:00"}`}
         onValueChange={setDrag}
         onValueCommit={(v) => {

@@ -42,6 +42,26 @@ let lastT = -1;
 const next: Record<HitKind, number> = { low: 0, mid: 0, high: 0 };
 const listeners = new Set<(k: HitKind) => void>();
 
+/** A frame measured as it plays (live.ts): nine bands and 48 points, dB under the loudest moment heard. */
+export interface LiveFrame {
+  levels: Float32Array;
+  spec: Float32Array;
+}
+let live: LiveFrame | null = null;
+let liveT = 0;
+/** Live music (Import's preview) takes over from the track while it plays; null gives the track back. */
+export function setLive(f: LiveFrame | null) {
+  if (!live && f) liveT = 0;
+  live = f;
+}
+export const isLive = () => !!live;
+/** A hit heard live. */
+export function liveHit(k: HitKind) {
+  if (!live) return;
+  music.jolt[k] = 1;
+  listeners.forEach((fn) => fn(k));
+}
+
 /** The track's analysis (null: none yet, or a new track): the hit pointers start over without firing. */
 export function setAnalysis(a: Analysis | null) {
   analysis = a;
@@ -74,14 +94,20 @@ function seek(list: number[], t: number) {
 
 /** Advance `dt` seconds with the player at `t` (playing or not). */
 export function stepCore(t: number, playing: boolean, dt: number) {
-  const a = analysis;
+  // Live music has no stored timeline: its clock is its own, and the levels are this frame's.
+  if (live) {
+    liveT += dt;
+    t = liveT;
+    playing = true;
+  }
+  const a = live ? null : analysis;
   music.t = t;
   music.playing = playing;
   music.bpm = a?.bpm ?? 0;
   music.beats = playing && a?.bpm ? (Math.max(0, t - a.phase) * a.bpm) / 60 : 0;
   let e = 0;
   for (let b = 0; b < NB; b++) {
-    const raw = playing && a ? 10 ** (at(a, a.levels, NB, t, b) / 20) : 0;
+    const raw = live ? 10 ** (live.levels[b]! / 20) : playing && a ? 10 ** (at(a, a.levels, NB, t, b) / 20) : 0;
     peak[b] = Math.max(raw, peak[b]! * Math.exp(-dt / 4), 1e-6);
     floor[b] = raw < floor[b]! ? raw : floor[b]! + (Math.min(raw, peak[b]!) - floor[b]!) * (1 - Math.exp(-dt / 3));
     const span = peak[b]! - floor[b]!;
@@ -133,15 +159,16 @@ export const spectrumState = (): SpectrumState => ({ lv: new Float32Array(0), ce
 export function measureSpectrum(st: SpectrumState, m: number, dt: number, reaction: number): Float32Array {
   if (st.lv.length !== m) st.lv = new Float32Array(m);
   const a = analysis;
-  if (!music.playing || !a?.spec) {
+  if (!music.playing || (!live && !a?.spec)) {
     for (let b = 0; b < m; b++) st.lv[b]! *= Math.exp(-dt / 0.3);
     return st.lv;
   }
-  const n = a.specN, db = new Float32Array(m);
+  const n = live ? live.spec.length : a!.specN, db = new Float32Array(m);
+  const point = (j: number) => (live ? live.spec[j]! : at(a!, a!.spec!, n, music.t, j));
   let loudest = -200;
   for (let b = 0; b < m; b++) {
     const pos = ((b + 0.5) / m) * n - 0.5, j = Math.max(0, Math.min(n - 2, Math.floor(pos))), f = Math.min(1, Math.max(0, pos - j));
-    const v = at(a, a.spec, n, music.t, j) * (1 - f) + at(a, a.spec, n, music.t, j + 1) * f;
+    const v = point(j) * (1 - f) + point(j + 1) * f;
     const hz = 40 * (12000 / 40) ** ((b + 0.5) / m);
     db[b] = v + 3 * Math.log2(hz / 1000); // the tilt, as in the mock: highs lifted, lows lowered, 0 at 1 kHz
     loudest = Math.max(loudest, db[b]!);

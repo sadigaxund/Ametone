@@ -1,7 +1,10 @@
+import { openShareLink } from "@/app/openLinks";
 import { useImportPrefs } from "@/stores/importPrefs";
-import { searchSource, sourceSearch, uploadSource } from "@/api";
+import { searchSource, sourceItems, sourceSearch, uploadSource } from "@/api";
+import { hasFeature } from "@/api/compat";
 import { useConfig } from "@/app/configStore";
-import { toastError } from "@/app/toast";
+import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { useMeta } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
 import { usePipeline } from "@/stores/pipelineStore";
@@ -15,18 +18,64 @@ import { onSourceReady } from "./hydrate";
 const looksLikeLink = (s: string) => /^[a-z][\w+.-]*:\/\//i.test(s) || /^[\w-]+(\.[\w-]+)+\/\S*$/.test(s);
 const busy = (b: boolean) => useSource.getState().patch({ busy: b });
 
-/** Resolve a link through its source plugin; `/search` also starts the background pre-cache server-side. */
+let linkSeq = 0;
+
+/**
+ * Resolve a link through its source plugin; `/search` also starts the background pre-cache server-side. The editor
+ * opens at once with "Looking up the link" in the bar (owner 2026-12-11, VIS-25) and fills in when the plugin answers;
+ * what was typed meanwhile stays. A link to several goes back to the search with its tracks as results; a failure
+ * goes back to the search with the link still in the field.
+ */
 export async function runSearch(url: string) {
-  useSource.getState().patch({ urlText: url, results: [] }); // the field only; downstream reads `url` (set by onSourceReady)
+  if (openShareLink(url)) return; // someone's Ametone share link: its guest page in the Library (docs/plan.md 26)
+  resetToSearch();
+  const id = ++linkSeq;
+  const mine = () => id === linkSeq;
+  useSource.getState().patch({ urlText: url, results: [], loaded: true, dropHidden: true, srcLabel: "Link", canPreview: false, limitReason: "Looking up the link" });
+  const pl = usePipeline.getState();
+  pl.show();
+  pl.patch({ cache: "active" });
+  pl.progress(0, "Looking up the link");
   busy(true);
   try {
+    // A link to several (an album, a playlist, a show): its tracks as results to pick, like a search (docs/plan.md 34).
+    const list = await listResults(url);
+    if (!mine()) return;
+    if (list) {
+      resetToSearch();
+      useSource.getState().patch({ urlText: url, results: list, dropHidden: true });
+      toastInfo(`This link holds ${list.length} tracks, pick the ones you want`);
+      return;
+    }
     const data = await searchSource(url);
+    if (!mine()) return;
+    const before = useMeta.getState();
+    usePipeline.getState().reset();
     onSourceReady(data, { url });
+    const typed: Partial<typeof before> = {};
+    if (before.title) typed.title = before.title;
+    if (before.subtitle) typed.subtitle = before.subtitle;
+    if (before.artists.length) typed.artists = before.artists;
+    if (before.albums.length) typed.albums = before.albums;
+    if (before.genres.length) typed.genres = before.genres;
+    if (before.year) typed.year = before.year;
+    if (Object.keys(typed).length) useMeta.getState().patch(typed);
   } catch (err) {
-    toastError(err instanceof Error ? err.message : String(err));
+    if (!mine()) return;
+    resetToSearch();
+    useSource.getState().patch({ urlText: url });
+    toastFail("Could not open this link", "Search link failed", err);
   } finally {
-    busy(false);
+    if (mine()) busy(false);
   }
+}
+
+/** The tracks of a link to several, or null when it names one (or nothing lists it). */
+async function listResults(url: string) {
+  const cfg = useConfig.getState().config;
+  if (!hasFeature(cfg, "source-items") || !cfg?.sources?.some((s) => s.items)) return null;
+  const got = await sourceItems(url).catch(() => null);
+  return got?.results?.length ? got.results : null;
 }
 
 async function keywordSearch(q: string) {
@@ -38,7 +87,7 @@ async function keywordSearch(q: string) {
     if (!results.length) toastError("No results");
     useSource.getState().patch({ results });
   } catch (e) {
-    toastError(e instanceof Error ? e.message : "Search failed");
+    toastFail("The search did not work", "Keyword search failed", e);
   } finally {
     busy(false);
   }
@@ -52,36 +101,106 @@ export function submitSearch() {
     return;
   }
   if (looksLikeLink(q)) return void runSearch(q);
-  if (!(useConfig.getState().config?.sources ?? []).some((s) => s.search)) {
-    toastError("No installed source can search. Paste a link instead.");
+  const sources = useConfig.getState().config?.sources ?? [];
+  if (!sources.some((s) => s.search)) {
+    toastError("No installed source can search, paste a link instead");
     return;
+  }
+  // The picked source takes links only (Spotify): search with one that can, instead of the server's bare "has no
+  // search" (owner, 2026-12-06).
+  const picked = sources.find((s) => s.id === useSource.getState().searchSource) ?? sources[0];
+  if (picked && !picked.search) {
+    const other = sources.find((s) => s.search)!;
+    useSource.getState().patch({ searchSource: other.id });
+    toastInfo("That source takes links only, searching another one");
   }
   void keywordSearch(q);
 }
 
-/** Use a local audio file. */
-export async function uploadLocalFile(file: File | undefined) {
-  if (!file) return;
-  useSource.getState().patch({ results: [] });
-  busy(true);
+let importSeq = 0;
+let importCtl: AbortController | null = null;
+
+/** Stop the file on its way up (Cancel, New, a newer pick): its late answer is dropped. */
+export function cancelUpload() {
+  importSeq++;
+  importCtl?.abort();
+  importCtl = null;
+}
+
+/** Open a picked file at once (docs/spec/import.md IMP-66): the editor shows with the title from the file name and
+ *  the bar's first stage fills while the file goes up; `getFile` may itself take time (a phone file is read first). */
+export async function openFileAtOnce(name: string, getFile: () => Promise<File>) {
+  const origin = useImportPrefs.getState().origin; // set by the caller: the desktop app can delete the original later
+  resetToSearch(); // also cancels an import still on its way
+  useImportPrefs.setState({ origin });
+  const id = ++importSeq;
+  const ctl = (importCtl = new AbortController());
+  const mine = () => id === importSeq;
+  const ext = /\.([^.]+)$/.exec(name)?.[1] ?? "file";
+  const typed = name.replace(/\.[^.]+$/, "");
+  const pl = usePipeline.getState();
+  pl.show();
+  pl.patch({ cache: "active" });
+  pl.progress(0, "Uploading 0%");
+  useMeta.getState().patch({ title: typed });
+  useSource.getState().patch({
+    loaded: true, uploadPct: 0, srcLabel: ext.toUpperCase(), dropHidden: true, canPreview: false, limitReason: "Waiting for the file",
+  });
+  const fail = (e: unknown) => {
+    if (!mine()) return;
+    resetToSearch();
+    if (!(e instanceof DOMException && e.name === "AbortError")) toastFail("The upload did not work", "Upload failed", e);
+  };
   try {
-    onSourceReady(await uploadSource(file), { isUpload: true });
+    const file = await getFile();
+    if (!mine()) return;
+    const info = await uploadSource(file, {
+      signal: ctl.signal,
+      onProgress: (sent, total) => {
+        if (!mine()) return;
+        const p = total ? Math.min(100, Math.round((sent / total) * 100)) : 0;
+        useSource.getState().patch({ uploadPct: p });
+        usePipeline.getState().progress(p / 2, `Uploading ${p}%`);
+      },
+    });
+    if (!mine()) return;
+    importCtl = null;
+    // Details typed while it went up stay; only fields still as they were come from the file's tags.
+    const before = useMeta.getState();
+    onSourceReady(info, { isUpload: true });
+    useSource.getState().patch({ uploadPct: null });
+    usePipeline.getState().reset();
+    const after = useMeta.getState();
+    const back: Partial<typeof before> = {};
+    if (before.title !== typed) back.title = before.title;
+    if (before.subtitle) back.subtitle = before.subtitle;
+    if (before.artists.length) back.artists = before.artists;
+    if (before.albums.length) back.albums = before.albums;
+    if (before.genres.length) back.genres = before.genres;
+    if (before.year) back.year = before.year;
+    if (before.tags.length) back.tags = before.tags;
+    if (before.thumbBase64) Object.assign(back, { thumbBase64: before.thumbBase64, thumbSrc: before.thumbSrc });
+    if (Object.keys(back).length) after.patch(back);
   } catch (e) {
-    toastError(e instanceof Error ? e.message : "Upload failed");
-  } finally {
-    busy(false);
+    fail(e);
   }
 }
 
+/** Use a local audio file. */
+export const uploadLocalFile = (file: File | undefined) => (file ? openFileAtOnce(file.name, async () => file) : Promise.resolve());
+
 /** New: reset the form in place (a reload would land on Library in server-save mode). */
 export function resetToSearch() {
+  linkSeq++; // a link still being looked up is dropped
+  cancelUpload();
   stopPlayback();
   stopCachePoll();
   stopSavePoll();
   invalidateSilence();
   resetPreviewSession();
+  const { searchSource: picked } = useSource.getState();
   useSource.getState().reset();
-  useSource.getState().patch({ focusRequest: true });
+  useSource.getState().patch({ focusRequest: true, searchSource: picked }); // the next import is likely from there too
   useImportPrefs.setState({ origin: [] }); // a new start: nothing open came from this phone
   useMeta.getState().resetFields();
   usePreview.getState().reset();

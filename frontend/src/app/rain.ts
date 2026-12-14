@@ -38,3 +38,13 @@ export function setRain(level: RainLevel) {
 }
 
 export const useRain = () => useSyncExternalStore((cb) => (listeners.add(cb), () => listeners.delete(cb)), read, () => "steady" as RainLevel);
+
+/**
+ * The Rain chooser: Off · Drizzle · Steady. Ripples is a switch on its own row (owner, 2026-12-09: a one-pick chooser
+ * read "+ Ripples" as a fourth kind of rain, and it did not fit a computer's column); it works with Steady only.
+ */
+export const RAIN_OPTIONS = [
+  { value: "off", label: "Off" }, { value: "drizzle", label: "Drizzle" }, { value: "steady", label: "Steady" },
+] as const satisfies readonly { value: RainLevel; label: string }[];
+/** Ripples show with Steady rain only (an older Drizzle with ripples on shows none). */
+export const ripplesOn = (rain: RainLevel, ripples: boolean) => rain === "steady" && ripples;

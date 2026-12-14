@@ -2,7 +2,7 @@ import { useSource } from "@/stores/downloadSource";
 import { useEditTrack } from "@/stores/editTrack";
 import { usePhoneImport } from "@/stores/phoneImport";
 import { APP_BUILD } from "@/app/appBuild";
-import { isPhoneLibrary } from "@/api/server";
+import { isPhoneLibrary, isProcessing } from "@/api/server";
 import { PhoneEditor } from "./phone/PhoneEditor";
 import { PhoneSourcePanel } from "./phone/PhoneSourcePanel";
 import { MetadataPanel } from "./metadata/MetadataPanel";
@@ -17,14 +17,19 @@ import { SetupBanner } from "@/features/settings/SetupPrompt";
 export function DownloadView() {
   const loaded = useSource((s) => s.loaded);
   // Editing a track that has no original: its details only (the effects card stays visible, not usable).
-  const noFx = useEditTrack((s) => !!s.editing && !s.editing.hasOriginal);
+  const waiting = useSource((s) => s.uploadPct !== null); // the picked file is still going up (IMP-66)
+  const noFx = useEditTrack((s) => !!s.editing && !s.editing.hasOriginal) || waiting;
 
   // Leaving the view stops the preview (the form state lives in the stores and survives).
   usePreviewEngine();
 
   const phoneFile = usePhoneImport((s) => !!s.file);
+  // A track that is a file on this phone, open from the library: the phone editor, without effects (IMP-40).
+  const phoneTrack = useEditTrack((s) => !!s.editing?.phone);
+  if (phoneTrack) return <PhoneEditor />;
   // The Android app (docs/plan.md 15.4): This Phone and the system picker; the phone's own library edits without effects.
-  if (APP_BUILD && isPhoneLibrary()) return phoneFile ? <PhoneEditor /> : <PhoneSourcePanel />;
+  // A processing-only server gives the phone's library the server's editor (sources, effects; saved into the folder).
+  if (APP_BUILD && isPhoneLibrary() && !isProcessing()) return phoneFile ? <PhoneEditor /> : <PhoneSourcePanel />;
   if (!loaded) return APP_BUILD ? <PhoneSourcePanel /> : <SourcePanel />;
   return (
     <div className="flex min-w-0 flex-col gap-4">

@@ -5,8 +5,8 @@ import uuid
 from fastapi import APIRouter, Body, HTTPException, Query, Response
 from typing import Optional
 from fastapi.responses import FileResponse
-from .. import accounts, covers
-from ..downloader import normalize_cover
+from .. import accounts, covers, share_source
+from ..render import normalize_cover
 from .. import writeback
 from ..config import db, log
 from ..store import _require_library, _save_playlist, playlist_cover_path, playlist_sidecar_path
@@ -62,8 +62,7 @@ def playlist_create(payload: dict = Body(...)):
         try:
             data, _ = normalize_cover(base64.b64decode(payload["cover_base64"]), max_side=600)
             if data:
-                with open(playlist_cover_path(pid), "wb") as fh:
-                    fh.write(data)
+                writeback.write_bytes(playlist_cover_path(pid), data)  # batched (spec SRV-06)
                 has_cover = True
         except Exception as e:
             log.warning("playlist cover save failed: %s", e)
@@ -84,17 +83,13 @@ def playlist_update(pid: str, payload: dict = Body(...)):
     has_cover = pl["has_cover"]
     if "cover_base64" in payload and payload["cover_base64"] is None:
         # Explicit null removes the cover (the playlist dialog's x on the cover tile).
-        try:
-            os.remove(playlist_cover_path(pid))
-        except FileNotFoundError:
-            pass
+        writeback.remove(playlist_cover_path(pid))
         has_cover = False
     elif payload.get("cover_base64"):
         try:
             data, _ = normalize_cover(base64.b64decode(payload["cover_base64"]), max_side=600)
             if data:
-                with open(playlist_cover_path(pid), "wb") as fh:
-                    fh.write(data)
+                writeback.write_bytes(playlist_cover_path(pid), data)  # batched (spec SRV-06)
                 has_cover = True
         except Exception as e:
             log.warning("playlist cover save failed: %s", e)
@@ -113,13 +108,15 @@ def playlist_update(pid: str, payload: dict = Body(...)):
 @router.delete("/playlists/{pid}")
 def playlist_delete(pid: str):
     _require_library()
-    if not _mine(pid) or not db.delete_playlist(pid):
+    if not _mine(pid):
+        raise HTTPException(status_code=404, detail="Playlist not found")
+    share_source.playlist_leaving(pid)  # links that keep up with it stay as plain copies
+    if not db.delete_playlist(pid):
         raise HTTPException(status_code=404, detail="Playlist not found")
     writeback.remove(playlist_sidecar_path(pid))
     for p in (playlist_cover_path(pid),):
         try:
-            if os.path.exists(p):
-                os.remove(p)
+            writeback.remove(p)
         except Exception as e:
             log.warning("Failed to delete %s: %s", p, e)
     return {"deleted": True}
@@ -155,13 +152,16 @@ def playlist_remove_track(pid: str, track_id: str):
 @router.get("/playlists/{pid}/cover")
 def playlist_cover(pid: str, s: Optional[int] = Query(None)):
     _require_library()
-    path = playlist_cover_path(pid)
-    if not os.path.exists(path):
+    if not _mine(pid):  # another account's playlist is as good as missing
         raise HTTPException(status_code=404, detail="No cover")
+    lib_path = playlist_cover_path(pid)
+    if not writeback.exists(lib_path):
+        raise HTTPException(status_code=404, detail="No cover")
+    path = writeback.path(lib_path)  # a picture waiting to be written is read from the cache
     size = covers.snap(s)
     if size:
-        data = covers.sized("pl-" + pid, str(os.path.getmtime(path)), size, lambda: open(path, "rb").read())
+        data = covers.sized("pl-" + pid, str(writeback.mtime(lib_path)), size, lambda: open(path, "rb").read())
         if data:
-            return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"})
+            return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
     return FileResponse(path, media_type="image/jpeg",
-                        headers={"Cache-Control": "public, max-age=604800"})
+                        headers={"Cache-Control": "private, max-age=604800"})

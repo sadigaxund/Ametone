@@ -1,7 +1,8 @@
 import { Heart, Search } from "lucide-react";
 import { Button, Input, Tooltip } from "my-you-eye";
 import { useRoute } from "@/app/router";
-import { useLibraryUi } from "@/stores/libraryUi";
+import { useCanEdit } from "@/app/configStore";
+import { useListUi } from "@/stores/libraryUi";
 import { FilterChips } from "./FilterChips";
 import { FilterPopover } from "./FilterPopover";
 import { PLAYLIST_ORDER, SORT_OPTIONS } from "./filter";
@@ -31,7 +32,8 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
   const heartText = heartLabel ?? (guest ? "Show only tracks you hearted" : "Show favorites only");
   const { go, rest } = useRoute();
   const onFavRoute = rest[0] === "favorites";
-  const ui = useLibraryUi();
+  const ui = useListUi();
+  const canEdit = useCanEdit();
   const sortOptions = playlistOrder ? [{ value: PLAYLIST_ORDER, label: orderLabel }, ...SORT_OPTIONS] : SORT_OPTIONS;
   const favOn = v.favOnly;
 
@@ -51,7 +53,7 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
         </div>
         {/* Filter · sort field (the only one with text; takes the spare width) · direction · favorites (mock T2). */}
         <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-          <FilterPopover items={items} phone={v.phoneList} onBatchEdit={guest ? undefined : () => ui.patch({ batchOpen: true })} />
+          <FilterPopover items={items} phone={v.phoneList} onBatchEdit={guest || !canEdit ? undefined : () => ui.patch({ batchOpen: true })} />
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:w-44 sm:flex-none">
             <SortControls field={v.sortField} options={sortOptions} items={items} />
           </div>
@@ -73,7 +75,7 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
         </div>
       </div>
       {/* The count shows only while something hides tracks; the sidebar already shows each source's total. */}
-      <FilterChips phone={v.phoneList} count={v.hiding ? `${v.visible.length} of ${v.baseCount} shown` : null} />
+      <FilterChips phone={v.phoneList} missing={v.missingOnly} count={v.hiding ? `${v.visible.length} of ${v.baseCount} shown` : null} />
     </div>
   );
 }

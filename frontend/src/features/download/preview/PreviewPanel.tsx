@@ -1,19 +1,15 @@
-import { Button, Card, CardContent, SegmentedControl, Tooltip } from "my-you-eye";
+import { Button, Card, CardContent, Tooltip } from "my-you-eye";
 import { Pause, Play } from "lucide-react";
-import { useEffects } from "@/stores/downloadEffects";
 import { useSource } from "@/stores/downloadSource";
 import { usePreview } from "@/stores/previewStore";
-import { setOriginal } from "../effects/fxActions";
 import { formatTime } from "../format";
 import { applyRange, commitRangeKnob, togglePreview } from "./controller";
 import { TimeField } from "./TimeField";
 import { WaveBars } from "./WaveBars";
 
-const AB = [{ value: "before", label: "Before" }, { value: "after", label: "After" }] as const;
-
 /**
  * Layout A (approved 2026-12-03): the bars with the trim handles, then one row: play, position / total, the trim
- * times (T2, typed in place) and Before / After (Before plays the source: the "Original" switch, settings kept).
+ * times (T2, typed in place) (Before / After is gone, owner 2026-12-11).
  */
 export function PreviewPanel() {
   const duration = usePreview((s) => s.duration);
@@ -24,7 +20,6 @@ export function PreviewPanel() {
   const end = usePreview((s) => s.end);
   const canPreview = useSource((s) => s.canPreview);
   const limitReason = useSource((s) => s.limitReason);
-  const original = useEffects((s) => s.original);
   const label = playing ? "Pause preview" : "Play preview";
 
   return (
@@ -51,11 +46,6 @@ export function PreviewPanel() {
               <TimeField label="Trim end" value={end} onCommit={(t) => { applyRange(start, Math.max(Math.min(duration, t), start + 1)); commitRangeKnob(1); }} />
             </span>
           )}
-          <Tooltip content="Before: the original, no effects (your settings are kept). After: with your effects.">
-            <span>
-              <SegmentedControl<"before" | "after"> size="sm" aria-label="Before or after effects" options={AB} value={original ? "before" : "after"} onValueChange={(v) => setOriginal(v === "before")} />
-            </span>
-          </Tooltip>
         </div>
       </CardContent>
     </Card>

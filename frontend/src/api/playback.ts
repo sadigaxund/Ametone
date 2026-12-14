@@ -22,6 +22,8 @@ export interface SharedState {
   label: string;
   duration: number;
   list_version: number;
+  /** When the player was last closed (island swiped away; owner 2026-12-08); null once something plays again. */
+  closed?: number | null;
   devices: SharedDevice[];
 }
 
@@ -34,7 +36,7 @@ export function isSharedState(x: unknown): x is SharedState {
 }
 
 /** POST that also returns the 409 body (the current state) instead of throwing. Any other body is not a state. */
-export async function postShared(path: "report" | "take" | "started" | "cancel" | "transfer", body: object): Promise<{ ok: boolean; state: SharedState | null }> {
+export async function postShared(path: "report" | "take" | "started" | "cancel" | "transfer" | "close", body: object): Promise<{ ok: boolean; state: SharedState | null }> {
   try {
     const r = await serverFetch(`/playback/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const json: unknown = await r.json().catch(() => null);

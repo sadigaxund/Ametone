@@ -3,18 +3,21 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, KeyRound, Plus, RefreshCw } from "lucide-react";
 import { Button, SettingsRow, SortableHandle, SortableList, StatusDot, Tooltip } from "my-you-eye";
 import { checkServers, getServers, putServers, serversKey, type ServerEntry, type ServerInput } from "@/api";
+import { useConfig } from "@/app/configStore";
 import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { Desc } from "./Desc";
 import { ServerEditor } from "./ServerEditor";
 
-const keepSecrets = (list: ServerEntry[]): ServerInput[] => list.map((s) => ({ url: s.url, access_id: s.access_id }));
+const keepSecrets = (list: ServerEntry[]): ServerInput[] => list.map((s) => ({ url: s.url, headers: s.headers.map((h) => ({ name: h.name, value: h.value })) }));
 
 /**
  * Library server addresses (Settings rework): tried from the top, every one tested each minute, the one in use
- * highlighted. Click a row to edit it in place (address and its own Access token); drag to reorder.
+ * highlighted. Click a row to edit it in place (address and its own Extra Headers); drag to reorder.
  */
 export function ServerList() {
   const qc = useQueryClient();
+  const load = useConfig((s) => s.load);
   const { data } = useQuery({ queryKey: serversKey, queryFn: getServers, refetchInterval: 30_000 });
   const [editing, setEditing] = useState<string | null>(null); // a url, or "new"
   const [checking, setChecking] = useState(false);
@@ -24,10 +27,12 @@ export function ServerList() {
   const save = async (next: ServerInput[]) => {
     try {
       qc.setQueryData(serversKey, await putServers(next));
-      setTimeout(() => void qc.invalidateQueries({ queryKey: serversKey }), 1500); // health arrives in the background
+      // Then once the addresses were looked at: their health, and the config everything else goes by (the Library tab,
+      // the sign-in row), which the page otherwise loads only at its start.
+      void checkServers().then((d) => { qc.setQueryData(serversKey, d); return load(); }).catch(() => {});
       return true;
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("Could not save the servers", "Save servers failed", e);
       return false;
     }
   };
@@ -35,8 +40,9 @@ export function ServerList() {
     setChecking(true);
     try {
       qc.setQueryData(serversKey, await checkServers());
+      await load();
     } catch {
-      toastError("Check failed");
+      toastError("Could not check the servers");
     } finally {
       setChecking(false);
     }
@@ -89,13 +95,9 @@ export function ServerList() {
         />
         {editing === "new" && editorFor(null)}
         {!locked && editing !== "new" && (
-          // Dashed "add another" look: no such Button variant yet (sadigaxund/my-you-eye#141).
-          <button
-            type="button" onClick={() => setEditing("new")}
-            className="flex h-8 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-ui border border-dashed border-border text-sm text-muted hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <Plus aria-hidden className="size-4" /> Add Server
-          </button>
+          <Button type="button" variant="dashed-row" size="row" onClick={() => setEditing("new")}>
+            <Plus aria-hidden /> Add Server
+          </Button>
         )}
       </div>
     </div>
@@ -116,9 +118,9 @@ function Row({ s, handle, onOpen }: { s: ServerEntry; handle: React.ReactNode; o
       <StatusDot size="sm" variant={s.ok === null ? "neutral" : s.ok ? "success" : "danger"} aria-label={state} />
       <button type="button" disabled={!onOpen} onClick={onOpen} className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 text-start text-sm disabled:cursor-default">
         <span className="min-w-0 flex-1 truncate">{s.url}</span>
-        {s.access_id && s.has_secret && (
-          <Tooltip content="Cloudflare Access token set">
-            <KeyRound aria-label="Access token set" className="size-4 shrink-0 text-muted" />
+        {s.headers.some((h) => h.set) && (
+          <Tooltip content="Extra headers set">
+            <KeyRound aria-label="Extra headers set" className="size-4 shrink-0 text-muted" />
           </Tooltip>
         )}
         <span className={`shrink-0 text-xs tabular-nums ${s.ok === false ? "text-danger" : "text-muted"}`}>

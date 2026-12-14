@@ -3,15 +3,19 @@ import { FolderOpen } from "lucide-react";
 import { Button } from "my-you-eye";
 import type { ImportResult } from "@/api";
 import { apiPost } from "@/api/client";
+import { importForm } from "@/api/uploads";
 import { queryClient } from "@/app/queryClient";
 import { navigate } from "@/app/router";
 import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { libraryKey } from "./data";
 import { openReview } from "@/stores/importReview";
+import { startReview } from "@/stores/reviewQueue";
+import { paths } from "./route";
 import { desktop } from "@/app/desktop";
 import { deleteOriginals } from "@/features/download/phone/deleteOriginals";
 
-type Picked = { file: File; path: string };
+export type Picked = { file: File; path: string };
 
 /** Every file under a dropped folder, subfolders included, each with its path ("Album/CD1/01.flac"). */
 async function walk(entry: FileSystemEntry, out: Picked[]): Promise<void> {
@@ -39,6 +43,13 @@ async function fingerprint(f: File): Promise<string | null> {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-1", buf))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** Every file under dropped entries (folders walked, subfolders included). */
+export async function walkAll(entries: FileSystemEntry[]): Promise<Picked[]> {
+  const picked: Picked[] = [];
+  for (const en of entries) await walk(en, picked);
+  return picked;
+}
+
 /**
  * A folder or several files (docs/plan.md 15.4c): the review first (files already in the library unticked), then
  * the ticked ones go into the library keeping their folders.
@@ -53,37 +64,58 @@ export async function importPicked(picked: Picked[]) {
   } catch {
     /* an older server: everything stays ticked, the import itself still skips copies */
   }
+  const of = (keys: string[]) => { const on = new Set(keys); return keep.filter((p) => on.has(p.path)); };
   openReview(
     keep.map((p) => ({ key: p.path, path: p.path, size: p.file.size, ...(already[p.path] !== undefined ? { state: "already" as const, already: already[p.path] } : {}) })),
-    async (keys) => { const on = new Set(keys); await sendPicked(keep.filter((p) => on.has(p.path))); },
+    {
+      asIs: async (keys) => { await sendPicked(of(keys), false); },
+      later: async (keys) => { await sendPicked(of(keys), true); },
+      // Review One by One: the files wait in Unresolved while the editor goes through them, so a Skip or a Stop
+      // leaves the rest there (docs/plan.md 30).
+      each: async (keys) => {
+        try {
+          const ids = await sendPicked(of(keys), true, true);
+          if (!ids.length) return;
+          startReview(ids, window.location.hash.replace(/^#\/?/, "") || "library");
+          navigate(paths.edit(ids[0]!));
+        } catch (err) {
+          toastFail("The import did not work", "Folder import failed", err);
+        }
+      },
+    },
   );
 }
 
-/** Send files to the library keeping their folders (POST /library/import with each path as the file name). */
-async function sendPicked(keep: Picked[]) {
-  if (!keep.length) return;
-  let done = 0, waiting = 0, failed = 0, already = 0;
+/** Send files to the library keeping their folders (POST /library/import with each path as the file name). `later`:
+ *  Review Later, they wait in Unresolved. `quiet`: no toast (a review follows). Returns the ids that came in. */
+async function sendPicked(keep: Picked[], later = false, quiet = false): Promise<number[]> {
+  if (!keep.length) return [];
+  const ids: number[] = [];
+  let done = 0, failed = 0, already = 0;
   const inLibrary: File[] = []; // copied in, or already there: their originals may go (Delete After Import)
   // In batches, so a large folder is not one huge request.
   for (let i = 0; i < keep.length; i += 20) {
-    const fd = new FormData();
-    for (const p of keep.slice(i, i + 20)) fd.append("files", p.file, p.path);
+    const fd = await importForm(keep.slice(i, i + 20).map((p) => ({ file: p.file, name: p.path })), undefined, later);
     const r = await apiPost<ImportResult>("/library/import", fd);
+    ids.push(...(r.imported ?? []).map((x) => x.id));
     done += r.imported?.length ?? 0;
     failed += r.errors?.length ?? 0;
     already += r.already?.length ?? 0;
-    waiting += (r.imported ?? []).filter((x) => x.unresolved).length;
     const took = new Set([...(r.imported ?? []), ...(r.already ?? [])].map((x) => x.source));
     for (const p of keep.slice(i, i + 20)) if (took.has(p.path)) inLibrary.push(p.file);
   }
   void deleteOriginals(inLibrary.map((f) => desktop?.pathForFile?.(f) ?? ""));
+  // full-refetch: a folder import brings any number of new tracks.
   await queryClient.invalidateQueries({ queryKey: libraryKey });
-  const same = already ? `${already} already in the library, not copied again.` : "";
+  if (quiet && done) return ids;
   if (!done) {
-    toastInfo(already ? "Nothing new to import" : "Nothing imported", [same, failed ? `${failed} could not be read.` : ""].filter(Boolean).join(" ") || undefined);
-    return;
+    if (failed) toastError(`${failed} file${failed === 1 ? "" : "s"} could not be read`);
+    else toastInfo(already ? "Nothing new to import, all are in the library" : "Nothing was imported");
+    return ids;
   }
-  toastInfo(`Imported ${done} file${done === 1 ? "" : "s"}${failed ? `, ${failed} skipped` : ""}`, [waiting ? `${waiting} wait in Unresolved for their details.` : "Tagged files are ready in the library.", same].filter(Boolean).join(" "));
+  const s = done === 1 ? "" : "s";
+  toastInfo(later ? `Sent ${done} file${s} to Unresolved${failed ? `, ${failed} skipped` : ""}` : `Imported ${done} file${s}${failed ? `, ${failed} skipped` : ""}`);
+  return ids;
 }
 
 /**
@@ -103,7 +135,7 @@ export function FolderDrop({ children, onBusy, off }: { children: ReactNode; onB
       for (const en of entries) await walk(en, picked);
       await importPicked(picked);
     } catch (err) {
-      toastError(`Import failed: ${err instanceof Error ? err.message : String(err)}`);
+      toastFail("The import did not work", "Folder import failed", err);
     } finally {
       onBusy?.(false);
     }
@@ -122,7 +154,7 @@ export function ChooseFolder({ after }: { after?: "library" }) {
       await importPicked([...list].map((file) => ({ file, path: file.webkitRelativePath || file.name })));
       if (after === "library") navigate("library");
     } catch (err) {
-      toastError(`Import failed: ${err instanceof Error ? err.message : String(err)}`);
+      toastFail("The import did not work", "Folder import failed", err);
     } finally {
       setBusy(false);
     }

@@ -45,7 +45,7 @@ export function StorageSection() {
   });
   if (here) {
     return (
-      <SettingsSection title="Storage & Offline" description="This device only.">
+      <SettingsSection align="center" title="Storage & Offline" description="This device only.">
         <SettingsRow label="Offline Playback" description={<Desc>Your music is on this device already.</Desc>}>
           <span className="text-sm text-muted">Always</span>
         </SettingsRow>
@@ -54,9 +54,9 @@ export function StorageSection() {
   }
   if (!available) {
     return (
-      <SettingsSection title="Storage & Offline" description="This device only.">
-        <SettingsRow label={<InfoLabel info="Browsers keep files only for secure pages: open Ametone over HTTPS (for example with tailscale serve) or at localhost.">Offline Playback</InfoLabel>} description={<Desc>Needs HTTPS or localhost.</Desc>}>
-          <span className="text-sm text-muted">Off</span>
+      <SettingsSection align="center" title="Storage & Offline" description="This device only.">
+        <SettingsRow controlWidth="auto" label={<InfoLabel info="Your browser keeps music only for addresses that start with https. Playing at home works without it.">Offline Copies</InfoLabel>} description={<Desc>Music plays from the server as usual. Keeping copies on this device needs Ametone on HTTPS.</Desc>}>
+          <span className="text-sm text-muted">Not Available Here</span>
         </SettingsRow>
       </SettingsSection>
     );
@@ -74,14 +74,14 @@ export function StorageSection() {
     });
     if (!ok) return;
     await clearDeviceCache();
-    toastInfo("Cleared this device", "Automatic copies are off.");
+    toastInfo("Cleared this device, automatic copies are off");
   };
 
   return (
-    // Clear sits on the title's line: SettingsSection has no header actions slot (sadigaxund/my-you-eye#136).
-    <div className="relative">
-    <Button variant="secondary" size="sm" className="absolute end-0 -top-1" disabled={used === 0} onClick={() => void removeAll()}>Clear</Button>
-    <SettingsSection title="Storage & Offline" description="This device only.">
+    <SettingsSection
+      align="center" title="Storage & Offline" description="This device only." actionsInline
+      actions={<Button variant="secondary" size="sm" disabled={used === 0} onClick={() => void removeAll()}>Clear</Button>}
+    >
       <div className="flex min-w-0 flex-col">
         <OfflineMeter kept={usage.kept} auto={usage.auto} budget={prefs.budgetGb * 1024 ** 3} diskFree={diskFree} />
         {missing > 0 && waitingItem && (
@@ -99,15 +99,14 @@ export function StorageSection() {
       <SettingsRow label="Streaming Quality" controlWidth="auto" description={<Desc>For tracks not on this device.</Desc>}>
         <Choice value={prefs.streamingQuality} options={STREAMING} label="Streaming quality" disabled={!compact} onChange={(streamingQuality) => prefs.set({ streamingQuality })} />
       </SettingsRow>
-      <SettingsRow label="Automatic Copies" controlWidth="auto" htmlFor="auto-copies" description={<Desc>Favorites, then most played, then recent.</Desc>}>
-        <Switch id="auto-copies" size="sm" checked={prefs.autoCopies} onCheckedChange={(autoCopies) => prefs.set({ autoCopies, autoCopiesChosen: true })} />
-      </SettingsRow>
       <SettingsRow label="Download On" controlWidth="auto" description={<Desc>Phones only.</Desc>}>
         <Choice value={prefs.downloadOn} options={NETWORK} label="Download on" onChange={(downloadOn) => prefs.set({ downloadOn })} />
       </SettingsRow>
+      <SettingsRow label="Automatic Copies" controlWidth="auto" htmlFor="auto-copies" description={<Desc>Favorites, then most played, then recent.</Desc>}>
+        <Switch id="auto-copies" size="sm" checked={prefs.autoCopies} onCheckedChange={(autoCopies) => prefs.set({ autoCopies, autoCopiesChosen: true })} />
+      </SettingsRow>
       <KeptList />
     </SettingsSection>
-    </div>
   );
 }
 

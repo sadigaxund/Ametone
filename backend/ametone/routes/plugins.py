@@ -20,6 +20,10 @@ def may_install(request: Request) -> bool:
         return bool(u and u["role"] == "admin")
     if os.environ.get("AMETONE_ALLOW_PLUGIN_INSTALL", "").strip().lower() in ("1", "true", "yes"):
         return True
+    # Through a proxy or tunnel on this machine (cloudflared, nginx) the internet would arrive from loopback: a request
+    # that carries a forwarding header is never this machine (installing runs code on the server).
+    if any(request.headers.get(h) for h in ("cf-connecting-ip", "x-forwarded-for", "x-real-ip", "forwarded")):
+        return False
     host = request.client.host if request.client else ""
     try:
         return ipaddress.ip_address(host).is_loopback
@@ -29,13 +33,18 @@ def may_install(request: Request) -> bool:
 
 def _guard(request: Request):
     if not may_install(request):
-        raise HTTPException(status_code=403, detail="Adding, updating and removing plugins is turned off on this server. "
-                            "Set AMETONE_PLUGINS (or AMETONE_ALLOW_PLUGIN_INSTALL=1) in its environment.")
+        raise HTTPException(status_code=403, detail="Changing plugins is turned off on this server.")
 
 
 @router.get("/plugins")
-def get_plugins(request: Request):
+def _state(request: Request) -> dict:
+    # Every answer carries can_install: the page takes each answer as the new state, and without it the Add field
+    # greyed out after Dismiss until a reload (2026-12-06).
     return {**plugins.status(), "can_install": may_install(request)}
+
+
+def get_plugins(request: Request):
+    return _state(request)
 
 
 @router.post("/plugins/add")
@@ -47,7 +56,7 @@ def add_plugin(request: Request, body: dict = Body(...)):
         raise HTTPException(status_code=400, detail=str(e))
     if not started:
         raise HTTPException(status_code=409, detail="Another plugin change is still running.")
-    return plugins.status()
+    return _state(request)
 
 
 @router.post("/plugins/remove")
@@ -59,7 +68,7 @@ def remove_plugin(request: Request, body: dict = Body(...)):
         raise HTTPException(status_code=400, detail=str(e))
     if not started:
         raise HTTPException(status_code=409, detail="Another plugin change is still running.")
-    return plugins.status()
+    return _state(request)
 
 
 @router.post("/plugins/dismiss")
@@ -67,7 +76,7 @@ def dismiss_plugin(request: Request, body: dict = Body(...)):
     """Forget a failed install (its row goes away)."""
     _guard(request)
     plugins.dismiss(str(body.get("package") or ""))
-    return plugins.status()
+    return _state(request)
 
 
 @router.get("/plugins/log")
@@ -78,20 +87,23 @@ def plugin_log(request: Request, package: str):
 
 
 @router.post("/plugins/update")
-def update_plugins(request: Request):
+def update_plugin(request: Request, body: dict = Body(...)):
+    """Install the newest release shown on one plugin's row (never all at once, never by itself)."""
     _guard(request)
-    if not plugins.update():
+    try:
+        started = plugins.update(str(body.get("package") or ""))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not started:
         raise HTTPException(status_code=409, detail="Another plugin change is still running.")
-    return plugins.status()
+    return _state(request)
 
 
 @router.patch("/plugins")
-def patch_plugins(body: dict = Body(...)):
-    if "update_on_start" in body:
-        plugins.set_update_on_start(bool(body["update_on_start"]))
+def patch_plugins(request: Request, body: dict = Body(...)):
     for sid, on in (body.get("sources") or {}).items():
         plugins.set_enabled(str(sid), bool(on))
-    return plugins.status()
+    return _state(request)
 
 
 @router.post("/plugins/restart")

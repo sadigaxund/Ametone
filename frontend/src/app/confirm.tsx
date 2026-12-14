@@ -40,6 +40,7 @@ export function ConfirmHost() {
       confirmLabel={pending?.confirmLabel}
       cancelLabel={pending?.cancelLabel}
       destructive={pending?.destructive}
+      showClose={false}
       onConfirm={() => settle(true)}
       onCancel={() => settle(false)}
       onOpenChange={(open) => {

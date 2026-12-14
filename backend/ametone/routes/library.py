@@ -7,12 +7,12 @@ import shutil
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import accounts, compact, covers, dupes, envelope, merge, stats, writeback
-from ..downloader import find_original, get_audio_duration, read_cover, reprocess_from_original
+from .. import accounts, changes, compact, covers, dupes, envelope, folder, library_files, merge, stats, trash, writeback
+from ..render import clean_effects, find_original, merge_effects, get_audio_duration, read_cover, reprocess_from_original
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
 from .facets import fetch_artist_pfp_task
-from ..store import SIDECAR_LOCK, _abs, _note_served, _require_library, adopt_file, apply_metadata_edit, cleanup_stale_sidecars, discover_unindexed, get_unique_path, read_sidecar, record_saved_track, sanitize, sidecar_path_for, split_multi, write_sidecar
+from ..store import SIDECAR_LOCK, _abs, _note_served, _require_library, adopt_file, apply_metadata_edit, cleanup_stale_sidecars, discover_unindexed, get_unique_path, read_sidecar, record_saved_track, resolve_tracks, sanitize, sidecar_path_for, split_multi, write_sidecar
 
 router = APIRouter()
 
@@ -21,6 +21,9 @@ router = APIRouter()
 def library_original_exists(video_id: str):
     """Whether the owner already archived this source (a remote backend then skips uploading it)."""
     _require_library()
+    from .. import sources
+    if not sources.valid_id(video_id):
+        raise HTTPException(status_code=400, detail="Not a source id.")
     return {"exists": find_original(ORIGINALS_DIR, video_id) is not None}
 
 
@@ -37,9 +40,11 @@ def library_upload(
         m = json.loads(meta)
         video_id, filename_base = str(m["video_id"]), str(m["filename_base"])
     except (ValueError, KeyError, TypeError) as e:
-        raise HTTPException(status_code=400, detail=f"Bad upload metadata: {e}")
-    if not video_id or "/" in video_id or "/" in filename_base or filename_base.startswith("."):
-        raise HTTPException(status_code=400, detail="Bad upload metadata")
+        log.warning("upload: bad metadata: %s", e)
+        raise HTTPException(status_code=400, detail="The track details are not valid.")
+    from .. import sources
+    if not sources.valid_id(video_id) or "/" in filename_base or "\\" in filename_base or filename_base.startswith("."):
+        raise HTTPException(status_code=400, detail="The track details are not valid.")
     ext = os.path.splitext(audio.filename or "")[1].lower()
     if ext not in (".mp3", ".flac", ".wav"):
         raise HTTPException(status_code=400, detail="Audio must be mp3, flac or wav")
@@ -56,11 +61,12 @@ def library_upload(
         with open(original_dest + ".part", "wb") as f:
             shutil.copyfileobj(original.file, f, 1024 * 1024)
         os.replace(original_dest + ".part", original_dest)
-    meta_d = m.get("meta") or {}
+    meta_d = m.get("meta") if isinstance(m.get("meta"), dict) else {}
+    cut = clean_effects({"start_time": m.get("start_time"), "end_time": m.get("end_time")})
     final_path, final_filename = record_saved_track(
-        video_id=video_id, url=m.get("url"), start_time=m.get("start_time"), end_time=m.get("end_time"),
+        video_id=video_id, url=m.get("url"), start_time=cut.get("start_time"), end_time=cut.get("end_time"),
         filename_base=filename_base, final_path=final_path, original_dest=original_dest,
-        effects=m.get("effects") or {}, meta=meta_d)
+        effects=clean_effects(m.get("effects")), meta=meta_d)
     first_artist = (split_multi(meta_d.get("artist"), meta_d.get("delimiter") or "|") or [None])[0]
     if m.get("url") and first_artist:
         background_tasks.add_task(fetch_artist_pfp_task, m["url"], first_artist)
@@ -69,18 +75,40 @@ def library_upload(
 
 
 @router.get("/library")
-def library_list():
+def library_list(since: Optional[str] = None):
     """List every saved track (newest first), each with its listening from Stats: seconds listened (`listened`), skips
-    and plays in the last 30 days (`recent_plays`)."""
+    and plays in the last 30 days (`recent_plays`). `rev` names this list; `?since=<rev>` answers only the rows that
+    changed since then and the ids that went (`removed`), or the whole list when that rev is unknown (changes.py)."""
     _require_library()
+    return changes.answer(accounts.uid() or "", library_rows(), since)
+
+
+def library_rows() -> list:
+    """Every track as this request's account sees it."""
     items = accounts.overlay(db.get_library())
     heard = stats.per_track()
     for it in items:
-        h = heard.get(it.get("track_id") or "") or {}
-        it["listened"] = round(h.get("s", 0))
-        it["skips"] = h.get("k", 0)
-        it["recent_plays"] = h.get("r", 0)
-    return {"items": items}
+        _listing(it, heard)
+    return items
+
+
+def _listing(it: dict, heard: dict) -> dict:
+    """A /library row's extra fields: its listening from Stats and its picture's address."""
+    h = heard.get(it.get("track_id") or "") or {}
+    it["listened"] = round(h.get("s", 0))
+    it["skips"] = h.get("k", 0)
+    it["recent_plays"] = h.get("r", 0)
+    # The picture's own address once it was seen (docs/plan.md 17.7): tracks sharing a picture share one copy.
+    ch = covers.known_hash(it.get("track_id") or "", it.get("updated_at") or "")
+    if ch:
+        it["cover_hash"] = ch
+    return it
+
+
+def library_row(track_id: str) -> Optional[dict]:
+    """One track's row exactly as /library lists it, so a page can put it into its list in place."""
+    row = next((it for it in db.get_library() if it.get("track_id") == track_id), None)
+    return _listing(accounts.overlay([row])[0], stats.per_track()) if row else None
 
 
 _size_cache: dict = {}
@@ -114,13 +142,51 @@ def library_sizes():
     return {"sizes": out, "compact": small}
 
 
+@router.get("/library/trash")
+def library_trash():
+    """What is in the Trash, newest first, with the days left before it goes for good."""
+    _require_library()
+    return {"items": trash.items(), "days": trash.DAYS}
+
+
+@router.post("/library/trash/{track_id}/restore")
+def library_trash_restore(track_id: str):
+    _require_library()
+    try:
+        out = trash.restore(track_id)
+        out["item"] = library_row(track_id)  # the row as /library lists it (servers from 2026.12.5)
+        return out
+    except trash.TrashError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.delete("/library/trash/{track_id}")
+def library_trash_delete(track_id: str):
+    """Delete one track in the Trash for good (admins)."""
+    _require_library()
+    try:
+        trash.delete_forever(track_id)
+    except trash.TrashError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    return {"deleted": True}
+
+
+@router.post("/library/trash/empty")
+def library_trash_empty():
+    """Empty the Trash (admins): everything in it goes for good."""
+    _require_library()
+    return {"deleted": trash.empty()}
+
+
 @router.get("/library/{audio_id}")
 def library_detail(audio_id: int):
     _require_library()
     detail = db.get_audio_detail(audio_id)
     if not detail:
         raise HTTPException(status_code=404, detail="Track not found")
-    return accounts.overlay([detail])[0]
+    # The separator the track was saved with: its custom tags' values are joined with it.
+    meta = (read_sidecar(detail.get("track_id") or "") or {}).get("metadata") or {}
+    return {**accounts.overlay([detail])[0], "delimiter": meta.get("delimiter") or "|"}
 
 
 @router.post("/library/rebuild")
@@ -134,10 +200,20 @@ def library_rebuild():
     return {"indexed": n}
 
 
+@router.post("/library/look")
+def library_look():
+    """Look Again: look for the files of tracks that lost them, by name, size and date in the whole music folder."""
+    _require_library()
+    if folder.away():
+        return {"away": True, "found": 0, "missing": 0}
+    found = library_files.look()["found"]
+    return {"away": False, "found": len(found), "missing": sum(1 for r in db.track_files() if r["missing"])}
+
+
 @router.post("/library/discover")
 def library_discover(recursive: bool = Query(False)):
     """
-    Manually adopt unindexed audio files in the save dir as unresolved tracks.
+    Manually adopt unindexed audio files in the save dir as library tracks.
     Default looks only at the save dir's top level; recursive is opt-in so
     nested folders aren't swept up unasked.
     """
@@ -145,11 +221,27 @@ def library_discover(recursive: bool = Query(False)):
     return {"discovered": discover_unindexed(recursive=recursive)}
 
 
+@router.post("/library/resolve")
+def library_resolve(payload: dict = Body(...)):
+    """Unresolved's Add All to Library / Add as They Are: these tracks leave Unresolved with their tags as they are."""
+    _require_library()
+    ids = [int(i) for i in (payload.get("ids") or []) if str(i).lstrip("-").isdigit()]
+    done = resolve_tracks(ids)
+    # `ids`: which ones left Unresolved, so a page can change just those rows (servers from 2026.12.5).
+    return {"resolved": len(done), "ids": done}
+
+
 def _import_folder(raw: str) -> str:
     """Where an imported file goes: a dropped or chosen folder keeps its subfolders ("Album/CD1/01.flac"), a loose
-    file goes to the library's top folder. Each part is cleaned; hidden and ".." parts are dropped."""
-    parts = [sanitize(p) for p in raw.split("/")[:-1] if p and not p.startswith(".") and p != ".."]
-    return os.path.join(DOWNLOAD_DIR, *[p for p in parts if p])
+    file goes to the library's top folder. Each part is cleaned first, then hidden and ".." parts are dropped (in the
+    other order, "\t.." became ".." after cleaning), and the result must stay inside the library."""
+    parts = [sanitize(p) for p in raw.split("/")[:-1]]
+    parts = [p for p in parts if p and not p.startswith(".")]
+    folder = os.path.realpath(os.path.join(DOWNLOAD_DIR, *parts))
+    root = os.path.realpath(DOWNLOAD_DIR)
+    if folder != root and not folder.startswith(root + os.sep):
+        raise HTTPException(status_code=400, detail="That folder is outside the library.")
+    return folder
 
 
 def _import_folder_image(raw: str, data: bytes) -> None:
@@ -183,15 +275,24 @@ def library_import_check(payload: dict = Body(...)):
 
 
 @router.post("/library/import")
-async def library_import(files: list[UploadFile] = File(...)):
+async def library_import(files: list[UploadFile] = File(None), staged: list[str] = Form(None), later: bool = Form(False)):
     """
-    Drop-zone ingest: save uploaded audio files straight into the library (folders keep their subfolders). Tagged
-    files (title and artist) are ready at once; the rest wait as unresolved tracks for their details. Unlike
+    Drop-zone ingest: save uploaded audio files straight into the library (folders keep their subfolders). Every
+    file goes in as it is (an untagged one shows No Title / No Artist); `later` puts them in Unresolved. Unlike
     /upload, which stages a single file for the download form.
     """
     _require_library()
     import tempfile
     from ..config import CACHE_ROOT
+    from .. import uploads
+    files = list(files or [])
+    if staged:  # files sent in pieces first (uploads.py), with their folder paths
+        try:
+            files += uploads.take(staged, accounts.me())
+        except uploads.UploadError as e:
+            raise HTTPException(status_code=e.status, detail=str(e))
+    if not files:
+        raise HTTPException(status_code=400, detail="Send files.")
     imported, errors, already = [], [], []
     index = dupes.Index()
     folder_images = []   # folder images, brought along only where a track of their folder came in
@@ -232,7 +333,8 @@ async def library_import(files: list[UploadFile] = File(...)):
         dest = get_unique_path(folder, f"{base}.{ext}")
         shutil.move(tmp, dest)
         rel = os.path.normpath(os.path.relpath(dest, DOWNLOAD_DIR))
-        track_id = adopt_file(dest, rel)
+        back = library_files.link(dest)  # the file of a track that had lost it
+        track_id = back or adopt_file(dest, rel, later=later)
         audio_id = db.upsert_from_sidecar(read_sidecar(track_id), f"{track_id}.json")
         index.add(dest, {"id": audio_id, "title": base, "track_id": track_id})
         imported.append({"filename": os.path.basename(dest), "source": raw, "track_id": track_id,
@@ -255,9 +357,19 @@ def library_patch(audio_id: int, payload: dict = Body(...)):
     detail = db.get_audio_detail(audio_id)
     if not detail:
         raise HTTPException(status_code=404, detail="Track not found")
-    # An edit made while the server was away carries `base`: merged per field (merge.py).
-    payload, kept = merge.merge_edit(detail, payload)
-    out = apply_metadata_edit(detail, payload) if set(payload) - {"delimiter"} else dict(detail)
+    # An edit made while the server was away carries `base` and when it was made: the last edit wins per detail.
+    track_id = detail.get("track_id") or detail["youtube_id"]
+    payload, kept, notes = merge.merge_edit(detail, payload, read_sidecar(track_id), accounts.me())
+    if set(payload) - {"delimiter"}:
+        out = apply_metadata_edit(detail, payload, notes=notes)
+    else:
+        out = dict(detail)
+        if notes["lost"]:  # nothing to apply, and the values that lost are still kept
+            with SIDECAR_LOCK:
+                sc = read_sidecar(track_id)
+                if sc is not None:
+                    merge.stamp(sc, {}, {}, accounts.me(), notes)
+                    write_sidecar(track_id, sc)
     if kept:
         out = {**out, "kept_server": kept}
     return out
@@ -272,7 +384,7 @@ def library_batch_edit(payload: dict = Body(...)):
       rename_key:    {op, key, new_key}          — rename a custom-tag key everywhere
       delete_key:    {op, key}                   — drop a custom-tag key everywhere
       replace_value: {op, field, match, replace} — swap one value for another on
-                     artist/genre/album/composer/<custom key>; an empty replace
+                     title/subtitle/year (the whole value), artist/genre/album/composer/<custom key>; an empty replace
                      removes the value. Matching is exact per value/token,
                      case-insensitive.
 
@@ -322,11 +434,18 @@ def library_batch_edit(payload: dict = Body(...)):
             raise HTTPException(status_code=422, detail="field and match required")
         m = norm(match)
         list_fields = {"artist": "artists", "genre": "genres", "album": "albums"}
+        # One value each (owner, 2026-12-07: Subtitle was missing): the whole value matches, case-insensitive.
+        single_fields = {"title", "subtitle", "year"}
+        if field == "title" and not replace:
+            raise HTTPException(status_code=422, detail="A title cannot be empty.")
         for it in db.get_library():
             if it.get("unresolved"):
                 continue   # limbo tracks wait for manual resolution
             patch = None
-            if field in list_fields:
+            if field in single_fields:
+                if norm(str(it.get(field) or "")) == m:
+                    patch = {field: replace or None}
+            elif field in list_fields:
                 src = it.get(list_fields[field]) or []
                 if any(norm(v) == m for v in src):
                     new_list = []
@@ -363,19 +482,20 @@ def library_batch_edit(payload: dict = Body(...)):
 
 
 @router.post("/library/{audio_id}/played")
-def library_played(audio_id: int):
+def library_played(audio_id: int, payload: Optional[dict] = Body(None)):
     """
-    Record one play: bump the DB counters and mirror them into the sidecar
+    Record one play (`at`: when, for one made while the server was away): bump the DB counters and mirror them into the sidecar
     (the sidecar is the source of truth, so stats survive a DB rebuild).
     Deliberately does NOT touch updated_at — that drives cover cache-busting.
     """
     _require_library()
+    at = merge.utc((payload or {}).get("at"))
     if not accounts.is_primary():
         d = db.get_audio_detail(audio_id)
         if not d:
             raise HTTPException(status_code=404, detail="Track not found")
-        return accounts.bump_play(d.get("track_id") or "")
-    stats = db.bump_play(audio_id)
+        return accounts.bump_play(d.get("track_id") or "", at)
+    stats = db.bump_play(audio_id, at.strftime("%Y-%m-%d %H:%M:%S") if at else None)
     if not stats:
         raise HTTPException(status_code=404, detail="Track not found")
     with SIDECAR_LOCK:
@@ -401,7 +521,7 @@ def library_favorite(audio_id: int, payload: dict = Body(...)):
     if not accounts.is_primary():
         if merge.newer(accounts.favorite_at(tid), at):
             return {"favorite": tid in accounts.favorites(), "kept_server": True}
-        accounts.set_favorite(tid, fav)
+        accounts.set_favorite(tid, fav, at)
         return {"favorite": fav}
     if merge.newer((read_sidecar(tid) or {}).get("favorite_at"), at):
         return {"favorite": bool(d.get("favorite")), "kept_server": True}
@@ -412,7 +532,7 @@ def library_favorite(audio_id: int, payload: dict = Body(...)):
         sidecar = read_sidecar(track_id)
         if sidecar is not None:
             sidecar["favorite"] = fav
-            sidecar["favorite_at"] = datetime.datetime.now(datetime.UTC).isoformat()
+            sidecar["favorite_at"] = (merge.utc(at) or datetime.datetime.now(datetime.UTC)).isoformat()
             write_sidecar(track_id, sidecar)
     return {"favorite": fav}
 
@@ -451,7 +571,7 @@ def library_edit_source(audio_id: int):
     """
     import hashlib
     from ..config import CACHE_DIR, ensure_cache_dirs
-    from ..downloader import find_cache_file, probe_audio
+    from ..render import find_cache_file, probe_audio
     _require_library()
     detail = db.get_audio_detail(audio_id)
     if not detail:
@@ -508,10 +628,8 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
     prev_eff = sidecar.get("effects", detail.get("effects", {})) or {}
     # Merge incoming effect overrides over the stored set.
     # A new cut ("start_time"/"end_time", from Import's edit mode) is rendered in place: the track keeps its id.
-    effects = {**prev_eff, **{k: v for k, v in payload.items() if k in (
-        "start_time", "end_time", "trim_silence", "silence_thresh", "eq_preset",
-        "mbc_preset", "enhance_mode", "enhance_intensity", "normalize",
-        "normalize_i", "original")}}
+    # Every value is checked (kind and range) before it reaches a filter graph or the sidecar.
+    effects = merge_effects(prev_eff, {k: v for k, v in payload.items() if k != "fx"})
 
     meta = sidecar.get("metadata", {})
     delimiter = meta.get("delimiter", "|")
@@ -543,7 +661,8 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
             raw = payload["fx"]
             fx_obj = Fx.from_json(raw if isinstance(raw, str) else json.dumps(raw))
         except (ValueError, TypeError) as e:
-            raise HTTPException(status_code=400, detail=f"Bad effect settings: {e}")
+            log.warning("reprocess: bad effect settings: %s", e)
+            raise HTTPException(status_code=400, detail="These effect settings are not valid.")
         effects["fx"] = {**fx_obj.render_dict(), "fade_in": fx_obj.fade_in, "fade_out": fx_obj.fade_out}
         effects["original"] = fx_obj.original
 
@@ -554,8 +673,10 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
             effects=effects, user_metadata=user_metadata, fx=fx_obj,
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Reprocess failed: {e}")
+        log.warning("reprocess failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="Applying the effects failed.")
 
+    library_files.note(sidecar)
     sidecar["effects"] = effects
     sidecar.pop("audio_at", None)  # new audio: its copies are remade
     sidecar["updated_at"] = datetime.datetime.now().isoformat()
@@ -582,31 +703,13 @@ def library_write_now():
 
 
 @router.delete("/library/{audio_id}")
-def library_delete(audio_id: int, purge_original: bool = Query(False)):
-    """Delete a track: removes the MP3 + sidecar (+ original if purge_original)."""
+def library_delete(audio_id: int):
+    """Delete a track: it goes to the Trash for 30 days (trash.py), restorable from there."""
     _require_library()
-    row = db.delete_audio(audio_id)
-    if not row:
-        raise HTTPException(status_code=404, detail="Track not found")
-    video_id = row["youtube_id"]
-    track_id = row.get("track_id") or video_id
-    writeback.remove(sidecar_path_for(track_id))
-    for path in filter(None, [_abs(row["rel_path"]) if row.get("rel_path") else None]):
-        try:
-            if os.path.exists(path):
-                os.remove(path)
-        except Exception as e:
-            log.warning("Failed to delete %s: %s", path, e)
-    # Only purge the shared original once no other segment of the video
-    # still references it.
-    if purge_original and db.count_tracks_for_video(video_id) == 0:
-        orig = find_original(ORIGINALS_DIR, video_id)
-        if orig and os.path.exists(orig):
-            try:
-                os.remove(orig)
-            except Exception as e:
-                log.warning("Failed to delete original %s: %s", orig, e)
-    return {"deleted": True}
+    try:
+        return {"deleted": True, "trashed": trash.trash(audio_id)}
+    except trash.TrashError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
 
 @router.get("/library/{audio_id}/cover")
@@ -617,21 +720,43 @@ def library_cover(audio_id: int, s: Optional[int] = Query(None)):
     detail = db.get_audio_detail(audio_id)
     if not detail or not detail.get("rel_path"):
         raise HTTPException(status_code=404, detail="Track not found")
+    # Each picture is kept once (covers.py): the music disk is read once per picture version, not per track.
+    h = covers.hash_for(detail.get("track_id") or str(audio_id), detail.get("updated_at") or "",
+                        lambda: (read_cover(_abs(detail["rel_path"])) or (None,))[0])
+    if not h:
+        raise HTTPException(status_code=404, detail="No cover")
     size = covers.snap(s)
     if size:
-        data = covers.sized(detail.get("track_id") or str(audio_id), detail.get("updated_at") or "", size,
-                            lambda: (read_cover(_abs(detail["rel_path"])) or (None,))[0])
+        data = covers.sized_hash(h, size)
         if not data:
             raise HTTPException(status_code=404, detail="No cover")
-        return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"})
-    cover = read_cover(_abs(detail["rel_path"]))
-    if not cover:
+        return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
+    data, mime = covers.original(h) or (None, None)
+    if not data:
         raise HTTPException(status_code=404, detail="No cover")
-    data, mime = cover
-    # URL is versioned with ?v=updated_at, so cache hard (avoids the Media
-    # Session artwork re-fetching the cover repeatedly during playback).
     return Response(content=data, media_type=mime,
-                    headers={"Cache-Control": "public, max-age=604800"})
+                    headers={"Cache-Control": "private, max-age=604800"})
+
+
+@router.post("/library/rewrite-separator")
+def library_rewrite_separator(dry_run: bool = Query(False)):
+    """Write every track again with the library's Tag Separator (Settings, docs/plan.md 17.8). `dry_run`: only count
+    the tracks saved with another one. The files follow in the batched library writes."""
+    _require_library()
+    from .. import settings
+    from ..store import separator_rewrites
+    return {"tracks": separator_rewrites(settings.tag_separator(), apply=not dry_run)}
+
+
+@router.get("/covers/{h}")
+def cover_by_hash(h: str, s: Optional[int] = Query(None)):
+    """A track picture by its hash (`cover_hash` in /library), shared by every track that uses it. The address never
+    changes its picture, so it is cached for a year."""
+    size = covers.snap(s)
+    data, mime = (covers.sized_hash(h, size), "image/jpeg") if size else (covers.shown(h) or (None, None))
+    if not data:
+        raise HTTPException(status_code=404, detail="No cover")
+    return Response(content=data, media_type=mime, headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
 
 @router.get("/library/{audio_id}/envelope")
@@ -650,17 +775,18 @@ def library_envelope(audio_id: int, spectrum: int = Query(0)):
     if data is None:
         raise HTTPException(status_code=404, detail="No envelope")
     return Response(content=json.dumps(data, separators=(",", ":")), media_type="application/json",
-                    headers={"Cache-Control": "public, max-age=604800"})
+                    headers={"Cache-Control": "private, max-age=604800"})
 
 
 @router.get("/library/{audio_id}/audio")
-def library_audio(audio_id: int, request: Request, q: Optional[str] = Query(None)):
+def library_audio(audio_id: int, request: Request, q: Optional[str] = Query(None), t: Optional[str] = Query(None)):
     """Stream a saved track for in-library playback (seekable). Library files may
     be MP3/FLAC/WAV now, so pick the media type from the extension.
     `q=compact` serves the Opus copy from the cache SSD when it is ready, else the original;
-    `X-Ametone-Quality` says which one this is (the offline engine stores only what it asked for)."""
+    `X-Ametone-Quality` says which one this is (the offline engine stores only what it asked for).
+    `t` is the track_id: it decides when the id is an older one (`db.id_for`)."""
     _require_library()
-    detail = db.get_audio_detail(audio_id)
+    detail = db.get_audio_detail(db.id_for(audio_id, t))
     if not detail or not detail.get("rel_path"):
         raise HTTPException(status_code=404, detail="Track not found")
     if q == "compact":
@@ -670,8 +796,9 @@ def library_audio(audio_id: int, request: Request, q: Optional[str] = Query(None
             return FileResponse(small, media_type=compact.MIME, headers={"X-Ametone-Quality": "compact"})
         compact.kick()
     path = _abs(detail["rel_path"])
+    library_files.played(detail)
     if not os.path.exists(path):
-        raise HTTPException(status_code=404, detail="File missing")
+        raise HTTPException(status_code=404, detail=folder.SAYS if folder.away() else "This track's file is not found.")
     # Prefer a fresh SSD hot-tier copy so playback leaves the HDD idle.
     hot = os.path.join(HOT_DIR, (detail.get("track_id") or "") + os.path.splitext(path)[1])
     try:

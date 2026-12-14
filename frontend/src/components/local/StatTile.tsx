@@ -1,5 +1,6 @@
-// Local stand-in until my-you-eye ships StatCard detail and footer.
-// Upstream: sadigaxund/my-you-eye#142 (neutral detail line), #143 (footer slot aligned across a StatGrid row)
+// Local stand-in until my-you-eye ships StatTile.
+// Upstream: sadigaxund/my-you-eye#142, #143
+// (#142: neutral detail line on StatCard; #143: footer slot aligned across a StatGrid row.)
 // Same rows as StatCard at align="start": label with the icon at the end, value, then a change badge or a plain
 // detail, and an optional footer pinned to the card's bottom, so a row of tiles shares its lines and its footers.
 import type { ReactNode } from "react";

@@ -31,6 +31,11 @@ let seen = { downloaded: -1, at: 0 };
 /** After a stall, this page session does not try again (the browser would likely hold the next batch too). */
 let gaveUp = false;
 
+/** Stop the browser's batch, if one runs. */
+export async function stopBatch(): Promise<void> {
+  await (await manager())?.get(BG_ID).then((b) => b?.abort()).catch(() => false);
+}
+
 /**
  * URLs the browser is downloading for us (the worker must skip them). Starts a new batch when none runs and the new
  * downloads (`fresh`: nothing stored yet) are big enough.

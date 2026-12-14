@@ -1,41 +1,46 @@
 import { useImportPrefs } from "@/stores/importPrefs";
 import { canDeleteOriginals } from "../phone/deleteOriginals";
 import { DeleteAfterSwitch } from "../phone/DeleteAfterSwitch";
-import { Check, Download, RefreshCw, X } from "lucide-react";
+import { RefreshCw, SkipForward, X } from "lucide-react";
 import { ActionBar as LibActionBar, Button, Progress } from "my-you-eye";
 import { AdvancedPopover } from "@/features/metadata/AdvancedPopover";
-import { useRoute } from "@/app/router";
 import { useEditTrack } from "@/stores/editTrack";
 import { usePipeline } from "@/stores/pipelineStore";
-import { leaveEdit, saveEdit } from "../edit/editMode";
-import { resetToSearch } from "../source/actions";
+import { cancelUpload, resetToSearch } from "../source/actions";
+import { useSource } from "@/stores/downloadSource";
 import { ExportFields } from "./ExportFields";
 import { SaveStatus } from "./SaveStatus";
+import { ImportButton } from "./ImportButton";
+import { EditButtons } from "./EditButtons";
 import { startSave } from "./saveFlow";
+import { cancelReview, skipReviewItem, useReviewPlace } from "../review";
 
 /**
  * The Download view's bottom action bar (plan R5), at the end of the page, not floating (owner, 2026-12-06: pinned
- * above the player it covered the Metadata fields on phones and floated mid-page; my-you-eye ActionBar has no
- * in-flow mode, so `static!` overrides its sticky (the library does not merge classes); noted in .dev/port/my-you-eye-notes.md):
- * [file name | .ext dropdown || status | Advanced | New | Download], all one control height, progress line on the top edge
+ * above the player it covered the Metadata fields on phones and floated mid-page, so it is `position="static"`):
+ * [file name | .ext dropdown || status | Advanced | New | Save], all one control height, progress line on the top edge
  * (cache half success, process half primary). From md up the bar is two columns lined up with the Effects and Metadata
  * cards above it. Phone: two rows (joined name control, then the rest).
  */
+/** Each button starts at its label's width and grows (equal halves on phones); 8rem is a minimum, never a cap, and a
+ *  row too narrow for them moves a whole button to the next line: a label never breaks ("Save Changes" did when
+ *  the window was narrowed, 2026-12-07). */
+const BTN = "flex-1 md:flex-auto lg:min-w-32 lg:flex-none";
+
 export function ActionBar() {
   const { cache, process, pct, saving } = usePipeline();
+  const uploading = useSource((s) => s.uploadPct !== null);
   const editing = useEditTrack((s) => !!s.editing);
   // A file from this device is open (the Android or desktop app): its original can go after Download.
   const hasOrigin = useImportPrefs((s) => s.origin.some(Boolean)) && canDeleteOriginals();
-  const editSaving = useEditTrack((s) => s.saving);
-  const { go } = useRoute();
-  // Edit mode (docs/plan.md 15.2): Cancel and Save Changes take you back to where Edit was pressed.
-  const back = () => { const to = useEditTrack.getState().editing?.back ?? "library"; leaveEdit(); go(to); };
+  // Files picked in This Phone search, reviewed one by one: Skip opens the next, a finished save too (saveFlow).
+  const phoneReview = useReviewPlace();
   const cachePct = Math.min(100, pct * 2);
   const processPct = Math.max(0, (pct - 50) * 2);
   return (
     <LibActionBar
       aria-label="Export"
-      className="static!"
+      position="static"
       progress={
         <Progress
           size="xs"
@@ -53,27 +58,24 @@ export function ActionBar() {
         <div className="flex min-w-0 flex-1 basis-full items-center gap-2 md:gap-3">
           <ExportFields />
         </div>
-        <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 md:flex-nowrap md:justify-end md:gap-3">
+        <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-2 md:justify-end md:gap-3">
           <SaveStatus />
           <AdvancedPopover side="top" />
           {!editing && hasOrigin && <DeleteAfterSwitch />}
           {editing ? (
-            <>
-              <Button type="button" variant="secondary" size="sm" className="flex-1 lg:w-32 lg:flex-none" disabled={editSaving} onClick={back}>
-                <X aria-hidden /> Cancel
-              </Button>
-              <Button type="button" size="sm" className="flex-1 lg:w-36 lg:flex-none" loading={editSaving} onClick={() => void saveEdit().then((ok) => ok && back())}>
-                <Check aria-hidden /> Save Changes
-              </Button>
-            </>
+            <EditButtons className={BTN} />
           ) : (
             <>
-              <Button type="button" variant="secondary" size="sm" className="flex-1 lg:w-32 lg:flex-none" onClick={resetToSearch}>
-                <RefreshCw aria-hidden /> New
+              {phoneReview && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {phoneReview.at} of {phoneReview.n}</span>}
+              <Button type="button" variant="secondary" size="sm" className={BTN} onClick={() => { cancelUpload(); void cancelReview(); resetToSearch(); }}>
+                {phoneReview || uploading ? <><X aria-hidden /> Cancel</> : <><RefreshCw aria-hidden /> New</>}
               </Button>
-              <Button type="button" size="sm" className="flex-1 lg:w-32 lg:flex-none" loading={saving} onClick={() => void startSave()}>
-                <Download aria-hidden /> Download
-              </Button>
+              {phoneReview && (
+                <Button type="button" variant="secondary" size="sm" className={BTN} disabled={saving} onClick={() => void skipReviewItem()}>
+                  <SkipForward aria-hidden /> Skip
+                </Button>
+              )}
+              <ImportButton className={BTN} saving={saving} onClick={() => void startSave()} />
             </>
           )}
         </div>

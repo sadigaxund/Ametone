@@ -27,9 +27,11 @@
 
       frontend = pkgs.buildNpmPackage {
         pname = "ametone-frontend";
-        version = "3.8.0";
+        version = "2026.12.9";
+        # vite.config.ts reads ../pyproject.toml, which is not in this source.
+        AMETONE_VERSION = (builtins.fromTOML (builtins.readFile ./pyproject.toml)).project.version;
         src = "${src}/frontend";
-        npmDepsHash = "sha256-nKYkOzdy/LLTogdQ1N9LD6iEH3FQKwIxTMpiWb3j/kQ=";
+        npmDepsHash = "sha256-019xTiOqm9VvBDv82FE7N27eqBGRmO4e+bFGw6s+k+g=";
         installPhase = "cp -r dist $out";
       };
 
@@ -38,7 +40,7 @@
 
       desktop = pkgs.stdenvNoCC.mkDerivation {
         pname = "ametone-desktop";
-        version = "3.8.0";
+        version = "2026.12.9";
         inherit src;
         nativeBuildInputs = [ pkgs.makeWrapper ];
         dontBuild = true;
@@ -52,7 +54,7 @@
 
           # The backend on 127.0.0.1:<port>; Electron passes the port.
           makeWrapper ${python}/bin/python $out/libexec/ametone-backend \
-            --add-flags "-m uvicorn ametone.app:app --app-dir $app/backend --host 127.0.0.1 --timeout-graceful-shutdown 2" \
+            --add-flags "-m uvicorn ametone.app:app --app-dir $app/backend --host 127.0.0.1 --timeout-graceful-shutdown 2 --no-server-header" \
             --run 'set -- --port "$1"' \
             --prefix PATH : ${lib.makeBinPath runtime}
 
@@ -68,7 +70,7 @@
           [Desktop Entry]
           Type=Application
           Name=Ametone
-          Comment=Music library and YouTube audio downloader
+          Comment=Music library, player and importer
           Exec=$out/bin/ametone-desktop
           Icon=ametone
           StartupWMClass=ametone

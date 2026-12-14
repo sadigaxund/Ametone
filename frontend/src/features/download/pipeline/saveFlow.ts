@@ -1,13 +1,17 @@
 import { deleteOpenOriginal } from "../phone/deleteOriginals";
+import { keepProcessed } from "../phone/keepProcessed";
+import { isProcessing } from "@/api/server";
 import { downloadFileUrl, getProgress, save, savePeek } from "@/api";
 import { confirm } from "@/app/confirm";
 import { playDoneSound } from "@/features/ambient/done";
 import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { useSource } from "@/stores/downloadSource";
 import { usePipeline } from "@/stores/pipelineStore";
 import { stopPlayback } from "../preview/controller";
 import { buildSaveBody, buildSaveParams } from "./saveParams";
+import { nextReviewItem, reviewing } from "../review";
 
 const POLL_MS = 500;
 let poll: ReturnType<typeof setInterval> | null = null;
@@ -31,9 +35,16 @@ function triggerBrowserDownload(path: string, filename: string) {
 
 const randomSession = () => Math.random().toString(36).substring(7);
 
+/** Reviewing several one by one: a finished save opens the next (review.ts). */
+const afterSaved = () => { if (reviewing()) void nextReviewItem(); };
+
 /** The Download button: peek, confirm overwrite, poll `/progress/{id}`, POST `/save`. */
 export async function startSave() {
   const src = useSource.getState();
+  if (src.busy && !src.sourceId && !src.url) {
+    toastInfo("Still looking up the link");
+    return;
+  }
   if (!src.sourceId && !src.url) {
     toastError("Paste a link or drop an audio file first");
     return;
@@ -57,7 +68,7 @@ export async function startSave() {
 
   // Server-save mode: same source + cut + name-deriving metadata UPDATES an existing track.
   const cfg = useConfig.getState().config;
-  if (cfg && !cfg.browser_download_mode) {
+  if (cfg && !cfg.browser_download_mode && !isProcessing()) {
     try {
       const peek = await savePeek(params, body);
       if (peek.exists) {
@@ -106,18 +117,29 @@ export async function startSave() {
           p.patch({ saving: false, cache: "done", process: "done", connectorDone: true });
           p.progress(100, "Done");
           void playDoneSound();
-          deleteOpenOriginal(); // Delete After Import: the original on this phone goes (docs/plan.md 15.4d)
-          if (data.browser_download && data.path) {
+          // Delete After Import: the original on this phone goes (docs/plan.md 15.4d); on a processing-only server
+          // only once its copy is in the Music Folder.
+          if (!(data.browser_download && isProcessing())) deleteOpenOriginal();
+          if (data.browser_download && data.path && isProcessing()) {
+            // A processing-only server: the finished file goes into this phone's Music Folder.
+            const name = data.filename ?? "";
+            keepProcessed(data.path, name).then(
+              () => { deleteOpenOriginal(); p.patch({ success: true }); toastInfo("Saved to your Music Folder"); afterSaved(); },
+              (e: unknown) => toastFail("The file could not be saved to your Music Folder", "keepProcessed failed", e),
+            );
+          } else if (data.browser_download && data.path) {
             const name = data.filename ?? "";
             triggerBrowserDownload(data.path, name);
-            toastInfo("File Saved", `Downloading: ${name}`);
+            toastInfo("File saved, downloading it now");
+            afterSaved();
           } else {
             p.patch({ success: true });
-            toastInfo("File Saved", data.path);
+            toastInfo("Saved to your library");
+            afterSaved();
           }
         } else if (data.status === "error") {
           stopSavePoll();
-          toastError(data.message ?? "Save failed");
+          toastFail("The server could not save this track", "Save failed", data.message);
           p.patch({ saving: false, failed: true });
           p.hide();
         }
@@ -131,7 +153,7 @@ export async function startSave() {
     await save(params, body);
   } catch (err) {
     if (mine !== run) return;
-    toastError(err instanceof Error ? err.message : String(err));
+    toastFail("The server could not save this track", "Save request failed", err);
     usePipeline.getState().patch({ saving: false, failed: true });
     stopSavePoll();
     usePipeline.getState().hide();

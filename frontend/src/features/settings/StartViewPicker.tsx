@@ -4,6 +4,7 @@ import { BROWSE_FIELDS } from "@/features/library/browse/facets";
 import { usePlaylists } from "@/features/library/data";
 import { usePhoneFolders } from "@/features/library/phoneFolders";
 import { usePins } from "@/features/library/pins";
+import { useCanEdit } from "@/app/configStore";
 import { setStartView } from "@/features/library/startView";
 import { useKeepAvailable } from "@/features/offline/keep";
 
@@ -15,6 +16,7 @@ export function StartViewPicker({ value }: { value: string }) {
   const { playlists } = usePlaylists();
   const folders = usePhoneFolders();
   const pins = usePins();
+  const canEdit = useCanEdit();
   const canKeep = useKeepAvailable();
   const field = (f: string) => BROWSE_FIELDS.find((x) => x.field === f)?.label ?? f;
   const groups: PickerGroup[] = [
@@ -22,8 +24,8 @@ export function StartViewPicker({ value }: { value: string }) {
       options: [
         { value: "all", label: "Browse" },
         { value: "favorites", label: "Favorites" },
-        ...(canKeep ? [{ value: "offline", label: "On This Device" }] : []),
-        { value: "unresolved", label: "Unresolved" },
+        ...(canKeep ? [{ value: "offline", label: "Kept Offline" }] : []),
+        ...(canEdit ? [{ value: "unresolved", label: "Unresolved" }] : []),
       ],
     },
     ...(folders.length ? [{ label: "Folders", options: folders.map((f) => ({ value: `folder:${f.key}`, label: f.name })) }] : []),
@@ -34,7 +36,8 @@ export function StartViewPicker({ value }: { value: string }) {
   const shown = all.find((o) => o.value === value) ?? all[0]!;
   return (
     <GroupedPicker groups={groups} value={shown.value} onValueChange={setStartView} searchPlaceholder="Find a place…" searchLabel="Library opens on" align="end">
-      <PickerField aria-label={`Library opens on: ${shown.label}`} className="w-auto max-w-full">
+      {/* data-wide: on a phone it takes the row's full line (layout A, app.css), like the other choosers. */}
+      <PickerField data-wide aria-label={`Library opens on: ${shown.label}`} className="w-auto max-w-full @max-[36rem]/settings-row:w-full">
         <Widest labels={all.map((o) => o.label)}>{shown.label}</Widest>
       </PickerField>
     </GroupedPicker>

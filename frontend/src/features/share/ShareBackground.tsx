@@ -2,20 +2,23 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { InfoTip } from "@/features/settings/InfoLabel";
 import { Check, ChevronRight, Copy } from "lucide-react";
 import { Button, SegmentedControl, Slider, Switch } from "my-you-eye";
+import { RAIN_OPTIONS, ripplesOn, type RainLevel } from "@/app/rain";
 import { editShare, putShareBackground, type ShareBg, type ShareDisplay, type ShareLook } from "@/api";
 import { rainLevel } from "@/app/rain";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { deviceImageFile } from "@/features/backdrop/deviceImage";
-import { useBackdrop } from "@/features/backdrop/prefs";
+import { useBackdrop, type Colour } from "@/features/backdrop/prefs";
 import { accentColour, RAIN_BLUE_HUE } from "@/features/backdrop/accent";
+import { ShareLookRows, Stacked } from "./ShareLookRows";
 import { SharePreview } from "./SharePreview";
 
 const LOOK_OPTIONS: { value: ShareLook; label: string }[] = [
   { value: "fog", label: "Fog" }, { value: "fireflies", label: "Fireflies" }, { value: "aurora", label: "Aurora" }, { value: "motes", label: "Beams" },
   { value: "waves", label: "Waves" }, { value: "bars", label: "Bars" }, { value: "image", label: "Picture" }, { value: "none", label: "None" },
 ];
-const DEFAULTS = { rain: "steady", ripples: true, accent: "image", accentHue: 300, blur: 0, dim: 0.2 } as const;
-const SETTING_KEYS = ["rain", "ripples", "accent", "accentHue", "fit", "focusX", "focusY", "zoom", "blur", "dim", "readability", "bandStart", "bandEase", "bandRound", "bandDark"] as const;
+const DEFAULTS = { rain: "steady", ripples: true, accent: "rain", accentHue: 300, blur: 0, dim: 0.2 } as const;
+const SETTING_KEYS = ["rain", "ripples", "accent", "accentHue", "fit", "focusX", "focusY", "zoom", "blur", "dim", "readability", "bandStart", "bandEase", "bandRound", "bandDark",
+  "waves", "ridgeTrue", "ridgeMirror", "barsMirrored", "barsHeight", "auroraPosition", "auroraSpread", "amount", "reaction"] as const;
 const opts = <T extends string>(...p: [T, string][]) => p.map(([value, label]) => ({ value, label }));
 
 /** The dialogs' choice: the look and its settings, and the picture (undefined = as it is, null = remove, a File = new). */
@@ -67,14 +70,15 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
   const local = useMemo(() => (value.picture ? URL.createObjectURL(value.picture) : ""), [value.picture]);
   useEffect(() => () => { if (local) URL.revokeObjectURL(local); }, [local]);
   const picture = value.picture === undefined ? pictureUrl ?? "" : local;
-  const s = { ...DEFAULTS, ...value.settings };
+  // A link made before 2026-12-14 may still say "image" (the picture's colour): Native since then.
+  const s = { ...DEFAULTS, ...value.settings, accent: value.settings.accent && value.settings.accent !== "image" ? value.settings.accent : DEFAULTS.accent };
   const set = (patch: ShareDisplay) => onChange({ ...value, settings: { ...value.settings, ...patch } });
   const pic = value.look === "image";
   // The dialog itself takes the link's accent while it is open (owner, 2026-12-05: the Hue slider shows its colour on
-  // the dialog's own controls). From Image keeps the app's: its hue comes from the picture on the guest's page.
+  // the dialog's own controls).
   const root = useRef<HTMLDivElement>(null);
   // Only while Display is open: a closed section changes nothing on screen (owner, 2026-12-05: no flash of another colour).
-  const linkAccent = !open ? null : s.accent === "custom" ? accentColour(s.accentHue) : s.accent === "rain" || !pic ? accentColour(RAIN_BLUE_HUE) : null;
+  const linkAccent = !open ? null : s.accent === "custom" ? accentColour(s.accentHue) : accentColour(RAIN_BLUE_HUE);
   useEffect(() => {
     const dialog = root.current?.closest<HTMLElement>("[role=dialog]");
     if (!dialog) return;
@@ -91,6 +95,9 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
       rain: rainLevel(), ripples: d.ripples, accent: d.accent, accentHue: d.accentHue,
       fit: im.fit, focusX: im.focusX, focusY: im.focusY, zoom: im.zoom, blur: im.blur, dim: im.dim, readability: im.readability,
       bandStart: im.bandStart, bandEase: im.bandEase, bandRound: im.bandRound, bandDark: im.bandDark,
+      // The look's own settings too (Waves' kind, Ridgeline's switches, Bars, Aurora, each look's Amount and Reaction).
+      waves: d.waves, ridgeTrue: d.ridgeTrue, ridgeMirror: d.ridgeMirror, barsMirrored: d.barsMirrored, barsHeight: d.barsHeight,
+      auroraPosition: d.auroraPosition, auroraSpread: d.auroraSpread, amount: { ...d.amount }, reaction: { ...d.reaction },
     };
     const own = d.look === "image" ? await deviceImageFile() : null;
     onChange({ look: d.look, settings, picture: own ?? value.picture });
@@ -100,7 +107,8 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
   const summary = [
     LOOK_OPTIONS.find((o) => o.value === value.look)?.label,
     { off: "No Rain", drizzle: "Drizzle", steady: "Steady Rain" }[s.rain],
-    { rain: "Rain Blue", image: pic ? "From Image" : "Rain Blue", cover: "From Cover", custom: "Custom Colour" }[s.accent],
+    // The app's Colour names (Settings › Display: Native, Cover, RGB, Custom).
+    { rain: "Native Colour", cover: "Cover Colour", rgb: "RGB Colour", custom: "Custom Colour" }[s.accent],
   ].filter(Boolean).join(" · ");
 
   return (
@@ -120,47 +128,34 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
               {copied ? <><Check aria-hidden /> Copied</> : <><Copy aria-hidden /> Copy My Display</>}
             </Button>
           </div>
-          {/* Ripples beside the rain they belong to (owner, 2026-12-05): a toggle at the row's end, off with no rain. */}
+          {value.look === "waves" && (
+            <Stacked label="Waves">
+              <SegmentedControl fullWidth size="sm" aria-label="Waves kind" value={s.waves ?? "eased"} onValueChange={(waves) => set({ waves })}
+                options={opts<"eased" | "ridgeline" | "swell">(["eased", "Eased"], ["ridgeline", "Ridgeline"], ["swell", "Swell"])} />
+            </Stacked>
+          )}
           <Stacked label="Rain">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-              <SegmentedControl fullWidth size="sm" aria-label="Rain" options={opts<NonNullable<ShareDisplay["rain"]>>(["off", "Off"], ["drizzle", "Drizzle"], ["steady", "Steady"])} value={s.rain} onValueChange={(rain) => set({ rain })} />
-              <label className={`flex h-8 cursor-pointer items-center gap-2.5 rounded-ui border border-border px-3 text-sm ${s.rain === "off" ? "opacity-50" : ""}`}>
-                Ripples
-                <Switch size="sm" aria-label="Ripples" checked={s.ripples && s.rain !== "off"} disabled={s.rain === "off"} onCheckedChange={(ripples) => set({ ripples })} />
-              </label>
-            </div>
+            <SegmentedControl<RainLevel> fullWidth size="sm" aria-label="Rain" options={RAIN_OPTIONS} value={s.rain} onValueChange={(rain) => set({ rain })} />
           </Stacked>
+          {/* Its own line under Rain (owner, 2026-12-09): beside the chooser it did not fit a phone. Steady rain only. */}
+          <label className={`flex min-w-0 cursor-pointer items-center justify-between gap-3 text-sm ${s.rain !== "steady" ? "opacity-50" : ""}`}>
+            <span className="min-w-0">Ripples <span className="text-muted">· with Steady rain</span></span>
+            <Switch size="sm" aria-label="Ripples" checked={ripplesOn(s.rain, s.ripples)} disabled={s.rain !== "steady"} onCheckedChange={(ripples) => set({ ripples })} />
+          </label>
           {pic && <Stacked label="Blur"><Slider size="sm" aria-label="Blur" min={0} max={40} step={2} value={s.blur} onValueChange={(blur) => set({ blur })} /></Stacked>}
           {pic && <Stacked label="Dim"><Slider size="sm" aria-label="Dim" min={0} max={0.9} step={0.05} value={s.dim} formatValue={(v) => `${Math.round(v * 100)}%`} onValueChange={(dim) => set({ dim })} /></Stacked>}
           <Stacked label="Colour">
-            <SegmentedControl fullWidth size="sm" aria-label="Colour" value={pic || s.accent !== "image" ? s.accent : "rain"} onValueChange={(accent) => set({ accent })}
-              options={pic ? opts<"rain" | "image" | "cover" | "custom">(["rain", "Rain Blue"], ["image", "From Image"], ["cover", "From Cover"], ["custom", "Custom"]) : opts<"rain" | "image" | "cover" | "custom">(["rain", "Rain Blue"], ["cover", "From Cover"], ["custom", "Custom"])} />
+            <SegmentedControl fullWidth size="sm" aria-label="Colour" value={s.accent} onValueChange={(accent) => set({ accent })}
+              options={opts<Colour>(["rain", "Native"], ["cover", "Cover"], ["rgb", "RGB"], ["custom", "Custom"])} />
           </Stacked>
           {s.accent === "custom" && (
             <Stacked label="Hue" reveal>
               <Slider size="sm" aria-label="Accent hue" min={0} max={359} step={1} value={s.accentHue} formatValue={(v) => `${Math.round(v)}°`} onValueChange={(accentHue) => set({ accentHue })} />
             </Stacked>
           )}
+          <ShareLookRows key={value.look} look={value.look} s={value.settings} set={set} />
         </>
       )}
-    </div>
-  );
-}
-
-/** A label above its control (the dialog's Display rows, at every width). */
-function Stacked({ label, children, reveal }: { label: string; children: ReactNode; reveal?: boolean }) {
-  // `reveal`: a row that appears below the fold on a choice (Hue after Custom) scrolls itself into view.
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!reveal) return;
-    // After the row has its full height (two frames), so the scroll is measured to its real bottom edge.
-    let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => ref.current?.scrollIntoView({ block: "end", behavior: "smooth" })); });
-    return () => cancelAnimationFrame(id);
-  }, [reveal]);
-  return (
-    <div ref={ref} className="flex min-w-0 scroll-mb-3 flex-col gap-1.5">
-      <span className="text-sm">{label}</span>
-      {children}
     </div>
   );
 }

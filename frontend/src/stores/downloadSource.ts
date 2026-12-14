@@ -20,11 +20,13 @@ export interface SourceState {
   /** Search button spinner (search / upload in flight). */
   busy: boolean;
   results: SourceSearchResult[];
-  /** The source chip picked for search (only shown with two or more sources); "" = the first with search. */
+  /** The source picked for search (the picker shows with two or more); "" = none yet: This Phone in the app, else the first. */
   searchSource: string;
   /** Hidden once a keyword search starts, until New. */
   dropHidden: boolean;
   isCached: boolean;
+  /** A picked file is on its way to the server (the editor is already open): 0-100, null when not uploading. */
+  uploadPct: number | null;
   /** New asks the URL field to take focus. */
   focusRequest: boolean;
 }
@@ -46,6 +48,7 @@ const initial: SourceState = {
   searchSource: "",
   dropHidden: false,
   isCached: false,
+  uploadPct: null,
   focusRequest: false,
 };
 

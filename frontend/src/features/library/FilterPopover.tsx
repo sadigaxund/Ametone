@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { ArrowDownToLine, CloudOff, ListFilter, Pencil } from "lucide-react";
+import { ArrowDownToLine, CloudOff, ListFilter, Pencil, TriangleAlert } from "lucide-react";
 import { Badge, Button, Popover, PopoverContent, PopoverTrigger, Switch, Tooltip } from "my-you-eye";
 import { useKeepAvailable } from "@/features/offline/keep";
-import { useLibraryUi } from "@/stores/libraryUi";
+import { useListUi } from "@/stores/libraryUi";
 import { RuleEditor } from "./RuleEditor";
 import type { LibraryItem } from "@/api";
 
@@ -17,10 +17,11 @@ interface Props {
 
 /** Filter button (active-count badge) opening the rule editor; chips render in the toolbar's second row. */
 export function FilterPopover({ items, onBatchEdit, phone = false }: Props) {
-  const ui = useLibraryUi();
+  const ui = useListUi();
   const [open, setOpen] = useState(false);
   const canKeep = useKeepAvailable();
-  const count = ui.filters.length + (ui.offlineOnly ? 1 : 0) + (phone && ui.notOnServer ? 1 : 0);
+  const missing = items.some((it) => it.missing);
+  const count = ui.filters.length + (ui.offlineOnly ? 1 : 0) + (phone && ui.notOnServer ? 1 : 0) + (missing && ui.missingOnly ? 1 : 0);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -49,8 +50,15 @@ export function FilterPopover({ items, onBatchEdit, phone = false }: Props) {
         {canKeep && !phone && (
           <label className="flex min-w-0 cursor-pointer items-center gap-2 border-t border-border pt-3 text-sm">
             <ArrowDownToLine aria-hidden className="size-4 shrink-0 text-muted" />
-            <span className="min-w-0 flex-1">Only on this device</span>
-            <Switch size="sm" aria-label="Only tracks on this device" checked={ui.offlineOnly} onCheckedChange={(on) => ui.patch({ offlineOnly: on })} />
+            <span className="min-w-0 flex-1">Only kept offline</span>
+            <Switch size="sm" aria-label="Only tracks kept offline" checked={ui.offlineOnly} onCheckedChange={(on) => ui.patch({ offlineOnly: on })} />
+          </label>
+        )}
+        {missing && (
+          <label className="flex min-w-0 cursor-pointer items-center gap-2 border-t border-border pt-3 text-sm">
+            <TriangleAlert aria-hidden className="size-4 shrink-0 text-muted" />
+            <span className="min-w-0 flex-1">Only missing files</span>
+            <Switch size="sm" aria-label="Only tracks whose file is not found" checked={ui.missingOnly} onCheckedChange={(on) => ui.patch({ missingOnly: on })} />
           </label>
         )}
         {/* -mb-2: the ghost button's own padding would otherwise add ~10px under its text, so the bottom read deeper

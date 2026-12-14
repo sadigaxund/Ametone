@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, EmptyState, FormField, Input, Skeleton, MediaRow } from "my-you-eye";
 import { SearchX } from "lucide-react";
-import { getTrack, listLibrary, coverUrl, type LibraryItem, type LibraryItemDetail } from "@/api";
-import { toastError } from "@/app/toast";
+import { getTrack, listLibrary, trackCoverUrl, type LibraryItem, type LibraryItemDetail } from "@/api";
+import { toastFail } from "@/app/toastFail";
 
 const MAX_ROWS = 50;
 
@@ -21,7 +21,7 @@ const matches = (it: LibraryItem, q: string) =>
 /** "Copy from…": search saved tracks, then copy their artists/genres/albums/year/custom fields. */
 export function CopyMetaDialog({ open, onOpenChange, onPick, excludeId }: Props) {
   const [q, setQ] = useState("");
-  const { data, isPending, isError } = useQuery({ queryKey: ["library", "copy-picker"], queryFn: listLibrary, enabled: open, staleTime: 0 });
+  const { data, isPending, isError } = useQuery({ queryKey: ["library", "copy-picker"], queryFn: () => listLibrary(), enabled: open, staleTime: 0 });
 
   const items = (data?.items ?? []).filter((it) => it.id !== excludeId).filter((it) => matches(it, q.trim().toLowerCase())).slice(0, MAX_ROWS);
 
@@ -30,7 +30,7 @@ export function CopyMetaDialog({ open, onOpenChange, onPick, excludeId }: Props)
       onPick(await getTrack(id));
       onOpenChange(false);
     } catch (e) {
-      toastError(e instanceof Error ? e.message : "Track not found");
+      toastFail("Could not read that track", "Copy meta failed", e);
     }
   };
 
@@ -56,7 +56,7 @@ export function CopyMetaDialog({ open, onOpenChange, onPick, excludeId }: Props)
               size="sm"
               title={it.title || it.filename || String(it.id)}
               subtitle={(it.artists || []).join(", ")}
-              cover={coverUrl(it.id, it.updated_at || "", 96)}
+              cover={trackCoverUrl(it, 96)}
               onSelect={() => void pick(it.id)}
             />
           ))}

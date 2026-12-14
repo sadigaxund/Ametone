@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AudioLines, HardDriveDownload, Library, Monitor, Puzzle, Server, UserRound, Share2 } from "lucide-react";
+import { AudioLines, Blend, HardDriveDownload, Library, Monitor, Puzzle, Server, UserRound, Share2 } from "lucide-react";
 import { Card, CardContent, NavList, NavListItem } from "my-you-eye";
-import { useConfig, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
+import { useConfig, useIsServerAdmin, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
 import { useCompactChrome } from "@/app/topbarFit";
 import { AmbienceSection } from "@/features/ambient/AmbienceSection";
+import { PlaybackSection } from "./PlaybackSection";
 import { DisplaySection } from "./DisplaySection";
 import { LibrarySection } from "./LibrarySection";
 import { PluginsSection } from "./PluginsSection";
@@ -12,6 +13,7 @@ import { AccountSection } from "./AccountSection";
 import { PhoneLibrarySection } from "./PhoneLibrarySection";
 import { SharingSection } from "./SharingSection";
 import { APP_BUILD } from "@/app/appBuild";
+import { isPhoneLibrary } from "@/api/server";
 import { ServerStorageSection } from "./ServerStorageSection";
 import { StorageSection } from "./StorageSection";
 
@@ -26,41 +28,58 @@ interface Entry {
  * `#/settings` (Settings rework): one card per section; an index on the left that scrolls to a section and marks the
  * one in view; on a phone the index is a row of chips. Sections that do not apply here are left out.
  */
-/** Quiet version line at the end of Settings; in remote mode also the library server's when it differs. */
+/** Quiet version line at the end of Settings (SET-49): this app or page, then the server its library is on. Without a
+ *  server (the phone's own library, the desktop app's own folder) only the first. */
 function VersionLine() {
-  const version = useConfig((s) => s.config?.version);
-  const owner = useConfig((s) => s.config?.owner_version);
-  if (!version) return null;
+  const server = useConfig((s) => {
+    const c = s.config;
+    if (!c) return undefined;
+    return c.owner_version ?? c.server_version ?? (desktop || isPhoneLibrary() ? undefined : c.version);
+  });
   return (
     <p className="m-0 text-center text-xs text-muted tabular-nums">
-      Ametone {version}{owner && owner !== version ? ` · server ${owner}` : ""}
+      Client {__AMETONE_VERSION__}{server ? ` · Server ${server}` : ""}
     </p>
   );
 }
 
 export function SettingsView() {
+  const loaded = useConfig((s) => s.status === "ready" || s.status === "failed"); // failed: shown as before (server address, sign-in)
+  // Nothing until the server's config is here: its sections depend on it, and so do the header's tabs, which decide
+  // whether the side index shows (before, a phone's first start showed the index for a moment, 2026-12-07).
+  return loaded ? <SettingsPage /> : null;
+}
+
+function SettingsPage() {
   const library = useServerSaveMode();
   const remote = useRemoteLibrary();
+  const admin = useIsServerAdmin(); // what only an admin can change, only an admin sees (SET-45)
   const libMode = useConfig((s) => s.config?.library?.mode);
   const phone = libMode === "phone";
+  // The app on a processing-only server: the phone's library, plus that server's plugins and sign-in.
+  const processing = useConfig((s) => !!s.config?.processing);
+  const onServer = !APP_BUILD || !phone || processing;
   // Compact together with the header: a side index beside a narrow column leaves the sections cramped.
   const mobile = useCompactChrome();
   const entries: Entry[] = [
     // Display and Ambience first: the ones changed most (user 2026-12-02).
     { id: "display", label: "Display", icon: <Monitor aria-hidden className="size-4" />, body: <DisplaySection /> },
     { id: "ambience", label: "Ambience", icon: <AudioLines aria-hidden className="size-4" />, body: <AmbienceSection /> },
+    // No library, no player and nothing to keep offline (a plugin-only server's page).
+    ...(library || desktop ? [{ id: "playback", label: "Playback", icon: <Blend aria-hidden className="size-4" />, body: <PlaybackSection /> }] : []),
     ...(desktop || libMode === "remote" || (library && !APP_BUILD) ? [{ id: "library", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <LibrarySection /> }] : []),
     // The desktop app with its own music folder needs no offline storage (its tracks are already on this computer).
     // The Android app beside a server keeps copies too (docs/plan.md 15.8); its own phone library needs none.
-    ...((!desktop || remote) && !(APP_BUILD && phone)
+    ...((library || remote) && (!desktop || remote) && !(APP_BUILD && phone)
       ? [{ id: "storage", label: "Storage & Offline", icon: <HardDriveDownload aria-hidden className="size-4" />, body: <StorageSection /> }]
       : []),
     ...(APP_BUILD ? [{ id: "phone", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <PhoneLibrarySection /> }] : []),
-    ...(library && !remote && !phone ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
-    ...(library && !remote && !phone ? [{ id: "sharing", label: "Sharing", icon: <Share2 aria-hidden className="size-4" />, body: <SharingSection /> }] : []),
-    ...(!APP_BUILD ? [{ id: "plugins", label: "Plugins", icon: <Puzzle aria-hidden className="size-4" />, body: <PluginsSection /> }] : []),
+    ...(admin && library && !remote && !phone ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
+    ...(admin && library && !remote && !phone ? [{ id: "sharing", label: "Sharing", icon: <Share2 aria-hidden className="size-4" />, body: <SharingSection /> }] : []),
+    // The Android app shows plugin sources too (owner, 2026-12-08), so it manages a server's plugins as well.
+    ...(admin && onServer ? [{ id: "plugins", label: "Plugins", icon: <Puzzle aria-hidden className="size-4" />, body: <PluginsSection /> }] : []),
     // The desktop app talks to its own local server (closed to all but its window); sign-in does not apply there yet.
-    ...(!desktop && !phone ? [{ id: "account", label: "Account", icon: <UserRound aria-hidden className="size-4" />, body: <AccountSection /> }] : []),
+    ...(!desktop && (!phone || processing) ? [{ id: "account", label: "Account", icon: <UserRound aria-hidden className="size-4" />, body: <AccountSection /> }] : []),
   ];
   const [current, pick] = useSectionInView(entries.map((e) => e.id));
   const go = (id: string) => {

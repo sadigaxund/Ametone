@@ -5,8 +5,10 @@ import type { LibraryPatch } from "../library";
 import type { PlaylistBody, PlaylistDetail } from "../playlists";
 import type { StatsRange } from "../stats";
 import { phoneDoc, saveSoon } from "./db";
-import { asItem, editTrack } from "./library";
+import { editTrack } from "./editFile";
+import { asItem, resolveTracks } from "./library";
 import { buildReport, recordListen } from "./report";
+import { trashCall, trashTrack } from "./trash";
 
 const NEEDS_SERVER = "This needs an Ametone server: connect one in Settings › Library.";
 
@@ -29,6 +31,8 @@ export async function phoneFetch(method: string, pathAndQuery: string, body: unk
   }
   if (a === "library") {
     if (method === "GET" && !b) return json({ items: items() });
+    if (method === "POST" && b === "resolve") return json({ resolved: await resolveTracks(((body as { ids?: number[] }).ids ?? []).map(Number)) });
+    if (b === "trash") return trashCall(d, method, c, parts[3]);
     if (method === "GET" && b === "sizes") return json({ sizes: Object.fromEntries(d.tracks.map((t) => [t.id, t.size])), compact: {} });
     const t = b ? track(b) : undefined;
     if (!t) return fail(404, "Track not found");
@@ -48,7 +52,8 @@ export async function phoneFetch(method: string, pathAndQuery: string, body: unk
       await editTrack(t, body as LibraryPatch);
       return json({ ...asItem(t), effects: {} });
     }
-    if (method === "DELETE" && !c) return fail(400, "Files on the phone are removed with their folder (Settings › Library).");
+    // The file moves into the Music Folder's .trash for 30 days (owner, 2026-12-08; trash.ts).
+    if (method === "DELETE" && !c) return trashTrack(d, t);
     return fail(501, NEEDS_SERVER);
   }
   if (a === "playlists") return playlists(d, method, b, c, parts[3], body);

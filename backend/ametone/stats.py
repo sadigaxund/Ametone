@@ -9,26 +9,33 @@ per track), so it is held in memory and written back a few seconds after a chang
 - tracks:   {track_id: {"s": seconds, "p": plays, "f": finishes, "k": skips, "last": iso}}
 - counters: plays by source, HDD wake-ups, time-to-first-sound histograms, bytes streamed per month,
             bytes saved by Compact copies, preview chunks reused / rendered
+
+A file that cannot be read is put aside, never written over; `stats/copies/` holds a copy per day (`_open`, `_backup`).
 """
 import json
+import logging
 import math
 import os
+import re
 import threading
 import time
 from datetime import datetime, timedelta
 from typing import Callable, Optional
 
 
+log = logging.getLogger("ametone.stats")
+
 SOURCES = ("device", "ssd", "hdd", "compact")
 TTFS_BUCKETS = 24          # log-spaced from 10 ms to 10 s
 HDD_IDLE_S = 600           # an HDD read after this long without one counts as a wake-up
+PLAY_GAP_S = 120           # requests of one track this close together belong to one play
 SERVED_TTL_S = 900         # how long "this track was last served from X" is trusted for a listen report
 
 _path: Optional[str] = None
 _lock = threading.Lock()
 _data: dict = {}
 _dirty = False
-_served: dict = {}         # track_id -> (source, monotonic time)
+_served: dict = {}         # track_id -> (source of the play's first request, its time, the last request's time)
 _last_hdd = 0.0
 
 
@@ -39,38 +46,116 @@ def _empty() -> dict:
                          "streamed": {}, "compact_saved": 0, "preview": {"reused": 0, "rendered": 0}}}
 
 
-def init(library_dir: str, seed: Callable[[], list]) -> None:
-    """Load the stats file, or start one seeded from the library's play_count / last_played."""
-    global _path, _data
-    folder = os.path.join(os.path.join(library_dir, ".ametone"), "stats")
-    os.makedirs(folder, exist_ok=True)
-    _path = os.path.join(folder, "stats.json")
+def _valid(d) -> bool:
+    return (isinstance(d, dict) and isinstance(d.get("days", {}), dict) and isinstance(d.get("tracks", {}), dict)
+            and isinstance(d.get("counters", {}), dict) and isinstance(d.get("hours", []), list))
+
+
+def _with_defaults(loaded: dict) -> dict:
     base = _empty()
-    try:
-        from . import writeback
-        text = writeback.read_text(_path)
-        if text is None:
-            raise FileNotFoundError(_path)
-        loaded = json.loads(text)
-        for k, v in loaded.items():          # additive: keys added later keep their defaults
-            if isinstance(v, dict) and isinstance(base.get(k), dict):
-                base[k].update(v)
-            else:
-                base[k] = v
-        for s in SOURCES:
-            base["counters"]["sources"].setdefault(s, 0)
-            base["counters"]["ttfs"].setdefault(s, [0] * TTFS_BUCKETS)
-    except FileNotFoundError:
+    for k, v in loaded.items():          # additive: keys added later keep their defaults
+        if isinstance(v, dict) and isinstance(base.get(k), dict):
+            base[k].update(v)
+        else:
+            base[k] = v
+    for s in SOURCES:
+        base["counters"]["sources"].setdefault(s, 0)
+        base["counters"]["ttfs"].setdefault(s, [0] * TTFS_BUCKETS)
+    return base
+
+
+def _open(path: str, seed: Callable[[], list]) -> tuple:
+    """One account's stats: (document, whether it must be written). A file that cannot be read is put aside by
+    writeback.read_json, never written over; then, as for a missing one, the newest daily copy goes on (_backup), else
+    the plays the tracks remember. What happened is kept in `notice` for the Stats tab."""
+    from . import writeback
+    there = writeback.exists(path)
+    loaded = writeback.read_json(path, _valid)
+    changed, notice = False, None
+    if loaded is None:
+        stem = os.path.basename(path)[:-5]
+        day, copy = _newest_backup(path)
+        kept = sorted(f for f in _names(os.path.dirname(path)) if f.startswith(stem + ".unreadable-"))
+        if there:
+            notice = {"at": datetime.now().isoformat(timespec="seconds"), "kept_as": kept[-1] if kept else None, "restored": day}
+        loaded, changed = copy or {}, True
+        if copy:
+            log.warning("Stats go on from the copy of %s.", day)
+    d = _with_defaults(loaded)
+    if notice:
+        d["notice"] = notice
+    if not d["tracks"]:
         for it in seed():
             tid = it.get("track_id")
             if tid and (it.get("play_count") or 0) > 0:
-                base["tracks"][tid] = {"s": 0.0, "p": int(it["play_count"]), "f": 0, "k": 0, "last": it.get("last_played")}
-        _data = base
+                d["tracks"][tid] = {"s": 0.0, "p": int(it["play_count"]), "f": 0, "k": 0, "last": it.get("last_played")}
+                changed = True
+    return d, changed
+
+
+def init(library_dir: str, seed: Callable[[], list]) -> None:
+    """Load the stats file, or start one seeded from the library's play_count / last_played."""
+    global _path, _data
+    folder = os.path.join(library_dir, ".ametone", "stats")
+    os.makedirs(folder, exist_ok=True)
+    _path = os.path.join(folder, "stats.json")
+    _others.clear()
+    _data, changed = _open(_path, seed)
+    if changed:
         _mark()
-    except (OSError, ValueError):
-        pass
-    _data = base
     threading.Thread(target=_writer, daemon=True, name="stats").start()
+
+
+# ---- Daily copies: `stats/copies/stats-2026-12-12.json`, the last KEEP_DAYS and the newest of each month before ----
+KEEP_DAYS = 7
+KEEP_MONTHS = 12
+_copied: dict = {}         # path -> the day its copy was last made
+
+
+def _names(folder: str) -> list:
+    try:
+        return os.listdir(folder)
+    except OSError:
+        return []
+
+
+def _backups(path: str) -> list:
+    """[(day, file)] of a stats file's copies, newest first."""
+    folder, stem = os.path.join(os.path.dirname(path), "copies"), os.path.basename(path)[:-5]
+    rx = re.compile(re.escape(stem) + r"-(\d{4}-\d\d-\d\d)\.json")
+    return sorted(((m.group(1), os.path.join(folder, f)) for f in _names(folder) if (m := rx.fullmatch(f))), reverse=True)
+
+
+def _newest_backup(path: str) -> tuple:
+    for day, f in _backups(path):
+        try:
+            with open(f, encoding="utf-8") as fh:
+                d = json.load(fh)
+            if _valid(d):
+                return day, d
+        except (OSError, ValueError):
+            continue
+    return None, None
+
+
+def _backup(path: str, text: str, d: dict) -> None:
+    """The day's copy, made with the day's first write (the disk is written then anyway)."""
+    from . import writeback
+    today = datetime.now().strftime("%Y-%m-%d")
+    if _copied.get(path) == today or not (d.get("tracks") or d.get("days")):
+        return
+    _copied[path] = today
+    folder, stem = os.path.join(os.path.dirname(path), "copies"), os.path.basename(path)[:-5]
+    had = _backups(path)
+    if had and had[0][0] == today:
+        return
+    writeback.write_text(os.path.join(folder, f"{stem}-{today}.json"), text)
+    keep, months = {day for day, _ in had[:KEEP_DAYS - 1]}, set()
+    for day, f in had:
+        if day[:7] not in months and len(months) < KEEP_MONTHS:
+            months.add(day[:7])
+        elif day not in keep:
+            writeback.remove(f)
 
 
 _others: dict = {}         # account id -> its stats (accounts.py: everyone but the primary account)
@@ -85,18 +170,10 @@ def _mine() -> dict:
     who = accounts.uid() or ""
     d = _others.get(who)
     if d is None:
-        d = _empty()
-        try:
-            from . import writeback
-            loaded = json.loads(writeback.read_text(os.path.join(os.path.dirname(_path), f"stats-{who}.json")) or "{}")
-            for k, v in loaded.items():
-                if isinstance(v, dict) and isinstance(d.get(k), dict):
-                    d[k].update(v)
-                else:
-                    d[k] = v
-        except (OSError, ValueError, TypeError):
-            pass
+        d, changed = _open(os.path.join(os.path.dirname(_path), f"stats-{who}.json"), accounts.played)
         _others[who] = d
+        if changed and (d["tracks"] or d.get("notice")):
+            _others_dirty.add(who)
     return d
 
 
@@ -110,35 +187,48 @@ def _mark() -> None:
 
 
 def _writer() -> None:
-    global _dirty
     while True:
         time.sleep(5)
-        if not ((_dirty or _others_dirty) and _path):
-            continue
-        with _lock:
-            text = json.dumps(_data, separators=(",", ":")) if _dirty else None
-            _dirty = False
-            others = {w: json.dumps(_others[w], separators=(",", ":")) for w in _others_dirty if w in _others}
-            _others_dirty.clear()
-        for w, t in others.items():
-            try:
-                from . import writeback
-                writeback.write_text(os.path.join(os.path.dirname(_path), f"stats-{w}.json"), t)
-            except OSError:
-                pass
-        if text is None:
-            continue
+        flush()
+
+
+def flush() -> None:
+    """Hand what changed to the library writes (every 5 s, and when the server stops, before they go to the disk)."""
+    global _dirty
+    if not _path:
+        return
+    from . import writeback  # batched: a play must not wake the library disk
+    with _lock:
+        todo = [(None, _path, json.dumps(_data, separators=(",", ":")), _data)] if _dirty else []
+        todo += [(w, os.path.join(os.path.dirname(_path), f"stats-{w}.json"), json.dumps(_others[w], separators=(",", ":")), _others[w])
+                 for w in _others_dirty if w in _others]
+        _dirty = False
+        _others_dirty.clear()
+    for who, path, text, d in todo:
         try:
-            from . import writeback  # batched: a play must not wake the library disk
-            writeback.write_text(_path, text)
-        except OSError:
-            _mark()
+            writeback.write_text(path, text)
+            _backup(path, text, d)
+        except OSError as e:
+            log.warning("Stats not saved, tried again shortly: %s", e)
+            with _lock:
+                if who is None:
+                    _dirty = True
+                else:
+                    _others_dirty.add(who)
 
 
 def snapshot() -> dict:
     """A deep copy for reports."""
     with _lock:
         return json.loads(json.dumps(_mine()))
+
+
+def notice() -> Optional[dict]:
+    """What happened to this account's stats file when it could not be read: {at, kept_as, restored}, for a month."""
+    with _lock:
+        n = _mine().get("notice")
+    since = (datetime.now() - timedelta(days=30)).isoformat()
+    return n if isinstance(n, dict) and str(n.get("at") or "") > since else None
 
 
 def listened() -> dict:
@@ -180,8 +270,10 @@ BACKDATE_DAYS = 60         # a listen queued offline is filed under the day it h
 
 
 def record_listen(track_id: str, seconds: float, played: bool, finished: bool, skipped: bool,
-                  source: str, ttfs_ms: Optional[float], listen_id: Optional[str] = None, at: Optional[str] = None) -> bool:
+                  source: str, ttfs_ms: Optional[float], listen_id: Optional[str] = None, at: Optional[str] = None,
+                  per_track: bool = True) -> bool:
     """One listen ended (track finished, changed or the page closed). `played`: it counted as a play.
+    `per_track` False (a track this library does not have): only the totals count it, so made-up ids add no keys.
     Returns False for a listen already counted (same id)."""
     if not track_id or not _path:
         return False
@@ -195,8 +287,11 @@ def record_listen(track_id: str, seconds: float, played: bool, finished: bool, s
         except ValueError:
             pass
     if source == "server":
+        # Where the server says it served this play from; not known (a restart since, or too long ago): counted in
+        # neither the sources nor the first-sound times (it was counted as SSD until 2026-12-07, which made the
+        # SSD's slow end look like ~10 s).
         hit = _served.get(track_id)
-        source = hit[0] if hit and time.monotonic() - hit[1] < SERVED_TTL_S else "ssd"
+        source = hit[0] if hit and time.monotonic() - hit[2] < SERVED_TTL_S else "unknown"
     with _lock:
         d = _mine()
         if listen_id:
@@ -207,10 +302,10 @@ def record_listen(track_id: str, seconds: float, played: bool, finished: bool, s
             del seen[:-SEEN_MAX]
         day = d["days"].setdefault(now.strftime("%Y-%m-%d"), {"s": 0.0, "p": 0, "t": {}})
         day["s"] += seconds
-        t = day["t"].setdefault(track_id, [0.0, 0])
+        t = day["t"].setdefault(track_id, [0.0, 0]) if per_track else [0.0, 0]
         t[0] += seconds
         d["hours"][now.weekday()][now.hour] += seconds
-        tr = d["tracks"].setdefault(track_id, {"s": 0.0, "p": 0, "f": 0, "k": 0, "last": None})
+        tr = d["tracks"].setdefault(track_id, {"s": 0.0, "p": 0, "f": 0, "k": 0, "last": None}) if per_track else dict(s=0.0, p=0, f=0, k=0, last=None)
         tr["s"] += seconds
         tr["f"] += 1 if finished else 0
         tr["k"] += 1 if skipped else 0
@@ -250,7 +345,14 @@ def note_served(track_id: str, source: str, nbytes: int, saved: int = 0) -> None
     global _last_hdd
     if not _path:
         return
-    _served[track_id] = (source, time.monotonic())
+    now_m = time.monotonic()
+    hit = _served.get(track_id)
+    # One play's first request decides its source: later range requests of the same play may come from a hot copy
+    # made meanwhile, and must not relabel a slow start from the HDD as the SSD's.
+    if not hit or now_m - hit[2] > PLAY_GAP_S:
+        _served[track_id] = (source, now_m, now_m)
+    else:
+        _served[track_id] = (hit[0], hit[1], now_m)
     month = datetime.now().strftime("%Y-%m")
     with _lock:
         c = _data["counters"]

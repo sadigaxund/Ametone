@@ -34,6 +34,7 @@ export function PlayPauseButton({ size = "lg", round, bare }: { size?: "lg" | "i
         size={bare ? "icon" : round ? "icon-lg" : size}
         shape={round ? "round" : "default"}
         className={size === "lg" && !round && !bare ? "w-14 px-0" : undefined}
+        blur={false}
         loading={loading}
         aria-label={label}
         onClick={togglePlay}
@@ -110,6 +111,8 @@ export function Transport({ queue }: { queue?: { open: boolean; toggle: () => vo
             onClick={() => (queue ? queue.toggle() : usePlayer.getState().patch({ showQueue: !showQueue }))}
           >
             <ListMusic aria-hidden />
+            {/* A corner dot by hand until my-you-eye has one (sadigaxund/my-you-eye#193). */}
+            {hasQueue && <span aria-hidden data-queue-dot="" className="absolute right-0.5 top-0.5 block size-1.5 rounded-full bg-primary" />}
           </Button>
           </Tooltip>
         </span>

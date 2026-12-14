@@ -1,14 +1,18 @@
 /** Thin typed fetch client. Errors carry the backend `detail` when present. */
-import { serverLink, apiUrl, authHeaders, isPhoneLibrary, SIGNED_OUT_EVENT } from "./server";
+import { serverLink, apiUrl, authHeaders, isPhoneLibrary, isProcessing, phoneAnswers, SIGNED_OUT_EVENT } from "./server";
+import { processingConfig } from "./processing";
 import { phoneFetch, phoneSide, phoneSideFetch } from "./local";
 import { remoteFetch } from "./away";
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** The server's whole music folder cannot be reached (backend folder.py). */
+  readonly folderAway: boolean;
+  constructor(status: number, message: string, folderAway = false) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.folderAway = folderAway;
   }
 }
 
@@ -52,28 +56,35 @@ async function request<T>(
 ): Promise<T> {
   // A page talking to another address (the app): a wrong or unreachable address must fail in seconds, not hang until
   // the system gives up (minutes). Reads only: uploads and saves may take long.
-  const signal = opts.signal ?? (serverLink().base && !isPhoneLibrary() && method === "GET" ? AbortSignal.timeout(path.startsWith("/auth/") || path.startsWith("/config") ? 6000 : 15000) : undefined);
+  const full = withQuery(path, opts.query);
+  const local = phoneAnswers(full);
+  const signal = opts.signal ?? (serverLink().base && !local && method === "GET" ? AbortSignal.timeout(path.startsWith("/auth/") || path.startsWith("/config") ? 6000 : 15000) : undefined);
   const init: RequestInit = { method, signal, headers: authHeaders() };
-  if (body instanceof FormData) {
-    init.body = body;
+  if (body instanceof FormData || body instanceof Blob) {
+    init.body = body; // raw bytes (an upload piece) or a form: never JSON
   } else if (body !== undefined) {
     init.headers = { ...authHeaders(), "Content-Type": "application/json" };
     init.body = JSON.stringify(body);
   }
   let res: Response;
   try {
-    const side = isPhoneLibrary() ? null : phoneSide(withQuery(path, opts.query));
-    res = isPhoneLibrary()
-      ? await phoneFetch(method, withQuery(path, opts.query), body instanceof FormData ? undefined : body)
+    const side = isPhoneLibrary() ? null : phoneSide(full);
+    res = isProcessing() && path === "/config"
+      ? await processingConfig()
+      : local
+      ? await phoneFetch(method, full, body instanceof FormData || body instanceof Blob ? undefined : body)
       : side
-      ? await phoneSideFetch(method, side, body instanceof FormData ? undefined : body)
+      ? await phoneSideFetch(method, side, body instanceof FormData || body instanceof Blob ? undefined : body)
       : await remoteFetch(method, withQuery(path, opts.query), init, () => fetch(apiUrl(withQuery(path, opts.query)), init));
   } catch (e) {
     if (e instanceof DOMException && e.name === "TimeoutError") throw new ApiError(0, `No answer from ${serverLink().base || "the server"}.`);
     throw e;
   }
   if (res.status === 401 && !path.startsWith("/auth/")) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
-  if (!res.ok) throw new ApiError(res.status, await errorMessage(res));
+  if (!res.ok) {
+    const away = res.status === 503 || res.status === 504 ? await res.clone().json().then((d: { away?: boolean }) => !!d.away, () => false) : false;
+    throw new ApiError(res.status, await errorMessage(res), away);
+  }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }

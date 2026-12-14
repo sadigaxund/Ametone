@@ -20,6 +20,12 @@ export async function exportBackup(): Promise<boolean> {
  * Replace the phone library's data with a backup, then read its folders again. Folders the app may no longer read
  * (another phone, or the app was reinstalled) are named: picking each again keeps its plays and edits.
  */
+function ownPlace(uri: unknown): boolean {
+  if (typeof uri !== "string") return false;
+  if (uri.startsWith("content://")) return true;
+  return uri.startsWith("file://") && /\/files\/library\/[^/]+(\/|$)/.test(uri) && !uri.includes("/../") && !uri.includes("%2e%2e");
+}
+
 export async function importBackup(file: File): Promise<{ tracks: number; unreadable: string[] }> {
   let text: string;
   try {
@@ -34,7 +40,12 @@ export async function importBackup(file: File): Promise<{ tracks: number; unread
     throw new Error("That file is not an Ametone backup.");
   }
   if (parsed.kind !== KIND || !parsed.doc || !Array.isArray(parsed.doc.tracks)) throw new Error("That file is not an Ametone backup.");
-  const d = await replaceDoc(parsed.doc);
+  // Only places this app could have made itself: a folder picked in the system picker (content:) or one it copied
+  // in (file: under its own files/library). A backup file is just text: it must not point the app at other paths.
+  const folders = (Array.isArray(parsed.doc.folders) ? parsed.doc.folders : []).filter((f) => ownPlace(f?.uri));
+  const keep = new Set(folders.map((f) => f.uri));
+  const tracks = parsed.doc.tracks.filter((t) => keep.has(t?.folder) && ownPlace(t?.uri));
+  const d = await replaceDoc({ ...parsed.doc, folders, tracks });
   const unreadable: string[] = [];
   for (const f of d.folders) {
     try {

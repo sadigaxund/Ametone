@@ -6,12 +6,17 @@ start: pip replacing a package the running server has imported (yt-dlp loads its
 old, half new. The one exception: while no plugin is loaded at all, a finished build is swapped in and loaded at once.
 "Restart Now" re-runs the server process in place.
 
+The plugins in DEFAULT_PLUGINS are added on the first start (once; removing one keeps it removed).
 `AMETONE_PLUGINS` (space-separated) lists plugins to have; they are installed at start when missing. A pip
 requirement (`name @ url`), a Git/zip address or a package name (looked up on PyPI) all work. The core names no
 plugin anywhere: what to install is the user's choice.
 
 A plugin is remembered only once its install worked; a failed one is listed under `failures` (with pip's log) until
 dismissed, and is never added to the plugins to have.
+
+Plugins are pinned (docs/plan.md §21, like app updates): a package name is remembered as `name==<installed version>`,
+a GitHub address as its newest release's tag when it has one. `plugin_updates` looks up newer releases at start; one
+is installed only by Update in Settings (`update(name)`), never by itself.
 """
 import json
 import os
@@ -54,7 +59,6 @@ def state() -> dict:
         st = {}
     st.setdefault("specs", {})
     st.setdefault("disabled", [])
-    st.setdefault("update_on_start", True)
     return st
 
 
@@ -69,7 +73,8 @@ def save_state(st: dict) -> None:
 def parse(text: str) -> tuple:
     """(package name, pip requirement) for what a user typed."""
     t = text.strip()
-    m = re.match(r"^([A-Za-z0-9._-]+)\s*@\s*(\S+)$", t)
+    # A name starts with a letter or digit: "-..." would reach pip as one of its options.
+    m = re.match(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s*@\s*(\S+)$", t)
     if m:
         return m.group(1), t
     if re.match(r"^(https?|git\+\w+)://", t):
@@ -78,10 +83,12 @@ def parse(text: str) -> tuple:
         if name.endswith(".zip") and "archive" in base:  # github.com/<owner>/<repo>/archive/refs/heads/x.zip
             name = base[base.index("archive") - 1]
         name = re.sub(r"\.git$|\.zip$|@.*$", "", name)
-        if t.startswith("https://github.com/") and "archive" not in base:  # a repo page: take its main branch as zip
-            t = f"https://github.com/{base[3]}/{base[4]}/archive/refs/heads/main.zip"
+        if t.startswith("https://github.com/") and "archive" not in base:
+            # A repo page: its default branch as a zip (HEAD, whatever the branch is called: "main" broke on a repo
+            # whose branch is "master", 2026-12-06).
+            t = f"https://github.com/{base[3]}/{base[4].removesuffix('.git')}/archive/HEAD.zip"
         return name, f"{name} @ {t}"
-    if re.match(r"^[A-Za-z0-9._-]+$", t):
+    if re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*$", t):
         return t, t
     raise ValueError("Enter a package name, a Git address or a zip address.")
 
@@ -111,25 +118,59 @@ def _norm(n: str) -> str:
     return re.sub(r"[-_.]+", "-", n).lower()
 
 
-def _build(specs: list, quiet: bool = False) -> None:
+def _lock_path() -> str:
+    return os.path.join(_root, "lock.txt")
+
+
+def _write_lock(target: str) -> None:
+    """Every package of a good build as `name==version`, except the plugins themselves (their pins are the specs).
+    Later builds hold these as constraints, so adding or removing one plugin does not quietly move another's
+    dependencies to whatever is newest that day; only an update re-resolves them."""
+    import importlib.metadata as md
+    pins = set()
+    for d in md.distributions(path=[target]):
+        name = d.metadata["Name"]
+        if name and not any(ep.group == "ametone.sources" for ep in d.entry_points):
+            pins.add(f"{_norm(name)}=={d.version}")
+    tmp = _lock_path() + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write("".join(f"{p}\n" for p in sorted(pins)))
+    os.replace(tmp, _lock_path())
+
+
+def _pip(specs: list, target: str, lock: bool):
+    cmd = [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--no-input",
+           "--upgrade", "--target", target, *(["--constraint", _lock_path()] if lock else []), *specs]
+    # pip's own download cache in the cache folder: the server's user may have no home folder (Docker PUID).
+    env = {**os.environ, "PIP_CACHE_DIR": os.path.join(_root, "pip-cache")}
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=900, env=env)
+
+
+def _build(specs: list, quiet: bool = False, fresh: bool = False) -> None:
     """pip install every spec into plugins/next (complete, or nothing). `quiet`: an update at start, used from the
-    next start without asking for a restart."""
+    next start without asking for a restart. Dependencies stay at the last good build's versions (`_write_lock`)
+    unless `fresh` (an update) or a plugin needs newer ones."""
     global restart_needed
     site, nxt, _ = _paths()
     tmp = nxt + ".tmp"
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp, exist_ok=True)
     if specs:
-        cmd = [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--no-input",
-               "--upgrade", "--target", tmp, *specs]
-        # pip's own download cache in the cache folder: the server's user may have no home folder (Docker PUID).
-        env = {**os.environ, "PIP_CACHE_DIR": os.path.join(_root, "pip-cache")}
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=900, env=env)
+        lock = not fresh and os.path.isfile(_lock_path())
+        p = _pip(specs, tmp, lock)
+        if p.returncode != 0 and lock:
+            # The pinned versions cannot serve what was asked (a new plugin needing a newer library): resolve afresh.
+            from .config import log
+            log.info("Plugins: the last build's versions do not fit, so resolving the dependencies again.")
+            shutil.rmtree(tmp, ignore_errors=True)
+            os.makedirs(tmp, exist_ok=True)
+            p = _pip(specs, tmp, False)
         if p.returncode != 0:
             shutil.rmtree(tmp, ignore_errors=True)
             out = "\n".join(x for x in (p.stdout, p.stderr) if x).strip()
             lines = [ln for ln in out.splitlines() if ln.strip()]
             raise PipError(lines[-1] if lines else "pip failed", out[-20000:])
+    _write_lock(tmp)
     open(os.path.join(tmp, ".complete"), "w").close()
     shutil.rmtree(nxt, ignore_errors=True)
     os.replace(tmp, nxt)
@@ -157,14 +198,14 @@ def _failed(names: list, e: Exception) -> None:
     missing = "No matching distribution" in log_text or "404" in log_text or "Could not find a version" in log_text
     for n in names:
         failures[_norm(n)] = {"package": n, "kind": "not_found" if missing else "failed",
-                              "message": str(e), "log": log_text, "at": time.time()}
+                              "message": "The install did not work.", "log": log_text, "at": time.time()}
 
 
 def dismiss(name: str) -> None:
     failures.pop(_norm(name), None)
 
 
-def _run(what: str, specs: list, quiet: bool = False, package: str = "", on_ok=None, on_fail=None) -> bool:
+def _run(what: str, specs: list, quiet: bool = False, package: str = "", on_ok=None, on_fail=None, fresh: bool = False) -> bool:
     with _lock:
         if job["state"] == "running":
             return False
@@ -173,15 +214,15 @@ def _run(what: str, specs: list, quiet: bool = False, package: str = "", on_ok=N
     def go():
         from .config import log
         try:
-            _build(specs, quiet)
+            _build(specs, quiet, fresh)
             if on_ok:
                 on_ok()
-            job.update(state="done", message=f"{what}: done." + (" Restart to use it." if restart_needed else ""), at=time.time())
+            job.update(state="done", message="The plugin change is done." + (" Restart to use it." if restart_needed else ""), at=time.time())
             log.info("Plugins: %s done.", what)
         except Exception as e:
             if on_fail:
                 on_fail(e)
-            job.update(state="error", message=f"{what} failed: {e}", at=time.time())
+            job.update(state="error", message="The plugin change failed. Details are on its row.", at=time.time())
             log.warning("Plugins: %s failed: %s", what, e)
     threading.Thread(target=go, daemon=True).start()
     return True
@@ -191,17 +232,44 @@ def _all_specs(st: dict) -> list:
     return list({**st["specs"], **env_specs()}.values())
 
 
+def _built_version(name: str) -> str:
+    """The version of `name` in the newest build (plugins/next, else the folder in use)."""
+    from importlib.metadata import distributions
+    site, nxt, _ = _paths()
+    for folder in (nxt, site):
+        for d in distributions(path=[folder]):
+            if _norm(d.metadata["Name"] or "") == _norm(name):
+                return d.version
+    return ""
+
+
+def _pinned(name: str, spec: str) -> str:
+    """A plain package name pinned to what was installed (`name==1.2.0`); other specs unchanged."""
+    if spec.strip() == name:
+        ver = _built_version(name)
+        if ver:
+            return f"{name}=={ver}"
+    return spec
+
+
 def add(text: str) -> bool:
-    """Install a plugin with the ones already had; it is remembered only when that worked."""
+    """Install a plugin with the ones already had; it is remembered only when that worked, pinned (module docstring)."""
+    from . import plugin_updates
     name, spec = parse(text)
+    if spec.endswith("/archive/HEAD.zip") and not plugin_updates.off():
+        try:  # a GitHub repo: its newest release rather than whatever its branch holds today
+            spec = plugin_updates.look_up(name, spec, "").get("spec") or spec
+        except Exception:
+            pass
     st = state()
     specs = list({**st["specs"], **env_specs(), name: spec}.values())
 
     def ok():
         cur = state()
-        cur["specs"][name] = spec
+        cur["specs"][name] = _pinned(name, spec)
         save_state(cur)
         failures.pop(_norm(name), None)
+        _recheck()
 
     return _run(f"Installing {name}", specs, package=name, on_ok=ok, on_fail=lambda e: _failed([name], e))
 
@@ -210,15 +278,41 @@ def remove(name: str) -> bool:
     st = state()
     key = next((k for k in st["specs"] if _norm(k) == _norm(name)), None)
     if key is None:
-        raise ValueError(f"{name} was not added here" + (" (it comes from AMETONE_PLUGINS)." if _norm(name) in map(_norm, env_specs()) else "."))
+        raise ValueError("That plugin comes from the server's settings." if _norm(name) in map(_norm, env_specs()) else "That plugin was not added here.")
     st["specs"].pop(key)
     save_state(st)
     failures.pop(_norm(name), None)
     return _run(f"Removing {name}", _all_specs(st))
 
 
-def update() -> bool:
-    return _run("Updating plugins", _all_specs(state()))
+def update(name: str) -> bool:
+    """Install the newest release `plugin_updates` found for `name` (one added here or with the server)."""
+    from . import plugin_updates
+    st = state()
+    key = next((k for k in st["specs"] if _norm(k) == _norm(name)), None)
+    new = plugin_updates.found(name).get("spec")
+    if key is None:
+        raise ValueError("That plugin is set in AMETONE_PLUGINS: change its version there." if _norm(name) in map(_norm, env_specs()) else "That plugin was not added here.")
+    if not new:
+        raise ValueError("No newer release of that plugin is known.")
+    specs = list({**st["specs"], **env_specs(), key: new}.values())
+
+    def ok():
+        cur = state()
+        cur["specs"][key] = new
+        save_state(cur)
+        _recheck()
+
+    return _run(f"Updating {name}", specs, package=name, on_ok=ok, fresh=True)
+
+
+def _have() -> dict:
+    return {_norm(p["package"]): p["version"] for p in installed()}
+
+
+def _recheck() -> None:
+    from . import plugin_updates
+    plugin_updates.check_soon({**state()["specs"], **env_specs()}, _have(), force=True)
 
 
 def set_enabled(source_id: str, on: bool) -> None:
@@ -229,14 +323,46 @@ def set_enabled(source_id: str, on: bool) -> None:
     save_state(st)
 
 
-def set_update_on_start(on: bool) -> None:
+# Plugins that come with Ametone (owner, 2026-12-06): still plugins (their own repos and releases), added once on the
+# first start as if added in Settings › Plugins, so they can be removed and stay removed. AMETONE_NO_DEFAULT_PLUGINS=1
+# skips them (a server without internet, say).
+# Pinned to one release's commit (never a moving branch): an update is a new pin here, shipped with Ametone, so what
+# runs on a server is what was reviewed (security audit 2026-12-07).
+DEFAULT_PLUGINS = {
+    "ametone-archive": "ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/0e67945680df8e32626e138ed5650c11f8b5926f.zip",  # 1.3.0
+}
+# Older pins of the same plugins, moved to the current one at start (a removed plugin stays removed).
+_OLD_DEFAULT_SPECS = {"ametone-archive": (
+    "ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/HEAD.zip",
+    "ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/774fd860c0bc809cd4fed99f4ec0702fb1d2f52b.zip",  # 1.2.0
+    "ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/974a7f2d9938e82de07981b90c51f2cc814e4aca.zip",  # 1.2.1
+)}
+
+
+def _seed_defaults() -> None:
+    if os.environ.get("AMETONE_NO_DEFAULT_PLUGINS", "").strip().lower() in ("1", "true", "yes"):
+        return
     st = state()
-    st["update_on_start"] = bool(on)
+    moved = False
+    for n, olds in _OLD_DEFAULT_SPECS.items():
+        if st["specs"].get(n) in olds:
+            st["specs"][n] = DEFAULT_PLUGINS[n]
+            moved = True
+    seeded = set(st.get("seeded", []))
+    new = [n for n in DEFAULT_PLUGINS if n not in seeded]
+    if not new:
+        if moved:
+            save_state(st)
+        return
+    for n in new:
+        st["specs"].setdefault(n, DEFAULT_PLUGINS[n])
+    st["seeded"] = sorted(seeded | set(new))
     save_state(st)
 
 
 def startup() -> None:
     """At server start: install missing plugins (AMETONE_PLUGINS or added before), else update them if asked."""
+    _seed_defaults()
     st = state()
     specs = {**st["specs"], **env_specs()}
     if not specs:
@@ -251,26 +377,36 @@ def startup() -> None:
             if all(failures.get(_norm(n), {}).get("kind") == "not_found" for n in missing):
                 cur = state()
                 env = {_norm(n) for n in env_specs()}
-                cur["specs"] = {k: v for k, v in cur["specs"].items() if _norm(k) not in {_norm(n) for n in missing} or _norm(k) in env}
+                keep = env | {_norm(n) for n in DEFAULT_PLUGINS}  # a plugin that comes with Ametone is tried again next start
+                cur["specs"] = {k: v for k, v in cur["specs"].items() if _norm(k) not in {_norm(n) for n in missing} or _norm(k) in keep}
                 save_state(cur)
         _run("Installing " + ", ".join(missing), list(specs.values()), on_fail=fail)
-    elif st["update_on_start"] and not os.environ.get("AMETONE_NO_PLUGIN_UPDATE"):
-        _run("Updating plugins (used from the next start)", list(specs.values()), quiet=True)
+    else:
+        # Specs remembered before pinning (a bare package name) are pinned to what is installed, so the next build
+        # does not move them; then the newest releases are looked up (shown in Settings, never installed here).
+        pins = {k: _pinned(k, v) for k, v in st["specs"].items()}
+        if pins != st["specs"]:
+            st["specs"] = pins
+            save_state(st)
+        from . import plugin_updates
+        plugin_updates.check_soon(specs, _have())
 
 
 def restart(delay: float = 0.5) -> None:
     """Re-run this server process in place (same command line, same environment) a moment from now."""
     def go():
         time.sleep(delay)
-        from . import writeback
+        from . import stats, writeback
+        stats.flush()
         writeback.flush()
         os.execv(sys.executable, list(getattr(sys, "orig_argv", None) or [sys.executable, *sys.argv]))
     threading.Thread(target=go, daemon=True).start()
 
 
 def status() -> dict:
-    from . import sources
+    from . import sources, plugin_updates
     st = state()
+    plugin_updates.check_soon({**st["specs"], **env_specs()}, _have())  # at most every CHECK_EVERY_S
     env = {_norm(n) for n in env_specs()}
     added = {_norm(n) for n in st["specs"]}
     pkgs = {}
@@ -281,6 +417,12 @@ def status() -> dict:
         pkgs.setdefault(_norm(p["package"]), {**p, "sources": []})
     for n, p in pkgs.items():
         p["managed"] = "env" if n in env else "added" if n in added else "server"
+        up = plugin_updates.found(p["package"])
+        if plugin_updates.newer(up.get("latest", ""), p["version"]):
+            p["latest"], p["notes_url"] = up["latest"], up.get("url", "")
+            p["can_update"] = p["managed"] == "added" and bool(up.get("spec"))
+        elif up.get("latest"):
+            p["up_to_date"] = True
     for n in (added | env) - set(pkgs):
         name = next((k for k in {**st["specs"], **env_specs()} if _norm(k) == n), n)
         pkgs[n] = {"package": name, "version": "", "sources": [], "managed": "env" if n in env else "added"}
@@ -288,7 +430,8 @@ def status() -> dict:
         "api": sources.API,
         "plugins": sorted(pkgs.values(), key=lambda p: p["package"].lower()),
         "problems": sources.problems(),
-        "update_on_start": st["update_on_start"],
+        "checked_at": plugin_updates.checked_at(),
+        "check_off": plugin_updates.off(),
         "job": dict(job),
         "restart_needed": restart_needed,
         "failures": [{k: v for k, v in f.items() if k != "log"} for f in failures.values()],
@@ -302,5 +445,5 @@ def failure_log(name: str) -> str:
     from . import sources
     for p in sources.problems():
         if _norm(p["package"]) == _norm(name):
-            return p["message"]
+            return p.get("log") or p["message"]
     return ""

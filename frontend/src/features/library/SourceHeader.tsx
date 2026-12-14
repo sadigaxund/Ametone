@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDownToLine, Heart, ListMusic, ListPlus, Pencil, Settings2, Trash2 } from "lucide-react";
 import { DropdownMenuItem } from "my-you-eye";
-import { addToPlaylist, playlistCoverUrl, type LibraryItem, type PlaylistDetail } from "@/api";
+import { playlistCoverUrl, type LibraryItem, type PlaylistDetail } from "@/api";
+import { addKeysToPlaylist } from "./trackActions";
 import { AddTracksDialog } from "./AddTracksDialog";
-import { useRoute } from "@/app/router";
+import { replaceWith, useRoute } from "@/app/router";
 import { useOffline } from "@/features/offline/store";
 import { useLibraryUi } from "@/stores/libraryUi";
 import { BarButton, ListHeader } from "./ListHeader";
@@ -31,12 +31,11 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
   const editPlaylist = useLibraryUi((s) => s.patch);
   const canShare = useShareAvailable();
   const [adding, setAdding] = useState(false);
-  const qc = useQueryClient();
   const { library } = useCrumbs();
   if (source.type === "favorites") {
     return (
       <ListHeader
-        crumbs={[library]} kind="Built-in" title="Favorites" stats={stats} cover={null} fallbackIcon={<Heart aria-hidden />} tracks={tracks}
+        crumbs={[library]} kind="Built-in" info="Every track you have hearted." title="Favorites" stats={stats} cover={null} fallbackIcon={<Heart aria-hidden />} tracks={tracks}
         keep={{ kind: "favorites", key: "favorites", name: "Favorites" }}
         share={canShare ? { kind: "favorites", ref: "", title: "Favorites" } : undefined}
       />
@@ -47,7 +46,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
   if (source.type === "offline") {
     return (
       <ListHeader
-        crumbs={[library]} kind="Built-in" title="On This Device" cover={null} fallbackIcon={<ArrowDownToLine aria-hidden />} tracks={tracks}
+        crumbs={[library]} kind="Built-in" info="Tracks this device keeps for listening without a connection. Keep a track or a list from its menu. Settings › Storage & Offline sets the space." title="Kept Offline" cover={null} fallbackIcon={<ArrowDownToLine aria-hidden />} tracks={tracks}
         stats={[stats[0]!, stats[1]!, { label: "Used", value: usage.kept + usage.auto ? fmtSize(usage.kept + usage.auto) : "" }]}
         middle={<BarButton label="Storage settings" onClick={() => go("settings")}><Settings2 aria-hidden /></BarButton>}
       />
@@ -59,10 +58,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
     {adding && (
       <AddTracksDialog
         title={playlist.name} has={playlist.track_ids} already="Already in this playlist" onClose={() => setAdding(false)}
-        onAdd={async (ids) => {
-          for (const id of ids) await addToPlaylist(playlist.id, id);
-          await qc.invalidateQueries();
-        }}
+        onAdd={(ids) => addKeysToPlaylist(playlist.id, ids)}
       />
     )}
     <ListHeader
@@ -77,10 +73,10 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
       share={canShare ? { kind: "playlist", ref: playlist.id, title: playlist.name } : undefined}
       menu={
         <>
-          <DropdownMenuItem onSelect={() => editPlaylist({ editPlaylistId: playlist.id })}><Pencil aria-hidden /> Edit playlist</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => editPlaylist({ editPlaylistId: playlist.id })}><Pencil aria-hidden /> Edit Playlist</DropdownMenuItem>
           {/* A manual playlist takes tracks picked from the whole library (owner, 2026-12-06); a dynamic one fills itself. */}
-          {playlist.kind !== "dynamic" && <DropdownMenuItem onSelect={() => setAdding(true)}><ListPlus aria-hidden /> Add tracks</DropdownMenuItem>}
-          <DropdownMenuItem destructive onSelect={() => void removePlaylist(playlist).then((gone) => gone && go(paths.all))}>
+          {playlist.kind !== "dynamic" && <DropdownMenuItem onSelect={() => setAdding(true)}><ListPlus aria-hidden /> Add Tracks</DropdownMenuItem>}
+          <DropdownMenuItem destructive onSelect={() => void removePlaylist(playlist).then((gone) => gone && replaceWith(paths.all))}>
             <Trash2 aria-hidden /> Delete playlist
           </DropdownMenuItem>
         </>

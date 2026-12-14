@@ -161,7 +161,7 @@ export class BackdropEngine {
       drawer?.hit?.(k, { w: pcv?.width ?? this.size.w, h: pcv?.height ?? this.size.h, amount: p.amount[ml], reaction });
       sky?.hit(k, reaction);
     });
-    if (!(c.awake && (motion || c.prefs.accent === "cover"))) {
+    if (!(c.awake && (motion || c.prefs.accent === "cover" || c.prefs.accent === "rgb"))) {
       this.stopLoop = offHit;
       return;
     }

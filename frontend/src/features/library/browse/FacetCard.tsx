@@ -1,3 +1,4 @@
+import { facetName, isNone } from "./facets";
 import { useState, type ReactNode } from "react";
 import { Pin, PinOff } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, MediaCard, Tooltip } from "my-you-eye";
@@ -25,13 +26,14 @@ interface Props {
 export function FacetCard({ field, value, className, cover, circular, badge, badgePlacement, fallbackIcon, onOpen }: Props) {
   const [menu, setMenu] = useState(false);
   const pinned = useIsPinned(field, value);
-  const hold = useLongPress(() => setMenu(true));
+  const hold = useLongPress(() => { if (!isNone(value)) setMenu(true); });
   return (
-    <div data-facet-card data-flip={value} className={`group relative select-none [-webkit-touch-callout:none] ${className}`} onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
+    <div data-flip={value} className={`group relative select-none [-webkit-touch-callout:none] ${className}`} onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
       <MediaCard
-        title={value} coverBadge={badge} coverBadgePlacement={badgePlacement} cover={cover}
-        shape={circular ? "circle" : "square"} fallbackIcon={fallbackIcon} onSelect={onOpen}
+        title={facetName(field, value)} coverBadge={badge} coverBadgePlacement={badgePlacement} cover={cover}
+        shape={circular ? "circle" : "square"} align="center" fallbackIcon={fallbackIcon} onSelect={onOpen}
       />
+      {!isNone(value) && (<>
       <Tooltip content={pinned ? "Unpin from Sidebar" : "Pin to Sidebar"}>
         <button
           type="button" aria-label={pinned ? `Unpin ${value} from Sidebar` : `Pin ${value} to Sidebar`} aria-pressed={pinned}
@@ -56,10 +58,11 @@ export function FacetCard({ field, value, className, cover, circular, badge, bad
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center">
           <DropdownMenuItem onSelect={() => togglePin({ field, value })}>
-            {pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />} {pinned ? "Unpin from Sidebar" : "Pin to Sidebar"}
+            {pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />} {pinned ? "Unpin" : "Pin"}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      </>)}
     </div>
   );
 }

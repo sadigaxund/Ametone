@@ -1,5 +1,5 @@
 import { getCacheStatus } from "@/api";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { useSource } from "@/stores/downloadSource";
 import { usePipeline } from "@/stores/pipelineStore";
 
@@ -32,7 +32,7 @@ export function startCachePoll(url: string) {
           // Plan T5: stop polling and surface the failure (the old UI polled forever at ~2%).
           stopCachePoll();
           p.hide();
-          toastError(data.message || "Caching failed");
+          toastFail("Could not get this track from its source", "Caching failed", data.message);
           return;
         }
         if (!data.cached) {

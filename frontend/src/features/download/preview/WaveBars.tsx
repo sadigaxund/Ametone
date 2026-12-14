@@ -19,7 +19,6 @@ export function WaveBars() {
   const cv = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
   const { duration, start, end, pointer, currentTime } = usePreview();
-  const original = useEffects((s) => s.original);
   const fxState = useEffects();
   const { orig, ref, after, heard, order, v } = useBars();
 
@@ -36,10 +35,10 @@ export function WaveBars() {
     const id = mixId(sourceParam(), currentFx());
     drawBars(cv.current, {
       width, height: H, duration, start, end, orig, ref, heard, order,
-      curve: original ? null : (after.get(id) ?? null),
+      curve: after.get(id) ?? null,
       current: getPlayer().mixId ?? id,
     });
-  }, [width, duration, start, end, orig, ref, after, heard, order, v, original, fxState, currentTime]);
+  }, [width, duration, start, end, orig, ref, after, heard, order, v, fxState, currentTime]);
 
   const x = (t: number) => (duration ? (t / duration) * width : 0);
   const tAt = (clientX: number) => {

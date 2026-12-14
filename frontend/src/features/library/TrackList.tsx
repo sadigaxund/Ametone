@@ -1,6 +1,7 @@
 import { APP_BUILD } from "@/app/appBuild";
+import { useSelecting, type SelectionKind } from "@/stores/selection";
 import { isPhoneLibrary } from "@/api/server";
-import { addedText, chooseMusicFolder } from "@/api/local/library";
+import { chooseMusicFolder } from "@/api/local/library";
 import { openConnect } from "@/app/connect";
 import { flushSync } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -8,23 +9,26 @@ import { Button, EmptyState, Skeleton, SortableHandle, SortableList } from "my-y
 import { ArrowDownToLine, ListMusic, Music, SearchX } from "lucide-react";
 import { reorderPlaylistTracks, type LibraryItem, type PlaylistDetail, type PlaylistSummary } from "@/api";
 import { toastError, toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { useRoute } from "@/app/router";
 import { useLibraryUi } from "@/stores/libraryUi";
-import { playlistKey, playlistsKey } from "./data";
+import { playlistKey } from "./data";
 import { trackKey } from "./filter";
 import { TrackRow } from "./TrackRow";
 import type { Visible } from "./useVisible";
 
 export function TrackListSkeleton() {
   return (
-    <div className="flex flex-col gap-1" aria-busy="true" aria-label="Loading tracks">
+    <div className="flex w-full flex-col gap-1" aria-busy="true" aria-label="Loading tracks">
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className="flex items-center gap-3 p-1.5">
           <Skeleton shape="rect" className="size-12 shrink-0" />
+          {/* Spans the row like a track (title, details, length at the end), so it follows the toolbar's width. */}
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <Skeleton shape="text" width="45%" />
-            <Skeleton shape="text" width="30%" />
+            <Skeleton shape="text" />
+            <Skeleton shape="text" width="55%" />
           </div>
+          <Skeleton shape="text" className="w-10 shrink-0" />
         </div>
       ))}
     </div>
@@ -39,6 +43,8 @@ interface Props {
   manualPlaylists: PlaylistSummary[];
   /** Rows open the editor instead of playing (unresolved view). */
   editOnSelect?: boolean;
+  /** The selection bar's actions for this list (selection.ts). */
+  selectKind?: SelectionKind;
 }
 
 function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
@@ -55,7 +61,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
         action={
           <span className="flex flex-wrap justify-center gap-2">
             {/* The phone's one Music Folder (docs/plan.md 15.4b), the same as Settings › Library: picking another replaces it. */}
-            <Button variant="primary" onClick={() => void chooseMusicFolder().then((n) => { if (n !== null) toastInfo(n ? addedText(n) : "Music Folder chosen", n ? undefined : "It is empty for now: imports are copied here."); return qc.invalidateQueries(); }).catch((e: unknown) => toastError(e instanceof Error ? e.message : String(e)))}>Choose Music Folder</Button>
+            <Button variant="primary" onClick={() => void chooseMusicFolder().then((n) => { if (n !== null) toastInfo(n ? `Added ${n} track${n === 1 ? "" : "s"}` : "Music Folder chosen, it has no music yet"); return qc.invalidateQueries(); }).catch((e: unknown) => toastFail("Could not use that folder", "Choose Music Folder failed", e))}>Choose Music Folder</Button>
             <Button variant="secondary" onClick={openConnect}>Connect to a Server</Button>
           </span>
         }
@@ -69,7 +75,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
         title="Your library is empty"
         description={APP_BUILD ? "Import audio files and they will show up here." : "Download a track and it will show up here."}
         action={APP_BUILD
-          ? <Button variant="primary" onClick={() => go("library/unresolved")}>Import Files</Button>
+          ? <Button variant="primary" onClick={() => go("import")}>Import Files</Button>
           : <Button variant="primary" onClick={() => go("import")}>Go to Import</Button>}
       />
     );
@@ -78,7 +84,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
     return (
       <EmptyState
         icon={<ArrowDownToLine aria-hidden />}
-        title="Nothing on this device yet"
+        title="Nothing kept offline yet"
         description="Keep a track or playlist offline from its menu, or turn on Automatic Copies in Settings."
       />
     );
@@ -90,7 +96,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
         title="No tracks match."
         description="Try a different search or remove a filter."
         action={
-          <Button variant="secondary" onClick={() => { patch({ search: "", filters: [], favOnly: false, offlineOnly: false }); if (v.favOnly) go("library"); }}>
+          <Button variant="secondary" onClick={() => { patch({ search: "", filters: [], favOnly: false, offlineOnly: false, missingOnly: false }); if (v.favOnly) go("library"); }}>
             Clear search and filters
           </Button>
         }
@@ -111,14 +117,16 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
  * The rendered list. Plain (non-virtualised) like the legacy list: rows have lazy covers, and the page
  * (or `#app-main` on mobile) is the scroll container, which a fixed-height VirtualList would replace.
  */
-export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, editOnSelect }: Props) {
+export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, editOnSelect, selectKind }: Props) {
   const qc = useQueryClient();
+  // While selecting, a playlist's drag handle stays where it is but does not respond (owner, 2026-12-08).
+  const selecting = useSelecting();
   if (v.visible.length === 0) return <Zero v={v} libraryCount={libraryCount} />;
   const pid = v.playlist?.kind === "manual" ? v.playlist.id : null;
   const row = (it: LibraryItem, i: number, leading?: React.ReactNode) => (
     <TrackRow
       key={it.id} item={it} list={v.visible} index={i} contextLabel={contextLabel}
-      manualPlaylists={manualPlaylists} inPlaylistId={pid} leading={leading} editOnSelect={editOnSelect}
+      manualPlaylists={manualPlaylists} inPlaylistId={pid} leading={leading} editOnSelect={editOnSelect} selectKind={selectKind}
     />
   );
 
@@ -141,9 +149,10 @@ export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, edit
     try {
       await reorderPlaylistTracks(playlist.id, next);
     } catch {
-      toastError("Reorder failed");
+      // Refused: the order before the drag comes back (VIS-25), with an error.
+      qc.setQueryData<PlaylistDetail>(playlistKey(playlist.id), playlist);
+      toastError("Could not change the order");
     }
-    await qc.invalidateQueries({ queryKey: playlistsKey });
   };
 
   return (
@@ -154,7 +163,7 @@ export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, edit
       getLabel={(it) => it.title || it.filename}
       onReorder={(f, t) => void reorder(f, t)}
       className="gap-0.5"
-      renderItem={(it, { index, handleProps }) => row(it, index, <SortableHandle handleProps={handleProps} />)}
+      renderItem={(it, { index, handleProps }) => row(it, index, <span inert={selecting} className={selecting ? "opacity-40" : undefined}><SortableHandle handleProps={handleProps} /></span>)}
     />
   );
 }

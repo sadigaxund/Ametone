@@ -1,0 +1,40 @@
+name: Guide to wiki
+
+# When a release is published: docs/guide/ becomes the wiki (.github/scripts/guide_to_wiki.py), so the wiki always
+# matches the latest release. The wiki must exist first: create any one page on GitHub once (Wiki › Create the first
+# page); this job replaces it. "Run workflow" copies a branch or tag by hand.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch or tag whose guide to copy"
+        required: true
+
+permissions:
+  contents: write  # the wiki is a repository too
+
+env:
+  REF: ${{ github.event.release.tag_name || inputs.ref }}
+
+jobs:
+  wiki:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.REF }}
+      - name: Copy the guide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki
+          python3 .github/scripts/guide_to_wiki.py wiki "$REF"
+          cd wiki
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "The wiki is up to date."; exit 0; }
+          git commit -m "Guide from $REF"
+          git push

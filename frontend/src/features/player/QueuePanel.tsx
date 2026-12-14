@@ -1,11 +1,13 @@
-import { X } from "lucide-react";
-import { Button, Tooltip, MediaRow, SortableHandle, SortableList } from "my-you-eye";
-import { coverUrl, trackTitle } from "@/api";
-import { usePlayer } from "@/stores/playerStore";
-import { clearQueue, playFromQueue, removeFromQueue, reorderQueue } from "./playback";
+import { ListStart, X } from "lucide-react";
+import { Button, Tooltip, MediaRow } from "my-you-eye";
+import { trackCoverUrl, trackTitle } from "@/api";
+import { usePlayer, type QueueEntry } from "@/stores/playerStore";
+import { RowContextMenu, RowMore } from "@/features/library/select/RowContextMenu";
+import { clearQueue, playFromQueue, removeFromQueue } from "./playback";
+import { reorderQueueTo } from "./queue";
 
 /**
- * "Up next": reorderable, click a row to play it now, hidden when empty (as in the old panel). `fill`: the full
+ * "Up next": click a row to play it now (no dragging: Play Next and Clear are enough, owner 2026-12-10), hidden when empty (as in the old panel). `fill`: the full
  * player's side panel: it takes the panel's height, says so when empty, and has a ✕ (`onClose`).
  */
 export function QueuePanel({ fill, onClose }: { fill?: boolean; onClose?: () => void }) {
@@ -30,43 +32,38 @@ export function QueuePanel({ fill, onClose }: { fill?: boolean; onClose?: () => 
           )}
         </span>
       </div>
-      {!queue.length && <p className="m-0 text-sm text-muted">Nothing up next. Add tracks with Play Next or Add to Queue.</p>}
       <div className={`min-w-0 overflow-y-auto ${fill ? "min-h-0 flex-1" : "max-h-48"}`}>
-        <SortableList
-          className="gap-1"
-          label="Up next queue"
-          items={queue}
-          getKey={(e) => String(e.qid)}
-          getLabel={(e) => trackTitle(e.track)}
-          onReorder={reorderQueue}
-          renderItem={(e, state) => (
-            <MediaRow
-              size="sm"
-              title={trackTitle(e.track)}
-              subtitle={e.track.artists.join(", ")}
-              cover={coverUrl(e.track.id, e.track.updated_at, 96)}
-              hint="Play now"
-              onSelect={() => playFromQueue(state.index)}
-              actions={
-                <>
-                  <SortableHandle handleProps={state.handleProps} />
-                  <Tooltip content="Remove from queue">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Remove ${trackTitle(e.track)} from queue`}
-                      onClick={() => removeFromQueue(state.index)}
-                    >
-                      <X aria-hidden />
-                    </Button>
-                  </Tooltip>
-                </>
-              }
-            />
-          )}
-        />
+        {queue.length ? (
+          <ul aria-label="Up next queue" className="m-0 flex list-none flex-col gap-1 p-0">
+            {queue.map((e, i) => <li key={e.qid}><QueueRowView e={e} index={i} /></li>)}
+          </ul>
+        ) : <p className="m-0 text-sm text-muted">Nothing up next.</p>}
       </div>
     </section>
+  );
+}
+
+function QueueRowView({ e, index }: { e: QueueEntry; index: number }) {
+  // One ⋮ holds everything (owner 2026-12-10, mock R1); no selecting here (LIB-49, owner 2026-12-11). A right-click or
+  // a long press opens the same menu.
+  const actions = [
+    { label: "Play Next", icon: <ListStart aria-hidden />, disabled: index === 0, onSelect: () => reorderQueueTo((q) => [...q.filter((x) => x.qid === e.qid), ...q.filter((x) => x.qid !== e.qid)]) },
+    { label: "Remove", icon: <X aria-hidden />, onSelect: () => removeFromQueue(index), destructive: true },
+  ];
+  return (
+    <RowContextMenu actions={actions}>
+      <div className="group/row relative flex min-w-0 select-none [-webkit-touch-callout:none]">
+        <MediaRow
+          size="sm"
+          className="min-w-0 flex-1"
+          title={trackTitle(e.track)}
+          subtitle={e.track.artists.join(", ")}
+          cover={trackCoverUrl(e.track, 96)}
+          hint="Play now"
+          onSelect={() => playFromQueue(index)}
+          actions={<RowMore name={trackTitle(e.track)} actions={actions} />}
+        />
+      </div>
+    </RowContextMenu>
   );
 }

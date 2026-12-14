@@ -1,9 +1,15 @@
 // Music analysis of the phone's own files (docs/plan.md 15.8): the server analyses its tracks; a file in the phone's
 // Music Folder is read here once (decoded at 24 kHz, analysed in a worker) and the result kept in this device's
-// IndexedDB, so the backdrops move with it too.
+// IndexedDB, so the backdrops move with it too. The app decodes a file a minute at a time (its AmetoneDecode plugin,
+// docs/plan.md 17.3), so length does not matter; without that plugin (an older app) the page decodes the whole file
+// and long ones are skipped.
 import { audioUrl, type LibraryItem } from "@/api";
+import { loadedDoc } from "@/api/local/db";
+import { isPhoneLibrary } from "@/api/server";
+import { linkedFile } from "@/api/local/links";
 import type { Analysis } from "./music";
 import { SR, type CoreResult } from "./analysisCore";
+import type { ToAnalyse } from "./analyseWorker";
 
 const DB = "ametone-analysis";
 const STORE = "tracks";
@@ -40,9 +46,62 @@ let queue: Promise<unknown> = Promise.resolve(); // one file at a time
 const MAX_SECONDS = 15 * 60;
 const MAX_BYTES = 30e6;
 
+/** Longest track analysed in pieces: the analysis itself grows about 35 MB an hour. */
+const MAX_PIECED_SECONDS = 4 * 3600;
+const PIECE_SECONDS = 60;
+
 class TooLong extends Error {}
 
+interface Decode {
+  open(o: { uri: string; rate: number }): Promise<{ id: number; duration: number }>;
+  next(o: { id: number; seconds: number }): Promise<{ pcm: string; done: boolean }>;
+  close(o: { id: number }): Promise<void>;
+}
+const decoder = () => (globalThis as { Capacitor?: { Plugins?: { AmetoneDecode?: Decode } } }).Capacitor?.Plugins?.AmetoneDecode;
+
+/** The phone file behind a track (the phone library's own, or the file a server track was uploaded from). */
+function fileOf(track: LibraryItem): string | undefined {
+  // Beside a server the phone's tracks carry negative ids (features/library/phoneFolders.ts).
+  const id = isPhoneLibrary() ? track.id : -track.id;
+  const own = loadedDoc()?.tracks.find((t) => t.id === id);
+  return own?.uri ?? linkedFile(track.track_id || track.youtube_id)?.uri;
+}
+
+/** The file decoded by the app a piece at a time, each piece handed to the worker and dropped. */
+async function runPieces(dec: Decode, uri: string): Promise<CoreResult> {
+  const { id, duration } = await dec.open({ uri, rate: SR });
+  const w = new Worker(new URL("./analyseWorker.ts", import.meta.url), { type: "module" });
+  try {
+    if (duration > MAX_PIECED_SECONDS) throw new TooLong();
+    const result = new Promise<CoreResult>((ok, fail) => {
+      w.onmessage = (e: MessageEvent<CoreResult>) => ok(e.data);
+      w.onerror = (e) => fail(new Error(e.message));
+    });
+    for (let done = false, read = 0; !done; ) {
+      const r = await dec.next({ id, seconds: PIECE_SECONDS });
+      done = r.done;
+      // The text goes to the worker as it came: decoding it here held the page up on every new track.
+      read += (r.pcm.length * 3) / 4 / 2 / SR;
+      if (read > MAX_PIECED_SECONDS) throw new TooLong();
+      w.postMessage({ piece64: r.pcm } satisfies ToAnalyse);
+    }
+    w.postMessage({ end: true } satisfies ToAnalyse);
+    return await result;
+  } finally {
+    w.terminate();
+    void dec.close({ id }).catch(() => {});
+  }
+}
+
 async function run(track: LibraryItem): Promise<CoreResult> {
+  const dec = decoder(), uri = fileOf(track);
+  if (dec && uri) {
+    try {
+      return await runPieces(dec, uri);
+    } catch (e) {
+      if (e instanceof TooLong) throw e; // else Android could not decode it: the page may
+    }
+  }
   if ((track.duration || 0) > MAX_SECONDS) throw new TooLong();
   const res = await fetch(audioUrl(track));
   // The size is checked before anything is read (the length may be unknown, the file's size never lies).
@@ -55,17 +114,14 @@ async function run(track: LibraryItem): Promise<CoreResult> {
   if (buf.byteLength > MAX_BYTES) throw new TooLong();
   const audio = await new OfflineAudioContext(1, 1, SR).decodeAudioData(buf);
   if (audio.duration > MAX_SECONDS) throw new TooLong();
-  const mono = new Float32Array(audio.length);
-  for (let c = 0; c < audio.numberOfChannels; c++) {
-    const d = audio.getChannelData(c);
-    for (let i = 0; i < d.length; i++) mono[i]! += d[i]! / audio.numberOfChannels;
-  }
+  // Mixed to mono in the worker, not here (a page-side loop over every sample paused the app on a new track).
+  const channels = Array.from({ length: audio.numberOfChannels }, (_, c) => audio.getChannelData(c).slice());
   const w = new Worker(new URL("./analyseWorker.ts", import.meta.url), { type: "module" });
   try {
     return await new Promise<CoreResult>((ok, fail) => {
       w.onmessage = (e: MessageEvent<CoreResult>) => ok(e.data);
       w.onerror = (e) => fail(new Error(e.message));
-      w.postMessage(mono, [mono.buffer]);
+      w.postMessage({ channels } satisfies ToAnalyse, channels.map((c) => c.buffer));
     });
   } finally {
     w.terminate();

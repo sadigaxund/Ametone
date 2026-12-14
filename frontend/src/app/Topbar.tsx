@@ -1,13 +1,17 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useSelecting } from "@/stores/selection";
+import { SelectionBar } from "@/features/library/select/SelectionBar";
 import { ChartColumn, Import, Library, Settings as SettingsIcon } from "lucide-react";
 import { NavList, NavListItem } from "my-you-eye";
 import { NowPlayingLogo } from "./NowPlayingLogo";
-import { useServerSaveMode, useSettingsAvailable } from "./configStore";
+import { useCanEdit, useServerSaveMode, useSettingsAvailable } from "./configStore";
 import type { ViewId } from "./router";
 import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
 import { layoutBar } from "./topbarGlide";
 import { startHash, useStartView } from "@/features/library/startView";
 import { AccountMenu } from "./AccountMenu";
+import { useEditTrack } from "@/stores/editTrack";
+import { paths } from "@/features/library/route";
 
 /**
  * Sets `data-fit` on the bar to the widest of FITS that fits, measured (not a breakpoint): the tabs must always be
@@ -54,9 +58,10 @@ interface Tab {
 export function Topbar({ view }: Props) {
   const serverSave = useServerSaveMode();
   const settings = useSettingsAvailable();
+  const canEdit = useCanEdit();
   const tabs: Tab[] = [
-    // The Android app imports files from Library › Unresolved (its Import would be files only, the same thing twice).
-    { id: "import" as const, label: "Import", icon: <Import aria-hidden className="size-4" /> }, // in the app too (docs/plan.md 15.4f)
+    // In the Android app too (docs/plan.md 15.4f). A listener has none (SET-45).
+    ...(canEdit ? [{ id: "import" as const, label: "Import", icon: <Import aria-hidden className="size-4" /> }] : []),
     ...(serverSave
       ? [
           { id: "library" as const, label: "Library", icon: <Library aria-hidden className="size-4" /> },
@@ -65,12 +70,18 @@ export function Topbar({ view }: Props) {
       : []),
     ...(settings ? [{ id: "settings" as const, label: "Settings", icon: <SettingsIcon aria-hidden className="size-4" /> }] : []),
   ];
+  // With a track open in the editor, Import is that track's page (it stays open until Save or Cancel).
+  const editing = useEditTrack((s) => s.editing?.detail.id);
   const home = startHash(useStartView((s) => s.view));
   const box = useRef<HTMLDivElement>(null);
-  useFit(box, `${view}:${tabs.length}`);
+  const selecting = useSelecting();
+  // The selection bar replaces the tabs: lay the bar out again either way (the underline hides with no tab).
+  useFit(box, `${view}:${tabs.length}:${selecting}`);
   return (
     <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
       <div ref={box} data-fit="full" data-topbar="" className="group/bar relative mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
+        {/* Tracks selected: the bar turns into the selection bar (mock S1, owner 2026-12-08). */}
+        {selecting ? <SelectionBar /> : <>
         <div className="flex shrink-0 items-center gap-2.5">
           {/* 36 px, the drop alone: at 24 px in its tile the bars blurred together (user 2026-12-02). Its bars show what
               plays; a tap pauses and resumes everything (docs/plan.md 15.8). */}
@@ -85,7 +96,7 @@ export function Topbar({ view }: Props) {
               // Equal widths when every label fits; otherwise inactive tabs are icon-only and the active one keeps its
               // label (that goes too only when even this does not fit).
               <NavListItem
-                key={t.id} href={`#/${t.id}`} current={on} icon={t.icon} aria-label={t.label} title={t.label}
+                key={t.id} href={`#/${t.id === "import" && editing ? paths.edit(editing) : t.id}`} current={on} icon={t.icon} aria-label={t.label} title={t.label}
                 className={`flex-none overflow-hidden justify-start px-3.5 group-data-[fit=full]/bar:w-32 group-data-[fit=full]/bar:justify-center ${on ? "" : "w-11"}`}
               >
                 <span data-label="" className={`whitespace-nowrap ${on ? "group-data-[fit=icons]/bar:sr-only" : "sr-only group-data-[fit=full]/bar:not-sr-only"}`}>{t.label}</span>
@@ -94,6 +105,7 @@ export function Topbar({ view }: Props) {
           })}
         </NavList>
         <AccountMenu />
+        </>}
         <span data-glide="" aria-hidden className="pointer-events-none absolute left-0 h-0.5 rounded-full bg-primary opacity-0" />
       </div>
     </header>

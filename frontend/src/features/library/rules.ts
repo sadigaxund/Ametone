@@ -18,12 +18,13 @@ export const LISTENING_FIELDS: { value: string; label: string }[] = [
 
 const LABELS: Record<string, string> = {
   created_at: "Date Added",
+  updated_at: "Last Changed",
   ...Object.fromEntries(LISTENING_FIELDS.map((f) => [f.value, f.label])),
 };
 export const ruleFieldLabel = (f: string): string => LABELS[f] ?? f.charAt(0).toUpperCase() + f.slice(1);
 
 const KIND: Record<string, FieldKind> = {
-  year: "number", duration: "duration", created_at: "date", favorite: "bool",
+  year: "number", duration: "duration", created_at: "date", updated_at: "date", favorite: "bool",
   play_count: "number", listened: "duration", last_played: "date", skips: "number", recent_plays: "number",
 };
 export const fieldKind = (field: string): FieldKind => KIND[field] ?? "text";
@@ -79,7 +80,7 @@ function numberOf(it: LibraryItem, field: string): number {
 }
 
 function dateOf(it: LibraryItem, field: string): number | null {
-  const v = field === "created_at" ? it.created_at : field === "last_played" ? it.last_played : null;
+  const v = field === "created_at" ? it.created_at : field === "updated_at" ? it.updated_at || it.created_at : field === "last_played" ? it.last_played : null;
   const ms = v ? Date.parse(v) : NaN;
   return Number.isFinite(ms) ? ms : null;
 }

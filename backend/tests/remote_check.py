@@ -2,7 +2,8 @@
 
 Usage: python backend/tests/remote_check.py [owner_url]   (default http://127.0.0.1:8000)
 
-Needs a running owner (a backend with --save-dir) holding at least two tracks. The script starts two relays to the
+Needs a running owner (a backend with --save-dir) holding at least two tracks, started with LIBRARY_WRITE_DELAY=0
+(the save step reads the owner's sidecars from disk; library writes otherwise wait in memory up to 15 minutes). The script starts two relays to the
 owner, a "home" one and a "public" one that refuses requests without the Access token (like Cloudflare Access), and
 a remote backend (no save dir, temporary cache) pointed at both. Then it browses, plays and edits through the
 remote backend, cuts the home relay, brings it back, cuts both, and checks each step. Takes about two minutes; needs ffmpeg.
@@ -88,6 +89,7 @@ class Relay:
 
 
 results: list[bool] = []
+H = httpx.Client()
 
 
 def check(name: str, ok: bool, info: str = "") -> None:
@@ -102,7 +104,8 @@ def main() -> int:
     public.up()
     port, cache = free_port(), tempfile.mkdtemp(prefix="ametone-remote-")
     R = f"http://127.0.0.1:{port}"
-    env = {**os.environ, "CACHE_DIRECTORY": cache,
+    H.headers["Referer"] = R + "/"  # as that server's own page: it serves nothing else (SRV-41)
+    env = {**os.environ, "CACHE_DIRECTORY": cache,"AMETONE_AUTH": "off", 
            "REMOTE_URLS": f"http://127.0.0.1:{home.port},http://127.0.0.1:{public.port}",
            "REMOTE_ACCESS_ID": TOKEN[0], "REMOTE_ACCESS_SECRET": TOKEN[1]}
     env.pop("SAVE_DIRECTORY", None)
@@ -111,7 +114,7 @@ def main() -> int:
     try:
         for _ in range(60):
             try:
-                httpx.get(R + "/config", timeout=1)
+                H.get(R + "/config", timeout=1)
                 break
             except httpx.HTTPError:
                 time.sleep(0.5)
@@ -124,7 +127,7 @@ def main() -> int:
 
 
 def run(R: str, cache: str, home: Relay, public: Relay) -> None:
-    g = lambda base, path, **k: httpx.get(base + path, timeout=30, **k)
+    g = lambda base, path, **k: H.get(base + path, timeout=30, **k)
     lib = lambda: g(R, "/config").json()["library"]
 
     # 1. browse and play through the home address
@@ -144,17 +147,21 @@ def run(R: str, cache: str, home: Relay, public: Relay) -> None:
 
     # 2. changes go to the owner
     fav = bool(t.get("favorite"))
-    r = httpx.patch(f"{R}/library/{t['id']}/favorite", json={"favorite": not fav}, timeout=30)
+    r = H.patch(f"{R}/library/{t['id']}/favorite", json={"favorite": not fav}, timeout=30)
     now = next(x for x in g(OWNER, "/library").json()["items"] if x["id"] == t["id"])
     check("a change reaches the owner", r.status_code == 200 and bool(now["favorite"]) == (not fav), f"{r.status_code}")
-    httpx.patch(f"{R}/library/{t['id']}/favorite", json={"favorite": fav}, timeout=30)
+    H.patch(f"{R}/library/{t['id']}/favorite", json={"favorite": fav}, timeout=30)
 
     # 3. saving: rendered here, stored by the owner
     save_checks(R)
 
     # 4. offline tracks are the page's (browser offline engine): this backend passes the plan through, keeps no audio
     plan = g(OWNER, "/cache-plan").json()["tracks"]
-    first = plan[0]
+    # An owner whose cache shares the library's drive keeps no cached copies, so its plan is empty (the demo); the
+    # step that needs a planned track says it is skipped instead of failing.
+    first = plan[0] if plan else None
+    if first is None:
+        print("SKIP the planned-track step: this owner plans no cached copies (its cache is on the library's drive)")
     check("cache plan passes through to the owner", g(R, "/cache-plan").json()["tracks"] == plan)
     check("config reports the owner's Compact copies", g(R, "/config").json().get("compact") == g(OWNER, "/config").json().get("compact"))
     check("no audio copy kept here", not os.path.exists(os.path.join(cache, "remote", "offline")))
@@ -184,17 +191,25 @@ def run(R: str, cache: str, home: Relay, public: Relay) -> None:
     check("library list served offline, marked", r.status_code == 200 and r.json() == g(OWNER, "/library").json()
           and r.headers.get("x-ametone-offline") == "1", f"{r.status_code}")
     check("config says offline", lib()["online"] is False, json.dumps(lib()))
-    r = g(R, f"/library/{first['id']}/audio")
-    check("audio answers 503 offline (the page's own offline storage plays it)", r.status_code == 503, f"{r.status_code}")
-    r = httpx.patch(f"{R}/library/{t['id']}/favorite", json={"favorite": fav}, timeout=30)
+    if first is not None:
+        r = g(R, f"/library/{first['id']}/audio")
+        check("audio answers 503 offline (the page's own offline storage plays it)", r.status_code == 503, f"{r.status_code}")
+    r = H.patch(f"{R}/library/{t['id']}/favorite", json={"favorite": fav}, timeout=30)
     check("changes are refused offline (503)", r.status_code == 503, f"{r.status_code}")
 
     # 8. network back
     home.up()
     public.up()
-    r = g(R, "/library")
-    check("online again on the next request", r.status_code == 200 and "x-ametone-offline" not in r.headers
-          and lib()["online"], f"{r.status_code}")
+    # While the owner is away a request looks for it at most every PROBE_GAP_S (10 s, d43eef7), so the first
+    # requests after the network returns may still get stored answers; within that gap one comes back live.
+    t0 = time.time()
+    while True:
+        r = g(R, "/library")
+        if (r.status_code == 200 and "x-ametone-offline" not in r.headers and lib()["online"]) or time.time() - t0 > 15:
+            break
+        time.sleep(1)
+    check(f"online again on a request within the look-again gap ({time.time() - t0:.0f} s)", r.status_code == 200
+          and "x-ametone-offline" not in r.headers and lib()["online"], f"{r.status_code}")
 
 
 def pcm(path: str) -> str:
@@ -213,7 +228,7 @@ def save(base: str, source_id: str, eq: str) -> dict:
          "meta_artist": "Ametone Check", "meta_album": "Checks", "meta_genre": "Test", "meta_year": "2026",
          "fx": json.dumps({"eq_preset": eq})}
     body = {"metadata_json": json.dumps({"custom_tags": [{"key": "Mood", "value": "Calm"}]})}
-    r = httpx.post(base + "/save", params=q, json=body, timeout=600)
+    r = H.post(base + "/save", params=q, json=body, timeout=600)
     out = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
     return {**out, "code": r.status_code}
 
@@ -224,14 +239,18 @@ def save_checks(R: str) -> None:
     tone = os.path.join(tmp, "tone.mp3")
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=12", "-b:a", "192k", tone],
                    check=True)
-    up = lambda base: httpx.post(base + "/upload", files={"file": ("tone.mp3", open(tone, "rb"))}, timeout=120).json()
-    lib_dir = httpx.get(OWNER + "/config", timeout=10).json()["save_directory"]
-    items = lambda: httpx.get(OWNER + "/library", timeout=30).json()["items"]
+    # The same audio in another file: an upload's id comes from its content (01580e6), so the owner's own save needs a
+    # different file to make a sibling track to compare with.
+    twin = os.path.join(tmp, "twin.mp3")
+    subprocess.run(["ffmpeg", "-v", "error", "-i", tone, "-c", "copy", "-metadata", "comment=twin", twin], check=True)
+    up = lambda base, path=tone: H.post(base + "/upload", files={"file": ("tone.mp3", open(path, "rb"))}, timeout=120).json()
+    lib_dir = H.get(OWNER + "/config", timeout=10).json()["save_directory"]
+    items = lambda: H.get(OWNER + "/library", timeout=30).json()["items"]
     mine = lambda: [x for x in items() if x["title"] == "Remote Check Tone"]
     side = lambda tid: json.load(open(os.path.join(lib_dir, ".ametone", "meta", f"{tid}.json")))
     audio = lambda sc: open(os.path.join(lib_dir, sc["rel_path"]), "rb").read()
     for x in mine():  # leftovers of an interrupted run
-        httpx.delete(f"{OWNER}/library/{x['id']}", timeout=30)
+        H.delete(f"{OWNER}/library/{x['id']}", timeout=30)
     before = len(items())
     try:
         sid = up(R)["video_id"]
@@ -245,21 +264,24 @@ def save_checks(R: str) -> None:
         tid = hits[0]["track_id"]
         s_remote = side(tid)
         a_remote = audio(s_remote)
-        check("the owner archived the original", httpx.get(f"{OWNER}/library/originals/{sid}", timeout=10).json()["exists"]
+        check("the owner archived the original", H.get(f"{OWNER}/library/originals/{sid}", timeout=10).json()["exists"]
               and s_remote["original_rel"])
 
-        r = save(OWNER, up(OWNER)["video_id"], "Bass Boost")  # another upload id: a sibling track on the owner
+        r = save(OWNER, up(OWNER, twin)["video_id"], "Bass Boost")  # another upload id: a sibling track on the owner
         other = next(x for x in mine() if x["track_id"] != tid)
         s_owner = side(other["track_id"])
         ident = {"created_at", "updated_at", "track_id", "youtube_id", "source_url", "original_rel", "rel_path", "filename"}
-        diff = [k for k in set(s_owner) | set(s_remote) if k not in ident and s_owner.get(k) != s_remote.get(k)]
+        # Effects from a remote backend pass clean_effects, which leaves out empty values (an unset cut): read with
+        # .get, missing and None are the same.
+        drop_none = lambda v: {k: x for k, x in v.items() if x is not None} if isinstance(v, dict) else v  # noqa: E731
+        diff = [k for k in set(s_owner) | set(s_remote) if k not in ident and drop_none(s_owner.get(k)) != drop_none(s_remote.get(k))]
         check("the sidecar matches a save on the owner (apart from identity)", not diff, str(diff))
         p_owner, p_remote = (os.path.join(lib_dir, x["rel_path"]) for x in (s_owner, s_remote))
         check("the audio decodes to the same samples as a save on the owner", pcm(p_owner) == pcm(p_remote))
         t_owner, t_remote = tags(p_owner), tags(p_remote)
         check("the tags match a save on the owner (apart from the source)", t_owner == t_remote,
               str({k: (t_owner.get(k), t_remote.get(k)) for k in set(t_owner) | set(t_remote) if t_owner.get(k) != t_remote.get(k)})[:300])
-        httpx.delete(f"{OWNER}/library/{other['id']}", timeout=30)
+        H.delete(f"{OWNER}/library/{other['id']}", timeout=30)
 
         r = save(R, sid, "Treble Boost")
         s_again = side(tid)
@@ -269,11 +291,11 @@ def save_checks(R: str) -> None:
               json.dumps(s_again.get("effects", {}).get("fx", {}))[:200])
         left = sorted(f for f in os.listdir(lib_dir) if f.startswith("Remote Check Tone"))
         check("no file left behind in the library", left == [s_again["rel_path"]], str(left))
-        r = httpx.delete(f"{R}/library/{hits[0]['id']}", timeout=30)
+        r = H.delete(f"{R}/library/{hits[0]['id']}", timeout=30)
         check("delete through the remote backend", r.status_code == 200 and len(items()) == before, f"{r.status_code}")
     finally:
         for x in mine():
-            httpx.delete(f"{OWNER}/library/{x['id']}", timeout=30)
+            H.delete(f"{OWNER}/library/{x['id']}", timeout=30)
 
 
 if __name__ == "__main__":

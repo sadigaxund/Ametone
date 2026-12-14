@@ -3,9 +3,10 @@ import { apiGet, apiPost, apiPut } from "./client";
 /** One library server address (remote-library mode), in the order they are tried. */
 export interface ServerEntry {
   url: string;
-  access_id: string;
-  /** A Cloudflare Access secret is stored for it (the secret itself is never sent back). */
-  has_secret: boolean;
+  /** Extra headers sent to this address: `value` is null for a secret one (never sent back), `set` says it is stored. */
+  headers: { name: string; value: string | null; set: boolean }[];
+  /** Headers set on the server itself (AMETONE_REMOTE_HEADERS_FILE): sent too, winning over these; not editable here. */
+  fixed_headers?: string[];
   in_use: boolean;
   /** Last check: answers as a library server (null: not checked yet). */
   ok: boolean | null;
@@ -19,15 +20,16 @@ export interface ServerList {
   locked: boolean;
 }
 
-/** What to store for one address. `access_secret`: undefined keeps the stored one, "" clears it. */
+/** What to store for one address: the full header list; a null value keeps the stored value of that name. */
 export interface ServerInput {
   url: string;
-  access_id: string;
-  access_secret?: string;
+  headers: { name: string; value: string | null }[];
 }
 
 export interface ServerCheck {
   ok: boolean;
+  /** What answered (features/connect/says.ts); "different": another server than the one in use. */
+  state?: string;
   ms: number | null;
   error: string | null;
 }

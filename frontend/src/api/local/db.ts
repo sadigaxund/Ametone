@@ -1,6 +1,7 @@
 // The phone library's data (docs/plan.md phase 9), kept in this app's IndexedDB: one document, loaded once and
 // written back shortly after each change.
 import type { PlaylistDetail } from "../playlists";
+import type { PhoneTrashed } from "./trash";
 import type { Pin } from "../pins";
 
 export interface PhoneTrack {
@@ -11,6 +12,8 @@ export interface PhoneTrack {
   rel: string;
   name: string;
   size: number;
+  /** The file's last-modified time when it was read: a rescan skips a file with the same size and time. */
+  modified?: number;
   cover: string | null;
   duration: number;
   created_at: string;
@@ -20,10 +23,14 @@ export interface PhoneTrack {
   edit?: Partial<PhoneTrack["tags"]>;
   /** A cover chosen in the editor (data URL), shown instead of the file's. */
   cover_edit?: string | null;
-  /** The file had no title or no artist tag: it waits in Unresolved until its details are saved. */
+  /** Older installs only: the file had no title or artist tag and waits in Unresolved until its details are saved. New files are never marked (docs/plan.md 30). */
   untagged?: boolean;
+  /** Its file was not in the folder at the last scan (moved or deleted outside the app): it keeps its place (LIB-59). */
+  missing?: boolean;
   /** Its details were saved here once: it stays out of Unresolved, as on the server. */
   resolved?: boolean;
+  /** Review Later was chosen (a new Music Folder, a file skipped in a review): it waits in Unresolved, tagged or not. */
+  held?: boolean;
   favorite: boolean;
   play_count: number;
   last_played: string | null;
@@ -35,6 +42,8 @@ export interface PhoneFolder {
   /** Copied into the app (the original may be gone); the original's address. */
   copiedFrom?: string;
   scanned?: string;
+  /** Chosen and read for the first time: the Library asks once (Add as They Are, Review One by One or Review Later). */
+  ask?: boolean;
 }
 
 export interface PhoneStats {
@@ -54,6 +63,8 @@ export interface PhoneDoc {
   seen: string[];
   /** Uploaded phone files (docs/plan.md 9c): server track_id -> the phone track it came from, as it was then. */
   links?: Record<string, { phone: string; size: number; updated_at: string }>;
+  /** Deleted tracks, their files in the Music Folder's .trash for 30 days (trash.ts). */
+  trash?: PhoneTrashed[];
 }
 
 const empty = (): PhoneDoc => ({

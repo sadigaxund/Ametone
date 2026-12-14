@@ -1,11 +1,473 @@
 # Changelog
 
-All notable changes to Youtify are documented here.
+All notable changes to Ametone are documented here. The project was called Youtify up to 3.3.0.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases are cut by pushing a `vX.Y.Z` git tag, which builds and publishes the
-Docker image (`sakhund/youtify:<version>` + `:latest`).
+Docker image (`sakhund/ametone:<version>` + `:latest`).
+
+## [Unreleased]
+
+## [2026.12.9] - 2026-12-14
+
+### Upgrading
+- Update the server, the Android app and the desktop app. Older apps keep working with the new server.
+- Going back to 2026.12.8 or older after this version deletes, at that server's start, the records of tracks whose file is not found (their plays, Favorites and places in playlists). This version keeps them.
+- A desktop app or server that uses another server's library now serves only its own window. Apps and web pages that used it as their server connect to the library server itself.
+- Nix: install from `github:sadigaxund/Ametone/latest`, which always points at the newest release. See the desktop guide.
+
+### Added
+- Music files moved, renamed, changed or deleted outside Ametone keep their tracks: plays, Favorites and playlists stay, and details changed in another program come into the library. A track whose file is not found stays in the library, greyed, with where it was last seen. If the whole music folder is away (an unplugged drive), nothing is changed until it is back.
+- Shared lists: Keep Up to Date follows its playlist, Favorites or Browse group. New Shared List is the + on the Shared heading. A share keeps its own copy of the picture.
+- Your own share link opens your own Shared list in the app, without counting a visit.
+- The shared page has an Open in App button in its header on Android.
+- Android app: Change Server in Settings › Library. What belongs to the old server is said and cleared, and changes made for it are kept until they reach it.
+- Desktop app: one dialog connects to a library server, step by step, and says why when it cannot.
+- Subtitle is a sort choice.
+- The phone's player island can be swiped away in both directions.
+
+### Changed
+- The Android app and the phone's own files are edited in Import's editor, like everywhere else, with Cancel and Save. Changes you leave are kept for that track, and opening another track asks first.
+- Import's main button says Save.
+- Display › Colour has four options with every background: Native, Cover, RGB and Custom. Colour from the background picture is gone.
+- Info texts are written for a first visit, and texts that list options put each on its own line.
+- Nobody sees what their role cannot use. Unresolved is in the sidebar only while something is in it.
+- Shared and Shared with Me come before Pinned in the Library sidebar.
+- Settings › Users looks the same on phones and computers.
+- Stats › Shared: Guests' Listening is drawn in thin bars over 12 months, and less than a minute says so.
+- The Share dialog's preview is wide again, with the chosen look's own settings.
+
+### Fixed
+- Edits reach M4A, Ogg, Opus, FLAC and WAV files, not only MP3. Ogg and Opus covers show in the app.
+- Changes made while the server was away always arrive, once, and the newest edit wins.
+- Back, Forward and reload work everywhere. Back from the editor no longer left the Library loading.
+- The editor shows the Enhance strength a track was saved with.
+- Desktop app: opened again right after it was closed, it sometimes showed no window.
+- Desktop app: adding a server showed nothing until the app was restarted.
+- The phone's track menu showed a broken picture for a track without a cover.
+- Each role reaches only what it may use, on every page of the server.
+
+## [2026.12.8] - 2026-12-12
+
+### Changed
+- On a server without a library, adding a user starts on the Editor role, because a Listener may not import.
+
+### Fixed
+- A server without a library (plugin-only) showed only Import: Settings was missing, so its admin could not add users or plugins, and nobody could change their password.
+
+## [2026.12.7] - 2026-12-12
+
+### Changed
+- List headers are laid out the same on phones and computers: the numbers under the picture, then the buttons, with Play at the right end.
+- Phones: the list picker in the Library closes smoothly when you pick a list.
+- Import: the sources are in a fixed order: This Phone (Android app), Internet Archive, then plugins in the order they were added. This Phone is selected when Import opens, and the source you pick stays selected after New.
+- The end of Settings shows both versions, "Client" for the app or page and "Server" for the server.
+
+### Fixed
+- Music could play with no player on screen after another device had closed its player, or after the connection to the server was lost for a moment.
+- Two devices could play at the same time after one of them had lost its connection.
+- A tap on a track could do nothing when a message from the server arrived late.
+- The Nix package of the desktop app did not build.
+
+## [2026.12.6] - 2026-12-12
+
+### Upgrading
+- Update the server and the Android app. On 2026.12.5 every server restart could stop Play from working in the app and make it download its automatic copies again.
+- Settings › Account: use Sign Out All Other Devices once to clear old entries. From now on each device has one.
+
+### Added
+- Stats keep copies of their own: one a day for a week, then one a month for a year. If the stats file cannot be read, the server goes on from the newest copy and the Stats page says so.
+- Settings › Account › Connect a Device: the code is in a field with a copy button.
+
+### Changed
+- Signed-In Devices has one entry per device. Signing in again replaces the older entry.
+- Restart Now in Settings › Plugins no longer reloads the page, and the music plays on.
+- Settings: a plugin's line shows its source and its state in plain words. On a phone, each user takes one line.
+- Import: the source picker fills the card on a phone and scrolls sideways, so no name is cut.
+- Phones: a track's menu closes by dragging it down from anywhere, and its main buttons are Next, Queue, Favorite and Add.
+- Android app: Save to Phone is now Save to Music Folder.
+
+### Fixed
+- After a server restart, the Android app and the web client could answer Play with "Could not play this track" until another track was picked.
+- Android app: a server restart deleted the automatic offline copies and downloaded them again.
+- A server restart paused the music on every device.
+- A library file the server could not read, such as the stats, was replaced by an empty one. It is now kept beside the new one.
+- Listening from the last seconds before the server stopped was lost.
+- When the first admin became an editor or was removed, the next admin saw that account's plays, Favorites and stats instead of their own.
+- Copy buttons did nothing on a server opened by a plain http address.
+- Changing your password left an entry named "A browser" in Signed-In Devices.
+
+## [2026.12.5] - 2026-12-12
+
+### Upgrading
+- Android app: update if you have 2026.12.4, where playback paused itself about a second after every Play.
+- Update the server too, not only the apps: fetching only changes and the readable refusals come from it. Older apps and servers keep working with newer ones.
+- The Internet Archive plugin that comes with Ametone moves to 1.3.0.
+
+### Added
+- A link to an album, a playlist or a show lists its tracks in Import, to pick the ones you want, when the plugin supports it (Internet Archive and Live Music Archive do).
+- Import: several search results can be picked and imported together, with the same three choices as files.
+- Settings › Users shows each person's picture.
+
+### Changed
+- Actions answer at once and the server works behind them: Move to Trash, Restore, adding to and removing from playlists, reordering, Favorites, edits, and Unresolved's Add as They Are and Fill In From File Names. If the server refuses, the change goes back with a message.
+- The library list is fetched as changes since the last time instead of whole, and Stats only when its numbers changed.
+- The apps open at once on the library they remember, and check the server behind it. Stats opens on its last report.
+- A pasted link and a library track's Edit open the editor at once, and the rest loads behind it.
+- Selecting several tracks shows the count and one Actions menu, in every list.
+- Android app: Rescan reads only new and changed files.
+- Settings: what only an admin can change is read-only for everyone else.
+- Phones: opening one (i) closes the other.
+
+### Fixed
+- Android app: playback paused itself about a second after every Play.
+- Desktop app with its library on another server: saving a track failed since 3.11.0.
+- Android app and web client: when the server refused something, the app showed a general error and could take the server for unreachable. It now says the reason.
+- Android app and web client: after opening, the library could stay the remembered one until the app was opened again.
+- A playlist's count included tracks that no longer exist.
+- List headers without a cover pulsed once a second with the RGB accent.
+- Menus with explanations cut them off, such as the roles in Settings › Users.
+- While selecting, a tap on a row's tick did nothing.
+- Desktop app: `backend-start.log` repeated the whole session's log.
+
+## [2026.12.4] - 2026-12-11
+
+### Upgrading
+- Files without a title or artist tag now go straight into the library and show as "No Title" / "No Artist" (the tags stay empty). Tracks already waiting in Unresolved stay there; its new Add All to Library button moves them in one go.
+- Logs: the server no longer writes a line for every request (set `LOG_LEVEL=DEBUG` to get them back). `AMETONE_LOG_FILE` writes a rotating log file (`AMETONE_LOG_MAX_MB`, default 10; `AMETONE_LOG_KEEP`, default 3); the desktop app uses it, so its `backend.log` no longer grows without end. The Docker Compose file limits container logs to 3 × 10 MB; copy its `logging:` block if you keep your own compose file.
+- Error messages from the server are now short fixed sentences; the full error goes to the server's log. Scripts that matched an error's text should match its status code instead.
+- "Processing only" servers are now called "Plugin Only"; the guide pages moved to `plugin-only-server.md` and `android-with-plugin-only-server.md`.
+
+### Added
+- Importing several files asks the same three things everywhere: Add as They Are, Review One by One, or Review Later (into Unresolved). In Review One by One, a skipped file, and the ones not reached when you cancel, go to Unresolved instead of being left out.
+- Unresolved: Add All to Library, beside Shuffle and Look for New Files.
+- Android app: playback pauses for a phone call and resumes after it, and gets quieter while a navigation voice speaks.
+- The backdrop and the logo follow the music for tracks kept offline even while the server is away (offline copies keep their music analysis), and are measured live from what plays when no analysis exists.
+
+### Changed
+- Notifications are small pills under the header, as wide as their text. Each one leaves after 3 seconds and never stays stuck; tap it or swipe it up to dismiss it sooner. Their texts are one short sentence, without names, paths or raw error text.
+- A picked file opens Import's editor at once; its upload fills the bar's first stage, Import shows the percentage, and New reads Cancel until the server has the file.
+- Phones: holding a track (or its ⋮) opens a sheet from the bottom with Play Next, Add to Queue, Favorite and Add To as big buttons, then the rest.
+- Up Next starts hidden; a dot on its button shows when the queue has tracks. Its rows have only Play Next and Remove, without selecting.
+- Android app: This Phone is one of the Search card's sources, and other apps' own folders (`Android/media`, such as WhatsApp's voice notes) are never searched.
+- Import's preview card has no Before / After switch any more; the × on each active effect and each group's switch still turn effects off.
+- Stats: Lists rows read label, number, chevron; Where Plays Came From uses Device, Hot, Library, Compact with an (i); the Library tiles are Tracks, Total Length, On Disk and Formats, with Artists, Albums and Genres in one strip.
+- Shorter menu labels (Remove, Don't Keep, Pin, Save to Phone, Upload Image); Up Next's menu always has Play Next, greyed on the first row.
+
+### Fixed
+- After the server was away, the backdrop and logo could stay still for a track until the app was reloaded.
+- A notification could stay on screen on phones until the screen was touched elsewhere.
+
+## [2026.12.3] - 2026-12-10
+
+### Upgrading
+- Behind a reverse proxy other than Cloudflare (Caddy, nginx): update. The limits on guessing passwords now see each visitor's own address (`X-Forwarded-For`, `X-Real-IP`, believed only from a proxy on the same machine or home network). Before, every visitor counted as the proxy, so one person guessing could hold everyone off for a while.
+- Android app: this is the first APK signed with the release key. It cannot install over an earlier one: uninstall the old app once (Settings › Library › Backup first, if the phone keeps its own library).
+
+### Added
+- Built-in lists (Favorites, Kept Offline, Music Folder, Unresolved, Trash) explain themselves in a small (i) after "Library · Built-in".
+- The Trash shows its count in the sidebar, and Size and Next Gone In beside Tracks.
+- A guide page on HTTPS: when you need it, and how with Cloudflare, Tailscale or your own domain and Caddy.
+
+### Changed
+- On phones, Import's button shows the save itself (the percentage, then "Saved ✓"), keeping one size; no extra status line.
+- The Tag Separator's explanation in Import's Advanced is an (i) beside its name.
+- Settings › Users: every row keeps New Password and Remove; on your own row they are greyed out.
+- "Where plays came from" lists its sources in two even columns.
+- The server address hints say just "e.g. music.example.com".
+
+### Fixed
+- Browse › Years: the No Year card showed a placeholder name instead of a cover.
+- Track rows on a page that keeps no offline copies (a plain http address) started their artist line with a blank space.
+- Import's Files drop zone is a 2:1 box again.
+- An empty library's Import Files opens Import, not Unresolved.
+- Desktop app: the AppImage started no backend (it carried a link to its build machine's Python instead of a copy). The 2026.12.2 files on its release page were rebuilt.
+
+## [2026.12.2] - 2026-12-10
+
+### Upgrading
+- Plugins: Ametone now remembers the library versions of the last plugin build that worked (`plugins/lock.txt` in the cache folder), so adding or removing a plugin no longer moves another plugin's libraries. Updating a plugin still picks fresh ones.
+
+### Added
+- Open other people's Shared list links in the apps: the Android app offers to open them ("Open with"), the desktop app opens them in its window, and Import's link field takes them too. The list opens in the Library as a guest, and Shared with Me keeps the ones you opened, on this device.
+- The shared web page offers Open in the App on Android.
+
+### Changed
+- Every track row has one menu: right-click, a long press or ⋮ opens it, and its first item is Select, which starts picking several. A long press no longer starts a selection by itself.
+- Trash, Up Next, Shared list and This Phone rows keep all their actions in that ⋮ (Restore, Delete for Good, Play Next, Remove…).
+- The selection bars write Play Next, Add to Queue and Remove out in their ⋮ instead of showing icons.
+- Up Next has no drag handles: Play Next and Clear take their place.
+- In a Shared list, "Remove from This Shared List" is now "Remove from List".
+- Android app: the Music Folder sits with Browse, Favorites and Unresolved; the Folders heading is gone.
+- The covers' round hover checkbox is gone; Ctrl-click and Shift-click still pick tracks on a computer.
+- Settings on a phone: Library Opens On and the plugin field fill their line; Automatic Copies sits under Download On.
+- The empty Now Playing card on Browse has the same height as on the other lists.
+- Sort buttons show their whole label; dialogs with a lot in them scroll inside; small look fixes from the updated component library.
+
+### Fixed
+- Desktop app: a library folder that a server with accounts used before no longer shows a sign-in nobody can pass.
+- Ending a selection with Esc no longer leaves a focus ring on the row.
+- Choosing Select from a row's menu in the full player's Up Next no longer closes Up Next.
+
+### Security
+- Desktop app: Electron features the app never uses are switched off in the packaged app.
+- Android app: release builds are minified and signed with a key from the build machine; Gradle checks the hashes of what it downloads.
+
+## [2026.12.1] - 2026-12-09
+
+### Fixed
+- Crossfade in the Android app and the web client on another address: with it on, tracks played silently.
+
+### Changed
+- Covers with bars above and below a video frame (added by some downloaders) show and save without the bars.
+- Copy Link always copies; Share Link beside it opens the phone's share sheet.
+- The setup code sits in a box of its own in the server's log, easy to find and copy.
+- Import's source chooser scrolls sideways when the names do not fit, instead of cutting them short.
+- Settings › Storage & Offline on a plain http address says that music still plays and only offline copies need HTTPS.
+- Android app: when Android will not ask for access to your music, This Phone offers Open App Settings.
+- Import's main button says Import.
+- Settings › Account: you are the first row, with your picture (its pencil changes it), name, role and Sign Out. Signed-In Devices shows each name in full, and Sign Out All Other Devices sits after the list.
+- Settings › Plugins: the state badge leads the second line; Update, What's New and Remove are in a ⋮ menu.
+- Settings: short number fields and the Tag Separator stay beside their labels on phones; the Tag Separator box is small.
+
+## [2026.12.0] - 2026-12-09
+
+Versions are calendar versions from now on (year.month.release); this release follows 3.12.0.
+
+### Upgrading
+- The Internet Archive plugin that comes with Ametone moves to 1.2.1.
+- Plugins no longer update by themselves at start, and the "Update Plugins on Start" switch is gone. Settings › Plugins shows a newer release on each plugin's row with an Update button. Plugins added by package name are pinned to the version installed now.
+- The API pages (`/docs`, `/redoc`, `/openapi.json`) are off unless `AMETONE_API_DOCS=1`.
+- Docker: the container refuses to run as root (`PUID` or `PGID` 0), and the app's own files stay read-only to it. The Compose file drops capabilities it does not need.
+- New Shared list links have 16-character addresses; links made before keep working.
+- Signing in from a browser no longer returns the session token in the answer (it lives in its cookie only).
+
+### Added
+- Crossfade (Settings › Playback): Off, 2, 5, 8 or 12 seconds. The next track fades in over the end of this one while the app is on screen; elsewhere a track simply follows the last.
+- Select several in the Trash (Restore, Delete for Good), in Up Next (Play Next, Remove), in a Shared list (Remove from This Shared List) and in Import's This Phone search (Add as They Are, Review One by One). On a phone, after a long-press, drag over rows to pick a range.
+- Android app: choosing a new Music Folder asks once whether to add every track as it is or review them first.
+- Desktop app packages for Linux on every release: an AppImage, a Flatpak bundle and a plain tarball; `docker-compose.yml` is attached too.
+- A guide for every setup (`docs/guide/`, also the wiki), including Writing a Plugin.
+- Set a server up from its environment: the admin account from `AMETONE_ADMIN_USER` with `AMETONE_ADMIN_PASSWORD` (or a password file), extra headers per library address from `AMETONE_REMOTE_HEADERS_FILE`.
+- The app tells you when it and the server do not fit together ("This Server Needs an Update" or "Update This App"), and hides what an older server lacks.
+- Unresolved: pick several and choose Add as They Are, Review One by One (the editor walks through them: "Reviewing 2 of 5", Skip, Save) or Fill In From File Names.
+- Select several tracks: long-press on a phone; on a computer the checkbox on a cover, Ctrl-click or Shift-click. The top bar then offers Play Next, Add to Queue, Add To, Favorite, Keep Offline and Move to Trash for all of them.
+- Browse: Albums, Artists, Genres and Years each end with a "No …" card for the tracks missing that tag.
+- Play-ahead: the next two tracks and the last two played are kept on the device while you listen, so skipping or a change of server address does not pause the music.
+- Android app: a server without a library works as a processing server. The app keeps its own library (the Music Folder); Import uses the server's sources, preview and effects, and a saved track lands in the Music Folder. Settings › Library says which kind of server it is.
+- Android app: a Trash for the phone's own tracks. Deleting a Music Folder track moves the file into a hidden `.trash` folder there for 30 days (other players stop seeing it); Restore puts it back. Beside a server, the Trash lists both.
+- Android app: Import shows the connected server's sources (links and search) above This Phone and Files.
+- Settings › Plugins: each plugin shows its version, a newer release with What's New, and Update; checked when the server starts and twice a day.
+
+### Changed
+- The save buttons say just "Save" (editing a track, the phone's editor, the old details editor).
+- Editing a track's details no longer downloads its offline copies again; only a change to the audio itself does.
+- Android app: This Phone search lists music only (no voice notes or call recordings), with a Music · All Audio switch, and shows each file's picture.
+- Phones: a track's Add To opens a sheet from the bottom; the share durations sit in two rows.
+- Ripples is a switch of its own under Rain again (with Steady rain), in Settings › Display and a share link's Display.
+- Settings › Account: Signed In As shows your name with a role badge.
+- Menu items are in Title Case, without a trailing "…".
+- The Share dialog's display preview is a phone again, without the Phone / Computer switch.
+- Android app: Import shows Search above Files, as on a computer.
+
+### Fixed
+- Hardening across the server, the desktop app and the Android app: a Content Security Policy on the page, stricter checks on files, links, plugins and sign-in, and the media key no longer appears in the server's access log.
+- Android app: importing a file whose name does not match its kind (a recorder's AAC or AMR saved as ".mp3", or no extension) works; the copy gets the right extension, and kinds that cannot hold tags keep their details in the app.
+- On a computer, the empty now-playing card is as tall as the list header beside it.
+- A server still on its setup card or sign-in no longer gets library and offline requests from the page: it shows only the background until the server answers, and offline copies start only on a library you may use.
+
+## [3.12.0] - 2026-12-08
+
+### Upgrading
+- A server without any account now opens on a setup card and answers nothing else until you either create the admin account or choose **Continue without accounts** (both need the setup code from the server's log). To keep running without accounts and skip the card, set `AMETONE_AUTH=off`. Servers that already have an admin are not affected; the desktop app and `--demo` never show it.
+
+### Added
+- First start: a fresh server shows one setup card (Username, Password, Setup Code) to create the admin account before anything else, or Continue without accounts.
+- `AMETONE_AUTH=off`: run the server without accounts.
+- Server Storage: an (i) on Hot Copies, Compact Copies and Preview Cache saying what each holds.
+
+### Changed
+- Import: Search is above Files again, so a search no longer moves the search field up the page.
+
+### Fixed
+- Closing the player (swiping the phone's island away, or the bar's ×) closes it on every device of the account; another device's playback, or the app's next start, no longer brings it back.
+
+## [3.11.1] - 2026-12-08
+
+### Fixed
+- Docker: a fresh, empty music volume (created owned by root) is handed to the app user at start, so a new install gets its library instead of falling back to Import only. A folder with files in it is never touched.
+
+## [3.11.0] - 2026-12-08
+
+### Upgrading
+- Nothing to migrate by hand: new sidecar keys are additive, old "member" accounts read as Editors, and the Internet Archive plugin moves to its pinned release on start.
+- With sign-in off, the server now answers only on home names (an IP address, localhost, a name without dots, `.local`/`.lan`/`.home`-style names, the Public Address). Reached under another domain without sign-in, list it in `AMETONE_ALLOWED_HOSTS` or turn sign-in on.
+- One server per library folder: a second server (or the desktop app) on the same folder now refuses to start and says which one holds it.
+- Tracks saved before keep their old Comment and source tags until they are saved again.
+
+### Added
+- **RGB** colour (Settings › Display › Colour, and a share link's background): the highlight, logo and background go slowly round the colour wheel, once every 10 minutes, at an even brightness.
+- Roles: Admin, Editor and Listener. Editors import, edit and delete tracks; Listeners play, with their own playlists, Favorites and share links. Existing members become Editors; new accounts start as Listeners.
+- Trash: deleted tracks wait 30 days at the bottom of the Library sidebar. Restore puts a track back in its playlists and share links at the same places; admins empty it.
+- Extra Headers per server address (desktop, Android app, the app's connect screen), with a Cloudflare Access preset, for servers behind a login proxy.
+- Uploads: a Largest Upload setting (4 GB by default) and a free-space floor; big files go up in pieces, so they pass tunnels that limit one request to 100 MB.
+- The first account needs a one-time setup code printed in the server's log.
+- Settings › Account: signed-in devices as a plain list with Sign Out All Other Devices.
+- Library sidebar entries open their menu on right-click and long-press; a Folders heading for the Music Folder.
+- The Share dialog's preview switches between Phone and Computer.
+- The Tap sound when Save to This Phone finishes.
+- Sign-in: limits on password and pairing-code guessing; first admin only from the home network.
+- The app names a login page in front of the server (Cloudflare Access) instead of saying "no server".
+
+### Changed
+- "On This Device" is now **Kept Offline** and "On This Phone" is now **Music Folder**: on a phone the two names read as the same thing.
+- Covers come from the source plugins (a plugin's `cover()`); Ametone itself fetches nothing from the internet. The Internet Archive plugin is pinned to a release.
+- Artists, genres and extra albums are written as native multi-value tags; the source address is in one tag and Comment holds only the processing summary.
+- Storage is named by role: Library, Cache and This Device. Hot copies turn off by themselves when the cache shares the library's drive.
+- Shared playback is per account.
+- A "once" share link is used up by its first play, not by a chat app's link preview.
+- Android: Back moves through the app's screens; on the start view it sends the app to the background and the music keeps playing.
+- The older effects path measures loudness and applies a fixed gain and limiter, like the preview.
+- One server per library folder: a second one on the same folder does not start.
+- Pictures next to the library wait with the batched library writes.
+- Documentation: behaviour spec by area, build plan, README (ways to run it).
+
+### Fixed
+- The desktop app on another server's library now shows the "Can't Reach the Server" banner while that server is away: tracks not kept offline are greyed and Favorites, plays, tags and playlist changes wait until it answers.
+- Smart playlists and new empty playlists were deleted when the server started.
+- Android: after the app was in the background, it could show "another device" with its own name playing.
+- Stats: time to first sound now runs from Play; a play's source is the one its first request came from.
+- Settings showed its side index for a moment on a phone's first start.
+- Stats: the plays line wraps on a phone.
+- Phone tracks without a length in their tags get it measured.
+- The desktop app on another server's library answered slowly (about 30 s a request) while that server was away; it now answers at once.
+- A menu's tooltip no longer opens after the menu closes.
+- Import's action bar no longer covers the cards above the player bar.
+- The demo keeps its tracks' versions across restarts, so kept copies are not downloaded again; a newer version of a kept track arrives without the drop sound.
+- Security fixes in the server, the desktop app and the Android app (details in the release notes once all are out).
+
+## [3.10.0 – 3.10.1] - 2026-12-07
+
+### Added
+- Android: Server Addresses (Settings › Library): several addresses for one server, tried in your order; the app switches when the one in use stops answering, and the playing track moves along. The web client has the same list.
+- Library: sort by Last Changed (now the default); Batch Edit also replaces Title, Subtitle and Year, and can remove a value from a field on every track.
+- One Tag Separator for the library (`;` by default); fields no longer split on commas. Changing it offers Rewrite All Files for older tracks.
+- Android: Delete works for the phone's own tracks (and Delete from Phone beside a server); saving a file already in the Music Folder asks first.
+
+### Changed
+- Covers are kept once per picture on the server, with one address each.
+
+### Fixed
+- Android: the pause when switching to a new track is gone.
+- Editing a track in Import keeps its cut.
+
+## [3.9.0] - 2026-12-06
+
+### Added
+- The Import preview moves the logo and the backdrop while it plays; files can be dropped anywhere on the page.
+- Internet Archive (openly licensed music) comes with Ametone, removable in Settings › Plugins.
+- Android: the backdrop reacts to long tracks (decoded a minute at a time).
+- Shared lists: Display follows the app's Colour names and look settings, guests get the live logo.
+
+### Fixed
+- A GitHub repository link installs from its default branch.
+- Add Plugin says why it is off; Sign-In and Add Plugin read in sentences.
+
+## [3.8.0] - 2026-12-06
+
+### Changed
+- Import has two cards, Files and Search, the same on computer and phone; the editor's Cancel / Save bar ends the page.
+- Metadata fields re-arranged (Artist, Album beside Year, Genre); smaller cover on phones.
+- Lists without a picture get an accent-coloured header tint.
+
+### Fixed
+- Android: Font Size enlarges the whole page; writing tags into the playing track no longer stops it; the Cover colour works in the phone's own library; the backdrop keeps moving on WebViews that stop giving frames.
+- Fog, Waves and Beams fit upright phone screens; the extra right margin on pages is gone.
+
+## [3.7.0 – 3.7.1] - 2026-12-06
+
+### Added
+- Accounts and sign-in (off until the first admin is created), each with their own playlists, Favorites, stats, pins and Looks; phones sign in with an 8-character code.
+- Share links for a playlist, Favorites, a Browse group or one track, with their own image, background and end date; Stats › Shared.
+- Android app that works on its own with a Music Folder or beside a server, with Import, lock-screen controls, offline copies and a floating player.
+- Backdrops that move with the music (Fog, Fireflies, Aurora, Beams, Waves, Bars), your own background image and one Colour setting.
+- Library: subtitles, pins, Add tracks, Unresolved as a list, import review, editing a library track in Import; batched library writes.
+- Downloading moved into source plugins (Settings › Plugins).
+
+### Fixed
+- 3.7.1 fixes the Docker build (3.7.0 has no image).
+
+## [3.6.0] - 2026-12-03
+
+### Added
+- Full-window player on desktop with Up Next sliding in.
+- Download Finished Sound, Library Opens On, and Ambience Listened in Stats.
+- Sharing a link to the installed web app (Android Chrome) opens Download.
+
+### Changed
+- Header tabs glide; lists and Browse load small covers made once on the server.
+- Background Sound files are kept by the app after the first play.
+- Only `sakhund/ametone` is published from now on.
+
+### Fixed
+- Browse titles centred under covers; no permanent scrollbar on touch screens.
+
+## [3.5.0] - 2026-12-02
+
+### Added
+- Fog background (Still, Glow, Mist) that breathes with the music.
+- Background Sound: ten CC0 mixes, with their own volume and idle timeout.
+
+### Changed
+- Pause and play fade softly; the header always shows every tab whole.
+
+### Fixed
+- Chrome on Linux no longer opens a new audio stream on every Play and Next.
+- A track's first play no longer stalls the server; Play during a fading pause keeps playing.
+
+## [3.4.0] - 2026-12-02
+
+### Changed
+- Youtify is now Ametone: new name, raindrop logo, Rain Blue colours. Existing data moves over by itself on first start; the image is `sakhund/ametone`.
+
+### Added
+- Rain in the background (Off, Drizzle, Steady).
+
+### Fixed
+- The app no longer goes blank when the library server drops; automatic offline copies are off until turned on.
+
+## [3.3.0] - 2026-12-01
+
+### Added
+- Listening fields (Plays, Time Listened, Last Played, Skips) to sort, filter and build dynamic playlists, with comparisons.
+- Dynamic playlist starting points, Sort by and Limit.
+- Version shown in Settings.
+
+### Changed
+- Stats Top card shows number one large with its cover; the phone player's cover reaches the title.
+
+### Fixed
+- Shared playback: play/pause is right after taking over.
+
+## [3.2.0 – 3.2.2] - 2026-12-01
+
+### Added
+- Offline listening: keep tracks, playlists, albums or artists on a device, plus automatic copies within a budget.
+- Stats tab, shared playback across devices, reworked Settings, and a demo mode (`--demo`).
+
+### Changed
+- Source installs: the backend lives in `backend/`.
+- Layout follows the interface size and browser zoom; Unresolved and Browse line up with other lists.
+
+### Fixed
+- 3.2.0's Docker image did not start; 3.2.1 fixes it.
+- Remove All empties the device for good.
+
+## [3.1.0] - 2026-11-29
+
+### Added
+- First release of the rebuilt interface: live effect preview, Library, player, Settings and a Linux desktop app (see 3.0.0 below).
 
 #  [v3.0.0] - 2026-11-29
 

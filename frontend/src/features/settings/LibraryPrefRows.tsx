@@ -6,6 +6,7 @@ import { Desc } from "./Desc";
 import { DeviceNameRow, useDeviceNameInAccount } from "./DeviceNameRow";
 import { InfoLabel } from "./InfoLabel";
 import { StartViewPicker } from "./StartViewPicker";
+import { SeparatorField, useCanSetSeparator } from "@/features/metadata/SeparatorField";
 
 /**
  * Daily Stories and, right under it, Library Opens On: the first rows of Settings › Library (owner, 2026-12-05;
@@ -33,6 +34,18 @@ export function DailyStoriesRow() {
 export function LibraryPrefRows() {
   const library = useServerSaveMode();
   const nameInAccount = useDeviceNameInAccount();
-  if (!library || nameInAccount) return null;
-  return <DeviceNameRow />;
+  const can = useCanSetSeparator();
+  if (!library) return null;
+  return (
+    <>
+      {can && <SettingsRow
+        label={<InfoLabel info="When a field has several values, for example two artists, they are saved in the file with this sign between them.">Tag Separator</InfoLabel>}
+        htmlFor="tag-separator" controlWidth="auto" description={<Desc>For the whole library. Changing it offers to write the tracks again.</Desc>}
+      >
+        {/* Up to 5 characters: a small box beside the label at every width (owner, 2026-12-09). */}
+        <div className="w-20" data-short><SeparatorField id="tag-separator" /></div>
+      </SettingsRow>}
+      {!nameInAccount && <DeviceNameRow />}
+    </>
+  );
 }

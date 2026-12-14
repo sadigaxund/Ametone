@@ -3,6 +3,7 @@ import { Button, Input, SettingsRow } from "my-you-eye";
 import { apiPost } from "@/api";
 import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
+import { serverSaid } from "@/app/toastFail";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
@@ -21,11 +22,13 @@ export function ServerSignIn() {
     setBusy(true);
     try {
       await fn();
+      // toast-passthrough: `done` is a fixed sentence given by the caller
       toastInfo(done);
       setPw("");
       await load();
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      // toast-passthrough: the owner server says "Wrong username or password."
+      toastError(serverSaid(e, "Sign-in did not work"));
     } finally {
       setBusy(false);
     }
@@ -37,7 +40,7 @@ export function ServerSignIn() {
       </SettingsRow>
     );
   return (
-    <SettingsRow label={<InfoLabel info="Sign in once; this computer keeps the session.">Sign In to the Server</InfoLabel>} controlWidth="auto" description={<Desc>The library server has sign-in on.</Desc>}>
+    <SettingsRow label={<InfoLabel info="Sign in once and this computer keeps the session.">Sign In to the Server</InfoLabel>} controlWidth="auto" description={<Desc>The library server has sign-in on.</Desc>}>
       <span className="flex flex-wrap items-center gap-2">
         <Input size="sm" className="w-32" aria-label="Username" placeholder="Username" autoCapitalize="none" autoComplete="username" value={name} onChange={(e) => setName(e.target.value)} />
         <Input size="sm" type="password" className="w-36" aria-label="Password" placeholder="Password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />

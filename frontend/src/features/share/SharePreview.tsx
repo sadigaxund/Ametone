@@ -1,15 +1,18 @@
+import { useState } from "react";
 import { ImagePlus, Pencil, Trash2 } from "lucide-react";
 import { Button } from "my-you-eye";
 import type { ShareDisplay, ShareLook } from "@/api";
+import { placeImage } from "@/features/backdrop/placement";
 import { SKETCH } from "@/features/settings/LookPicker";
 
 /**
  * The Display section's preview (owner, 2026-12-05): what guests get, large. A picture shows with its blur and dim and
  * the small round Change / Remove on its corner (clicking it also changes it); a moving look shows its sketch; rain
- * draws its lines over either. A card in the middle stands for the page's content.
+ * draws its lines over either. A card in the middle stands for the page's content. Wide, the dialog's full width, on a
+ * computer and a phone (SHR-14).
  */
 export function SharePreview({ look, s, picture, accent, onPick, onRemove }: {
-  look: ShareLook; s: Required<Pick<ShareDisplay, "rain" | "blur" | "dim">>; picture: string; accent: string; onPick: () => void; onRemove: () => void;
+  look: ShareLook; s: ShareDisplay & Required<Pick<ShareDisplay, "rain" | "blur" | "dim">>; picture: string; accent: string; onPick: () => void; onRemove: () => void;
 }) {
   const pic = look === "image";
   const rain = s.rain === "off" ? null : s.rain === "drizzle" ? 34 : 20;
@@ -19,10 +22,7 @@ export function SharePreview({ look, s, picture, accent, onPick, onRemove }: {
       style={{ ...(pic ? {} : SKETCH[look]), ["--color-primary" as string]: accent, borderColor: accent }}>
       {pic && picture && (
         <button type="button" aria-label="Change picture" onClick={onPick} className="absolute inset-0 cursor-pointer">
-          {/* Blur's soft edges are pushed outside the frame by drawing the picture larger than it (no scale transform:
-              with one, a GPU-drawn page re-rasterised it a pixel or two bigger whenever Dim changed); a fixed layer. */}
-          <img src={picture} alt="" className="absolute max-w-none object-cover will-change-transform"
-            style={{ inset: -s.blur / 2, width: `calc(100% + ${s.blur}px)`, height: `calc(100% + ${s.blur}px)`, filter: s.blur ? `blur(${s.blur / 4}px)` : undefined }} />
+          <Placed src={picture} s={s} />
           <span aria-hidden className="absolute inset-0 bg-bg" style={{ opacity: s.dim }} />
         </button>
       )}
@@ -46,5 +46,28 @@ export function SharePreview({ look, s, picture, accent, onPick, onRemove }: {
         </span>
       )}
     </div>
+  );
+}
+
+/** The picture where guests get it (Fit, Zoom, Position: backdrop/placement.ts, on a screen of the preview's shape); a
+ *  blurred copy fills what it leaves free, as on their page. */
+function Placed({ src, s }: { src: string; s: ShareDisplay & { blur: number } }) {
+  const [size, setSize] = useState<{ src: string; w: number; h: number } | null>(null);
+  const known = size?.src === src ? size : null;
+  const W = 16, H = 9;
+  const whole = s.fit === "fit";
+  const at = known && !whole ? placeImage(W, H, known.w, known.h, s.zoom ?? 1, s.focusX ?? 50, s.focusY ?? 50) : null;
+  const free = whole || (at && (at.w < W - 0.01 || at.h < H - 0.01));
+  return (
+    // Blur's soft edges are pushed outside the frame by drawing everything larger than it (no scale transform: with
+    // one, a GPU-drawn page re-rasterised it a pixel or two bigger whenever Dim changed); a fixed layer.
+    <span aria-hidden className="absolute will-change-transform" style={{ inset: -s.blur / 2, filter: s.blur ? `blur(${s.blur / 4}px)` : undefined }}>
+      {free && <img src={src} alt="" className="absolute inset-0 size-full object-cover blur-lg" />}
+      <img
+        src={src} alt="" onLoad={(e) => setSize({ src, w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+        className={`absolute max-w-none ${at ? "" : `inset-0 size-full ${whole ? "object-contain" : "object-cover"}`}`}
+        style={at ? { left: `${(at.x / W) * 100}%`, top: `${(at.y / H) * 100}%`, width: `${(at.w / W) * 100}%`, height: `${(at.h / H) * 100}%` } : undefined}
+      />
+    </span>
   );
 }

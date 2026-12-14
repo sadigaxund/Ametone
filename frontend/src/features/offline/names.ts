@@ -1,9 +1,11 @@
 /**
  * How a stored track is named in the browser's private file storage (OPFS, folder `tracks`).
  * `frontend/public/sw.js` derives the same names from the audio URL, so the two must stay in step:
- * `k<fnv(track_id)>_<fnv(updated_at)>_<quality>` holds the bytes, and `<that>.ok` (JSON: type, size) marks it complete.
- * Keyed by track_id because numeric ids are renumbered when the server rebuilds its index. A re-saved track gets a
- * new `updated_at`, so its old copy simply stops matching and is evicted.
+ * `k<fnv(track_id)>_<fnv(audio version)>_<quality>` holds the bytes, and `<that>.ok` (JSON: type, size) marks it
+ * complete; `<that>.etag` is the server's ETag of a download in progress (it resumes only on the same file).
+ * Keyed by track_id because numeric ids are renumbered when the server rebuilds its index. The audio version
+ * (`audioVersion`: `audio_at`, else `updated_at`) changes when the audio does (a re-save, new effects or cut), so the old
+ * copy stops matching and is evicted; a tag-only edit keeps it (owner, 2026-12-08).
  */
 export type Quality = "original" | "compact";
 
@@ -25,4 +27,9 @@ export const fileBase = (trackKey: string, updatedAt: string, q: Quality) => `k$
 export function parseBase(name: string): { quality: Quality } | null {
   const m = /^k[0-9a-z]+_[0-9a-z]+_(original|compact)$/.exec(name);
   return m ? { quality: m[1] as Quality } : null;
+}
+
+/** The same track and version in the other quality. */
+export function otherQuality(base: string): string {
+  return base.replace(/_(original|compact)$/, (_, q: string) => (q === "original" ? "_compact" : "_original"));
 }

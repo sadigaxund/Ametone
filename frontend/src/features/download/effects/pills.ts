@@ -15,7 +15,6 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** One short pill per effect that currently changes the sound (groups that are switched off show none). */
 export function activePills(e: EffectsState): Pill[] {
-  if (e.original) return [];
   const out: Pill[] = [];
   const add = (id: string, text: string, ...keys: (keyof EffectsState)[]) => out.push({ id, text, reset: defaultsOf(...keys) });
   const on = e.groupOn;
@@ -55,7 +54,7 @@ export function activePills(e: EffectsState): Pill[] {
 
 /** Does this group's own controls differ from "off"? (A tab dot, together with the group switch.) */
 export function groupChanges(e: EffectsState, g: keyof EffectsState["groupOn"]): boolean {
-  if (e.original || !e.groupOn[g]) return false;
+  if (!e.groupOn[g]) return false;
   const ids = new Set(activePills(e).map((p) => p.id));
   const own: Record<typeof g, string[]> = {
     tone: ["eq", "sub", "air"],
@@ -73,5 +72,5 @@ export function groupChanges(e: EffectsState, g: keyof EffectsState["groupOn"]):
  */
 export function groupHasSettings(e: EffectsState, g: keyof EffectsState["groupOn"]): boolean {
   const all = { tone: true, enhance: true, space: true, speed: true, output: true };
-  return groupChanges({ ...e, original: false, groupOn: all }, g) || (g === "output" && (e.normalize || e.trimSilence));
+  return groupChanges({ ...e, groupOn: all }, g) || (g === "output" && (e.normalize || e.trimSilence));
 }

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clearAnalyses } from "./analysisStore";
 import { OFFLINE_DIR, parseBase, type Quality } from "./names";
 
 /** One file in the offline folder: what is on disk, and whether it is complete. */
@@ -72,7 +73,7 @@ export async function listStored(): Promise<StoredFile[]> {
 /** Delete a track file and its completion mark. */
 export async function removeStored(base: string): Promise<void> {
   const dir = await offlineDir();
-  for (const name of [`${base}.ok`, base]) {
+  for (const name of [`${base}.ok`, `${base}.etag`, base]) {
     try {
       await dir.removeEntry(name);
     } catch {
@@ -83,10 +84,15 @@ export async function removeStored(base: string): Promise<void> {
 
 /** Delete every stored file (Settings > Remove All, which also clears the kept list and turns automatic copies off). */
 export async function removeAllStored(): Promise<void> {
+  void clearAnalyses();
   const root = await navigator.storage.getDirectory();
-  try {
-    await root.removeEntry(OFFLINE_DIR, { recursive: true });
-  } catch {
-    /* nothing stored */
+  // A download stopped a moment ago can hold its file a little longer: tried again for a second.
+  for (let i = 0; i < 5; i++) {
+    try {
+      return await root.removeEntry(OFFLINE_DIR, { recursive: true });
+    } catch (e) {
+      if ((e as DOMException).name === "NotFoundError") return; // nothing stored
+      await new Promise((r) => setTimeout(r, 200));
+    }
   }
 }

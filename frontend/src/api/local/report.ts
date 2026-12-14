@@ -69,7 +69,7 @@ export function buildReport(d: PhoneDoc, range: StatsRange, items: LibraryItem[]
   }
   const top = (m: Map<string, [number, number]>): TopRow[] => [...m].sort((a, b) => b[1][0] - a[1][0]).slice(0, 5).map(([name, [seconds, plays]]) => ({ name, seconds, plays }));
   const tracks = [...per].filter(([tid, [s]]) => byTid.has(tid) && s > 0).sort((a, b) => b[1][0] - a[1][0]).slice(0, 5)
-    .map(([tid, [seconds, plays]]) => { const it = byTid.get(tid)!; return { id: it.id, track_id: tid, name: it.title, sub: it.artists.join(", "), seconds, plays }; });
+    .map(([tid, [seconds, plays]]) => { const it = byTid.get(tid)!; return { id: it.id, track_id: tid, name: it.title || "No Title", sub: it.artists.join(", ") || "No Artist", seconds, plays }; });
   const [streak, best] = streaks(d.stats.days);
   const count = (f: (it: LibraryItem) => string[]) => { const c = new Map<string, number>(); for (const it of items) for (const v of new Set(f(it))) c.set(v, (c.get(v) ?? 0) + 1); return [...c].sort((a, b) => b[1] - a[1]); };
   return {

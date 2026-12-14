@@ -5,6 +5,17 @@ services:
     image: sakhund/ametone:latest
     container_name: ametone
     restart: unless-stopped
+    # Hardening: no new privileges, and only what the start needs (hand the cache to PUID, then drop to it).
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE, FOWNER]
+    # The container's log keeps at most 3 files of 10 MB.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
       - "8000:8000"
     volumes:
@@ -22,4 +33,7 @@ services:
       # PREVIEW_CACHE_GB: "2"       # size cap of the preview chunk cache
       # LIBRARY_WRITE_DELAY: "15"   # minutes small edits wait on the cache disk before reaching /music (0 = at once)
       # AMETONE_PLUGINS: "<package name or Git address> ..."   # source plugins for links and search, installed on start
+      # Set up from files instead of the setup card: the admin account at the first start (password in a file).
+      # AMETONE_ADMIN_USER: "admin"
+      # AMETONE_ADMIN_PASSWORD_FILE: /run/secrets/ametone_admin
       LOG_LEVEL: INFO

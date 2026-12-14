@@ -1,10 +1,14 @@
 import type { Fx } from "./preview";
+import { applyChanges, type LibraryChanges, type LibraryList } from "./libraryChanges";
 import type { UploadInfo } from "./source";
 import { GUEST, guestPath } from "@/app/guest";
-import { mediaUrl } from "./server";
+import { linkAudioUrl, linkCoverUrl } from "@/features/guest/link";
+import { isPhoneLibrary, mediaUrl } from "./server";
 import { APP_BUILD } from "@/app/appBuild";
 import { linkedFile } from "./local/links";
 import { fileSrc } from "./local/native";
+import { phoneFetch } from "./local";
+import { importForm } from "./uploads";
 import { apiDelete, apiGet, apiPatch, apiPost, enc } from "./client";
 
 export interface CustomTag {
@@ -36,11 +40,27 @@ export interface LibraryItem {
   skips?: number;
   recent_plays?: number;
   unresolved: boolean;
+  /** Its file is not where it was (moved or deleted outside Ametone); `rel_path` is the last place. */
+  missing?: number | boolean;
   /** Phone library only: the key of the folder the file is in (`folderKey`). */
   folder?: string;
   created_at: string;
   updated_at: string;
+  /** The audio's own version (sidecar `audio_at`): unchanged by tag-only edits. */
+  audio_at?: string | null;
+  /** The cover picture's own address on the server, once it was seen (docs/plan.md 17.7). */
+  cover_hash?: string;
   custom_fields: Record<string, string | string[]>;
+  /** A track of someone else's share link, opened in the app (docs/plan.md 26): where it lives. Its `id` is made up on
+   *  this device (`features/guest/link.ts`), so it never matches a track of your own library. */
+  share?: ShareRef;
+}
+
+/** A share link's track: the link's server (origin), its token, and the track's id on that server. */
+export interface ShareRef {
+  base: string;
+  token: string;
+  id: number;
 }
 
 export interface TrackEffects {
@@ -57,6 +77,8 @@ export interface TrackEffects {
 
 export interface LibraryItemDetail extends LibraryItem {
   effects: TrackEffects;
+  /** The tag separator the track was saved with (its custom tags' values are joined with it). */
+  delimiter?: string;
 }
 
 export interface LibraryPatch {
@@ -103,23 +125,80 @@ export type SuggestField = "artist" | "genre" | "album" | "year" | "composer" | 
 /** The backend stores `favorite` as 0/1; the UI works with booleans. */
 const normalise = <T extends { favorite: unknown }>(t: T): T & { favorite: boolean } => ({ ...t, favorite: Boolean(t.favorite) });
 
-export const listLibrary = async () => {
-  const res = await apiGet<{ items: LibraryItem[] }>("/library");
-  return { items: res.items.map(normalise) };
+/**
+ * The library list. With the list the page holds (`have`, with its `rev`) only what changed since is fetched and
+ * applied (docs/plan.md 36); without one, or from a server that answers the whole list, the whole list.
+ */
+export const listLibrary = async (have?: LibraryList<LibraryItem>): Promise<LibraryList<LibraryItem>> => {
+  const res = await apiGet<LibraryChanges<LibraryItem>>(have?.rev ? `/library?since=${encodeURIComponent(have.rev)}` : "/library");
+  return applyChanges(have, { ...res, items: res.items.map(normalise) });
 };
 export const getTrack = async (id: number) => normalise(await apiGet<LibraryItemDetail>(`/library/${id}`));
 export const patchTrack = async (id: number, body: LibraryPatch) =>
   normalise(await apiPatch<LibraryItemDetail>(`/library/${id}`, body));
-export const deleteTrack = (id: number, purgeOriginal?: boolean) =>
-  apiDelete<{ deleted: boolean }>(`/library/${id}`, { query: { purge_original: purgeOriginal } });
+/** Moves the track to the Trash (a phone's own library deletes the file). */
+/** `trashed.playlists`: the playlists it was taken out of (servers from 2026.12.5; the phone's own library leaves it out). */
+export const deleteTrack = (id: number) => apiDelete<{ deleted: boolean; trashed?: { track_id: string; playlists?: string[] } }>(`/library/${id}`);
+
+export interface TrashItem {
+  track_id: string;
+  title: string;
+  artists: string[];
+  album: string;
+  duration: number;
+  /** Unix seconds when it was deleted. */
+  at: number;
+  days_left: number;
+  youtube_id: string;
+  /** Bytes of its file (0 or missing from a server before 2026.12.3). */
+  size?: number;
+  /** "phone": a Music Folder file in the phone's Trash (api/local/trash.ts); else the server's. */
+  where?: "phone" | "server";
+}
+export type TrashList = { items: TrashItem[]; days: number };
+// Beside a server, the Android app's Trash also holds Music Folder files (owner, 2026-12-08): one list, each item
+// going back to where it lives. A phone track's id starts with "ph".
+const besideServer = () => APP_BUILD && !isPhoneLibrary();
+const phoneCall = async <T>(method: string, path: string): Promise<T> => {
+  const r = await phoneFetch(method, path, undefined);
+  const v = (await r.json()) as T & { detail?: string };
+  if (!r.ok) throw new Error(v.detail || `Failed (${r.status})`);
+  return v;
+};
+const onPhone = (trackId: string) => besideServer() && trackId.startsWith("ph");
+/** `server` false: a listener's, who has no part in the server's Trash, only in their own phone's. */
+export async function listTrash(server = true): Promise<TrashList> {
+  if (!server && besideServer()) return phoneCall<TrashList>("GET", "/library/trash").then((d) => ({ ...d, items: d.items.map((i) => ({ ...i, where: "phone" as const })) }));
+  const main = await apiGet<TrashList>("/library/trash");
+  if (!besideServer()) return main;
+  const phone = await phoneCall<TrashList>("GET", "/library/trash").catch(() => ({ items: [], days: main.days }));
+  if (!phone.items.length) return main;
+  return { days: main.days, items: [...main.items.map((i) => ({ ...i, where: "server" as const })), ...phone.items].sort((a, b) => b.at - a.at) };
+}
+/** `item`: the track's row as /library lists it, `playlists`: the ones it went back into (servers from 2026.12.5). */
+export type Restored = { restored?: boolean; item?: LibraryItem | null; playlists?: string[] };
+export const restoreTrack = (trackId: string) => onPhone(trackId)
+  ? phoneCall<Restored>("POST", `/library/trash/${encodeURIComponent(trackId)}/restore`)
+  : apiPost<Restored>(`/library/trash/${encodeURIComponent(trackId)}/restore`);
+export const deleteForever = (trackId: string) => onPhone(trackId)
+  ? phoneCall<unknown>("DELETE", `/library/trash/${encodeURIComponent(trackId)}`)
+  : apiDelete<unknown>(`/library/trash/${encodeURIComponent(trackId)}`);
+export async function emptyTrash() {
+  const r = await apiPost<{ deleted: number }>("/library/trash/empty");
+  if (besideServer()) r.deleted += (await phoneCall<{ deleted: number }>("POST", "/library/trash/empty").catch(() => ({ deleted: 0 }))).deleted;
+  return r;
+}
 export const rebuildLibrary = () => apiPost<{ indexed: number }>("/library/rebuild");
 export const discoverLibrary = (recursive: boolean) =>
   apiPost<{ discovered: number }>("/library/discover", undefined, { query: { recursive } });
-export const importFiles = (files: File[]) => {
-  const fd = new FormData();
-  for (const f of files) fd.append("files", f);
-  return apiPost<ImportResult>("/library/import", fd);
-};
+/** `later`: Review Later, the files wait in Unresolved. */
+export const importFiles = async (files: File[], later = false) =>
+  apiPost<ImportResult>("/library/import", await importForm(files.map((file) => ({ file })), undefined, later));
+/** Unresolved: these tracks go into the library as they are (Add All to Library, Add as They Are). */
+/** Look through the music folder for the files of tracks that lost them. `away`: the folder cannot be reached. */
+export const lookForFiles = () => apiPost<{ away: boolean; found: number; missing: number }>("/library/look");
+/** `ids`: the ones that left Unresolved (servers from 2026.12.5). */
+export const resolveTracks = (ids: number[]) => apiPost<{ resolved: number; ids?: number[] }>("/library/resolve", { ids });
 export const batchEdit = (body: BatchEditBody) =>
   apiPost<{ affected: number; ids: number[] }>("/library/batch-edit", body);
 export const markPlayed = (id: number) =>
@@ -136,24 +215,48 @@ export const reprocessTrack = (id: number, body: ReprocessBody | { fx: Fx; start
 // /cache-plan), so service-worker cache keys line up. URLSearchParams would write spaces as "+".
 /** A track's cover. `size`: a small copy about that many pixels across (lists 96, cards 300); omit for the original. */
 export const coverUrl = (id: number, updatedAt: string, size?: number) =>
-  mediaUrl(`${GUEST ? guestPath("/api") : "/library"}/${GUEST ? "cover/" : ""}${id}${GUEST ? "" : "/cover"}?v=${enc(updatedAt || "")}${size ? `&s=${size}` : ""}`);
+  mediaUrl(`${GUEST ? guestPath("/api") : "/library"}/${GUEST ? "cover/" : ""}${id}${GUEST ? "" : "/cover"}?v=${enc(updatedAt || "")}${size ? `&s=${size}&f=1` : ""}`);
+/** A track's cover: the picture's shared address when the server gave one (tracks with one picture share a copy in
+ *  browsers and offline), else the track's own. Editors use `coverUrl`: they show exactly that file's picture. */
+export const trackCoverUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "cover_hash" | "share">, size?: number) =>
+  it.share ? linkCoverUrl(it.share, it.updated_at || "", size)
+  : it.cover_hash && !GUEST && it.id > 0 && !isPhoneLibrary()
+    ? mediaUrl(`/covers/${it.cover_hash}?f=1${size ? `&s=${size}` : ""}`)
+    : coverUrl(it.id, it.updated_at || "", size);
 /**
  * `t` (the stable track_id; numeric ids are renumbered when the index is rebuilt) and `v` name the offline copy the
  * service worker may answer with (features/offline/names.ts). The server ignores `t`.
  */
-export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "track_id" | "youtube_id">) => {
+/**
+ * The version of a track's audio, for offline copies and the audio address (owner, 2026-12-08): `audio_at` when only
+ * its details changed since, else `updated_at`, written like the index writes `updated_at` ("YYYY-MM-DD HH:MM:SS"), so
+ * the first tag edit does not look like new audio.
+ */
+export const audioVersion = (it: Pick<LibraryItem, "updated_at" | "audio_at">) => (it.audio_at || it.updated_at || "").replace("T", " ").slice(0, 19);
+
+export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "audio_at" | "track_id" | "youtube_id" | "share">) => {
+  if (it.share) return linkAudioUrl(it.share, it.updated_at || ""); // someone else's link (docs/plan.md 26)
   // A track uploaded from this phone plays from the phone's file (docs/plan.md 9c: no second copy).
   const own = APP_BUILD ? linkedFile(it.track_id || it.youtube_id) : undefined;
   if (own) return fileSrc(own.uri);
-  return mediaUrl(`${GUEST ? guestPath(`/api/audio/${it.id}`) : `/library/${it.id}/audio`}?v=${enc(it.updated_at || "")}&t=${enc(it.track_id || it.youtube_id || "")}`);
+  // Guests keep updated_at: their audio is cached for a year at the edge, and a re-tagged file under the same address
+  // could mix two versions' byte ranges there. Everyone else: the audio version, so a tag edit keeps offline copies.
+  return mediaUrl(`${GUEST ? guestPath(`/api/audio/${it.id}`) : `/library/${it.id}/audio`}?v=${enc(GUEST ? it.updated_at || "" : audioVersion(it))}&t=${enc(it.track_id || it.youtube_id || "")}`);
 };
 
-/** Display title with the legacy fallbacks (title, then filename, then YouTube id). */
-export const trackTitle = (t: Pick<LibraryItem, "title" | "filename" | "youtube_id">) =>
-  t.title || t.filename || t.youtube_id;
+/** What a row, the player and the lock screen show for a tag the file does not have (docs/plan.md 30): display only,
+ *  the tag stays empty. The same words Browse uses for its group of tracks without a value. */
+export const NO_TITLE = "No Title";
+export const NO_ARTIST = "No Artist";
+
+/** Display title: "No Title" while the file has none. */
+export const trackTitle = (t: Pick<LibraryItem, "title">) => t.title?.trim() || NO_TITLE;
+
+/** Display artists: "A, B", or "No Artist" while the file has none. */
+export const artistText = (t: Pick<LibraryItem, "artists">) => t.artists?.join(", ") || NO_ARTIST;
 
 /** A list row's title: "Title · Subtitle" (just the title without one). */
-export const rowTitle = (t: Pick<LibraryItem, "title" | "filename" | "youtube_id" | "subtitle">) =>
+export const rowTitle = (t: Pick<LibraryItem, "title" | "subtitle">) =>
   t.subtitle ? `${trackTitle(t)} · ${t.subtitle}` : trackTitle(t);
 
 export const getSuggestions = (
@@ -162,3 +265,6 @@ export const getSuggestions = (
 ) => apiGet<{ suggestions: string[] }>("/suggestions", { query: q, signal });
 
 export { enc };
+
+/** Tracks saved with another tag separator than the library's (`dryRun`), or write them again with it. */
+export const rewriteSeparator = (dryRun: boolean) => apiPost<{ tracks: number }>(`/library/rewrite-separator?dry_run=${dryRun}`, {});

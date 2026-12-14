@@ -10,12 +10,12 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
-    "validate": "npm run typecheck && npm run lint && npm run build"
+    "validate": "node tests/toast-length-check.mjs && npm run typecheck && npm run lint && npm run build"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
     "lucide-react": "^1.81.0",
-    "my-you-eye": "^2026.11.6",
+    "my-you-eye": "^2026.12.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"

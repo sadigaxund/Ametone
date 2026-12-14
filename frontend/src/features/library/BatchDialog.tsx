@@ -7,14 +7,14 @@ import {
 import { batchEdit, trackTitle, type BatchEditBody } from "@/api";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
-import { toastError, toastInfo } from "@/app/toast";
+import { toastInfo } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { GroupedPicker, type PickerGroup } from "@/components/local/GroupedPicker";
 import { fieldSuggest } from "@/features/metadata/suggest";
-import { affectedItems, BATCH_OPS, batchFields, plural, type BatchOp } from "./batch";
+import { affectedItems, BATCH_OPS, BUILT_IN_FIELDS, batchFields, valueOp, plural, type BatchOp } from "./batch";
 import { libraryKey, useLibrary } from "./data";
 import { fieldLabel } from "./filter";
 
-const LIST_FIELDS = ["artist", "genre", "album", "composer"];
 const PREVIEW = 3;
 
 /**
@@ -32,34 +32,34 @@ export function BatchDialog({ open, onOpenChange }: { open: boolean; onOpenChang
 
   const fields = useMemo(() => batchFields(items, op), [items, op]);
   const field = fields.includes(pick) ? pick : (fields[0] ?? "");
-  const keyOp = op !== "replace_value";
+  const keyOp = !valueOp(op);
   const hit = useMemo(() => affectedItems(items, op, field, match), [items, op, field, match]);
   const n = hit.length;
   // Batch edit needs the whole value space visible, not a top 10.
   const suggest = useMemo(() => fieldSuggest(field, 500), [field]);
   const groups: PickerGroup[] = useMemo(() => {
-    const custom = fields.filter((f) => !LIST_FIELDS.includes(f)).map((f) => ({ value: f, label: fieldLabel(f) }));
+    const custom = fields.filter((f) => !BUILT_IN_FIELDS.includes(f)).map((f) => ({ value: f, label: fieldLabel(f) }));
     if (keyOp) return [{ options: custom }];
     return [
-      { options: fields.filter((f) => LIST_FIELDS.includes(f)).map((f) => ({ value: f, label: fieldLabel(f) })) },
+      { options: fields.filter((f) => BUILT_IN_FIELDS.includes(f)).map((f) => ({ value: f, label: fieldLabel(f) })) },
       ...(custom.length ? [{ label: "Custom Tags", collapsible: true, options: custom }] : []),
     ];
   }, [fields, keyOp]);
 
   const problem =
     !field ? "No custom keys in the library yet. Add a custom tag to a track first."
-    : op === "replace_value" && !match.trim() ? "Type the value to find."
+    : !keyOp && !match.trim() ? "Type the value to find."
     : op === "rename_key" && !replace.trim() ? "Type the new key name."
     : n === 0 ? "Nothing matches."
     : null;
 
   const apply = async () => {
     if (problem) return;
-    if (op === "delete_key") {
+    if (op === "delete_key" || op === "remove_value") {
       const ok = await confirm({
-        title: `Delete "${field}" from ${plural(n)}?`,
+        title: op === "delete_key" ? `Delete "${field}" from ${plural(n)}?` : `Remove "${match.trim()}" from ${fieldLabel(field)} on ${plural(n)}?`,
         description: "This rewrites the tags of those files.",
-        confirmLabel: "Delete",
+        confirmLabel: op === "delete_key" ? "Delete" : "Remove",
         destructive: true,
       });
       if (!ok) return;
@@ -67,27 +67,31 @@ export function BatchDialog({ open, onOpenChange }: { open: boolean; onOpenChang
     const m = match.trim();
     const r = replace.trim();
     const body: BatchEditBody =
-      op === "replace_value" ? { op, field, match: m, replace: r } : op === "rename_key" ? { op, key: field, new_key: r } : { op, key: field };
+      op === "replace_value" ? { op, field, match: m, replace: r }
+      // Remove Value is a Replace with nothing (the server drops an emptied value).
+      : op === "remove_value" ? { op: "replace_value", field, match: m, replace: "" }
+      : op === "rename_key" ? { op, key: field, new_key: r } : { op, key: field };
     setBusy(true);
     try {
       const res = await batchEdit(body);
       toastInfo(`Updated ${plural(res.affected)}`);
+      // full-refetch: a batch edit changes any number of tracks on the server.
       await queryClient.invalidateQueries({ queryKey: libraryKey });
       setMatch("");
       setReplace("");
     } catch (e) {
-      toastError(`Batch edit failed: ${e instanceof Error ? e.message : "failed"}`);
+      toastFail("The change did not work", "Batch edit failed", e);
     } finally {
       setBusy(false);
     }
   };
 
   const names = hit.slice(0, PREVIEW).map((it) => trackTitle(it));
-  const verb = op === "delete_key" ? "Delete from" : "Apply to";
+  const verb = op === "delete_key" || op === "remove_value" ? "Remove from" : "Apply to";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="md">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>Batch Edit Metadata</DialogTitle>
           <DialogDescription>Changes the tags of every matching track at once.</DialogDescription>
@@ -120,6 +124,10 @@ export function BatchDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                 <Input size="sm" autoComplete="off" placeholder="Leave empty to remove" value={replace} onChange={(e) => setReplace(e.target.value)} />
               </FormField>
             </div>
+          ) : op === "remove_value" ? (
+            <FormField label="Value to Remove">
+              <AutocompleteInput size="sm" placeholder="The value, as it is written" value={match} onValueChange={setMatch} suggest={suggest} maxSuggestions={500} />
+            </FormField>
           ) : op === "rename_key" ? (
             <FormField label="New Key Name">
               <Input size="sm" autoComplete="off" placeholder="New name" value={replace} onChange={(e) => setReplace(e.target.value)} />
@@ -138,8 +146,8 @@ export function BatchDialog({ open, onOpenChange }: { open: boolean; onOpenChang
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button variant={op === "delete_key" ? "danger" : "primary"} loading={busy} disabled={!!problem} onClick={() => void apply()}>
-            {n > 0 ? `${verb} ${plural(n).replace("track", "Track")}` : verb === "Apply to" ? "Apply" : "Delete"}
+          <Button variant={op === "delete_key" || op === "remove_value" ? "danger" : "primary"} loading={busy} disabled={!!problem} onClick={() => void apply()}>
+            {n > 0 ? `${verb} ${plural(n).replace("track", "Track")}` : verb === "Apply to" ? "Apply" : "Remove"}
           </Button>
         </DialogFooter>
       </DialogContent>

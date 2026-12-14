@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ImagePlus, Move, Trash2 } from "lucide-react";
 import { Button, SegmentedControl, SettingsRow, Slider } from "my-you-eye";
-import { toastError } from "@/app/toast";
+import { toastFail } from "@/app/toastFail";
 import { removeDeviceImage, setDeviceImage, useImageInfo } from "@/features/backdrop/deviceImage";
 import { setImagePrefs, useBackdrop, type ImageFit, type Readability } from "@/features/backdrop/prefs";
 import { minDim, useReadFloor } from "@/features/backdrop/readability";
@@ -14,6 +14,10 @@ const READ_OPTIONS = [
   { value: "band", label: "Band" }, { value: "auto", label: "Auto" }, { value: "both", label: "Both" }, { value: "off", label: "Off" },
 ] as const satisfies readonly { value: Readability; label: string }[];
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+const FIT_INFO = "• Fill: covers the whole screen. Adjust picks which part you see.\n• Whole Image: shows all of the picture.";
+const READ_INFO =
+  "Darkens the picture behind text so it is easier to read.\n• Band: the middle of the screen.\n• Auto: only behind the cards.\n• Both: the two together.";
 
 /** Settings › Display, when Your Image is the background (docs/plan.md phase 11). */
 export function ImageRows() {
@@ -28,7 +32,7 @@ export function ImageRows() {
     try {
       await setDeviceImage(file);
     } catch (e) {
-      toastError(e instanceof Error ? e.message : String(e));
+      toastFail("Could not use that picture", "Background image failed", e);
     } finally {
       setBusy(false);
     }
@@ -50,7 +54,7 @@ export function ImageRows() {
       </SettingsRow>
       {data.has && (
         <>
-          <SettingsRow label={<InfoLabel info="Fill covers the screen; Adjust picks the part and the zoom. Whole Image shows all of it, with a blurred copy where the shapes differ.">Fit</InfoLabel>} description={<Desc>How it covers the screen.</Desc>}>
+          <SettingsRow label={<InfoLabel info={FIT_INFO}>Fit</InfoLabel>} description={<Desc>How it covers the screen.</Desc>}>
             <SegmentedControl<ImageFit> fullWidth size="sm" aria-label="Fit" options={FIT_OPTIONS} value={p.fit} onValueChange={(fit) => setImagePrefs({ fit })} />
           </SettingsRow>
           {p.fit === "fill" && (
@@ -59,17 +63,17 @@ export function ImageRows() {
             </SettingsRow>
           )}
           {adjusting && <AdjustImage info={data} onClose={() => setAdjusting(false)} />}
-          <SettingsRow label={<InfoLabel info="Made once on the server for each strength, so it costs nothing while you use the app.">Blur</InfoLabel>} description={<Desc>Softens the picture.</Desc>}>
+          <SettingsRow label="Blur" description={<Desc>Softens the picture.</Desc>}>
             <Slider size="sm" aria-label="Blur" min={0} max={40} step={2} value={p.blur} onValueCommit={(blur) => setImagePrefs({ blur })} />
           </SettingsRow>
-          <SettingsRow label={<InfoLabel info="A light picture is never dimmed less than it needs for rain and ripples to show on it.">Dim</InfoLabel>} description={<Desc>{floor > 0 ? `At least ${pct(floor)} for this picture.` : "Darkens the whole picture."}</Desc>}>
+          <SettingsRow label={<InfoLabel info="Makes the picture darker. A very light picture always stays a little dark, so rain can be seen on it.">Dim</InfoLabel>} description={<Desc>{floor > 0 ? `At least ${pct(floor)} for this picture.` : "Darkens the whole picture."}</Desc>}>
             <Slider size="sm" aria-label="Dim" min={0} max={0.9} step={0.05} value={Math.max(p.dim, floor)} formatValue={pct} onValueChange={(dim) => setImagePrefs({ dim: Math.max(dim, floor) })} />
           </SettingsRow>
-          <SettingsRow label={<InfoLabel info="Band: dark behind the middle of the screen, the picture vivid at the sides. Auto: dark only behind the cards. Both: the two together.">Readability</InfoLabel>} description={<Desc>Dark behind the content.</Desc>}>
+          <SettingsRow label={<InfoLabel info={READ_INFO}>Readability</InfoLabel>} description={<Desc>Dark behind the content.</Desc>}>
             <SegmentedControl<Readability> fullWidth size="sm" aria-label="Readability" options={READ_OPTIONS} value={p.readability} onValueChange={(readability) => setImagePrefs({ readability })} />
           </SettingsRow>
           {p.readability !== "off" && (
-            <SettingsRow label={<InfoLabel info="In Auto, the hint says how dark grey text needs on this picture's bright parts to stay readable (4.5:1). More Dim lowers it.">Darkness</InfoLabel>}
+            <SettingsRow label={<InfoLabel info="How dark it gets behind text. The line below says when your picture needs more.">Darkness</InfoLabel>}
               description={<Desc>{readFloor > p.bandDark + 0.001 ? `Grey text needs ${pct(readFloor)} on this picture.` : "At its darkest."}</Desc>}>
               <Slider size="sm" aria-label="Darkness" min={0.2} max={1} step={0.05} value={p.bandDark} formatValue={pct} onValueChange={(bandDark) => setImagePrefs({ bandDark })} />
             </SettingsRow>

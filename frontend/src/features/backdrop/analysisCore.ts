@@ -50,26 +50,66 @@ function fft(re: Float64Array, im: Float64Array) {
   }
 }
 
+/** The whole of a decoded track at once (files that fit in memory). */
 export function analyse(mono: Float32Array): CoreResult {
-  const frames = Math.max(0, Math.floor((mono.length - N) / HOP));
-  const win = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1)));
-  const lo = bins(edges(NB)), slo = bins(edges(SPEC));
-  const band = new Float64Array(frames * NB), spec = new Float64Array(frames * SPEC);
-  const re = new Float64Array(N), im = new Float64Array(N), c = new Float64Array(N / 2 + 2);
-  for (let f = 0; f < frames; f++) {
+  const a = new Analyser();
+  a.push(mono);
+  return a.finish();
+}
+
+/**
+ * The analysis fed a piece at a time (docs/plan.md 17.3): pieces follow each other without a gap, and the samples
+ * a frame still needs wait for the next piece, so the result matches one long array without ever holding it.
+ */
+export class Analyser {
+  private carry = new Float32Array(0);
+  private frames = 0;
+  private band = new Float32Array(NB * 4096);
+  private spec = new Float32Array(SPEC * 4096);
+  private readonly win = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1)));
+  private readonly lo = bins(edges(NB));
+  private readonly slo = bins(edges(SPEC));
+  private readonly re = new Float64Array(N);
+  private readonly im = new Float64Array(N);
+  private readonly c = new Float64Array(N / 2 + 2);
+
+  push(piece: Float32Array) {
+    const buf = new Float32Array(this.carry.length + piece.length);
+    buf.set(this.carry);
+    buf.set(piece, this.carry.length);
+    let off = 0;
+    for (; off + N <= buf.length; off += HOP) this.frame(buf, off);
+    this.carry = buf.slice(off);
+  }
+
+  private frame(mono: Float32Array, off: number) {
+    const { re, im, c, win, lo, slo } = this;
+    if ((this.frames + 1) * SPEC > this.spec.length) {
+      const grow = (a: Float32Array) => { const b = new Float32Array(a.length * 2); b.set(a); return b; };
+      this.band = grow(this.band);
+      this.spec = grow(this.spec);
+    }
+    const f = this.frames++;
     for (let i = 0; i < N; i++) {
-      re[i] = mono[f * HOP + i]! * win[i]!;
+      re[i] = mono[off + i]! * win[i]!;
       im[i] = 0;
     }
     fft(re, im);
     c[0] = 0;
     for (let k = 0; k <= N / 2; k++) c[k + 1] = c[k]! + re[k]! * re[k]! + im[k]! * im[k]!;
-    for (let b = 0; b < NB; b++) band[f * NB + b] = (c[Math.max(lo[b + 1]!, lo[b]! + 1)]! - c[lo[b]!]!) / Math.max(1, lo[b + 1]! - lo[b]!);
+    for (let b = 0; b < NB; b++) this.band[f * NB + b] = (c[Math.max(lo[b + 1]!, lo[b]! + 1)]! - c[lo[b]!]!) / Math.max(1, lo[b + 1]! - lo[b]!);
     for (let b = 0; b < SPEC; b++) {
       const hi = Math.max(slo[b + 1]!, slo[b]! + 1);
-      spec[f * SPEC + b] = (c[hi]! - c[slo[b]!]!) / (hi - slo[b]!);
+      this.spec[f * SPEC + b] = (c[hi]! - c[slo[b]!]!) / (hi - slo[b]!);
     }
   }
+
+  finish(): CoreResult {
+    return finish(this.frames, this.band, this.spec);
+  }
+}
+
+function finish(frames: number, band: Float32Array, spec: Float32Array): CoreResult {
   const fps = SR / HOP, w = Math.round(0.4 * fps), onset = new Float64Array(frames);
   const hits = { low: [] as number[], mid: [] as number[], high: [] as number[] };
   for (const g of ["low", "mid", "high"] as const) {
@@ -93,7 +133,7 @@ export function analyse(mono: Float32Array): CoreResult {
   }
   const [bpm, phase] = tempo(onset, fps);
   const n30 = Math.floor((frames / fps) * FPS);
-  const grid = (m: Float64Array, width: number) => {
+  const grid = (m: Float32Array, width: number) => {
     const db = new Float64Array(n30 * width);
     let max = -Infinity;
     for (let i = 0; i < n30; i++) {

@@ -1,27 +1,15 @@
-import { useEffect } from "react";
-import { useToast } from "my-you-eye";
+import { PillToaster, usePillToasts } from "@/components/local/Toaster";
 import { friendlyError } from "@/util/friendlyError";
 
-type Push = ReturnType<typeof useToast>["toast"];
-let push: Push | null = null;
+/** Every toast leaves after exactly 3 s (owner 2026-12-11); nothing pauses it. */
+const SHOW_MS = 3000;
 
-/** Mounted inside <Toaster>; exposes the hook's `toast` to non-React callers. */
-export function ToastBridge() {
-  const { toast } = useToast();
-  useEffect(() => {
-    push = toast;
-    return () => {
-      if (push === toast) push = null;
-    };
-  }, [toast]);
-  return null;
+/** Mounted once at the root (App, GuestApp): the pills under the top bar. */
+export function ToastHost() {
+  const toasts = usePillToasts((s) => s.toasts);
+  const dismiss = usePillToasts((s) => s.dismiss);
+  return <PillToaster toasts={toasts} onDismiss={dismiss} top="calc(var(--topbar-h) + var(--spacing-safe-top) + 0.5rem)" />;
 }
-
-/** Toast look: `soft` = surface, thin border and a status icon (library default); `solid` = the old coloured fill. One-line switch. */
-const TOAST_TONE: "soft" | "solid" = "soft";
-
-const MAX_LEN = 220;
-const clip = (s: string) => (s.length > MAX_LEN ? `${s.slice(0, MAX_LEN - 1)}…` : s);
 
 /** The same message again while its toast is still up is dropped (a failing action retried would stack copies). */
 const recent = new Map<string, number>();
@@ -33,19 +21,17 @@ function fresh(key: string, ms: number): boolean {
   return true;
 }
 
-/** Error toast, 7000 ms. */
+/** Error toast. Never cut with an ellipsis (owner 2026-12-11): texts are written to fit three lines. */
 export function toastError(message: string) {
-  if (!fresh(`e:${message}`, 7000)) return;
-  push?.({ title: "Error", description: clip(friendlyError(message)), variant: "danger", tone: TOAST_TONE, duration: 7000 });
+  const text = friendlyError(message);
+  if (import.meta.env.DEV && text.length > 90) console.warn(`Toast longer than 90 characters (${text.length}): ${text}`);
+  if (!fresh(`e:${text}`, SHOW_MS)) return;
+  usePillToasts.getState().push({ title: text, tone: "danger" }, { duration: SHOW_MS });
 }
 
-/** Info/success toast, 6000 ms. `detail` is a secondary line (e.g. a saved path). */
-export function toastInfo(title: string, detail?: string) {
-  push?.({
-    title,
-    description: detail ? clip(detail) : undefined,
-    variant: "default",
-    tone: TOAST_TONE,
-    duration: 6000,
-  });
+/** Info/success toast: one sentence of at most 90 characters (docs/spec VIS-22). */
+export function toastInfo(title: string) {
+  if (import.meta.env.DEV && title.length > 90) console.warn(`Toast longer than 90 characters (${title.length}): ${title}`);
+  if (!fresh(`i:${title}`, SHOW_MS)) return;
+  usePillToasts.getState().push({ title, tone: "success" }, { duration: SHOW_MS });
 }

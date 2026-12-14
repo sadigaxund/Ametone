@@ -12,6 +12,9 @@ batch when any of these happens:
 
 Reads go through `read_text` so a waiting write is seen at once. Renaming and re-tagging audio files after a
 metadata edit wait the same way (`defer_job`), run by the flush before the JSON files.
+
+A file that exists but cannot be read is never written over (docs/plan.md, 2026-12-12: a stats file was, and a year of
+listening went): `read_json` puts it aside under another name first, and says so in the log.
 """
 from __future__ import annotations
 
@@ -21,6 +24,8 @@ import os
 import threading
 import time
 from typing import Callable, Optional
+
+from . import folder
 
 log = logging.getLogger("ametone.writeback")
 
@@ -66,7 +71,13 @@ def configure(library_dir: Optional[str], cache_root: str, job_runner: Optional[
         now = time.monotonic()
         with _lock:
             for path, e in (doc.get("files") or {}).items():
-                _pending[path] = {"text": e["text"], "mode": e.get("mode"), "at": now}
+                if e.get("shadow") and os.path.exists(e["shadow"]):
+                    _pending[path] = {"shadow": e["shadow"], "mode": e.get("mode"), "at": now, "wall": e.get("wall") or time.time()}
+                elif "text" in e:
+                    if _newer_on_disk(path, e.get("wall")):
+                        log.warning("%s changed after this write was left waiting: the file is kept.", path)
+                        continue
+                    _pending[path] = {"text": e["text"], "mode": e.get("mode"), "at": now, "wall": e.get("wall")}
             for key in doc.get("jobs") or []:
                 _jobs[key] = now
         if _pending or _jobs:
@@ -78,29 +89,126 @@ def configure(library_dir: Optional[str], cache_root: str, job_runner: Optional[
         threading.Thread(target=_loop, daemon=True, name="writeback").start()
 
 
+def _newer_on_disk(path: str, wall: Optional[float]) -> bool:
+    """Was the file written after a waiting write of `wall`? (Then that write is old: a cache folder put back or
+    shared, or a stop between writing the file and the journal.)"""
+    try:
+        return wall is not None and os.path.getmtime(path) > wall + 2
+    except OSError:
+        return False
+
+
 def set_job_runner(fn: Callable[[str], None]) -> None:
     global _job_runner
     _job_runner = fn
 
 
 def _deferred(path: str) -> bool:
-    return bool(_root) and os.path.abspath(path).startswith(_root) and delay_s() > 0
+    if not _root or not os.path.abspath(path).startswith(_root):
+        return False
+    # Its folder is not there: a new one, or the whole music folder just went? Nothing is made in an absent drive's place.
+    return delay_s() > 0 or folder.away(look=not os.path.isdir(os.path.dirname(path)))
 
 
-def _write_now(path: str, text: str, mode: Optional[int]) -> None:
+def _gone(path: str) -> None:
+    """A library file is not there: none at all, or is the whole music folder away? Then nobody may go on as if the
+    file were empty (folder.py)."""
+    if _root and os.path.abspath(path).startswith(_root) and folder.away():
+        raise folder.FolderAway()
+
+
+def _to_disk(fh) -> None:
+    """The bytes reach the disk before the file takes its name: a power cut leaves the old file or the new one whole."""
+    fh.flush()
+    try:
+        os.fsync(fh.fileno())
+    except OSError:
+        pass  # a network share may not offer it
+
+
+def _write_now(path: str, text, mode: Optional[int]) -> None:
+    """Write a file whole (via a temporary name). `text` is str, or bytes for a picture."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode or 0o644)
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        fh.write(text)
+    if isinstance(text, bytes):
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(text)
+            _to_disk(fh)
+    else:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            _to_disk(fh)
     os.replace(tmp, path)
+
+
+def _shadow_dir() -> str:
+    return os.path.join(os.path.dirname(_journal), "files") if _journal else ""
+
+
+def _drop_shadow(e: Optional[dict]) -> None:
+    if e and e.get("shadow"):
+        try:
+            os.remove(e["shadow"])
+        except OSError:
+            pass
+
+
+def write_bytes(path: str, data: bytes, mode: Optional[int] = None) -> None:
+    """A binary library file (a picture), batched like the JSON files: until it is written, it waits as a file in the
+    cache (`path()` names it), so serving it never wakes the music disk either."""
+    if not _deferred(path) or not _journal:
+        with _lock:
+            _drop_shadow(_pending.pop(path, None))
+        _write_now(path, data, mode)
+        return
+    import hashlib
+    shadow = os.path.join(_shadow_dir(), hashlib.sha256(path.encode()).hexdigest() + os.path.splitext(path)[1])
+    _write_now(shadow, data, 0o600)
+    with _lock:
+        old = _pending.get(path)
+        _pending[path] = {"shadow": shadow, "mode": mode, "at": old["at"] if old else time.monotonic(), "wall": time.time()}
+        full = len(_pending) + len(_jobs) >= batch()
+    _save_journal()
+    if full:
+        _wake.set()
+
+
+def path(p: str) -> str:
+    """Where a library file can be read now: its waiting copy in the cache, else the file itself."""
+    with _lock:
+        e = _pending.get(p)
+    return e["shadow"] if e and e.get("shadow") else p
+
+
+def mtime(p: str) -> float:
+    """When a library file last changed (a waiting write counts). OSError when it does not exist."""
+    with _lock:
+        e = _pending.get(p)
+    if e is not None:
+        return e.get("wall") or time.time()
+    return os.path.getmtime(p)
+
+
+def move(src: str, dest: str) -> None:
+    """Rename a library file (a waiting write moves along)."""
+    with _lock:
+        e = _pending.pop(src, None)
+    if e is not None:
+        with _lock:
+            _pending[dest] = e
+        _save_journal()
+    if os.path.exists(src):
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        os.replace(src, dest)
 
 
 def _save_journal() -> None:
     if not _journal:
         return
     with _lock:
-        doc = {"files": {p: {"text": e["text"], "mode": e["mode"]} for p, e in _pending.items()}, "jobs": list(_jobs)}
+        doc = {"files": {p: ({"shadow": e["shadow"], "mode": e["mode"], "wall": e.get("wall")} if e.get("shadow") else {"text": e["text"], "mode": e["mode"], "wall": e.get("wall")})
+                         for p, e in _pending.items()}, "jobs": list(_jobs)}
     if not doc["files"] and not doc["jobs"]:
         try:
             os.remove(_journal)
@@ -112,6 +220,8 @@ def _save_journal() -> None:
 
 def write_text(path: str, text: str, mode: Optional[int] = None) -> None:
     """Write a library file now, or soon (batched)."""
+    if path in _blocked:
+        return  # an unreadable file that could not be put aside (set_aside): it stays as it is
     if not _deferred(path):
         with _lock:
             _pending.pop(path, None)
@@ -119,7 +229,7 @@ def write_text(path: str, text: str, mode: Optional[int] = None) -> None:
         return
     with _lock:
         old = _pending.get(path)
-        _pending[path] = {"text": text, "mode": mode, "at": old["at"] if old else time.monotonic()}
+        _pending[path] = {"text": text, "mode": mode, "at": old["at"] if old else time.monotonic(), "wall": time.time()}
         full = len(_pending) + len(_jobs) >= batch()
     _save_journal()
     if full:
@@ -135,12 +245,62 @@ def read_text(path: str) -> Optional[str]:
     """The file as it will be: a waiting write, else the disk. None when neither exists."""
     with _lock:
         e = _pending.get(path)
-    if e is not None:
+    if e is not None and "text" in e:
         return e["text"]
+    if e is not None:
+        path = e["shadow"]
     try:
         with open(path, encoding="utf-8") as fh:
             return fh.read()
     except FileNotFoundError:
+        _gone(path)
+        return None
+
+
+_blocked: set = set()
+
+
+def set_aside(path: str, why) -> Optional[str]:
+    """Keep a file that cannot be read: it gets another name beside its own, so what is written next never replaces
+    it. Returns that name. When it cannot even be renamed, nothing is written to `path` until the next start (None)."""
+    stem, ext = os.path.splitext(path)
+    to = f"{stem}.unreadable-{time.strftime('%Y%m%d-%H%M%S')}{ext}"
+    with _lock:
+        _pending.pop(path, None)
+    _save_journal()
+    try:
+        os.rename(path, to)
+    except FileNotFoundError:
+        return None
+    except OSError as e:
+        _blocked.add(path)
+        log.error("%s cannot be read (%s) nor put aside (%s): it is left alone, and changes to it are not saved until "
+                  "that is fixed and the server starts again.", path, why, e)
+        return None
+    log.error("%s cannot be read (%s): it is kept as %s and a new one is started.", path, why, os.path.basename(to))
+    return os.path.basename(to)
+
+
+def read_json(path: Optional[str], valid: Callable[[object], bool] = lambda d: isinstance(d, dict)):
+    """A library JSON file, or None when there is none. One that cannot be read, is damaged or is not what `valid`
+    expects is put aside first (`set_aside`), then None: nobody's next save may replace it."""
+    if not path:
+        return None
+    try:
+        text = read_text(path)
+        if text is None:
+            return None
+        data = json.loads(text)
+        if not valid(data):
+            raise ValueError("not the expected content")
+        return data
+    except folder.FolderAway:
+        raise
+    except (OSError, ValueError) as e:
+        if folder.away():
+            raise folder.FolderAway() from e
+        if path not in _blocked:
+            set_aside(path, e)
         return None
 
 
@@ -148,13 +308,18 @@ def exists(path: str) -> bool:
     with _lock:
         if path in _pending:
             return True
-    return os.path.exists(path)
+    there = os.path.exists(path)
+    if not there:
+        _gone(path)
+    return there
 
 
 def remove(path: str) -> None:
     """Delete a library file (and any waiting write of it)."""
+    if not os.path.exists(path):
+        _gone(path)
     with _lock:
-        _pending.pop(path, None)
+        _drop_shadow(_pending.pop(path, None))
     _save_journal()
     try:
         os.remove(path)
@@ -202,6 +367,8 @@ def _awake_fire() -> None:
 def flush() -> int:
     """Write everything waiting now: file updates first (they may rename), then the JSON files. Returns the count."""
     with _flush_lock:
+        if folder.away():
+            return 0  # all of it waits, in the journal too, until the music folder is back
         with _lock:
             jobs = list(_jobs) if _job_runner else []  # no runner yet: they wait
         done = 0
@@ -217,13 +384,18 @@ def flush() -> int:
             files = dict(_pending)
         for path, e in files.items():
             try:
-                _write_now(path, e["text"], e["mode"])
+                if e.get("shadow"):
+                    with open(e["shadow"], "rb") as fh:
+                        _write_now(path, fh.read(), e["mode"])
+                else:
+                    _write_now(path, e["text"], e["mode"])
             except OSError as err:
                 log.warning("Could not write %s: %s", path, err)
                 continue
             with _lock:
                 if _pending.get(path) is e:  # unless it changed again meanwhile
                     _pending.pop(path, None)
+                    _drop_shadow(e)
             done += 1
         _save_journal()
         if done:

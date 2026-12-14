@@ -1,6 +1,7 @@
 import { phoneFetch, phoneSide, phoneSideFetch } from "./local";
 import { phoneMedia } from "./local/media";
 import { remoteFetch } from "./away";
+import { extraHeadersFor } from "./extraHeaders";
 /**
  * Which server this page talks to, and how it proves who is signed in.
  *
@@ -15,17 +16,33 @@ export interface ServerLink {
   base: string;
   token: string;
   mediaKey: string;
+  /** Every address of this server, in the order to try them (home first, say, then the public one); `base` is the one
+   *  in use (docs/plan.md 17.6). A new server (another sign-in) starts the list over. */
+  addresses: string[];
+  /** The server's id from /config (`server_id`): an address is used only when it answers with the same. */
+  serverId: string;
+  /** A server without a library (`/config` library mode "none"), used for Import only: the phone keeps its own
+   *  library and every other call is answered by the phone (docs/plan.md, processing-only server, 2026-12-08). */
+  processing?: boolean;
 }
 
+/** The Android app without a server: the phone's own library (api/local/) answers instead (docs/plan.md phase 9). */
+export const PHONE = "phone:";
+
 const KEY = "ametone.server";
-const NONE: ServerLink = { base: "", token: "", mediaKey: "" };
+const NONE: ServerLink = { base: "", token: "", mediaKey: "", addresses: [], serverId: "" };
+const trim = (u: string) => (u || "").replace(/\/+$/, "");
 
 function read(): ServerLink {
   const fromShell = (globalThis as { __AMETONE_SERVER__?: Partial<ServerLink> }).__AMETONE_SERVER__;
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "null") as Partial<ServerLink> | null;
     const l = { ...NONE, ...(saved ?? {}), ...(fromShell ?? {}) };
-    return { base: (l.base || "").replace(/\/+$/, ""), token: l.token || "", mediaKey: l.mediaKey || "" };
+    const base = trim(l.base);
+    const addresses = (Array.isArray(l.addresses) ? l.addresses.map(trim) : []).filter(Boolean);
+    // Saved before there was a list: the one address is the list.
+    if (base && base !== PHONE && !addresses.includes(base)) addresses.unshift(base);
+    return { base, token: l.token || "", mediaKey: l.mediaKey || "", addresses, serverId: l.serverId || "", processing: !!l.processing && base !== PHONE };
   } catch {
     return { ...NONE, ...(fromShell ?? {}) };
   }
@@ -36,7 +53,14 @@ let link: ServerLink = typeof window === "undefined" ? NONE : read();
 export const serverLink = () => link;
 
 export function setServerLink(next: Partial<ServerLink>) {
-  link = { ...link, ...next, base: (next.base ?? link.base).replace(/\/+$/, "") };
+  const base = trim(next.base ?? link.base);
+  // An address outside the list is another server (a new sign-in): the list starts over with it. The phone's own
+  // library keeps the list, so going back to the same server finds its addresses again.
+  const known = base === PHONE || link.addresses.includes(base);
+  const addresses = next.addresses ?? (known ? link.addresses : base ? [base] : []);
+  const serverId = next.serverId ?? (known ? link.serverId : "");
+  const processing = base !== PHONE && (next.processing ?? (known ? link.processing : false));
+  link = { ...link, ...next, base, addresses: addresses.map(trim), serverId, processing };
   try {
     localStorage.setItem(KEY, JSON.stringify(link));
   } catch {
@@ -44,27 +68,50 @@ export function setServerLink(next: Partial<ServerLink>) {
   }
 }
 
-/** The Android app without a server: the phone's own library (api/local/) answers instead (docs/plan.md phase 9). */
-export const PHONE = "phone:";
-export const isPhoneLibrary = () => link.base === PHONE;
+/** The library is the phone's own: no server, or a processing-only server (which answers Import's calls only). */
+export const isPhoneLibrary = () => link.base === PHONE || !!link.processing;
+
+/** Connected to a processing-only server (a server without a library). */
+export const isProcessing = () => link.base !== PHONE && !!link.processing;
+
+// Import's calls, answered by a processing-only server: sources, the preview, saving (the server renders, the app
+// keeps the file), uploads, Looks and EQ profiles, plugins, its settings and sign-in. Everything else is the phone's.
+const PROCESSOR = /^\/(search|source-search|source-items|yt-search|info|cache-status|silence-info|preview|preview-cache|save(?!\/)|progress|download-file|upload(?!s)|uploads|fx-presets|plugins|settings|auth|users)(\/|\?|$)/;
+
+/** This call is answered by the phone's own library (api/local/), not by a server. */
+export const phoneAnswers = (path: string) => link.base === PHONE || (!!link.processing && !PROCESSOR.test(path));
+
+/** The server's identity on this device: its first address (lists remembered for away mode are kept under it, so
+ *  switching between its addresses keeps them). */
+export const serverHome = () => link.addresses[0] || link.base;
+
+/** `url` on the address in use, when it points at another address of this server (a track loaded before a switch). */
+export function rebase(url: string): string {
+  for (const a of link.addresses) if (a !== link.base && url.startsWith(a + "/")) return link.base + url.slice(a.length);
+  return url;
+}
 
 /** A server path as a full URL for fetch (base + path). */
 export const apiUrl = (path: string) => (/^https?:\/\//.test(path) ? path : link.base + path);
 
 /** A media URL (<audio>, <img>, EventSource): the base, plus the media key when this page signs in with a token. */
 export function mediaUrl(path: string) {
-  if (isPhoneLibrary()) return phoneMedia(path);
+  if (phoneAnswers(path)) return phoneMedia(path);
   const side = phoneSide(path); // a phone track shown beside the server's library (docs/plan.md 9c)
   if (side) return phoneMedia(side);
   const url = apiUrl(path);
   return link.mediaKey ? `${url}${url.includes("?") ? "&" : "?"}key=${encodeURIComponent(link.mediaKey)}` : url;
 }
 
-export const authHeaders = (): Record<string, string> => (link.token ? { Authorization: `Bearer ${link.token}` } : {});
+/** The sign-in token, and this address's extra headers (api/extraHeaders.ts) for a page that talks to another address. */
+export const authHeaders = (): Record<string, string> => ({
+  ...(link.base && link.base !== PHONE ? extraHeadersFor(link.base) : {}),
+  ...(link.token ? { Authorization: `Bearer ${link.token}` } : {}),
+});
 
 /** fetch() against the server, with the token when there is one. */
 export function serverFetch(path: string, init: RequestInit = {}) {
-  if (isPhoneLibrary()) return phoneFetch(init.method ?? "GET", path, typeof init.body === "string" ? JSON.parse(init.body) : undefined);
+  if (phoneAnswers(path)) return phoneFetch(init.method ?? "GET", path, typeof init.body === "string" ? JSON.parse(init.body) : undefined);
   const body = typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : undefined;
   const side = phoneSide(path);
   if (side) return phoneSideFetch(init.method ?? "GET", side, body);

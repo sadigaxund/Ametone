@@ -1,12 +1,14 @@
-import { useAccentSwatch } from "@/features/backdrop/accentSwatch";
+import { InfoTip } from "@/features/settings/InfoLabel";
+import { useRef } from "react";
+import { useHeaderEdge } from "./headerEdge";
 import type { ReactNode } from "react";
 import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
 import { ArrowDownToLine, ChevronRight, Pencil, Pin, Play, Share2, Shuffle, FolderDown } from "lucide-react";
+import { FollowMark } from "@/features/share/follow";
 import { openShare, type ShareTarget } from "@/features/share/ShareDialog";
 import { AmbientBackdrop, Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ScrollArea, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { playList, playShuffled } from "@/features/player";
-import { HoverTooltip } from "@/app/HoverTooltip";
 import { toggleKeep, useIsKept, useKeepAvailable, useKeptFraction, useKeptProgress } from "@/features/offline/keep";
 import type { KeptItem } from "@/features/offline/prefs";
 
@@ -28,6 +30,10 @@ interface Props {
   crumbs: Crumb[];
   /** What kind of list, after the trail ("· Dynamic", "· Built-in"); omitted when the trail says it. */
   kind?: string;
+  /** A list's explanation: an (i) after the kind (owner 2026-12-10, mock B). */
+  info?: string;
+  /** The list keeps up to date by itself (SHR-28): waves in the top right corner, which say this (place F). */
+  live?: string;
   title: string;
   /** Stat cards under the header (U1): Tracks, Length, Size, Plays; a Shared list's Ends In, Opens... */
   stats: Stat[];
@@ -50,45 +56,69 @@ interface Props {
   pin?: { pinned: boolean; onToggle: () => void };
   /** Extra segments at the end of the bar (a Shared list's Copy Link, Add Tracks, Extend...). */
   extra?: ReactNode;
+  /** One action of its own beside Play, apart from the bar (someone's link: Save, owner 2026-12-09). */
+  end?: ReactNode;
   /** No Shuffle segment (a Shared list's bar is its own actions). */
   noShuffle?: boolean;
+  /** A list that does not play (the Trash): no Play button. */
+  noPlay?: boolean;
 }
 
-/** One segment of the action bar. A plain button: the library Button's backdrop blur shows as a dark square on the
- *  tinted header (sadigaxund/my-you-eye#131); a joined group would replace the bar (#137). */
+/** One segment of the action bar. A plain button: ButtonGroup size="36" variant="tint" makes the bar 2 px narrower than
+ *  this one (my-you-eye-notes.md, #137). */
 /** `tip` replaces the tooltip text (the accessible name stays `label`). */
-export function BarButton({ label, tip, onClick, children, pressed, wide }: { label: string; tip?: string; onClick?: () => void; children: ReactNode; pressed?: boolean; wide?: boolean }) {
+export function BarButton({ label, tip, onClick, children, pressed, wide, badge }: { label: string; tip?: string; onClick?: () => void; children: ReactNode; pressed?: boolean; wide?: boolean; badge?: ReactNode }) {
   return (
-    <HoverTooltip content={tip ?? label}>
+    <Tooltip content={tip ?? label}>
       <button
         type="button" aria-label={label} aria-pressed={pressed} onClick={onClick}
-        className={`relative grid h-full ${wide ? "px-3" : "w-10"} cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-[1.0625rem] [&>span>svg]:size-[1.0625rem]`}
+        className={`relative grid h-full ${wide ? "px-3" : "w-10"} ${badge ? "rounded-r-[calc(var(--radius-ui)-1px)]" : ""} cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-[1.0625rem] [&>span>svg]:size-[1.0625rem]`}
       >
         {children}
+        {/* A count badge over the bar's top-right corner (owner, 2026-12-06, mock B
+            https://claude.ai/artifact/BSRtWWXHLntw3zKEhijZHz): the icon stays centred whatever the number. Only on the
+            bar's last button; the bar lets it show past its edge. */}
+        {badge && <span data-corner-badge className="pointer-events-none absolute -right-2 -top-2 z-10">{badge}</span>}
       </button>
-    </HoverTooltip>
+    </Tooltip>
   );
 }
 
 /**
- * Header of every list (U1, 2026-12-04): image, breadcrumb ("Library › Browse › Artists", links in the accent colour; "· Built-in" or "· Dynamic" after it), name, a round
- * Play and one icon-only group, then stat cards. Under 32rem of its own width (phones, a narrow middle column) the
- * image shrinks, the actions move under it and the cards become one row that scrolls sideways (C2).
+ * Header of every list (U1, 2026-12-04; laid out as C, LIB-58, 2026-12-12): image beside the breadcrumb ("Library ›
+ * Browse › Artists", links in the accent colour; "· Built-in" or "· Dynamic" after it) and the name, then the stat
+ * cards, then one row with the icon-only group on the left and a round Play at the right end, where a right thumb
+ * reaches it. The same everywhere; under 32rem of its own width (phones, a narrow middle column) the image shrinks and
+ * the cards scroll sideways in one row (C2).
  */
-export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, noShuffle }: Props) {
+export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, end, noShuffle, noPlay }: Props) {
   const n = tracks.length;
-  // No cover (built-in lists, a playlist without a picture): the tint comes from the accent, like the icon tile.
-  const swatch = useAccentSwatch();
+  const edge = useRef<HTMLElement>(null);
+  useHeaderEdge(edge);
+  const tail = (
+    <>
+      {kind && <span className="shrink-0 truncate"><span aria-hidden>· </span>{kind}</span>}
+      {info && <InfoTip info={info} />}
+    </>
+  );
   return (
-    <header className="@container min-w-0 overflow-hidden rounded-ui border border-border">
-      <AmbientBackdrop src={cover || swatch} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 p-4 @lg:items-end @lg:gap-x-5 @lg:p-5">
+    <header ref={edge} className="@container relative min-w-0 overflow-hidden rounded-ui border border-border">
+      <AmbientBackdrop src={cover || null} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 p-4 @lg:gap-x-5 @lg:p-5">
+        {live && (
+          <div className="absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full bg-bg/50 text-primary">
+            <InfoTip info={live}><FollowMark className="size-[1.125rem]" /></InfoTip>
+          </div>
+        )}
+        {/* No cover (built-in lists, a playlist without a picture): the tint is the accent itself, like the icon tile. */}
+        {!cover && <div aria-hidden className="accent-tint" />}
         <Image
           src={cover ?? ""} alt="" aspect="square" radius={round ? "full" : "sm"}
           fallback={<span className="grid size-full place-items-center bg-primary-soft text-primary [&_svg]:size-1/3">{fallbackIcon}</span>}
-          className="size-24 shrink-0 @lg:row-span-2 @lg:size-35"
+          className="size-24 shrink-0 @lg:size-35"
         />
-        <div className="relative flex min-w-0 flex-col gap-1 @lg:self-end">
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-xs font-semibold text-muted">
+        {/* The text starts just under the picture's top, whatever its length (LIB-58). */}
+        <div className={`relative mt-1.5 flex min-w-0 flex-col gap-1 @lg:mt-2 ${live ? "pr-9 @lg:pr-8" : ""}`}>
+          <nav aria-label="Breadcrumb" className={`flex min-w-0 items-center gap-1 text-xs font-semibold text-muted ${info ? "flex-wrap" : ""}`}>
             {crumbs.map((c, i) => (
               <span key={i} className="flex min-w-0 shrink items-center gap-1">
                 {i > 0 && <ChevronRight aria-hidden className="size-3 shrink-0" />}
@@ -97,20 +127,19 @@ export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fall
                 ) : (
                   <span className="truncate">{c.label}</span>
                 )}
+                {/* On a narrow phone the trail may take two lines: the (i) never stands on one alone. */}
+                {i === crumbs.length - 1 && tail}
               </span>
             ))}
-            {kind && <span className="shrink-0 truncate"><span aria-hidden>· </span>{kind}</span>}
+            {crumbs.length === 0 && tail}
           </nav>
           <h1 className="m-0 line-clamp-2 break-words font-display text-2xl font-extrabold @lg:text-4xl" title={title}>{title}</h1>
           {sub && <span className="truncate text-sm text-muted">{sub}</span>}
         </div>
-        <div className="relative col-span-2 flex items-center gap-2 @lg:col-span-1 @lg:col-start-2">
-          <Tooltip content="Play">
-            <Button variant="secondary" shape="round" size="icon-lg" aria-label={`Play ${title}`} disabled={n === 0} onClick={() => playList(tracks, 0, title, { shuffle: false })}>
-              <Play aria-hidden className="fill-current" />
-            </Button>
-          </Tooltip>
-          <div className="flex h-9 items-stretch divide-x divide-fg/10 overflow-hidden rounded-ui border border-fg/10 bg-fg/5">
+        <StatCards stats={stats} keep={keep} />
+        {/* As tall without Play (the Trash) as with it: every header ends at one height (PLY-43). */}
+        <div className="relative col-span-2 flex min-h-12 items-center gap-2">
+          <div className="flex h-9 items-stretch divide-x divide-fg/10 overflow-hidden rounded-ui border border-fg/10 bg-fg/5 [&:has([data-corner-badge])]:overflow-visible">
             {!noShuffle && <BarButton label="Shuffle" onClick={() => playShuffled(tracks, title)}><Shuffle aria-hidden /></BarButton>}
             {middle ?? (keep && <KeepSegment item={keep} />)}
             {keep && !middle && canSaveToFolder() && <SaveSegment tracks={tracks} title={title} />}
@@ -134,8 +163,17 @@ export function ListHeader({ crumbs, kind, title, stats, sub, cover, round, fall
               </DropdownMenu>
             )}
           </div>
+          <div className="ml-auto flex items-center gap-2">
+            {end}
+            {!noPlay && (
+              <Tooltip content="Play">
+                <Button variant="secondary" shape="round" size="icon-lg" aria-label={`Play ${title}`} disabled={n === 0} onClick={() => playList(tracks, 0, title, { shuffle: false })}>
+                  <Play aria-hidden className="fill-current" />
+                </Button>
+              </Tooltip>
+            )}
+          </div>
         </div>
-        <StatCards stats={stats} keep={keep} />
       </AmbientBackdrop>
     </header>
   );
@@ -150,7 +188,7 @@ function StatCards({ stats, keep }: { stats: Stat[]; keep?: KeptItem }) {
   const all = [...stats.filter((s) => s.value), ...(busy ? [{ label: "Offline", value: `${progress.stored} of ${progress.total}`, hl: true }] : [])];
   if (!all.length) return null;
   return (
-    <ScrollArea orientation="horizontal" fade className="relative col-span-2 min-w-0">
+    <ScrollArea orientation="horizontal" fade className="relative col-span-2 -mb-1 min-w-0">
       <div className="flex gap-2 pb-1">
         {all.map((s) => (
           <div key={s.label} className="flex min-w-[6.5rem] flex-1 flex-col rounded-ui-sm border border-fg/10 bg-fg/5 px-3 py-1.5">

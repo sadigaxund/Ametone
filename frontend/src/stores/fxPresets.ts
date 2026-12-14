@@ -18,8 +18,9 @@ let loading = false;
 
 /** A 404 means the server predates /fx-presets (the page was updated, the server not restarted). */
 function reason(e: unknown): string {
-  if (e instanceof ApiError && e.status === 404) return "the server is older than this page. Restart Ametone.";
-  return e instanceof Error ? e.message : "unknown error";
+  console.warn("Presets not saved", e);
+  if (e instanceof ApiError && e.status === 404) return "the server is older than this page, restart it";
+  return "the server did not take it";
 }
 
 /** The user's EQ profiles and Looks (server-side, shared by every device using this library). */
@@ -44,7 +45,7 @@ export const useFxPresets = create<State>((set, get) => ({
     } catch (e) {
       set({ doc: before });
       const why = reason(e);
-      if (!opts?.quiet) toastError(`Not saved: ${why}`);
+      if (!opts?.quiet) toastError("Your presets were not saved");
       return why;
     }
   },

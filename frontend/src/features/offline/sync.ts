@@ -1,14 +1,18 @@
 import { playDoneSound } from "@/features/ambient/done";
+import { aheadIds, aheadKey, aheadReady } from "./ahead";
 import { ApiError } from "@/api/client";
 import { APP_BUILD } from "@/app/appBuild";
 import { linkedFile } from "@/api/local/links";
-import { audioUrl, getCachePlan, getConfig, getLibrarySizes, getPlaylist, listLibrary, type PlaylistDetail } from "@/api";
+import { audioUrl, getCachePlan, getConfig, getLibrarySizes, getPlaylist, listLibrary, type LibraryItem, type PlaylistDetail } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { usePlayer } from "@/stores/playerStore";
+import { trackKey } from "@/features/library/filter";
 import { keptKey, makePlan, type Plan } from "./plan";
 import { useOfflinePrefs } from "./prefs";
 import { filesHere } from "./keep";
-import { backgroundBatch } from "./background";
+import { fileBase, otherQuality } from "./names";
+import { backgroundBatch, stopBatch } from "./background";
+import { keepAnalysis, reconcileAnalyses } from "./analysisStore";
 import { listStored, removeStored, useOffline, type TrackStatus } from "./store";
 import type { FromWorker, Job, ToWorker } from "./worker";
 
@@ -20,6 +24,10 @@ let plan: Plan | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let running = false;
 let again = false;
+let lastSizes: { sizes: Record<string, number>; compact?: Record<string, number> } | null = null;
+let round = false; // the 10-minute round asks for sizes again
+/** Copies being fetched again in a newer version of a track already stored (no drop sound when they arrive). */
+const refreshes = new Set<string>();
 
 const send = (m: ToWorker) => worker?.postMessage(m);
 
@@ -44,6 +52,14 @@ export function startOffline() {
     else release = setTimeout(() => send({ type: "hold", on: false }), PLAYBACK_GRACE_MS);
   });
   useOfflinePrefs.subscribe(() => scheduleSync(300));
+  // The play-ahead copies follow the player (ahead.ts).
+  let aheadAt = aheadKey();
+  usePlayer.subscribe(() => {
+    const k = aheadKey();
+    if (k === aheadAt) return;
+    aheadAt = k;
+    scheduleSync(1500);
+  });
   queryClient.getQueryCache().subscribe((ev) => {
     if (ev.type === "updated" && ev.action.type === "success" && ev.query.queryKey[0] === "library") scheduleSync(3000);
   });
@@ -53,8 +69,16 @@ export function startOffline() {
     if (e.data?.type === "offline-bg") scheduleSync(0);
   });
   (navigator as unknown as { connection?: EventTarget }).connection?.addEventListener?.("change", () => scheduleSync(1000));
-  setInterval(() => scheduleSync(0), 10 * 60 * 1000);
+  setInterval(() => { round = true; scheduleSync(0); }, 10 * 60 * 1000);
   scheduleSync(0);
+}
+
+/** Stop for good on this page (Change Server: the copies go, and the page starts over). */
+export function stopOffline() {
+  worker?.terminate(); // it may hold a file open
+  worker = null;
+  if (timer) clearTimeout(timer);
+  void stopBatch();
 }
 
 export function scheduleSync(delay: number) {
@@ -77,9 +101,20 @@ async function sync() {
   }
   running = true;
   try {
-    // The music is on this device already (phone library, desktop app on a local folder): nothing to copy.
-    if (filesHere((await getConfig()).library?.mode)) return;
-    const [{ items }, { sizes, compact: compactSizes }, config] = await Promise.all([listLibrary(), getLibrarySizes(), getConfig()]);
+    const config = await getConfig();
+    // Only a library this page may use (owner, 2026-12-08): not a server on its setup card or sign-in (it refuses
+    // with 401/403), nor one without a library. The music on this device already (phone library, desktop app on a
+    // local folder): nothing to copy.
+    const lib = config.library?.mode;
+    if (!lib || lib === "none" || config.auth?.setup || (config.auth?.enabled && !config.auth.user) || filesHere(lib)) return;
+    // The library the page holds (kept up to date in place, VIS-25); only without one is it asked for. Sizes are asked
+    // again only when tracks without a known size appear, or at the 10-minute round.
+    const held = queryClient.getQueryData<{ items: LibraryItem[] }>(["library"]);
+    const { items } = held ?? (await listLibrary());
+    const known = lastSizes;
+    const need = round || !known || items.some((t) => !t.unresolved && !t.missing && known.sizes[String(t.id)] === undefined);
+    const { sizes, compact: compactSizes } = need ? (lastSizes = await getLibrarySizes()) : known;
+    round = false;
     // Without Compact copies on the server, everything is kept in the original quality.
     const chosen = useOfflinePrefs.getState();
     const prefs = config.compact
@@ -99,23 +134,44 @@ async function sync() {
         }
       }
     }
-    const autoOrder = prefs.autoCopies && prefs.budgetGb > 0 ? (await getCachePlan(prefs.budgetGb)).tracks.map((t) => t.id) : [];
-    plan = makePlan({ items, playlists, sizes, compactSizes, autoOrder, prefs, onPhone: APP_BUILD ? (it) => !!linkedFile(it.track_id || it.youtube_id) : undefined });
+    // The server's order, in this page's ids: the list held here can be a remembered one with other ids, and then
+    // nothing matched, every automatic copy was deleted and downloaded again (2026-12-12). While the two lists do not
+    // agree (`behind`), nothing is deleted; the fresh list runs the sync again.
+    const wants = prefs.autoCopies && prefs.budgetGb > 0 ? (await getCachePlan(prefs.budgetGb)).tracks : [];
+    const idOf = new Map(items.map((it) => [trackKey(it), it.id]));
+    const ids = new Set(idOf.values());
+    const autoOrder: number[] = [];
+    let behind = false;
+    for (const t of wants) {
+      const id = t.track_id ? idOf.get(t.track_id) : ids.has(t.id) ? t.id : undefined;
+      if (id === undefined) { behind = true; continue; }
+      if (id !== t.id || sizes[String(id)] === undefined) behind = true;
+      autoOrder.push(id);
+    }
+    const aheadQuality = config.compact && chosen.streamingQuality === "compact" ? "compact" as const : "original" as const;
+    plan = makePlan({ items, playlists, sizes, compactSizes, autoOrder, prefs, onPhone: APP_BUILD ? (it) => !!linkedFile(it.track_id || it.youtube_id) : undefined, ahead: aheadIds(), aheadQuality });
     useOffline.getState().patch({ sizes });
 
     const wanted = new Map(plan.entries.map((e) => [e.base, e]));
     const stored = await listStored();
+    // A track that had a copy of another version (re-saved, or a demo restart) is fetched again quietly.
+    const hadCopy = new Set(stored.filter((f) => f.complete).map((f) => f.base.split("_")[0]));
+    for (const e of plan.entries) if (hadCopy.has(e.base.split("_")[0]) && !stored.some((f) => f.base === e.base)) refreshes.add(e.base);
+    // A track whose file is not found on the server keeps its copy here: it may be the only one left.
+    const lost = new Set(items.filter((t) => t.missing).map((t) => fileBase(trackKey(t), "", "original").split("_")[0]));
     for (const f of stored) {
+      if (f.complete && lost.has(f.base.split("_")[0])) continue;
       if (wanted.has(f.base)) continue; // least wanted first is implicit: not in the plan
       // A quality change keeps the old copy (the service worker falls back to it) until the new one is complete.
       const next = otherQuality(f.base);
       if (f.complete && wanted.has(next) && !stored.some((s) => s.base === next && s.complete)) continue;
+      if (f.complete && behind) continue;
       await removeStored(f.base);
     }
     const have = new Map(stored.filter((f) => wanted.has(f.base)).map((f) => [f.base, f]));
 
     const todo = plan.entries
-      .filter((e) => !have.get(e.base)?.complete)
+      .filter((e) => !have.get(e.base)?.complete && !e.item.missing)
       .map((e) => ({ size: e.size, started: (have.get(e.base)?.have ?? 0) > 0, job: { base: e.base, quality: e.quality, url: audioUrl(e.item) + (e.quality === "compact" ? "&q=compact" : "") } as Job }));
     const allowed = networkAllows();
     // A big batch of new downloads goes to the browser (Background Fetch); the worker does the rest.
@@ -124,6 +180,7 @@ async function sync() {
     send({ type: "queue", jobs: allowed ? jobs : [] });
     if (viaBrowser.size) scheduleSync(30_000); // watch the browser's batch: a stalled one comes back to the worker
     publish(have);
+    void reconcileAnalyses(plan.entries.filter((e) => e.origin !== "ahead" && have.get(e.base)?.complete).map((e) => e.item));
   } catch {
     /* offline or server down: keep what is stored, try again later */
   } finally {
@@ -139,8 +196,13 @@ async function sync() {
 function publish(have: Map<string, { have: number; complete: boolean }>) {
   if (!plan) return;
   const byTrack: Record<number, TrackStatus> = {};
+  aheadReady.clear();
   const usage = { kept: 0, auto: 0 };
   for (const e of plan.entries) {
+    if (e.origin === "ahead") { // play-ahead copies are the player's, not shown as kept
+      if (have.get(e.base)?.complete) aheadReady.add(e.item.id);
+      continue;
+    }
     const f = have.get(e.base);
     const complete = !!f?.complete;
     byTrack[e.item.id] = { state: complete ? "stored" : "downloading", origin: e.origin, progress: e.size ? Math.min(1, (f?.have ?? 0) / e.size) : 0 };
@@ -159,6 +221,10 @@ function onWorker(m: FromWorker) {
   if (!plan) return;
   const entry = plan.entries.find((e) => e.base === ("base" in m ? m.base : ""));
   if (!entry) return;
+  if (entry.origin === "ahead") { // not shown (publish() skips them too); playable once complete
+    if (m.type === "done") aheadReady.add(entry.item.id);
+    return;
+  }
   const s = useOffline.getState();
   if (m.type === "progress") {
     s.patch({ byTrack: { ...s.byTrack, [entry.item.id]: { state: "downloading", origin: entry.origin, progress: Math.min(1, m.have / (m.size || entry.size || Infinity)) } } });
@@ -169,19 +235,16 @@ function onWorker(m: FromWorker) {
     for (const [key, st] of Object.entries(plan.keptStats)) {
       if (st.ids.includes(entry.item.id) && kept[key]) kept[key] = { ...kept[key], stored: kept[key].stored + 1 };
     }
+    void keepAnalysis(entry.item);
     s.patch({ byTrack: { ...s.byTrack, [entry.item.id]: { state: "stored", origin: entry.origin, progress: 1 } }, usage, kept });
     // A track you asked to keep has arrived: the same drop as a finished download, one per track as they come in
     // (owner, 2026-12-04). Automatic copies stay silent: they happen on their own, in the background.
-    if (entry.origin === "kept") void playDoneSound();
+    // A new version of a track that was already here is not news: no drop (a restart of the demo replaced them all).
+    if (entry.origin === "kept" && !refreshes.delete(entry.base)) void playDoneSound();
   }
 }
 
 export { keptKey };
-
-/** The same track and version in the other quality. */
-function otherQuality(base: string): string {
-  return base.replace(/_(original|compact)$/, (_, q: string) => (q === "original" ? "_compact" : "_original"));
-}
 
 // Starts timers and listeners once per page: a hot update would add a second set, so reload instead (dev only).
 if (import.meta.hot) import.meta.hot.dispose(() => location.reload());

@@ -4,7 +4,7 @@ import os
 import shutil
 import urllib.parse
 from typing import Optional
-from . import preview_chunks
+from . import folder, preview_chunks
 from .config import BROWSER_DOWNLOAD_MODE, CACHE_DIR, HOT_DIR, HOT_LOCK, db, ensure_cache_dirs, hot_cache_bytes, log
 from .store import _abs, heal_db_if_needed
 
@@ -41,7 +41,7 @@ def compute_cache_plan(budget: Optional[int] = None) -> list:
 
 def refresh_hot_cache() -> dict:
     """Sync the SSD hot tier to the current plan: copy new/stale, evict dropped."""
-    if BROWSER_DOWNLOAD_MODE:
+    if BROWSER_DOWNLOAD_MODE or folder.away():  # away: the copies there are stay
         return {"tracks": 0, "used": 0, "budget": hot_cache_bytes()}
     ensure_cache_dirs()
     plan = compute_cache_plan()
