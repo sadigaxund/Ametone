@@ -9,6 +9,45 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.9] - 2026-12-14
+
+### Upgrading
+- Update the server, the Android app and the desktop app. Older apps keep working with the new server.
+- Going back to 2026.12.8 or older after this version deletes, at that server's start, the records of tracks whose file is not found (their plays, Favorites and places in playlists). This version keeps them.
+- A desktop app or server that uses another server's library now serves only its own window. Apps and web pages that used it as their server connect to the library server itself.
+- Nix: install from `github:sadigaxund/Ametone/latest`, which always points at the newest release. See the desktop guide.
+
+### Added
+- Music files moved, renamed, changed or deleted outside Ametone keep their tracks: plays, Favorites and playlists stay, and details changed in another program come into the library. A track whose file is not found stays in the library, greyed, with where it was last seen. If the whole music folder is away (an unplugged drive), nothing is changed until it is back.
+- Shared lists: Keep Up to Date follows its playlist, Favorites or Browse group. New Shared List is the + on the Shared heading. A share keeps its own copy of the picture.
+- Your own share link opens your own Shared list in the app, without counting a visit.
+- The shared page has an Open in App button in its header on Android.
+- Android app: Change Server in Settings › Library. What belongs to the old server is said and cleared, and changes made for it are kept until they reach it.
+- Desktop app: one dialog connects to a library server, step by step, and says why when it cannot.
+- Subtitle is a sort choice.
+- The phone's player island can be swiped away in both directions.
+
+### Changed
+- The Android app and the phone's own files are edited in Import's editor, like everywhere else, with Cancel and Save. Changes you leave are kept for that track, and opening another track asks first.
+- Import's main button says Save.
+- Display › Colour has four options with every background: Native, Cover, RGB and Custom. Colour from the background picture is gone.
+- Info texts are written for a first visit, and texts that list options put each on its own line.
+- Nobody sees what their role cannot use. Unresolved is in the sidebar only while something is in it.
+- Shared and Shared with Me come before Pinned in the Library sidebar.
+- Settings › Users looks the same on phones and computers.
+- Stats › Shared: Guests' Listening is drawn in thin bars over 12 months, and less than a minute says so.
+- The Share dialog's preview is wide again, with the chosen look's own settings.
+
+### Fixed
+- Edits reach M4A, Ogg, Opus, FLAC and WAV files, not only MP3. Ogg and Opus covers show in the app.
+- Changes made while the server was away always arrive, once, and the newest edit wins.
+- Back, Forward and reload work everywhere. Back from the editor no longer left the Library loading.
+- The editor shows the Enhance strength a track was saved with.
+- Desktop app: opened again right after it was closed, it sometimes showed no window.
+- Desktop app: adding a server showed nothing until the app was restarted.
+- The phone's track menu showed a broken picture for a track without a cover.
+- Each role reaches only what it may use, on every page of the server.
+
 ## [2026.12.8] - 2026-12-12
 
 ### Changed
