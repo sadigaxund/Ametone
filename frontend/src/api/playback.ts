@@ -24,6 +24,8 @@ export interface SharedState {
   list_version: number;
   /** When the player was last closed (island swiped away); null once something plays again. */
   closed?: number | null;
+  /** When Play was last pressed on the active device (server time); an older server does not say. */
+  pressed?: number;
   devices: SharedDevice[];
 }
 
@@ -35,10 +37,13 @@ export function isSharedState(x: unknown): x is SharedState {
   return !!s && typeof s === "object" && typeof s.version === "number" && Array.isArray(s.devices);
 }
 
-/** POST that also returns the 409 body (the current state) instead of throwing. Any other body is not a state. */
+const ANSWER_MS = 5000;
+const silence = () => new Promise<never>((_, no) => setTimeout(() => no(new Error("no answer")), ANSWER_MS));
+
+/** POST that also returns the 409 body (the current state) instead of throwing. No state: the server gave no answer. */
 export async function postShared(path: "report" | "take" | "started" | "cancel" | "transfer" | "close", body: object): Promise<{ ok: boolean; state: SharedState | null }> {
   try {
-    const r = await serverFetch(`/playback/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const r = await Promise.race([silence(), serverFetch(`/playback/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })]);
     const json: unknown = await r.json().catch(() => null);
     return { ok: r.ok, state: isSharedState(json) ? json : null };
   } catch {

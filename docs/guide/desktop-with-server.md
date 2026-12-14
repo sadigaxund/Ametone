@@ -22,4 +22,6 @@ What you can do is what your account may do on that server. Extra headers can al
 [Set Up From Files](setup-from-files.md).
 
 **Offline:** Settings › Storage & Offline chooses what this computer keeps. While the server is away the app says so,
-plays what it keeps, and sends Favorites, plays and tag edits when the server answers again.
+plays what it keeps, and sends Favorites, plays and tag edits when the server answers again. Every player button works on this computer alone
+meanwhile, and Play goes on from the position on screen. If two devices played meanwhile, the one where you pressed
+Play last goes on when the server is back.

@@ -1,16 +1,15 @@
 import { toastError } from "@/app/toast";
 import { useConfig } from "@/app/configStore";
-import { isPhoneLibrary } from "@/api/server";
-import { mediaUrl } from "@/api/server";
 // Shared playback across devices: follow the server's state, show another device's
 // playback in this player (no sound here), and stop when another device takes over. Handover and reports: handover.ts.
 import { create } from "zustand";
-import { getSharedList, isSharedState, type LibraryItem, type SharedState } from "@/api";
+import { getSharedList, isSharedState, postShared, type LibraryItem, type SharedState } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { usePlayer, usePlayerTime, type QueueEntry } from "@/stores/playerStore";
-import { deviceId, deviceKind, deviceName } from "./device";
-import { getAudio, soundsHere } from "./engine";
+import { deviceId } from "./device";
+import { getAudio, setBorrowed, borrowed, soundsHere } from "./engine";
 import { fadeTo } from "./fade";
+import { pressedAt } from "./press";
 
 interface Shared {
   state: SharedState | null;
@@ -21,7 +20,6 @@ interface Shared {
 export const useShared = create<Shared>(() => ({ state: null, connected: false, failed: false }));
 export const me = deviceId();
 
-let es: EventSource | null = null;
 let listVersion = -1;
 let sharedList: string[] = [];
 let offset = 0; // server clock minus this clock (s)
@@ -29,39 +27,12 @@ let ticker: ReturnType<typeof setInterval> | null = null;
 let lastAsk = 0;
 const askHandlers: ((s: SharedState) => void)[] = [];
 
-/** Connect (library mode only). EventSource reconnects by itself after a network gap. */
-export function startShared() {
-  if (es || typeof EventSource === "undefined" || sharingOff()) return;
-  const q = new URLSearchParams({ device: me, name: deviceName(), kind: deviceKind() });
-  es = new EventSource(mediaUrl(`/playback/events?${q}`));
-  es.addEventListener("state", (e) => void onState(JSON.parse((e as MessageEvent<string>).data) as SharedState));
-  es.addEventListener("library", (e) => onLibrary(JSON.parse((e as MessageEvent<string>).data) as { lost?: number; away?: boolean }));
-  es.onopen = () => useShared.setState({ connected: true });
-  es.onerror = () => useShared.setState({ connected: false });
-}
-
 /** Music files changed outside Ametone (LIB-59): the list follows, and those who can help hear of lost files. */
-function onLibrary(d: { lost?: number; away?: boolean }) {
+export function onLibrary(d: { lost?: number; away?: boolean }) {
   if (d.away !== undefined) return void useConfig.getState().load();
   // full-refetch: files changed on the server: any number of tracks (the list is asked for as changes).
   void queryClient.invalidateQueries({ queryKey: ["library"], exact: true });
   if (d.lost) toastError(d.lost === 1 ? "1 track lost its file" : `${d.lost} tracks lost their files`);
-}
-
-/** After a rename: reconnect so every device sees the new name. */
-export function reconnectShared() {
-  es?.close();
-  es = null;
-  startShared();
-}
-
-/** `localStorage["ametone.shared"]="off"`: this device plays on its own (tests of the solo player use it). */
-function sharingOff(): boolean {
-  try {
-    return isPhoneLibrary() || localStorage.getItem("ametone.shared") === "off"; // the phone library plays here only
-  } catch {
-    return false;
-  }
 }
 
 export const onAsk = (fn: (s: SharedState) => void) => askHandlers.push(fn);
@@ -81,6 +52,20 @@ export const onUnowned = (fn: (s: SharedState) => void) => unownedHandlers.push(
 let lastClosed: number | null | undefined;
 const closedHandlers: (() => void)[] = [];
 export const onClosed = (fn: () => void) => closedHandlers.push(fn);
+/** The player was closed here while the server was away: the server hears it at the next connection. */
+let closedAway = false;
+export const noteClosedAway = () => void (closedAway = true);
+
+/** The next state is the first of a connection: what happened apart is settled with it. */
+let first = false;
+let joined = false;
+export function beginStream() {
+  first = true;
+  listVersion = -1; // a restarted server counts its lists from the start
+}
+const rejoinHandlers: (() => void)[] = [];
+/** Connected again as the active device (handover.ts reports what plays now). */
+export const onRejoin = (fn: () => void) => rejoinHandlers.push(fn);
 
 /** Another device makes the sound (this player mirrors it; its controls take over). */
 export function remoteActive(): SharedState | null {
@@ -95,6 +80,11 @@ export function needsTakeover(): boolean {
 }
 
 export const serverNow = () => Date.now() / 1000 + offset;
+/** When Play was last pressed here, on the server's clock; 0 for never. */
+export const pressedHere = () => (pressedAt() ? pressedAt() / 1000 + offset : 0);
+/** This device, playing since it was apart, goes on: nobody else plays, or Play was pressed here last. An older server
+ *  does not say when, so only a track started meanwhile goes on. */
+const goesOn = (s: SharedState) => !s.active || (s.pressed === undefined ? !mine : pressedHere() > s.pressed);
 /** Playing as far as this device can tell: a device that stopped answering is shown paused where it last was. */
 export const sharedPlaying = (s: SharedState) => s.playing && !!s.devices.find((d) => d.id === s.active)?.online;
 export const sharedPosition = (s: SharedState) => Math.max(0, s.position + (sharedPlaying(s) ? serverNow() - s.at : 0));
@@ -129,22 +119,28 @@ export async function onState(s: SharedState) {
     }
     if (late(s)) return; // a newer state came while the list loaded
   }
-  // Started here while the server did not know (the stream was away): this press is the newest, so nothing the server
-  // remembers from before closes it or takes its place.
-  const started = !mine && !taking && !leaving && soundsHere();
-  // Only another device taking over stops this one. Nobody at all is a server that restarted (its rooms live in
-  // memory), and the music plays on.
-  if (s.active === me) mine = true;
-  else if (started) {
+  const sounding = !taking && !leaving && soundsHere();
+  const was = mine;
+  const opening = first;
+  const rejoined = first && joined;
+  first = false;
+  joined = true;
+  if (s.active === me) {
+    mine = true;
+    if (closedAway && rejoined && !sounding) void postShared("close", { device: me });
+    else if (rejoined) rejoinHandlers.forEach((fn) => fn());
+  } else if (sounding && (!was || opening) && goesOn(s)) {
+    closedAway = false;
     unownedHandlers.forEach((fn) => fn(s));
     return;
   } else if (s.active && !taking) {
-    if (mine) lostActive();
+    if (was || sounding) lostActive();
     mine = false;
-  } else if (mine) unownedHandlers.forEach((fn) => fn(s));
-  // Closed on a device: closed
-  // here too, including a track this device brought back from its own last session before the room said so.
-  if (s.closed && s.closed !== lastClosed && usePlayer.getState().track && !started && !taking) closedHandlers.forEach((fn) => fn());
+  } else if (mine) unownedHandlers.forEach((fn) => fn(s)); // a server that restarted: the music plays on
+  closedAway = false;
+  // Closed on a device: closed here too, unless Play was pressed here after it.
+  const newer = opening && sounding && pressedHere() > (s.closed ?? 0);
+  if (s.closed && s.closed !== lastClosed && usePlayer.getState().track && !newer && !taking) closedHandlers.forEach((fn) => fn());
   lastClosed = s.closed;
   if (s.ask?.device === me && s.ask.since !== lastAsk) {
     lastAsk = s.ask.since;
@@ -152,7 +148,13 @@ export async function onState(s: SharedState) {
   }
   if (taking) return;
   if (s.active && s.active !== me) mirror(s);
-  else stopTicker();
+  else freeze();
+}
+
+/** Another device's player stands still on screen: paused, at the position it shows. */
+export function freeze() {
+  stopTicker();
+  if (borrowed()) usePlayer.getState().patch({ playing: false, loading: false });
 }
 
 /** Another device took over: fade out and stop (the track stays loaded for a quick take back). */
@@ -189,6 +191,7 @@ function mirror(s: SharedState) {
     list, queue, shuffle: s.shuffle, repeat: s.repeat, contextLabel: s.label, playing: sharedPlaying(s), loading: false,
     order: whole ? s.order : list.map((_, i) => i), pos: whole ? s.pos : Math.max(0, list.findIndex((t) => (t.track_id || t.youtube_id) === s.track_id)),
   });
+  setBorrowed(!!usePlayer.getState().track);
   const tick = () => usePlayerTime.setState({ currentTime: Math.min(sharedPosition(s), s.duration || Infinity), duration: s.duration });
   tick();
   stopTicker();

@@ -3,10 +3,11 @@ import { useOffline } from "@/features/offline/store";
 import type { LibraryItem } from "@/api";
 import { saveModes, usePlayer, type PlayerState } from "@/stores/playerStore";
 import { HISTORY_MAX, identityOrder, shuffledOrder, startOrder } from "./order";
-import { dropLoad, getAudio, loadTrack, seekAudio } from "./engine";
+import { audioPosition, borrowed, dropLoad, getAudio, loadTrack, seekAudio, setBorrowed } from "./engine";
 import { control, handoverBusy } from "./handover";
 import { audibleIntent, softPause, softPlay } from "./fade";
-import { me, needsTakeover, onClosed, useShared } from "./shared";
+import { notePress } from "./press";
+import { me, needsTakeover, noteClosedAway, onClosed, useShared } from "./shared";
 import { postShared } from "@/api";
 import { nativeStop } from "./nativePlayback";
 import { clearResume } from "./resume";
@@ -68,12 +69,13 @@ export function toggleTrack(tracks: LibraryItem[], index: number, contextLabel =
 
 /** Transport play/pause. With nothing loaded it starts the current list at its first track. */
 export function togglePlay() {
-  // Another device plays: this press moves the focus here, playing or paused as the opposite of now.
-  if (needsTakeover() && !handoverBusy()) return control(() => {}, !state().playing);
+  // Another device's player is shown: this press moves the focus here, playing or paused as the opposite of now.
+  if ((needsTakeover() || borrowed()) && !handoverBusy()) return control(() => {}, !state().playing);
   control(togglePlayHere); // now, or right after a takeover that is still running
 }
 
 function togglePlayHere() {
+  if (borrowed() && state().track) return control(() => {}, true);
   const { track, list } = state();
   if (!track) {
     if (list.length) playList(list, 0, state().contextLabel);
@@ -81,7 +83,10 @@ function togglePlayHere() {
   }
   const el = getAudio();
   if (audibleIntent(el)) softPause(el);
-  else softPlay(el);
+  else {
+    notePress();
+    softPlay(el);
+  }
 }
 
 /** Close the player: the sound stops, and the track, its list, the queue and the history are cleared. */
@@ -89,11 +94,13 @@ export function closePlayer() {
   closeHere();
   // Every device closes too, and none brings the track back on its next start (the server's room keeps `closed`).
   if (useShared.getState().connected) void postShared("close", { device: me });
+  else noteClosedAway();
 }
 onClosed(closeHere);
 
 function closeHere() {
   dropLoad();
+  setBorrowed(false);
   const el = getAudio();
   el.pause();
   el.removeAttribute("src");
@@ -191,7 +198,7 @@ function stepHere(delta: 1 | -1, auto: boolean, left = state().list.length + sta
 /** Previous button and the OS "previous track": past 3 s, back to the start; a second press goes back a track. */
 export function previousOrRestart() {
   control(() => {
-    if (getAudio().currentTime > 3) seekAudio(0);
+    if (audioPosition() > 3) seekAudio(0);
     else stepHere(-1, false);
   }, true);
 }
@@ -218,11 +225,14 @@ function cycleRepeatHere() {
   patch({ repeat: next });
 }
 
-export const seek = (seconds: number) => control(() => seekAudio(seconds));
+/** With another device's track on screen only the shown position moves; Play loads the track there. */
+export const seek = (seconds: number) => control(() => {
+  if (borrowed()) usePlayerTime.setState({ currentTime: Math.max(0, seconds) });
+  else seekAudio(seconds);
+});
 
 export { clearQueue, enqueue, playFromQueue, playNext, removeFromQueue } from "./queue";
 
-// ---- Sleep timer ----
 let sleepTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function setSleep(mode: "off" | number | "eot") {

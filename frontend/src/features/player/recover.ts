@@ -2,7 +2,7 @@
 // (`&net=1` skips the stored copy in sw.js). Each failure is written to the console.
 import { rebase, withParam } from "@/api/server";
 import { setSource } from "./output";
-import { getAudio, onAudio } from "./engine";
+import { audioPosition, getAudio, onAudio } from "./engine";
 const STALL_MS = 10_000;
 let retried = "";
 let stallTimer: ReturnType<typeof setTimeout> | undefined;
@@ -18,7 +18,7 @@ export function recoverOnce(el: HTMLAudioElement, why: string): boolean {
   // On the address in use: the track may have started on another address of the server.
   const server = rebase(src.startsWith("blob:") ? el.dataset.server || "" : src);
   if (!server) return false;
-  const at = el.currentTime;
+  const at = audioPosition();
   const play = !el.paused || why === "stalled";
   // A file on this phone has no service worker in front of it: the same address once more, without a
   // query, which would become part of the file name.

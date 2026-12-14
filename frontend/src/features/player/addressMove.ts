@@ -4,7 +4,7 @@ import { onAddressSwitch, setAddressBusy } from "@/api/addresses";
 import { setSource } from "./output";
 import { rebase } from "@/api/server";
 import { usePlayer } from "@/stores/playerStore";
-import { getAudio } from "./engine";
+import { audioPosition, getAudio } from "./engine";
 
 setAddressBusy(() => usePlayer.getState().playing);
 
@@ -13,7 +13,7 @@ onAddressSwitch(() => {
   const src = el.getAttribute("src") || "";
   const next = rebase(src);
   if (!src || next === src) return;
-  const at = el.currentTime, play = !el.paused;
+  const at = audioPosition(), play = !el.paused;
   setSource(el, next);
   el.addEventListener(
     "loadedmetadata",

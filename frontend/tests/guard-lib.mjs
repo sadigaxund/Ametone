@@ -46,15 +46,19 @@ export async function startBackend(label, extra = {}) {
   const env = { ...process.env, SAVE_DIRECTORY: lib, CACHE_DIRECTORY: cache, AMETONE_NO_DEFAULT_PLUGINS: "1", LIBRARY_WRITE_DELAY: "0", AMETONE_AUTH: "off" };
   delete env.REMOTE_URLS;
   Object.assign(env, extra); // undefined leaves one out
-  const child = spawn(process.env.AMETONE_PYTHON || "python3",
+  const run = () => spawn(process.env.AMETONE_PYTHON || "python3",
     ["-m", "uvicorn", "ametone.app:app", "--app-dir", path.join(REPO, "backend"), "--host", "127.0.0.1", "--port", String(port)],
     { env, stdio: ["ignore", fs.openSync(path.join(dir, "server.log"), "a"), fs.openSync(path.join(dir, "server.log"), "a")] });
+  let child = run();
   const base = `http://127.0.0.1:${port}`;
-  let up = false;
-  for (let i = 0; i < 120 && !up; i++) {
-    try { up = (await fetch(`${base}/config`, { signal: AbortSignal.timeout(1000) })).ok; } catch { await sleep(500); }
-  }
-  if (!up) { child.kill(); throw new Error(`backend did not start (see ${dir}/server.log)`); }
+  const ready = async () => {
+    for (let i = 0; i < 120; i++) {
+      try { if ((await fetch(`${base}/config`, { signal: AbortSignal.timeout(1000) })).ok) return true; } catch { /* not yet */ }
+      await sleep(500);
+    }
+    return false;
+  };
+  if (!(await ready())) { child.kill(); throw new Error(`backend did not start (see ${dir}/server.log)`); }
   const api = async (method, url, body) => {
     const r = await fetch(base + url, { method, headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
     if (!r.ok) throw new Error(`${method} ${url}: ${r.status} ${await r.text()}`);
@@ -70,13 +74,20 @@ export async function startBackend(label, extra = {}) {
     if (!r.ok) throw new Error(`upload ${title}: ${r.status} ${await r.text()}`);
   };
   const items = async () => (await api("GET", "/library")).items;
+  /** Stop the server and keep its folders; `back()` starts it again on the same port. */
+  const down = async () => {
+    if (child.exitCode !== null || child.signalCode) return;
+    const gone = new Promise((r) => { child.once("exit", r); setTimeout(() => child.kill("SIGKILL"), 8000).unref(); });
+    child.kill("SIGTERM");
+    await gone;
+  };
+  const back = async () => { child = run(); await ready(); };
   const stop = async () => {
     try { await fetch(`${base}/library/write-now`, { method: "POST" }); } catch {}
-    child.kill("SIGTERM");
-    await new Promise((r) => { child.once("exit", r); setTimeout(r, 8000); });
+    await down();
     fs.rmSync(dir, { recursive: true, force: true });
   };
-  return { base, dir, api, upload, items, stop };
+  return { base, dir, api, upload, items, stop, down, back };
 }
 
 /** A context that never shows the daily stories (they open full screen on the first visit of the day). */

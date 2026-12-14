@@ -21,7 +21,7 @@ class Device:
     """Follows /playback/events in a thread and keeps the latest state."""
 
     def __init__(self, dev_id, name, kind):
-        self.id, self.state, self.events = dev_id, None, 0
+        self.id, self.state, self.events, self.pings = dev_id, None, 0, 0
         self._stop = threading.Event()
         self._client = httpx.Client(timeout=httpx.Timeout(5.0, read=30.0))
         self._t = threading.Thread(target=self._run, args=(name, kind), daemon=True)
@@ -29,10 +29,14 @@ class Device:
 
     def _run(self, name, kind):
         with self._client.stream("GET", f"{BASE}/playback/events", params={"device": self.id, "name": name, "kind": kind}) as r:
+            kind_of = ""
             for line in r.iter_lines():
                 if self._stop.is_set():
                     break
-                if line.startswith("data: "):
+                if line.startswith("event: "):
+                    kind_of = line[7:]
+                    self.pings += kind_of == "ping"
+                if line.startswith("data: ") and kind_of == "state":
                     self.state = json.loads(line[6:])
                     self.events += 1
 
@@ -55,6 +59,7 @@ class Device:
 A = Device("check-a", "Check Desktop", "desktop")
 check("A gets the state on connect", A.wait(lambda s: "version" in s))
 B = Device("check-b", "Check Phone", "phone")
+check("the connection starts with a ping the page can hear", A.pings >= 1 or A.wait(lambda s: A.pings >= 1))
 check("A sees B join", A.wait(lambda s: any(d["id"] == "check-b" for d in s["devices"])))
 
 # A takes over and plays
@@ -75,6 +80,14 @@ r = A.post("report", position=30.0, playing=True)
 check("B sees A's report", r.status_code == 200 and B.wait(lambda s: s["position"] == 30.0))
 r = B.post("report", position=99.0)
 check("a report from a device that is not active is refused (409)", r.status_code == 409)
+
+# when Play was last pressed
+t = time.time()
+check("started without a time of its press counts as pressed now", abs(A.state["pressed"] - t) < 5, A.state.get("pressed"))
+A.post("report", position=31.0, playing=True, pressed=t - 100)
+check("a report carries the press", B.wait(lambda s: abs(s["pressed"] - (t - 100)) < 0.01))
+A.post("report", position=31.0, playing=True, pressed=t + 9999)
+check("a press in the future counts as now", B.wait(lambda s: t - 1 < s["pressed"] <= time.time()))
 
 # stale take refused, current take hands over
 r = B.post("take", version=B.state["version"] - 1)

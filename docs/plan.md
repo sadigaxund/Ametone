@@ -4,7 +4,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ## Open
 
-- [ ] The player while the server is away, and after it restarted (PLY-44, PLY-45):
+- [x] The player while the server is away, and after it restarted (PLY-44, PLY-45):
   - While the server is away every player control works on this device at once (play, seek, next, shuffle, repeat, queue), on the desktop and in the Android app.
   - Play goes on from the position on screen, also when another device played the track and the restarted server forgot it.
   - One press is enough after a server restart.

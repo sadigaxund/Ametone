@@ -8,6 +8,7 @@ from typing import Callable, Optional
 HANDOVER_S = 8.0      # an incoming device that does not start within this keeps the old one playing
 GONE_S = 20.0         # a device without a stream (or, while active and playing, without reports) for this long is gone
 PING_S = 15.0
+PING = "event: ping\ndata: {}\n\n"  # an event, so the page hears that the connection is alive
 
 STATE_KEYS = ("track_id", "pos", "order", "queue", "playing", "shuffle", "repeat", "label", "duration", "position")
 
@@ -18,7 +19,7 @@ class Room:
     def __init__(self):
         self.state: dict = {"version": 0, "active": None, "incoming": None, "ask": None, "at": 0.0, "position": 0.0,
                             "playing": False, "track_id": None, "pos": 0, "order": [], "queue": [], "shuffle": False,
-                            "repeat": "off", "label": "", "duration": 0.0, "list_version": 0, "closed": None}
+                            "repeat": "off", "label": "", "duration": 0.0, "list_version": 0, "closed": None, "pressed": 0.0}
         self.list: list = []
         self.devices: dict = {}
         self.streams: set = set()  # asyncio.Queue per open events stream
@@ -103,6 +104,8 @@ def _apply(r: Room, data: dict) -> None:
     for k in STATE_KEYS:
         if k in data:
             r.state[k] = data[k]
+    if isinstance(data.get("pressed"), (int, float)):
+        r.state["pressed"] = min(float(data["pressed"]), _now())  # when Play was last pressed there
     if "position" in data:
         r.state["at"] = _now()
     if isinstance(data.get("list"), list):
@@ -135,7 +138,7 @@ def started(r: Room, device: str, data: dict) -> dict:
     if not inc or inc["device"] != device:
         raise Refused()
     r.state["active"], r.state["incoming"] = device, None
-    _apply(r, data)
+    _apply(r, {"pressed": _now(), **data})
     r.devices[device]["reported"] = _now()
     _bump(r)
     _broadcast(r)
@@ -158,7 +161,7 @@ def close(r: Room, device: str) -> dict:
     and `closed` set, so the device making the sound stops and one that starts later does not bring the track back."""
     _seen(r, device)
     r.state.update(track_id=None, playing=False, pos=0, order=[], queue=[], label="", duration=0.0, position=0.0,
-                   at=_now(), closed=_now(), incoming=None, ask=None)
+                   at=_now(), closed=_now(), pressed=_now(), incoming=None, ask=None)
     r.list = []
     r.state["list_version"] += 1
     _bump(r)
@@ -221,6 +224,7 @@ async def events(r: Room, device: str, name: str, kind: str, disconnected):
     _broadcast(r)  # everyone sees the new device
     try:
         yield f"event: state\ndata: {json.dumps(snapshot(r))}\n\n"
+        yield PING
         while True:
             try:
                 msg = await asyncio.wait_for(q.get(), timeout=PING_S)
@@ -229,7 +233,7 @@ async def events(r: Room, device: str, name: str, kind: str, disconnected):
             except asyncio.TimeoutError:
                 if await disconnected():
                     break
-                yield ": ping\n\n"
+                yield PING
     finally:
         r.streams.discard(q)
         d["streams"] -= 1

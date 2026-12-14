@@ -3,7 +3,7 @@ import { Input, SettingsRow } from "my-you-eye";
 import { desktop } from "@/app/desktop";
 import { useConfig } from "@/app/configStore";
 import { defaultName, deviceName, setDeviceName } from "@/features/player/device";
-import { reconnectShared } from "@/features/player/shared";
+import { reconnectShared } from "@/features/player/stream";
 import { Desc } from "./Desc";
 
 /** Account holds the device name when sign-in is on (next to the signed-in devices); Display holds it otherwise. */

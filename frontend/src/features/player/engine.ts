@@ -55,6 +55,10 @@ export function loadTrack(track: LibraryItem, opts: { autoplay: boolean; startAt
   } else cutTail();
   const el = getAudio();
   armedStatId = opts.autoplay ? track.id : null;
+  onlyShown = false;
+  startAt = opts.startAt ?? null;
+  looking = true;
+  opening = opts.autoplay;
   usePlayer.getState().patch({ track, loading: true });
   usePlayerTime.setState({ currentTime: 0, duration: 0 });
   const compact = streamCompact();
@@ -64,16 +68,31 @@ export function loadTrack(track: LibraryItem, opts: { autoplay: boolean; startAt
   const net = compact && url.includes("?") ? `${url}&q=compact` : url;
   el.dataset.server = net; // the player's one retry goes here (recover.ts), also when a stored copy was playing
   const token = ++loads;
-  opening = opts.autoplay;
   if (APP_BUILD && url.includes("?")) {
     // The app has no service worker: a copy stored on this device plays from there (features/offline/appCopy.ts).
-    void storedCopy(track, compact).then((blob) => token === loads && start(el, blob ?? net, opts));
-  } else start(el, net, opts);
+    void storedCopy(track, compact).then((blob) => token === loads && start(el, blob ?? net));
+  } else start(el, net);
 }
 
 let loads = 0;
 /** A track asked to play whose address is still being looked up (the app reads its stored copies first). */
 let opening = false;
+let looking = false;
+/** Where the loading track starts, until the element is there. */
+let startAt: number | null = null;
+/** The track on screen is another device's: the element does not hold it. */
+let onlyShown = false;
+export const borrowed = () => onlyShown;
+export const setBorrowed = (on: boolean) => void (onlyShown = on);
+
+/** The position in the track, also while it loads. */
+export const audioPosition = () => startAt ?? getAudio().currentTime;
+
+/** Play the track loaded here, at once or as soon as its address is known. */
+export function playLoaded() {
+  if (looking) opening = true;
+  else void getAudio().play().catch(() => {});
+}
 
 /** This device makes the sound, or is about to. */
 export const soundsHere = () => opening || (els.length > 0 && !getAudio().paused);
@@ -81,32 +100,33 @@ export const soundsHere = () => opening || (els.length > 0 && !getAudio().paused
 /** The player closed: a load still on its way starts nothing. */
 export const dropLoad = () => {
   loads++;
-  opening = false;
+  opening = looking = false;
+  startAt = null;
 };
 
-function start(el: HTMLAudioElement, src: string, opts: { autoplay: boolean; startAt?: number }) {
-  opening = false;
+function start(el: HTMLAudioElement, src: string) {
+  const play = opening;
+  opening = looking = false;
   setSource(el, src);
-  if (opts.startAt) {
-    const startAt = opts.startAt;
-    el.addEventListener(
-      "loadedmetadata",
-      () => {
-        try {
-          el.currentTime = Math.min(startAt, Math.max(0, (el.duration || 1) - 0.5));
-        } catch {
-          /* ignore */
-        }
-      },
-      { once: true },
-    );
+  if (startAt !== null) {
+    const token = loads;
+    el.addEventListener("loadedmetadata", () => {
+      if (token !== loads || startAt === null) return;
+      try {
+        el.currentTime = Math.min(startAt, Math.max(0, (el.duration || 1) - 0.5));
+      } catch {
+        /* ignore */
+      }
+      startAt = null;
+    }, { once: true });
   }
-  if (opts.autoplay) void el.play().catch(() => {});
+  if (play) void el.play().catch(() => {});
 }
 
 export const pauseAudio = () => { if (els.length) getAudio().pause(); };
 export const seekAudio = (seconds: number) => {
   cutTail();
-  const el = getAudio();
-  if (Number.isFinite(seconds)) el.currentTime = Math.max(0, seconds);
+  if (!Number.isFinite(seconds)) return;
+  if (startAt !== null) startAt = Math.max(0, seconds);
+  else getAudio().currentTime = Math.max(0, seconds);
 };

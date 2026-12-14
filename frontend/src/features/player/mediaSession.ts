@@ -6,6 +6,7 @@ import { usePlayer } from "@/stores/playerStore";
 import { getAudio, seekAudio } from "./engine";
 import { previousOrRestart, step } from "./playback";
 import { softPause, softPlay } from "./fade";
+import { notePress } from "./press";
 import { bindNative, nativeUpdate } from "./nativePlayback";
 
 const SEEK_DEFAULT = 10;
@@ -47,8 +48,9 @@ export function updatePosition() {
 
 export function bindHandlers() {
   const el = () => getAudio(); // asked at each press: a crossfade swaps the element
+  const play = () => { notePress(); softPlay(el()); };
   bindNative({
-    play: () => softPlay(el()),
+    play,
     pause: () => softPause(el()),
     stop: () => softPause(el()),
     previous: previousOrRestart,
@@ -67,7 +69,7 @@ export function bindHandlers() {
       /* unsupported action */
     }
   };
-  set("play", () => softPlay(el()));
+  set("play", play);
   set("pause", () => softPause(el()));
   set("previoustrack", previousOrRestart);
   set("nexttrack", () => step(1));

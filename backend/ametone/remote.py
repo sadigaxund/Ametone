@@ -528,6 +528,9 @@ def _offline(request: Request) -> Response:
 
 # -------------------------------------------------------------------------------------------------------- proxy
 
+EVENTS_SILENT_S = 40.0  # the owner is heard at least every 15 s
+
+
 def _http() -> httpx.AsyncClient:
     global _client
     if _client is None:
@@ -565,7 +568,7 @@ async def forward(request: Request) -> Response:
     for attempt in (0, 1):
         try:
             return await _send(request, base)
-        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError) as e:
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadTimeout, httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError) as e:
             log.info("library server %s did not answer (%s)", base, type(e).__name__)
             with _lock:
                 if _state["active"] == base:
@@ -602,6 +605,15 @@ async def _send_library(request: Request, base: str, headers: dict) -> Response:
     return JSONResponse(full)
 
 
+async def _until_silent(resp: httpx.Response):
+    """The owner's event stream, ended when the owner goes away or is silent, so the page connects again."""
+    try:
+        async for part in resp.aiter_raw():
+            yield part
+    except httpx.TransportError as e:
+        log.info("the library server's events stopped (%s)", type(e).__name__)
+
+
 async def _send(request: Request, base: str) -> Response:
     headers = {k: v for k, v in request.headers.items() if k.lower() not in _DROP_REQ}
     if request.method == "GET" and request.url.path == "/library":
@@ -609,8 +621,10 @@ async def _send(request: Request, base: str) -> Response:
         return await _send_library(request, base, headers)
     headers.update(_auth(base))
     body = request.stream() if request.method not in ("GET", "HEAD") else None
+    events = request.url.path == "/playback/events"
+    limits = httpx.Timeout(connect=4.0, read=EVENTS_SILENT_S, write=10.0, pool=10.0) if events else httpx.USE_CLIENT_DEFAULT
     req = _http().build_request(request.method, base + request.url.path, params=request.query_params.multi_items(),
-                                headers=headers, content=body)
+                                headers=headers, content=body, timeout=limits)
     resp = await _http().send(req, stream=True)
     if resp.status_code == 401 and ((owner_config() or {}).get("auth") or {}).get("user"):
         await run_in_threadpool(probe)  # signed out there (the password changed, this device was removed): /config says so
@@ -625,7 +639,7 @@ async def _send(request: Request, base: str) -> Response:
             out_headers.pop(h, None)
         _store(_key(request), body_bytes, media)
         return Response(body_bytes, status_code=resp.status_code, headers=out_headers)
-    return StreamingResponse(resp.aiter_raw(), status_code=resp.status_code, headers=out_headers,
+    return StreamingResponse(_until_silent(resp) if events else resp.aiter_raw(), status_code=resp.status_code, headers=out_headers,
                              background=BackgroundTask(resp.aclose))
 
 
