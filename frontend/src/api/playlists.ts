@@ -57,7 +57,7 @@ export const addToPlaylist = (pid: string, trackId: string) =>
   apiPost<PlaylistDetail>(`/playlists/${enc(pid)}/tracks`, { track_id: trackId });
 export const removeFromPlaylist = (pid: string, trackId: string) =>
   apiDelete<PlaylistDetail>(`/playlists/${enc(pid)}/tracks/${enc(trackId)}`);
-// `?v=` is `encodeURIComponent(updated_at)` like the legacy UI (URLSearchParams would write spaces as "+").
+// `?v=` uses encodeURIComponent; URLSearchParams would write spaces as "+".
 export const playlistCoverUrl = (pid: string, updatedAt: string, size?: number) =>
   mediaUrl(`/playlists/${enc(pid)}/cover?v=${enc(updatedAt || "")}${size ? `&s=${size}` : ""}`);
 export const reorderPlaylistTracks = (pid: string, trackIds: string[]) =>

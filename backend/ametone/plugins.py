@@ -66,8 +66,7 @@ def parse(text: str) -> tuple:
             name = base[base.index("archive") - 1]
         name = re.sub(r"\.git$|\.zip$|@.*$", "", name)
         if t.startswith("https://github.com/") and "archive" not in base:
-            # A repo page: its default branch as a zip (HEAD, whatever the branch is called: "main" broke on a repo
-            # whose branch is "master", 2026-12-06).
+            # A repo page: its default branch as a zip (HEAD, whatever the branch is called).
             t = f"https://github.com/{base[3]}/{base[4].removesuffix('.git')}/archive/HEAD.zip"
         return name, f"{name} @ {t}"
     if re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*$", t):

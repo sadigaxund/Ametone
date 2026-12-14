@@ -55,7 +55,7 @@ export interface ShareDisplay {
   reaction?: Partial<Record<"fog" | "fireflies" | "aurora" | "motes" | "waves" | "bars", number>>;
   rain?: "off" | "drizzle" | "steady";
   ripples?: boolean;
-  /** "image" only on links made before 2026-12-14: shown as Native ("rain"). */
+  /** "image" only on older links: shown as Native ("rain"). */
   accent?: "rain" | "image" | "cover" | "rgb" | "custom";
   accentHue?: number;
   fit?: "fill" | "fit";

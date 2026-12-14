@@ -99,7 +99,7 @@ def _env(spec: Spec) -> Optional[Value]:
     try:
         return float(raw)
     except ValueError:
-        return None  # an unparsable env value is ignored, as before
+        return None  # an unreadable environment value is ignored
 
 
 def _valid(spec: Spec, value) -> bool:

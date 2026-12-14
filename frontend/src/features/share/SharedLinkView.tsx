@@ -21,7 +21,7 @@ import { editShare, timeLeft, useLinkAction, useShareLinks } from "./links";
 
 const sum = (o: Record<string, number>) => Object.values(o).reduce((a, n) => a + n, 0);
 
-/** A Shared list's stat cards (U1): Tracks, Length, Ends In, Opens, Listeners, Listened, Hearts. */
+/** A Shared list's stat cards: Tracks, Length, Ends In, Opens, Listeners, Listened, Hearts. */
 export function sharedStats(s: ShareLink, tracks: LibraryItem[]): Stat[] {
   const left = timeLeft(s);
   return [
@@ -107,7 +107,7 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
   const id = it.track_id || it.youtube_id;
   const plays = s.plays[id] ?? 0;
   const hearts = s.hearts[id] ?? 0;
-  // Selecting several (mock S1): the bar's ⋮ has Remove.
+  // Selecting several: the bar's ⋮ has Remove.
   const ctx: SelectionContext = { kind: "shared", list, inPlaylistId: null, manualPlaylists, shareToken: s.token, shareFollows: s.follow };
   const { selecting, selected, pick, rowProps } = useRowSelect(it, index, ctx);
   // One ⋮ holds everything ("Remove": the menu belongs to the list).

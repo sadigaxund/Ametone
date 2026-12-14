@@ -34,7 +34,7 @@ export function EffectsPanel() {
         <LooksRow />
         <PillsRow />
         <Tabs value={tab} onValueChange={(v) => setTab(v as FxGroup)}>
-          {/* Mock T1: five equal tabs across the full width; scrolling stays as the fallback for a very narrow card. */}
+          {/* Five equal tabs across the full width; scrolling stays as the fallback for a very narrow card. */}
           <TabsList aria-label="Effect groups" fullWidth scrollable>
             {FX_GROUPS.map((g) => (
               <TabsTrigger key={g} value={g} trailing={<GroupMark group={g} name={TITLES[g]} />}>

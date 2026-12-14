@@ -8,7 +8,7 @@ interface LibraryUiState {
   filters: PlaylistFilter[];
   /** `null` = the source's own default (Date added; playlist order inside a manual playlist). */
   sortField: string | null;
-  /** -1 descending (legacy default), 1 ascending. */
+  /** -1 descending (the default), 1 ascending. */
   sortDir: 1 | -1;
   favOnly: boolean;
   /** Filter popover's "Only on this device" (a chip while on). */
@@ -21,7 +21,7 @@ interface LibraryUiState {
   browseField: string;
   /** Browse's cover row opened into the full grid ("Show All"). */
   browseOpen: boolean;
-  /** Cache-buster of facet covers; bumped after an edit (legacy `facetCoverVer`). */
+  /** Cache-buster of facet covers; bumped after an edit. */
   facetVer: number;
   /** A list header asked to edit this playlist (the sidebar owns the form). */
   editPlaylistId: string | null;

@@ -293,8 +293,7 @@ async function restart(view = "settings") {
 
 // ------------------------------------------------------------------------------------------------------- IPC
 
-// Only the app's own page may call these (security audit 2026-12-07: a page from anywhere else, or a Shared list's
-// guest page, which the window never shows, gets nothing). Its frame's address is checked on every call.
+// Only the app's own page may call these, not another site or a guest page: the frame's address is checked on every call.
 const fromApp = (e) => {
   const u = e.senderFrame?.url || "";
   return u.startsWith(`http://127.0.0.1:${port}/`) && !new URL(u).pathname.startsWith("/share/");
@@ -396,7 +395,7 @@ function run() {
     try {
       fs.writeFileSync(CLOSING, String(Date.now()));
     } catch {
-      /* no note: a copy opened in the next seconds quits, as before */
+      /* no note: a copy opened in the next seconds quits */
     }
     stopBackend().then(() => app.quit());
   });

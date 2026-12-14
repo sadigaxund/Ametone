@@ -52,7 +52,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
   const qc = useQueryClient();
   const patch = useLibraryUi((s) => s.patch);
   if (libraryCount === 0 && isPhoneLibrary()) {
-    // The Android app without a server (phase 9): an invitation, never a wall.
+    // The Android app without a server: an invitation, never a wall.
     return (
       <EmptyState
         icon={<Music aria-hidden />}

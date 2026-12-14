@@ -29,7 +29,7 @@ export function startCachePoll(url: string) {
         if (mine !== generation) return;
         const p = usePipeline.getState();
         if (data.status === "error") {
-          // Plan T5: stop polling and surface the failure (the old UI polled forever at ~2%).
+          // Stop polling and show the failure.
           stopCachePoll();
           p.hide();
           toastFail("Could not get this track from its source", "Caching failed", data.message);

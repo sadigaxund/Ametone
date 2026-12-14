@@ -1,4 +1,4 @@
-// The selection bar's actions for the Trash and a Shared list (mock S1: every track list gets it).
+// The selection bar's actions for the Trash and a Shared list.
 import { editShare, sharesKey, type LibraryItem, type TrashItem } from "@/api";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";

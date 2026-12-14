@@ -1,4 +1,4 @@
-// Filter / sort engine over the one `GET /library` payload (legacy library.js `fieldText` ... `applySort`).
+// Filter / sort engine over the one `GET /library` payload.
 import type { LibraryItem, PlaylistFilter, PlaylistSort } from "@/api";
 import { fmtTotal } from "./listMeta";
 import { LISTENING_FIELDS, matchRule, ruleFieldLabel } from "./rules";
@@ -153,7 +153,7 @@ export function fmtDuration(seconds: number | null | undefined): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** Legacy row tooltip: "Added YYYY-MM-DD · N plays · Last played YYYY-MM-DD". */
+/** Row tooltip: "Added YYYY-MM-DD · N plays · Last played YYYY-MM-DD". */
 export function statsTooltip(it: LibraryItem): string {
   const bits: string[] = [];
   if (it.created_at) bits.push(`Added ${String(it.created_at).slice(0, 10)}`);

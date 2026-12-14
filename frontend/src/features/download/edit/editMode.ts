@@ -46,7 +46,7 @@ const cutOf = (): [number, number] => {
 /** The details that Save would write, as text to compare (empty tag rows do not count). */
 const metaKey = (m: Parameters<typeof toPatch>[0]) => JSON.stringify(toPatch(m, ";"));
 
-/** Cancel or Save was pressed and the page is on its way back: nothing to keep any more. */
+/** Cancel or Save was pressed and the page is on its way back: nothing to keep. */
 let closing = false;
 
 /** Was anything changed in the open editor since it opened? */

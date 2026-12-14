@@ -26,7 +26,7 @@ export async function removePlaylist(p: PlaylistSummary): Promise<boolean> {
   }
 }
 
-/** Optimistic reorder (legacy `reorderPlaylists`): splice locally, then POST the id order. */
+/** Optimistic reorder: splice locally, then POST the id order. */
 export async function moveEntry(playlists: PlaylistSummary[], from: number, to: number) {
   const next = [...playlists];
   const [moved] = next.splice(from, 1);

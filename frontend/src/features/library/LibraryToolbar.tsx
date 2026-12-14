@@ -49,7 +49,7 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
             onChange={(e) => ui.patch({ search: e.target.value })}
           />
         </div>
-        {/* Filter · sort field (the only one with text; takes the spare width) · direction · favorites (mock T2). */}
+        {/* Filter · sort field (the only one with text; takes the spare width) · direction · favorites. */}
         <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
           <FilterPopover items={items} phone={v.phoneList} onBatchEdit={guest || !canEdit ? undefined : () => ui.patch({ batchOpen: true })} />
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:w-44 sm:flex-none">

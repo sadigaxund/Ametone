@@ -10,7 +10,7 @@ import { PlayerChrome } from "@/features/player";
 import { GuestView } from "./GuestView";
 import { OpenInApp } from "./OpenInApp";
 
-/** Guest mode's shell (mock 6): the logo instead of tabs, the shared list, the same player, fog and rain behind. */
+/** Guest mode's shell: the logo instead of tabs, the shared list, the same player, fog and rain behind. */
 export function GuestApp() {
   useAccent(); // the link's picture gives the accent (features/guest/background.ts)
   useLogoIcons(); // the tab and window icons in the same colour

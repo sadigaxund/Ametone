@@ -13,7 +13,7 @@ export function fmtSize(bytes: number): string {
   return bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;
 }
 
-/** Stat cards of a list header (U1): Tracks, Length, and Size, Plays, Listened when known. */
+/** Stat cards of a list header: Tracks, Length, and Size, Plays, Listened when known. */
 export function useListStats(tracks: LibraryItem[]): Stat[] {
   const sizes = useOffline((s) => s.sizes);
   const secs = tracks.reduce((t, it) => t + (it.duration || 0), 0);

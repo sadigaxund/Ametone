@@ -88,7 +88,7 @@ function read(): BackdropPrefs {
     return {
       look: LOOKS.includes(v.look as Look) ? (v.look as Look) : oldOff ? "none" : DEFAULTS.look,
       amount: each((k) => {
-        // Fireflies was Fog's "Wander" until 2026-12-06: it keeps the count chosen then.
+        // Older settings have Fireflies as Fog's "Wander": its count is taken over.
         const saved = v.amount as Record<string, unknown> | undefined;
         const a = AMOUNT[k], n = num(saved?.[k] ?? (k === "fireflies" ? saved?.fog : undefined), a.min, a.max, a.v);
         return a.min + Math.round((n - a.min) / a.step) * a.step;
@@ -96,7 +96,7 @@ function read(): BackdropPrefs {
       reaction: each((k) => num((v.reaction as Record<string, unknown> | undefined)?.[k] ?? (k === "fireflies" ? (v.reaction as Record<string, unknown> | undefined)?.fog : undefined), 0, 1, v.react === "off" || v.breathe === false ? 0 : 0.7)),
       auroraPosition: num(v.auroraPosition, 0, 1, 0.5),
       auroraSpread: num(v.auroraSpread, 0, 1, 0.5),
-      // Until 2026-12-06 the Ridgeline variants were kinds of their own ("ridge-true", "true-mirror", "ridge-mirror").
+      // Older settings have the Ridgeline variants as kinds of their own ("ridge-true", "true-mirror", "ridge-mirror").
       waves: WAVE_KINDS.includes(v.waves as WaveKind) ? (v.waves as WaveKind) : String(v.waves).includes("-") ? "ridgeline" : DEFAULTS.waves,
       ridgeTrue: typeof v.ridgeTrue === "boolean" ? v.ridgeTrue : v.waves === "ridge-true" || v.waves === "true-mirror",
       ridgeMirror: typeof v.ridgeMirror === "boolean" ? v.ridgeMirror : v.waves === "true-mirror" || v.waves === "ridge-mirror",
@@ -107,8 +107,7 @@ function read(): BackdropPrefs {
         const im = { ...IMAGE_DEFAULTS, ...(typeof v.image === "object" && v.image ? (v.image as Partial<ImagePrefs>) : {}) };
         return im.fit === "fill" || im.fit === "fit" ? im : { ...im, fit: "fill" as const }; // Centre is gone
       })(),
-      // Before 2026-12-06 the backdrop had its own Colours (Rain Blue or From the Cover): the cover wins where the
-      // accent was not set apart (Custom). From the Image is gone since 2026-12-14: it reads as Rain Blue.
+      // Older settings: `colours` "cover" wins unless the accent was Custom; an "image" accent reads as Rain Blue.
       accent: v.colours === "cover" && v.accent !== "custom" ? "cover"
         : v.accent === "custom" || v.accent === "cover" || v.accent === "rgb" ? v.accent : DEFAULTS.accent,
       accentHue: typeof v.accentHue === "number" ? v.accentHue : DEFAULTS.accentHue,

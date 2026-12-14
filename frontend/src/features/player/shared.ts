@@ -133,7 +133,7 @@ export async function onState(s: SharedState) {
   // remembers from before closes it or takes its place.
   const started = !mine && !taking && !leaving && soundsHere();
   // Only another device taking over stops this one. Nobody at all is a server that restarted (its rooms live in
-  // memory): the music went silent there until 2026-12-12.
+  // memory), and the music plays on.
   if (s.active === me) mine = true;
   else if (started) {
     unownedHandlers.forEach((fn) => fn(s));

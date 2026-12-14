@@ -38,7 +38,7 @@ export function PhoneEditor() {
     else void audio.current.play();
   };
   const cancel = () => { audio.current?.pause(); void cancelReview(); usePhoneImport.setState({ file: null }); useMeta.getState().resetFields(); };
-  // Several picked in This Phone search (mock S1): Skip and Save move to the next file.
+  // Several picked in This Phone search: Skip and Save move to the next file.
   const review = useReviewPlace();
   const next = (skipped = false) => {
     audio.current?.pause();

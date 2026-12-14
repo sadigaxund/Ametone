@@ -84,8 +84,8 @@ def _save() -> None:
     writeback.write_json(_path, _doc, indent=1, mode=0o600)
 
 
-# scrypt cost: 2^15 (32 MB, about 0.1 s) since 2026-12-09; a password stored with less is stored again at its next
-# sign-in (the parameters are kept in each hash, so older ones still check).
+# scrypt cost: 2^15 (32 MB, about 0.1 s). Each hash keeps its own parameters; one stored with less is stored again at
+# the next sign-in.
 SCRYPT_N = 2 ** 15
 
 

@@ -12,7 +12,7 @@ export function GroupMark({ group, name }: { group: FxGroup; name: string }) {
   const has = useEffects((s) => groupHasSettings(s, group));
   const mobile = useIsMobile();
   if (!has) return null;
-  // Phone (mock T1): a small dot keeps five tabs on one row; the group's own switch in its pane turns it off.
+  // Phone: a small dot keeps five tabs on one row; the group's own switch in its pane turns it off.
   if (mobile) return <span aria-hidden className={`block size-1.5 rounded-full ${on ? "bg-primary" : "border border-muted"}`} />;
   const label = on ? `Turn ${name} off (settings are kept)` : `Turn ${name} on`;
   return (

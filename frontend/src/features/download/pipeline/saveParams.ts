@@ -25,7 +25,7 @@ export function buildSaveParams(sessionId: string): SaveParams {
     trim_silence: fx.trimSilence,
     silence_thresh: Number(fx.silenceThresh),
     eq_preset: fx.eqProfile && !toneChanged(fx, BUILTIN_EQ) && BUILTIN_EQ.some((p) => p.name === fx.eqProfile) ? fx.eqProfile : "",
-    mbc_preset: "", // plan T1
+    mbc_preset: "", // no Compression control; the API keeps the key
     enhance_mode: fx.enhanceMode,
     enhance_intensity: Number(fx.enhanceIntensity),
     normalize: fx.normalize,

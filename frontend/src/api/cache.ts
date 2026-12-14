@@ -13,7 +13,7 @@ export interface HotCacheStatus {
 }
 
 export interface CachePlan {
-  /** `track_id` since 2026.12.6: ids alone can differ from a remembered list's. */
+  /** `track_id` is missing from older servers; `id` alone can differ from a remembered list's. */
   tracks: { id: number; track_id?: string; url: string; size: number }[];
 }
 

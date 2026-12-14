@@ -17,7 +17,7 @@ export interface DrawInput {
   ref: number;
   heard: Heard[];
   order: string[];
-  /** The mix playing now (or next). Kept for callers; the bars no longer colour by mix. */
+  /** The mix playing now (or next). */
   current: string | null;
 }
 

@@ -1,4 +1,4 @@
-// What the selection bar does to the picked tracks (mock S1). One step for all of them, one toast, one confirm.
+// What the selection bar does to the picked tracks. One step for all of them, one toast, one confirm.
 import { ApiError, createPlaylist, patchTrack, resolveTracks, trackTitle, type LibraryItem } from "@/api";
 import { navigate } from "@/app/router";
 import { startReview } from "@/stores/reviewQueue";
@@ -119,7 +119,7 @@ export async function selTrash() {
   if (refused.length) toastError(`${n(refused.length)} not moved to the Trash`);
 }
 
-// Unresolved (mock I4: the same bar, its own actions).
+// Unresolved: the same bar, its own actions.
 
 const base = (t: LibraryItem) => (t.filename || "").split("/").pop()!.replace(/\.[^.]+$/, "").trim();
 

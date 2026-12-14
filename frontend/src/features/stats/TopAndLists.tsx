@@ -12,9 +12,9 @@ type TopKind = "tracks" | "artists" | "albums" | "genres";
 const KINDS: { id: TopKind; label: string }[] = [
   { id: "tracks", label: "Tracks" }, { id: "artists", label: "Artists" }, { id: "albums", label: "Albums" }, { id: "genres", label: "Genres" },
 ];
-const ROW = "h-[3.25rem]"; // 44 px tiles 8 px apart (mock); Top and Lists rows share their centres and the cards their height
+const ROW = "h-[3.25rem]"; // 44 px tiles 8 px apart; Top and Lists rows share their centres and the cards their height
 
-// Lists rows (L1): icon | label | number | chevron.
+// Lists rows: icon | label | number | chevron.
 const LROW = "grid h-11 w-full grid-cols-[22px_minmax(0,1fr)_auto_1rem] items-center gap-2.5 rounded-ui bg-secondary px-2.5 text-[0.8125rem]";
 const FIELD: Record<TopKind, string> = { tracks: "", artists: "artist", albums: "album", genres: "genre" };
 const RANGE_LABEL: Record<StatsRange, string> = { week: "This Week", month: "This Month", year: "This Year", all: "All Time" };

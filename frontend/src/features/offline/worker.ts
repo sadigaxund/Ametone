@@ -101,7 +101,7 @@ async function fetchJob(job: Job): Promise<boolean> {
     if (job.quality === "compact" && res.headers.get("x-ametone-quality") !== "compact") throw new Error("Compact copy not ready yet");
     const buf = new Uint8Array(await res.arrayBuffer());
     if (have === 0 || res.status === 200) await writeEtag(d, job.base, res.headers.get("etag") || "");
-    // A server older than 2026-12-06 does not show Content-Range to another address (the app): a short chunk is the end.
+    // An older server does not show Content-Range to another address (the app): a short chunk is the end.
     const range = Number(/\/(\d+)$/.exec(res.headers.get("content-range") || "")?.[1]);
     const total = res.status === 206 ? (range || (buf.length < CHUNK ? have + buf.length : Infinity)) : buf.length;
     if (res.status === 200) ah.truncate(0);

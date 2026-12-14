@@ -7,7 +7,7 @@ const path = require("node:path");
 const share = path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"));
 const icon = path.join(share, "icons", "hicolor", "512x512", "apps", "ametone.png");
 const entry = path.join(share, "applications", "ametone-dev.desktop");
-// The entry this script wrote before 2026-12-14, under the installed app's name: removed when it is this checkout's.
+// An older entry under the installed app's name: removed when it points at this checkout.
 const old = path.join(share, "applications", "ametone.desktop");
 const data = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "ametone-desktop-dev");
 const electron = path.join(__dirname, "node_modules", "electron", "dist", "electron");

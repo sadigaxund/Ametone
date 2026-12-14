@@ -535,7 +535,7 @@ class AudioMetadataDB:
                 count += 1
             except Exception as e:
                 print(f"Warning: failed to index sidecar {path}: {e}")
-        with self.get_connection() as conn:  # only rows from before: a track saved meanwhile stays
+        with self.get_connection() as conn:  # only rows that were there at the start: a track saved meanwhile stays
             conn.executemany("DELETE FROM audio_files WHERE track_id=?", [(t,) for t in before - seen])
             conn.executemany("UPDATE audio_files SET missing=? WHERE track_id=?", [(m, t) for t, m in missing.items()])
         return count

@@ -1,4 +1,4 @@
-// Batch-edit matching (legacy library.js `batchMatches` / `updateBatchPreview`).
+// Which tracks a batch edit matches, and its preview.
 import type { LibraryItem } from "@/api";
 import { customKeys, customTokens } from "./browse/facets";
 

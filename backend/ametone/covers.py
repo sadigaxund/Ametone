@@ -129,8 +129,8 @@ def hash_for(track_id: str, version: str, load: Callable[[], Optional[bytes]]) -
         if e and e[0] == (version or ""):
             return e[1] or None
     raw = load()
-    # SHA-256, 32 hex digits (128 bits) since 2026-12-09: a cut-down SHA-1 could be collided on purpose, putting one
-    # picture in place of another. Older 20-digit names stay valid until their track's cover changes.
+    # SHA-256, 32 hex digits, so no picture can be made to collide with another. Older 20-digit names stay valid until
+    # their track's cover changes.
     h = hashlib.sha256(raw).hexdigest()[:32] if raw else ""
     with _lock:
         idx = _load_index()
@@ -222,7 +222,7 @@ def shown(h: str) -> Optional[tuple]:
 
 
 def drop_per_track() -> None:
-    """Sized copies kept per track before 2026-12-07 (`<track>__<version>_<size>.jpg`): the hashed ones replace them.
+    """Remove older sized copies named by track (`<track>__<version>_<size>.jpg`), which the hashed ones replace.
     Playlist and Browse covers (`pl-`, `fc-`) stay."""
     if not _dir or not os.path.isdir(_dir):
         return

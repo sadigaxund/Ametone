@@ -52,7 +52,7 @@ interface MetaActions {
   addTag: () => void;
   /** Per-source reset of the custom filename override. */
   resetFilename: () => void;
-  /** New: clear fields (the delimiter and export format are kept, like the old UI). */
+  /** New: clear fields (the delimiter and export format are kept). */
   resetFields: () => void;
 }
 

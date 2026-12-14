@@ -38,7 +38,7 @@ interface Props {
 
 type FormState = { open: false } | { open: true; playlist: PlaylistSummary | null };
 
-/** Current source's name: the mobile picker label (legacy `plToggle`). */
+/** Current source's name: the mobile picker label. */
 export function sourceLabel(screen: Screen, playlists: PlaylistSummary[], folders: { key: string; name: string }[] = []): string {
   if (screen.kind === "unresolved") return "Unresolved";
   if (screen.kind === "trash") return "Trash";
@@ -56,7 +56,7 @@ export function sourceLabel(screen: Screen, playlists: PlaylistSummary[], folder
   return "Browse";
 }
 
-/** Empty slot as wide as a playlist row's ⋮ button, so every row's count sits in one column (mock R1). */
+/** Empty slot as wide as a playlist row's ⋮ button, so every row's count sits in one column. */
 const ACTION_SLOT = <span aria-hidden className="block size-6 shrink-0" />;
 
 export function SourcesSidebar({ screen, items, unresolvedCount, playlists, playlistsLoaded, onPick }: Props) {

@@ -203,7 +203,7 @@ export class SegmentPlayer {
     const { start, end } = this.h.range();
     const now = this.currentTime;
     if (!this.stalled && !this.looping && now >= end - 0.02) {
-      this.looping = true; // the range loops, as before
+      this.looping = true; // the range loops
       void this.seek(start).finally(() => (this.looping = false));
       return;
     }

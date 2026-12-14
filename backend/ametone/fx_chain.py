@@ -26,8 +26,8 @@ EQ_BANDS = (("eq_low", 60, 1.2), ("eq_lowmid", 250, 1.0), ("eq_mid", 1000, 1.0),
 class Fx:
     """Every effect setting. Defaults mean "off"; only non-defaults enter the mix key."""
     original: bool = False
-    # Tone: five EQ bands in dB (the UI). eq_preset/eq_amount/bass/mid/treble are the older model, still
-    # rendered as before so saved effect sets from earlier versions sound the same.
+    # Tone: five EQ bands in dB (the UI). eq_preset/eq_amount/bass/mid/treble are the older model, kept
+    # so saved effect sets sound the same.
     eq_low: float = 0.0
     eq_lowmid: float = 0.0
     eq_mid: float = 0.0

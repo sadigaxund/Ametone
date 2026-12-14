@@ -25,7 +25,7 @@ export function FilterPopover({ items, onBatchEdit, phone = false }: Props) {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      {/* Icon-only; the active count sits on the corner (mock T2). */}
+      {/* Icon-only; the active count sits on the corner. */}
       <Tooltip content="Filter">
         <PopoverTrigger asChild>
           <Button variant="secondary" size="sm" className="relative shrink-0" aria-label={count ? `Filters, ${count} active` : "Filters"}>

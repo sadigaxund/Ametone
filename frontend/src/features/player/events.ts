@@ -125,7 +125,7 @@ export function initPlayer() {
     usePlayerTime.setState({ currentTime: el.currentTime, duration: el.duration });
     updatePosition();
     listenTime(el.currentTime, el.duration, !el.paused);
-    // Crossfade: the last seconds start the next track over this one's end (crossfade.ts); else "ended" cuts as before.
+    // Crossfade: the last seconds start the next track over this one's end (crossfade.ts); else "ended" cuts.
     if (fadeWindow(el) && hasNextAuto() && usePlayer.getState().sleep !== "eot") {
       listenFinished();
       clearResume();

@@ -202,7 +202,7 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
     return r;
   } catch (e) {
     const gone = e instanceof TypeError || (e instanceof DOMException && e.name === "TimeoutError");
-    // Away only after this server was seen once (its lists are here); a first connection fails as before.
+    // Away only after this server was seen once (its lists are here); a first connection fails as an error.
     if (!gone || !(await recall("/config"))) throw e;
     if (await pickAddress(true)) return remoteFetch(method, path, init, real); // another address answers
     await goAway();

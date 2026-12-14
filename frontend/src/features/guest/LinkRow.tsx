@@ -7,7 +7,7 @@ import { enqueue, playList, playNext, usePlayer } from "@/features/player";
 import { shortCount } from "@/util/count";
 import { heartKey, heartLinkTrack } from "./linkHearts";
 
-/** One track of someone else's link (LinkView): plays from here, its heart counts on the link (B2 as on the web page). */
+/** One track of someone else's link (LinkView): plays from here, its heart counts on the link (as on the web page). */
 export function LinkRow({ t, list, index, title, showHearts, counts }: { t: LibraryItem; list: LibraryItem[]; index: number; title: string; showHearts: boolean; counts: Record<string, number> }) {
   const active = usePlayer((s) => s.track?.id === t.id);
   const count = counts[heartKey(t)] ?? 0;

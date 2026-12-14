@@ -100,5 +100,5 @@ export const apiPut = <T>(path: string, body?: unknown, opts?: RequestOptions) =
 export const apiDelete = <T>(path: string, opts?: RequestOptions) =>
   request<T>("DELETE", path, undefined, opts);
 
-/** Same encoding as the legacy UI (`encodeURIComponent`). */
+/** Encodes a path or query part; spaces become %20, as in the addresses the server makes. */
 export const enc = encodeURIComponent;

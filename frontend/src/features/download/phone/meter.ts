@@ -13,7 +13,7 @@ export function meterElement(el: HTMLAudioElement, resume: () => void) {
     analyser.connect(ctx.destination);
     src = { analyser, pause: () => el.pause(), resume };
   } catch {
-    // No Web Audio here: it plays unmeasured, as before.
+    // No Web Audio here: it plays unmeasured.
     void ctx?.close();
     ctx = null;
   }

@@ -47,7 +47,7 @@ export interface EffectsState {
   mono: boolean;
 }
 
-/** Defaults: everything off except the old UI's observed ones (plan T3): -16 LUFS loudness, -40 dB trim. */
+/** Defaults: everything off except -16 LUFS loudness and -40 dB trim. */
 export const EFFECT_DEFAULTS: EffectsState = {
   groupOn: { tone: true, enhance: true, space: true, speed: true, output: true },
   eqProfile: "",

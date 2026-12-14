@@ -7,7 +7,7 @@ import { isNone, type Facet } from "./facets";
 
 export const facetsKey = ["facets"] as const;
 
-/** `GET /facets` (which groups have a custom cover); refetched on every entry to the library (plan T8). */
+/** `GET /facets` (which groups have a custom cover); refetched on every entry to the library. */
 export function useFacetCovers() {
   const query = useQuery<FacetCovers>({ queryKey: facetsKey, queryFn: getFacets, refetchOnMount: "always" });
   const ver = useLibraryUi((s) => s.facetVer);

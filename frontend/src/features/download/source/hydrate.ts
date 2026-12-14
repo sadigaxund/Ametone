@@ -16,7 +16,7 @@ export function onSourceReady(data: SourceInfo | UploadInfo, opts: { url?: strin
   const thumb = data.thumbnail || "";
   const dataThumb = thumb.startsWith("data:");
 
-  // Plan T7: offsets from the previous source never clamp the new one.
+  // The previous source's silence and trim do not apply to the new one.
   invalidateSilence();
   usePreview.getState().reset();
   src.patch({

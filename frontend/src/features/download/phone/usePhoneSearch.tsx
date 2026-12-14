@@ -64,7 +64,7 @@ export function usePhoneSearch(active: boolean): PhoneSearch {
     setRefused(r.state !== "granted");
     if (r.state === "granted") setResults((await p!.listAudio({ query: "", exclude: await exclude(), all })).files);
   });
-  // Several can be picked (mock S1): each file is a row whose id is its uri; adding them looks again.
+  // Several can be picked: each file is a row whose id is its uri; adding them looks again.
   const rows: PhoneRow[] = useMemo(() => (results ?? []).map((r) => ({ ...r, id: r.uri })), [results]);
   if (!p || !active) return { available: !!p, field: null, below: null };
 

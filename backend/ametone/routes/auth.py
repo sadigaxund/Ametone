@@ -15,7 +15,7 @@ def current(request: Request):
 
 
 def require_admin(request: Request) -> None:
-    """Admins only, once sign-in is on (before that, everyone, as before)."""
+    """Admins only once sign-in is on; everyone while it is off."""
     if auth.enabled():
         u = current(request)
         if not auth.at_least(u, "admin"):

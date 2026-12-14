@@ -52,8 +52,7 @@ export async function openPhoneFile(f: Pick<ScannedFile, "uri" | "name">) {
 export async function savePhoneFile(): Promise<boolean> {
   const f = usePhoneImport.getState().file;
   if (!f) return false;
-  // The same file already in the Music Folder (picked from it, or saved before): a second copy only when asked for
-  // (2026-12-07: two "Turkish March" files, the second named "(1)").
+  // The same file already in the Music Folder (picked from it, or saved before): a second copy only when asked for.
   const same = (await phoneDoc()).tracks.find((t) => t.name.replace(/ \(\d+\)(\.[^.]+)$/, "$1") === f.name && t.size === f.size);
   if (same && !(await confirm({
     title: "Already in your library",

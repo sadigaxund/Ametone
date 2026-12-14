@@ -42,7 +42,7 @@ function VersionLine() {
 }
 
 export function SettingsView() {
-  const loaded = useConfig((s) => s.status === "ready" || s.status === "failed"); // failed: shown as before (server address, sign-in)
+  const loaded = useConfig((s) => s.status === "ready" || s.status === "failed"); // failed: the server address and sign-in still show
   // Nothing until the server's config is here: the sections and the header's tabs depend on it.
   return loaded ? <SettingsPage /> : null;
 }

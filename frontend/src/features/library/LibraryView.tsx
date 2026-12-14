@@ -76,7 +76,7 @@ function SourceList({ source, data, manual }: ListProps) {
   const loading = data.status === "pending" || v.playlistStatus === "pending";
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {/* Browse has its cover row; every other list has the shared header (mock H1 + A2). */}
+      {/* Browse has its cover row; every other list has the shared header. */}
       {source.type === "all" ? <BrowseBand items={data.items} /> : !loading && <SourceHeader source={source} tracks={v.visible} playlist={v.playlist} />}
       <LibraryToolbar items={data.items} v={v} playlistOrder={v.playlist?.kind === "manual" || (v.playlist?.kind === "dynamic" && !!v.playlist.sort?.field)} />
       {loading ? <TrackListSkeleton /> : <TrackList v={v} libraryCount={data.items.length} contextLabel={label} manualPlaylists={manual} />}
@@ -104,7 +104,7 @@ const ScreenBody = memo(function ScreenBody() {
   const { manual } = usePlaylists();
   const canEdit = useCanEdit();
 
-  // Each screen starts at the top (legacy `showView` reset the scroll).
+  // Each screen starts at the top.
   useEffect(() => {
     document.getElementById("app-main")?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
@@ -134,7 +134,7 @@ function LibraryScreens() {
     return () => document.documentElement.removeAttribute("data-lib-locked");
   }, [mobile]);
 
-  // Remember the last list-like screen so the editor and batch edit return to it (legacy kept `currentSource`).
+  // Remember the last list-like screen so the editor and batch edit return to it.
   const patchUi = useLibraryUi((st) => st.patch);
   const key = rest.join("/");
   useEffect(() => {

@@ -32,7 +32,7 @@ function TracksBar() {
     onCreate: (name) => selNewPlaylist(name),
   });
   if (ctx?.kind === "unresolved") {
-    // Unresolved (mock I4): its own actions, the import choices first.
+    // Unresolved: its own actions, the import choices first.
     return (
       <ActionsBar what="tracks" actions={[
         { label: "Add as They Are", icon: <CheckCheck aria-hidden />, onSelect: () => void selAddAsTheyAre() },

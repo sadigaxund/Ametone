@@ -70,7 +70,7 @@ export function wavesLook(kind: WaveKind, ridge: { truth: boolean; mirror: boole
       shape = `${truth}${mirror}`;
       hist.length = 0; // a switch starts the range over
     }
-    // Tall screens (phones): lower ridges that rise more slowly, in proportion to the width; wide screens as before.
+    // Tall screens (phones): lower ridges that rise more slowly, in proportion to the width.
     const narrow = Math.min(1, w / h);
     const spec = truth ? Array.from(measureSpectrum(st, 48, dt, reaction)) : Array.from(music.lvl, (v) => v * reaction);
     const live = mirror ? [...spec, ...spec.slice().reverse()] : spec;

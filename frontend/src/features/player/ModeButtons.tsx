@@ -3,7 +3,7 @@ import { Button, Tooltip } from "my-you-eye";
 import { usePlayer } from "@/stores/playerStore";
 import { cycleRepeat, setShuffle } from "./playback";
 
-/** The player's on/off look (mock P1): accent icon plus a small dot under it while on; outline-muted when off. */
+/** The player's on/off look: accent icon plus a small dot under it while on; outline-muted when off. */
 function OnDot({ on }: { on: boolean }) {
   return on ? <span aria-hidden className="absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-primary" /> : null;
 }

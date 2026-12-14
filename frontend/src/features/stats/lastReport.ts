@@ -50,6 +50,6 @@ export function keepReport(range: StatsRange, data: Stats) {
   try {
     localStorage.setItem(KEY, JSON.stringify({ who: w, day, reports: { ...reports, [range]: data } } satisfies Kept));
   } catch {
-    /* storage full or off: the next first open waits for the server, as before */
+    /* storage full or off: the next first open waits for the server */
   }
 }

@@ -1,5 +1,5 @@
 // Typed filter rules. A rule is the stored
-// `{field, value}` plus an optional `op` and `unit`; a rule without `op` is the old "contains" and matches as before.
+// `{field, value}` plus an optional `op` and `unit`; a rule without `op` is "contains".
 import type { LibraryItem, PlaylistFilter } from "@/api";
 import { fmtTotal } from "./listMeta";
 

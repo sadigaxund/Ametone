@@ -209,8 +209,7 @@ export const editSource = (id: number) =>
 export const reprocessTrack = (id: number, body: ReprocessBody | { fx: Fx; start_time?: number | null; end_time?: number | null }) =>
   apiPost<LibraryItemDetail>(`/library/${id}/reprocess`, body);
 
-// `?v=` is `encodeURIComponent(updated_at)` exactly like the legacy UI (and the backend's
-// /cache-plan), so service-worker cache keys line up. URLSearchParams would write spaces as "+".
+// `?v=` uses encodeURIComponent like the backend's /cache-plan, so cache keys match; URLSearchParams writes "+".
 /** A track's cover. `size`: a small copy about that many pixels across (lists 96, cards 300); omit for the original. */
 export const coverUrl = (id: number, updatedAt: string, size?: number) =>
   mediaUrl(`${GUEST ? guestPath("/api") : "/library"}/${GUEST ? "cover/" : ""}${id}${GUEST ? "" : "/cover"}?v=${enc(updatedAt || "")}${size ? `&s=${size}&f=1` : ""}`);

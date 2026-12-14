@@ -29,7 +29,7 @@ const LOOKS: { id: Look; name: string; line: string }[] = [
   { id: "none", name: "None", line: "Plain" },
 ];
 
-/** Settings › Display › Background: the looks as small picture cards (mock 12). */
+/** Settings › Display › Background: the looks as small picture cards. */
 export function LookPicker({ value }: { value: Look }) {
   const small = useImageUrl(8);
   const own = small ? { backgroundImage: `url("${small}")`, backgroundSize: "cover", backgroundPosition: "center" } : null;

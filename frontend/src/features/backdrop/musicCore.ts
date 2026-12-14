@@ -165,7 +165,7 @@ export function measureSpectrum(st: SpectrumState, m: number, dt: number, reacti
     const pos = ((b + 0.5) / m) * n - 0.5, j = Math.max(0, Math.min(n - 2, Math.floor(pos))), f = Math.min(1, Math.max(0, pos - j));
     const v = point(j) * (1 - f) + point(j + 1) * f;
     const hz = 40 * (12000 / 40) ** ((b + 0.5) / m);
-    db[b] = v + 3 * Math.log2(hz / 1000); // the tilt, as in the mock: highs lifted, lows lowered, 0 at 1 kHz
+    db[b] = v + 3 * Math.log2(hz / 1000); // the tilt: highs lifted, lows lowered, 0 at 1 kHz
     loudest = Math.max(loudest, db[b]!);
   }
   // The ceiling follows quieter passages down, but never past 30 dB under the track's loudest moment (0 dB here):

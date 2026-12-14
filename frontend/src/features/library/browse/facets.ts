@@ -1,4 +1,4 @@
-// Browse-by grouping (legacy library.js `browseValuesFor`, `customTokens`, facet `sourceItems`).
+// Browse-by grouping: the values of a field and the tracks of a value.
 import type { LibraryItem } from "@/api";
 
 export const BROWSE_FIELDS: { field: string; label: string }[] = [

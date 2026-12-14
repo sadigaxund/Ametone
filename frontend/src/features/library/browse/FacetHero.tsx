@@ -34,7 +34,7 @@ export function FacetHero({ field, value, cover, hasCustomCover, visible, all }:
   const stats = useListStats(visible);
   const c = useCrumbs();
   const pinned = useIsPinned(field, value);
-  // Every group can be kept offline: artists and albums by name (as before), any other group by field and value.
+  // Every group can be kept offline: artists and albums by name, any other group by field and value.
   const none = isNone(value);
   const name = facetName(field, value);
   const keep: KeptItem = !none && (field === "artist" || field === "album") ? { kind: field, key: value, name: value } : { kind: "group", key: `${field}\u0000${value}`, name };

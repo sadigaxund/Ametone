@@ -41,7 +41,6 @@ export async function backgroundBatch(fresh: { job: Job; size: number }[]): Prom
   const bg = await manager();
   if (!bg) return new Set();
   try {
-    // A batch started before the rename runs under the old id (drop with legacyKeys.ts).
     const running = await bg.get(BG_ID);
     if (running) {
       const now = performance.now();

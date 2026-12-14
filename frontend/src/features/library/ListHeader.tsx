@@ -35,7 +35,7 @@ interface Props {
   /** The list keeps up to date by itself (SHR-28): waves in the top right corner, which say this (place F). */
   live?: string;
   title: string;
-  /** Stat cards under the header (U1): Tracks, Length, Size, Plays; a Shared list's Ends In, Opens... */
+  /** Stat cards under the header: Tracks, Length, Size, Plays; a Shared list's Ends In, Opens... */
   stats: Stat[];
   /** One muted line under the title (a Shared list's address, a Stats list's detail). */
   sub?: ReactNode;
@@ -48,11 +48,11 @@ interface Props {
   keep?: KeptItem;
   /** Replaces the Keep Offline segment (On This Device: a Storage button). */
   middle?: ReactNode;
-  /** Items of the editing menu (behind a pencil, mock 3); no pencil when absent. */
+  /** Items of the editing menu (behind a pencil); no pencil when absent. */
   menu?: ReactNode;
-  /** What Share shares (third in the bar, mock 3); no Share when absent. */
+  /** What Share shares (third in the bar); no Share when absent. */
   share?: ShareTarget;
-  /** A Browse group's pin to the Library sidebar (P1): filled while pinned. */
+  /** A Browse group's pin to the Library sidebar: filled while pinned. */
   pin?: { pinned: boolean; onToggle: () => void };
   /** Extra segments at the end of the bar (a Shared list's Copy Link, Add Tracks, Extend...). */
   extra?: ReactNode;
@@ -173,7 +173,7 @@ export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover,
   );
 }
 
-/** The stat cards (U1): fill the row on a wide header, scroll sideways in one row on a narrow one (C2). A list kept
+/** The stat cards: fill the row on a wide header, scroll sideways in one row on a narrow one. A list kept
  *  offline that is still downloading gets an "Offline" card ("182 of 230"). */
 function StatCards({ stats, keep }: { stats: Stat[]; keep?: KeptItem }) {
   const progress = useKeptProgress(keep?.kind ?? "track", keep?.key ?? "");
@@ -207,7 +207,7 @@ function SaveSegment({ tracks, title }: { tracks: LibraryItem[]; title: string }
   );
 }
 
-/** Keep Offline (R3 Quiet): a plain arrow; pink and softly pulsing while it downloads, pink once everything is
+/** Keep Offline: a plain arrow; pink and softly pulsing while it downloads, pink once everything is
  *  stored. Progress is in the tooltip and the meta line ("182 of 230 offline"), never drawn on the button. */
 function KeepSegment({ item }: { item: KeptItem }) {
   const available = useKeepAvailable();

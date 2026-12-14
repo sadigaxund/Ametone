@@ -35,7 +35,7 @@ export function PairRow() {
       controlWidth="auto"
       description={<Desc>{live ? `Type it on the other device. Ends in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}.` : "Sign in a phone with a code."}</Desc>}
     >
-      {/* Mock A: the code in a field with its copy button; on a phone the field fills the line. */}
+      {/* The code in a field with its copy button; on a phone the field fills the line. */}
       <span className="flex min-w-0 items-center gap-2">
         {live && (
           <span className="w-44 @max-[36rem]/settings-row:w-auto @max-[36rem]/settings-row:min-w-0 @max-[36rem]/settings-row:flex-1">

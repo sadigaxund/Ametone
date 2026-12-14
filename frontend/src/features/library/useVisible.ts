@@ -34,7 +34,7 @@ export interface Visible {
   missingOnly: boolean;
 }
 
-/** Legacy `sourceItems()` -> `applyFilters` -> `applySort`. Dynamic playlists are evaluated client-side. */
+/** The list's tracks, filtered and sorted. Dynamic playlists are evaluated in the page. */
 export function useVisible(source: ListSource, items: LibraryItem[], opts?: { ordered?: boolean }): Visible {
   const ui = useListUi();
   const stored = useStoredIds();

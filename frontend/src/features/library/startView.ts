@@ -5,7 +5,7 @@ import { paths } from "./route";
 
 const KEY = "ametone.libraryStart";
 /** "all" | "favorites" | "offline" | "unresolved" | "playlist:<id>" | "folder:<key>" | "pin:<field>\u0000<value>";
- *  "browse" (before) reads as "all". */
+ *  An older "browse" reads as "all". */
 export type StartView = string;
 
 const read = (): StartView => {

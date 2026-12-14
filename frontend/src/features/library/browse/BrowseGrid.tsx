@@ -29,7 +29,7 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
   const rowRef = useRef<HTMLDivElement>(null);
   const all = facetsFor(items, field);
   const shown = open ? all : all.slice(0, ROW_LIMIT);
-  useDragScroll(rowRef, !open && shown.length > 0); // mouse: drag or wheel scrolls the card row sideways (mock M1)
+  useDragScroll(rowRef, !open && shown.length > 0); // mouse: drag or wheel scrolls the card row sideways
   const capture = useFlip(rowRef, open);
   const fit = useColumns(rowRef, shown.length > 0);
   const circular = field === "artist";

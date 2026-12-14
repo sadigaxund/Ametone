@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-/** Legacy key (library.js `ametone.browsePins`): custom metadata keys pinned as Browse-by tabs. */
+/** Storage key: custom metadata keys pinned as Browse-by tabs. */
 export const BROWSE_PINS_KEY = "ametone.browsePins";
 
 function load(): string[] {

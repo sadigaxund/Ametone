@@ -20,8 +20,8 @@ export function recoverOnce(el: HTMLAudioElement, why: string): boolean {
   if (!server) return false;
   const at = el.currentTime;
   const play = !el.paused || why === "stalled";
-  // A file on this phone has no service worker in front of it: the same address once more (2026-12-06: "&net=1" on
-  // it became part of the file name, so the retry could never work).
+  // A file on this phone has no service worker in front of it: the same address once more, without a
+  // query, which would become part of the file name.
   setSource(el, server.includes("/_capacitor_") ? server : withParam(server, "net=1"));
   el.addEventListener(
     "loadedmetadata",

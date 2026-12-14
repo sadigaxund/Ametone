@@ -102,7 +102,7 @@ def suggestions(kind: Optional[str] = Query(None), field: Optional[str] = Query(
     if field in ("artist", "genre"):
         return {"suggestions": db.suggest_tags(field, q, limit)}
     if field == "album":
-        # Union of multi-value album tags and the legacy single-album column.
+        # Every album value, plus the single-album column.
         out, seen = [], set()
         for v in db.suggest_tags("album", q, limit) + db.suggest_values("album", q, limit):
             if v.lower() not in seen:

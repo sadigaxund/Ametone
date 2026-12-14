@@ -17,8 +17,8 @@ from .jobs import ALLOWED_UPLOAD_EXTS
 
 
 def cleanup_stale_sidecars():
-    """Remove archived originals no track uses any more. A track whose file is not there keeps its record, its place in
-    playlists and its original (LIB-59; every start deleted all three, also when the file had only been moved)."""
+    """Remove archived originals no track uses. A track whose file is missing keeps its record, its playlist places and its
+    original (LIB-59)."""
     if BROWSER_DOWNLOAD_MODE or folder.away():
         return
     writeback.flush()  # it reads the folder directly

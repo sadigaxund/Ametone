@@ -136,8 +136,7 @@ export class BackdropEngine {
         pctx.globalCompositeOperation = "source-over";
         pctx.fillStyle = css(bg);
         pctx.fillRect(0, 0, pcv.width, pcv.height);
-        // A look that fails on an odd frame (a canvas with no size yet) skips the frame (2026-12-06: Bars with a
-        // zero-width window stopped the app).
+        // A look that fails on an odd frame (a canvas with no size yet) skips the frame.
         try {
           drawer.draw({ x: pctx, w: pcv.width, h: pcv.height, t: motion ? this.clock : 0, dt: motion ? dt : 0, pal: col.now, bg, amount: p.amount[ml], reaction });
         } catch (e) {

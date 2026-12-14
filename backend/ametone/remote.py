@@ -249,7 +249,7 @@ def init(cache_root: str) -> None:
     global _root
     _root = os.path.join(cache_root, "remote")
     os.makedirs(os.path.join(_root, "answers"), exist_ok=True)
-    # The audio copy this backend used to keep is replaced by the page's offline engine: free its space once.
+    # Remove an older version's audio copies; the page's offline engine keeps tracks now.
     old = os.path.join(_root, "offline")
     if os.path.isdir(old):
         import shutil
@@ -629,7 +629,7 @@ async def _send(request: Request, base: str) -> Response:
                              background=BackgroundTask(resp.aclose))
 
 
-# ------------------------------------------------------------------------------------------------- save (step 2)
+# ------------------------------------------------------------------------------------------------- save
 
 class UploadError(RuntimeError):
     """A save into the owner's library failed; the message is one plain sentence for the UI."""

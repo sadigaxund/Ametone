@@ -5,7 +5,7 @@ import { InfoTip } from "@/features/settings/InfoLabel";
  *  `wide` controls span the slot. On a card under 28rem each label sits above its control. */
 export const ROW_GRID =
   "grid min-h-10 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-y-1 py-1 @md:grid-cols-[8.5rem_minmax(0,1fr)_2.5rem] @md:gap-y-0 @md:py-0";
-/** The label cell: its own line above the control on a narrow card (mock N2), the first column on a wide one. */
+/** The label cell: its own line above the control on a narrow card, the first column on a wide one. */
 export const LABEL_CELL = "col-span-2 flex min-w-0 items-center gap-1 pr-2 text-sm @md:col-span-1";
 
 interface Props {

@@ -28,7 +28,7 @@ export function RuleEditor({ items, onAdd, initialField = "genre" }: { items: Li
     const v = value.trim();
     let rule: PlaylistFilter | null;
     if (kind === "bool") rule = { field, value: yes };
-    else if (kind === "text") rule = v ? { field, value: v, ...(op === "not" ? { op } : {}) } : null; // "contains" stays op-less, as before
+    else if (kind === "text") rule = v ? { field, value: v, ...(op === "not" ? { op } : {}) } : null; // "contains" has no `op`
     else if (kind === "date" && op === "never") rule = { field, op, value: "" };
     else if (kind === "date") rule = /^\d+$/.test(v) && Number(v) > 0 ? { field, op, value: v, unit } : null;
     else if (kind === "duration") {

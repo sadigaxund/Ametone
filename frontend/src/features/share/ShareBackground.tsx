@@ -67,7 +67,7 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
   const local = useMemo(() => (value.picture ? URL.createObjectURL(value.picture) : ""), [value.picture]);
   useEffect(() => () => { if (local) URL.revokeObjectURL(local); }, [local]);
   const picture = value.picture === undefined ? pictureUrl ?? "" : local;
-  // A link made before 2026-12-14 may still say "image" (the picture's colour): Native since then.
+  // An older link may say "image": shown as Native.
   const s = { ...DEFAULTS, ...value.settings, accent: value.settings.accent && value.settings.accent !== "image" ? value.settings.accent : DEFAULTS.accent };
   const set = (patch: ShareDisplay) => onChange({ ...value, settings: { ...value.settings, ...patch } });
   const pic = value.look === "image";
@@ -156,7 +156,7 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
   );
 }
 
-/** A switch line of the dialogs (S1): a label with an (i) hint, the control at the end. */
+/** A switch line of the dialogs: a label with an (i) hint, the control at the end. */
 export function HintLine({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 text-sm">

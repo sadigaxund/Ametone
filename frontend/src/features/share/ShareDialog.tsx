@@ -50,7 +50,7 @@ export function worksFor(d: ShareDuration) {
   return d === "forever" ? "Works until you end it." : d === "once" ? "Works for the first person to play it." : `Works for ${DURATIONS.find((x) => x.value === d)!.label} from now.`;
 }
 
-/** Share a list or a track (mock 4): how long, an optional ending, Keep Up to Date, saving files, hearts, the display. */
+/** Share a list or a track: how long, an optional ending, Keep Up to Date, saving files, hearts, the display. */
 export function ShareDialog() {
   const qc = useQueryClient();
   const { target, back } = useShareDialog();
@@ -143,7 +143,7 @@ export function ShareDialog() {
   );
 }
 
-/** A switch with its label and an (i) hint (S1: no help text in view). */
+/** A switch with its label and an (i) hint (no help text in view). */
 export function SwitchLine({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
     <div className="flex items-center justify-between gap-4 text-sm">
