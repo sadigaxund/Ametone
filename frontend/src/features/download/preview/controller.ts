@@ -44,12 +44,15 @@ export function getPlayer(): SegmentPlayer {
   return player;
 }
 
-/** Pause where it is. */
-export const pausePreview = () => player?.pause();
+/** Pause where it is; one still loading does not start. */
+export function pausePreview() {
+  dropStart();
+  player?.pause();
+}
 
 /** The view went away: the preview stops, and the logo no longer offers it. */
 export function stopPlayback() {
-  player?.pause();
+  pausePreview();
   setLiveSource(null, false);
 }
 
@@ -158,20 +161,36 @@ export function invalidateSilence() {
   silenceSeq++;
 }
 
-/** Click on the play button. */
+/** The play that waits for its first sound (the server may still fetch the track). */
+let starting: AbortController | null = null;
+function dropStart() {
+  if (!starting) return;
+  starting.abort();
+  starting = null;
+  patch({ loading: false, waiting: false });
+}
+
+/** Click on the play button: play, pause, or stop waiting for a play that still loads. */
 export function togglePreview() {
+  if (starting || (player && !player.paused)) return pausePreview();
+  startPreview();
+}
+
+function startPreview() {
   const pl = getPlayer();
-  if (!pl.paused) {
-    pl.pause();
-    return;
-  }
   const src = sourceParam();
   const fx = currentFx();
   const id = mixId(src, fx);
   const pv = usePreview.getState();
   const at = pv.pointer && pv.currentTime >= rangeStart() && pv.currentTime < rangeEnd() ? pv.currentTime : rangeStart();
+  starting?.abort();
+  const mine = (starting = new AbortController());
   patch({ loading: true });
-  void pl.play(id, src, fx, at).finally(() => patch({ loading: false }));
+  void pl.play(id, src, fx, at, mine.signal).finally(() => {
+    if (starting !== mine) return;
+    starting = null;
+    patch({ loading: false });
+  });
 }
 
 let fxTimer: ReturnType<typeof setTimeout> | undefined;
@@ -183,6 +202,7 @@ export function onEffectChange() {
     const pl = getPlayer();
     const src = sourceParam();
     if (!useSource.getState().loaded) return;
+    if (starting) return startPreview(); // not heard yet: it starts with the new settings
     const fx = currentFx();
     void pl.switchTo(mixId(src, fx), src, fx);
   }, 120);
@@ -191,6 +211,7 @@ export function onEffectChange() {
 /** Drop the loaded mix (new source / New). */
 export function resetPreviewSession() {
   clearTimeout(fxTimer);
+  dropStart();
   player?.stop();
   patch({ waiting: false, readyUntil: 0 });
   setSource(null);

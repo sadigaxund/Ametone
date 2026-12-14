@@ -1,6 +1,7 @@
 // The waiting changes while the server is there: sent by themselves, and what the page shows of it.
 import { create } from "zustand";
 import type { LibraryList } from "../libraryChanges";
+import { apiUrl } from "../server";
 import { sendWaiting, takeSent } from "./send";
 import { amend } from "./store";
 import { pendingCount } from "./writes";
@@ -11,6 +12,9 @@ export const useAway = create<{ away: boolean; since: string | null; pending: nu
  *  there; `detail`: how many it refused. */
 export const SERVER_BACK_EVENT = "ametone:server-back";
 
+/** The desktop app's backend answers either way: it is asked whether the library's server does. */
+export const relayOnline = () =>
+  fetch(apiUrl("/remote/probe"), { method: "POST", signal: AbortSignal.timeout(15000) }).then((r) => r.json() as Promise<{ online?: boolean }>).then((st) => !!st.online).catch(() => false);
 
 /** The waiting changes went out: the lists load again, whole when some of them were shown here only until now (a list
  *  asked for as changes would leave out a track the server did not change). */

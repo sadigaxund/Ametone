@@ -47,12 +47,12 @@ export class SegmentPlayer {
   }
 
   /** Play from `at` (song seconds), with `src`/`fx` as the mix. */
-  async play(id: string, src: PreviewSource, fx: Fx, at: number) {
+  async play(id: string, src: PreviewSource, fx: Fx, at: number, signal?: AbortSignal) {
     const my = ++this.seq;
     this.h.onWaiting(true);
     const ctx = this.ctx();
     await ctx.resume();
-    const mix = await this.load(id, src, fx);
+    const mix = await this.load(id, src, fx, signal);
     if (!mix || my !== this.seq) return;
     const first = await this.store.request(mix, this.segAt(mix, at), true);
     if (my !== this.seq) return;
@@ -152,11 +152,12 @@ export class SegmentPlayer {
     return this.ctxObj;
   }
 
-  private async load(id: string, src: PreviewSource, fx: Fx): Promise<Mix | null> {
+  private async load(id: string, src: PreviewSource, fx: Fx, signal?: AbortSignal): Promise<Mix | null> {
     if (this.mix?.id === id) return this.mix;
     try {
-      return { id, src, fx, info: await getMixInfo(src, fx) };
+      return { id, src, fx, info: await getMixInfo(src, fx, signal) };
     } catch (e) {
+      if (signal?.aborted) return null;
       console.warn("Preview failed", e);
       this.h.onError("The preview could not play");
       return null;

@@ -19,7 +19,7 @@ export interface PreviewState {
   opened: { trim: string; savedTrim: number | null; start: number; end: number } | null;
   /** Play button shows "pause" (the `.playing` class). */
   playing: boolean;
-  /** A mix is loading (the play button ignores clicks; it never shows a spinner). */
+  /** Play was pressed and nothing is heard yet: the button shows it, and a press stops it. */
   loading: boolean;
   /** Playhead visible. */
   pointer: boolean;

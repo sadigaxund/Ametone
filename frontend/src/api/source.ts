@@ -75,4 +75,4 @@ export const uploadSource = async (file: File, opts: { signal?: AbortSignal; onP
   return apiPost<UploadInfo>("/upload", fd, { signal: opts.signal });
 };
 export const getSilenceInfo = (q: { url?: string; source_id?: string; silence_thresh: number }) =>
-  apiGet<SilenceInfo>("/silence-info", { query: q });
+  apiGet<SilenceInfo>("/silence-info", { query: q, patient: true });

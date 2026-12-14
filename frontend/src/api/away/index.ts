@@ -1,13 +1,12 @@
-// Server away: a page at another address remembers the server's lists, shows them when it stops answering and lets
-// changes wait (writes.ts) until it answers again.
+// Server away: a page at another address shows the remembered lists and lets changes wait until it answers again.
 import { applyChanges, type LibraryChanges, type LibraryList } from "../libraryChanges";
 import { REMOTE_PAGE } from "@/app/appBuild";
-import { apiUrl, authHeaders } from "../server";
-import { pickAddress } from "../addresses";
+import { apiUrl, authHeaders, serverLink } from "../server";
+import { pickAddress, useAddresses } from "../addresses";
 import type { AppConfig } from "../config";
 import { enqueue, recall, remember } from "./store";
 import { sendAndWait, sendWaiting } from "./send";
-import { back, sendNow, stopRetry, useAway, watchWaiting } from "./waiting";
+import { back, relayOnline, sendNow, stopRetry, useAway, watchWaiting } from "./waiting";
 import { noteConfig, ownLibrary, who } from "./who";
 import { AWAY_DETAIL, changeOf, pendingCount, writeAway, type Change } from "./writes";
 
@@ -51,7 +50,7 @@ async function goAway() {
 /** Is the server back? Then send what waited and tell the page to load everything again. */
 async function check() {
   const ok = relay
-    ? await fetch(apiUrl("/remote/probe"), { method: "POST", signal: AbortSignal.timeout(15000) }).then((r) => r.json() as Promise<{ online?: boolean }>).then((st) => !!st.online).catch(() => false)
+    ? await relayOnline()
     : await pickAddress(true).then(askConfig).catch(() => false);
   if (!ok) return;
   if ((await sendWaiting()) === "away") return; // stopped answering mid-way: the rest wait for the next check
@@ -60,6 +59,15 @@ async function check() {
   useAway.setState({ away: false });
   await back();
   void sendNow(); // what it could not take just now
+}
+
+/** A request got no answer: "moved" when another address of the server answers and is used now, "there" when the server
+ *  answers and only that request was slow or cut off, "gone" when nothing answers. */
+async function ask(): Promise<"moved" | "there" | "gone"> {
+  if (relay) return (await relayOnline()) ? "there" : "gone";
+  if (await pickAddress(true)) return "moved";
+  const seen = REMOTE_PAGE ? useAddresses.getState().checks[serverLink().base]?.ok : undefined;
+  return (seen ?? (await askConfig().catch(() => false))) ? "there" : "gone";
 }
 
 /** The server's /config, noting whose the waiting changes are. */
@@ -195,8 +203,9 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
     }
     if (m === "GET" && r.ok && KEEP.test(path) && (r.headers.get("content-type") ?? "").includes("json")) void r.clone().text().then((t) => keep(path, t));
     if (DOWN.has(r.status) && (await recall("/config"))) {
-      if (await pickAddress(true)) return remoteFetch(method, path, init, real); // another address answers
-      await goAway();
+      const server = await ask();
+      if (server === "there") return (await remembered(m, path)) ?? r;
+      if (server === "gone") await goAway();
       return remoteFetch(method, path, init, real);
     }
     return r;
@@ -204,17 +213,30 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
     const gone = e instanceof TypeError || (e instanceof DOMException && e.name === "TimeoutError");
     // Away only after this server was seen once (its lists are here); a first connection fails as an error.
     if (!gone || !(await recall("/config"))) throw e;
-    if (await pickAddress(true)) return remoteFetch(method, path, init, real); // another address answers
-    await goAway();
+    const server = await ask();
+    if (server === "there") {
+      const had = await remembered(m, path);
+      if (had) return had;
+      throw e;
+    }
+    if (server === "gone") await goAway();
     return remoteFetch(method, path, init, real);
   }
+}
+
+/** A list as it was last seen, when the server is there and only this request failed. */
+async function remembered(m: string, path: string) {
+  const v = m === "GET" && KEEP.test(path) ? await recall(memoryPath(path)) : undefined;
+  return v && answer(v);
 }
 
 /** A change made while the server is there: kept on the device first, then sent. Its answer is the server's; when the
  *  server does not answer it waits with the others, and the page goes on from the remembered lists. */
 async function press(c: Change): Promise<Response> {
   let a = await sendAndWait(c.op.id!);
-  if (!a && (await pickAddress(true))) a = await sendAndWait(c.op.id!); // another address answers
+  const server = a ? "there" : await ask();
+  if (server === "moved") a = await sendAndWait(c.op.id!);
+  if (!a && server === "there") a = "kept";
   if (!a) {
     await goAway();
     useAway.setState({ pending: await pendingCount() });

@@ -85,7 +85,7 @@ export async function startBackend(label, extra = {}) {
   const stop = async () => {
     try { await fetch(`${base}/library/write-now`, { method: "POST" }); } catch {}
     await down();
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
   };
   return { base, dir, api, upload, items, stop, down, back };
 }

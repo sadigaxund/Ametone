@@ -46,6 +46,8 @@ async function errorMessage(res: Response): Promise<string> {
 export interface RequestOptions {
   query?: Query;
   signal?: AbortSignal;
+  /** The server may need minutes for this answer (it fetches the track from its source first): no time limit. */
+  patient?: boolean;
 }
 
 async function request<T>(
@@ -58,7 +60,7 @@ async function request<T>(
   // the system gives up (minutes). Reads only: uploads and saves may take long.
   const full = withQuery(path, opts.query);
   const local = phoneAnswers(full);
-  const signal = opts.signal ?? (serverLink().base && !local && method === "GET" ? AbortSignal.timeout(path.startsWith("/auth/") || path.startsWith("/config") ? 6000 : 15000) : undefined);
+  const signal = opts.signal ?? (serverLink().base && !local && method === "GET" && !opts.patient ? AbortSignal.timeout(path.startsWith("/auth/") || path.startsWith("/config") ? 6000 : 15000) : undefined);
   const init: RequestInit = { method, signal, headers: authHeaders() };
   if (body instanceof FormData || body instanceof Blob) {
     init.body = body; // raw bytes (an upload piece) or a form: never JSON
