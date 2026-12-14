@@ -12,11 +12,14 @@ const HISTORY_KEPT = 50;
 
 /** Tracks by `track_id`. `order` null: the list's own. */
 interface Kept {
+  /** The track playing then: another one now means the place below is a track further. */
+  track: string;
   list: string[];
   order: number[] | null;
   pos: number;
   queue: string[];
   history: string[];
+  historyPos: number[];
   shuffle: boolean;
   repeat: RepeatMode;
   label: string;
@@ -29,8 +32,9 @@ function save(p: PlayerState) {
     if (!p.track) return localStorage.removeItem(KEY);
     if (p.track.file) return;
     const kept: Kept = {
+      track: trackKey(p.track),
       list: p.list.map(trackKey), order: p.order.every((x, i) => x === i) ? null : p.order, pos: p.pos,
-      queue: p.queue.map((e) => trackKey(e.track)), history: p.history.slice(-HISTORY_KEPT).map(trackKey),
+      queue: p.queue.map((e) => trackKey(e.track)), history: p.history.slice(-HISTORY_KEPT).map(trackKey), historyPos: p.historyPos.slice(-HISTORY_KEPT),
       shuffle: p.shuffle, repeat: p.repeat, label: p.contextLabel,
     };
     localStorage.setItem(KEY, JSON.stringify(kept));
@@ -79,8 +83,9 @@ export function keptList(track: LibraryItem, byKey: Map<string, LibraryItem>): P
   const at = order.findIndex((i) => list[i] === track);
   const find = (keys: string[]) => keys.flatMap((k) => byKey.get(k) ?? []);
   return {
-    list, order, pos: list[order[upTo] ?? -1] === track || at < 0 ? Math.max(0, upTo) : at,
+    list, order, pos: kept.track === trackKey(track) || at < 0 ? Math.max(0, upTo) : at,
     queue: find(kept.queue).map((t, i) => ({ qid: -1 - i, track: t })), history: find(kept.history ?? []),
+    historyPos: order.length === old.length ? (kept.historyPos ?? []) : [],
     shuffle: !!kept.shuffle, repeat: kept.repeat === "all" || kept.repeat === "one" ? kept.repeat : "off", contextLabel: kept.label ?? "",
   };
 }

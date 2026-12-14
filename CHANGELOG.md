@@ -17,7 +17,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ### Fixed
 - The app opened again after it was closed, or after the phone ended it, has its whole list: Next and Previous work, and Up Next, Shuffle and Repeat are as they were. Before, only the track came back, and the other devices lost the list too.
-- After a queued track from outside the list, the list goes on from its place and not from its second track.
+- When Up Next has played, the list goes on from where it was. Before, it went on from the queued track, or from its own second track.
 - The silence Trim slider no longer moves a cut you set yourself, or the one a track was saved with. Trim off gives back the whole track where you set no cut.
 - A slow answer no longer makes the apps say that the server cannot be reached. Play in Import waits while the server fetches the track, shows it on the button, and a second press stops it.
 - Deleting a track that is open in the editor with changes no longer asks about it when you edit another one.

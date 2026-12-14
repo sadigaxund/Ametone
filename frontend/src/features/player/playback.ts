@@ -23,8 +23,8 @@ export function playTrack(track: LibraryItem) {
 
 /** Remember the current track before moving away from it (Previous walks back through these). */
 export function pushHistory() {
-  const { track, history } = state();
-  if (track) patch({ history: [...history, track].slice(-HISTORY_MAX) });
+  const { track, history, historyPos, pos } = state();
+  if (track) patch({ history: [...history, track].slice(-HISTORY_MAX), historyPos: [...historyPos, pos].slice(-HISTORY_MAX) });
 }
 
 const currentIndex = () => {
@@ -49,7 +49,7 @@ function playListHere(all: LibraryItem[], from: number, contextLabel: string, op
   if (!track) return;
   pushHistory();
   if (opts.shuffle !== undefined) saveModes(shuffle, state().repeat);
-  patch({ list: tracks, contextLabel, shuffle, ...startOrder(tracks.length, startIndex, shuffle) });
+  patch({ list: tracks, contextLabel, shuffle, historyPos: [], ...startOrder(tracks.length, startIndex, shuffle) });
   playTrack(track);
 }
 
@@ -105,7 +105,7 @@ function closeHere() {
   el.pause();
   el.removeAttribute("src");
   el.load(); // lets go of the stream
-  patch({ track: null, playing: false, loading: false, list: [], contextLabel: "", queue: [], order: [], pos: 0, history: [], expanded: false });
+  patch({ track: null, playing: false, loading: false, list: [], contextLabel: "", queue: [], order: [], pos: 0, history: [], historyPos: [], expanded: false });
   usePlayerTime.setState({ currentTime: 0, duration: 0 });
   clearResume();
   nativeStop();
@@ -123,7 +123,7 @@ export function hasNextAuto(): boolean {
   if (queue.length) return true;
   if (!list.length) return false;
   if (repeat !== "off") return true;
-  const at = placeIn(order, pos, currentIndex());
+  const at = placeIn(order, pos, currentIndex(), list.length);
   return at + 1 < (order.length === list.length ? order.length : list.length);
 }
 
@@ -136,7 +136,7 @@ export function step(delta: 1 | -1, auto = false) {
 }
 
 function stepHere(delta: 1 | -1, auto: boolean, left = state().list.length + state().queue.length) {
-  const { queue, list, order, pos, repeat, shuffle, history } = state();
+  const { queue, list, order, pos, repeat, shuffle, history, historyPos } = state();
   if (delta > 0) {
     if (auto && repeat === "one" && state().track) {
       seekAudio(0);
@@ -155,8 +155,7 @@ function stepHere(delta: 1 | -1, auto: boolean, left = state().list.length + sta
       return;
     }
     if (!list.length) return;
-    // The order can be stale (a queued track played, or the list changed): continue from the current track.
-    let at = placeIn(order, pos, currentIndex());
+    let at = placeIn(order, pos, currentIndex(), list.length);
     let nextOrder = order.length === list.length ? order : identityOrder(list.length);
     if (at + 1 >= nextOrder.length) {
       if (repeat === "off") {
@@ -172,20 +171,21 @@ function stepHere(delta: 1 | -1, auto: boolean, left = state().list.length + sta
     const next = list[nextOrder[at + 1]!];
     if (!next) return;
     pushHistory();
-    patch({ order: nextOrder, pos: at + 1 });
+    patch({ order: nextOrder, pos: at + 1, ...(nextOrder === order ? {} : { historyPos: [] }) });
     playTrack(next);
     return;
   }
   if (history.length) {
     const prev = history[history.length - 1]!;
-    const idx = list.findIndex((x) => x.id === prev.id);
-    patch({ history: history.slice(0, -1), ...(idx >= 0 && order.includes(idx) ? { pos: order.indexOf(idx) } : {}) });
+    const was = order.length === list.length ? historyPos[historyPos.length - 1] : undefined;
+    const idx = order.indexOf(list.findIndex((x) => x.id === prev.id));
+    patch({ history: history.slice(0, -1), historyPos: historyPos.slice(0, -1), pos: was ?? (idx >= 0 ? idx : pos) });
     playTrack(prev);
     return;
   }
   if (!list.length) return;
-  const at = Math.max(0, order.indexOf(currentIndex()));
-  const back = at > 0 ? at - 1 : repeat === "all" ? order.length - 1 : -1;
+  const at = placeIn(order, pos, currentIndex(), list.length);
+  const back = order[at] !== currentIndex() ? at : at > 0 ? at - 1 : repeat === "all" ? order.length - 1 : -1;
   if (back < 0) {
     seekAudio(0);
     return;
@@ -208,11 +208,12 @@ export function setShuffle(on: boolean) {
   control(() => setShuffleHere(on));
 }
 function setShuffleHere(on: boolean) {
-  const cur = currentIndex();
   const n = state().list.length;
+  const { order, pos } = state();
+  const cur = order.length === n && order[pos] !== undefined ? order[pos] : currentIndex(); // the list's own place
   saveModes(on, state().repeat);
   if (cur < 0) patch({ shuffle: on });
-  else patch({ shuffle: on, ...(on ? { order: shuffledOrder(n, cur), pos: 0 } : { order: identityOrder(n), pos: cur }) });
+  else patch({ shuffle: on, historyPos: [], ...(on ? { order: shuffledOrder(n, cur), pos: 0 } : { order: identityOrder(n), pos: cur }) });
 }
 
 /** Repeat: off, then the whole list, then the current track. */
@@ -233,18 +234,5 @@ export const seek = (seconds: number) => control(() => {
 
 export { clearQueue, enqueue, playFromQueue, playNext, removeFromQueue } from "./queue";
 
-let sleepTimer: ReturnType<typeof setTimeout> | null = null;
-
-export function setSleep(mode: "off" | number | "eot") {
-  if (sleepTimer) clearTimeout(sleepTimer);
-  sleepTimer = null;
-  patch({ sleep: mode, sleepEndsAt: typeof mode === "number" ? Date.now() + mode * 60 * 1000 : null });
-  if (typeof mode === "number") {
-    sleepTimer = setTimeout(() => {
-      getAudio().pause();
-      setSleep("off");
-    }, mode * 60 * 1000);
-  }
-}
-
+export { setSleep } from "./sleep";
 export { syncLibrary, toggleFavorite, updateEverywhere, updateTrack } from "./trackSync";

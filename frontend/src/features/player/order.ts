@@ -27,9 +27,10 @@ export function startOrder(n: number, start: number, shuffle: boolean): { order:
   return shuffle ? { order: shuffledOrder(n, start), pos: 0 } : { order: identityOrder(n), pos: start };
 }
 
-/** The place in `order` of the list's track `cur`. A track from outside the list (-1: a queued one) leaves it where it was. */
-export const placeIn = (order: number[], pos: number, cur: number) =>
-  cur < 0 || order[pos] === cur ? pos : Math.max(0, order.indexOf(cur));
+/** The place in `order`, kept while queued tracks play. Only an order that no longer fits its list (`n` tracks) gives the
+ *  place of the track playing now, `cur`. */
+export const placeIn = (order: number[], pos: number, cur: number, n: number) =>
+  order.length === n && order[pos] !== undefined ? pos : Math.max(0, cur);
 
 /** Keep history bounded: enough to walk back a long session, small enough to hold in memory. */
 export const HISTORY_MAX = 200;

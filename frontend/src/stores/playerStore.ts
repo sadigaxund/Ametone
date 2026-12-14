@@ -39,6 +39,8 @@ export interface PlayerState {
   pos: number;
   /** Tracks heard before the current one, newest last: Previous walks back through it. */
   history: LibraryItem[];
+  /** The place in `order` each of them was heard at, the newest last; shorter when the order has changed since. */
+  historyPos: number[];
 }
 
 const MODES_KEY = "ametone.player.modes";
@@ -78,6 +80,7 @@ export const usePlayer = create<PlayerState & PlayerActions>((set) => ({
   order: [],
   pos: 0,
   history: [],
+  historyPos: [],
   patch: (p) => set(p),
 }));
 

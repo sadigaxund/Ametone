@@ -1,4 +1,4 @@
-// PLY-48: the app closed and opened again as the same device has its whole list: order, place, Up Next, modes, name.
+// PLY-48, PLY-49: the app closed and opened again as the same device has its whole list: order, place, Up Next, modes, name.
 // Usage: AMETONE_PYTHON=<python> node frontend/tests/restart-list-check.mjs
 import path from "node:path";
 import { loadPlaywright, reporter, sleep, startBackend, tone } from "./guard-lib.mjs";
@@ -101,6 +101,26 @@ check((await title(p)) === "Echo", "a queued track from outside the list plays")
 p = await reopen(p);
 await press(p, "Next");
 check((await title(p)) === "Delta", "then the list goes on from its place");
+
+// A queued track that is in the list too: back to the list's own place, also backwards and after a restart.
+await go("#/library/all");
+await p.locator("main").getByText("Alpha", { exact: true }).first().click();
+await sleep(1500);
+await menu(p, "Delta", "Add to Queue");
+await press(p, "Next");
+check((await title(p)) === "Delta", "a queued track from the same list plays");
+p = await reopen(p);
+await press(p, "Next");
+check((await title(p)) === "Bravo", "then the list goes on from where it was");
+await press(p, "Previous");
+check((await title(p)) === "Delta", "Previous goes back to the queued track");
+await press(p, "Next");
+check((await title(p)) === "Bravo", "and Next from there to the list again");
+await press(p, "Previous");
+await press(p, "Previous");
+check((await title(p)) === "Alpha", "Previous twice reaches the track before the queue");
+await press(p, "Next");
+check((await title(p)) === "Bravo", "and the list goes on after it");
 
 // Closed for good: nothing comes back.
 await panel(p).getByRole("button", { name: "Close player" }).click({ force: true });

@@ -194,7 +194,7 @@ function listOf(s: SharedState) {
   const whole = list.length === sharedList.length;
   const queue: QueueEntry[] = s.queue.flatMap((k) => { const t = byKey.get(k); return t ? [{ qid: ++qid, track: t }] : []; });
   return {
-    list, queue, shuffle: s.shuffle, repeat: s.repeat, contextLabel: s.label,
+    list, queue, historyPos: [], shuffle: s.shuffle, repeat: s.repeat, contextLabel: s.label,
     order: whole ? s.order : list.map((_, i) => i), pos: whole ? s.pos : Math.max(0, list.findIndex((t) => keyOf(t) === s.track_id)),
   };
 }

@@ -101,7 +101,7 @@ try {
       await shot(p, `${size}-away`);
       fs.rmdirSync(lib);
       fs.renameSync(side, lib);
-      await p.getByRole("button", { name: "Try Again" }).click();
+      await p.getByRole("button", { name: "Try Again" }).click({ timeout: 3000 }).catch(() => {}); // the page may have noticed first
       check(await until(async () => await banner.count() === 0), `${size}: Try Again, and it is gone`);
       // Remove for good.
       fs.rmSync(path.join(lib, "Elsewhere", "b.mp3"));
