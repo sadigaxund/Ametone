@@ -4,7 +4,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ## Open
 
-Nothing.
+- [ ] **Plugins from `AMETONE_PLUGINS` can be updated.** Settings says "Change the version in AMETONE_PLUGINS to update" and offers no button, but a changed version there is not installed either: the start only looks whether each plugin is there (`startup` in `backend/ametone/plugins.py`), and an address without a version has none to change. To build: a plugin whose address or name has no version gets the Update button like one added in Settings, and the server remembers the release picked, also through restarts and later builds. One that names a version stays on it, Settings says so, and a changed version is installed at the next start. With it: a guard for both, SET-30, SRV-11 and the plugins page of the guide.
 
 ## Later
 
