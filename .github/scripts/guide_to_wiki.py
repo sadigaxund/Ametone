@@ -1,11 +1,7 @@
-"""Copy docs/guide/ into a checkout of the GitHub wiki (.github/workflows/wiki.yml).
+"""Copy docs/guide/ into a wiki checkout: pages named after their titles, README.md as Home.md, links adjusted, and
+_Sidebar.md in the index's order.
 
-Each page becomes a wiki page named after its title ("# Android App With a Server" -> Android-App-With-a-Server.md),
-README.md becomes Home.md, links between the pages follow the new names, links to files in the repository point at
-GitHub, and _Sidebar.md lists the pages in the index's order.
-
-Usage: python .github/scripts/guide_to_wiki.py <wiki checkout> <git ref the links point at>
-"""
+Usage: python .github/scripts/guide_to_wiki.py <wiki checkout> <git ref the links point at>"""
 import os
 import re
 import sys

@@ -1,8 +1,5 @@
-// Switch off the Electron features the desktop app never uses, in the bundled binary itself (Electron fuses), so they
-// cannot be turned on from outside either: running the binary as plain Node, NODE_OPTIONS, the inspector flags and
-// file:// pages' extra rights. The app loads its page from its own backend over http://127.0.0.1 and starts the
-// backend with Python, so none of them is needed.
-// Usage: node desktop/fuses.mjs <path to the electron binary> (packaging/build-desktop.sh runs it)
+// Switches off Electron features the app does not use, in the binary itself: plain Node mode, NODE_OPTIONS, the inspector
+// and extra rights of file:// pages. Usage: node desktop/fuses.mjs <electron binary> (run by build-desktop.sh)
 import { flipFuses, FuseVersion, FuseV1Options } from "@electron/fuses";
 
 const bin = process.argv[2];
