@@ -1,8 +1,5 @@
-// Usage: AMETONE_PYTHON=<python with the project installed> npm run install-desktop-entry
-// Installs an "Ametone Dev" launcher for this checkout into ~/.local/share (menu entry + icon), so the app shows up in
-// the app menu and alt-tab with its icon. The Nix package ships its own "Ametone" entry. This copy keeps its own data
-// folder (~/.config/ametone-desktop-dev), so it runs beside an installed app without sharing its library choice, logs
-// or one-copy lock.
+// AMETONE_PYTHON=<python with the project installed> npm run install-desktop-entry: puts an "Ametone Dev" launcher for
+// this checkout into ~/.local/share. It uses its own data folder, ~/.config/ametone-desktop-dev.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");

@@ -1,10 +1,5 @@
-// The logo as Now Playing: its bars move
-// while music plays (lows, mids, highs) or Background Sound plays (a slow sway). It is a global pause button: a tap
-// pauses everything playing and the next tap resumes the same. Paused it shows three dots, however the pause came
-// (the logo, the player, headphones, the notification), and a tap resumes. Only with nothing
-// loaded is it the still logo, and a tap goes to the Library. Import's preview counts as music here (
-// 17.1): its bars move with it and a tap pauses it, while the player keeps its own paused track. The state is read from the player and Background Sound stores each time,
-// never tracked from events.
+// The logo as Now Playing: its bars move with the music (Import's preview too) or sway with Background Sound. A tap pauses
+// everything playing (three dots), the next resumes it; with nothing loaded it opens the Library.
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
 import { useAmbient, holdAmbient } from "@/features/ambient/engine";

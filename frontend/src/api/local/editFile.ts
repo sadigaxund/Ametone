@@ -7,11 +7,8 @@ import { phonePlugin, type FileTags } from "./native";
 
 const now = () => new Date().toISOString().slice(0, 19);
 
-/**
- * Save the user's edit, then write it into the file. Written: the edit becomes the file's own tags.
- * Not written (no write access, a format the tag library refuses): the edit stays in the app, shown on top, and
- * the user is told why.
- */
+/** Save an edit and write it into the file. When it cannot be written (no access, an unsupported format), it stays in the
+ *  app and the user is told why. */
 export async function editTrack(t: PhoneTrack, body: LibraryPatch) {
   const e = { ...(t.edit ?? {}) };
   if (body.title !== undefined) e.title = body.title;

@@ -53,9 +53,8 @@
 
 html, body, #root { height: 100%; }
 html { color-scheme: dark; }
-/* Large desktop screens: the whole UI scales up proportionally (everything is sized in rem), like browser zoom.
-   One step, exactly 1.5x from 2240px wide: a fluid size (e.g. 22px) makes quarter-rem spacing fractional
-   (3.75px), which the browser rounds unevenly (a 1px gap on one side of a pill, 2px on the other). */
+/* Large desktop screens: the whole UI is exactly 1.5x from 2240px wide. One step, because a fluid size makes fractional
+   spacing that the browser rounds unevenly. */
 @media (min-width: 2240px) { html { font-size: 1.5rem; } }
 body {
   margin: 0;

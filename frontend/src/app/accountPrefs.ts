@@ -1,7 +1,5 @@
-// Display settings belong to the account: on a browser shared by two accounts, each keeps its
-// own Background, Background Sound, rain, interface size, start view and stories choices. They stay in this browser's
-// storage; when another account signs in here, the current ones are set aside under the last account's id and that
-// account's come back (the page reloads once so every setting reads them).
+// Display settings belong to the account: when another one signs in here, the current settings are set aside under the last
+// account's id, that account's come back, and the page reloads once.
 
 const KEYS = ["ametone.backdrop", "ametone.ambient", "ametone.rain", "ametone.uiScale", "ametone.libraryStart", "ametone.stories.daily", "ametone.stats.range", "ametone.stats.top"];
 const LAST = "ametone.account";

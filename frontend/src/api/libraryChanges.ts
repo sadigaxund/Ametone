@@ -1,6 +1,5 @@
-// The library list fetched as changes: `GET /library?since=<rev>` answers the rows changed since
-// then and the ids that went (`removed`); the server's changes.py. An answer without `removed` is the whole list
-// (an older server, an unknown rev, a server restarted since).
+// The library list as changes: `GET /library?since=<rev>` answers the changed rows and the ids that went (`removed`).
+// An answer without `removed` is the whole list.
 
 export interface LibraryList<T> {
   items: T[];

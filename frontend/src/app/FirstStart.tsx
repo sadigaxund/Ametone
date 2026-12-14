@@ -6,11 +6,8 @@ import { InfoTip } from "@/features/settings/InfoLabel";
 import { useConfig } from "./configStore";
 import { isAppShell } from "./SignIn";
 
-/**
- * A fresh server's first start: the admin account before anything else, in the sign-in
- * page's look. "Continue without accounts" is the deliberate other way (needs the same setup code); AMETONE_AUTH=off
- * on the server skips this page altogether. The server answers nothing else until one is done (auth.setup_pending).
- */
+/** A fresh server's first start: make the admin account, or "Continue without accounts", both with the setup code. The
+ *  server answers nothing else until then (auth.setup_pending). */
 export function FirstStart() {
   const load = useConfig((s) => s.load);
   const [name, setName] = useState("");

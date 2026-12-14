@@ -1,14 +1,10 @@
-// Selecting several tracks: one list at a
-// time. A long-press (phone), Ctrl-click, Shift-click or a row menu's Select (computer) starts it; while it is
-// on, a tap on a row toggles it; the top bar turns into the selection bar. Leaving the screen or × ends it.
+// Selecting several tracks, one list at a time: started by Select in a row's menu, Ctrl-click or Shift-click. While it is
+// on a tap toggles a row and the top bar is the selection bar; × or leaving the screen ends it.
 import { create } from "zustand";
 import type { PlaylistSummary } from "@/api";
 
-/**
- * What the selected rows are, which sets the bar's actions. Library lists and Unresolved hold tracks; the Trash its
- * entries (id = track_id); a Shared list tracks;
- * Import's This Phone search the files found (id = uri); Import's plugin search its results (id = source:item id).
- */
+/** What the selected rows are, which sets the bar's actions: tracks, Trash entries (id = track_id), a Shared list's tracks,
+ *  This Phone's files (id = uri) or plugin results (id = source:item id). */
 export type SelectionKind = "tracks" | "unresolved" | "shared" | "trash" | "phone" | "results";
 
 /** Anything a list shows as a row: its id is unique in that list. */

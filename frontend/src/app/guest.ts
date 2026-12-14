@@ -1,7 +1,5 @@
-/**
- * Guest mode: the page opened from a share link, /share/<token>/ (backend routes/share.py).
- * Everything it loads stays under that path: the track list, audio, covers, hearts, listens.
- */
+/** Guest mode: the page opened from a share link, /share/<token>/ (routes/share.py). Everything it loads stays under that
+ *  path. */
 const m = typeof location === "undefined" ? null : /^\/share\/([^/]+)\//.exec(location.pathname);
 
 /** The share's token, or null outside guest mode. */

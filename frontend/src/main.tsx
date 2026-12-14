@@ -50,6 +50,5 @@ if (!APP_BUILD && !GUEST) registerServiceWorker();
 if (APP_BUILD) startOffline();
 if (APP_BUILD) installAndroidBack(); // the native Back asks the page first
 if (APP_BUILD) installOpenLinks(); // share links handed over by Android open their guest page
-// Waydroid (the Android test box): its WebView draws text inside a backdrop-blurred layer at about half size (fractional
-// screen scale 1.125, Mesa GPU), so the blur is off there (app.css). Real phones keep it.
+// Waydroid draws text inside a blurred layer at half size, so the blur is off there (app.css).
 if (/WayDroid/i.test(navigator.userAgent)) document.documentElement.dataset.waydroid = "";

@@ -25,10 +25,7 @@ export function AccountAvatar({ size = "sm" }: { size?: "sm" | "md" | "lg" }) {
   return <Avatar size={size} src={me.picture ? pictureUrl(me.id, me.picture) : undefined} alt="" fallback={me.name.slice(0, 1).toUpperCase()} />;
 }
 
-/**
- * N1 (phase 6): with sign-in on, the header ends with a divider and your picture; its menu shows your name and role,
- * Account and Sign Out. Without sign-in nothing shows.
- */
+/** With sign-in on, the header ends with a divider and your picture; its menu has your name, role, Account and Sign Out. */
 export function AccountMenu() {
   const me = useConfig((s) => (s.config?.auth?.enabled ? s.config.auth.user : null));
   if (!me) return null;

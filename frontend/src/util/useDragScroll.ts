@@ -2,11 +2,8 @@ import { useEffect, type RefObject } from "react";
 
 const SLOP = 5;
 
-/**
- * Mouse affordances for a sideways scroller: press-and-drag scrolls it (the click that ends a drag is swallowed, so
- * a drag never opens a card), and a vertical wheel over it scrolls it sideways until it reaches an end, then the
- * page scrolls on. Touch and trackpads keep their native scrolling.
- */
+/** Mouse scrolling for a sideways scroller: drag it (the click that ends a drag is swallowed), or use the wheel until it
+ *  reaches an end. Touch and trackpads scroll natively. */
 /** `active`: whether the scroller is rendered now (re-attaches when it appears). */
 export function useDragScroll(ref: RefObject<HTMLElement | null>, active = true) {
   useEffect(() => {

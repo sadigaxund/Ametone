@@ -1,6 +1,5 @@
-// What waits, made short before it is sent: what belongs together goes as one. A track's Favorite is
-// its last state, edits of one track are one edit, a track added to a playlist and taken out again is only taken out.
-// Plays stay apart, each has its own time.
+// Makes what waits short before it is sent: a track's last Favorite, one edit per track, an add and a take-out of the
+// same track as the take-out. Plays stay apart, each with its time.
 import { FAV, PL, PL_ADD, PL_DEL, PLAYED, TRACK } from "./writes";
 import type { Op } from "./store";
 

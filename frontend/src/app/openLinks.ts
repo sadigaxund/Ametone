@@ -1,7 +1,5 @@
-// Share links reaching the app: from Android (the web page's Open in the App, "Open with", the share
-// sheet: ametone-android MainActivity hands the address to `window.ametoneOpenLink` and keeps the one it was started
-// with for `AmetoneLinks.pending()`), and from Import's link field everywhere. A share link opens its guest page in
-// the Library; anything else is not ours.
+// Share links reaching the app, from Android (`window.ametoneOpenLink`, `AmetoneLinks.pending()`) and Import's link field,
+// open their guest page in the Library. Anything else is not handled here.
 import { REMOTE_PAGE } from "./appBuild";
 import { desktop } from "./desktop";
 import { navigate } from "./router";
@@ -9,10 +7,8 @@ import { parseShareLink, shareAddress } from "@/features/guest/link";
 import { onOwnServer } from "@/features/guest/ownLink";
 import { paths } from "@/features/library/route";
 
-/** Can this page talk to another server? The apps, the web client and the desktop app can (its own server's CSP lets
- *  its window reach others, app.py CSP_DESKTOP); a page a server serves to browsers may only reach that server, so
- *  there a link opens as its own web page instead (your own server's go through the Library first: the link may be
- *  your own). */
+/** Can this page talk to another server? The apps, the web client and the desktop app can (app.py CSP_DESKTOP). A page a
+ *  server serves to browsers cannot, so there a link opens as its own web page. */
 export const linksInPage = REMOTE_PAGE || !!desktop;
 
 /** Open a share link found in `text` as its guest page. False: no share link in it. */

@@ -6,11 +6,8 @@ import { chooseFolder } from "@/features/connect/ConnectDialog";
 import { desktop } from "./desktop";
 import { queryClient } from "./queryClient";
 
-/**
- * The server's whole music folder cannot be read (a drive that is not connected, LIB-63): one line with Try Again.
- * Nothing is marked missing. The server looks for it by itself, and the page hears of it (features/player/shared.ts)
- * or asks every 15 seconds.
- */
+/** The server's whole music folder cannot be read (LIB-63): one line with Try Again. The page hears when it is back
+ *  (features/player/shared.ts) or asks every 15 seconds. */
 export function FolderAwayBanner() {
   const away = useFolderAway();
   const waiting = useConfig((s) => s.waiting);

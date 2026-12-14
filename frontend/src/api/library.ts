@@ -125,10 +125,8 @@ export type SuggestField = "artist" | "genre" | "album" | "year" | "composer" | 
 /** The backend stores `favorite` as 0/1; the UI works with booleans. */
 const normalise = <T extends { favorite: unknown }>(t: T): T & { favorite: boolean } => ({ ...t, favorite: Boolean(t.favorite) });
 
-/**
- * The library list. With the list the page holds (`have`, with its `rev`) only what changed since is fetched and
- * applied; without one, or from a server that answers the whole list, the whole list.
- */
+/** The library list: with the one the page holds (`have`, its `rev`) only the changes are fetched and applied, else the
+ *  whole list. */
 export const listLibrary = async (have?: LibraryList<LibraryItem>): Promise<LibraryList<LibraryItem>> => {
   const res = await apiGet<LibraryChanges<LibraryItem>>(have?.rev ? `/library?since=${encodeURIComponent(have.rev)}` : "/library");
   return applyChanges(have, { ...res, items: res.items.map(normalise) });
@@ -223,15 +221,9 @@ export const trackCoverUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "cover
   : it.cover_hash && !GUEST && it.id > 0 && !isPhoneLibrary()
     ? mediaUrl(`/covers/${it.cover_hash}?f=1${size ? `&s=${size}` : ""}`)
     : coverUrl(it.id, it.updated_at || "", size);
-/**
- * `t` (the stable track_id; numeric ids are renumbered when the index is rebuilt) and `v` name the offline copy the
- * service worker may answer with (features/offline/names.ts). The server ignores `t`.
- */
-/**
- * The version of a track's audio, for offline copies and the audio address: `audio_at` when only
- * its details changed since, else `updated_at`, written like the index writes `updated_at` ("YYYY-MM-DD HH:MM:SS"), so
- * the first tag edit does not look like new audio.
- */
+/** `t` (the stable track_id) and `v` name the offline copy the service worker may answer with (offline/names.ts). */
+/** The version of a track's audio: `audio_at` when only its details changed since, else `updated_at`, written as the index
+ *  writes it, so a tag edit does not look like new audio. */
 export const audioVersion = (it: Pick<LibraryItem, "updated_at" | "audio_at">) => (it.audio_at || it.updated_at || "").replace("T", " ").slice(0, 19);
 
 export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "audio_at" | "track_id" | "youtube_id" | "share">) => {

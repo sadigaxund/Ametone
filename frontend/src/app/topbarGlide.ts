@@ -13,12 +13,8 @@ function fitBar(el: HTMLElement) {
   publishTopbarFit("icons");
 }
 
-/**
- * Lays the bar out: picks the fit, then gives every tab its measured width in pixels and puts the underline under
- * the current tab. Widths are numbers, not `auto`, so the browser can animate
- * them: with `animate`, each tab goes from the width it has now to its new one and the underline glides along, all
- * on one curve (app.css, `[data-topbar]`). Without it (first paint, resize, fonts) everything lands at once.
- */
+/** Lays the bar out: picks the fit, gives each tab its width in pixels and puts the underline under the current one. With
+ *  `animate` they glide on one curve (app.css, `[data-topbar]`), else they land at once. */
 export function layoutBar(el: HTMLElement, animate: boolean) {
   const tabs = [...el.querySelectorAll<HTMLElement>("[data-nav-list-item]")];
   const glide = el.querySelector<HTMLElement>("[data-glide]");

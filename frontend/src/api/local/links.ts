@@ -1,6 +1,5 @@
-// Phone files uploaded to the server (Upload only). The server track keeps a link to the phone file
-// it came from: it counts as kept on this device and plays from that file, so no second copy is downloaded. The link
-// goes when the phone file is gone or changed (a rescan checks).
+// Uploaded phone files stay linked to their server track, which then plays from the file and is not downloaded again. The
+// link goes when the file is gone or changed.
 import type { LibraryItem } from "../library";
 import { importFiles } from "../library";
 import { loadedDoc, phoneDoc, saveSoon, type PhoneDoc, type PhoneTrack } from "./db";
@@ -38,10 +37,7 @@ export function pruneLinks(d: PhoneDoc) {
 
 const norm = (s: string) => s.trim().toLowerCase();
 
-/**
- * Server tracks that are a phone file without a link (uploaded another way): the same title, the same artists and a
- * length within 2 s. They are linked, so they too play from the phone and are not copied twice.
- */
+/** Server tracks that are a phone file without a link: same title, same artists, length within 2 s. They are linked too. */
 export async function linkMatches(server: LibraryItem[]) {
   const d = await phoneDoc();
   const linked = new Set(Object.values(d.links ?? {}).map((l) => l.phone));
@@ -62,10 +58,7 @@ export async function linkMatches(server: LibraryItem[]) {
   return n;
 }
 
-/**
- * Upload phone tracks to the server (each file as it is, in its folder's name); returns how many went and, for each,
- * the phone track and the server track it is now linked to.
- */
+/** Upload phone tracks in their folder's name. Returns how many went and each phone track with its server track. */
 export async function uploadTracks(ids: number[]): Promise<{ sent: number; errors: string[]; pairs: { phone: string; server: string }[] }> {
   const d = await phoneDoc();
   const errors: string[] = [];

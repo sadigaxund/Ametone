@@ -1,8 +1,7 @@
 import { canEdit, useConfig } from "./configStore";
 import { openShareLink } from "./openLinks";
-// Links shared to the installed app (Android share sheet; manifest.json `share_target`): the system opens
-// `/?url=…&text=…&title=…`. The first web link found opens the Import tab and resolves there (when the server has a source plugin), as if pasted.
-// YouTube's share puts the link inside `text`, so every field is searched.
+// Links shared to the installed web app (manifest.json `share_target`, `/?url=…&text=…&title=…`): the first web link in
+// any field opens Import and is looked up there, as if pasted.
 import { runSearch } from "@/features/download/source/actions";
 import { useSource } from "@/stores/downloadSource";
 

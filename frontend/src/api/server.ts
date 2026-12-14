@@ -2,15 +2,8 @@ import { phoneFetch, phoneSide, phoneSideFetch } from "./local";
 import { phoneMedia } from "./local/media";
 import { remoteFetch } from "./away";
 import { extraHeadersFor } from "./extraHeaders";
-/**
- * Which server this page talks to, and how it proves who is signed in.
- *
- * A page served by the server itself (the browser, the installed web app, the desktop app) uses its own origin and
- * the sign-in cookie: base "", no token. An app whose page is bundled on the device (the Android app) sets a link:
- * the server's address, a session token sent as `Authorization: Bearer`, and a media key for URLs that cannot carry
- * headers (<audio>, <img>, EventSource), sent as `?key=` (the server accepts it only on audio, covers and the playback
- * stream). The link is set by the app (`window.__AMETONE_SERVER__` before the page starts, or `setServerLink`).
- */
+/** Which server this page talks to. A page the server serves uses its own origin and cookie. The Android app and the web
+ *  client set a link: address, Bearer token, and a media key (`?key=`) for <audio>, <img> and EventSource. */
 export interface ServerLink {
   /** The server's address, e.g. "https://music.example.com" (no trailing slash); "" for the page's own origin. */
   base: string;
@@ -132,10 +125,7 @@ export function sendReport(path: string, body: unknown, beacon = false) {
 /** Fired when the server answers 401: the app shows the sign-in screen. */
 export const SIGNED_OUT_EVENT = "ametone:signed-out";
 
-/**
- * `url` with `param` ("name=value") added to its query, or unchanged where a query would break it: a data: URL (the
- * text would join its image data) and a file on this phone (Capacitor's file paths have no query; "&x=1" became part * of the file name).
- */
+/** `url` with `param` added to its query. Unchanged for a data: URL and a file on this phone, which have no query. */
 export function withParam(url: string, param: string): string {
   if (url.startsWith("data:") || url.startsWith("blob:") || url.includes("/_capacitor_")) return url;
   return `${url}${url.includes("?") ? "&" : "?"}${param}`;

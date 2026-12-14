@@ -1,8 +1,8 @@
 // Local stand-in until my-you-eye ships GroupedPicker.
 // Upstream: sadigaxund/my-you-eye#120, #129, #133
-// my-you-eye Combobox `groups` (2026.11.6) draws a bare search row and a filled, ringed selected option; this keeps the
-// approved look (boxed search, plain rows with a trailing check). Per-option `remove` and `PickerField` cover Select's
-// missing row actions and field trigger. (#133: list look; #129: row actions, field trigger.)
+
+// #133: Combobox `groups` has another list look (bare search row, filled selected option). #129: Select has no row
+// actions and no field trigger.
 import { forwardRef, useMemo, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Check, ChevronDown, Search, Trash2 } from "lucide-react";
 import { Button, Input, Popover, PopoverContent, PopoverTrigger, cn } from "my-you-eye";
@@ -37,11 +37,8 @@ const row =
   "flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-ui-sm px-3 py-1.5 text-left text-sm outline-none " +
   "hover:bg-secondary hover:text-secondary-fg focus-visible:bg-secondary focus-visible:text-secondary-fg";
 
-/**
- * A searchable list of options in groups, opened from any trigger. Equal 12 px insets; the selected option's check
- * sits in a trailing slot. A collapsible group stays one row ("Custom Tags 23") until opened; searching opens it.
- * The list grows to 26rem (or 55% of the screen) before it scrolls, so the folded list never scrolls.
- */
+/** A searchable list of options in groups, opened from any trigger. A collapsible group is one row until opened or
+ *  searched; the list grows to 26rem (or 55% of the screen) before it scrolls. */
 export function GroupedPicker({ groups, value, onValueChange, children, searchPlaceholder = "Search…", searchLabel = "Search", align = "start" }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -153,10 +150,7 @@ export function GroupedPicker({ groups, value, onValueChange, children, searchPl
   );
 }
 
-/**
- * A field-look trigger for the picker (the library Select's closed look: input surface, border, small triangle), so
- * a picker sits among Selects without looking like a button. Pass it as the picker's child.
- */
+/** A trigger that looks like the library Select's closed field. Pass it as the picker's child. */
 export const PickerField = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { size?: "sm" | "md" }>(
   function PickerField({ size = "sm", className, children, ...props }, ref) {
     return (

@@ -1,6 +1,5 @@
-// The phone library: the Android app without a server answers the page's API calls here, so
-// the Library, player, playlists, Favorites, pins, tags and Stats work as they do against a server. Paths that need
-// a server (effects, link import, Shared, accounts, server storage) answer 501 with a sentence saying so.
+// The phone library: without a server, the Android app answers the page's API calls here. Paths that need a server answer
+// 501 with a sentence saying so.
 import type { LibraryPatch } from "../library";
 import type { PlaylistBody, PlaylistDetail } from "../playlists";
 import type { StatsRange } from "../stats";
@@ -116,11 +115,8 @@ function playlists(d: Awaited<ReturnType<typeof phoneDoc>>, method: string, pid?
   return json(summary(p));
 }
 
-/**
- * The app on a server, with the phone's folders beside it: phone tracks there carry negative ids,
- * so calls about them (audio, cover, plays, Favorites, edits) are answered here with the real id, and the answer's
- * ids are negative again. Null when `path` is not about a phone track.
- */
+/** Phone tracks beside a server carry negative ids: calls about them are answered here with the real id, and the answer's
+ *  ids are negative again. Null when `path` is not about a phone track. */
 export function phoneSide(path: string): string | null {
   const m = /^\/library\/-(\d+)(\/.*|\?.*)?$/.exec(path);
   return m ? `/library/${m[1]}${m[2] ?? ""}` : null;

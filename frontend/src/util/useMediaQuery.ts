@@ -21,10 +21,8 @@ export function remPx(): number {
 /** Fired after Interface Size changes the root font size (app/uiScale.ts). */
 export const UI_SCALE_EVENT = "ametone:uiscale";
 
-/**
- * Whether the window is at least `rem` wide, in the UI's own rem. Media queries measure rem at the browser's base size,
- * so a 125% Interface Size would keep a three-column layout down to the same width with every column a quarter wider.
- */
+/** Whether the window is at least `rem` wide in the UI's own rem, so Interface Size counts; media queries use the browser's
+ *  base size. */
 export function useMinWidthRem(rem: number): boolean {
   return useSyncExternalStore(
     (cb) => {

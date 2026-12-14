@@ -13,11 +13,8 @@ import { AccountMenu } from "./AccountMenu";
 import { useEditTrack } from "@/stores/editTrack";
 import { paths } from "@/features/library/route";
 
-/**
- * Sets `data-fit` on the bar to the widest of FITS that fits, measured (not a breakpoint): the tabs must always be
- * whole, whatever the window width, Interface Size or font. The classes below follow the attribute, so trying each
- * fit is a synchronous layout read, no React render. Changing tab animates (topbarGlide.ts).
- */
+/** Sets `data-fit` on the bar to the widest of FITS that fits, measured, so the tabs are always whole. The classes below
+ *  follow the attribute, without a React render. */
 function useFit(box: React.RefObject<HTMLDivElement | null>, key: string) {
   const laid = useRef(false);
   useLayoutEffect(() => {

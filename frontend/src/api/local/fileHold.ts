@@ -1,6 +1,5 @@
-// Writing tags into a phone file empties it and writes it again from the start, so a player reading it at that moment
-// fails ("data source error", on the Honor after a new cover). The player registers a hold: it lets go of
-// the file while it is written and picks it up again at the same place afterwards.
+// Writing tags empties a phone file and writes it again, which fails a player reading it. The player registers a hold:
+// it lets go of the file meanwhile and picks it up at the same place.
 type Hold = (id: number) => () => void;
 let hook: Hold | null = null;
 

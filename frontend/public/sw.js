@@ -1,24 +1,5 @@
-/*
- * Ametone service worker: offline audio + app shell.
- *
- * Audio: /library/{id}/audio is answered from the offline folder (OPFS `tracks/`) when a complete copy of that
- * version is stored there; otherwise it goes to the network untouched. The page's offline engine
- * (src/features/offline) decides what is stored and downloads it in the background; this worker never starts a
- * download itself, so it never competes with playback. The one exception it handles: a big batch the page handed to
- * Background Fetch (Chromium; the browser finishes it even with the page closed) is written to the same folder here. File names must match
- * src/features/offline/names.ts: `k<fnv(t)>_<fnv(v)>_<quality>` (t = track_id, v = the audio version, both in the URL),
- * plus `<name>.ok` (JSON: type, size) once complete.
- * Range requests slice the stored File, which reads only the bytes asked for.
- *
- * Shell: the document (/) is network-first, so a deploy is never masked by a
- * stale index.html; the cached copy only answers when the network fails.
- * Hashed /assets/* files are immutable, so they are cache-first. Entries not
- * referenced by the newest index.html are dropped.
- *
- * Ambience: /ambient/*.ogg?v=N (Background Sound) is cache-first in its own cache and kept across deploys.
- *
- * Only registered on HTTPS or localhost (browsers refuse SWs elsewhere).
- */
+/* Ametone's service worker: complete offline copies of audio from OPFS (names as in src/features/offline/names.ts), the
+   page network-first, hashed assets and Background Sound cache-first. It starts no downloads. */
 const SHELL = 'ametone-shell-v1';
 const SOUNDS = 'ametone-ambient';
 const KEEP = [SHELL, SOUNDS];
@@ -69,9 +50,8 @@ async function stored(url) {
     return null;
 }
 
-// A range is read from the stored file into memory before answering (at most 8 MB; the player asks for the rest), so
-// a copy that cannot be read (removed or rewritten meanwhile) falls back to the server instead of breaking the
-// player mid-stream. `net=1` (the player's one retry, src/features/player/recover.ts) always goes to the server.
+// A range is read into memory (at most 8 MB) before answering, so a copy that cannot be read falls back to the server.
+// `net=1`, the player's retry, always goes to the server.
 const RANGE_MAX = 8 * 1024 * 1024;
 
 async function audio(e) {

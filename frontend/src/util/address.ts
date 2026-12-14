@@ -2,11 +2,8 @@
 
 const LOCAL = /^(localhost|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:]+\]|[^.]+|.+\.(local|lan|home|internal))$/i;
 
-/**
- * The address to use for what was typed: kept as typed when it has a scheme; otherwise https://, except for a bare
- * IP address, localhost, a one-word name or a .local / .lan / .home / .internal name (home servers rarely have
- * https), which get http://. Trailing slashes go. "" stays "".
- */
+/** The address for what was typed: https:// unless it has a scheme; http:// for an IP address, localhost, a one-word name
+ *  or .local / .lan / .home / .internal. Trailing slashes go. */
 export function resolveAddress(typed: string): string {
   const t = typed.trim().replace(/\/+$/, "");
   if (!t || /^[a-z][a-z0-9+.-]*:\/\//i.test(t)) return t;

@@ -26,9 +26,8 @@ export const useConfig = create<ConfigState>((set, get) => ({
   waiting: false,
   load: async () => {
     if (get().status === "loading" || reloading) return;
-    // A reload keeps "ready" (and the config) until the answer is here: screens wait for the first config only, so a
-    // reload must not take them down. Settings did, and its Plugins section asked again on every return: a loop of
-    // config, playlists and library requests, and Settings flashing empty.
+    // A reload keeps "ready" and the config until the answer is here: screens wait for the first config only, and must not be
+    // taken down by a reload.
     if (get().status === "ready") reloading = true;
     else set({ status: "loading" });
     try {

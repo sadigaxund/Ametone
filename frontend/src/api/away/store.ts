@@ -1,6 +1,5 @@
-// The server's lists as last seen, and the changes waiting for it ("Server away"): one IndexedDB
-// database per app. The lists are kept per server address and sign-in, the changes per server and account (who.ts), so
-// two servers or accounts never mix and signing in again finds what still waits.
+// The server's lists as last seen, per address and sign-in, and the waiting changes, per server and account (who.ts), in
+// one IndexedDB database.
 import { serverHome, serverLink } from "../server";
 
 export interface Op {
@@ -50,9 +49,8 @@ function req<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore)
   }));
 }
 
-// Kept in memory too: while away every list reads from here. A list changed in place keeps its parsed form and is
-// written as text once, a moment later: turning a large library into text on every heart held a phone for a tenth of a
-// second.
+// Kept in memory too: while away every list reads from here. A list changed in place is written as text once, a moment
+// later, since a large library takes a phone a tenth of a second.
 interface Snap { text: string | null; data?: unknown; at: string }
 const mem = new Map<string, Snap>();
 const textOf = (v: Snap) => (v.text ??= JSON.stringify(v.data));
@@ -121,10 +119,8 @@ export async function forgetServer(addresses: string[]) {
   for (const k of keys) if (its(String(k))) await req("snap", "readwrite", (s) => s.delete(k)).catch(() => {});
 }
 
-/**
- * Changes kept by an app from before 2026-12-14, under an address and a sign-in of then: they are this account's when
- * the config remembered beside them names the same server and account (`same`).
- */
+/** Changes stored by an older app under an address and a sign-in: this account's when the config remembered beside them
+ *  names the same server and account (`same`). */
 export async function adopt(who: string, same: (config: string) => boolean) {
   const old = (await all()).filter((o) => !o.scope.startsWith("id:"));
   const mine = new Map<string, boolean>();

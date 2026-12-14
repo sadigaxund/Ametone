@@ -4,12 +4,8 @@ const LOCK = 6; // px before a press is a drag
 const CLOSE = 96; // px (or a quick flick) that close the sheet, as in the library's Drawer
 const FLICK = { distance: 24, speed: 0.6 };
 
-/**
- * Drag a bottom sheet down by its content, rows and buttons included; put the returned ref on the (scrolling) content.
- * The library's Drawer has `dragArea="content"`, but a drag that starts on a button does nothing there, and a menu is
- * all buttons. Upstream: sadigaxund/my-you-eye#197. The sheet is moved the library's way (`--sheet-dy`), so its closing
- * animation goes on from the finger. Content that is scrolled down scrolls back up first.
- */
+/** Drag a bottom sheet down by its content, buttons included: put the returned ref on the scrolling content. The library's
+ *  `dragArea="content"` ignores drags that start on a button. Upstream: sadigaxund/my-you-eye#197. */
 export function useDragToClose(close: () => void) {
   const [node, setNode] = useState<HTMLElement | null>(null);
   const done = useRef(close);

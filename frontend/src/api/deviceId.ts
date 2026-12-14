@@ -1,7 +1,5 @@
-// This device's own id, sent with a sign-in so Signed-In Devices keeps one entry per device. The
-// Android app gets it from Android (the same after a reinstall; ametone-android AmetoneDisplayPlugin); browsers and the
-// desktop app keep a random one in their storage, so cleared site data or a private window is a new device. It never
-// signs anyone in, and nothing is measured to guess a device (no fingerprint).
+// This device's id, sent with a sign-in so Signed-In Devices has one entry per device: Android's own in the app, else a
+// random one in storage. It never signs anyone in.
 const KEY = "ametone.device.id";
 
 export function deviceId(): string {

@@ -41,11 +41,8 @@ export const step = () => history.state as Step;
 const add = (hash: string) => { window.location.hash = hash; };
 const swap = (hash: string) => window.location.replace(hash);
 
-/**
- * Go to a page because of a press: one new step in the browser history (docs/spec/navigation.md). From an open sheet
- * the page takes the sheet's own entry, so Back goes to what was under it. `keep`: what the page needs to show itself
- * again after Back or a reload.
- */
+/** Go to a page because of a press: one new step in the history (docs/spec/navigation.md). An open sheet's entry is taken
+ *  over. `keep`: what the page needs to show itself again after Back or a reload. */
 export function navigate(path: string, keep?: Record<string, unknown>) {
   const next = toHash(path), now = plain(getHash());
   if (now === next) {
@@ -68,10 +65,7 @@ export function replaceWith(path: string) {
 /** The page this one was opened from, or null (a typed address, a link outside the app). */
 export const openedFrom = (): string | null => step()?.from?.replace(/^#\//, "") ?? null;
 
-/**
- * Close a page: back to `path` without a new step. Opened from there, that is a step back; else the address is
- * replaced. Resolves when the page has changed.
- */
+/** Close a page: a step back when it was opened from `path`, else the address is replaced. Resolves when the page changed. */
 export function closeTo(path: string): Promise<void> {
   const next = toHash(path);
   if (plain(getHash()) === next) return Promise.resolve();
@@ -90,10 +84,8 @@ export function closeTo(path: string): Promise<void> {
   });
 }
 
-/**
- * A page kept alive while another one shows (App): inside it, useRoute answers with the last route the page itself
- * had, so a hidden Library does not follow #/settings back to its main list. `last` is filled while it shows.
- */
+/** Inside a page kept alive while hidden, useRoute answers with the last route the page had. `last` is filled while it
+ *  shows. */
 export interface PageScopeValue {
   view: ViewId;
   /** The address as this page sees it: the live one while it shows, the last one it had while hidden. */
@@ -101,10 +93,8 @@ export interface PageScopeValue {
 }
 export const PageScope = createContext<PageScopeValue | null>(null);
 
-/**
- * A scope for one kept page (KeptPages). While hidden its address stands still, so the page neither follows other
- * pages' addresses nor re-renders when they change (a hidden Stats rebuilt its year calendar on every switch).
- */
+/** A scope for one kept page (KeptPages): while hidden its address stands still, so it neither follows other pages nor
+ *  re-renders. */
 export function pageScope(view: ViewId): PageScopeValue {
   let last = `#/${view}`;
   return {

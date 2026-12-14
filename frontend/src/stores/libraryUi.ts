@@ -2,10 +2,7 @@ import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 import type { PlaylistFilter } from "@/api";
 
-/**
- * Library toolbar state. In memory only, like the legacy UI (it never persisted search, filters,
- * sort or the favorites toggle), so it survives sub-route navigation but not a reload.
- */
+/** The library toolbar's state, in memory only: it survives moving around, not a reload. */
 interface LibraryUiState {
   search: string;
   filters: PlaylistFilter[];

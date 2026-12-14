@@ -1,6 +1,5 @@
-// Change Server (PHN-33): what goes when this device moves from one server to another. The same server at another
-// address changes nothing; another server's copies, choices of what to keep and remembered lists go at once, after
-// saying so. Changes still waiting for the old server stay, under its name, and go there when it is used again.
+// Change Server (PHN-33): the old server's copies, keep choices and remembered lists go, after saying so; changes waiting
+// for it stay until it is used again. The same server at another address changes nothing.
 import { probeAddress } from "@/api/addresses";
 import { forgetServer, waitingFor } from "@/api/away/store";
 import { sendWaiting } from "@/api/away/send";

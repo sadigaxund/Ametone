@@ -5,10 +5,7 @@ import { PageScope, pageScope, type PageScopeValue, type ViewId } from "./router
  *  keep playing out of sight); the kit is a development page. */
 const KEPT: ViewId[] = ["library", "stats", "settings"];
 
-/**
- * One kept page. It re-renders only from its own state, never because the shell did (each switch re-renders the
- * shell; the hidden pages' elements were made anew and React rendered every kept page again).
- */
+/** One kept page: it re-renders only from its own state, not when the shell does. */
 const Page = memo(
   function Page({ scope, render }: { scope: PageScopeValue; render: () => ReactNode }) {
     return <PageScope.Provider value={scope}>{render()}</PageScope.Provider>;
@@ -16,10 +13,8 @@ const Page = memo(
   (a, b) => a.scope === b.scope,
 );
 
-/**
- * The main pages. Once visited, Library, Stats and Settings stay built and are only hidden while another page shows,
- * so a switch shows a page instead of building it (building one took 50-100 ms on a phone: a stutter, owner *). A hidden page keeps the address it last had (PageScope) and each page its own scroll position.
- */
+/** Library, Stats and Settings stay built once visited and are hidden meanwhile, since building one takes 50-100 ms on a
+ *  phone. Each keeps its last address (PageScope) and scroll position. */
 export function KeptPages({ view, pages }: { view: ViewId; pages: Partial<Record<ViewId, () => ReactNode>> }) {
   const [seen, setSeen] = useState<ViewId[]>([]);
   if (KEPT.includes(view) && !seen.includes(view)) setSeen([...seen, view]);

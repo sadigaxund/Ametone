@@ -1,7 +1,8 @@
 // Local stand-in until my-you-eye ships ChoiceCard.
 // Upstream: sadigaxund/my-you-eye#147
-// A card that is one big button: a leading slot, a title with an optional badge, a description and a footer pinned to
-// the bottom, so a grid of them shares its lines. The selected card takes the accent border and a soft accent tint.
+
+// A card that is one big button: a leading slot, a title with an optional badge, a description and a footer pinned to the
+// bottom. The selected one has the accent border and tint.
 import type { ReactNode } from "react";
 import { cn } from "my-you-eye";
 

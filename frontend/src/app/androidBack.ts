@@ -1,7 +1,5 @@
-// The Android app's Back button: the native side (ametone-android MainActivity)
-// asks `window.ametoneBack()` first. It closes an open overlay or goes back a screen and answers true; on the start
-// view (Settings › Library Opens On) it answers false and the app goes to the background, never closing, so the
-// music keeps playing and the page is not reloaded (a reload was a new device: "another device with my name").
+// The Android app's Back button asks `window.ametoneBack()` first: true when it closed an overlay or went back a screen,
+// false on the start view, where the app goes to the background and keeps playing.
 import { startHash, useStartView } from "@/features/library/startView";
 import { overlayMark } from "@/util/useBackToClose";
 import { replaceWith } from "./router";

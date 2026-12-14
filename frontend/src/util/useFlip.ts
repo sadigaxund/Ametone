@@ -1,10 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
-/**
- * FLIP glide for children that change place when their container changes layout (Browse's row <-> grid): call
- * `capture()` just before the change; after it renders, each child (matched by `data-flip`) slides from where it was,
- * and the container's height eases from its old height, so what follows moves with it. Off under Reduce Motion.
- */
+/** Children glide to their new places when their container changes layout: call `capture()` just before the change. Matched
+ *  by `data-flip`; the container's height eases too. Off under Reduce Motion. */
 export function useFlip(ref: RefObject<HTMLElement | null>, dep: unknown) {
   const before = useRef<{ rects: Map<string, DOMRect>; height: number } | null>(null);
   useLayoutEffect(() => {

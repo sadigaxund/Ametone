@@ -1,6 +1,5 @@
-// Changes made while the server is away: Favorites, plays, tag edits and playlist steps wait here,
-// show at once in the remembered lists, and are sent under the merge rules (send.ts, backend merge.py).
-// Listens have their own queue (features/player/listen.ts) and are not taken here.
+// Which changes wait while the server is away (Favorites, plays, tag edits, playlist steps) and how each shows in the
+// remembered lists. Listens have their own queue (features/player/listen.ts).
 import type { LibraryItem } from "../library";
 import type { PlaylistDetail, PlaylistSummary } from "../playlists";
 import { amend, enqueue, newId, queued, recallData, type Op } from "./store";

@@ -1,6 +1,5 @@
-// Server away (was state G): a page on another address (the Android app, the web client) remembers
-// the server's lists while it answers. When it stops answering, the app keeps working from them: kept tracks play
-// (the service worker answers their audio), the rest are greyed, and changes wait (writes.ts) until it answers again.
+// Server away: a page at another address remembers the server's lists, shows them when it stops answering and lets
+// changes wait (writes.ts) until it answers again.
 import { applyChanges, type LibraryChanges, type LibraryList } from "../libraryChanges";
 import { REMOTE_PAGE } from "@/app/appBuild";
 import { apiUrl, authHeaders } from "../server";
@@ -23,12 +22,8 @@ const answer = (v: { text: string }) => new Response(v.text, { status: 200, head
 
 let probe: ReturnType<typeof setInterval> | undefined;
 
-/**
- * The desktop app on another server's library (-12-08): its own backend passes the library on
- * and answers from stored copies while the server is away (header X-Ametone-Offline). The page treats that like an
- * app page losing its server: the banner, greyed rows, changes waiting. Its own routes (settings, storage) never go
- * away, so only the library's paths (backend remote.PROXIED) are handled here.
- */
+/** The desktop app on another server's library: its backend answers from stored copies while that server is away
+ *  (X-Ametone-Offline). Only the library's paths (backend remote.PROXIED) are handled here. */
 let relay = false;
 const RELAYED = /^\/(library|covers\/|playlists|facets|pins|suggestions|save\/peek|fx-presets|stats|cache-plan|playback|shares)/;
 export function setRelay(on: boolean, online?: boolean, config?: AppConfig) {
@@ -76,9 +71,8 @@ const askConfig = () =>
 const note = (r: Response) => r.clone().json().then((c) => noteConfig(c as AppConfig)).catch(() => false);
 const noteAndSend = (r: Response) => void note(r).then((ok) => { if (ok) void sendNow(); });
 
-// Opening from memory: a server seen before is not waited for. Its remembered lists
-// answer at once while one check asks the server; when it answers, the lists load afresh in place, and when it does
-// not within 3 s, the app is away (the banner). A server never seen before is asked as before, for at most 3 s.
+// Opening from memory: a known server's remembered lists show at once while one check asks it; no answer within 3 s is
+// away. A server never seen is asked first, for at most 3 s.
 let fresh = false; // the server has answered since this page started
 let freshUntaken = false; // that answer came after opening from memory, and the lists have not reloaded for it yet
 let checking: Promise<boolean> | null = null;
@@ -115,10 +109,8 @@ function startCheck(): Promise<boolean> {
   return checking;
 }
 
-/**
- * True once after the server answered for a start from memory: the lists then reload. Kept until taken, because the
- * answer can come before the page has mounted its listener.
- */
+/** True once after the server answered for a start from memory, so the lists reload. Kept until taken: the answer can come
+ *  before the page listens. */
 export function takeFresh(): boolean {
   const was = freshUntaken;
   freshUntaken = false;

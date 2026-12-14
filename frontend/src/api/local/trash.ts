@@ -1,6 +1,5 @@
-// The phone library's Trash: a deleted Music Folder track's file moves into the folder's hidden
-// ".trash" (native trashFile) and waits here 30 days, its playlist places kept; Restore moves it back. Answers the same
-// calls as the server's Trash (trash.py), so the Trash screen works on both and lists them together beside a server.
+// The phone library's Trash: the file moves into the folder's hidden ".trash" for 30 days, its playlist places kept. It
+// answers the same calls as the server's Trash (trash.py).
 import type { PhoneDoc, PhoneTrack } from "./db";
 import { saveSoon } from "./db";
 import { phonePlugin } from "./native";

@@ -1,6 +1,5 @@
-// Sends the waiting changes (SRV-40): everything that waits, in the order it was made, in packages of up to 100, the
-// next one only after the answer. A change leaves this device only when the server has answered for it. One sender at a
-// time, also with two tabs open. A server from before POST /changes gets them one by one (sendOld.ts).
+// Sends the waiting changes (SRV-40) in order, up to 100 at a time, one sender also with two tabs open. A change leaves
+// the device only once the server answered for it. Without POST /changes: sendOld.ts.
 import { apiUrl, authHeaders, SIGNED_OUT_EVENT } from "../server";
 import { join } from "./join";
 import { dequeue, queued } from "./store";

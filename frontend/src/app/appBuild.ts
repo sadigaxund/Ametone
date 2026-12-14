@@ -1,15 +1,9 @@
-/**
- * The app build (`VITE_APP=1 npm run build`): the page bundled into a native app (the Android app, a separate private
- * repo). It talks to a server by address (api/server.ts), keeps no service worker, and
- * shows no plugin sources: Import there is files only (store rule; the store app is not a downloader).
- */
+/** The app build (`VITE_APP=1 npm run build`): the page bundled into the Android app. It talks to a server by address
+ *  (api/server.ts) and has no service worker. */
 export const APP_BUILD = !!import.meta.env.VITE_APP;
 
-/**
- * The web client build (`npm run build:client`): the full web app (link import, effects,
- * offline copies) served by any static host apart from its server. Like the app it asks for the server's address
- * on its sign-in page and signs in by token (no cookie across addresses), with the media key on audio and covers.
- */
+/** The web client build (`npm run build:client`): the full web app on any static host. Like the app it asks for the server's
+ *  address and signs in by token. */
 export const CLIENT_BUILD = !!import.meta.env.VITE_CLIENT;
 
 /** The page talks to a server at another address (the app or the web client). */

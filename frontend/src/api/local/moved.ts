@@ -1,6 +1,5 @@
-// Files of the phone's Music Folder that were moved or renamed outside the app (LIB-60): Android gives a file another
-// address then. A scan's new files are matched with the tracks whose file is gone, so edits, plays, Favorites and
-// playlist places stay with the track.
+// Music Folder files moved or renamed outside the app (LIB-60) get a new address from Android. New files of a scan are
+// matched with lost tracks, so edits, plays and playlist places stay.
 import type { PhoneTrack } from "./db";
 import type { ScannedFile } from "./native";
 

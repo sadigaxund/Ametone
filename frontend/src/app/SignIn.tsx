@@ -17,14 +17,9 @@ import { useConfig } from "./configStore";
 /** True in an app whose page is bundled on the device (the Android app): it asks for the server's address too. */
 export const isAppShell = () => !!(globalThis as { __AMETONE_APP__?: boolean }).__AMETONE_APP__;
 
-/**
- * The sign-in page (auth.py): shown instead of the app while the server has sign-in on and this device is signed
- * out. In the Android app it also asks for the server's address, and keeps a year-long session as a token.
- */
-/**
- * Why an address gave no Ametone answer. Ametone never redirects /config, so a redirect means a login page in front
- * of it (Cloudflare Access and the like), which an app cannot get through.
- */
+/** The sign-in page, shown while the server has sign-in on and this device is signed out. In the Android app it also asks
+ *  for the server's address. */
+/** Why an address gave no Ametone answer. Ametone never redirects /config, so a redirect is a login page in front of it. */
 async function whyNoAnswer(base: string): Promise<string> {
   const r = await fetch(`${base}/config`, { headers: extraHeadersFor(base), redirect: "manual", signal: AbortSignal.timeout(6000) }).catch(() => null);
   if (r && (r.type === "opaqueredirect" || (r.status >= 300 && r.status < 400)))

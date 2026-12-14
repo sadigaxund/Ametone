@@ -1,15 +1,10 @@
-// A processing-only server (-12-08):
-// a server without a library, used by the Android app for Import. The phone keeps its own library; the server's
-// sources, preview, effects and rendering do the work, and a saved track lands in the Music Folder.
+// A server without a library, used by the Android app for Import: the server's sources, preview and effects do the work,
+// and a saved track lands in the Music Folder.
 import { phoneFetch } from "./local";
 import { apiUrl, authHeaders } from "./server";
 
-/**
- * `/config` while on a processing-only server: the phone library's, plus the server's sources, sign-in, id and
- * version. The library is the phone's (`browser_download_mode` off, as in the phone library); a save on the server
- * hands the file back (`browser_download` in its progress) and the app keeps it (keepProcessed.ts).
- * A server that stops answering, or wants a sign-in, answers as itself (the page shows why, or the sign-in).
- */
+/** `/config` on such a server: the phone library's, with the server's sources, sign-in, id and version. A server that does
+ *  not answer or wants a sign-in answers as itself. */
 export async function processingConfig(): Promise<Response> {
   const phone = (await (await phoneFetch("GET", "/config", undefined)).json()) as Record<string, unknown>;
   const r = await fetch(apiUrl("/config"), { headers: authHeaders(), signal: AbortSignal.timeout(6000) });

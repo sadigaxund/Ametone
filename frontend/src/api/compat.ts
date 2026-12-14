@@ -1,7 +1,5 @@
-// Client/server compatibility (SRV-34; backend/ametone/api.py). The server's `/config` carries `api`, a whole number
-// raised only by a change that breaks older clients, and `features`, the additions a client must ask about. This
-// page knows the range of `api` it works with; outside it, CompatBanner says who needs the update. A feature the
-// server lacks is hidden, never met as a 404.
+// Client/server compatibility (SRV-34): the range of the server's `api` number this page works with (outside it
+// CompatBanner says who needs the update), and `features`, whose absence hides what needs them.
 import type { AppConfig } from "./config";
 
 /** The server `api` numbers this page works with. Raise `max` with the server's number when this page is updated

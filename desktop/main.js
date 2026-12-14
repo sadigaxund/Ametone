@@ -1,9 +1,5 @@
-// Ametone desktop: a window around the Ametone backend.
-// All logic stays in the Python backend. This file starts it on a remembered 127.0.0.1 port with a per-launch token,
-// waits for it, shows its UI, and stops it when the window closes.
-//
-// Backend command, in order: AMETONE_BACKEND (a launcher script, e.g. the Nix wrapper; gets the port as $1),
-// else `python3 -m uvicorn ametone.app:app --app-dir backend` in the repo (development).
+// Ametone desktop: starts the Python backend on a 127.0.0.1 port with a per-launch token, shows its UI, stops it at the
+// end. Backend: the AMETONE_BACKEND launcher (port as $1), else `python3 -m uvicorn` in the repo.
 const { app, BrowserWindow, dialog, ipcMain, net, session, shell } = require("electron");
 const { spawn } = require("node:child_process");
 const crypto = require("node:crypto");
@@ -23,9 +19,8 @@ function env(name) {
 const ICON = path.join(__dirname, "..", "frontend", "public", "icon-rounded-512.png"); // rounded tile: a desktop has no mask of its own
 const TOKEN = crypto.randomBytes(24).toString("hex");
 const COOKIE = "ametone_launch";
-// Fixed data folder (~/.config/ametone-desktop): productName "Ametone" (window class, icon) would otherwise move it.
-// Overlay scrollbars: they float over the page and take no width, so the header and the player bar run the full
-// window width instead of being cut by a scrollbar gutter.
+// A fixed data folder, which productName "Ametone" would otherwise move. Overlay scrollbars take no width, so the header
+// and the player bar run the full window width.
 app.commandLine.appendSwitch("enable-features", "OverlayScrollbar");
 if (!app.commandLine.hasSwitch("user-data-dir")) app.setPath("userData", path.join(app.getPath("appData"), "ametone-desktop"));
 const data = app.getPath("userData");
@@ -178,10 +173,8 @@ async function startBackend() {
   throw new Error(`The backend did not start. See ${path.join(data, "backend-start.log")} and ${path.join(data, "backend.log")}.`);
 }
 
-/**
- * The window found its backend down (DSK-07): start it again if it exited, wait up to 30 s for /config to answer
- * (every second), then reload the window. Only when that fails does the error box appear and the app quit.
- */
+/** The window found its backend down (DSK-07): start it again, wait up to 30 s for /config, then reload. If that fails,
+ *  an error box, and the app quits. */
 async function recover(reason) {
   if (recovering || restarting || quitting || !win) return;
   recovering = true;
@@ -220,10 +213,8 @@ function stopBackend() {
 async function openWindow() {
   const url = `http://127.0.0.1:${port}/`;
   await session.defaultSession.cookies.set({ url, name: COOKIE, value: TOKEN, httpOnly: true, sameSite: "strict" });
-  // The page's service worker from the last start, kept in the data folder, held the first load of a new start with no
-  // answer about every second time (2026-12-14: the window was made, never shown, its address still empty; with the
-  // registration gone 8 starts of 8 opened). The page registers it again on load; stored files (Cache Storage, the
-  // offline copies) are not touched.
+  // A service worker left from the last start can hold the first load without an answer. The page registers it again;
+  // stored files are not touched.
   await session.defaultSession.clearStorageData({ storages: ["serviceworkers"] }).catch(() => {});
   // The page asks for nothing beyond copying text and full screen: every other permission (camera, microphone,
   // location, notifications, ...) is refused, asked or checked.
@@ -240,9 +231,8 @@ async function openWindow() {
   // Links to other sites open in the system browser; the window only ever shows the local backend.
   win.webContents.setWindowOpenHandler(({ url: u }) => { if (/^https?:/.test(u)) shell.openExternal(u); return { action: "deny" }; });
   win.webContents.on("will-navigate", (e, u) => { if (!u.startsWith(url)) { e.preventDefault(); if (/^https?:/.test(u)) shell.openExternal(u); } });
-  // The page holds changes that are not saved (a track open in the editor) and the window is closing or reloading: ask
-  // here, because Electron shows no question of its own and the window would just stay. Not when the app itself
-  // restarts or stops its backend.
+  // The page has unsaved changes and the window is closing or reloading: ask here, since Electron shows no question of its
+  // own. Not when the app itself restarts or stops its backend.
   win.webContents.on("will-prevent-unload", (e) => {
     const leave = quitting || restarting || recovering || dialog.showMessageBoxSync(win, {
       type: "question", buttons: ["Leave", "Stay"], defaultId: 1, cancelId: 1, title: "Ametone",
@@ -368,9 +358,8 @@ setInterval(() => {
 
 // ---------------------------------------------------------------------------------------------------- start
 
-// A copy whose window was closed holds the one-copy lock while it stops its backend (up to 5 s): a copy opened meanwhile
-// waited for nothing, quit, and no window came. The closing copy leaves a note with the time, and a new
-// copy that finds a fresh one waits for the lock instead.
+// A closing copy holds the one-copy lock while its backend stops (up to 5 s) and leaves a note with the time. A new copy
+// that finds a fresh note waits for the lock instead of quitting.
 const CLOSING = path.join(data, "closing");
 const closingCopy = () => {
   try {

@@ -65,12 +65,8 @@ export function trackFrom(d: PhoneDoc, folder: PhoneFolder, f: ScannedFile, prev
   };
 }
 
-/**
- * Read a folder again: new files come in, changed ones are re-read (edits and plays are kept), moved and renamed ones
- * are matched with their tracks (moved.ts), and a track whose file is gone stays, marked as missing (LIB-59). Files
- * already read with the same size and time are not opened again (PHN-31): the plugin lists them as
- * `same` and their tracks stay as they are.
- */
+/** Read a folder again: new and changed files are read, moved ones matched with their tracks (moved.ts), and a lost file's
+ *  track stays as missing (LIB-59). Unchanged files are not opened (`same`, PHN-31). */
 export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
   const p = phonePlugin();
   if (!p) throw new Error("A Music Folder on the phone needs the Android app.");
@@ -101,10 +97,8 @@ export async function scanFolder(d: PhoneDoc, folder: PhoneFolder) {
   return kept.filter((t) => !t.missing).length;
 }
 
-/**
- * The phone's one music folder (/b): pick it; any other folder goes (its files stay on the phone).
- * Returns the tracks read, or null when cancelled. Choosing the same folder again just reads it again.
- */
+/** Pick the phone's one Music Folder; another folder goes, its files stay on the phone. Returns the tracks read, or null
+ *  when cancelled. */
 export async function chooseMusicFolder(initial?: string): Promise<number | null> {
   const p = phonePlugin();
   if (!p) throw new Error("A Music Folder on the phone needs the Android app.");
@@ -135,11 +129,8 @@ export async function folderQuestion(): Promise<{ uri: string; name: string; cou
   return f ? { uri: f.uri, name: f.name, count: d.tracks.filter((t) => t.folder === f.uri).length } : null;
 }
 
-/**
- * The answer, once (three choices): Add as They Are takes every track as it is; Review
- * Later puts every one in Unresolved; Review One by One does that too and the page opens the first one in the editor.
- * Returns the ids of the tracks it left in Unresolved.
- */
+/** The answer to a new folder's question: Add as They Are takes every track, the other two put them in Unresolved.
+ *  Returns the ids left there. */
 export async function answerFolder(uri: string, addAll: boolean): Promise<number[]> {
   const d = await phoneDoc();
   const f = d.folders.find((x) => x.uri === uri);
@@ -165,20 +156,16 @@ export async function resolveTracks(ids: number[]) {
   return n;
 }
 
-/**
- * The Music Folder as a path on the phone's storage ("Music/Ametone/"), for leaving its files out of the phone's
- * search (they are in the library already). Null for a folder inside the app or not on the main storage.
- */
+/** The Music Folder's path ("Music/Ametone/"), so the phone's search leaves its files out. Null inside the app or off the
+ *  main storage. */
 export async function musicFolderPath(): Promise<string | null> {
   const f = await musicFolder();
   const m = f && /\/tree\/primary%3A([^/]*)$/.exec(f.uri);
   return m ? `${decodeURIComponent(m[1]!).replace(/\/+$/, "")}/` : null;
 }
 
-/**
- * The Music Folder this install can no longer read, or null. Android ties folder access to the install, so after a
- * reinstall the library comes back from the backup but its folder does not open until it is chosen again.
- */
+/** The Music Folder this install can no longer read, or null: Android ties access to the install, so after a reinstall it
+ *  must be chosen again. */
 export async function lostMusicFolder(): Promise<PhoneFolder | null> {
   const p = phonePlugin();
   const folder = await musicFolder();

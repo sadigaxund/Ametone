@@ -1,8 +1,5 @@
-// Several addresses of one server in the Android app: home and public, say. The app uses the first
-// that answers, in the owner's order, and only an address that answers with this server's id (`server_id` in
-// /config), so its sign-in never goes to another server. Checked when the app starts, every minute, and at once when
-// the address in use stops answering (before the app falls back to what it remembered). The same sign-in works at
-// every address. A switch back to an earlier address waits while music plays from a working one.
+// Several addresses of one server: the first in the owner's order that answers with this server's id is used. Checked at
+// start, every minute and when the one in use stops answering; moving up waits while music plays.
 import { create } from "zustand";
 import { REMOTE_PAGE } from "@/app/appBuild";
 import { extraHeadersFor } from "./extraHeaders";
@@ -42,10 +39,8 @@ export async function probeAddress(url: string, timeout = 4000): Promise<Address
 
 let running: Promise<boolean> | null = null;
 
-/**
- * Check every address and use the first that answers as this server. `failing`: the one in use just stopped
- * answering (switch even while playing). Answers whether the address in use changed.
- */
+/** Check every address and use the first that answers as this server. `failing`: the one in use just stopped answering,
+ *  so switch even while playing. True when the address changed. */
 export function pickAddress(failing = false): Promise<boolean> {
   running ??= run(failing).finally(() => (running = null));
   return running;

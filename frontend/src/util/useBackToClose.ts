@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
 
-// Each open overlay has its own history entry, marked with its number. `live` holds the numbers of the open ones: an
-// entry whose overlay is gone (closed under another one, a link pressed inside it, Forward after Back) is no step of
-// its own, so landing on it goes one further back (NAV-5, docs/spec/navigation.md).
+// Each open overlay has a numbered history entry; `live` holds the open ones. Landing on an entry whose overlay is gone
+// goes one further back (NAV-5, docs/spec/navigation.md).
 type Marked = { ametoneOverlay?: number } | null;
 const live = new Set<number>();
 let last = 0;
@@ -21,11 +20,8 @@ if (typeof window !== "undefined") {
   );
 }
 
-/**
- * While `open`, the browser/phone Back closes the overlay instead of leaving the page: opening adds one history
- * entry; Back leaves it and calls `close`. Closing any other way removes that entry again, unless the next overlay
- * takes it over (a track's menu opening Add to…).
- */
+/** While `open`, Back closes the overlay: opening adds a history entry, and closing another way removes it, unless the next
+ *  overlay takes it over. */
 export function useBackToClose(open: boolean, close: () => void) {
   const closeRef = useRef(close);
   useEffect(() => {

@@ -28,10 +28,8 @@ interface Props {
 
 const has = (rows: HeaderRow[], name: string) => rows.some((r) => r.name.toLowerCase() === name.toLowerCase());
 
-/**
- * An editable list of name / value rows with preset chips and an add chip. A preset chip is on while all its names
- * are present; clicking it adds the missing rows or removes them. The value goes under the name on a narrow screen.
- */
+/** An editable list of name / value rows with preset chips and an add chip. A preset chip is on while all its names are
+ *  present; a click adds the missing rows or removes them. */
 export function HeaderListEditor({ rows, onChange, presets = [], isSecret = () => false, addLabel = "Header" }: Props) {
   const patch = (i: number, p: Partial<HeaderRow>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
   const toggle = (preset: HeaderPreset) => {

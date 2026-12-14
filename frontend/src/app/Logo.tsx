@@ -1,6 +1,5 @@
-// The logo (a raindrop with three bars) in the chosen Colour: its gradient turns with the hue, both
-// stops keeping their lightness and strength and their 44.4° step; at Rain Blue it is the original drawing
-// (#38bdf8 -> #6366f1). Also keeps the browser tab icon and the desktop window icon in the same colour.
+// The logo in the chosen Colour: only the hue of its two gradient stops changes (Rain Blue is #38bdf8 to #6366f1). The
+// tab icon and the desktop window icon follow.
 import { useEffect, useId } from "react";
 import { RAIN_BLUE_HUE, useColour } from "@/features/backdrop/accent";
 import { desktop } from "./desktop";

@@ -1,6 +1,5 @@
-// Import on the phone: a file is copied into the music folder and becomes a phone track at once.
-// Its details are then saved like an edit (written into the copy). The original is left alone unless the caller
-// deletes it afterwards (Delete After Import).
+// Import on the phone: a file is copied into the Music Folder and becomes a track; its details are written into the copy.
+// The original stays (Delete After Import removes it later).
 import type { LibraryItem } from "../library";
 import { phoneDoc, saveSoon, type PhoneTrack } from "./db";
 import { asItem, folderKey, musicFolder, trackFrom } from "./library";
@@ -12,10 +11,8 @@ export class NoMusicFolder extends Error {
   }
 }
 
-/**
- * Copy one file into the music folder; returns the new track as a library item. With `tags` (the editor's details)
- * they are written into the copy as it is made and become the track's tags. `later`: Review Later, it waits in Unresolved.
- */
+/** Copy one file into the Music Folder and return its library item. `tags` are written into the copy; `later` puts it in
+ *  Unresolved. */
 export async function addToMusicFolder(f: Pick<ScannedFile, "uri" | "name" | "cover" | "duration">, tags?: FileTags, later = false): Promise<LibraryItem> {
   const p = phonePlugin();
   if (!p) throw new Error("Importing on the phone needs the Android app.");

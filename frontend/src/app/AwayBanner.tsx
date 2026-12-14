@@ -19,10 +19,8 @@ function dropRev() {
   if (takeWhole()) queryClient.setQueryData<{ rev?: string }>(["library"], (d) => d && { ...d, rev: undefined });
 }
 
-/**
- * While the server is away: what is shown and what waits, with Retry. When it answers again, every
- * list loads afresh and the changes it did not take are named.
- */
+/** While the server is away: what is shown, what waits, and Retry. When it answers, the lists reload and the changes it did
+ *  not take are named. */
 export function AwayBanner() {
   const { away, since, pending, stuck } = useAway();
   useEffect(() => {
@@ -38,9 +36,8 @@ export function AwayBanner() {
       if (!takeFresh()) return; // already reloaded for this answer
       dropRev();
       void useConfig.getState().load();
-      // A list still loading from memory when the server answered is not loaded again by the invalidation below:
-      // react-query joins the load already running.
-      // Load each of those again once its load is in.
+      // A list still loading from memory is not loaded again by the invalidation below (react-query joins the running load),
+      // so each is loaded again once it is in.
       const cache = queryClient.getQueryCache();
       const loading = new Set(cache.findAll({ fetchStatus: "fetching" }).map((q) => q.queryHash));
       if (loading.size) {

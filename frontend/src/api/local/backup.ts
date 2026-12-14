@@ -16,10 +16,8 @@ export async function exportBackup(): Promise<boolean> {
   return !!r.uri;
 }
 
-/**
- * Replace the phone library's data with a backup, then read its folders again. Folders the app may no longer read
- * (another phone, or the app was reinstalled) are named: picking each again keeps its plays and edits.
- */
+/** Replace the phone library with a backup, then read its folders again. Folders the app may not read are named; picking
+ *  one again keeps its plays and edits. */
 function ownPlace(uri: unknown): boolean {
   if (typeof uri !== "string") return false;
   if (uri.startsWith("content://")) return true;
