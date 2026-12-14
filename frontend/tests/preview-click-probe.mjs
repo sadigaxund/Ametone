@@ -24,7 +24,7 @@ const ff = process.env.BROWSER === "firefox";
 const browser = ff
   ? await firefox.launch({ firefoxUserPrefs: { "media.autoplay.default": 0, "media.autoplay.blocking_policy": 0 } })
   : await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", ...(process.env.PROBE_NO_MUTE ? [] : ["--mute-audio"])] });
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const ctx = await browser.newContext({ bypassCSP: true, viewport: { width: 1280, height: 900 } });
 await ctx.addInitScript(() => localStorage.setItem("ametone.stories.seen", new Date().toLocaleDateString("en-CA")));
 const page = await ctx.newPage();
 await page.addInitScript(INIT);

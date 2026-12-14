@@ -9,6 +9,31 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.10] - 2026-12-14
+
+### Upgrading
+- Update the server, the Android app and the desktop app. Older apps keep working with the new server.
+- A desktop app on another server's library shows Play Separately and Move to Unresolved once both are updated.
+
+### Added
+- Play Separately, in Settings › Playback: a device with its own player, for several people on one account (a TV at home, a car). It neither stops your other devices nor is stopped by them. Playlists and Favorites stay shared, and its listening counts in your stats.
+- Android app: open an audio file from a file manager or a chat with Ametone. It plays at once in the full player and is added to nothing. An Import button opens it in Import.
+- Move to Unresolved, in a track's menu and in the Actions of a selection.
+
+### Changed
+- Unresolved has two actions: Resolve puts tracks into the library as they are, Review opens them in the editor. They replace Add as They Are, Review One by One, Fill In From File Names and Add All to Library. A tap on a track there plays it.
+- A file without a title gets its file name as the title, whole. Look for New Files does the same for tracks that have none.
+- Importing several files asks Add, Review or Review Later.
+- On a phone, Import's player pauses when you leave the app or the screen turns off, and keeps its place.
+
+### Fixed
+- While the server is away every player button works, also when another device was playing. Play goes on from the position on screen, and one press is enough after a server restart.
+- When two devices played while one could not reach the server, the one where Play was pressed last goes on.
+- A connection to the server that died without a word is noticed and opened again.
+- A track saved in the editor without a change leaves Unresolved in the apps too, and no longer comes back.
+- Two changes saved at the same moment no longer fail, which could leave a track just saved out of the list until a restart.
+- On a phone, Import's player and the library's no longer sound together.
+
 ## [2026.12.9] - 2026-12-14
 
 ### Upgrading

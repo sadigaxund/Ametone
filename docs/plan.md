@@ -4,29 +4,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ## Open
 
-- [x] The player while the server is away, and after it restarted (PLY-44, PLY-45):
-  - While the server is away every player control works on this device at once (play, seek, next, shuffle, repeat, queue), on the desktop and in the Android app.
-  - Play goes on from the position on screen, also when another device played the track and the restarted server forgot it.
-  - One press is enough after a server restart.
-  - A connection with nothing heard for about 40 seconds counts as dead, and the app keeps trying to connect again until the server is back.
-  - The exception to PLY-45: while the server is away two devices may play at once. When it is back, the one where Play was pressed last goes on and the other stops.
-- [x] Play Separately (PLY-46), a switch per device in Settings › Playback, off by default:
-  - (i): "Gives this device its own player. Use it when several people share one account, for example on a TV at home or in a car: each plays their own music and nobody gets cut off. Playlists and Favorites stay shared, and listening still counts in your stats."
-  - On: play, skip, seek, shuffle, the queue and closing the player act on this device only. Its listening counts in the account's stats.
-  - Fully separate: the device is in no other device's list and has no list button of its own; no music is moved to or from it. To send music to it, its switch is turned off. Devices with the switch off keep today's device list.
-  - Switched on while playing: the music goes on in its own player. Switched off: it joins the shared player, and takes it over if it is playing.
-  - Older apps keep working. Hidden on a server without it and in the phone's own library.
-- [x] Unresolved, made simple (changes LIB-49, LIB-50, IMP-06, IMP-58):
-  - A track without a title gets its file name, without the extension, as its title, on every import and scan. The whole name, never split into artist and title. An existing title or artist is never changed.
-  - Two actions only, for one track or several: Resolve (out of Unresolved as it is) and Review (the editor, one after another). Resolve replaces Add as They Are, and Fill In From File Names goes. The header's button is Resolve All.
-  - A tap on a track in Unresolved plays it. The heart's place holds a Review button that opens that track in the editor.
-  - Move to Unresolved, in a track's menu and in the selection's Actions, for those who may edit.
-  - Fix: an edit that changes nothing does not take a track out of Unresolved in the Android app and the desktop app on a server (the row leaves and comes back). `merge.merge_edit` drops the unchanged details and `library_patch` then skips the edit. Review and Save is affected too.
-  - The three choices of every import (the review of several files, This Phone, plugin results, a new Music Folder) become Add, Review, Review Later.
-- [x] Open with Ametone on Android:
-  - The app is offered for audio files. The file plays at once in the full player over the Library. Nothing is saved, and a file that is already in the Music Folder plays as that track. No folder view.
-  - No Add to Library and no new menu: for such a file the heart's place in the full player holds an Import button that opens it in Import.
-- [x] Import's playback on a phone with the app in the background: it pauses when the app leaves the screen or the screen turns off, and stays at its place. Computers stay as they are.
+Nothing at the moment.
 
 ## Later
 
