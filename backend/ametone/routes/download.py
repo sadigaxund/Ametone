@@ -96,13 +96,17 @@ def source_search(q: str = Query(..., description="Free-text search query"),
 @router.get("/source-items")
 def source_items(url: str = Query(..., description="A link a source plugin handles")):
     """The tracks of a link to several (an album, a playlist, a show) to pick from, as `results` like a search;
-    `results: null` when the link names one track or no plugin lists it (open it with /search)."""
+    `results: null` when the link names one track or no plugin lists it (open it with /search). `total`: how many it
+    holds when only the first are here. 410: the list is private or gone."""
     try:
-        return {"results": sources.items(url)}
+        got = sources.items(url)
+        return {"results": got, **({"total": got.total} if got and got.total else {})}
     except sources.NoSource as e:
         raise HTTPException(status_code=404, detail=str(e))
     except ValueError as e:
         log.warning("source-items: %s", e, exc_info=True)
+        if getattr(e, "missing", False):
+            raise HTTPException(status_code=410, detail="This list is private or does not exist.")
         raise HTTPException(status_code=400, detail=sources.friendly_error(e) or "This link is not one a source can open.")
     except Exception as e:
         raise HTTPException(status_code=500, detail=friendly_download_error(e, "search"))

@@ -9,6 +9,9 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Added
+- A link to a playlist or an album that is private or gone says so, and one that a plugin can list only in part says how many tracks there are.
+
 ### Changed
 - Tracks in Unresolved no longer offer Favorite, Share, Add To and Keep Offline. Sharing a list leaves them out, and guests of a Shared list do not see them until they are resolved. Then they are back at their place.
 

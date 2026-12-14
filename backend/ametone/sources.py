@@ -134,7 +134,12 @@ def search(query: str, limit: int = 30, source_id: Optional[str] = None) -> list
     return out
 
 
-def items(url: str, limit: int = 500) -> Optional[list]:
+class Tracks(list):
+    """The tracks of a link; `total`: how many the link holds when these are only the first of them."""
+    total: Optional[int] = None
+
+
+def items(url: str, limit: int = 500) -> Optional[Tracks]:
     """The tracks of a link to several (an album, a playlist, a show) as search results, from the first plugin whose
     optional `items` answers; None when no plugin lists it (the link then opens as one track)."""
     if not url or not isinstance(url, str):
@@ -154,7 +159,8 @@ def items(url: str, limit: int = 500) -> Optional[list]:
             continue
         if got is None:
             continue
-        out = []
+        out = Tracks()
+        out.total = getattr(got, "total", None) or (len(got) if len(got) > limit else None)
         for r in list(got)[:limit]:
             r = dict(r)
             r.setdefault("video_id", r.get("id"))

@@ -48,7 +48,10 @@ class Source:
     def items(self, url) -> list | None:
         """The tracks of a link to several (an album, a playlist, a show), in the shape of search results: Import
         lists them to pick from, like a search. None: not one of your links, or it names one track (it then opens as
-        one). ValueError: yours, but you refuse it; another plugin for the same site is asked next."""
+        one). ValueError: yours, but you refuse it; another plugin for the same site is asked next. With an attribute
+        `missing = True` on the error, Import says that the list is private or does not exist. A list you can give
+        only in part: a subclass of list with an attribute `total`, and Import says how many there are. At most 500
+        are shown."""
 
     def cover(self, url) -> bytes | None:
         """The item's picture (any image format), used when a track is saved without a cover of its own."""

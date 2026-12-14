@@ -1,6 +1,7 @@
 import { openShareLink } from "@/app/openLinks";
 import { useImportPrefs } from "@/stores/importPrefs";
-import { searchSource, sourceItems, sourceSearch, uploadSource } from "@/api";
+import { searchSource, sourceItems, sourceSearch, uploadSource, type SourceSearchResult } from "@/api";
+import { ApiError } from "@/api/client";
 import { hasFeature } from "@/api/compat";
 import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
@@ -39,8 +40,12 @@ export async function runSearch(url: string) {
     if (!mine()) return;
     if (list) {
       resetToSearch();
-      useSource.getState().patch({ urlText: url, results: list, dropHidden: true });
-      toastInfo(`This link holds ${list.length} tracks, pick the ones you want`);
+      useSource.getState().patch({ urlText: url, results: list.results, dropHidden: true });
+      const n = list.results.length;
+      if (list.gone) toastError("This list is private or does not exist");
+      else if (!n) toastError("This list has no tracks");
+      else if (list.total) toastInfo(`These are the first ${n} of ${list.total} tracks, pick the ones you want`);
+      else toastInfo(n === 1 ? "This link holds 1 track" : `This link holds ${n} tracks, pick the ones you want`);
       return;
     }
     const data = await searchSource(url);
@@ -66,12 +71,16 @@ export async function runSearch(url: string) {
   }
 }
 
-/** The tracks of a link to several, or null when it names one (or nothing lists it). */
-async function listResults(url: string) {
+/** The tracks of a link to several, or null when it names one (or nothing lists it). `gone`: private or deleted. */
+async function listResults(url: string): Promise<{ results: SourceSearchResult[]; total?: number; gone?: boolean } | null> {
   const cfg = useConfig.getState().config;
   if (!hasFeature(cfg, "source-items") || !cfg?.sources?.some((s) => s.items)) return null;
-  const got = await sourceItems(url).catch(() => null);
-  return got?.results?.length ? got.results : null;
+  try {
+    const { results, total } = await sourceItems(url);
+    return results && { results, total };
+  } catch (e) {
+    return e instanceof ApiError && e.status === 410 ? { results: [], gone: true } : null;
+  }
 }
 
 async function keywordSearch(q: string) {
