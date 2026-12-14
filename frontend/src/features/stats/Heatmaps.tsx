@@ -17,11 +17,8 @@ function Legend({ steps }: { steps: { key: string; className?: string; style?: R
   );
 }
 
-/**
- * Every day of the last year (a phone shows the last 26 weeks): minutes listened, one pink ramp. The weeks share the
- * card's full width (square cells, fixed gaps) and every week has all 7 days, so the grid is a clean rectangle: the
- * days after today in the current week are drawn as empty days without a tooltip.
- */
+/** Minutes listened on every day of the last year (26 weeks on a phone), in one pink ramp. Every week has 7 cells; days
+ *  after today are empty and have no tooltip. */
 // Year of days drawn here until my-you-eye ships a calendar heatmap (my-you-eye#139).
 export function CalendarHeatmap({ calendar }: { calendar: [string, number][] }) {
   const mobile = useIsMobile();
@@ -66,10 +63,7 @@ export function CalendarHeatmap({ calendar }: { calendar: [string, number][] }) 
   );
 }
 
-/**
- * Month labels 3 weeks wide, none overlapping. A month starting in the last 3 weeks (the current one, usually) is
- * pulled back to end on the last column, right-aligned, so the chart always names where it ends.
- */
+/** Month labels 3 weeks wide, none overlapping. A month starting in the last 3 weeks is right-aligned to the last column. */
 function monthMarks(months: { col: number; label: string }[], weeks: number) {
   const out: { col: number; label: string; end?: boolean }[] = [];
   for (const m of months) {

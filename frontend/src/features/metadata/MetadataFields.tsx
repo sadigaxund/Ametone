@@ -17,10 +17,7 @@ export interface CoreFields {
 interface Props {
   value: CoreFields;
   onChange: (patch: Partial<CoreFields>) => void;
-  /**
-   * Download form behaviour: artists/genres are remembered in localStorage and offered back,
-   * genres are Title-Cased and seeded. The library editor keeps plain library suggestions.
-   */
+  /** Import only: artists and genres are remembered in localStorage and offered again, and genres get Title Case. */
   history?: boolean;
   cover: CoverProps;
 }
@@ -30,11 +27,8 @@ const genreLib = fieldSuggest("genre");
 const albumSuggest = fieldSuggest("album");
 const yearSuggest = fieldSuggest("year");
 
-/**
- * Compact metadata grid: the cover spans Title and Subtitle (a smaller cover on phones,
- * so they keep their width); then Artist on its own line (the field that grows most: nothing sits beside it, so no
- * gap opens), Album beside Year (2:1), Genre on its own line.
- */
+/** The metadata grid: the cover beside Title and Subtitle, Artist on its own line, Album beside Year (2:1), Genre on its
+ *  own line. */
 export function MetadataFields({ value: v, onChange, history = false, cover }: Props) {
   const seps = useSeparators();
   return (

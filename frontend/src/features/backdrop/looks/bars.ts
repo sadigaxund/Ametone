@@ -1,6 +1,5 @@
-// Bars: bars along the bottom, lows on the left, highs on the right, coloured by height; Mirrored
-// runs lows to highs to lows, the highs meeting in the middle. One shared decibel scale (music.ts measureSpectrum),
-// so neighbours never flatten into a box. Count 16-96, Height (how high the tallest may reach), Reaction.
+// Bars along the bottom, lows left, highs right, coloured by height, on one shared decibel scale (measureSpectrum).
+// Mirrored puts the highs in the middle.
 import { measureSpectrum, spectrumState } from "../musicCore";
 import { rgba, type LookDrawer } from "./common";
 

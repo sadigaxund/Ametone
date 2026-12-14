@@ -1,7 +1,5 @@
-// The look behind the page (Settings › Display; this device). Rain keeps
-// its own key (app/rain.ts). Since 2026-12-06: Fog, Aurora, Beams (id "motes", kept for saved settings), Waves, Bars, your image or None; each moving look
-// has its own Amount (clouds, curtains, beams, lines, bars) and Reaction (0 = it does not move with the music); older
-// saved settings are read over (the fog styles and Reacts To Music are gone; "off" became Reaction 0).
+// The look behind the page (Settings › Display), on this device: the look, each one's Amount and Reaction (0: it ignores
+// the music), and the colour. Older saved settings are converted; rain has its own key (app/rain.ts).
 import { create } from "zustand";
 import type { WaveKind } from "./looks/waves";
 

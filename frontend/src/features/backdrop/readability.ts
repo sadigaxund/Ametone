@@ -95,9 +95,8 @@ const lin = (c: number) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 
 /** Relative luminance (WCAG) of an sRGB colour. */
 export const luminance = ([r, g, b]: readonly number[]) => 0.2126 * lin(r ?? 0) + 0.7152 * lin(g ?? 0) + 0.0722 * lin(b ?? 0);
 
-/** How bright the screen's picture is (the image as placed, then Dim): the luminance 90% of it stays under. Auto takes
- *  one even darkness from it, enough for the quietest text to read (4.5:1) on the bright parts; measuring per spot
- *  made the surface copy the picture (blotches, halos along its lines). */
+/** How bright the picture on screen is after Dim: the luminance 90% of it stays under. Auto takes one even darkness from
+ *  it, enough for the quietest text (4.5:1). */
 export interface Luma { bright: number }
 
 export function lumaGrid(img: HTMLImageElement, vw: number, vh: number, place: { x: number; y: number; w: number; h: number }, bg: readonly number[], dim: number): Luma | null {

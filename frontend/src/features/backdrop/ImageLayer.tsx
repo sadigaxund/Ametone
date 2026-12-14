@@ -16,11 +16,8 @@ function useViewport() {
   return size;
 }
 
-/**
- * Your own image behind the page: Fill (zoom and focus point, set by Adjust) or Whole Image, blurred
- * by the server, dimmed at least as much as its brightness needs, then the readability layer (band and/or the
- * content's outlines). Rain and ripples are drawn above it by the backdrop.
- */
+/** Your own image behind the page: Fill or Whole Image, blurred, dimmed at least as much as its brightness needs, then
+ *  the readability layer. Rain and ripples are drawn above it. */
 export function ImageLayer() {
   const p = useBackdrop((s) => s.image);
   const data = useImageInfo();

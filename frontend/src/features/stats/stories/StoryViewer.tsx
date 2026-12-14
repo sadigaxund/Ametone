@@ -6,11 +6,8 @@ import { useBackToClose } from "@/util/useBackToClose";
 import { storyAction, StoryIcon, storyTone } from "./look";
 import { openStory } from "./openStory";
 
-/**
- * The daily stories, full screen (story C3): progress segments, the kind line, the story, its button. No close button:
- * swipe down or Back on a phone, Esc or a click on the dimmed area on desktop. Tap right for next, left for back.
- * Closing lands on the Library.
- */
+/** The daily stories, full screen: tap right for next, left for back; swipe down, Back, Esc or a click on the dimmed area
+ *  closes them onto the Library. */
 export function StoryViewer({ stories, onClose }: { stories: Story[]; onClose: () => void }) {
   const [i, setI] = useState(0);
   const start = useRef<{ x: number; y: number } | null>(null);

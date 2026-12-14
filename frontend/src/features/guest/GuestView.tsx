@@ -51,12 +51,8 @@ function endsIn(expires: number | null): string {
   return `ends in ${Math.round(h / 24)} days`;
 }
 
-/**
- * The shared playlist, Favorites or track, for its guests: the playlists' header (U1: image, "Shared with You", name,
- * Play, Shuffle and the list's heart, stat cards) and toolbar (search, filter, sort in the shared order or by a field,
- * the tracks this guest hearted), then the rows: a row plays from there, its heart counts on the link (B2), its menu
- * queues (and saves the file when the link allows it). Owner, 2026-12-05: every list of tracks has the toolbar.
- */
+/** A Shared list for its guests: the list header, the toolbar (search, filter, sort, hearted), then the rows. Hearts
+ *  count on the link; a row's menu queues it and saves the file when the link allows it. */
 export function GuestView() {
   const [info, setInfo] = useState<ShareInfo | null>(null);
   const [failed, setFailed] = useState(false);

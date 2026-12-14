@@ -28,11 +28,8 @@ function bars(daily: Record<string, number>, range: StatsRange): { label: string
   });
 }
 
-/**
- * Stats › Shared (S1 + S2): all your links together. Six totals (deleted links' numbers stay in
- * them), the most listened lists, the guests' top tracks, and guests' listening over the Stats range. Each list's own
- * page has its own numbers.
- */
+/** Stats › Shared: all your links together: totals (deleted links included), the most listened lists, the guests' top
+ *  tracks, and their listening over the range. */
 export function SharedSummary({ range, items }: { range: StatsRange; items: LibraryItem[] }) {
   const { data } = useQuery({ queryKey: [...sharesKey, "summary"], queryFn: getShareSummary });
   if (!data || (!data.total && !data.opens)) return null;

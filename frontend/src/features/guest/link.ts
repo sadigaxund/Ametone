@@ -1,11 +1,7 @@
 import type { LibraryItem, ShareRef } from "@/api";
 
-/**
- * Someone else's share link opened in the app (SHR-24): the link's own server, its token, and how
- * this device asks it for things. Nothing of your own server goes with these requests (no token, key or headers):
- * plain fetch, the device's guest id in `X-Ametone-Guest` (`?g=` on audio, which an audio element sends without
- * headers), no cookies.
- */
+/** Someone else's share link in the app (SHR-24): its server, its token and how to ask it. Plain fetch with this device's
+ *  guest id (`X-Ametone-Guest`, `?g=` on audio); nothing of your own server goes along. */
 export interface GuestLink {
   base: string;
   token: string;

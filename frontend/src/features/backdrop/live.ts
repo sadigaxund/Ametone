@@ -1,8 +1,5 @@
-// Music measured as it plays: Import's preview is not a library track, so it has no stored
-// analysis; while it plays, its own sound is measured here from an AnalyserNode, 30 times a second, into the same
-// shape the stored analysis gives (nine bands, the 48-point spectrum, kick / snare / hat hits; dB under the loudest
-// moment heard). The logo's music on the page gets each frame directly, the backdrop's thread through `onLiveFrame`.
-// The preview stays its own: no queue, no stats, the player keeps its paused track.
+// Music measured as it plays, for Import's preview, which has no stored analysis: 30 times a second from an AnalyserNode
+// into the same shape. The logo gets each frame directly, the worker through `onLiveFrame`.
 import { create } from "zustand";
 import { liveHit, setLive, type HitKind, type LiveFrame } from "./musicCore";
 

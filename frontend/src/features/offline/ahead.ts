@@ -1,8 +1,6 @@
 import { isLinkId } from "@/features/guest/link";
-// Play-ahead copies: the next 2 tracks in the real play order (Up Next first, then the shuffled or
-// list order) and the last 2 played are kept in the offline storage, so a track change or an address switch never
-// waits on the network. They go through the offline engine like any copy: paused while a track loads, only on the
-// allowed network, and never shown as kept.
+// Play-ahead copies: the next 2 tracks in play order and the last 2 played go into the offline storage through the usual
+// engine. They never show as kept.
 import { usePlayer } from "@/stores/playerStore";
 
 export const AHEAD = 2;

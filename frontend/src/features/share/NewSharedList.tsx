@@ -29,10 +29,8 @@ const share = (target: ShareTarget) => {
   openShare(target, () => useChooser.setState({ open: true }));
 };
 
-/**
- * New Shared List (SHR-29, option A): first what to share (tracks picked one by one, Favorites, a playlist, or any
- * Browse group, pinned or not), found by tab or by a search through all of them, then the Share dialog.
- */
+/** New Shared List (SHR-29): first what to share (tracks, Favorites, a playlist or a Browse group), by tab or search, then
+ *  the Share dialog. */
 export function NewSharedList({ items, playlists }: { items: LibraryItem[]; playlists: PlaylistSummary[] }) {
   const s = useChooser();
   const { cover } = useFacetCovers();

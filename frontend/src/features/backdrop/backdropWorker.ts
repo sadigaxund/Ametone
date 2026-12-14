@@ -1,6 +1,5 @@
-// The backdrop's own thread: it draws on the canvases the page handed over, so a busy page (a tab switch,
-// a long list) never holds a frame back. The page tells it the settings, colours, size, focus, the player's clock and
-// the track's analysis (bridge.ts); the music is worked out here from those (musicCore.ts).
+// The backdrop's own thread: it draws on the canvases the page handed over, so a busy page never holds a frame back.
+// The page sends settings, colours, size, focus, the player's clock and the track's analysis (bridge.ts).
 import { BackdropEngine, type EngineConfig } from "./engine";
 import { currentAnalysis, isLive, liveHit, music, setAnalysis, setLive, stepCore, type Analysis, type HitKind, type LiveFrame } from "./musicCore";
 import type { Rgb } from "./colours";

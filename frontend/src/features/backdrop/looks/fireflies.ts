@@ -1,6 +1,5 @@
-// Fireflies (the owner's name, built as Fog's "Wander"): soft lights roam the whole screen, each at its own speed, so they part and meet;
-// faster when loud. Each cloud belongs to a band (lows, mids, highs) and blooms on its hits. Each fades out along a
-// smooth bell curve (16 steps), so there is no ring around its middle. 3 or 6 clouds.
+// Fireflies: soft lights roam the screen, faster when loud. Each belongs to a band and blooms on its hits; a smooth
+// 16-step falloff leaves no ring around its middle.
 import { band3, music } from "../musicCore";
 import { rgba, type LookDrawer } from "./common";
 

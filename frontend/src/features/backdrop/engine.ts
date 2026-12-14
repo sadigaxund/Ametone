@@ -1,9 +1,5 @@
-// The backdrop's drawing loop: colours gliding, the music, the look, rain and
-// ripples. It runs in the backdrop's worker (backdropWorker.ts) on canvases the page handed over, so nothing the page
-// does (a tab switch, a long list) can hold a frame back; where a browser cannot hand canvases over it runs on the
-// page instead (useBackdropLoop.ts). At most 30 frames a second (it moves slowly), 10 while the window is not
-// focused; if frames come late for a few seconds, `share` drops to half (half the rain) until a calm spell.
-// The looks draw on an opaque ground (the page colour), so faint colours never round to dark edges.
+// The backdrop's drawing loop, in its worker or, where canvases cannot be handed over, on the page. 30 frames a second,
+// 10 without focus; after 3 s of late frames `share` halves the rain until it is calm again.
 import type { Rgb } from "./colours";
 import { onHit } from "./musicCore";
 import { nightSky } from "./looks/aurora";

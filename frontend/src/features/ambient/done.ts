@@ -1,7 +1,5 @@
-// The download-finished sound. It is ambience, not music: it plays through the
-// Background Sound audio context but not its volume (the slider is for the mixes, so a quiet mix never hides the drop),
-// only while no track or preview plays, and never touches the player or the
-// system media controls. Whether Background Sound itself is on does not matter.
+// The download-finished sound, through Background Sound's audio context but not its volume, and only while no track or
+// preview plays. It does not depend on Background Sound being on.
 import { usePlayer } from "@/stores/playerStore";
 import { usePreview } from "@/stores/previewStore";
 import { useAmbientPrefs } from "./prefs";

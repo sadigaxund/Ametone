@@ -1,6 +1,5 @@
-// Where Fill puts your image: scaled to just cover the screen, times the zoom, with the image's
-// focus point at the screen's centre as far as the edges allow. Zoom goes below 1 down to the whole image in view;
-// then the image stays on screen and the gap shows a blurred copy of it (ImageLayer).
+// Where Fill puts your image: covering the screen, times the zoom, its focus point at the centre as far as the edges
+// allow. Below zoom 1 the gap shows a blurred copy (ImageLayer).
 
 export interface Placed {
   w: number;

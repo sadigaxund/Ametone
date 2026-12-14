@@ -1,12 +1,5 @@
-/**
- * How a stored track is named in the browser's private file storage (OPFS, folder `tracks`).
- * `frontend/public/sw.js` derives the same names from the audio URL, so the two must stay in step:
- * `k<fnv(track_id)>_<fnv(audio version)>_<quality>` holds the bytes, and `<that>.ok` (JSON: type, size) marks it
- * complete; `<that>.etag` is the server's ETag of a download in progress (it resumes only on the same file).
- * Keyed by track_id because numeric ids are renumbered when the server rebuilds its index. The audio version
- * (`audioVersion`: `audio_at`, else `updated_at`) changes when the audio does (a re-save, new effects or cut), so the old
- * copy stops matching and is evicted; a tag-only edit keeps it.
- */
+/** File names in OPFS (`tracks/`), the same in public/sw.js: `k<fnv(track_id)>_<fnv(audio version)>_<quality>`, plus
+ *  `.ok` when complete and `.etag` while downloading. A new audio version makes the old copy stale. */
 export type Quality = "original" | "compact";
 
 export const OFFLINE_DIR = "tracks";

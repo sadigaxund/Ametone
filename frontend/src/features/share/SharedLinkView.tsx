@@ -35,11 +35,8 @@ export function sharedStats(s: ShareLink, tracks: LibraryItem[]): Stat[] {
   ];
 }
 
-/**
- * One Shared list (U1, phase 5): its own header (image, name, actions, stat cards; the address is Copy Link's tooltip, option A), then its tracks with
- * guests' plays and hearts. Tracks come off with Remove; Add Tracks (＋) or any track's "Add to…" puts them on. A list
- * that keeps up to date (SHR-28) has neither: its tracks are its source's.
- */
+/** One Shared list: its header, then its tracks with guests' plays and hearts. With Keep Up to Date (SHR-28) its tracks are
+ *  the source's and cannot be added or removed. */
 export function SharedLinkView({ token, items, manualPlaylists }: { token: string; items: LibraryItem[]; manualPlaylists: PlaylistSummary[] }) {
   const links = useShareLinks();
   const s = links.find((x) => x.token === token);

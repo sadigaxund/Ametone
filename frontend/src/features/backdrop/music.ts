@@ -1,8 +1,5 @@
-// The music, as the backdrop looks see it. Each track is analysed once (the server's envelope.py,
-// or analyse.ts on the phone for its own files): nine bands 30 times a second, hit times of kicks / lows, snares /
-// mids and hats / highs, the tempo and first beat, and a 48-point spectrum. This part lives on the page: it loads the
-// analysis and reads the player; musicCore.ts turns them into motion (here for the logo, in the backdrop's worker
-// for the looks). Never touches the audio itself.
+// The page's side of the music: loads each track's analysis (the server's envelope.py, or analyse.ts for the phone's
+// files) and reads the player's clock; musicCore.ts turns them into motion.
 import type { LibraryItem } from "@/api";
 import { isPhoneLibrary, serverFetch } from "@/api/server";
 import { GUEST, guestPath } from "@/app/guest";
@@ -70,10 +67,8 @@ export function loadAnalysis(track: LibraryItem, spectrum: boolean): Promise<Ana
 let current: { key: string; spec: boolean; has: boolean; at: number } = { key: "", spec: false, has: false, at: 0 };
 let lastStep = 0;
 
-/**
- * Bring the page's music state up to now (the logo). It keeps its own clock, so two callers in one frame step it
- * once. `spectrum`: the 48-point spectrum is wanted; once asked for, it is kept for the track.
- */
+/** Bring the page's music state up to now, for the logo; two callers in one frame step it once. `spectrum`: the 48-point
+ *  spectrum is wanted too, and kept for the track. */
 export function stepMusic(spectrum = false) {
   const nowMs = performance.now();
   if (nowMs - lastStep < 8 && !(spectrum && !current.spec)) return;

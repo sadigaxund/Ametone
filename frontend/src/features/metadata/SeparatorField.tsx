@@ -1,7 +1,5 @@
-// The Tag Separator, the same in Import's Advanced and in Settings › Library: one setting for the
-// library on the server (only an admin changes it), kept on the device in the phone's own library. A change is asked
-// about once, when the field is left: write the tracks saved with another separator again (Rewrite All Files), or
-// Not Now.
+// The Tag Separator, in Import's Advanced and Settings › Library: one setting per library, changed by admins, on the
+// device for the phone's own. Leaving the field after a change asks once: Rewrite All Files or Not Now.
 import { useState } from "react";
 import { Input } from "my-you-eye";
 import { rewriteSeparator } from "@/api";

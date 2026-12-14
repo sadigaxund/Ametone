@@ -1,10 +1,5 @@
-// Waves, six kinds, 6 to 24 lines, full screen.
-// Eased: each line's height follows its band through a spring, and every hit kicks the springs of its lines (kicks
-// the bottom third, snares the middle, hats the top), so the bass makes them jump and they settle smoothly.
-// Swell: one sea: loudness lifts every line, the lows stretch the waves, each kick sends a crest up and kicks every line.
-// Ridgeline: each line is the whole spectrum at one moment (lows left, highs right), the newest at the bottom, live
-// every frame; a copy is kept 12 times a second and the kept ridges glide up between copies. True Shape measures the
-// ridges like the bars (48 points on one shared decibel scale); Mirrored runs lows to highs to lows.
+// Waves, six kinds. Eased: each line follows its band through a spring that hits kick. Swell: one sea lifted by
+// loudness. Ridgeline: each line is the spectrum at one moment, the newest at the bottom.
 import { band3, measureSpectrum, music, spectrumState, type HitKind } from "../musicCore";
 import { rgba, type LookDrawer, type Scene } from "./common";
 

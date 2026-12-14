@@ -1,11 +1,8 @@
 import { useConfig } from "@/app/configStore";
 import { useOfflinePrefs } from "./prefs";
 
-/**
- * Streaming Quality for a track that is not on this device: Compact always, never, or only on mobile data
- * (which only Android reports; elsewhere "on data" means Original). Needs Compact copies on the server.
- * A stored copy is used whatever this says (the service worker prefers the asked quality, then any).
- */
+/** Streaming Quality for a track that is not on this device: Compact always, never, or only on mobile data (which only
+ *  Android reports). Needs Compact copies on the server. */
 export function streamCompact(): boolean {
   if (!useConfig.getState().config?.compact) return false;
   const pref = useOfflinePrefs.getState().streamingQuality;

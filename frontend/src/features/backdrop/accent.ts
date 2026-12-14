@@ -1,8 +1,5 @@
-// The one Colour (Settings › Display › Colour): Rain Blue, From
-// the Cover (the playing track's), RGB (the hue goes round the wheel) or Custom. It sets the accent, the logo's gradient and the
-// backdrop's colours together. Only the hue changes for the accent and the logo: lightness and strength stay ours, so
-// text on the accent keeps its contrast. The backdrop takes the cover's own three colours when it has
-// them, else three shades around the hue. This device only, like the rest of Display.
+// Settings › Display › Colour: Native, Cover, RGB or Custom, for the accent, the logo and the backdrop together. Only
+// the hue changes for the accent and logo, so text on them keeps its contrast.
 import { useEffect } from "react";
 import { create } from "zustand";
 import { usePlayer } from "@/stores/playerStore";

@@ -1,10 +1,5 @@
-// Aurora: the 3D Night Sky, drawn per pixel on the graphics card. Curtains stand at different
-// distances; each is a sheet from its foot upwards, waving sideways. A pixel's ray hits each sheet once: the light
-// fades with height, is streaked by noise along the sheet, and is brighter where you look along a fold. Lows light the
-// feet, low-mids raise the curtains, high-mids swing the folds wider, highs shimmer the streaks, each snare sends a
-// pulse along the curtains from the middle outwards, and each kick a soft burst of light from the middle out to both
-// sides that swells in, travels, widens and fades over about a second, brighter with stronger bass.
-// Settings: Curtains (1-6), Position (where they sit), Spread (how far apart they stand).
+// Aurora, per pixel on the graphics card: waving curtains at different distances. Lows light the feet, low-mids raise
+// them, high-mids swing the folds, highs shimmer; snares send a pulse and kicks a burst from the middle.
 import type { Rgb } from "../colours";
 import { band3, music, type HitKind } from "../musicCore";
 

@@ -1,8 +1,5 @@
-// Fog: three octaves of value noise, folded by two more noise fields so
-// it flows instead of drifting as a block, like a slowly moving height map with no definite shapes. Drawn small
-// (128 cells along the screen's long side, the short side in proportion, so a phone held upright is not stretched)
-// and scaled up smoothly. The music: the loudness lets it breathe, and each hit lights a patch of it from
-// behind, like lightning far away: kicks wide and dim, snares smaller and brighter, flickering as they fade.
+// Fog: value noise folded by two more noise fields, drawn small (128 cells on the long side) and scaled up. Loudness
+// lets it breathe; kicks light a wide dim patch, snares a smaller bright one.
 import { music, type HitKind } from "../musicCore";
 import type { LookDrawer } from "./common";
 

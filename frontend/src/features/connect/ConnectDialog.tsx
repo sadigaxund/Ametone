@@ -28,11 +28,8 @@ export async function chooseFolder(): Promise<boolean> {
 const TITLE: Record<Step, string> = { where: "Where Is Your Music?", address: "Connect to Your Server", "sign-in": "Sign In", switch: "Switch to Your Server?" };
 const hostOf = (url: string) => url.replace(/^https?:\/\//, "");
 
-/**
- * Connecting the desktop app to a server, in one place (DSK-20): where the music is, the server's address, a sign-in
- * only when that server asks, and for an app that used a folder one question before it lets go of it. Nothing is kept
- * before the last step worked: closing it anywhere leaves everything as it was.
- */
+/** Connecting the desktop app to a server (DSK-20): where the music is, the address, a sign-in when asked, and one
+ *  question before a folder in use is let go. Nothing is kept until the last step worked. */
 export function ConnectDialog() {
   const s = useConnectServer();
   // A fresh form each time it opens.

@@ -5,12 +5,8 @@ import type { ShareDisplay, ShareLook } from "@/api";
 import { placeImage } from "@/features/backdrop/placement";
 import { SKETCH } from "@/features/settings/LookPicker";
 
-/**
- * The Display section's preview: what guests get, large. A picture shows with its blur and dim and
- * the small round Change / Remove on its corner (clicking it also changes it); a moving look shows its sketch; rain
- * draws its lines over either. A card in the middle stands for the page's content. Wide, the dialog's full width, on a
- * computer and a phone (SHR-14).
- */
+/** A large preview of what guests get: the picture with its blur and dim and Change / Remove on its corner, or the moving
+ *  look's sketch, with rain over either. The card in the middle stands for the page (SHR-14). */
 export function SharePreview({ look, s, picture, accent, onPick, onRemove }: {
   look: ShareLook; s: ShareDisplay & Required<Pick<ShareDisplay, "rain" | "blur" | "dim">>; picture: string; accent: string; onPick: () => void; onRemove: () => void;
 }) {

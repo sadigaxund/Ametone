@@ -51,10 +51,8 @@ export function resolveKept(k: KeptItem, items: LibraryItem[], playlists: Record
   return [...list].sort(byPlays);
 }
 
-/**
- * Kept items first, in the order they were kept; a kept track is never dropped for an automatic one. What does not
- * fit waits. Automatic copies (the server's favorites / most played / recent order) only use what is left.
- */
+/** Kept items first, in the order they were kept; what does not fit waits. Automatic copies only use the space that is
+ *  left. */
 export function makePlan(input: {
   items: LibraryItem[];
   playlists: Record<string, PlaylistDetail>;

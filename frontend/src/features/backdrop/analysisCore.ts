@@ -57,10 +57,8 @@ export function analyse(mono: Float32Array): CoreResult {
   return a.finish();
 }
 
-/**
- * The analysis fed a piece at a time: pieces follow each other without a gap, and the samples
- * a frame still needs wait for the next piece, so the result matches one long array without ever holding it.
- */
+/** The analysis fed a piece at a time, without gaps. Samples a frame still needs wait for the next piece, so the result
+ *  matches one long array. */
 export class Analyser {
   private carry = new Float32Array(0);
   private frames = 0;

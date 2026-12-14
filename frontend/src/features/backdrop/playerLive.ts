@@ -1,8 +1,5 @@
-// The player's own sound as live music: a track with no analysis (the server away and no copy kept,
-// or a server that cannot analyse) is measured as it plays, the way Import's preview is (live.ts). It only taps the
-// shared output where the player already routes its elements (player/output.ts: desktop Chromium, or crossfade on);
-// on plain elements (phones, Firefox) there is nothing to tap, and the logo and backdrop stay calm. It stops the
-// moment a real analysis arrives or the track stops.
+// A library track without an analysis is measured as it plays, like Import's preview (live.ts), where the player runs
+// through the shared output. On plain elements (phones, Firefox) logo and backdrop stay calm.
 import { getAudio } from "@/features/player/engine";
 import { outputMeter } from "@/features/player/output";
 import { usePlayer } from "@/stores/playerStore";

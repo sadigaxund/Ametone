@@ -1,6 +1,5 @@
-// The audio graph of Background Sound: one AudioContext at 32 kHz (rain loses nothing that matters and the decoded
-// loops take a third less memory), a master gain (the volume) and an analyser for the cards' meters. A voice is one
-// playing mix: its beds looping and its events firing, all through one gain so mixes can crossfade.
+// Background Sound's audio graph: one AudioContext at 32 kHz (less memory for the loops), a master gain and an analyser
+// for the meters. A voice is one playing mix behind its own gain, so mixes can crossfade.
 import { AMBIENT_VERSION, type Mix } from "./mixes";
 import { GUEST, guestPath } from "@/app/guest";
 

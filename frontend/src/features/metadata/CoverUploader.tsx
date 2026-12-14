@@ -15,10 +15,7 @@ export interface CoverProps {
   onReset: () => void;
 }
 
-/**
- * Cover preview (spans the Title and Artist rows) with an edit button on it that
- * opens Upload / Back to original. One item of the MetadataFields grid, placed in column 1.
- */
+/** The cover beside Title and Subtitle, with an edit button on it for Upload and Back to original. */
 export function CoverUploader({ src, onPick, onReset }: CoverProps) {
   const input = useRef<HTMLInputElement>(null);
 

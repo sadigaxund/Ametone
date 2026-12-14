@@ -34,13 +34,8 @@ const useMotion = () =>
     () => !reduceQuery?.matches,
   );
 
-/**
- * The look behind the page: Fog, Aurora (a 3D
- * sky on the graphics card), Fireflies, Beams, Waves or Bars, in Rain Blue or the cover's colours, moving with the music (music.ts);
- * a fine grain; rain streaks and ripples in one canvas. One fixed layer under everything; cards and panels are
- * opaque, so text contrast stays as it is. Rests while the page is hidden or idle without focus (util/idle.ts);
- * nothing moves under "reduce motion".
- */
+/** The look behind the page (Fog, Aurora, Fireflies, Beams, Waves, Bars or your image), with rain and ripples, in one
+ *  fixed layer. It rests while the page is hidden or idle, and is still under "reduce motion". */
 export function Backdrop() {
   const prefs = useBackdrop();
   const rain = useRain();

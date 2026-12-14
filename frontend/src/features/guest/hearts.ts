@@ -1,6 +1,5 @@
-// A guest's hearts (guest mode, app/guest.ts): they count on the share link, never on the owner's Favorites. This
-// browser remembers which tracks it hearted; the server counts each browser once (its visit cookie) and its answer,
-// totals and this browser's own hearts, wins over what was remembered here.
+// A guest's hearts count on the share link, once per browser, never on the owner's Favorites. The server's answer wins
+// over what this browser remembered.
 import { create } from "zustand";
 export { shortCount } from "@/util/count";
 import type { LibraryItem } from "@/api";

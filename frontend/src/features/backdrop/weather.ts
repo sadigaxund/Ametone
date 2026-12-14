@@ -1,6 +1,5 @@
-// Rain and ripples in one canvas (2026-12-04; the rain used to be 44 animated elements, each its own layer that the
-// browser composited every frame). Streaks fall at a slant and fade at the top; rain landing along the bottom leaves
-// thin rings that widen and fade (2.2 s each). Same look as before: counts, speeds, lengths and colours carried over.
+// Rain and ripples in one canvas: slanted streaks that fade at the top, and rings along the bottom that widen and fade
+// in 2.2 s.
 
 const LIFE = 2.2;
 const TILT = (8 * Math.PI) / 180; // the streaks' slant
@@ -67,10 +66,7 @@ export class Weather {
     }));
   }
 
-  /**
-   * Advance `dt` seconds and draw. `share` (0-1) of the streaks are drawn (the pacer lowers it when frames drop);
-   * `ringsPerSecond` new ripples land a second.
-   */
+  /** Advance `dt` seconds and draw `share` (0-1) of the streaks, with `ringsPerSecond` new ripples a second. */
   frame(dt: number, share: number, ringsPerSecond: number) {
     const x = this.canvas.getContext("2d");
     if (!x || !this.w) return;

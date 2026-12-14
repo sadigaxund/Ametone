@@ -1,8 +1,5 @@
-// Music analysis of the phone's own files: the server analyses its tracks; a file in the phone's
-// Music Folder is read here once (decoded at 24 kHz, analysed in a worker) and the result kept in this device's
-// IndexedDB, so the backdrops move with it too. The app decodes a file a minute at a time (its AmetoneDecode plugin,
-//), so length does not matter; without that plugin (an older app) the page decodes the whole file
-// and long ones are skipped.
+// Music analysis of the phone's own files, once per file, kept in IndexedDB. The app's AmetoneDecode plugin decodes a
+// piece at a time; without it the page decodes the whole file and skips long ones.
 import { audioUrl, type LibraryItem } from "@/api";
 import { loadedDoc } from "@/api/local/db";
 import { isPhoneLibrary } from "@/api/server";
@@ -39,10 +36,7 @@ async function keep(key: string, v: CoreResult) {
 
 let queue: Promise<unknown> = Promise.resolve(); // one file at a time
 
-/**
- * Longest track analysed on the phone. The whole file is decoded at once, so a long recording (an opera, a mix) took
- * gigabytes and Android killed the app; those are left still, the backdrop simply does not react.
- */
+/** Longest track decoded whole: more would take gigabytes and Android would stop the app. */
 const MAX_SECONDS = 15 * 60;
 const MAX_BYTES = 30e6;
 

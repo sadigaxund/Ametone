@@ -20,10 +20,8 @@ const FIELD: Record<TopKind, string> = { tracks: "", artists: "artist", albums: 
 const RANGE_LABEL: Record<StatsRange, string> = { week: "This Week", month: "This Month", year: "This Year", all: "All Time" };
 const valuesOf = (it: LibraryItem, field: string) => (field === "album" ? (it.albums?.length ? it.albums : [it.album]) : field === "artist" ? it.artists : it.genres) ?? [];
 
-/**
- * Top five by time listened in the range: number one large with its cover, two to five as a
- * compact list with the time. Hero 5.5rem + four 2.6875rem rows = the Lists card's five 3.25rem rows.
- */
+/** Top five by time listened: number one large with its cover, the rest as a compact list. 5.5rem + four 2.6875rem rows
+ *  equal the Lists card's five 3.25rem rows. */
 export function TopCard({ top, items, range }: { top: Stats["top"]; items: LibraryItem[]; range: StatsRange }) {
   const [kind, setKind] = useRemembered<TopKind>("top", "tracks", ["tracks", "artists", "albums", "genres"]);
   const { cover } = useFacetCovers();

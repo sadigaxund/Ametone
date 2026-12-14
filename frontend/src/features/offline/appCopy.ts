@@ -1,6 +1,5 @@
-// Stored copies in the Android app: the app has no service worker, so the player asks here for a
-// complete copy of the track in this device's offline folder and plays it from a blob address instead of the server.
-// Names as in names.ts; the asked quality first, then the other one (as public/sw.js does).
+// Stored copies in the Android app, which has no service worker: the player asks here and plays a complete copy from a
+// blob address. The asked quality first, then the other.
 import { audioVersion, type LibraryItem } from "@/api";
 import { trackKey } from "@/features/library/filter";
 import { fileBase, type Quality } from "./names";

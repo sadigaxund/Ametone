@@ -33,11 +33,8 @@ function Status() {
   return <p className="m-0 text-sm text-muted" aria-live="polite">{text}</p>;
 }
 
-/**
- * Settings › Ambience: Background Sound while no music plays, off by default. A toolbar
- * (volume, play order, how often the mix changes, the idle limit), then the nine mixes as cards; the playing one is
- * lit and its meter moves. Last, the download-finished sound, which plays through the same audio.
- */
+/** Settings › Ambience: Background Sound while no music plays, off by default: volume, order, how often the mix changes,
+ *  the idle limit, the mixes as cards, and the download-finished sound. */
 export function AmbienceSection() {
   const prefs = useAmbientPrefs();
   const playing = useAmbient((s) => s.playing);
@@ -60,9 +57,8 @@ export function AmbienceSection() {
         <Switch id="ambient-on" size="sm" checked={prefs.on} onCheckedChange={setAmbientOn} />
       </SettingsRow>
       <div className={`flex flex-col gap-3 pt-2 ${prefs.on ? "" : "opacity-60"}`}>
-        {/* Names on the left, controls flush right. When the box is too narrow for the Play
-            chooser beside its name (phones), the slider and the chooser take their own full-width line under the name,
-            as phone layout A does; the menus stay beside theirs. */}
+        {/* Names on the left, controls on the right. In a narrow box the slider and the Play chooser take a line of their own
+            under their names. */}
         <div ref={box} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-ui-lg border border-border p-3 text-sm text-muted ${stack ? "gap-y-2" : "gap-y-3"}`}>
           <span className={stack ? "col-span-2" : undefined}>Volume</span>
           <span className={stack ? "col-span-2 mb-1" : "w-full"}>

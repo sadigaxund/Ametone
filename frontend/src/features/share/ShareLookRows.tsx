@@ -31,11 +31,8 @@ function Row({ label, value, min = 0, max = 1, step = 0.05, format = pct, onChan
   return <Stacked label={label}><Slider size="sm" aria-label={label} min={min} max={max} step={step} value={value} formatValue={format} onValueChange={onChange} /></Stacked>;
 }
 
-/**
- * The chosen look's own settings (SHR-14), behind a closed "More" line: the names and ranges of Settings › Display
- * (LookRows.tsx), the defaults the guest's page uses (guest/background.ts). A picture: how it covers the screen and
- * which part of it is in the middle, so a face is not cut off.
- */
+/** The chosen look's settings behind "More" (SHR-14), with the names and ranges of Settings › Display (LookRows.tsx).
+ *  A picture: how it covers the screen and which part is in the middle. */
 export function ShareLookRows({ look, s, set }: { look: ShareLook; s: ShareDisplay; set: (patch: ShareDisplay) => void }) {
   const [open, setOpen] = useState(false);
   if (look === "none") return null;

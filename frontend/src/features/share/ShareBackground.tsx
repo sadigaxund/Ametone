@@ -58,11 +58,8 @@ export async function saveShareBackground(token: string, d: BgDraft, was?: Share
   if (d.picture !== undefined) await putShareBackground(token, d.picture ? await toBase64(d.picture) : null);
 }
 
-/**
- * Share dialog and Edit: what guests see behind the list (display mock section 1). A line that opens
- * (closed: a summary), then a large preview, the look beside Copy My Display (your current Display, picture included,
- * into every row; each row stays changeable), and the look's settings with their labels above them.
- */
+/** What guests see behind the list, in the Share dialog and Edit: a line that opens to a preview, the look beside Copy My
+ *  Display, and the look's settings. */
 export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraft; onChange: (d: BgDraft) => void; pictureUrl?: string | null }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);

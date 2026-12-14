@@ -51,12 +51,8 @@ function left(endsAt: number | null | undefined): string {
 
 type Load = { state: "loading" } | { state: "ok"; info: LinkInfo } | { state: "ended" } | { state: "offline" };
 
-/**
- * Someone else's share link inside the app (G1): the list in the Library like any other, "Shared with
- * You" with the server in its (i), Save in the bar (it then sits in Shared with Me), the list's heart last. Everything comes from the
- * link's server as this device's guest (SHR-24); listens count there, not in your stats. Your own link is not a
- * guest's: it goes to your own Shared list before anything is asked of it (ownLink.ts).
- */
+/** Someone else's share link as a list in the Library, with Save (into Shared with Me) and the list's heart. Everything
+ *  comes from the link's server (SHR-24); your own link opens your own Shared list (ownLink.ts). */
 export function LinkView({ link: given }: { link: GuestLink }) {
   // The route makes a new object on every render: keep one per address, so the page loads (and counts an open) once.
   const link = useMemo(() => ({ base: given.base, token: given.token }), [given.base, given.token]);

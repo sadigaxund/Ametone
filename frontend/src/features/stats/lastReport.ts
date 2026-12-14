@@ -1,6 +1,5 @@
-// The last Stats report on this device (VIS-25): a first open shows it at once and the server's
-// fresh one replaces it. Kept per server and account, so it never shows for another; stories are for one day, so an
-// older day's are left out.
+// The last Stats report on this device, shown at once until the fresh one arrives (VIS-25). Kept per server and account;
+// an older day's stories are left out.
 import type { Stats, StatsRange } from "@/api";
 import { serverHome } from "@/api/server";
 import { useConfig } from "@/app/configStore";

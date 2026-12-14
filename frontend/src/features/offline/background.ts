@@ -1,6 +1,5 @@
-// Background Fetch (Chromium): a big batch of new downloads is handed to the browser, which finishes it even with the
-// page closed and shows its own progress notification. public/sw.js writes the files (same names as names.ts).
-// Everything else (small batches, resumes of partly stored files, other browsers) stays with the page's worker.
+// Background Fetch (Chromium): a big batch of new downloads goes to the browser, which finishes it with the page closed;
+// public/sw.js writes the files. Everything else stays with the page's worker.
 import type { Job } from "./worker";
 
 const BG_ID = "ametone-offline";
@@ -36,10 +35,8 @@ export async function stopBatch(): Promise<void> {
   await (await manager())?.get(BG_ID).then((b) => b?.abort()).catch(() => false);
 }
 
-/**
- * URLs the browser is downloading for us (the worker must skip them). Starts a new batch when none runs and the new
- * downloads (`fresh`: nothing stored yet) are big enough.
- */
+/** URLs the browser is downloading, which the worker skips. Starts a batch when none runs and the new downloads (`fresh`)
+ *  are big enough. */
 export async function backgroundBatch(fresh: { job: Job; size: number }[]): Promise<Set<string>> {
   const bg = await manager();
   if (!bg) return new Set();

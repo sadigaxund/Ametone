@@ -1,7 +1,5 @@
-// The page's side of the backdrop: the drawing runs on its own thread (backdropWorker.ts) on canvases
-// handed over to it, so the page's work (a tab switch, a long list) never holds a frame back. The page tells it the
-// settings, colours, size, focus, the player's clock and each track's analysis. A browser that cannot hand canvases
-// over draws on the page with the same engine (engine.ts).
+// The page's side of the backdrop: hands its canvases to the worker and sends it what it needs. A browser that cannot
+// hand canvases over draws on the page with the same engine.
 import { useEffect, useRef, type RefObject } from "react";
 import { useIdle } from "@/util/idle";
 import { isPhoneUi } from "@/app/uiScale";

@@ -1,6 +1,5 @@
-// A Shared list's background for its guests: the look or picture and the rest of the Display the owner
-// chose for this link.
-// Applied for this visit only: nothing is written to the guest's own settings.
+// A Shared list's background for its guests, as its owner chose it, for this visit only: the guest's own settings stay
+// as they are.
 import type { ShareBg } from "@/api";
 import { serverFetch } from "@/api/server";
 import { guestPath } from "@/app/guest";

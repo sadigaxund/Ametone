@@ -31,10 +31,7 @@ const refreshes = new Set<string>();
 
 const send = (m: ToWorker) => worker?.postMessage(m);
 
-/**
- * Start the offline engine (browsers and the desktop app alike).
- * Downloads only run while the app is open, and always yield to playback.
- */
+/** Start the offline engine. Downloads run only while the app is open and give way to playback. */
 export function startOffline() {
   if (worker || !useOffline.getState().supported) return;
   void navigator.storage.persist?.().catch(() => false);
@@ -102,9 +99,8 @@ async function sync() {
   running = true;
   try {
     const config = await getConfig();
-    // Only a library this page may use: not a server on its setup card or sign-in (it refuses
-    // with 401/403), nor one without a library. The music on this device already (phone library, desktop app on a
-    // local folder): nothing to copy.
+    // Only a library this page may use: not while the server waits for setup or sign-in, nor without a library, nor when the
+    // music is on this device already.
     const lib = config.library?.mode;
     if (!lib || lib === "none" || config.auth?.setup || (config.auth?.enabled && !config.auth.user) || filesHere(lib)) return;
     // The library the page holds (kept up to date in place, VIS-25); only without one is it asked for. Sizes are asked
@@ -134,9 +130,8 @@ async function sync() {
         }
       }
     }
-    // The server's order, in this page's ids: the list held here can be a remembered one with other ids, and then
-    // nothing matched, every automatic copy was deleted and downloaded again. While the two lists do not
-    // agree (`behind`), nothing is deleted; the fresh list runs the sync again.
+    // The server's order in this page's ids, which can come from an older list. While the two do not agree (`behind`)
+    // nothing is deleted; the fresh list runs the sync again.
     const wants = prefs.autoCopies && prefs.budgetGb > 0 ? (await getCachePlan(prefs.budgetGb)).tracks : [];
     const idOf = new Map(items.map((it) => [trackKey(it), it.id]));
     const ids = new Set(idOf.values());
@@ -237,9 +232,8 @@ function onWorker(m: FromWorker) {
     }
     void keepAnalysis(entry.item);
     s.patch({ byTrack: { ...s.byTrack, [entry.item.id]: { state: "stored", origin: entry.origin, progress: 1 } }, usage, kept });
-    // A track you asked to keep has arrived: the same drop as a finished download, one per track as they come in.
-    // Automatic copies stay silent: they happen on their own, in the background.
-    // A new version of a track that was already here is not news: no drop (a restart of the demo replaced them all).
+    // A track you asked to keep has arrived: the download-finished sound. Automatic copies and new versions of tracks already
+    // here are silent.
     if (entry.origin === "kept" && !refreshes.delete(entry.base)) void playDoneSound();
   }
 }

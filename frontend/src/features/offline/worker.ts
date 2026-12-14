@@ -1,10 +1,5 @@
-/**
- * Download worker for offline tracks. Runs off the main thread and writes with OPFS sync access handles
- * (in place, no copy per chunk). Each job is fetched in 1 MB Range requests and resumes from what is already
- * on disk, so a closed tab or a killed worker loses at most one chunk. While the page says `hold`
- * (a track is loading or just started), the current request is aborted and nothing is fetched:
- * playback always gets the whole link.
- */
+/** Download worker for offline tracks: 1 MB Range requests written into OPFS, resumed from what is on disk. `hold` (a
+ *  track is loading) aborts the current request, so playback gets the whole link. */
 import { OFFLINE_DIR } from "./names";
 
 export interface Job {

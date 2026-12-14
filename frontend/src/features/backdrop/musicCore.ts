@@ -1,7 +1,5 @@
-// The music as the backdrop looks see it, without the page: it runs on the page for the logo and in
-// the backdrop's worker for the looks, each with its own copy. Fed a track's analysis (music.ts loads it) and the
-// player's position; each frame every band sits between its running floor (follows quiet over ~3 s, drops at once)
-// and its peak (forgets over ~4 s), quick up and a short fall; hits are jolts that fade in 0.12 to 0.25 s.
+// The music as the looks see it, one copy on the page for the logo and one in the worker. Each band sits between its
+// running floor (~3 s) and peak (~4 s); hits are jolts that fade in 0.12 to 0.25 s.
 
 export type HitKind = "low" | "mid" | "high";
 
@@ -151,11 +149,8 @@ const CEIL_FLOOR_DB = -30;
 const softTop = (v: number) => 1 - Math.exp(-2.2 * v); // approaches the limit, never reaches it: no flat boxes
 export const spectrumState = (): SpectrumState => ({ lv: new Float32Array(0), ceil: -30 });
 
-/**
- * Every point in dB against ONE shared ceiling (the loudest point, rising in 0.05 s and falling over 3 s), tilted
- * +3 dB per octave (0 at 1 kHz), over a 50 dB window, with a soft top. `reaction` (0-1) sets how much of the window
- * the levels swing over.
- */
+/** Every point in dB against one shared ceiling (the loudest point), tilted +3 dB per octave, over a 50 dB window with a
+ *  soft top. `reaction` (0-1): how much of the window the levels use. */
 export function measureSpectrum(st: SpectrumState, m: number, dt: number, reaction: number): Float32Array {
   if (st.lv.length !== m) st.lv = new Float32Array(m);
   const a = analysis;

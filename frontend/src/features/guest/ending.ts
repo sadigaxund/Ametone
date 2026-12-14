@@ -1,7 +1,5 @@
-// When a Shared list ends while its page is open (G2): the page says so, what this browser already
-// loaded keeps playing until the page is closed, and tracks it can no longer get are skipped quietly. When nothing is
-// left that plays, the page shows the ended view. The server sends nothing new after the end (beyond its 15-minute
-// grace for a song in progress); a fresh open shows the ended view.
+// A Shared list that ends while its page is open: the page says so, loaded tracks keep playing and the rest are skipped;
+// when nothing is left, the ended view shows. A fresh open shows it at once.
 import { create } from "zustand";
 import { serverFetch } from "@/api/server";
 import { guestPath } from "@/app/guest";
