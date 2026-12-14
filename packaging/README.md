@@ -11,7 +11,7 @@ Made by `.github/workflows/desktop.yml` when a release is published, and attache
 
 By hand: Actions › Desktop packages (Linux) › Run workflow, with a branch or tag and a version. Without "Attach to the
 release" it is a test: the files stay with the run (its Artifacts). From the command line:
-`gh workflow run desktop.yml -f ref=feat/react-port -f version=0.0.0-test`.
+`gh workflow run desktop.yml -f ref=main -f version=0.0.0-test`.
 
 ## Building here
 
