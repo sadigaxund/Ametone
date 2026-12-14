@@ -53,10 +53,7 @@ async function addAllToLibrary(tracks: LibraryItem[], setBusy: (b: boolean) => v
   }
 }
 
-/**
- * `#/library/unresolved`: a list like any other: the review-later inbox, only tracks set aside with
- * Review Later. A file without a title or artist goes into the library like any other.
- */
+/** `#/library/unresolved`: the tracks set aside with Review Later, as a list like any other. */
 export function UnresolvedScreen() {
   const data = useLibrary();
   const { manual } = usePlaylists();

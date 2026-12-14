@@ -16,11 +16,8 @@ interface Props {
   onDelete: () => void;
 }
 
-/**
- * Sidebar playlist: cover thumb, name, count and an edit/delete menu (mock R1). The whole row drags to reorder (the
- * list's `dragFrom="row"`); a click still opens it. The grip handle is for keyboard users only (the list hides it
- * until focused), so the count lines up with the fixed rows' counts. No text selection or callout on a long press.
- */
+/** A playlist in the sidebar: cover, name, count and menu. The whole row drags to reorder; the grip is for the keyboard
+ *  and shows only when focused. */
 export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen, onEdit, onDelete }: Props) {
   const canKeep = useKeepAvailable();
   const kept = useIsKept("playlist", p.id);

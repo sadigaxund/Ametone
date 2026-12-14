@@ -7,11 +7,8 @@ import { queryClient } from "@/app/queryClient";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 
-/**
- * The Android app's Music Folder can no longer be opened (after a reinstall Android restores the library from its
- * backup but not the folder's permission): say so, and Allow Again opens the picker at that same folder. Choosing it
- * keeps every track's Favorites, plays and edits; the scan reads the files (and their lengths) again.
- */
+/** The Music Folder's permission is gone (after a reinstall, say): Allow Again opens the picker at that folder.
+ *  Favorites, plays and edits stay; the files are scanned again. */
 export function FolderAccessBanner() {
   const [lost, setLost] = useState<{ uri: string; name: string } | null>(null);
   useEffect(() => {

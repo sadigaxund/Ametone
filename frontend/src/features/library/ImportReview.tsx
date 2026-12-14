@@ -8,10 +8,7 @@ import { useImportReview, type ReviewChoices, type ReviewItem } from "@/stores/i
 const mb = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.max(0.1, n / 1e6).toFixed(1)} MB`);
 const STATE = { ready: "Ready", needs: "Needs Details", already: "Already in Library" } as const;
 
-/**
- * The import review: before a folder or several files go into the library, the files found,
- * grouped by folder and all ticked except those already in the library; Import copies the ticked ones.
- */
+/** The import review: the files found, grouped by folder, all ticked except those already in the library. */
 export function ImportReview() {
   const items = useImportReview((s) => s.items);
   const choices = useImportReview((s) => s.choices);

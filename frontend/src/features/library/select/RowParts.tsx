@@ -1,11 +1,8 @@
 // Selection ticks. MediaRow has no selection mode yet. Upstream: sadigaxund/my-you-eye#174
 import { Check } from "lucide-react";
 
-/**
- * A selecting row's right end (rows never move): filled when picked, an empty circle when not. A tap on it
- * toggles the row like a tap on the row; the button's padding takes the place of the old margin,
- * so the circle sits where it did and the target is 40 px.
- */
+/** A selecting row's right end: a filled or empty circle. A tap toggles the row; its padding makes the target 40 px
+ *  without moving the circle. */
 export function SelectTick({ selected, onToggle, name }: { selected: boolean; onToggle: () => void; name: string }) {
   return (
     <button

@@ -24,10 +24,8 @@ interface Props {
   heartLabel?: string;
 }
 
-/**
- * One row of equal-height (sm) controls: Search | Filter | Sort field | Direction | Favorites.
- * Chips + "Clear all" + track count sit on a second row. Phone: search takes a full row, the rest share one.
- */
+/** Search, Filter, Sort, Direction and Favorites in one row; filter chips, "Clear all" and the count in a second.
+ *  On a phone search takes a row of its own. */
 export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist Order", guest, heartLabel }: Props) {
   const heartText = heartLabel ?? (guest ? "Show only tracks you hearted" : "Show favorites only");
   const { go, rest } = useRoute();

@@ -17,12 +17,8 @@ interface Props {
   onOpen: () => void;
 }
 
-/**
- * One Browse tile. Right-click (desktop) or press-and-hold (touch) opens its menu: Pin to Sidebar / Unpin (P1). The
- * menu is anchored to an invisible point at the tile's corner; a click still opens the group. A round pin sits on the
- * cover's corner (H1/H2): on a computer it appears on hover; a pinned card shows it filled always (phones too, where
- * long-press pins).
- */
+/** One Browse tile. Right-click or a long press opens its menu, anchored to a point at the tile's corner. The round pin
+ *  shows on hover, and always while pinned. */
 export function FacetCard({ field, value, className, cover, circular, badge, badgePlacement, fallbackIcon, onOpen }: Props) {
   const [menu, setMenu] = useState(false);
   const pinned = useIsPinned(field, value);

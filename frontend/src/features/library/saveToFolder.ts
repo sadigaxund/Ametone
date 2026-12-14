@@ -1,7 +1,5 @@
-// Save to Music Folder: server tracks become real files in the Music Folder on this phone (the
-// Android app beside a server). Each file is the server's original, its details written in as the library shows them
-// (a server edit may still wait to reach the file), and it is linked to its server track: the library shows it once,
-// it plays from the folder, it is never also copied for offline, and it stays when the app leaves the server.
+// Save to Music Folder: a server track's original becomes a file in this phone's Music Folder, with its current details
+// and a link to the track. It plays from there, is not kept offline twice and stays when the app leaves the server.
 import { audioUrl, getLibrarySizes, type LibraryItem } from "@/api";
 import { phoneDoc, saveSoon } from "@/api/local/db";
 import { chooseMusicFolder, musicFolder, trackFrom } from "@/api/local/library";

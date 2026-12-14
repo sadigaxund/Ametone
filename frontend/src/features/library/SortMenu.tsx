@@ -19,10 +19,7 @@ function dirWords(field: string, dir: 1 | -1, numeric: boolean): string {
   return dir < 0 ? "Z to A" : "A to Z";
 }
 
-/**
- * Sort as two controls (mock T2): the field picker (search, built-ins, custom tags folded) and a direction button.
- * The field label is centred on its button; the sort icon keeps the left edge.
- */
+/** Sort as two controls: the field picker (search, built-ins, custom tags folded) and a direction button. */
 export function SortControls({ field, options, items }: Props) {
   const ui = useListUi();
   const locked = field === PLAYLIST_ORDER; // manual order has no direction

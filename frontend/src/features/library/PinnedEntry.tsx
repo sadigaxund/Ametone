@@ -17,10 +17,8 @@ interface Props {
   onOpen: () => void;
 }
 
-/**
- * A pinned Browse group in the sidebar: the group's cover in the same 32 px box as playlists (round for an artist),
- * its name and track count, and a ⋮ menu with Unpin. The whole row drags to reorder, like playlists.
- */
+/** A pinned Browse group in the sidebar: cover (round for an artist), name, count and ⋮ with Unpin. The whole row drags
+ *  to reorder. */
 export function PinnedEntry({ pin, items, active, handleProps, onOpen }: Props) {
   const { cover } = useFacetCovers();
   const tracks = itemsForFacet(items, pin.field, pin.value);

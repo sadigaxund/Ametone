@@ -39,11 +39,8 @@ function tidy(entries: BarEntry[]): (BarAction | "-")[] {
   return out;
 }
 
-/**
- * Every selection bar is B: × and the count,
- * then one Actions button whose menu names every action in words; Select All is its first item while some are left
- * out. Esc ends the selection, as × does.
- */
+/** The selection bar: ×, the count, and an Actions menu that starts with Select All while some are left out. Esc ends the
+ *  selection. */
 export function ActionsBar({ what, actions }: { what: string; actions: BarEntry[] }) {
   useEscClears();
   const k = useSelection((s) => s.items.length);

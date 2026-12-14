@@ -56,10 +56,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   // A track uploaded from this phone plays from its file; phone tracks (negative ids) are local.
   const unavailable = (serverAway || folderAway) && !kept && item.id > 0 && !(APP_BUILD && linkedFile(item.track_id || item.youtube_id));
   const lost = !!item.missing && !kept; // its file is not found (LIB-62); a copy on this device still plays
-  // Selecting several: a long-press starts it on a phone; on a computer the cover's hover
-  // checkbox, Ctrl-click or Shift-click. While it is on, a tap toggles the row, and its right end is the tick.
-  // Right-click (a mouse) opens the row's ⋮ menu; the visible button stays. Not selectable text, so a hold never
-  // shows Copy.
+  // Select in the row's menu starts selecting; on a computer also Ctrl-click or Shift-click.
   const [menuOpen, setMenuOpen] = useState(false);
   const ctx: SelectionContext = { kind: selectKind, list, inPlaylistId, manualPlaylists };
   const { selecting, selected, pick, rowProps } = useRowSelect(item, index, ctx, () => setMenuOpen(true));

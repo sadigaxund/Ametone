@@ -19,10 +19,8 @@ export function BackTitle({ onBack, children }: { onBack?: () => void; children:
   );
 }
 
-/**
- * Add Tracks: pick tracks from the whole library (found by title, subtitle, artist or album); those already in the
- * list show a check and can't be added twice. Used by manual playlists, Shared lists, and for the tracks of a new one.
- */
+/** Add Tracks: pick tracks from the whole library, for playlists and Shared lists, new ones too. Tracks already in the
+ *  list show a check. */
 export function AddTracksDialog({ title, heading = `Add Tracks to “${title}”`, confirm = addLabel, has, already, picked: given, onPicked, onBack, onAdd, onClose }: {
   /** The list's name, in the title. */
   title?: string;

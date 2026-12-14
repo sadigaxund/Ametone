@@ -123,9 +123,8 @@ export async function selTrash() {
 
 const base = (t: LibraryItem) => (t.filename || "").split("/").pop()!.replace(/\.[^.]+$/, "").trim();
 
-/** These tracks leave Unresolved as they are, at once (VIS-25): their rows change now and those the server does not
- *  take go back. No tag is filled in (a missing one shows as No Title / No Artist). A server from before
- *  POST /library/resolve gets the old way, the file name as a missing title. Resolves with how many it took. */
+/** These tracks leave Unresolved as they are, at once (VIS-25); those the server refuses come back. A server without
+ *  POST /library/resolve gets the file name as a missing title. Resolves with how many it took. */
 export async function addAsTheyAre(list: LibraryItem[]): Promise<number> {
   const undo = changeRows(list.map((t) => t.id), (t) => ({ ...t, unresolved: false }));
   void queryClient.invalidateQueries({ queryKey: ["phone-folders"] }); // the phone's tracks beside a server: their own small list

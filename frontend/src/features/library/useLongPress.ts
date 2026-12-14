@@ -3,10 +3,8 @@ import { useRef, type PointerEvent, type MouseEvent } from "react";
 const HOLD_MS = 500;
 const SLOP_PX = 10;
 
-/**
- * Press-and-hold on touch (iOS Safari has no `contextmenu` on long press; Android does, and both just open).
- * Spread the handlers on the element; the click that follows a long press is swallowed.
- */
+/** Press-and-hold on touch; iOS Safari sends no `contextmenu` for it. Spread the handlers on the element; the click after
+ *  a long press is swallowed. */
 export function useLongPress(onLongPress: () => void, enabled = true) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const origin = useRef<{ x: number; y: number } | null>(null);

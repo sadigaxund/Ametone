@@ -22,10 +22,8 @@ interface Props {
 /** Cards in the row show this many before "Show All". */
 const ROW_LIMIT = 12;
 
-/**
- * Browse's cover row (merged Browse, mock section 2): tabs, then one sideways row of artists / albums / genres.
- * "Show All N" opens the full grid right here with the same card size; "Show Less" folds it back. Artist cards are round.
- */
+/** Browse's covers: tabs, then one sideways row of artists, albums or genres. "Show All N" opens the grid in place,
+ *  "Show Less" folds it back. */
 export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }: Props) {
   const { cover } = useFacetCovers();
   const rowRef = useRef<HTMLDivElement>(null);
@@ -73,10 +71,8 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
       {shown.length === 0 ? (
         <EmptyState icon={<LayoutGrid aria-hidden />} title="Nothing to group yet" description="No saved track has a value for this tag." />
       ) : (
-        // One container for the row and the grid: only its layout changes, so the cards stay (no
-        // cover blinks) and glide to their places (useFlip). The grid keeps the row's card size in fixed tracks; spread
-        // to both edges only when it has more cards than one row holds, so cards that all fit sit where the row has them.
-        // pb-3 in both: the row's scrollbar lane, so the height is the same too. The fade marks an edge with more cards.
+        // One container for the row and the grid, so the cards stay and glide to their places (useFlip). The grid spreads to
+        // both edges only with more cards than one row holds. pb-3 is the row's scrollbar lane.
         <ScrollArea
           ref={rowRef} orientation="horizontal" fade
           className={`-mx-1 scroll-px-1 gap-x-3 px-1 pb-3 ${open ? `grid grid-cols-[repeat(auto-fill,6rem)] sm:grid-cols-[repeat(auto-fill,9rem)] ${shown.length > fit ? "justify-between" : "justify-start"}` : "flex snap-x"}`}

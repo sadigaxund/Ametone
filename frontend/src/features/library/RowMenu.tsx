@@ -25,10 +25,8 @@ interface Props {
   onPick?: () => void;
 }
 
-/**
- * Per-track kebab menu (legacy `openRowMenu`; no Play, the row click already plays). A computer gets the dropdown; a
- * phone gets the sheet from the bottom (`TrackSheet`, LIB-52) from the ⋮, a long press or a right-click.
- */
+/** A track's ⋮ menu: a dropdown on a computer, a sheet on a phone (TrackSheet, LIB-52), also from a long press or a
+ *  right-click. */
 export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChange, onPick }: Props) {
   const { name, addTo, rest, danger, missing } = useTrackMenu(item, manualPlaylists, inPlaylistId);
   const phone = useMediaQuery("(max-width: 40rem)");

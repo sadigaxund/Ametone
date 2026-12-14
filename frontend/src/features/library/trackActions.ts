@@ -36,10 +36,8 @@ export async function deleteItem(item: Pick<LibraryItem, "id" | "title" | "filen
 type Lib = { items: LibraryItem[] };
 type Summaries = { items: PlaylistSummary[] };
 
-/**
- * Add a track to a manual playlist or take it out, at once (VIS-25): the playlist's list and its count change now, the
- * server's answer then sets the list, and a refusal puts both back with an error. Nothing is downloaded again.
- */
+/** Add a track to a manual playlist or take it out: list and count change at once (VIS-25), the server's answer then sets
+ *  the list, and a refusal puts both back with an error. */
 async function playlistStep(pid: string, key: string, add: boolean): Promise<boolean> {
   const detailKey = playlistKey(pid);
   const before = queryClient.getQueryData<PlaylistDetail>(detailKey);

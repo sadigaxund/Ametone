@@ -26,12 +26,8 @@ const useSheet = create<{ open: boolean; s: Sheet | null }>(() => ({ open: false
 export const openTrackSheet = (s: Sheet) => useSheet.setState({ open: true, s });
 const close = () => useSheet.setState({ open: false });
 
-/**
- * A track's menu on a phone (LIB-52): a sheet from the bottom with the track on top, the four
- * common actions as big buttons in the thumb's reach (one word each, read out in full), then a short
- * list. Each action closes the sheet first, and so does a drag down from anywhere on it (no ×, same date). Computers
- * keep the dropdown (RowMenu); both read `useTrackMenu`.
- */
+/** A track's menu on a phone (LIB-52): the track, four big buttons, then a short list. An action or a drag down closes
+ *  it. Computers have a dropdown (RowMenu); both read `useTrackMenu`. */
 export function TrackSheet() {
   const { open, s } = useSheet();
   useBackToClose(open, close);

@@ -1,10 +1,7 @@
 import { useEffect, type RefObject } from "react";
 
-// The empty now-playing card on a computer ends where the Library's list header ends. The header
-// reports its bottom edge (page coordinates) as --list-header-bottom on the page root; the card's height is
-// calculated from it. Only a header that is shown counts (kept pages stay mounted, hidden). Pages without a list
-// header (Browse) keep the last edge a header reported, remembered on this device, so the card is one height
-// throughout the Library.
+// The visible list header reports its bottom edge as --list-header-bottom, where the empty now-playing card ends.
+// Pages without a list header keep the last edge, remembered on this device.
 const shown = new Map<Element, number>();
 const KEY = "ametone.listHeaderBottom";
 

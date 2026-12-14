@@ -77,10 +77,8 @@ function FacetView({ field, value }: { field: string; value: string }) {
   );
 }
 
-/**
- * `#/library/browse/<field>/<value>`: one group's header + track list. The old full-grid routes
- * (`#/library/browse[/<field>]`) land on Browse with that grid open.
- */
+/** `#/library/browse/<field>/<value>`: one group's header and tracks. `#/library/browse[/<field>]` is Browse with that
+ *  grid open. */
 export function BrowseScreen({ field, value }: { field?: string; value?: string }) {
   const patch = useLibraryUi((s) => s.patch);
   useEffect(() => {

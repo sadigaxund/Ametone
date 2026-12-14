@@ -50,10 +50,7 @@ export async function walkAll(entries: FileSystemEntry[]): Promise<Picked[]> {
   return picked;
 }
 
-/**
- * A folder or several files: the review first (files already in the library unticked), then
- * the ticked ones go into the library keeping their folders.
- */
+/** A folder or several files: the review first, then the ticked ones go into the library with their folders. */
 export async function importPicked(picked: Picked[]) {
   const keep = picked.filter((p) => !p.path.split("/").some((part) => part.startsWith(".")));
   if (!keep.length) return;
@@ -118,10 +115,7 @@ async function sendPicked(keep: Picked[], later = false, quiet = false): Promise
   return ids;
 }
 
-/**
- * Takes a dropped folder (subfolders included) before the drop zone inside sees it, and imports it into the library
- * keeping its folders. Loose files fall through to the drop zone as before.
- */
+/** Imports a dropped folder with its subfolders, before the drop zone inside sees it. Loose files go on to the drop zone. */
 export function FolderDrop({ children, onBusy, off }: { children: ReactNode; onBusy?: (b: boolean) => void; off?: boolean }) {
   const drop = async (e: DragEvent) => {
     if (off) return;

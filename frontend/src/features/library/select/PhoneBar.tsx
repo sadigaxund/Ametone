@@ -24,10 +24,7 @@ function reviewPicked() {
   void startReview(ctx?.kind === "results" ? (items as LinkRow[]).map((link) => ({ link })) : (items as PhoneRow[]).map((file) => ({ file })));
 }
 
-/**
- * The top bar while files found on this phone or plugin results are selected (Import): the three choices every import
- * of several offers, in the Actions menu: Add as They Are, Review One by One, Review Later.
- */
+/** The selection bar for This Phone files and plugin results in Import: Add as They Are, Review One by One, Review Later. */
 export function ImportSelectionBar() {
   const results = useSelection((s) => s.ctx?.kind === "results");
   return (

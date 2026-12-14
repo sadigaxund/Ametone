@@ -46,10 +46,8 @@ function outOfTrash(ids: Set<string>) {
     });
 }
 
-/**
- * Restore these Trash entries: they leave the Trash at once and go back into the library list from the server's
- * answer (its row, the playlists it went back into). Resolves with the ones the server refused (back in the Trash).
- */
+/** Restore these Trash entries: they leave the Trash at once and rejoin the library from the server's answer.
+ *  Resolves with the ones the server refused. */
 export async function restoreNow(entries: TrashItem[]): Promise<TrashItem[]> {
   const putBack = outOfTrash(new Set(entries.map((t) => t.track_id)));
   const refused: TrashItem[] = [];
@@ -90,10 +88,8 @@ export async function forgetNow(entries: TrashItem[]): Promise<TrashItem[]> {
   return refused;
 }
 
-/**
- * Move these tracks to the Trash: gone from the screen at once, then one server call each. Resolves with the tracks
- * the server refused (they are back in the list).
- */
+/** Move these tracks to the Trash: gone from the screen at once, then one server call each. Resolves with the ones the
+ *  server refused, which are back in the list. */
 export async function trashNow(items: LibraryItem[]): Promise<LibraryItem[]> {
   const putBack = takeOut(new Set(items.map((t) => t.id)));
   const refused: LibraryItem[] = [];

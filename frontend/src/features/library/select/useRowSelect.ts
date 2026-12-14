@@ -1,16 +1,12 @@
-// One row's part in selecting several, shared by every track list. Select is the first
-// item of the row's menu (right-click, long press, ⋮); Ctrl-click or Shift-click on a computer.
-// While selecting, a tap toggles the row, and a long press then picks a range by dragging.
+// One row's part in selecting several, for every track list: started by Select in its menu or a Ctrl- or Shift-click.
+// While selecting, a tap toggles the row and a long press picks a range by dragging.
 import { useRef, type MouseEvent, type PointerEvent } from "react";
 import { selectRange, toggleSelected, useIsSelected, useSelecting, useSelection, type Pickable, type SelectionContext } from "@/stores/selection";
 import { useLongPress } from "../useLongPress";
 import { PICK_INDEX, PICK_KIND, startDragPick } from "./dragPick";
 
-/**
- * `onMenu`: opens the row's own ⋮ menu (controlled), by a right-click with a mouse and by a long press. A row without
- * a ⋮ wraps itself in `RowContextMenu` instead, which does both itself. Spread `rowProps` on the row's outer element;
- * it must not be selectable text.
- */
+/** `onMenu` opens the row's own ⋮ menu on a right-click or long press; a row without one uses `RowContextMenu`.
+ *  Spread `rowProps` on the row's outer element, which must not be selectable text. */
 export function useRowSelect(item: Pickable, index: number, ctx: SelectionContext, onMenu?: () => void) {
   const selecting = useSelecting();
   const selected = useIsSelected(item.id, ctx.kind);

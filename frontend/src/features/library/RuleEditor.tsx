@@ -9,11 +9,8 @@ import { fieldKind, opsFor, parseDuration, UNITS, type RuleOp, type RuleUnit } f
 
 const YES_NO = [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] as const;
 
-/**
- * One rule's inputs (design "Listening fields", mock 2): the field, then a comparison that follows the field's kind
- * (text: contains / doesn't; numbers and times: at least / at most; dates: in the last / not in the last / never),
- * then the value and Add. Shared by the Filter popover and the dynamic playlist form.
- */
+/** One rule: the field, a comparison that fits its kind, the value and Add. Used by the Filter popover and the dynamic
+ *  playlist form. */
 export function RuleEditor({ items, onAdd, initialField = "genre" }: { items: LibraryItem[]; onAdd: (f: PlaylistFilter) => void; initialField?: string }) {
   const [field, setField] = useState(initialField);
   const [opPick, setOp] = useState<RuleOp>();

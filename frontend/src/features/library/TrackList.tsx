@@ -113,10 +113,8 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
   return <EmptyState icon={<Music aria-hidden />} title="No tracks match." />;
 }
 
-/**
- * The rendered list. Plain (non-virtualised) like the legacy list: rows have lazy covers, and the page
- * (or `#app-main` on mobile) is the scroll container, which a fixed-height VirtualList would replace.
- */
+/** The track rows, not virtualised: covers load lazily and the page itself scrolls, which a fixed-height VirtualList
+ *  would replace. */
 export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, editOnSelect, selectKind }: Props) {
   const qc = useQueryClient();
   // While selecting, a playlist's drag handle stays where it is but does not respond.

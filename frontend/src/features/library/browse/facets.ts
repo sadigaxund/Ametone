@@ -13,10 +13,8 @@ export const BROWSE_CAP = 4;
 const KIND_LABELS: Record<string, string> = { album: "Album", artist: "Artist", genre: "Genre", year: "Year" };
 export const kindLabel = (field: string) => KIND_LABELS[field] ?? field;
 
-/**
- * The built-in group of tracks without a value for a tag: "No Artist", "No Album", "No Genre",
- * "No Year", last in its Browse row, shown only when such tracks exist. Not pinned, shared or given a picture.
- */
+/** The group of tracks without a value ("No Artist", "No Album"), last in its row and only when there are some.
+ *  It cannot be pinned, shared or given a picture. */
 export const NONE = "__none__";
 export const isNone = (value: string) => value === NONE;
 /** A group's name as shown. */

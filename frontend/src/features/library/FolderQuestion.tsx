@@ -9,11 +9,8 @@ import { startReview } from "@/stores/reviewQueue";
 import { toastFail } from "@/app/toastFail";
 import { paths } from "./route";
 
-/**
- * A new Music Folder's first scan asks once, in place (the three choices of every import):
- * Add as They Are takes every track as it is; Review One by One opens each in the editor (they wait in Unresolved
- * meanwhile); Review Later puts them all in Unresolved. No setting.
- */
+/** Asked once, after a new Music Folder's first scan: Add as They Are, Review One by One (they wait in Unresolved), or
+ *  Review Later. */
 export function FolderQuestion() {
   const q = useQuery({ queryKey: ["phone-folders", "ask"], queryFn: folderQuestion, enabled: !!phonePlugin() });
   const f = q.data;

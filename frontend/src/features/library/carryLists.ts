@@ -1,7 +1,5 @@
-// After phone tracks are uploaded: they keep their place in the phone's playlists and Favorites on
-// the server too. Everything happens for the account signed in on this phone (the server keeps playlists and
-// Favorites per account), only ever adds (no track leaves a playlist, nothing is reordered, no Favorite is taken
-// away), and matches playlists by name, so a second upload fills in the same playlist instead of making another.
+// Uploaded phone tracks join the server's playlists of the same name and the Favorites of the signed-in account.
+// It only adds: nothing is removed or reordered.
 import { addToPlaylist, createPlaylist, getPlaylist, listLibrary, listPlaylists, setFavorite } from "@/api";
 import { phoneDoc } from "@/api/local/db";
 import { uploadedAs } from "@/api/local/links";

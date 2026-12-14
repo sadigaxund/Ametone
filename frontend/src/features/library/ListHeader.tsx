@@ -83,13 +83,8 @@ export function BarButton({ label, tip, onClick, children, pressed, wide, badge 
   );
 }
 
-/**
- * Header of every list (U1, laid out as C, LIB-58): image beside the breadcrumb ("Library ›
- * Browse › Artists", links in the accent colour; "· Built-in" or "· Dynamic" after it) and the name, then the stat
- * cards, then one row with the icon-only group on the left and a round Play at the right end, where a right thumb
- * reaches it. The same everywhere; under 32rem of its own width (phones, a narrow middle column) the image shrinks and
- * the cards scroll sideways in one row (C2).
- */
+/** Header of every list (LIB-58): image, breadcrumb and name, the stat cards, then the actions with a round Play at the
+ *  right end. Under 32rem of its own width the image shrinks and the cards scroll sideways. */
 export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, end, noShuffle, noPlay }: Props) {
   const n = tracks.length;
   const edge = useRef<HTMLElement>(null);

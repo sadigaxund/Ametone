@@ -30,10 +30,8 @@ interface Props {
   actions: Actions;
 }
 
-/**
- * The menu of a Trash, Up Next, Shared list or This Phone row (LIB-49): a right-click or a
- * long press opens it at the pointer, and the row's ⋮ (`RowMore`, same actions) opens it from the button. Select first.
- */
+/** The menu of a Trash, Up Next, Shared list or This Phone row (LIB-49), from a right-click or a long press; the row's ⋮
+ *  (`RowMore`) has the same actions. */
 export function RowContextMenu({ children, onPick, selecting, actions }: Props) {
   return (
     <ContextMenu>

@@ -84,10 +84,8 @@ function SourceList({ source, data, manual }: ListProps) {
   );
 }
 
-/**
- * `#/library[/...]`: sources sidebar + toolbar + track list. Mobile (<= 900 px): the sidebar becomes a
- * collapsible picker and the document stops scrolling (`#app-main` scrolls, legacy `body.lib-locked`).
- */
+/** `#/library[/...]`: sources sidebar, toolbar and track list. On a phone the sidebar is a collapsible picker and
+ *  `#app-main` scrolls instead of the page. */
 export function LibraryView() {
   const { rest } = useRoute();
   const serverSave = useServerSaveMode();
@@ -157,9 +155,8 @@ function LibraryScreens() {
   const notTheirs = !canEdit && ((screen.kind === "trash" && !APP_BUILD) || screen.kind === "unresolved");
   useEffect(() => { if (notTheirs) replaceWith(paths.all); }, [notTheirs]);
 
-  // A list picked in the sources shows in a background render (VIS-26): built in one go it held the page for 100 to
-  // 250 ms on a phone, and the picker closed in two or three frames. Every other way here shows at once, or the list
-  // open before would flash (from Stats, say).
+  // A list picked in the sources renders in the background (VIS-26), so the picker closes smoothly. Any other way here
+  // renders at once, or the previous list would flash.
   const address = ["#/library", ...rest.map(encodeURIComponent)].join("/"); // as `paths` writes it
   const behind = useDeferredValue(address);
   const [picked, setPicked] = useState("");

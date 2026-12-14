@@ -24,11 +24,8 @@ export function changeRows(ids: Iterable<number>, fn: (t: LibraryItem) => Librar
   };
 }
 
-/**
- * The server's answer for one track (a PATCH, a detail) into its row. The row keeps what only /library adds
- * (listening, the picture's address) unless the answer has it; `newPicture` drops the picture's address, which then
- * comes from the track's own cover until the next list.
- */
+/** The server's answer for one track put into its row, keeping what only /library sends (listening, the picture's
+ *  address). `newPicture` drops that address, so the track's own cover shows until the next list. */
 export function mergeRow(detail: LibraryItemDetail, newPicture = false) {
   const { effects: _e, delimiter: _d, ...fields } = detail;
   void _e; void _d;

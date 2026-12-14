@@ -19,10 +19,8 @@ import { forgetNow, restoreNow } from "./trashNow";
 
 const daysLeft = (n: number) => (n <= 0 ? "Goes today" : n === 1 ? "1 day left" : `${n} days left`);
 
-/**
- * `#/library/trash`: deleted tracks, kept 30 days (LIB-46). Not playable. Editors and admins
- * restore; only an admin deletes for good or empties it.
- */
+/** `#/library/trash`: deleted tracks, kept 30 days (LIB-46), not playable. Editors restore; only an admin deletes for good
+ *  or empties it. */
 export function TrashScreen() {
   const qc = useQueryClient();
   const { library } = useCrumbs();

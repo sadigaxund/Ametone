@@ -25,11 +25,8 @@ interface Props {
   onSaved: (saved: PlaylistSummary) => void;
 }
 
-/**
- * New / Edit Playlist (mock D4). Cover tile beside the inset Name field; Type; one row that is a hint for Manual and
- * the filter row for Dynamic, so switching type never resizes the dialog (only adding filter chips grows it); the
- * live match count sits in the footer. Mount fresh per open so state resets.
- */
+/** New / Edit Playlist. Manual shows a hint where Dynamic has its filters, so switching keeps the dialog's size; the
+ *  footer counts the matches. Mount it fresh on each open, so its state resets. */
 export function PlaylistForm({ open, onOpenChange, playlist, items, onSaved }: Props) {
   const [name, setName] = useState(playlist?.name ?? "");
   const [kind, setKind] = useState<"manual" | "dynamic">(playlist?.kind ?? "manual");

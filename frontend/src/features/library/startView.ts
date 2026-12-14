@@ -1,6 +1,5 @@
-// Which Library view opens with the app (and behind the logo): anything in the Library's sidebar except Shared lists
-// (Browse, Favorites, On This Device, Unresolved, a phone folder, a playlist, a pinned group). This device only.
-// Applied when the app opens on the Library, never to a click on Browse, which must still reach Browse.
+// Which Library view opens with the app and behind the logo: any sidebar entry but Shared lists, on this device only.
+// A click on Browse always opens Browse.
 import { create } from "zustand";
 import { paths } from "./route";
 

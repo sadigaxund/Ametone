@@ -17,11 +17,8 @@ import { fieldLabel } from "./filter";
 
 const PREVIEW = 3;
 
-/**
- * Batch Edit Metadata (mock BE1): one centred dialog over the library. Operation as a segmented control, the field
- * from the field picker, Find → Replace With side by side, a preview naming the first tracks that will change, and
- * an Apply button that says how many. Every operation has the same rows, so the dialog keeps its size.
- */
+/** Batch Edit Metadata: operation, field, Find and Replace With, a preview of the first tracks that change, and Apply
+ *  with their number. Every operation has the same rows, so the dialog keeps its size. */
 export function BatchDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { items } = useLibrary();
   const [op, setOp] = useState<BatchOp>("replace_value");

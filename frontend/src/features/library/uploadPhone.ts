@@ -31,10 +31,8 @@ export async function uploadPhone(ids: number[]) {
   if (!r.sent && !r.errors.length) toastInfo("Already on the server");
 }
 
-/**
- * The server's copy of a phone track: uploaded first when it is not there yet, so Add to… and
- * Share can use it. null when the upload failed (already said in a toast).
- */
+/** The server's copy of a phone track, uploaded first when it is not there yet (for Add to… and Share).
+ *  null when the upload failed, which a toast has said. */
 export async function serverCopy(phoneTrackId: string, phoneId: number): Promise<LibraryItem | null> {
   if (!onServer(phoneTrackId)) await uploadPhone([phoneId]);
   const d = loadedDoc();
