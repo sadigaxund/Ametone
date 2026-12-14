@@ -2,7 +2,7 @@ import { toastError } from "@/app/toast";
 import { useConfig } from "@/app/configStore";
 import { isPhoneLibrary } from "@/api/server";
 import { mediaUrl } from "@/api/server";
-// Shared playback across devices (docs/shared-playback-design.md): follow the server's state, show another device's
+// Shared playback across devices: follow the server's state, show another device's
 // playback in this player (no sound here), and stop when another device takes over. Handover and reports: handover.ts.
 import { create } from "zustand";
 import { getSharedList, isSharedState, type LibraryItem, type SharedState } from "@/api";

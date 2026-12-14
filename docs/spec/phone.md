@@ -19,7 +19,14 @@ The Android app (Capacitor; private repo), the phone library without a server, f
 - **PHN-14** The Import tab exists in the app: Files, This Phone, Choose Files/Folder. The Library's Unresolved still lists new files.
 - **PHN-15** Settings › Library offers adding a Music Folder or connecting to a server; connecting asks username (not "name") and password, and a way back "Use Phone Library"; texts are short enough for one row.
 - **PHN-16** The phone player keeps media controls alive in the background (native playback service); the cover is broadcast to the lock screen; see PHN-26 for Back.
-- **PHN-17** Android states A-G and their transitions are fixed in docs/android-states.md (fresh, phone library, connecting, server sign-in off, signed in, signed out, server unreachable).
+- **PHN-17** The Android app is always in one of these states:
+  - **Fresh install:** the empty phone library with Choose Music Folder and Connect to a Server. Choose Music Folder leads to the phone library, Connect to a Server to connecting.
+  - **Phone library:** the tracks of the one Music Folder; imports are copied into it and tag edits go into the files. Effects, link import and Shared say they need a server.
+  - **Connecting:** the server address, name and password, and Use This Phone's Library to go back. A wrong address or password stays here with the reason.
+  - **On a server:** the server's library, Import, Shared, effects and Stats. Signed in, also the picture menu and this account's own playlists, Favorites and stats. A Music Folder, if chosen, is a sidebar entry with Upload.
+  - **Signed out:** the server asks for sign-in again (session ended, password changed, Sign Out, or sign-in turned on elsewhere): the sign-in page, with the way back to the phone library.
+  - **Server unreachable:** the server's library from memory with a banner (PHN-12); back on the server when it answers.
+  - Settings › Library › Use Phone Library goes back to the phone library. The phone library stays in the app while it uses a server, and nothing moves between the two except by importing.
 - **PHN-18** Offline copies work in the Android app: the engine runs in the app, stored copies play without a service worker; folder-linked tracks are skipped.
 - **PHN-19** Layout rule: Android text size overrides must not truncate labels; layout flexes with font scale.
 - **PHN-20** The web client build (`npm run build:client`) is a full web app for a static host that asks for its server like the app; it needs https and signs in by token.

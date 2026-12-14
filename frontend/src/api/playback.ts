@@ -1,7 +1,7 @@
 import { serverFetch } from "./server";
 import { apiGet } from "./client";
 
-/** Shared playback across devices (docs/shared-playback-design.md); the server's view, as every device sees it. */
+/** Shared playback across devices; the server's view, as every device sees it. */
 export interface SharedDevice { id: string; name: string; kind: string; online: boolean }
 export interface SharedState {
   version: number;

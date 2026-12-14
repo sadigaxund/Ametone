@@ -1,4 +1,4 @@
-// Background Sound (docs/background-design.md): plays the chosen mix while no music plays on this device, hands
+// Background Sound: plays the chosen mix while no music plays on this device, hands
 // over to the music and back, changes mixes in turn or shuffled, and fades out after the idle limit.
 import { sendReport } from "@/api/server";
 import { create } from "zustand";

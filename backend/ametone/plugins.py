@@ -1,4 +1,4 @@
-"""Installing source plugins (Settings › Plugins, `AMETONE_PLUGINS`; docs/next-round-design.md, "Plugins").
+"""Installing source plugins (Settings › Plugins, `AMETONE_PLUGINS`).
 
 Plugins live in `<cache root>/plugins/site`, a folder added to the end of sys.path (the server's own packages win).
 Every change (add, update, remove) builds a complete new folder `plugins/next` with pip and swaps it in at the next

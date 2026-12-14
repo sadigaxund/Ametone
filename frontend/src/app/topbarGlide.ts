@@ -15,7 +15,7 @@ function fitBar(el: HTMLElement) {
 
 /**
  * Lays the bar out: picks the fit, then gives every tab its measured width in pixels and puts the underline under
- * the current tab (docs/next-round-design.md, "Glide"). Widths are numbers, not `auto`, so the browser can animate
+ * the current tab. Widths are numbers, not `auto`, so the browser can animate
  * them: with `animate`, each tab goes from the width it has now to its new one and the underline glides along, all
  * on one curve (app.css, `[data-topbar]`). Without it (first paint, resize, fonts) everything lands at once.
  */

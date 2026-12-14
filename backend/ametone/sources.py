@@ -1,4 +1,4 @@
-"""Source plugins: where links and search come from (docs/next-round-design.md, "Plugins").
+"""Source plugins: where links and search come from.
 
 The core is a music library and player; it fetches nothing from the internet by itself. A source plugin is a Python
 package that registers a class under the entry point group `ametone.sources`:

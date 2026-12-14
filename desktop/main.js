@@ -1,4 +1,4 @@
-// Ametone desktop: a window around the Ametone backend (docs/desktop-and-storage.md, step 3).
+// Ametone desktop: a window around the Ametone backend.
 // All logic stays in the Python backend. This file starts it on a remembered 127.0.0.1 port with a per-launch token,
 // waits for it, shows its UI, and stops it when the window closes.
 //

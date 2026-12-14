@@ -13,7 +13,7 @@ import { InfoLabel } from "./InfoLabel";
 
 const SCALE_OPTIONS = UI_SCALES.map((v) => ({ value: v, label: v === "auto" ? "Auto" : `${v}%` }));
 
-/** Display (this device): interface size, the fog and rain behind the page (docs/background-design.md), its name in the device list, and whether the daily stories open by themselves. */
+/** Display (this device): interface size, the fog and rain behind the page, its name in the device list, and whether the daily stories open by themselves. */
 export function DisplaySection() {
   const scale = useUiScale();
   const phone = useMediaQuery(PHONE_UI_QUERY) || APP_BUILD;

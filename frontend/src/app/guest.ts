@@ -1,6 +1,6 @@
 /**
- * Guest mode: the page opened from a share link, /share/<token>/ (backend routes/share.py; docs/next-round-design.md,
- * "Share links"). Everything it loads stays under that path: the track list, audio, covers, hearts, listens.
+ * Guest mode: the page opened from a share link, /share/<token>/ (backend routes/share.py).
+ * Everything it loads stays under that path: the track list, audio, covers, hearts, listens.
  */
 const m = typeof location === "undefined" ? null : /^\/share\/([^/]+)\//.exec(location.pathname);
 

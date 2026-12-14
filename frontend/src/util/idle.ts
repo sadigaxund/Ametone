@@ -1,4 +1,4 @@
-// Idle (docs/background-design.md): no click, key, touch, wheel or pointer movement on the page. The background
+// Idle: no click, key, touch, wheel or pointer movement on the page. The background
 // visuals rest while the page is hidden, or 2 minutes idle without focus; Background Sound has its own longer limit.
 import { create } from "zustand";
 

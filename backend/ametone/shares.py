@@ -1,4 +1,4 @@
-"""Share links (docs/next-round-design.md, "Share links"; mocks 3-6).
+"""Share links.
 
 A Shared list is its own list under /share/<token>/ (docs/plan.md phase 5): filled from Favorites, a playlist, a Browse
 group or tracks when it is made (`track_ids`), then it has its own title, image and tracks. It follows its source only

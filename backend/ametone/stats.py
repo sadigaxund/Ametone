@@ -1,5 +1,5 @@
 """
-Listening stats: running totals, never a per-listen log (docs/offline-and-settings-design.md, Stats).
+Listening stats: running totals, never a per-listen log.
 
 One JSON document in `<library>/.ametone/stats/stats.json` is the truth; it is small (a year of days plus one entry
 per track), so it is held in memory and written back a few seconds after a change. Nothing leaves the server.

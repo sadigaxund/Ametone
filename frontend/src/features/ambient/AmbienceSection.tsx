@@ -34,7 +34,7 @@ function Status() {
 }
 
 /**
- * Settings › Ambience (docs/background-design.md): Background Sound while no music plays, off by default. A toolbar
+ * Settings › Ambience: Background Sound while no music plays, off by default. A toolbar
  * (volume, play order, how often the mix changes, the idle limit), then the nine mixes as cards; the playing one is
  * lit and its meter moves. Last, the download-finished sound, which plays through the same audio.
  */

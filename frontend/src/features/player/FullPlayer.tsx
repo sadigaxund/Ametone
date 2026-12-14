@@ -9,7 +9,7 @@ import { SeekBar } from "./SeekBar";
 import { Transport } from "./Transport";
 
 /**
- * Desktop Now Playing, the whole window (docs/next-round-design.md, mock 7): the page steps aside so only the fog
+ * Desktop Now Playing, the whole window: the page steps aside so only the fog
  * stays behind; cover, title, seek bar and controls in one centred column. Up Next is hidden until the queue button
  * opens it over the right side; that button again, its ✕, a click outside it or Esc closes it. Esc (or Back) then,
  * or the ⌄ arrow, goes back to the page.

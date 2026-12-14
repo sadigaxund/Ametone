@@ -58,7 +58,7 @@ SPECS: dict[str, Spec] = {
         env="LIBRARY_WRITE_BATCH", default=50.0, min=1.0, max=10000.0, unit="changes", label="Library Write Batch",
         help="Write the waiting edits as soon as this many have collected.",
     ),
-    # Remote-library mode (docs/desktop-and-storage.md): a backend without a music folder of its own uses the
+    # Remote-library mode: a backend without a music folder of its own uses the
     # library of another Ametone server. Only read when this backend has no save directory.
     "remote_urls": Spec(
         env="REMOTE_URLS", default="", kind="text", unit="", label="Library Server",

@@ -1,4 +1,4 @@
-"""Sized cover copies for the app's screens (docs/next-round-design.md, "Covers and caching").
+"""Sized cover copies for the app's screens.
 
 A list row shows a cover at about 40 px, a Browse card at about 140 px, yet the original is up to 1000 px. The app
 asks for `?s=<size>` and gets a small JPEG made once and kept on the cache SSD as

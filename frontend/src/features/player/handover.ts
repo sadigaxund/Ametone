@@ -1,4 +1,4 @@
-// Taking over shared playback, and reporting while this device makes the sound (docs/shared-playback-design.md).
+// Taking over shared playback, and reporting while this device makes the sound.
 // A player control used here while another device plays: take → load at the shared position → do the control →
 // once the sound starts (150 ms fade in) report started; the other device fades out when it sees that. A handover that
 // does not start within 8 s is cancelled and the music stays where it was.

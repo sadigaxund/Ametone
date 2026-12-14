@@ -1,4 +1,4 @@
-"""Remote-library guard (docs/desktop-and-storage.md, step 1).
+"""Remote-library guard.
 
 Usage: python backend/tests/remote_check.py [owner_url]   (default http://127.0.0.1:8000)
 

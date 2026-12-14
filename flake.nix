@@ -1,5 +1,5 @@
 {
-  # The Ametone desktop app (docs/desktop-and-storage.md). The NAS server runs in Docker, not from this flake.
+  # The Ametone desktop app. The NAS server runs in Docker, not from this flake.
   #   nix run .#ametone-desktop      (or: nix build .#ametone-desktop && ./result/bin/ametone-desktop)
   description = "Ametone desktop app: Electron around the Ametone backend";
 

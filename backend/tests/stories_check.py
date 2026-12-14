@@ -1,5 +1,5 @@
 """
-Story text rules (docs/offline-and-settings-design.md, Stats): run with the project venv, no server needed.
+Story text rules: run with the project venv, no server needed.
 
 Builds every story rule from synthetic stats with long names and checks: at most 3 lines on the smallest card
 (a character budget), no full stops, no commas in the big line, a number never splits from its word.

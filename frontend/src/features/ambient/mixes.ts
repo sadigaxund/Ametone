@@ -1,4 +1,4 @@
-// The ten Background Sound mixes (docs/background-design.md). Files live in public/ambient (credits there).
+// The ten Background Sound mixes. Files live in public/ambient (credits there).
 // A bed loops for as long as the mix plays; an event (thunder, a single wave, a gust) fires at random times and sides.
 
 /** Bump when any file in public/ambient changes: the app keeps the sounds for good (sw.js), keyed by this. */

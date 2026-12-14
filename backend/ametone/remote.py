@@ -1,4 +1,4 @@
-"""Remote-library mode (docs/desktop-and-storage.md, build step 1).
+"""Remote-library mode.
 
 A backend without a music folder of its own can use the library of another Ametone server (the owner). The UI
 still talks only to this backend: library, playlist, facet and suggestion requests are passed through to the

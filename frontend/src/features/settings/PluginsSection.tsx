@@ -45,7 +45,7 @@ async function waitForServer() {
 }
 
 /**
- * Settings › Plugins (docs/next-round-design.md, mock 9; updates: mock A / A1, 2026-12-08): the source plugins on the
+ * Settings › Plugins: the source plugins on the
  * server, a switch per source, each with its newer release and Update (never installed by itself), Remove, and Add
  * Plugin with a warning. Changes build in the background and most
  * apply after a restart (plugins.py).

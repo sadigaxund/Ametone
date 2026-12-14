@@ -1,4 +1,4 @@
-// Typed filter rules (design: docs/offline-and-settings-design.md, "Listening fields"). A rule is the stored
+// Typed filter rules. A rule is the stored
 // `{field, value}` plus an optional `op` and `unit`; a rule without `op` is the old "contains" and matches as before.
 import type { LibraryItem, PlaylistFilter } from "@/api";
 import { fmtTotal } from "./listMeta";

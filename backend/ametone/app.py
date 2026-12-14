@@ -158,7 +158,7 @@ async def _errors_without_paths(request, exc):
 
 if SERVE_UI and os.path.isdir(os.path.join(DIST_DIR, "assets")):
     app.mount("/assets", StaticFiles(directory=os.path.join(DIST_DIR, "assets")), name="assets")
-# Background Sound loops (frontend/public/ambient, docs/background-design.md), fetched only when it is on.
+# Background Sound loops (frontend/public/ambient), fetched only when it is on.
 if SERVE_UI and os.path.isdir(os.path.join(DIST_DIR, "ambient")):
     app.mount("/ambient", StaticFiles(directory=os.path.join(DIST_DIR, "ambient")), name="ambient")
 

@@ -24,7 +24,7 @@ export function fadeTo(el: HTMLAudioElement, target: number, ms: number, alive: 
   });
 }
 
-// Pause and play by hand fade (docs/background-design.md): out over 0.35 s, then pause; in over 0.25 s. A newer
+// Pause and play by hand fade: out over 0.35 s, then pause; in over 0.25 s. A newer
 // press cancels a fade still running, so quick presses never fight over the volume.
 let gen = 0;
 let fadingOut = false;

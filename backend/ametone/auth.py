@@ -1,4 +1,4 @@
-"""Accounts and sign-in (docs/next-round-design.md, "Users, auth, sharing"; step 6).
+"""Accounts and sign-in.
 
 Off until the first admin account exists: until then every request is let through, as before. From then on every
 request needs a signed-in session, except the app's own files and /auth (the gate is in app.py).
