@@ -9,6 +9,11 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.11] - 2026-12-14
+
+### Upgrading
+- Update the server, the Android app and the desktop app. Older apps keep working with the new server.
+
 ### Added
 - A link to a playlist or an album that is private or gone says so, and one that a plugin can list only in part says how many tracks there are.
 

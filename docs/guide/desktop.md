@@ -45,7 +45,7 @@ inputs.ametone.url = "github:sadigaxund/Ametone/latest";
 inputs.ametone.packages.${pkgs.stdenv.hostPlatform.system}.default
 ```
 
-A tag in place of `latest` (`github:sadigaxund/Ametone/v2026.12.10`) stays on that release.
+A tag in place of `latest` (`github:sadigaxund/Ametone/v2026.12.11`) stays on that release.
 
 **Tarball** (`ametone-desktop-<version>-linux-x64.tar.gz`). The app without Python, ffmpeg or Deno, for packaging it
 your own way. It runs when `python3` has the server's packages and `ffmpeg` is on the path:
