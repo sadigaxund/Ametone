@@ -23,6 +23,7 @@ class Room:
         self.list: list = []
         self.devices: dict = {}
         self.streams: set = set()  # asyncio.Queue per open events stream
+        self.alone: set = set()    # the same for devices with their own player: they hear only what `tell` sends
         self.last_online: Optional[tuple] = None
 
 
@@ -67,7 +68,7 @@ def tell(event: str, data: Callable[[str], dict]) -> None:
     """Send every open page something that is not about playback, as an event of its own name (pages that do not know
     it ignore it). `data(account)`: what that account's pages get."""
     for uid, r in list(_rooms.items()):
-        for q in list(r.streams):
+        for q in [*r.streams, *r.alone]:
             q.put_nowait((event, json.dumps(data(uid))))
 
 
@@ -169,6 +170,23 @@ def close(r: Room, device: str) -> dict:
     return snapshot(r)
 
 
+def leave(r: Room, device: str) -> None:
+    """A device takes its own player: it goes from the list, and what it played here stands still."""
+    if r.devices.pop(device, None) is None:
+        return
+    s = r.state
+    if s["active"] == device:
+        if s["playing"]:
+            s.update(position=s["position"] + _now() - s["at"], at=_now())
+        s.update(active=None, playing=False)
+    if (s["incoming"] or {}).get("device") == device:
+        s["incoming"] = None
+    if (s["ask"] or {}).get("device") == device:
+        s["ask"] = None
+    _bump(r)
+    _broadcast(r)
+
+
 def cancel(r: Room, device: str) -> dict:
     """The incoming device could not play: the old device keeps the music."""
     inc = r.state["incoming"]
@@ -212,6 +230,25 @@ async def _watchdog() -> None:
         await asyncio.sleep(1.0)
         for r in list(_rooms.values()):
             _tick(r)
+
+
+async def events_alone(r: Room, device: str, disconnected):
+    """The stream of a device with its own player: no playback state, only the library's news and the ping."""
+    leave(r, device)
+    q: asyncio.Queue = asyncio.Queue()
+    r.alone.add(q)
+    try:
+        yield PING
+        while True:
+            try:
+                name, text = await asyncio.wait_for(q.get(), timeout=PING_S)
+                yield f"event: {name}\ndata: {text}\n\n"
+            except asyncio.TimeoutError:
+                if await disconnected():
+                    break
+                yield PING
+    finally:
+        r.alone.discard(q)
 
 
 async def events(r: Room, device: str, name: str, kind: str, disconnected):

@@ -176,6 +176,7 @@ export function reportSoon(delay = 250) {
   if (pending) clearTimeout(pending);
   pending = setTimeout(() => {
     pending = null;
+    if (!useShared.getState().connected) return;
     void postShared("report", { device: me, ...snapshot() }).then((r) => {
       if (!r.ok && r.state) void onState(r.state); // another device took over meanwhile
     });

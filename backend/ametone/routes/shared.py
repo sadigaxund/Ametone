@@ -18,10 +18,13 @@ def _refused(r: playback.Room) -> JSONResponse:
 
 
 @router.get("/playback/events")
-async def playback_events(request: Request, device: str = Query(...), name: str = Query(""), kind: str = Query("")):
-    """Shared playback: the state on connect, then every change (server-sent events), with a ping every 15 s."""
+async def playback_events(request: Request, device: str = Query(...), name: str = Query(""), kind: str = Query(""),
+                          alone: bool = Query(False)):
+    """Shared playback: the state on connect, then every change (server-sent events), with a ping every 15 s.
+    `alone`: a device with its own player, which hears only the library's news."""
     _require_library()
-    return StreamingResponse(playback.events(_room(), device, name, kind, request.is_disconnected), media_type="text/event-stream",
+    stream = playback.events_alone(_room(), device, request.is_disconnected) if alone else playback.events(_room(), device, name, kind, request.is_disconnected)
+    return StreamingResponse(stream, media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 

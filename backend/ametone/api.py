@@ -18,6 +18,7 @@ FEATURES = [
     "connect",          # POST /remote/connect: a server's address and sign-in in one go, nothing kept before it worked
     "share-follow",     # Keep Up to Date (`follow`) and picked tracks (kind "tracks") on /shares (SHR-28, SHR-29)
     "guest-app",        # the apps open share links: X-Ametone-Guest / ?g= name the visitor, POST /share/<token>/api/open
+    "play-separately",  # `alone` on /playback/events: a device with its own player, in no device list (PLY-46)
 ]
 
 # The owner servers a relay (remote-library mode) works with.

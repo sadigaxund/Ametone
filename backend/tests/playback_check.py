@@ -139,6 +139,21 @@ B.post("report", playing=True, position=0.0, track_id="t-2")
 check("playing again clears the mark", A.wait(lambda s: s["track_id"] == "t-2" and not s["closed"]))
 C.close()
 
+# a device with its own player: gone from the list, what it played stands still, no playback state for it
+ok = httpx.stream("GET", f"{BASE}/playback/events", params={"device": "check-b", "alone": "1"}, timeout=httpx.Timeout(5.0, read=3.0))
+with ok as r:
+    lines = r.iter_lines()
+    first = [next(lines), next(lines)]
+    check("a device on its own gets a ping and no state", first == ["event: ping", "data: {}"], first)
+    check("it leaves the list, and nobody plays", A.wait(lambda s: s["active"] is None and not s["playing"] and all(d["id"] != "check-b" for d in s["devices"])))
+    check("the track it played stays", A.state["track_id"] == "t-2")
+    A.post("take", version=A.state["version"]); A.post("started", playing=True, track_id="t-1")
+    try:
+        more = [x for x in lines if x]
+    except httpx.ReadTimeout:
+        more = []
+    check("the others' playback does not reach it", more == [], more)
+
 A.close()
 B.close()
 print(f"{sum(results)}/{len(results)} passed")

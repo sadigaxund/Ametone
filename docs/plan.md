@@ -10,7 +10,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
   - One press is enough after a server restart.
   - A connection with nothing heard for about 40 seconds counts as dead, and the app keeps trying to connect again until the server is back.
   - The exception to PLY-45: while the server is away two devices may play at once. When it is back, the one where Play was pressed last goes on and the other stops.
-- [ ] Play Separately (PLY-46), a switch per device in Settings › Playback, off by default:
+- [x] Play Separately (PLY-46), a switch per device in Settings › Playback, off by default:
   - (i): "Gives this device its own player. Use it when several people share one account, for example on a TV at home or in a car: each plays their own music and nobody gets cut off. Playlists and Favorites stay shared, and listening still counts in your stats."
   - On: play, skip, seek, shuffle, the queue and closing the player act on this device only. Its listening counts in the account's stats.
   - Fully separate: the device is in no other device's list and has no list button of its own; no music is moved to or from it. To send music to it, its switch is turned off. Devices with the switch off keep today's device list.

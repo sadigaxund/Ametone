@@ -3,6 +3,9 @@ import { useAway } from "@/api/away";
 import { isPhoneLibrary, mediaUrl } from "@/api/server";
 import type { SharedState } from "@/api";
 import { deviceKind, deviceName } from "./device";
+import { soundsHere } from "./engine";
+import { notePress } from "./press";
+import { playsSeparately, useSeparate } from "./separate";
 import { beginStream, freeze, me, onLibrary, onState, useShared } from "./shared";
 
 const WATCH_MS = 5000;
@@ -40,12 +43,20 @@ export function startShared() {
     if (s.away && !prev.away) drop();
     else if (!s.away && prev.away) open();
   });
+  useSeparate.subscribe((s, prev) => {
+    if (s.on === prev.on) return;
+    if (!s.on && soundsHere()) notePress(); // back among the others: what plays here takes the shared player over
+    reopen();
+    freeze();
+  });
   window.addEventListener("online", reopen);
 }
 
 function open() {
   if (es || sharingOff()) return;
   const q = new URLSearchParams({ device: me, name: deviceName(), kind: deviceKind() });
+  const alone = playsSeparately();
+  if (alone) q.set("alone", "1");
   const mine = new EventSource(mediaUrl(`/playback/events?${q}`));
   es = mine;
   heard = Date.now();
@@ -56,6 +67,7 @@ function open() {
     fn((e as MessageEvent<string>).data);
   });
   on("state", (text) => {
+    if (alone) return;
     if (!useShared.getState().connected) {
       clearTimeout(freezing);
       beginStream();

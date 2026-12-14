@@ -97,6 +97,7 @@
   },
   "GET /pins": {},
   "GET /playback/events": {
+   "query:alone": false,
    "query:device": true,
    "query:kind": false,
    "query:name": false

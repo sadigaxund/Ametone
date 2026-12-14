@@ -1,14 +1,19 @@
-import { SegmentedControl, SettingsRow, SettingsSection } from "my-you-eye";
+import { SegmentedControl, SettingsRow, SettingsSection, Switch } from "my-you-eye";
 import { CROSSFADE_CHOICES, setCrossfade, useCrossfade } from "@/features/player/crossfadePrefs";
 import { prepareCrossfade } from "@/features/player/crossfade";
+import { setSeparate, useCanSeparate, useSeparate } from "@/features/player/separate";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
 const OPTIONS = CROSSFADE_CHOICES.map((s) => ({ value: String(s), label: s ? `${s} s` : "Off" }));
 
-/** Settings › Playback: Crossfade as chips, Off, 2, 5, 8 or 12 s, full width under the label on a phone. */
+const SEPARATE = "Gives this device its own player. Use it when several people share one account, for example on a TV at home or in a car: each plays their own music and nobody gets cut off. Playlists and Favorites stay shared, and listening still counts in your stats.";
+
+/** Settings › Playback: Crossfade as chips, full width under the label on a phone, and Play Separately. */
 export function PlaybackSection() {
   const seconds = useCrossfade((s) => s.seconds);
+  const separate = useSeparate((s) => s.on);
+  const canSeparate = useCanSeparate();
   return (
     <SettingsSection align="center" title="Playback" description="This device only.">
       <SettingsRow
@@ -24,6 +29,11 @@ export function PlaybackSection() {
           }}
         />
       </SettingsRow>
+      {canSeparate && (
+        <SettingsRow label={<InfoLabel info={SEPARATE}>Play Separately</InfoLabel>} controlWidth="auto" htmlFor="play-separately">
+          <Switch id="play-separately" size="sm" checked={separate} onCheckedChange={setSeparate} />
+        </SettingsRow>
+      )}
     </SettingsSection>
   );
 }
