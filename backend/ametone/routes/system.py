@@ -99,9 +99,8 @@ def remote_signin(body: dict = Body(...)):
 
 @router.post("/remote/connect")
 def remote_connect_step(body: dict = Body(...)):
-    """Connect to Your Server (remote_connect.connect): `url`, its extra `headers`, and once it asks for a sign-in
-    `name` and `password` or a `code`. Answers {"state"}. `hold`: what worked waits for `/remote/connect/finish`.
-    Without `url`: sign in again to the server in use."""
+    """Connect to Your Server: `url`, its `headers`, and when asked `name` and `password` or a `code`; answers {"state"}.
+    `hold` waits for /remote/connect/finish. Without `url`: sign in again to the server in use."""
     url = str(body.get("url") or "").strip().rstrip("/")
     if not url and remote_mode():
         try:
@@ -168,11 +167,8 @@ def cache_refresh():
 
 @router.get("/cache-plan")
 def cache_plan(budget_gb: Optional[float] = Query(None, ge=0, le=1000)):
-    """
-    Tracks a client should keep cached locally (service worker prefetch);
-    same favorites/most-played/recent policy as the server hot tier. The v
-    param carries updated_at so re-processed tracks get re-fetched.
-    """
+    """Tracks a device should keep (Favorites, most played, recent, as the hot tier); `v` carries the version, so a
+    rebuilt track is fetched again."""
     _require_library()
     return {"tracks": [
         {"id": p["id"], "track_id": p["track_id"],

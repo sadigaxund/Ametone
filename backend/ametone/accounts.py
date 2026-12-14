@@ -1,16 +1,5 @@
-"""Accounts with their own data.
-
-Music files are shared by every account (like Jellyfin). Each account has its own playlists, Favorites, plays and
-listening stats, pins, Shared lists, and saved Looks and EQ profiles.
-
-The account a request belongs to is set by the sign-in gate (`app.py`) in a context variable, so data code asks
-`uid()` instead of passing the request around. Without sign-in there is one account and nothing changes.
-
-Existing data belongs to the first admin (the *primary* account, `primary` in auth.json, never moved by a role): its Favorites and plays stay in the track sidecars,
-its pins, presets and stats in their old files, and playlists or Shared lists without an `owner` are its. Every other
-account keeps its Favorites, plays, pins and presets in one document, `.ametone/users/<id>.json` (or the cache root
-without a library), and its stats in `.ametone/stats/stats-<id>.json`; playlists and Shared lists carry `owner`.
-"""
+"""Per-account data: playlists, Favorites, plays, stats, pins, Shared lists, Looks and EQ profiles; music is shared.
+The sign-in gate sets the account (`uid()`); the first admin keeps the original files, others .ametone/users/<id>.json."""
 from __future__ import annotations
 
 import json

@@ -1,10 +1,5 @@
-"""Where a Shared list came from (spec SHR-02, SHR-16, SHR-28).
-
-A Shared list is a copy: its tracks, its name and its picture are taken from the source when the link is made, and the
-source can change or go without touching it. A list with Keep Up to Date on (`follow`) takes them again whenever it is
-read: a playlist, Favorites or a Browse group, as the account that made the link sees it. What it took last is stored
-with the link, so a source that is deleted leaves a plain copy behind.
-"""
+"""Where a Shared list came from (SHR-02, SHR-16, SHR-28). A list is a copy; with Keep Up to Date it takes its source's
+tracks, name and picture again whenever it is read, as the account that made it."""
 from __future__ import annotations
 
 import hashlib

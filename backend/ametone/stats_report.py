@@ -1,7 +1,5 @@
-"""
-What the Stats tab shows (`GET /stats?range=`), computed from stats.py's running totals and the library index.
-Stories are plain rules with thresholds: only the ones that apply are returned, each with the track ids it is about.
-"""
+"""What the Stats tab shows (`GET /stats?range=`), from stats.py's totals and the library index, with the stories that
+apply today."""
 import os
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta

@@ -1,11 +1,5 @@
-"""
-Compact copies: an Opus 160 kbps WebM of every library track, kept on the cache SSD.
-
-About a sixth of a lossless file's size, they make streaming on mobile data and offline storage on a phone cheap,
-and they are read from the SSD, so the HDD stays asleep. They are disposable: named by track and version
-(`<track_id>__<hash of updated_at>.webm`), rebuilt from the library file whenever one is missing, and swept
-when their track is deleted or re-saved. One background thread makes them, one at a time, at low priority.
-"""
+"""Compact copies: an Opus 160 kbps WebM of every track on the cache SSD, for mobile data and offline copies, named by
+track and version, made one at a time in the background and swept when their track changes or goes."""
 import hashlib
 import logging
 import os

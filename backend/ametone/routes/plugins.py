@@ -1,10 +1,5 @@
-"""Settings › Plugins: installed source plugins, turning sources on and off, adding, updating, removing, restarting.
-
-Adding, updating and removing run pip on the server, which is the same as running code there. With sign-in on they
-are for admins; before that they are allowed from this machine (the desktop app, a dev
-setup) or when the server sets AMETONE_ALLOW_PLUGIN_INSTALL=1. AMETONE_PLUGINS in the server's environment always
-works. Turning a source on or off is allowed to anyone who can open Settings.
-"""
+"""Settings › Plugins. Adding, updating and removing run pip on the server: admins with sign-in on, before that only
+from this machine or with AMETONE_ALLOW_PLUGIN_INSTALL=1. Turning a source on or off is for anyone in Settings."""
 import ipaddress
 import os
 from fastapi import APIRouter, Body, HTTPException, Request

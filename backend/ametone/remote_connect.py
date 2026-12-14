@@ -1,11 +1,5 @@
-"""Connecting this app to a library server (docs/spec/desktop.md DSK-20 to DSK-22): what answers at an address, signing
-in there, and which server the stored addresses belong to.
-
-Nothing secret is sent before the address has answered as the right server. `look` asks `/config` with nothing but the
-address's own extra headers. The stored addresses are bound to one server by its id (`server_id`, instance.py; kept in
-`<cache>/remote/server.json`), so this app's sign-in never goes to another one, also when a laptop is in a network where
-the same address belongs to somebody else's server.
-"""
+"""Connecting this app to a library server (DSK-20 to DSK-22). Nothing secret is sent before an address has answered
+as the right server: the stored addresses belong to one server_id, so the sign-in never reaches another one."""
 from __future__ import annotations
 
 import json
@@ -73,10 +67,8 @@ def is_ours(url: str, server_id: str) -> bool:
 # ---- What answers at an address ----
 
 def look(url: str, headers: Optional[dict] = None, timeout: float = 4.0) -> dict:
-    """{"state", "ms", "config"}: "ok" (a library server, maybe one that wants a sign-in first), "none" (no answer),
-    "certificate", "login" (a login page in front), "other" (not Ametone), "home" (its sign-in is off, so it answers
-    only under its home address), "new" (not set up), "client" (it uses another server's library), "no-library",
-    "old" or "newer" (the versions do not match)."""
+    """What answers at an address: {"state", "ms", "config"}, state one of ok, none, certificate, login, other, home, new,
+    client, no-library, old, newer."""
     t0 = time.monotonic()
     out = {"state": "none", "ms": None, "config": None}
     try:
@@ -162,9 +154,8 @@ def _logout(url: str, headers: dict, token: str) -> None:
 
 
 def connect(url: str, given: Optional[list], name: str = "", password: str = "", code: str = "", hold: bool = False) -> dict:
-    """One step of Connect to Your Server: {"state"}: "connected", "sign-in" (it wants one; nothing was sent), or why
-    not (`look`, `Refused`). Nothing is stored before it worked. `hold`: it worked, but wait for `finish` (the app
-    still uses a folder on this computer). Raises settings.SettingError for headers that cannot be."""
+    """One step of Connect to Your Server: "connected", "sign-in" (nothing sent yet) or why not. Nothing is stored before
+    it worked; `hold` waits for `finish`. Raises settings.SettingError for headers that cannot be."""
     global _pending
     headers = remote.clean_headers(given, remote._headers_of(remote._tokens().get(url) or {}))
     send = {**{h["name"]: h["value"] for h in headers if h["value"]}, **remote.declared_headers().get(url, {})}

@@ -54,13 +54,8 @@ def _apply(c: dict, offset: timedelta, editor: bool):
 
 @router.post("/changes")
 def take_changes(request: Request, payload: dict = Body(...)):
-    """
-    `changes`: up to 100, made in this order, each with an `id` of its own, when it was made (`at`) and its `kind`:
-    favorite {track, favorite}, played {track}, edit {track, set, base, times?}, playlist-add and playlist-remove
-    {playlist, track}, playlist-order {playlist, tracks}. `now` is the device's clock, so a wrong one is corrected.
-    Each is answered on its own (`results`: id, status as of its own route, its answer with `reply`), so a refused one
-    holds nothing up. An id already taken is answered 200 and not made again.
-    """
+    """Changes made while away, up to 100 in order: each with its `id`, `at` and `kind`, answered on its own (`results`),
+    so a refused one holds nothing up; a known id answers 200 and is not made again. `now` corrects a wrong clock."""
     _require_library()
     changes = payload.get("changes")
     if not isinstance(changes, list) or len(changes) > MAX or not all(isinstance(c, dict) and c.get("id") for c in changes):

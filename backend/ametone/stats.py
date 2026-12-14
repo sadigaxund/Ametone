@@ -1,17 +1,5 @@
-"""
-Listening stats: running totals, never a per-listen log.
-
-One JSON document in `<library>/.ametone/stats/stats.json` is the truth; it is small (a year of days plus one entry
-per track), so it is held in memory and written back a few seconds after a change. Nothing leaves the server.
-
-- days:     {"YYYY-MM-DD": {"s": seconds, "p": plays, "t": {track_id: [seconds, plays]}}}
-- hours:    7 x 24 seconds (Monday first), all time
-- tracks:   {track_id: {"s": seconds, "p": plays, "f": finishes, "k": skips, "last": iso}}
-- counters: plays by source, HDD wake-ups, time-to-first-sound histograms, bytes streamed per month,
-            bytes saved by Compact copies, preview chunks reused / rendered
-
-A file that cannot be read is put aside, never written over; `stats/copies/` holds a copy per day (`_open`, `_backup`).
-"""
+"""Listening stats as running totals in .ametone/stats/stats.json, held in memory and written back after changes:
+per day, weekday-hour and track, plus counters. An unreadable file is put aside; stats/copies/ keeps daily copies."""
 import json
 import logging
 import math
@@ -65,9 +53,8 @@ def _with_defaults(loaded: dict) -> dict:
 
 
 def _open(path: str, seed: Callable[[], list]) -> tuple:
-    """One account's stats: (document, whether it must be written). A file that cannot be read is put aside by
-    writeback.read_json, never written over; then, as for a missing one, the newest daily copy goes on (_backup), else
-    the plays the tracks remember. What happened is kept in `notice` for the Stats tab."""
+    """One account's stats and whether they must be written. An unreadable file is put aside (writeback.read_json); then,
+    as for a missing one, the newest daily copy goes on, else the plays the tracks remember. `notice` tells the Stats tab."""
     from . import writeback
     there = writeback.exists(path)
     loaded = writeback.read_json(path, _valid)
@@ -272,9 +259,8 @@ BACKDATE_DAYS = 60         # a listen queued offline is filed under the day it h
 def record_listen(track_id: str, seconds: float, played: bool, finished: bool, skipped: bool,
                   source: str, ttfs_ms: Optional[float], listen_id: Optional[str] = None, at: Optional[str] = None,
                   per_track: bool = True) -> bool:
-    """One listen ended (track finished, changed or the page closed). `played`: it counted as a play.
-    `per_track` False (a track this library does not have): only the totals count it, so made-up ids add no keys.
-    Returns False for a listen already counted (same id)."""
+    """One listen ended. `played`: it counts as a play. `per_track` False (not a track of this library): only the totals
+    count it. False for a listen already counted."""
     if not track_id or not _path:
         return False
     seconds = max(0.0, min(float(seconds or 0), 4 * 3600.0))
@@ -287,9 +273,8 @@ def record_listen(track_id: str, seconds: float, played: bool, finished: bool, s
         except ValueError:
             pass
     if source == "server":
-        # Where the server says it served this play from; not known (a restart since, or too long ago): counted in
-        # neither the sources nor the first-sound times (it was counted as SSD until 2026-12-07, which made the
-        # SSD's slow end look like ~10 s).
+        # Where the server says it served this play from; unknown (a restart since, or long ago): counted in neither
+        # the sources nor the first-sound times.
         hit = _served.get(track_id)
         source = hit[0] if hit and time.monotonic() - hit[2] < SERVED_TTL_S else "unknown"
     with _lock:

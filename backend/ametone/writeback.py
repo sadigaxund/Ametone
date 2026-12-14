@@ -1,20 +1,5 @@
-"""Batched library writes: small edits wait on the cache SSD so the music disk is not woken for each one.
-
-Every JSON file Ametone keeps next to the library (track sidecars, playlists, Browse cover index, stats, share
-links, accounts, effect presets) is written through here. A write goes to memory and to a journal on the cache SSD
-(`<cache>/writeback/journal.json`, so nothing is lost if the server stops), and reaches the library disk in one
-batch when any of these happens:
-
-- `library_write_batch` files are waiting (default 50),
-- the oldest has waited `library_write_delay` minutes (default 15; 0 writes at once, as before),
-- the library disk is awake anyway (a track was just read from it: `disk_awake()`),
-- the server stops, or something is about to read the folder directly (`flush()`: rebuilds, discovery).
-
-Reads go through `read_text` so a waiting write is seen at once. Renaming and re-tagging audio files after a
-metadata edit wait the same way (`defer_job`), run by the flush before the JSON files.
-
-A file that exists but cannot be read is never written over: `read_json` puts it aside under another name first, and says so in the log.
-"""
+"""Batched library writes: JSON files next to the library wait in memory and a journal on the cache SSD, and reach the
+music disk together (batch size, delay, disk awake, stop, flush). An unreadable file is never written over."""
 from __future__ import annotations
 
 import json

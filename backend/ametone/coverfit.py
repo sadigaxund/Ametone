@@ -1,11 +1,5 @@
-"""Letterboxed covers: a video frame padded into a square with even bars.
-
-`trim_bars` removes such bars and keeps the picture inside. It acts only when the pattern is clear, so ordinary album
-art is left alone: two opposite sides (top and bottom, or left and right) each have a bar of one even colour, at least
-4% of the side, about as thick as each other and of the same colour, and what is left has a video's shape (wider
-than 6:5 between top and bottom bars; narrower than 5:6 between side bars), and the picture reaches the other two
-edges (a logo floating on a plain background is art, not a padded frame).
-"""
+"""Letterboxed covers: `trim_bars` cuts even bars off a video frame padded into a square, only when the pattern is clear
+(two opposite bars of one colour, a video-shaped picture between them that reaches the other edges)."""
 from typing import Optional
 
 _TOL = 14          # how far a pixel may stray from the bar's colour (JPEG noise) on a 0-255 scale

@@ -10,11 +10,8 @@ from .store import _abs, heal_db_if_needed
 
 
 def compute_cache_plan(budget: Optional[int] = None) -> list:
-    """
-    Which tracks deserve a cached copy: favorites first, then most played,
-    then most recently played, greedy-filled into the byte budget. One policy
-    shared by the SSD hot tier and the client cache-plan endpoint.
-    """
+    """Which tracks get a cached copy: Favorites, then most played, then recently played, until the budget is full.
+    Used by the SSD hot tier and the apps' cache plan."""
     if BROWSER_DOWNLOAD_MODE:
         return []
     items = [it for it in db.get_library()
@@ -61,9 +58,8 @@ def refresh_hot_cache() -> dict:
             dst = os.path.join(HOT_DIR, fname)
             try:
                 s = os.stat(src)
-                # copyfile (not copy2) so the hot copy gets a fresh mtime and
-                # age-based cleaners sharing the volume don't see it as stale.
-                # Stale = missing, size differs, or source modified after the copy.
+                # copyfile, not copy2: the copy gets a fresh date, so cleaners do not take it for old. Stale: missing, another
+                # size, or a newer source.
                 if (not os.path.exists(dst) or os.path.getsize(dst) != s.st_size
                         or s.st_mtime > os.path.getmtime(dst)):
                     tmp = dst + ".tmp"
@@ -98,10 +94,7 @@ def _hot_cache_loop():
 
 
 def cleanup_cache():
-    """
-    Removes cached files older than 2 hours to prevent disk bloat.
-    Runs periodically as a background task.
-    """
+    """Remove work files older than 2 hours (runs in the background)."""
     ensure_cache_dirs()
     cutoff = (datetime.datetime.now() - datetime.timedelta(hours=2)).timestamp()
     for f in os.listdir(CACHE_DIR):

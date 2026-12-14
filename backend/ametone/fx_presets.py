@@ -1,10 +1,5 @@
-"""
-Saved effect presets: the user's EQ profiles and Looks (whole effect combinations), plus the Looks row order and
-the built-in Looks the user hid. One small JSON document, replaced as a whole on every change (the UI holds it).
-
-Stored next to the library (`<save dir>/.ametone/fx_presets.json`) so it survives a wiped cache; a backend without
-a library keeps it in its cache root. A remote-library backend passes `/fx-presets` to the owner (remote.PROXIED).
-"""
+"""The user's EQ profiles and Looks, the Looks order and hidden built-ins: one JSON document in .ametone/fx_presets.json
+(the cache root without a library), replaced whole on every change."""
 from __future__ import annotations
 
 import os

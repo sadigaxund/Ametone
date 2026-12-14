@@ -1,10 +1,5 @@
-"""Sized cover copies for the app's screens.
-
-A list row shows a cover at about 40 px, a Browse card at about 140 px, yet the original is up to 1000 px. The app
-asks for `?s=<size>` and gets a small JPEG made once and kept on the cache SSD as
-`<cache>/covers/<key>__<hash of version>_<size>.jpg`. Track covers then never touch the music disk after the first
-time. The file's own embedded cover is never changed.
-"""
+"""Small cover copies for lists and cards: `?s=<size>` gives a JPEG made once and kept on the cache SSD,
+so the music disk is read once per picture. The file's own cover is never changed."""
 import hashlib
 import os
 import threading
@@ -74,11 +69,8 @@ def sized(key: str, version: str, size: int, load: Callable[[], Optional[bytes]]
     return data
 
 
-# ---- Track covers, each picture once ----
-# A picture used by many tracks (an album's) is kept once: `h/<hash>.<ext>` (the embedded original, so the music disk
-# is read once per picture version) and `h/<hash>_<size>.jpg`; `index.json` maps each track to its hash for the
-# version it has. `/library` gives that hash, so the app asks for `/covers/<hash>` and browsers and offline copies
-# share one copy too. Every file here is a cache: deleting the folder only costs one read per picture.
+# Track covers, each picture once: `h/<hash>.<ext>` and `h/<hash>_<size>.jpg`, with index.json mapping tracks to
+# hashes, so /covers/<hash> is shared by every track and device. All of it can be deleted and is made again.
 import json
 
 _index: Optional[dict] = None

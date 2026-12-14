@@ -1,22 +1,5 @@
-"""
-Shared playback across devices, held by the library owner.
-
-One playback for every open Ametone: the active device makes the sound and reports what it plays; every other device
-shows the same player and takes over when one of its player controls is used. The server is the judge of who is
-active and runs the handover; it does not interpret player commands (the device that takes over works out the new
-state itself and reports it once it plays).
-
-- state: track, play list (by version, fetched apart), order, position, queue, playing, shuffle, repeat, label; the
-  position is `position` at server time `at`
-- active: the device making the sound; incoming: a device taking over (until it reports `started`, at most 8 s)
-- version: bumped on every change of active/incoming; a `take` based on an older version is refused (409), so two
-  devices can never both believe they are active
-- devices: id -> name, kind, connected streams, last seen, last report (online = connected, and reporting while it plays)
-
-Per account: each account has its own room (state, list, devices); one person's devices never
-see or take over another's. Without sign-in there is one room. In memory only: a restart forgets it like a paused
-player.
-"""
+"""Shared playback across devices, one room per account, in memory: the active device makes the sound and reports;
+the others show it and take over on a control. `version` refuses a take based on an older state (409)."""
 import asyncio
 import json
 import time

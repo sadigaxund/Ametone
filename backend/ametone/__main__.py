@@ -1,7 +1,5 @@
-"""`python -m ametone` (or `python backend/main.py`, or the `ametone` command after `pip install .`): start the server.
-
-The app reads --save-dir and --cache-dir itself (see app.get_config), so they pass straight through.
-"""
+"""`python -m ametone`, `python backend/main.py` or `ametone`: start the server. --save-dir and --cache-dir pass
+straight through to the app (app.get_config)."""
 import argparse
 import os
 import sys

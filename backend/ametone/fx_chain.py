@@ -1,14 +1,5 @@
-"""
-Effect parameters and the ffmpeg filter graph they produce.
-
-One graph builder for preview chunks and for export, so what you hear is what you save
-(AGENTS.md "Preview playback rules"). Every stage either has no memory or forgets its
-past within the pre-roll a chunk renders first (preview_chunks.PRE_S), and anything that
-moves over time takes the absolute mix time `t0` of the render start, so chunks rendered
-separately join without a seam.
-
-Mix time vs song time: a mix plays `eff = speed * tempo` song seconds per second.
-"""
+"""Effect parameters and the FFmpeg graph they make, the same for preview chunks and export. Every stage forgets its
+past within a chunk's pre-roll and moves by absolute mix time `t0`, so chunks join without a seam."""
 from __future__ import annotations
 
 import hashlib
@@ -194,12 +185,8 @@ def _orbit(hz: float, t0: float) -> str:
 
 def graph(fx: Fx, t0: float = 0.0, gain_db: Optional[float] = None, pre: Optional[list] = None,
           ir: Optional[dict] = None, sofa: Optional[str] = None) -> str:
-    """
-    The -filter_complex for one render. Input [0:a] is the 48 kHz source; a reverb adds [1:a] (its impulse).
-    `t0` = mix time (s) at the first output sample, for effects that move over time.
-    `gain_db` = fixed loudness gain (None: no loudness stage). `pre` = filters before everything (export range/trim).
-    Output label [out].
-    """
+    """The -filter_complex for one render: [0:a] the 48 kHz source, [1:a] a reverb's impulse, output [out]. `t0`: mix time
+    at the first sample. `gain_db`: fixed loudness gain (None: none). `pre`: filters before all (range, trim)."""
     f: list = list(pre or [])
     if not fx.original:
         if fx.denoise:
@@ -257,10 +244,8 @@ def graph(fx: Fx, t0: float = 0.0, gain_db: Optional[float] = None, pre: Optiona
     last = "fx"
     if not fx.original and fx.reverb and fx.reverb_wet > 0 and ir:
         w = fx.reverb_wet
-        # The dry signal bypasses afir (afir delays what passes through it), so the mix stays sample-aligned.
-        # afir's own `dry`/`wet` are its input/output gains (dry=0 silences the reverb), so both stay at 1.
-        # irnorm=2 scales the impulse to unit energy: the reverb comes out near the music's own level
-        # (the default normalisation leaves it about 40 dB down, i.e. inaudible).
+        # The dry signal goes around afir, which delays what passes through it, so the mix stays aligned. afir's dry and wet
+        # stay at 1; irnorm=2 brings the reverb near the music's own level.
         g += (f";[{last}]aformat=channel_layouts=stereo,asplit=2[dry][wsrc];[wsrc][1:a]afir=irnorm=2[wet];"
               f"[dry][wet]amix=inputs=2:weights={1 - 0.5 * w:.3f} {0.6 * w:.3f}:normalize=0[rv]")
         last = "rv"

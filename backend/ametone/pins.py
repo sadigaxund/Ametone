@@ -1,8 +1,4 @@
-"""Browse groups pinned to the Library sidebar: [{"field": "album", "value": "Tidal"}, ...] in the user's order.
-
-One document next to the library (`.ametone/pins.json`, written through writeback.py), so every device shows the
-same sidebar. Proxied in remote mode like the rest of the library.
-"""
+"""Browse groups pinned to the sidebar, in the user's order: [{"field", "value"}] in .ametone/pins.json."""
 import os
 import threading
 from typing import Optional

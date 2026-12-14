@@ -1,8 +1,5 @@
-"""One server per library folder (spec SRV-28): two backends writing the same sidecars, playlists and journal would
-lose each other's changes. The server holds an OS lock on `<library>/.ametone/server.lock` while it runs (released by
-the OS when it stops, even on a crash); a second one on the same folder refuses to start and says which server holds
-it. Where the folder's filesystem has no locks (some network mounts) this only warns.
-"""
+"""One server per library folder (SRV-28): an OS lock on .ametone/server.lock while it runs; a second server on the same
+folder says who holds it and does not start. Without file locks (some network mounts) it only warns."""
 import datetime
 import json
 import os

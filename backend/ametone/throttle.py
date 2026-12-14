@@ -1,20 +1,5 @@
-"""Limits on guessing passwords and pairing codes (auth.py).
-
-Every try is counted before the password is checked, so tries sent in parallel cannot slip past a limit, and a
-refused try is answered at once (429 with the seconds to wait) instead of holding a server thread asleep.
-
-- Per address and account: after 3 wrong passwords, each next try waits twice as long (2 s, 4 s,... up to 15 min).
-  A right password clears it.
-- Per address: 20 wrong tries in 15 minutes, any accounts, and that address waits out the window.
-- Per account, from every address together: after 50 wrong tries in an hour, one try a minute. Someone guessing from
-  many addresses gets nowhere, and the owner is slowed, never locked out for good.
-
-The address is the visitor's own: behind a Cloudflare tunnel every request arrives from `cloudflared`, so its
-`CF-Connecting-IP` header is used; behind another reverse proxy (Caddy, nginx), the last address in
-`X-Forwarded-For` (the one the proxy itself saw; earlier ones are the visitor's word), else `X-Real-IP`. Each only
-when the request itself comes from a private address (the tunnel or proxy on this machine or network). From anywhere
-else the headers could be made up, and the peer's own address counts.
-"""
+"""Limits on guessing passwords and pairing codes, counted before the check and answered 429 at once: per address and
+account, per address, per account. The visitor's address comes from proxy headers only from a private address."""
 import ipaddress
 import threading
 import time

@@ -1,37 +1,5 @@
-"""Source plugins: where links and search come from.
-
-The core is a music library and player; it fetches nothing from the internet by itself. A source plugin is a Python
-package that registers a class under the entry point group `ametone.sources`:
-
-    [project.entry-points."ametone.sources"]
-    example = "ametone_example:Source"
-
-The class (instantiated once, without arguments) has:
-
-    api: int                      # must equal API below
-    id: str                       # short and stable, e.g. "example"; one plugin per id
-    name: str                     # shown on its chip, e.g. "Internet Archive"
-    hint: str                     # placeholder for the link box, e.g. "Link or search terms"
-    item_id(url) -> str | None    # None: not our link. ValueError: our link, but broken. Else the item's id:
-                                  #   [A-Za-z0-9_-]{1,64}, stable and unique among all sources (it names cache files
-                                  #   and becomes part of a track's identity), so a new source prefixes its ids.
-    info(url) -> dict             # title, author, duration, thumbnail (URL), upload_date (YYYYMMDD), view_count,
-                                  #   artist_ref (anything artist_image understands)
-    fetch(url, dest_dir, item_id, progress) -> str
-                                  # download the best audio to dest_dir/<item_id>.<ext>, call progress(0-100),
-                                  #   return the path
-    search(query, limit) -> list  # optional: [{id, url, title, author, duration, thumbnail}]
-    items(url) -> list | None     # optional: the tracks of a link that holds several (an album, a playlist, a show),
-                                  #   in the shape of search results, to pick from; None when the link is not this
-                                  #   plugin's or names one track (it then opens as one). ValueError: our link, but
-                                  #   broken. Without it a link to several opens as today (the plugin decides).
-    artist_image(ref) -> bytes | None   # optional: a picture of the artist, any image format
-    cover(url) -> bytes | None    # optional: the item's cover picture, any image format (used when a track is saved
-                                  #   without a cover of its own; without it a linked track gets no cover)
-    friendly_error(exc) -> str | None   # optional: one plain sentence for a failure, None if not its own
-
-The core keeps all the UI, so plugins ship no UI code. Disabled plugins (Settings › Plugins) are loaded but unused.
-"""
+"""Source plugins: packages registered under the entry point group `ametone.sources`. The class's members are in the
+guide's Writing a Plugin page; the core fetches nothing from the internet itself."""
 import os
 import shutil
 import re

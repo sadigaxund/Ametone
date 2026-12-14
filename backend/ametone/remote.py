@@ -1,19 +1,5 @@
-"""Remote-library mode.
-
-A backend without a music folder of its own can use the library of another Ametone server (the owner). The UI
-still talks only to this backend: library, playlist, facet and suggestion requests are passed through to the
-owner, while previews, downloads and rendering stay local.
-
-- Addresses: `remote_urls` lists the owner's addresses in order (local network ones first). The first one that
-  answers `GET /config` is used. While on a later address (or offline) the list is probed again every 60 s, and
-  right away when a request cannot connect, so the backend moves back to the first address on its own.
-- Sign-in: the Cloudflare Access service token (`remote_access_id` / `remote_access_secret`) is sent to every
-  address. It never reaches the UI.
-- Offline: JSON and image answers of library GETs are kept on disk, and served (marked `X-Ametone-Offline: 1`)
-  when no address answers. Changes are refused while offline.
-- Offline tracks are the page's own business (the same browser offline engine as on a phone, `features/offline`),
-  so this backend keeps no audio copy; `/cache-plan` passes through to the owner for its automatic copies.
-"""
+"""Remote-library mode: a backend without a music folder uses another server's library. Library requests pass through
+to it, previews and rendering stay here; the first answering address wins and stored answers serve while it is away."""
 import hashlib
 import json
 import re
@@ -225,9 +211,8 @@ _declared_cache: list = [None, None]  # [mtime, data]
 
 
 def declared_headers() -> dict:
-    """Extra headers set on the server, not in Settings (AMETONE_REMOTE_HEADERS_FILE: a JSON file
-    {"https://address": {"Header-Name": "value"}}, e.g. a Docker secret): {url: {name: value}}. They win over the
-    ones stored for that address. Read again when the file changes."""
+    """Extra headers from AMETONE_REMOTE_HEADERS_FILE ({"https://address": {"Name": "value"}}), {url: {name: value}}.
+    They win over the stored ones and are read again when the file changes."""
     path = os.environ.get("AMETONE_REMOTE_HEADERS_FILE", "").strip()
     if not path:
         return {}
@@ -551,9 +536,8 @@ def _http() -> httpx.AsyncClient:
 
 
 def proxied(path: str) -> bool:
-    """A library route that goes to the owner. Only a plain path: one with "." or ".." parts, empty parts or
-    backslashes is never sent on (the HTTP client would fold /library/../settings into /settings, an owner route this
-    backend's own checks never saw)."""
+    """A library route that goes to the owner. Only a plain path: one with ".", "..", empty parts or backslashes is
+    never sent on, since the HTTP client would fold it into another route."""
     parts = path.split("/")[1:]
     if any(p in ("", ".", "..") or "\\" in p for p in parts[:-1]) or (parts and parts[-1] in (".", "..")) or "\\" in path:
         return False
@@ -561,9 +545,8 @@ def proxied(path: str) -> bool:
 
 
 async def _look_again() -> Optional[str]:
-    """Look for the owner again from a request, unless a look is running or one just ended: while the owner is away,
-    every request waiting on its own look queued them behind each other (about 2 s each, so a page of requests took
-    half a minute to answer from the stored answers). The background loop and Retry (POST /remote/probe) keep looking."""
+    """Look for the owner again from a request, unless a look is running or just ended, so requests do not queue behind
+    one another. The background loop and Retry keep looking."""
     with _lock:
         recent = time.monotonic() - _state["checked"] < PROBE_GAP_S
     if recent or _probing.locked():
@@ -676,11 +659,8 @@ class _Counting:
 
 
 def upload_track(info: dict, audio_path: str, original_path: Optional[str], on_progress) -> dict:
-    """Save a locally rendered track into the owner's library (`POST /library/upload`).
-
-    The source audio goes along only when the owner has not archived it yet. Raises UploadError with a plain
-    sentence when the owner can't be reached or refuses.
-    """
+    """Save a track rendered here into the owner's library (`POST /library/upload`), with the source only when the owner
+    lacks it. Raises UploadError with a plain sentence when the owner cannot be reached or refuses."""
     base = _active() or probe()
     if not base:
         raise UploadError("The library server can't be reached, so the track can't be saved right now.")

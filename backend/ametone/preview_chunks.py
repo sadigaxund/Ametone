@@ -1,13 +1,5 @@
-"""
-Lazy, chunked preview mixes (AGENTS.md "Preview playback rules").
-
-A mix (source + fx_chain.Fx) is never rendered whole. The player asks for 2 s segments; the
-server renders the 10 s chunk that holds a segment (with 5 s of pre-roll, so stateful filters
-sound the same as in a continuous render), keeps it on disk, and prefetches the next chunk.
-Segments are sample-exact slices, so a chunk finishing is not an event for the player.
-
-Mix time m and song time p: p = m * fx.eff. Chunk c holds mix samples [c*C, (c+1)*C).
-"""
+"""Preview mixes rendered lazily: the player asks for 2 s segments, the server renders the 10 s chunk holding one (5 s
+pre-roll), keeps it and prefetches the next. Song time p = mix time m * fx.eff."""
 from __future__ import annotations
 
 import heapq

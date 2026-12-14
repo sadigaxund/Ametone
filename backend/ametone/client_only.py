@@ -1,6 +1,5 @@
-"""A server that uses another server's library is a client (spec SRV-41): it serves its own web page and nothing else.
-Apps, the web client at another address and other servers are told so before anyone types a password, and nothing about
-the server behind it."""
+"""A server that uses another server's library serves only its own web page (SRV-41). Apps, other addresses and other
+servers are told so before anyone types a password."""
 from urllib.parse import urlparse
 
 from . import __version__, api, settings
@@ -14,9 +13,8 @@ def _host(address: str) -> str:
 
 
 def from_own_page(request) -> bool:
-    """Does the request come from this server's own page? The browser says where a request comes from: Sec-Fetch-Site
-    on https and on this machine, else Origin or Referer. Apps and other servers sign in with a token, or say
-    neither."""
+    """Does the request come from this server's own page? Sec-Fetch-Site on https and on this machine, else Origin or
+    Referer. Apps and other servers send none of these."""
     h = request.headers
     if h.get("authorization", "").lower().startswith("bearer "):
         return False

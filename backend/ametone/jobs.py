@@ -7,10 +7,7 @@ from . import sources
 from .config import CACHE_DIR, ensure_cache_dirs, log
 
 
-# Store progress in-memory (simple session-based)
-# In a production app, use Redis or similar
-#   download_progress: keyed by session_id, tracks the /save job (cache + process phases)
-#   cache_progress:    keyed by video_id, tracks background pre-caching from /search
+# Progress in memory: download_progress per session (a /save), cache_progress per item (caching from /search).
 download_progress: Dict[str, dict] = {}
 
 
@@ -51,11 +48,7 @@ silence_cache: Dict[str, dict] = {}
 
 
 def resolve_source(url: Optional[str], source_id: Optional[str]):
-    """
-    Resolve an input to (video_id, source_path). For an upload/cached source
-    (source_id set) returns the cached file path; for a link returns
-    (item id, None) and the caller fetches it through its source plugin.
-    """
+    """(item id, cached file) for an opened file (`source_id`), (item id, None) for a link the caller fetches."""
     from .render import find_cache_file
     if source_id:
         if not sources.valid_id(source_id):  # it names cache files (a glob) and, saved, the track's files
@@ -73,11 +66,7 @@ def resolve_source(url: Optional[str], source_id: Optional[str]):
 
 
 def precache_with_progress(url: str):
-    """
-    Background task launched by /search: fetches the audio into the cache
-    while recording real-time progress in cache_progress[video_id], so the UI
-    can show a live caching bar instead of a binary 'cached / not cached'.
-    """
+    """Fetch a link's audio into the cache in the background, its progress in cache_progress[item id]."""
     ensure_cache_dirs()
     try:
         video_id = sources.item_id(url)

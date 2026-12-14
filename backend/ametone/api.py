@@ -1,13 +1,5 @@
-"""The API's compatibility number and feature list (client/server compatibility; SRV-34).
-
-`API` is a whole number, raised only by a change that breaks older clients: a route, field or parameter removed or
-renamed, a parameter made required, or a changed meaning (the same field now saying something else). Additions never
-raise it: they go in `FEATURES` when a client must know whether the server has them, so the client hides what is
-missing instead of meeting a 404. `/config` carries both, signed in or not.
-
-Clients (the Android app's built-in page, a desktop relay on another server's library) know the lowest and highest
-API they work with. Guard: backend/tests/api_compat_check.py compares the live outline with api_snapshot.json.
-"""
+"""The API's compatibility number and feature list (SRV-34), both in /config. `API` rises only for a change that
+breaks older clients; additions go in `FEATURES`. Guard: tests/api_compat_check.py."""
 
 API = 1
 

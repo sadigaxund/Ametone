@@ -1,10 +1,5 @@
-"""What a library file says about itself (spec LIB-60, LIB-61): its details, read the same way from every format, and
-the hidden tag that names its track.
-
-`details` gives the raw values: what Ametone wrote last is kept in the track's record in this very form (`wrote`), so a
-later look at the file compares like with like and finds only what another program changed. The id is
-"<library id>/<track id>" in a tag no player shows; one of another library means nothing here.
-"""
+"""A library file's details, read the same way from every format, and the hidden tag "<library id>/<track id>"
+that names its track (LIB-60, LIB-61)."""
 import hashlib
 import os
 from typing import Optional
@@ -164,9 +159,8 @@ def _same(a: list, b: list, sep: str, loose: bool = False) -> bool:
 
 
 def changes(now: dict, was: dict, meta: dict) -> dict:
-    """The record's details (`meta`) with what another program changed in the file since Ametone wrote it: only the
-    details that differ between `now` and `was`. Custom tags: the ones the track has, and album artist, track and disc.
-    Empty when nothing did."""
+    """The record's details with what another program changed in the file since Ametone wrote it (`now` against `was`);
+    custom tags only those the track has, plus album artist, track and disc. Empty when nothing did."""
     sep = meta.get("delimiter") or "|"
     differs = lambda k: not _same(now.get(k), was.get(k), sep, k == "genre" or bool(was.get("guessed")))  # noqa: E731
     first = lambda k: (now.get(k) or [""])[0]  # noqa: E731

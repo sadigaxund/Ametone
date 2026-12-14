@@ -1,9 +1,5 @@
-"""Runtime settings: environment variable > settings file > default.
-
-The settings file is `<cache root>/settings.json`, written by the Settings page. A setting whose environment
-variable is set (Docker, compose) is locked: the page shows it read-only with the variable's name. Values are read
-on every use, so a change applies without a restart.
-"""
+"""Runtime settings: environment variable > <cache root>/settings.json > default, read on every use. A setting set by
+its variable is locked in the page."""
 import json
 import os
 import threading

@@ -1,6 +1,5 @@
 """Audio processing: the effects chain, export, tags and covers, the source cache and originals.
-
-Where audio comes from is not decided here: links and search belong to source plugins (sources.py)."""
+Where audio comes from is the source plugins' job (sources.py)."""
 
 import re
 import os
@@ -10,7 +9,6 @@ import shutil
 from io import BytesIO
 from typing import Optional
 import threading
-from weakref import WeakValueDictionary
 
 try:
     from PIL import Image
@@ -19,21 +17,7 @@ except ImportError:
     PIL_AVAILABLE = False
 
 
-# Global lock manager for downloads to prevent race conditions
-_download_locks = WeakValueDictionary()
-_locks_lock = threading.Lock()
-
-def _get_download_lock(video_id: str):
-    with _locks_lock:
-        if video_id not in _download_locks:
-            # We use a standard Lock, but store it in a WeakValueDictionary.
-            # However, Lock objects aren't weak-referenceable by default in some python versions or hard to manage.
-            # Simpler approach: Use a specific object that holds the lock.
-            # Or just use a standard dictionary and accept it grows (IDs are small).
-            # Let's use a standard dict for robustness in this simple app.
-            pass
-            
-# Retrying with a standard dict approach for simplicity and reliability
+# One lock per source item, so two saves of the same item never download it twice at once.
 _active_locks = {}
 _active_locks_lock = threading.Lock()
 
@@ -43,14 +27,8 @@ def get_video_lock(video_id: str):
             _active_locks[video_id] = threading.Lock()
         return _active_locks[video_id]
 
-# ---------------------------------------------------------------------------
-# Audio processing — single shared filter chain
-#
-# Both the live preview (/stream) and the saved file (/save) build their FFmpeg
-# filter graph from build_filter_chain(). This guarantees "what you hear is what
-# you get": there is exactly ONE definition of every effect, and exactly ONE
-# lossy encode (cache source -> MP3), instead of the old 3-encode pydub pipeline.
-# ---------------------------------------------------------------------------
+# Audio processing: preview and saved file build their FFmpeg filter graph from build_filter_chain(),
+# so each effect is defined once and the audio is encoded once.
 
 # Corrective EQ presets (opt-in, tonal shaping). Conservative by design.
 EQ_PRESETS = {
@@ -74,9 +52,7 @@ MBC_PRESETS = {
 }
 
 
-# Enhancement modes — mutually exclusive "character" of the signal. Each is a
-# distinct DSP recipe (not just an intensity), chosen at download/preview time.
-# All are mono-safe (no stereo widening) so the original image is preserved.
+# Enhancement modes, one at a time, each its own recipe. All mono-safe: the stereo image stays as it was.
 ENHANCE_MODES = ('Restore', 'Vocal', 'Crisp', 'Warmth')
 
 
@@ -103,9 +79,8 @@ def merge_effects(stored: Optional[dict], changes: Optional[dict]) -> dict:
 
 
 def clean_effects(eff: Optional[dict]) -> dict:
-    """The stored effect set (sidecar `effects`, reprocess, uploads from a remote backend) with every value of the
-    right kind and range, before it reaches a filter graph or a sidecar. Unknown keys are dropped; `fx` is kept only
-    as the clamped Fx set."""
+    """The stored effect set with every value of the right kind and range, before it reaches a filter graph or a
+    sidecar. Unknown keys are dropped; `fx` is kept only as the clamped Fx set."""
     eff = eff if isinstance(eff, dict) else {}
     out: dict = {}
     for k in ("start_time", "end_time"):
@@ -138,19 +113,8 @@ def clean_effects(eff: Optional[dict]) -> dict:
 
 
 def build_enhance_filter(mode: Optional[str], intensity: float = 1.5) -> Optional[str]:
-    """
-    Returns the FFmpeg filter string for an enhancement mode, or None if disabled.
-
-    intensity (1.0 / 1.5 / 2.0 -> Low / Mid / High) scales the amount per mode.
-
-      Restore — regenerate highs lost to lossy AAC (aexciter + gentle high shelf).
-                Subtle, the safe default.
-      Crisp   — stronger top-end sparkle/air for dull or muffled sources.
-      Vocal   — presence lift (2-5kHz) + mud cut (~300Hz) + a touch of air, so
-                vocals/speech sit clearer. Good for covers, acoustic, podcasts.
-      Warmth  — low-mid warmth + tame harsh upper-mids (de-harsh) for shrill or
-                fatiguing recordings.
-    """
+    """The FFmpeg filter for an enhancement mode, or None. Intensity 1.0 / 1.5 / 2.0 is Low / Mid / High.
+    Restore: lost highs. Crisp: more air. Vocal: presence lift and mud cut. Warmth: low-mid warmth, harsh mids tamed."""
     if not mode or mode in ('None', ''):
         return None
 
@@ -198,13 +162,8 @@ def build_filter_chain(
     include_range: bool = True,
     gain_db: Optional[float] = None,
 ) -> list:
-    """
-    Builds the ordered list of FFmpeg `-af` filters for a given set of effects.
-    Used by BOTH preview streaming and final save so they are always identical.
-
-    Order matters: range clip -> silence trim -> EQ -> compression -> restore ->
-    loudness (last, so the limiter sees the fully processed signal).
-    """
+    """The ordered `-af` filters for an effect set, the same for preview and save. Order: range, silence trim, EQ,
+    compression, enhancement, then loudness last, so the limiter sees the processed signal."""
     filters = []
 
     # 1. Range clip first — so normalization analyses only the kept audio.
@@ -237,9 +196,8 @@ def build_filter_chain(
     if enh:
         filters.append(enh)
 
-    # 6. Loudness: a measured, fixed gain and a true-peak limiter (final stage), as in the preview and the effects
-    #    export; never single-pass loudnorm, whose gain drifts with history (spec IMP-27). The gain comes from
-    #    measured_gain() on this same chain; without one (`gain_db` None) only the limiter runs.
+    # 6. Loudness: a measured fixed gain (measured_gain()) and a true-peak limiter, never single-pass loudnorm (IMP-27).
+    # Without a gain only the limiter runs.
     if normalize:
         from .fx_chain import LIMIT_TP
         if gain_db is not None:
@@ -284,11 +242,7 @@ LOSSLESS_CODECS = {"flac", "alac", "wavpack", "tta", "tak", "ape", "mlp", "trueh
 
 
 def probe_audio(path: str) -> dict:
-    """
-    Inspect an audio file via ffprobe. Returns
-    {codec, sample_fmt, sample_rate, lossless} (best-effort, fields may be None).
-    PCM (`pcm_*`) and the codecs in LOSSLESS_CODECS count as lossless.
-    """
+    """The file's codec, sample format and rate, and whether it is lossless (ffprobe; fields may be None)."""
     import subprocess
     info = {"codec": None, "sample_fmt": None, "sample_rate": None, "lossless": False}
     try:
@@ -341,18 +295,10 @@ def process_audio(
     progress_cb: Optional[callable] = None,
     **effect_kwargs,
 ) -> str:
-    """
-    Single-pass FFmpeg encode: cache source -> processed MP3 (320k).
-
-    Replaces the old multi-encode pipeline (yt-dlp mp3 + pydub trim + ffmpeg fx),
-    so there is exactly one lossy stage. Streams FFmpeg's `-progress` output and
-    reports 0-100 via progress_cb for real-time UI updates.
-    """
+    """One FFmpeg pass from the cached source to the processed file, reporting 0-100 through progress_cb."""
     import subprocess
 
-    # Output codec is chosen by output_format ('mp3'|'flac'|'wav'); 'auto' resolves
-    # against the source. sample_fmt (probed upstream) picks WAV bit depth. These
-    # are NOT effect filters, so pop them before build_filter_chain.
+    # Format and WAV bit depth are output choices, not effect filters: taken out before build_filter_chain.
     output_format = effect_kwargs.pop('output_format', 'mp3')
     sample_fmt = effect_kwargs.pop('sample_fmt', None)
     output_format = resolve_output_format(output_format, input_path)
@@ -452,18 +398,8 @@ def render_track(
     source_path: Optional[str] = None,
     fx=None,
 ) -> str:
-    """
-    Produces a processed audio file from a source link — or, when `source_path`
-    is given, from an already-cached source (e.g. an uploaded file) — using the
-    unified pipeline:
-
-        1. Ensure the source is cached (download once; skipped if source_path set).
-        2. Single FFmpeg pass: source -> effects -> chosen format (one encode).
-        3. Embed metadata + cover art (ID3 for mp3/wav, Vorbis for flac).
-
-    output_format: 'mp3' | 'flac' | 'wav' | 'auto' (auto -> flac if the source is
-    lossless, else mp3). Returns the path to the finished file.
-    """
+    """A processed file from a source link, or from an already cached source (`source_path`): cache the source,
+    one FFmpeg pass in the chosen format ('auto': FLAC for a lossless source, else MP3), then tags and cover."""
     import subprocess
 
     output_dir = os.path.abspath(output_dir)
@@ -557,10 +493,7 @@ def render_track(
 
 
 def get_silence_offsets(audio_path: str, silence_thresh: float = -40.0):
-    """
-    Leading and trailing silence of an audio file, in seconds (ffmpeg's silencedetect, one pass).
-    Used only for silence ANALYSIS (drawing the UI overlay / snapping the range slider) — never for re-encoding.
-    """
+    """Leading and trailing silence in seconds (silencedetect, one pass), for the trim handles only, never for encoding."""
     import subprocess
     try:
         duration = get_audio_duration(audio_path)
@@ -614,15 +547,8 @@ def _sniff_mime(data: bytes) -> str:
 
 
 def normalize_cover(raw: bytes, max_side: int = 1000):
-    """
-    Standardize cover art for embedding: convert to JPEG, keep aspect ratio
-    (no crop, no distortion), cap the longest side at max_side. This avoids the
-    webp/format/resolution issues some players (incl. Jellyfin) hit with raw
-    source thumbnails.
-
-    Returns (bytes, mime). Falls back to (raw, sniffed_mime) if Pillow is
-    unavailable or the image can't be decoded.
-    """
+    """A cover ready to embed: JPEG, aspect kept, longest side at most max_side. Returns (bytes, mime); the raw
+    picture when Pillow is missing or cannot read it, (None, None) for a picture with too many pixels."""
     if not raw:
         return None, 'image/jpeg'
     if not PIL_AVAILABLE:
@@ -670,11 +596,8 @@ def _processing_summary(eq_preset, mbc_preset, normalize, normalize_i,
 
 
 def embed_metadata(audio_path, output_format=None, **kwargs):
-    """
-    Format-aware metadata embedder. Dispatches on the file's container:
-    mp3/wav -> ID3 (rich), flac/ogg/opus -> Vorbis comments + Picture, m4a -> MP4 atoms. `output_format`
-    is optional; if omitted the extension decides.
-    """
+    """Tags by container: MP3 and WAV get ID3, FLAC, Ogg and Opus Vorbis comments, M4A MP4 atoms.
+    Without `output_format` the extension decides."""
     fmt = (output_format or os.path.splitext(audio_path)[1].lstrip('.')).lower()
     if fmt in VORBIS_EXTS:
         return embed_flac_metadata(audio_path, **kwargs)
@@ -709,9 +632,8 @@ def _jellyfin_fields(md: dict):
 
 
 def write_folder_cover(audio_path: str, data: bytes) -> None:
-    """`cover.jpg` beside a track in its own folder (an album folder, e.g. from a folder import), for players that
-    read folder art. Never in the library's top folder, where tracks of many albums sit together, and never over
-    an image that is already there."""
+    """`cover.jpg` beside a track in its own folder (an album folder), for players that read folder art. Never in the
+    library's top folder and never over an image that is there."""
     try:
         from .config import DOWNLOAD_DIR
         folder = os.path.dirname(os.path.abspath(audio_path))
@@ -740,19 +662,8 @@ def embed_custom_metadata(
     replace: bool = True,
     container: str = "mp3",
 ):
-    """
-    Embeds metadata via mutagen ID3 tags into an MP3 (or, when container='wav',
-    a WAV — mutagen stores ID3 in a RIFF chunk; support is thinner but works).
-
-    Supports standard tags: title (TIT2), artist (TPE1), album (TALB),
-    genre (TCON), year (TDRC), composer (TPE3), cover art (APIC),
-    and custom tags (TXXX).
-
-    user_metadata can contain:
-        - title, artist, album, genre, year, composer: standard tags
-        - custom_tags: list of {key, value} dicts
-        - thumbnail_base64: base64-encoded image for cover art
-    """
+    """ID3 tags into an MP3 or a WAV: title, artists, album, genre, year, composer, subtitle, custom tags (TXXX) and
+    the cover (APIC) from user_metadata (`thumbnail_base64` or `source_cover`)."""
     import base64
     from mutagen.mp3 import MP3
     from mutagen.id3 import ID3, TIT2, TIT3, TPE1, TALB, TCON, TDRC, TPE3, COMM, TXXX, APIC, ID3NoHeaderError
@@ -777,10 +688,8 @@ def embed_custom_metadata(
 
         tags = audio.tags
 
-        # On a re-tag we wipe every existing frame first — APIC/TXXX/COMM are
-        # keyed by `desc`, so a plain add() would let stale custom tags or a
-        # second cover accumulate. Carry the existing cover forward when the
-        # caller didn't supply a new one, so re-tagging never drops album art.
+        # A re-tag starts from no frames, so old custom tags or a second cover cannot pile up; the cover stays unless a
+        # new one is given.
         carried_cover = None
         if replace and tags is not None:
             if not (user_metadata.get('thumbnail_base64') or
@@ -788,18 +697,15 @@ def embed_custom_metadata(
                 apic = tags.getall('APIC')
                 if apic:
                     carried_cover = apic[0]
-            # clear() wipes frames in memory; the single audio.save() below
-            # persists. (delete() would hit the file immediately and needs a
-            # filename the freshly-created tag object doesn't have.)
+            # clear() empties the frames in memory; the save() below writes them.
             tags.clear()
 
         # Standard ID3 tags
         if user_metadata.get('title'):
             tags.add(TIT2(encoding=3, text=user_metadata['title']))
         if user_metadata.get('artist'):
-            # Each artist is its own value in TPE1 (and in TXXX ARTISTS, as Picard writes it): Jellyfin makes its
-            # artists from TPE1's values (checked with Jellyfin 12.4; a joined string became one artist "A|B"). The
-            # form as typed, with the user's separator, is kept in TXXX "DISPLAY ARTIST".
+            # One value per artist in TPE1 and TXXX ARTISTS, as Jellyfin and Picard read them; TXXX DISPLAY ARTIST keeps the
+            # form as typed.
             names = _artist_list(user_metadata) or [user_metadata['artist']]
             tags.add(TPE1(encoding=3, text=names))
             if len(names) > 1:
@@ -816,9 +722,7 @@ def embed_custom_metadata(
             from mutagen.id3 import TPOS
             tags.add(TPOS(encoding=3, text=disc_no))
         if user_metadata.get('album'):
-            # Album may be multi-value (delimiter-joined). The first is the
-            # canonical TALB (Jellyfin-compatible single album); the full list
-            # additionally lands in a TXXX 'ALBUMS' frame.
+            # The first album is TALB, all of them go into TXXX ALBUMS.
             delim = user_metadata.get('delimiter', '|')
             album_list = [a.strip() for a in user_metadata['album'].split(delim) if a.strip()]
             if album_list:
@@ -862,9 +766,7 @@ def embed_custom_metadata(
                 else:
                     tags.add(TXXX(encoding=3, desc=key, text=value))
         
-        # Cover art - custom upload takes priority over the source cover.
-        # All art is normalized to JPEG (aspect kept, capped ~1000px) so
-        # players like Jellyfin get a consistent, well-formed cover.
+        # A new picture wins over the source's cover; both are normalised to JPEG.
         raw_cover = None
         if user_metadata.get('thumbnail_base64'):
             try:
@@ -906,10 +808,7 @@ def embed_flac_metadata(
     user_metadata: Optional[dict] = None,
     replace: bool = True,
 ):
-    """
-    Embed metadata into a FLAC, Ogg Vorbis or Opus file: Vorbis comments for the text fields plus a Picture block
-    for cover art (normalized to JPEG, like the MP3 path; in Ogg the block goes into METADATA_BLOCK_PICTURE).
-    """
+    """Vorbis comments and a Picture block for FLAC, Ogg Vorbis and Opus (in Ogg as METADATA_BLOCK_PICTURE)."""
     import base64
     from mutagen import File as MFile
     from mutagen.flac import FLAC, Picture
@@ -1047,11 +946,8 @@ def find_cache_file(cache_dir: str, video_id: str) -> Optional[str]:
 
 
 def archive_original(cache_dir: str, video_id: str, originals_dir: str) -> Optional[str]:
-    """
-    Copy the cached source audio into the permanent originals store so a track
-    can be reprocessed later without re-downloading. Copy (not move) — the cache
-    is still used for previews. Returns the originals path, or None if no cache.
-    """
+    """Copy the cached source into the originals store, so the track can be rebuilt later without downloading.
+    Returns its path, or None without a cached source."""
     src = find_cache_file(cache_dir, video_id)
     if not src:
         return None
@@ -1072,11 +968,7 @@ def find_original(originals_dir: str, video_id: str) -> Optional[str]:
 
 
 def read_audio_tags(path: str) -> dict:
-    """
-    Read common metadata + embedded cover from any audio file (mp3/flac/m4a/ogg/
-    wav…) via mutagen. Returns {title, artist, album, year, genre, composer,
-    cover:(bytes,mime)|None}; fields are None when absent. Best-effort.
-    """
+    """Details and the embedded cover of any audio file (mutagen). Fields are None when absent."""
     from mutagen import File as MFile
     out = {"title": None, "artist": None, "album": None, "year": None, "genre": None, "composer": None,
            "subtitle": None, "cover": None, "albumartist": None, "tracknumber": None, "discnumber": None}
@@ -1191,11 +1083,7 @@ def retag_mp3_in_place(mp3_path: str, source_url: str, user_metadata: dict, *,
                        eq_preset=None, mbc_preset=None, normalize=False,
                        normalize_i=-16.0, enhance_mode=None, trim_silence=False,
                        original=False):
-    """
-    Rewrite tags + cover on an existing library file without touching the audio
-    (no re-download, no FFmpeg). Used by the library metadata editor. Every format in TAGGED_EXTS; others (AIFF,
-    raw AAC, WMA) have no writer here and keep their tags.
-    """
+    """New tags and cover on a library file, the audio untouched. Every format in TAGGED_EXTS; others keep theirs."""
     fmt = os.path.splitext(mp3_path)[1].lstrip(".").lower()
     embed_metadata(
         mp3_path, output_format=fmt if fmt in TAGGED_EXTS else "mp3", source_url=source_url,
@@ -1209,11 +1097,8 @@ def retag_mp3_in_place(mp3_path: str, source_url: str, user_metadata: dict, *,
 def reprocess_from_original(original_path: str, output_path: str, *, source_url: str,
                             effects: dict, user_metadata: dict,
                             progress_cb: Optional[callable] = None, fx=None) -> str:
-    """
-    Rebuild a processed MP3 from an archived original with a new effect set,
-    then embed metadata. Writes to a temp file and atomically replaces
-    output_path so a failed render never corrupts the library file.
-    """
+    """Rebuild a library file from its archived original with new effects, then tag it. Written to a temp file
+    and swapped in, so a failed render never harms the library file."""
     eff = effects or {}
     user_metadata = dict(user_metadata or {})
 
@@ -1288,12 +1173,7 @@ def get_ffmpeg_stream_args(
     trim_silence: bool = False,
     silence_thresh: float = -40.0
 ) -> list:
-    """
-    Generates FFmpeg arguments for streaming processed audio from a source file.
-    Uses the SAME build_filter_chain() as the saved file, so the preview is an
-    exact match for what gets downloaded. Optimized for fast browser buffering
-    (no -re flag).
-    """
+    """FFmpeg arguments to stream a processed source, with the same filter chain as the saved file."""
     args = ['ffmpeg', '-y', '-i', input_path]
 
     filters = build_filter_chain(

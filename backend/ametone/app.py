@@ -35,9 +35,7 @@ async def lifespan(app: FastAPI):
         yield
         return
     plugins.startup()  # AMETONE_PLUGINS / added plugins: install missing ones, or stage updates for the next start
-    # Rebuild the DB index from the on-disk sidecars so the DB is fully
-    # disposable. Globals below are defined later at module load but resolved
-    # here at startup time.
+    # The index is rebuilt from the sidecars, so the database can always be thrown away.
     if not BROWSER_DOWNLOAD_MODE:
         from . import libraryLock
         from .instance import server_id
@@ -163,15 +161,13 @@ if SERVE_UI and os.path.isdir(os.path.join(DIST_DIR, "ambient")):
     app.mount("/ambient", StaticFiles(directory=os.path.join(DIST_DIR, "ambient")), name="ambient")
 
 
-# The page may run only its own scripts (no inline ones, none from elsewhere), and is never framed: a slip that put
-# user text into the page as markup could not run code (on the desktop app that would reach its file and plugin
-# installs). Pictures may come from anywhere (search results show the source's thumbnails).
+# The page runs only its own scripts and is never framed, so user text slipped into the page as markup could
+# not run code. Pictures may come from anywhere (search results show the source's thumbnails).
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src * data: blob:; "
        "media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; font-src 'self' data:; "
        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
-# The desktop app's own server (it has a launch token) serves one window on this computer, which also opens other
-# people's share links as guests (SHR-25): there the page may fetch and play from other servers.
-# Scripts stay its own files only, as everywhere; a server's page for browsers keeps connections to itself.
+# The desktop app's own server: its window also opens other people's share links (SHR-25), so it may fetch and
+# play from other servers. Scripts stay its own files only.
 CSP_DESKTOP = CSP.replace("media-src 'self'", "media-src 'self' https: http:").replace("connect-src 'self'", "connect-src 'self' https: http:")
 
 
@@ -185,9 +181,7 @@ async def safety_headers(request, call_next):
     return response
 
 
-# Without explicit cache headers browsers heuristically cache the JS/CSS for
-# days (10% of file age), so UI fixes don't reach clients until a hard reload.
-# no-cache = revalidate every load; unchanged files still answer as cheap 304s.
+# no-cache: the browser asks again on every load (unchanged files answer 304), so a new UI arrives without a hard reload.
 @app.middleware("http")
 async def static_revalidate(request, call_next):
     response = await call_next(request)
@@ -226,10 +220,8 @@ async def heal_db_middleware(request, call_next):
         return JSONResponse({"detail": "Library index was rebuilt. Please retry."}, status_code=503)
 
 
-# Sign-in (auth.py): off until the first admin exists. Then every request needs a session (cookie, Bearer token, or a
-# media key on media GETs), except the app's own files and /auth. The desktop app's local server is already closed to
-# everyone but its window (launch_token), so it skips this. Defined before remote_library and launch_token, so it runs
-# after them.
+# Sign-in (auth.py): once an admin exists, every request needs a session, except the app's own files and /auth.
+# The desktop app's own server skips it (launch_token). Defined before remote_library and launch_token: runs after them.
 _PUBLIC_PREFIXES = ("/assets/", "/ambient/", "/auth/", "/share/")  # /share/: scoped by its token (routes/share.py)
 _MEDIA_GET = re.compile(r"^/(library/[^/]+/(audio|cover)|covers/[^/]+|playlists/[^/]+/cover|facets/.+/cover|playback/events|users/[^/]+/picture|shares/[^/]+/image)$")
 # Only admins change the server, once sign-in is on.
@@ -345,9 +337,8 @@ async def auth_gate(request, call_next):
         return await call_next(request)
     path, method = request.url.path, request.method
     if auth.setup_pending():
-        # A fresh server: only its first-start setup until an admin exists or running without
-        # accounts is chosen (AMETONE_AUTH=off, or "Continue without accounts" with the setup code). The page answers
-        # under any name, so the owner sees why; /auth/setup and /auth/open check the network and the code themselves.
+        # A fresh server answers only its first-start setup, until an admin exists or running without accounts is chosen.
+        # /auth/setup and /auth/open check the network and the setup code themselves.
         if _page_file(path) or path in ("/config", "/auth/status", "/auth/setup", "/auth/open") or method == "OPTIONS":
             return await call_next(request)
         from fastapi.responses import JSONResponse
@@ -381,9 +372,8 @@ async def auth_gate(request, call_next):
         accounts.reset(mark)
 
 
-# The music folder is away (folder.py): nothing changes the library until it is back, what plays from elsewhere goes on.
-# Away already at the start there is nothing to answer with: 504, which the apps take as a server that is not there and
-# go on with what they remember.
+# The music folder away (folder.py): no change reaches the library until it is back. Away already at the start:
+# 504, which the apps take as a server that is not there.
 @app.middleware("http")
 async def folder_away(request, call_next):
     if BROWSER_DOWNLOAD_MODE:
@@ -440,9 +430,8 @@ async def remote_library(request, call_next):
         if not client_only.from_own_page(request):
             return JSONResponse(client_only.config()) if path == "/config" else JSONResponse({"detail": client_only.SAYS, "client": True}, status_code=403)
     if remote.proxied(path):
-        # This runs before the sign-in gate, and the owner trusts this backend's stored sign-in: only someone this
-        # backend would let in gets through (its window in the desktop app; else a session here, or with sign-in
-        # off this machine or its network, never through a tunnel or proxy).
+        # Runs before the sign-in gate and uses this backend's stored sign-in: only someone this backend would let in
+        # gets through (its desktop window, a session, or with sign-in off this machine or network, never through a proxy).
         if not _LAUNCH_TOKEN:
             from . import auth, throttle
             if auth.setup_pending():
@@ -463,10 +452,8 @@ async def remote_library(request, call_next):
     return await call_next(request)
 
 
-# Desktop app (desktop/main.js): the backend listens on 127.0.0.1 and only answers its own window, which carries the
-# per-launch token as a cookie, so other local programs can't drive it (guest share pages excepted). Unset (server,
-# Docker): no check.
-# Added after remote_library, so it runs before it.
+# Desktop app: the backend answers only its own window, which carries the per-launch token as a cookie (guest
+# share pages excepted). No token set: no check. Added after remote_library, so it runs before it.
 @app.middleware("http")
 async def launch_token(request, call_next):
     # Shared lists' guest pages (/share/<token>/...) are open to anyone with the link, as on a server: each answers
@@ -480,10 +467,8 @@ async def launch_token(request, call_next):
     return await call_next(request)
 
 
-# CORS: pages at another address (the Android app, the web client) may call the API. Added last, so it is the outermost
-# layer and the refusals of the ones above (sign-in, roles, upload limits) carry its headers too: without them such a
-# page cannot read a refusal and takes it for a server that does not answer. It opens nothing: those layers
-# still refuse the request itself.
+# CORS for pages at another address (the Android app, the web client). Outermost, so the refusals of the layers
+# above carry its headers and such a page can read them. It opens nothing: those layers still refuse.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

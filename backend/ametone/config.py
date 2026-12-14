@@ -149,11 +149,8 @@ def remote_mode() -> bool:
     return remote.enabled(has_library=not BROWSER_DOWNLOAD_MODE)
 
 
-# Handle Configuration (CLI > ENV > DEFAULT)
-#   --save-dir  : permanent library on (typically) HDD. Holds the MP3s plus a
-#                 .ametone/ archive (originals + per-track metadata sidecars).
-#   --cache-dir : working + index store on (typically) SSD. Holds the preview/
-#                 download cache (work/) and the rebuildable metadata.db.
+# Folders (command line > environment > default): --save-dir is the library (music and .ametone/), --cache-dir the
+# work cache and the index.
 def get_config():
     parser = argparse.ArgumentParser(description="YT2MP3 Backend Server")
     parser.add_argument("--save-dir", type=str, help="Directory to save MP3 files")

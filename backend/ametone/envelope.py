@@ -1,13 +1,5 @@
-"""Music analysis of a track, for the backdrops that move with the music.
-
-Per track version, once: nine bands (40 Hz to 12 kHz, log-spaced) 30 times a second in dB, the hit times of kicks /
-lows, snares / mids and hats / highs, the tempo and the first beat, and a 48-point spectrum for Bars and True Shape.
-The page turns the levels into motion itself (each band between its running floor and peak). The same analysis runs
-in the page for files on a phone (frontend `features/backdrop/analyse.ts`); keep the two in step.
-
-Kept on the cache SSD as `<cache>/envelopes/<track_id>__<hash of version>.json`; read from the Compact or hot copy
-when there is one, so the music disk stays asleep. `measure_db` (the effects preview's loudness) lives here too.
-"""
+"""Music analysis for the backdrops: nine bands 30 times a second, hit times, tempo, first beat and a 48-point spectrum,
+cached per track version. Keep it in step with the page's twin, features/backdrop/analysisCore.ts."""
 import base64
 import hashlib
 import json

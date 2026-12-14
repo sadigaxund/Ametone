@@ -1,11 +1,5 @@
-"""
-Demo library (`--demo`): a made-up library with a year of listening, so every Stats chart and story shows
-something without downloading or listening first.
-
-It lives in its own folder (`<cache root>/demo/`: `library/` and `cache/`), never the real library. The audio
-(quiet generated chord loops, MP3 with an embedded cover) is made once; the sidecars, playlists and stats are
-written again on every start, so the listening history always ends today and changes made in the demo reset.
-"""
+"""Demo library (`--demo`): a made-up library with a year of listening in <cache root>/demo/, never the real one.
+The audio is made once; sidecars, playlists and stats are rewritten each start, so the history ends today."""
 import hashlib
 import io
 import json
@@ -107,9 +101,8 @@ def prepare(cache_root: str, reset: bool = False) -> tuple:
             "stats": {"play_count": st["p"] if st else 0, "last_played": st["last"] if st else None},
             "favorite": t["i"] in FAVOURITES,
             "created_at": t["created"].isoformat(timespec="seconds"),
-            # Counted back from when the audio was made, not from now: the version stays the same across restarts,
-            # so offline copies and covers from the last start still match (2026-12-08: every start re-downloaded every
-            # kept track). --demo-reset makes new audio, and so new versions.
+            # Counted from when the audio was made, so versions stay across restarts and kept copies still match;
+            # --demo-reset makes new audio.
             "updated_at": (made + (t["created"] - now)).isoformat(timespec="seconds"),
         })
     for n, (pid, name, picks) in enumerate([("demo-late", "Late Night", [1, 4, 8, 11, 19, 21, 22]),
@@ -185,9 +178,7 @@ def _make_audio(path: str, i: int, seconds: int, title: str, artist: str, album:
 
 
 def _cover(album: str) -> bytes:
-    """Abstract cover art for an album, 500 px JPEG: a two-colour gradient with one of four motifs (a sun over a
-    horizon, waves, rings, soft blobs) and a little grain, picked and placed from the album's name, so each album looks
-    like itself and nothing reads as a placeholder."""
+    """An album cover, 500 px JPEG: a two-colour gradient with one of four motifs, chosen from the album's name."""
     import numpy as np
     from PIL import Image, ImageDraw, ImageFilter
     h = int(hashlib.md5(album.encode()).hexdigest(), 16)

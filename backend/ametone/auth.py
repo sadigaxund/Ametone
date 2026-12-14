@@ -1,24 +1,5 @@
-"""Accounts and sign-in.
-
-Off until the first admin account exists: until then every request is let through, as before. From then on every
-request needs a signed-in session, except the app's own files and /auth (the gate is in app.py).
-
-- Passwords: scrypt (stdlib), never stored or logged in clear.
-- Sessions: a random token; only its SHA-256 is stored. Browsers get it as an HttpOnly cookie; apps (the Android
-  app, scripts) send `Authorization: Bearer <token>`. Browser sessions last 90 days from their last use, app
-  sessions a year.
-- Media key: a second random value per session, accepted only on GET of audio, covers and the playback stream, as
-  `?key=`. <audio>, <img> and EventSource cannot send headers, and an app page is on another origin than the server,
-  so its cookies would not travel. A leaked media key can play and show, never change anything. Same-origin browser
-  pages need none: their cookie travels with <audio> and <img>.
-- Roles: admin (everything, including server settings, plugins and users), editor (changes the
-  shared library: import, tag edits, reprocess, batch edit, delete) and listener (plays; own playlists, Favorites,
-  pins, stats, Looks and share links). Accounts saved as "member" (before) are editors. The gate in app.py
-  checks every request against `need()`.
-
-Stored next to the library (`<save dir>/.ametone/auth.json`, mode 600) so it survives a wiped cache; a server
-without a library keeps it in its cache root.
-"""
+"""Accounts and sign-in. Off until the first admin exists, then every request needs a session (gate in app.py).
+See AGENTS.md for sessions, media keys and roles; stored in .ametone/auth.json (mode 600)."""
 from __future__ import annotations
 
 import re
@@ -57,9 +38,8 @@ _warned = False
 
 
 def _load() -> dict:
-    """The accounts document. No file yet: an empty one (a new server, sign-in off). A file that exists but cannot be
-    read or is damaged must never turn sign-in off: the answer is a locked document (sign-in on, no accounts, nothing
-    written over the file), not kept, so the file is read again on the next request."""
+    """The accounts document; none yet is an empty one. A file that cannot be read never turns sign-in off: it answers
+    as locked (sign-in on, no accounts), the file is left alone and read again on the next request."""
     global _doc, _warned
     if _doc is None:
         from . import writeback
@@ -81,9 +61,7 @@ def _load() -> dict:
 
 
 def _keep_primary(doc: dict) -> None:
-    """Write down once whose the library's first data is (accounts.py): the first admin at that moment. It never moves
-    with a role again; worked out from the roles on each request, it made plays, Favorites and stats seem gone when the
-    first admin became an editor."""
+    """Note once who the library's first data belongs to: the first admin now. It never moves with a role again."""
     if not doc.get("primary"):
         admins = sorted((u for u in doc["users"] if u.get("role") == "admin"), key=lambda u: u.get("created") or 0)
         if admins:
@@ -204,9 +182,8 @@ def _public(u: dict) -> dict:
 
 
 def enabled() -> bool:
-    """Sign-in is on: an admin exists (or the file is locked). Never on the desktop app's own server: it answers only
-    its window (the launch token), so a library folder that has accounts from a server it was used with before does
-    not ask the desktop app to sign in."""
+    """Sign-in is on: an admin exists, or the file is locked. Never on the desktop app's own server, which answers only
+    its window."""
     if os.environ.get("AMETONE_LAUNCH_TOKEN"):
         return False
     with _lock:
@@ -218,9 +195,8 @@ _OFF = ("off", "0", "false", "no")
 
 
 def open_mode() -> bool:
-    """No accounts, on purpose: AMETONE_AUTH=off on the server, "Continue without accounts" at the
-    first start (auth.json "open"), or the desktop app's own server (its window's launch token). Until an admin exists
-    and none of these hold, the server shows only its first-start setup (setup_pending)."""
+    """No accounts on purpose: AMETONE_AUTH=off, "Continue without accounts" at the first start, or the desktop app's
+    own server. Without one of these and without an admin, the server shows only its first-start setup."""
     if os.environ.get("AMETONE_AUTH", "").strip().lower() in _OFF or os.environ.get("AMETONE_LAUNCH_TOKEN"):
         return True
     with _lock:
@@ -399,10 +375,8 @@ def _new_session(u: dict, app: bool, label: str, device: str = "") -> dict:
     return {"token": token, "media_key": mk, "user": _public(u), "expires": s["expires"], "session": s["id"]}
 
 
-# The first admin needs a one-time setup code: printed in the server's log at the
-# start, new at every start, so only someone who can read the server's log (its owner) can claim a fresh server, even
-# when the home-network rule is fooled (a container network, a proxy on the same machine). AMETONE_SETUP_CODE sets it.
-# The desktop app's local server skips it (its window carries the launch token).
+# The first admin needs the setup code printed in the server's log, new at every start (AMETONE_SETUP_CODE sets it),
+# so only whoever reads the log can claim a fresh server. The desktop app's own server needs none.
 _setup_code: Optional[str] = None
 
 
@@ -420,10 +394,8 @@ def setup_code_ok(given: str) -> bool:
 
 
 def declare_admin(log) -> None:
-    """The admin account from the environment (a container set up by a file, no setup card): AMETONE_ADMIN_USER with
-    AMETONE_ADMIN_PASSWORD_FILE (a file holding the password, e.g. a Docker secret) or AMETONE_ADMIN_PASSWORD (the
-    password itself, for a plain Compose file; the file wins when both are set). Made only while there are no accounts;
-    an existing account is never changed from here."""
+    """The admin from the environment: AMETONE_ADMIN_USER with AMETONE_ADMIN_PASSWORD_FILE or AMETONE_ADMIN_PASSWORD
+    (the file wins). Made only while there are no accounts; an existing account is never changed here."""
     name = os.environ.get("AMETONE_ADMIN_USER", "").strip()
     if not name:
         return
@@ -456,9 +428,8 @@ def declare_admin(log) -> None:
 
 
 def announce_setup_code(log) -> None:
-    """At the start of a server without accounts: the code, where the owner looks (the log). A box of its own, the
-    code alone on its line: easy to spot among the other lines, and a triple-click copies it (the field ignores
-    spaces, dashes and case)."""
+    """The setup code in the log at the start of a server without accounts, in a box and alone on its line, so a
+    triple-click copies it."""
     c = setup_code()
     if setup_pending():
         what = ["Open Ametone in a browser on your home network and create the admin",
@@ -474,9 +445,8 @@ def announce_setup_code(log) -> None:
     log.warning("\n".join(lines))
 
 
-# Sign-in by pairing: a signed-in device shows a short code; another device (a phone) types it and
-# gets its own session for the same account. Codes live in memory only, are single-use, end after PAIR_SECONDS, and
-# every wrong try counts against the code (PAIR_TRIES) and, by its address, against the guesser.
+# Pairing: a signed-in device shows a short code, another device types it and gets its own session. Codes are in
+# memory, single use, end after PAIR_SECONDS; wrong tries count per code and per address.
 PAIR_SECONDS = 300
 PAIR_TRIES = 5
 _PAIR_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I

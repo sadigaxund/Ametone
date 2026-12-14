@@ -37,9 +37,7 @@ def stats_ambience(payload: dict = Body(...)):
 
 @router.get("/stats")
 def stats_get(request: Request, range: str = Query("month")):
-    """Everything the Stats tab shows for a range (week / month / year / all), plus today's applicable stories.
-    Sent only when it changed: an ETag of the report, and a 304 without a body when the page's
-    copy is the same (browsers ask that by themselves; `Cache-Control: no-cache` makes them ask every time)."""
+    """The Stats tab for a range, with today's stories. An ETag on the report, so an unchanged one is a 304."""
     _require_library()
     sizes = lambda: {int(k): v for k, v in library_sizes()["sizes"].items()}  # noqa: E731
     report = stats_report.build(range, accounts.overlay(db.get_library()), sizes, _has_cover)

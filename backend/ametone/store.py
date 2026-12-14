@@ -57,12 +57,8 @@ def _local_id(rel_path: str) -> str:
 
 
 def adopt_file(abs_path: str, rel_path: str, later: bool = False) -> str:
-    """
-    Write a sidecar for an audio file that has no metadata entry, prefilled from its embedded tags. It goes into the
-    library like any other, tagged or not: an empty title or artist stays empty in the file and the
-    page shows "No Title" / "No Artist". Only `later` (Review Later) puts it in Unresolved, the review-later inbox.
-    Deterministic id: re-discovering the same path is an update, not a duplicate.
-    """
+    """A sidecar for an audio file without one, filled from its own tags. It is a library track like any other;
+    only `later` (Review Later) puts it in Unresolved. The id comes from the path, so finding it again updates it."""
     from .render import read_audio_tags
     track_id = _local_id(rel_path)
     try:
@@ -139,13 +135,8 @@ def resolve_tracks(audio_ids) -> list:
 
 
 def discover_unindexed(recursive: bool = False) -> int:
-    """
-    Adopt audio files in the save dir that no sidecar references (waiting writes are written first). Manual-only
-    (triggered by the Discover button, never by rebuild/startup) so stray
-    files in nested folders aren't pulled in unasked: default scans only the
-    save dir's top level; recursive scanning is opt-in. Each hit becomes an
-    new track; nothing is moved or modified on disk.
-    """
+    """Adopt audio files in the library that no sidecar names, as new tracks; nothing on disk is moved or changed.
+    Only on request (Look for New Files): the top folder by default, subfolders with `recursive`."""
     writeback.flush()
     if BROWSER_DOWNLOAD_MODE:
         return 0
@@ -236,10 +227,7 @@ def heal_db_if_needed(force: bool = False):
 
 
 def get_unique_path(directory: str, filename: str) -> str:
-    """
-    Generates a unique file path by appending a counter if the file already exists.
-    Example: song.mp3 -> song_copy1.mp3 -> song_copy2.mp3
-    """
+    """A free path in `directory` for `filename`, with _copy1, _copy2 ... when it is taken (also by a lost track)."""
     base, ext = os.path.splitext(filename)
     path = os.path.join(directory, filename)
     counter = 1
@@ -261,11 +249,8 @@ def split_multi(value: Optional[str], delimiter: str = "|") -> list:
 
 
 def build_filename(title, album, artist, composer, delimiter="|", ext="mp3", subtitle=None) -> str:
-    """
-    Build the library filename: "Title - Subtitle (Album) - Artist (Composer).<ext>" (subtitle only when set, so
-    names without one are unchanged).
-    Shared by /save and the library metadata editor so renames stay consistent.
-    """
+    """The library file name: "Title - Subtitle (Album) - Artist (Composer).<ext>", the subtitle only when set.
+    Used by saving and editing alike, so a rename matches a save."""
     title = sanitize(title) or "audio"
     artist = sanitize(artist.replace(delimiter, ', ')) if artist else None
     album = sanitize(album) if album else None
@@ -289,11 +274,7 @@ def save_filename_base(video_id: str, is_upload: bool, url: Optional[str],
                        custom_filename: Optional[str], meta_title: Optional[str],
                        meta_album_first: Optional[str], meta_artist: Optional[str],
                        composer: Optional[str], delimiter: str, subtitle: Optional[str] = None) -> str:
-    """
-    Filename base (no extension) a save will produce — shared by /save and
-    /save/peek so the pre-save overwrite warning matches reality, and used
-    as the name component of the track identity.
-    """
+    """The file name a save makes, without extension: for /save, /save/peek's overwrite warning and the track id."""
     if custom_filename and custom_filename.strip():
         return sanitize(custom_filename) or "audio"
     title_for_name = meta_title
@@ -312,11 +293,7 @@ def _segment_key(start_time: Optional[float], end_time: Optional[float]) -> str:
 
 def track_id_for(video_id: str, start_time: Optional[float] = None,
                  end_time: Optional[float] = None) -> str:
-    """
-    LEGACY track identity (source + cut only) — kept so resolve_track_id can
-    find tracks saved before names joined the identity, and old sidecars
-    (plain video_id / video_id__<hash8(cut)>) stay valid without renames.
-    """
+    """The older track id (source and cut only), still accepted for tracks saved before names were part of it."""
     seg = _segment_key(start_time, end_time)
     if not seg:
         return video_id
@@ -325,14 +302,8 @@ def track_id_for(video_id: str, start_time: Optional[float] = None,
 
 def resolve_track_id(video_id: str, start_time: Optional[float],
                      end_time: Optional[float], filename_base: str) -> str:
-    """
-    Track identity = source video + cut range + name-deriving metadata (the
-    filename base, i.e. title/album/artist/composer or a custom filename).
-    Re-saving with the same name updates the track in place; a different
-    name creates a sibling track sharing the archived original. Falls back
-    to a track's legacy (pre-name-aware) id when its stored filename still
-    matches, so existing libraries update instead of duplicating.
-    """
+    """Track id: source item, cut and name. The same name updates the track in place, another name makes a sibling
+    sharing one original. A track saved under the older id keeps it while its file name matches."""
     name = (filename_base or "").strip().casefold()
     key = f"{_segment_key(start_time, end_time)}|{name}"
     new_id = f"{video_id}__{hashlib.sha1(key.encode()).hexdigest()[:8]}"
@@ -347,9 +318,7 @@ def resolve_track_id(video_id: str, start_time: Optional[float],
     return new_id
 
 
-# Serializes sidecar read-modify-write cycles (play stats, favorite) so two
-# clients hitting the same track concurrently can't drop each other's update.
-# Writes themselves are already atomic (write-tmp + os.replace).
+# One sidecar change at a time (plays, Favorites), so two requests on the same track cannot lose one another's.
 SIDECAR_LOCK = threading.Lock()
 
 
@@ -446,20 +415,15 @@ def read_playlist_sidecar(pid: str) -> Optional[dict]:
 
 def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_time, filename_base: str,
                        final_path: str, original_dest: Optional[str], effects: dict, meta: dict) -> tuple:
-    """Write the sidecar and index a saved track (the file is already at `final_path` in the library).
-
-    Shared by /save and /library/upload. Returns the final (path, filename): a re-save replaces the old file and
-    takes back the clean filename. Failures are logged, not raised: the audio is saved either way.
-    """
+    """Write the sidecar and index a saved track (its file is at `final_path`), for /save and /library/upload.
+    Returns (path, filename); a re-save replaces the old file. Failures are logged: the audio is saved either way."""
     final_filename = os.path.basename(final_path)
     filename_to_use = filename_base + os.path.splitext(final_path)[1]
     delimiter = meta.get("delimiter") or "|"
     custom_tags = meta.get("custom_tags") or []
     try:
-        # Identity = source + cut + name-deriving metadata: same name
-        # updates in place, different name is a sibling track. The
-        # archived original stays keyed by video_id (all variants
-        # share the one source download).
+        # Id from source, cut and name: the same name updates in place, another name is a sibling. The original stays
+        # under the source item's id.
         track_id = resolve_track_id(video_id, start_time, end_time, filename_base)
         original_rel = (os.path.relpath(original_dest, DOWNLOAD_DIR)
                         if original_dest else None)
@@ -468,18 +432,12 @@ def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_tim
         meta_album_first = albums[0] if albums else None
         artists = split_multi(meta.get("artist"), delimiter)
         genres = split_multi(meta.get("genre"), delimiter)
-        # Re-saving the same track (same video + same cut) must not
-        # reset its stats, favorite flag, or date-added — carry them
-        # over from any prior sidecar.
+        # A re-save keeps the track's plays, Favorite and date added.
         prev = read_sidecar(track_id) or {}
         stats = prev.get("stats") or {"play_count": 0, "last_played": None}
         favorite = bool(prev.get("favorite", False))
         created_at = prev.get("created_at") or datetime.datetime.now().isoformat()
-        # A re-save REPLACES the track's audio: without this, the old
-        # file survives as an orphan (get_unique_path had dodged it
-        # with a _copyN name) that discovery later adopts as a bogus
-        # unresolved duplicate. Delete it, then reclaim the clean
-        # filename the _copyN suffix was avoiding.
+        # A re-save replaces the audio: the old file goes, and the new one takes back the name without _copyN.
         prev_rel = prev.get("rel_path")
         if prev_rel and os.path.normpath(prev_rel) != \
                 os.path.normpath(os.path.relpath(final_path, DOWNLOAD_DIR)):
@@ -559,9 +517,8 @@ def _abs(rel_path: str) -> str:
 
 
 def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, notes: Optional[dict] = None) -> dict:
-    """Single-track metadata edit core, shared by PATCH and batch edits. `keep_time`: not the user's edit (a library-wide
-    separator rewrite), so the track keeps its place in Last Changed. `notes`: when its details were changed and which values lost
-    (merge.merge_edit), for an edit made while the server was away."""
+    """One track's details edit, for PATCH and batch edits. `keep_time`: not the user's own edit, so Last Changed stays.
+    `notes`: when each detail changed and which values lost, for an edit made while the server was away."""
     audio_id = detail["id"]
     video_id = detail["youtube_id"]
     track_id = detail.get("track_id") or video_id
@@ -764,9 +721,8 @@ def _has_cover(it: dict) -> bool:
 
 
 def _save_playlist(pid, *, name, kind, filters, sort, track_ids, has_cover, position=None):
-    """Write the sidecar + upsert the DB index together. Position is preserved
-    unless explicitly given (new playlists append at the end). A new playlist belongs to this request's account
-    (accounts.py); an existing one keeps its owner."""
+    """Write a playlist's sidecar and index row together. Its position stays unless given (a new one goes last);
+    a new playlist belongs to this request's account."""
     from . import accounts
     existing = db.get_playlist(pid)
     owner = (existing or {}).get("owner") if existing else accounts.me()

@@ -1,17 +1,5 @@
-"""Share links.
-
-A Shared list is its own list under /share/<token>/: filled from Favorites, a playlist, a Browse
-group or tracks when it is made (`track_ids`), then it has its own title, image and tracks. It follows its source only
-with Keep Up to Date on (`follow`, share_source.py).
-Links made before that have no `track_ids` and are filled once from their source the first time they are listed
-(rules are evaluated here as the Library does in the browser: features/library/rules.ts).
-
-Stored next to the library (`.ametone/shares.json`). Each share keeps its own numbers: opens, distinct listeners
-(a random id per browser, never an address), seconds listened, plays and hearts per track. Guest hearts count on
-the link, never on the owner's Favorites, once per browser: `hearted` holds, per track, the browsers (the visit
-cookie of a browser that opened the page) that hearted it; `hearts` is what was counted before that and
-stays as a fixed base.
-"""
+"""Shared lists under /share/<token>/, in .ametone/shares.json: each its own list (title, image, tracks), following
+its source only with Keep Up to Date (share_source.py), with its own numbers. Guest hearts count once per browser."""
 from __future__ import annotations
 
 import os
@@ -525,9 +513,8 @@ def heart(s: dict, visitor: str, track: str, on: bool) -> dict:
         return st
 
 
-# ---- Totals across links ----
-# Per owner, beside the links: guests' listening per day (the chart), and what deleted links had counted, so the totals
-# and the guests' top tracks keep it (only the per-list ranking loses a deleted list). Never shown as its own entry.
+# Totals across links, per owner: guests' listening per day, and what deleted links had counted, so totals and top
+# tracks keep it.
 
 def _totals(doc: dict, owner: str) -> dict:
     return doc.setdefault("totals", {}).setdefault(owner or "", {})

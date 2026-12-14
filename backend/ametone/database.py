@@ -1,18 +1,5 @@
-"""
-Database module for caching audio metadata with SQLite.
-
-This DB is a *rebuildable index*: the source of truth lives on disk as the
-saved MP3s plus per-track sidecar JSON files under <save-dir>/.ametone/meta/.
-If the DB is deleted it is repopulated by scanning those sidecars
-(`rebuild_from_sidecars`).
-
-Schema:
-    audio_files     - one row per saved track (keyed by track_id; a youtube_id
-                      can have several tracks, e.g. cut segments of one video)
-    tags            - distinct (kind, value) pairs for artist/genre suggestions
-    audio_tags      - many-to-many between audio_files and tags
-    metadata_fields - EAV store for arbitrary custom tags
-"""
+"""SQLite index of the library, rebuilt from the sidecars in .ametone/meta/ (rebuild_from_sidecars), so it can be
+thrown away. Tables: audio_files, tags and audio_tags (suggestions), metadata_fields (custom tags)."""
 
 import os
 import re
@@ -67,10 +54,7 @@ class AudioMetadataDB:
     def init_db(self):
         with self.get_connection() as conn:
             conn.execute("PRAGMA journal_mode=WAL")
-            # The DB is a disposable index: on any schema-version mismatch we
-            # drop everything and let the startup rebuild repopulate from the
-            # sidecars (v4 re-keys audio_files by track_id instead of
-            # youtube_id, which an additive ALTER cannot express).
+            # Another schema version: drop everything and let the start-up rebuild fill it from the sidecars.
             ver = conn.execute("PRAGMA user_version").fetchone()[0]
             if ver != SCHEMA_VERSION:
                 for t in ("metadata_fields", "audio_tags", "audio_files",
@@ -173,14 +157,8 @@ class AudioMetadataDB:
                      favorite: Optional[bool] = None, created_at: Optional[str] = None,
                      unresolved: Optional[bool] = None, updated_at: Optional[str] = None,
                      audio_at: Optional[str] = None, subtitle: Optional[str] = None) -> int:
-        """
-        Insert or update a track by track_id (id is preserved on update).
-        Tags and custom fields are fully replaced to mirror the current state.
-        play_count/last_played/favorite/created_at are sidecar-backed (so they
-        survive rebuilds); when None, existing DB values are preserved.
-        updated_at should be the sidecar's: it versions covers and offline copies, so a rebuild must not change it
-        (None means now).
-        """
+        """Insert or update a track by track_id, keeping its numeric id. Tags and custom fields are replaced. Plays, Favorite
+        and dates are the sidecar's; None keeps what the row has. updated_at should be the sidecar's (None: now)."""
         updated_at = (updated_at or "").replace("T", " ")[:19] or None
         artists = _norm_list(artists)
         genres = _norm_list(genres, titlecase=True)
@@ -449,11 +427,8 @@ class AudioMetadataDB:
         return out[:limit]
 
     def suggest_values(self, field: str, q: str = "", limit: int = 10) -> List[str]:
-        """
-        Distinct value suggestions for a metadata field:
-          album / year / title / subtitle -> audio_files
-          composer / <key>   -> metadata_fields (by field_name)
-        """
+        """Value suggestions for a field: album, year, title, subtitle from audio_files, composer and custom keys from
+        metadata_fields."""
         q = (q or "").strip()
         with self.get_connection() as conn:
             if field in ("album", "year", "title", "subtitle"):
@@ -470,9 +445,7 @@ class AudioMetadataDB:
                     f"WHERE {col} IS NOT NULL AND CAST({col} AS TEXT) LIKE ? ESCAPE '\\' ORDER BY {col} LIMIT ?",
                     lambda pat, lim: (pat, lim), q, limit)
 
-            # Custom-tag values (and composer) are stored as a single delimiter-
-            # joined string per track (e.g. "Sad|Angry"). Split them so the
-            # autocomplete suggests INDIVIDUAL tokens, not the whole joined string.
+            # Custom values are joined with the separator per track: split, so suggestions are single values.
             key = "Composer" if field == "composer" else field
             rows = conn.execute(
                 "SELECT DISTINCT field_value AS v FROM metadata_fields "
@@ -534,9 +507,7 @@ class AudioMetadataDB:
             last_played=stats.get("last_played"),
             favorite=sc.get("favorite", False),
             unresolved=sc.get("unresolved", False),
-            # Real date-added comes from the sidecar; without this every
-            # rebuild would reset created_at to "now". Normalized to
-            # SQLite's CURRENT_TIMESTAMP format so string sorting works.
+            # Date added comes from the sidecar, in SQLite's timestamp form so it sorts as text.
             created_at=(sc.get("created_at") or "").replace("T", " ")[:19] or None,
             updated_at=sc.get("updated_at") or sc.get("created_at"),
             audio_at=sc.get("audio_at"),
@@ -544,10 +515,8 @@ class AudioMetadataDB:
         )
 
     def rebuild_from_sidecars(self, meta_dir: str, save_dir: str) -> int:
-        """Bring the DB in line with the sidecar JSONs: a track whose file is not there is marked missing (it keeps its
-        place, LIB-59), and the rows that have no sidecar any more go. Rows are updated in place, so a track keeps its id across restarts: pages that stay open
-        (and the apps, which open from remembered lists) go on using it. Emptying the table first gave every track a
-        new id at each start until 2026.12.5."""
+        """Bring the index in line with the sidecars: a track whose file is not there is marked missing (LIB-59), rows without
+        a sidecar go. Rows are updated in place, so a track keeps its numeric id across restarts."""
         with self.get_connection() as conn:
             before = {r["track_id"] for r in conn.execute("SELECT track_id FROM audio_files")}
         seen, missing = set(), {}

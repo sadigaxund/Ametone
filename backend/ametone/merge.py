@@ -1,16 +1,5 @@
-"""
-Changes a device made while the server was away, merged when they arrive.
-
-The last edit wins, per detail, by the time it was made (SRV-40). An edit carries `base`, the values
-the device started from, and `at`, when it was made (or `times`, one per detail). A detail the device did not change
-keeps the server's value. One changed on both sides goes to the later change, and the value that lost is kept with the
-track (`lost` in the sidecar: the last LOST_MAX per detail), so nothing typed is gone. The sidecar's `edited` holds
-when and by whom each detail was last changed. Each custom tag is its own detail ("custom:<key>").
-
-An edit without a time (an app from before) loses to a server change, as it did then.
-
-Favorites: a change carries `at`; one older than the server's last change of that track is ignored.
-"""
+"""Changes made while the server was away, merged per detail by when they were made (SRV-40): a detail changed on both
+sides goes to the later change, the losing value is kept in the sidecar (`lost`). An edit without a time loses."""
 from datetime import UTC, datetime, timedelta
 
 # Payload field -> the library item's field.
@@ -62,9 +51,8 @@ def local(at):
 
 
 def merge_edit(current: dict, payload: dict, sidecar: dict | None = None, who: str = "") -> tuple:
-    """`payload` with `base` -> (the payload to apply, the details where the server's value was kept, what goes into
-    the sidecar: {"times": {detail: ISO}, "lost": {detail: entry}}). Without `base` the payload comes back as it is,
-    with its time (`at`) for every detail it changes."""
+    """`payload` with `base` -> (what to apply, the details where the server's value stayed, what goes into the sidecar:
+    {"times", "lost"}). Without `base` the payload as it is, with its time for each detail."""
     base, at, times = payload.get("base"), utc(payload.get("at")), payload.get("times")
     times = {k: utc(v) for k, v in times.items()} if isinstance(times, dict) else {}
     out = {k: v for k, v in payload.items() if k not in ("base", "at", "times")}

@@ -1,13 +1,5 @@
-"""Uploads in pieces, and the limits on uploads (-22).
-
-A tunnel such as Cloudflare's takes at most 100 MB in one request, so a bigger file goes up in pieces: POST /uploads
-starts one (name, size), PUT /uploads/{id}?offset= sends each piece (at most PIECE_MAX), and the ordinary endpoints
-(/upload, /library/import) then take the staged file by its id (`staged`) instead of a file in the request. A staged
-file belongs to the account that started it and is gone after a day unused.
-
-Every upload is checked first: no larger than Largest Upload (setting `upload_max_gb`, 4 GB), and never so large that
-the cache or library drive would fall under FREE_FLOOR free.
-"""
+"""Uploads in pieces for tunnels with a 100 MB request limit (POST /uploads, PUT /uploads/{id}?offset=, then `staged`),
+and the limits: Largest Upload and FREE_FLOOR free on the drives."""
 import json
 import os
 import secrets

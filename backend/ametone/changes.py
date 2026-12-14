@@ -1,14 +1,5 @@
-"""What changed in the library list since a page last had it.
-
-`GET /library` answers with `rev`. Sent back as `?since=<rev>`, the answer holds only the rows that changed since then
-and the ids that went (`removed`). Nothing on the write side has to remember to count: every list request compares each
-row (exactly as it is sent, with its plays, Favorites, listening and picture) with what was sent before, per account,
-and a row that differs gets the next revision. So any change shows, whatever made it (an edit, a play, Stats' 30-day
-count moving on, a picture seen for the first time).
-
-A revision is "<process id>.<number>": after a restart the numbers start over under a new id, and an old one gets the
-full list once. An older server ignores `since` and always sends the full list; the page then simply replaces its list.
-"""
+"""What changed in the library list since a page last had it: `?since=<rev>` answers the changed rows and the ids that
+went, found by comparing every row as sent. A rev is "<process id>.<n>": after a restart the whole list goes once."""
 from __future__ import annotations
 
 import hashlib

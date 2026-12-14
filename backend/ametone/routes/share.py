@@ -1,9 +1,5 @@
-"""Share links (shares.py): the owner's /shares, and everything a guest loads, under /share/<token>/.
-
-Guests never touch any other path: the page, its files, Background Sound, the share's track list, audio, covers,
-hearts and listening reports all live under /share/<token>/, so one Cloudflare Access exception (/share/*) is the
-whole exposure, and the token scopes every answer to that share's tracks. /share/ is open in the sign-in gate.
-"""
+"""Share links: the owner's /shares, and everything a guest loads, all under /share/<token>/ (open in the sign-in gate),
+so the token limits every answer to that list's tracks."""
 import base64
 import os
 import re

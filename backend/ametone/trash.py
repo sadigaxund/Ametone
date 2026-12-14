@@ -1,15 +1,5 @@
-"""Trash: a deleted track waits here for 30 days, restorable.
-
-Deleting a track moves its audio file into `<library>/.ametone/trash/` (other players scanning the folder stop
-showing it) and marks its sidecar `trashed` with where it was: its file's place, and its place in every playlist and
-share link. The track leaves the index, so it is gone from Browse, playlists, smart playlists, share links and
-search at once; plays and Favorite stay in the sidecar. Restore puts the file back and the track back in the same
-playlists and links at the same positions. After DAYS, or Empty Trash, it goes for good (file, sidecar, and the
-archived original when no other track uses it).
-
-`.ametone/trash/index.json` lists what is in the Trash, so listing it never reads every sidecar from the music disk;
-the sidecars stay the truth (rebuilt from them when the index is lost).
-"""
+"""Trash: a deleted track's file waits in .ametone/trash/ for DAYS and can be restored to its playlists and links.
+.ametone/trash/index.json lists it; the sidecars stay the truth."""
 import glob
 import json
 import os

@@ -1,23 +1,5 @@
-"""Installing source plugins (Settings › Plugins, `AMETONE_PLUGINS`).
-
-Plugins live in `<cache root>/plugins/site`, a folder added to the end of sys.path (the server's own packages win).
-Every change (add, update, remove) builds a complete new folder `plugins/next` with pip and swaps it in at the next
-start: pip replacing a package the running server has imported (yt-dlp loads its parts lazily) could leave it half
-old, half new. The one exception: while no plugin is loaded at all, a finished build is swapped in and loaded at once.
-"Restart Now" re-runs the server process in place.
-
-The plugins in DEFAULT_PLUGINS are added on the first start (once; removing one keeps it removed).
-`AMETONE_PLUGINS` (space-separated) lists plugins to have; they are installed at start when missing. A pip
-requirement (`name @ url`), a Git/zip address or a package name (looked up on PyPI) all work. The core names no
-plugin anywhere: what to install is the user's choice.
-
-A plugin is remembered only once its install worked; a failed one is listed under `failures` (with pip's log) until
-dismissed, and is never added to the plugins to have.
-
-Plugins are pinned (like app updates): a package name is remembered as `name==<installed version>`,
-a GitHub address as its newest release's tag when it has one. `plugin_updates` looks up newer releases at start; one
-is installed only by Update in Settings (`update(name)`), never by itself.
-"""
+"""Source plugins in <cache root>/plugins/site (end of sys.path). A change builds plugins/next with pip, swapped in at
+the next start; specs are pinned, AMETONE_PLUGINS installs missing ones, nothing updates by itself."""
 import json
 import os
 import re
@@ -123,9 +105,8 @@ def _lock_path() -> str:
 
 
 def _write_lock(target: str) -> None:
-    """Every package of a good build as `name==version`, except the plugins themselves (their pins are the specs).
-    Later builds hold these as constraints, so adding or removing one plugin does not quietly move another's
-    dependencies to whatever is newest that day; only an update re-resolves them."""
+    """Every package of a good build as `name==version`, plugins excepted, so a later build moves no other plugin's
+    dependencies; only an update re-resolves them."""
     import importlib.metadata as md
     pins = set()
     for d in md.distributions(path=[target]):
@@ -147,9 +128,8 @@ def _pip(specs: list, target: str, lock: bool):
 
 
 def _build(specs: list, quiet: bool = False, fresh: bool = False) -> None:
-    """pip install every spec into plugins/next (complete, or nothing). `quiet`: an update at start, used from the
-    next start without asking for a restart. Dependencies stay at the last good build's versions (`_write_lock`)
-    unless `fresh` (an update) or a plugin needs newer ones."""
+    """pip install every spec into plugins/next, all or nothing. `quiet`: an update at start, used from the next start.
+    Dependencies stay as in the last good build unless `fresh` (an update) or a plugin needs newer ones."""
     global restart_needed
     site, nxt, _ = _paths()
     tmp = nxt + ".tmp"
@@ -323,11 +303,8 @@ def set_enabled(source_id: str, on: bool) -> None:
     save_state(st)
 
 
-# Plugins that come with Ametone: still plugins (their own repos and releases), added once on the
-# first start as if added in Settings › Plugins, so they can be removed and stay removed. AMETONE_NO_DEFAULT_PLUGINS=1
-# skips them (a server without internet, say).
-# Pinned to one release's commit (never a moving branch): an update is a new pin here, shipped with Ametone, so what
-# runs on a server is what was reviewed.
+# Plugins that come with Ametone, added once on the first start like an Add (removable for good; AMETONE_NO_DEFAULT_PLUGINS=1
+# skips them). Pinned to a release commit, so what runs is what was reviewed.
 DEFAULT_PLUGINS = {
     "ametone-archive": "ametone-archive @ https://github.com/sadigaxund/ametone-archive/archive/0e67945680df8e32626e138ed5650c11f8b5926f.zip",  # 1.3.0
 }

@@ -123,9 +123,7 @@ def search_video(
     background_tasks: BackgroundTasks,
     url: str = Query(..., description="A link a source plugin handles")
 ):
-    """
-    Validates URL, extracts info, and triggers pre-caching in the background.
-    """
+    """Look up a link through its source plugin and start caching its audio in the background."""
     # It starts a download: only for the app's own calls, never for a link opened from another page (the browser
     # marks those as a navigation, and would send the sign-in cookie with it).
     if request.headers.get("sec-fetch-mode") == "navigate" or request.headers.get("sec-fetch-dest") == "document":
@@ -165,12 +163,8 @@ def search_video(
 
 @router.post("/upload")
 async def upload_source(file: Optional[UploadFile] = File(None), staged: Optional[str] = Form(None)):
-    """
-    Ingest a manually-uploaded audio file as a generic source: save it into the
-    working cache under a non-source id, probe it (duration + lossless), and
-    read its embedded tags + cover so the form can be pre-filled. The returned
-    shape mirrors /search so the frontend treats it like any other source.
-    """
+    """Open an uploaded audio file as a source: into the work cache under an id from its content, probed, with its own
+    tags and cover for the form. Answers like /search."""
     import secrets
     from ..render import probe_audio, get_audio_duration, read_audio_tags, normalize_cover
     if file is None:  # a file sent in pieces first (uploads.py)
@@ -186,9 +180,7 @@ async def upload_source(file: Optional[UploadFile] = File(None), staged: Optiona
     if ext not in ALLOWED_UPLOAD_EXTS:
         raise HTTPException(status_code=400, detail="This file type is not supported. Upload an audio file.")
 
-    # The id comes from the file itself: the same file opened again is the same
-    # source, so saving it again updates that track (and /save/peek warns) instead of adding a second one.
-    # Deliberately not an 11-char YT id.
+    # The id comes from the file's content: the same file opened again is the same source, so a save updates its track.
     from .. import dupes
     ensure_cache_dirs()
     tmp = os.path.join(CACHE_DIR, f"up-{secrets.token_hex(6)}.{ext}")
@@ -275,9 +267,7 @@ def save_audio(
     # large and would blow past URL/header length limits if put in the URL.
     metadata_json: Optional[str] = Body(None, embed=True, description="JSON string with custom_tags and thumbnail_base64")
 ):
-    """
-    Downloads and saves audio directly to /mnt/Apps.
-    """
+    """Render a source with its effects and details: into the library, or as a download in Browser Download mode."""
     try:
         # 1. Resolve the source: a link OR an already-cached upload.
         from ..render import resolve_output_format
@@ -330,9 +320,8 @@ def save_audio(
              if t.get('key', '').lower() == 'composer'), None)
         composer = meta_composer or composer_from_json
 
-        # Album is multi-value: the first one is canonical (filename, DB column,
-        # standard ALBUM tag — Jellyfin-compatible); the full list goes to the
-        # sidecar + an extra ALBUMS tag (handled by the embedders).
+        # Several albums: the first is the file name's, the index's and the ALBUM tag's; all of them go to the sidecar and
+        # an ALBUMS tag.
         albums = split_multi(meta_album, delimiter)
         meta_album_first = albums[0] if albums else None
 
@@ -398,10 +387,8 @@ def save_audio(
             fx=fx_obj,
         )
         
-        # Archive + index (save-dir mode only): keep a permanent copy of the
-        # source audio, write a sidecar describing the effects/metadata, and
-        # upsert the DB index. The sidecar is the source of truth; the DB can
-        # be rebuilt from it. Remote-library mode uploads the result to the owner, which does the same.
+        # Library mode: keep the source as the original, write the sidecar and index the track. A remote-library backend
+        # uploads the result to the library's server instead.
         effects = {
             "start_time": start_time, "end_time": end_time,
             "trim_silence": False if original else trim_silence,
@@ -496,11 +483,7 @@ def save_peek(
     delimiter: str = Query("|"),
     metadata_json: Optional[str] = Body(None, embed=True),
 ):
-    """
-    Dry-run of /save's identity resolution: reports whether this save would
-    update an existing track, so the UI can warn before overwriting. Mirrors
-    /save's filename/identity derivation exactly (same helpers).
-    """
+    """Would this save update a track that exists? The same name and id rules as /save, for the warning before it."""
     if BROWSER_DOWNLOAD_MODE:
         return {"exists": False}
     try:
@@ -592,10 +575,7 @@ def silence_info(
     source_id: Optional[str] = Query(None, description="Id of an already-cached source (upload)"),
     silence_thresh: float = Query(-40.0)
 ):
-    """
-    Returns leading and trailing silence offsets for the cached audio.
-    Returns defaults (0, 0) if analysis fails to avoid blocking playback.
-    """
+    """Leading and trailing silence of the cached audio; (0, 0) when it cannot be measured."""
     from ..render import get_silence_offsets
     import traceback
     try:

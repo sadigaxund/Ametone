@@ -1,17 +1,5 @@
-"""Music files moved, renamed, changed or deleted outside Ametone (spec LIB-59 to LIB-62).
-
-A file that is not where it was takes nothing from its track: the record, its place in playlists, plays and the archived
-original stay, with no time limit, and the track is shown as missing until the file is back or someone removes it. A
-file that turns up under another name or in another folder is linked to its track: by the hidden id Ametone writes into
-every file it saves (file_tags.py), or, for a file from before that, by its size and date.
-
-Details another program changed in a file win over the record's, only the ones that changed: compared with `wrote` in
-the sidecar, the file's details as Ametone left them, so an edit of ours that still waits (writeback.py) is not undone.
-
-Nothing scans: the system's change notices (folder_watch.py), one look at names, sizes and dates at the start, a look at
-a file that is played, and Look for New Files. Only a changed file is opened, and only its tags. Sizes and dates are in
-`.ametone/files.json`, which may be lost: it is then made again from the files as they are.
-"""
+"""Music files moved, renamed, changed or deleted outside Ametone (LIB-59 to LIB-62): a lost file keeps its track,
+a moved one is linked by its hidden id or size and date, and changed details come in (compared with `wrote`)."""
 import datetime
 import os
 import threading
@@ -102,9 +90,8 @@ def _walk(top: str) -> Iterable[str]:
 
 
 def look(paths: Optional[Iterable[str]] = None, search: bool = True) -> dict:
-    """Bring the records in line with the files. `paths`: the files and folders that changed (else every track's file);
-    `search`: also look through the folder for files that moved (only names, when something is missing).
-    Returns {"lost", "found", "changed"}: lists of track ids."""
+    """Bring the records in line with the files. `paths`: what changed (else every track's file); `search`: also look
+    for moved files. Returns {"lost", "found", "changed"}: track ids."""
     out = {"lost": [], "found": [], "changed": []}
     if BROWSER_DOWNLOAD_MODE or folder.away():
         return out

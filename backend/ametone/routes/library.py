@@ -76,9 +76,8 @@ def library_upload(
 
 @router.get("/library")
 def library_list(since: Optional[str] = None):
-    """List every saved track (newest first), each with its listening from Stats: seconds listened (`listened`), skips
-    and plays in the last 30 days (`recent_plays`). `rev` names this list; `?since=<rev>` answers only the rows that
-    changed since then and the ids that went (`removed`), or the whole list when that rev is unknown (changes.py)."""
+    """Every saved track, newest first, with its listening (`listened`, skips, `recent_plays`). `?since=<rev>` answers
+    only what changed since that list and the ids that went (`removed`), or the whole list for an unknown rev."""
     _require_library()
     return changes.answer(accounts.uid() or "", library_rows(), since)
 
@@ -212,11 +211,7 @@ def library_look():
 
 @router.post("/library/discover")
 def library_discover(recursive: bool = Query(False)):
-    """
-    Manually adopt unindexed audio files in the save dir as library tracks.
-    Default looks only at the save dir's top level; recursive is opt-in so
-    nested folders aren't swept up unasked.
-    """
+    """Adopt audio files in the library that have no track yet: the top folder, or every folder with `recursive`."""
     _require_library()
     return {"discovered": discover_unindexed(recursive=recursive)}
 
@@ -232,9 +227,8 @@ def library_resolve(payload: dict = Body(...)):
 
 
 def _import_folder(raw: str) -> str:
-    """Where an imported file goes: a dropped or chosen folder keeps its subfolders ("Album/CD1/01.flac"), a loose
-    file goes to the library's top folder. Each part is cleaned first, then hidden and ".." parts are dropped (in the
-    other order, "\t.." became ".." after cleaning), and the result must stay inside the library."""
+    """Where an imported file goes: a folder keeps its subfolders, a loose file goes to the top folder. Parts are cleaned
+    before hidden and ".." parts are dropped, and the result must stay inside the library."""
     parts = [sanitize(p) for p in raw.split("/")[:-1]]
     parts = [p for p in parts if p and not p.startswith(".")]
     folder = os.path.realpath(os.path.join(DOWNLOAD_DIR, *parts))
@@ -256,11 +250,8 @@ def _import_folder_image(raw: str, data: bytes) -> None:
 
 @router.post("/library/import/check")
 def library_import_check(payload: dict = Body(...)):
-    """
-    The import review: which of these files are already in the library. Each file is
-    {key, size, fp}, fp being the page's sha1 of the size and the file's first and last 64 KB (dupes.fingerprint), so
-    nothing is uploaded to ask. Answers {already: {key: title}}.
-    """
+    """Which of these files are in the library already, by the page's fingerprint (dupes.fingerprint), so nothing is
+    uploaded to ask. Answers {already: {key: title}}."""
     _require_library()
     index = dupes.Index()
     already = {}
@@ -276,11 +267,8 @@ def library_import_check(payload: dict = Body(...)):
 
 @router.post("/library/import")
 async def library_import(files: list[UploadFile] = File(None), staged: list[str] = Form(None), later: bool = Form(False)):
-    """
-    Drop-zone ingest: save uploaded audio files straight into the library (folders keep their subfolders). Every
-    file goes in as it is (an untagged one shows No Title / No Artist); `later` puts them in Unresolved. Unlike
-    /upload, which stages a single file for the download form.
-    """
+    """Import uploaded files straight into the library, folders with their subfolders; `later` puts them in Unresolved.
+    (/upload instead stages one file for Import's editor.)"""
     _require_library()
     import tempfile
     from ..config import CACHE_ROOT
@@ -348,11 +336,7 @@ async def library_import(files: list[UploadFile] = File(None), staged: list[str]
 
 @router.patch("/library/{audio_id}")
 def library_patch(audio_id: int, payload: dict = Body(...)):
-    """
-    Edit metadata only: re-tag the MP3 in place (no re-download / no FFmpeg),
-    rename the file if the name-deriving fields changed, and update the sidecar
-    + DB index.
-    """
+    """Edit a track's details: new tags in the file, a rename when the name changes, then the sidecar and the index."""
     _require_library()
     detail = db.get_audio_detail(audio_id)
     if not detail:
@@ -377,20 +361,8 @@ def library_patch(audio_id: int, payload: dict = Body(...)):
 
 @router.post("/library/batch-edit")
 def library_batch_edit(payload: dict = Body(...)):
-    """
-    Find-and-alter metadata across the whole library in one call.
-
-    Ops:
-      rename_key:    {op, key, new_key}          — rename a custom-tag key everywhere
-      delete_key:    {op, key}                   — drop a custom-tag key everywhere
-      replace_value: {op, field, match, replace} — swap one value for another on
-                     title/subtitle/year (the whole value), artist/genre/album/composer/<custom key>; an empty replace
-                     removes the value. Matching is exact per value/token,
-                     case-insensitive.
-
-    Each affected track runs through the same edit core as a manual PATCH
-    (re-tag + rename + sidecar + DB), so files and index never drift.
-    """
+    """One change across the library: rename_key / delete_key a custom tag, or replace_value of a field (exact,
+    case-insensitive; an empty replace removes it). Each track goes through the same edit as a PATCH."""
     _require_library()
     op = payload.get("op")
     affected = []
@@ -483,11 +455,8 @@ def library_batch_edit(payload: dict = Body(...)):
 
 @router.post("/library/{audio_id}/played")
 def library_played(audio_id: int, payload: Optional[dict] = Body(None)):
-    """
-    Record one play (`at`: when, for one made while the server was away): bump the DB counters and mirror them into the sidecar
-    (the sidecar is the source of truth, so stats survive a DB rebuild).
-    Deliberately does NOT touch updated_at — that drives cover cache-busting.
-    """
+    """Count one play (`at`: when, for one made while away) in the index and the sidecar. updated_at stays, since
+    cover addresses are versioned by it."""
     _require_library()
     at = merge.utc((payload or {}).get("at"))
     if not accounts.is_primary():
@@ -545,11 +514,8 @@ def _baked(eff: dict) -> bool:
 
 
 def _keep_as_original(detail: dict) -> Optional[str]:
-    """
-    A track with no archived original (an imported or found file) whose file is untouched: keep the file itself as its
-    original, so effects and a cut render from it and can be changed again later. Done on the first
-    save that needs it, so a details-only edit costs no disk. None when the file already carries effects.
-    """
+    """A track without an original whose file is unchanged: the file becomes its original, the first time effects or a
+    cut need one. None when the file already carries effects."""
     track_id = detail.get("track_id") or detail["youtube_id"]
     eff = (read_sidecar(track_id) or {}).get("effects") or detail.get("effects") or {}
     src = _abs(detail["rel_path"])
@@ -564,11 +530,8 @@ def _keep_as_original(detail: dict) -> Optional[str]:
 
 @router.post("/library/{audio_id}/edit-source")
 def library_edit_source(audio_id: int):
-    """
-    Import's edit mode: put the track's archived original into the work cache under its source
-    id, so Import previews and renders it like an opened file, and say what the form needs (length, format, the saved
-    cut). Without an original (imported or found files) the library file itself is used: details and listening only.
-    """
+    """Import's edit mode: the track's original into the work cache under its source id, plus what the form needs
+    (length, format, saved cut). Without an original the library file itself: details and listening only."""
     import hashlib
     from ..config import CACHE_DIR, ensure_cache_dirs
     from ..render import find_cache_file, probe_audio
@@ -608,10 +571,7 @@ def library_edit_source(audio_id: int):
 
 @router.post("/library/{audio_id}/reprocess")
 def library_reprocess(audio_id: int, payload: dict = Body(...)):
-    """
-    Rebuild the MP3 from the archived original with a new effect set, keeping
-    the existing metadata. Requires the archived original to exist.
-    """
+    """Rebuild the file from its archived original with new effects, keeping its details. Needs the original."""
     _require_library()
     detail = db.get_audio_detail(audio_id)
     if not detail:
@@ -626,9 +586,8 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
 
     sidecar = read_sidecar(track_id) or {}
     prev_eff = sidecar.get("effects", detail.get("effects", {})) or {}
-    # Merge incoming effect overrides over the stored set.
-    # A new cut ("start_time"/"end_time", from Import's edit mode) is rendered in place: the track keeps its id.
-    # Every value is checked (kind and range) before it reaches a filter graph or the sidecar.
+    # New effect values over the stored ones; a new cut is rendered in place, so the track keeps its id.
+    # Every value is checked for kind and range first.
     effects = merge_effects(prev_eff, {k: v for k, v in payload.items() if k != "fx"})
 
     meta = sidecar.get("metadata", {})
@@ -761,9 +720,8 @@ def cover_by_hash(h: str, s: Optional[int] = Query(None)):
 
 @router.get("/library/{audio_id}/envelope")
 def library_envelope(audio_id: int, spectrum: int = Query(0)):
-    """The music analysis (envelope.py: nine bands, hits, tempo; with `spectrum=1` the 48-point spectrum too), for the
-    backdrops that move with the music. Versioned by the audio's version, read from the Compact or hot copy when there
-    is one (the HDD stays asleep)."""
+    """The music analysis for the backdrops (envelope.py; `spectrum=1` adds the 48-point spectrum), versioned by the
+    audio and read from the Compact or hot copy when there is one."""
     _require_library()
     detail = db.get_audio_detail(audio_id)
     if not detail or not detail.get("rel_path"):
@@ -780,11 +738,8 @@ def library_envelope(audio_id: int, spectrum: int = Query(0)):
 
 @router.get("/library/{audio_id}/audio")
 def library_audio(audio_id: int, request: Request, q: Optional[str] = Query(None), t: Optional[str] = Query(None)):
-    """Stream a saved track for in-library playback (seekable). Library files may
-    be MP3/FLAC/WAV now, so pick the media type from the extension.
-    `q=compact` serves the Opus copy from the cache SSD when it is ready, else the original;
-    `X-Ametone-Quality` says which one this is (the offline engine stores only what it asked for).
-    `t` is the track_id: it decides when the id is an older one (`db.id_for`)."""
+    """A saved track's audio, seekable, with the media type from its extension. `q=compact` serves the Opus copy when
+    ready (`X-Ametone-Quality` says which); `t`, the track_id, decides when the numeric id is an older one."""
     _require_library()
     detail = db.get_audio_detail(db.id_for(audio_id, t))
     if not detail or not detail.get("rel_path"):

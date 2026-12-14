@@ -1,16 +1,5 @@
-"""Newest releases of the installed plugins.
-
-Checked at start and again when older than CHECK_EVERY_S; never installed by itself: Update in Settings pins the plugin
-to the release it shows. Where a plugin came from decides where to look:
-  - a GitHub address (`name @ https://github.com/<owner>/<repo>/...`): the repo's latest release, else its highest
-    version tag; updating installs that tag's zip;
-  - a package name (PyPI): the project's newest version; updating pins `name==<version>`;
-  - anything else (other Git hosts, other zip links): not checked.
-
-These two read-only lookups (api.github.com, pypi.org) are the core's only web requests besides pip itself: plain
-JSON, no redirects followed, answers capped at MAX_BYTES. `AMETONE_NO_PLUGIN_UPDATE` (or the older
-`YTDLP_AUTO_UPDATE=0`) turns the check off, for a server without internet.
-"""
+"""Newest releases of the installed plugins, looked up at start and every CHECK_EVERY_S (GitHub releases or tags, PyPI),
+never installed by themselves. AMETONE_NO_PLUGIN_UPDATE turns it off."""
 import json
 import os
 import re

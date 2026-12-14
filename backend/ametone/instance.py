@@ -1,6 +1,5 @@
-"""This server's id: a random name made once and kept in the cache folder. The Android app keeps several addresses
-of one server (home and public) and checks a new address against it before sending its sign-in
-there, so an address that leads to some other server is never used."""
+"""This server's id, made once and kept in the cache folder. The apps check a new address against it before sending
+their sign-in there."""
 import os
 import secrets
 import threading

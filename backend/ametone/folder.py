@@ -1,17 +1,5 @@
-"""Can the music folder be reached? (spec LIB-59: a drive not mounted, a network share that is gone.)
-
-`.ametone/library.json` marks the folder as a library and holds its id; the cache remembers that a library was there.
-The folder is away when that marker is gone and the folder is missing, unreadable or empty, which is what an unmounted
-drive looks like (Docker and systems leave an empty folder in its place). A folder with music but no marker is a library
-that lost its `.ametone` folder, or a new one, not an absent drive.
-
-While it is away nothing may take a file that is not there for an empty one: the next save would replace the real file
-once the drive is back. So reads of missing files raise `FolderAway` (writeback.py), writes wait, and the server takes
-no changes (app.py). Away already at the start, the server does nothing but wait (`at_start`), and starts over when the
-folder is there.
-
-No drive is woken for this: the marker is looked at only when something is missing, changed or asked for.
-"""
+"""Can the music folder be reached (LIB-59)? Away: its .ametone/library.json marker is gone and the folder is missing,
+unreadable or empty. Then reads of missing files raise FolderAway, writes wait and changes are refused."""
 import errno
 import json
 import os

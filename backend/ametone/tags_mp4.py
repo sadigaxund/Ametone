@@ -1,6 +1,5 @@
-"""Tags of MP4 audio (M4A): the same details the ID3 and Vorbis writers in render.py put into their formats, in the
-atoms iTunes, Picard and Jellyfin read. What has no atom of its own (subtitle, several artists or albums, the source
-address, custom tags) goes into freeform `----:com.apple.iTunes:<NAME>` atoms, as Picard writes them."""
+"""M4A tags: the same details as the ID3 and Vorbis writers, in the atoms iTunes, Picard and Jellyfin read; the rest
+in freeform `----:com.apple.iTunes:<NAME>` atoms."""
 import base64
 from typing import Optional
 

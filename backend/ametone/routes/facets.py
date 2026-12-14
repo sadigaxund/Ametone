@@ -75,12 +75,8 @@ def facet_cover_delete(field: str, value: str):
 
 
 def fetch_artist_pfp_task(url: str, artist: str):
-    """
-    Background task at save time: if the saved track's first artist IS the
-    uploader on the source (a channel, say) and that artist has no facet cover yet, ask the source plugin
-    for the artist's picture as their default image. Best-effort — any failure
-    just means the facet keeps its track-cover fallback.
-    """
+    """After a save: when the track's first artist is the uploader on its source and has no picture yet, ask the plugin
+    for the artist's picture. A failure keeps the track-cover fallback."""
     try:
         if writeback.exists(facet_cover_path("artist", artist)):
             return
@@ -99,14 +95,8 @@ def fetch_artist_pfp_task(url: str, artist: str):
 @router.get("/suggestions")
 def suggestions(kind: Optional[str] = Query(None), field: Optional[str] = Query(None),
                 q: str = Query(""), limit: int = Query(10, ge=1, le=500)):
-    """
-    Autocomplete sourced from the library.
-      kind=artist|genre              -> normalized tags
-      field=album|year|title|subtitle|composer|<k>  -> distinct values for that field/custom key
-      field=__keys__                 -> distinct custom-tag key names
-    limit lets callers that need the full value space (e.g. batch edit)
-    request more than the dropdown default.
-    """
+    """Suggestions from the library: kind=artist|genre, field=album|year|title|subtitle|composer|<key>, or field=__keys__
+    for custom tag names. `limit` raises the default count (batch edit needs all)."""
     if kind in ("artist", "genre"):
         return {"suggestions": db.suggest_tags(kind, q, limit)}
     if field in ("artist", "genre"):

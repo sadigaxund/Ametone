@@ -1,6 +1,5 @@
-"""The system's change notices for the music folder (Linux inotify, through libc: no extra package). Each folder in it is
-watched, hidden ones (Ametone's own `.ametone`) not. Where there are none (another system, a limit reached, a network
-share changed from elsewhere) files are still looked at when played, at the start and by Look for New Files."""
+"""Change notices for the music folder (Linux inotify through libc), every folder but hidden ones. Without them files
+are still looked at when played, at the start and by Look for New Files."""
 import ctypes
 import os
 import struct
