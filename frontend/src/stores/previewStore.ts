@@ -12,6 +12,11 @@ export interface PreviewState {
   start: number;
   end: number;
   silence: SilenceOffsets;
+  /** Handles with a cut of their own (moved by hand, or saved with the track): the silence Trim leaves them. */
+  cut: { start: boolean; end: boolean };
+  /** The range a track was opened with in the editor, and the Trim it had: that Trim shows this range again.
+   *  `savedTrim`: the threshold it was saved with, until its cut was compared with it. */
+  opened: { trim: string; savedTrim: number | null; start: number; end: number } | null;
   /** Play button shows "pause" (the `.playing` class). */
   playing: boolean;
   /** A mix is loading (the play button ignores clicks; it never shows a spinner). */
@@ -30,6 +35,8 @@ const initial: PreviewState = {
   start: 0,
   end: 0,
   silence: { leading: 0, trailing: 0 },
+  cut: { start: false, end: false },
+  opened: null,
   playing: false,
   loading: false,
   pointer: false,

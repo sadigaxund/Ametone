@@ -1,12 +1,10 @@
 // Import's edit mode: Edit opens a library track in Import from its original, with Cancel and Save; Import's own work
-// is set aside meanwhile. Save writes the details and rebuilds the file in place only when effects or the cut changed.
-import { coverUrl, editSource, getTrack, patchTrack, reprocessTrack, type LibraryItem, type LibraryItemDetail } from "@/api";
+// is set aside meanwhile. Save: saveEdit.ts.
+import { coverUrl, editSource, getTrack, type LibraryItem, type LibraryItemDetail } from "@/api";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { metaFrom, toPatch } from "@/features/library/edit/draft";
 import { stateFromTrack } from "@/features/library/edit/fxSwap";
-import { mergeRow } from "@/features/library/rows";
-import { updateTrack } from "@/features/player";
 import { useEditTrack } from "@/stores/editTrack";
 import { usePipeline } from "@/stores/pipelineStore";
 import { queryClient } from "@/app/queryClient";
@@ -20,7 +18,7 @@ import { useMeta } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
 import { usePreview } from "@/stores/previewStore";
 import { currentFx } from "../preview/mixFx";
-import { applyRange, initRange, invalidateSilence, loadBars, resetPreviewSession, stopPlayback } from "../preview/controller";
+import { applyRange, initRange, invalidateSilence, loadBars, openRange, resetPreviewSession, stopPlayback } from "../preview/controller";
 import { onSourceReady } from "../source/hydrate";
 import { isPhoneLibrary } from "@/api/server";
 import { usePhoneImport } from "@/stores/phoneImport";
@@ -33,12 +31,12 @@ let aside: null | {
   source: ReturnType<typeof plain<ReturnType<typeof useSource.getState>>>;
   meta: ReturnType<typeof plain<ReturnType<typeof useMeta.getState>>>;
   effects: ReturnType<typeof plain<ReturnType<typeof useEffects.getState>>>;
-  range: { duration: number; start: number; end: number };
+  range: { duration: number; start: number; end: number; cut: { start: boolean; end: boolean } };
   /** The phone's own Import: the file open in its editor. */
   phoneFile: ReturnType<typeof usePhoneImport.getState>["file"];
 } = null;
 
-const cutOf = (): [number, number] => {
+export const cutOf = (): [number, number] => {
   const p = usePreview.getState();
   return [p.start, p.end];
 };
@@ -69,7 +67,7 @@ let openSeq = 0;
 function setAside() {
   if (useEditTrack.getState().editing) return;
   const p = usePreview.getState();
-  aside = { source: plain(useSource.getState()), meta: plain(useMeta.getState()), effects: plain(useEffects.getState()), range: { duration: p.duration, start: p.start, end: p.end }, phoneFile: usePhoneImport.getState().file };
+  aside = { source: plain(useSource.getState()), meta: plain(useMeta.getState()), effects: plain(useEffects.getState()), range: { duration: p.duration, start: p.start, end: p.end, cut: p.cut }, phoneFile: usePhoneImport.getState().file };
   usePhoneImport.setState({ file: null });
 }
 
@@ -110,7 +108,7 @@ function fill(detail: LibraryItemDetail, src: Awaited<ReturnType<typeof editSour
   // The track's own cut wins: the silence check Import starts for every new source would land later and move the
   // handles to the original's silence edges.
   invalidateSilence();
-  if (src.start_time != null || src.end_time != null) applyRange(src.start_time ?? 0, src.end_time ?? src.duration);
+  openRange(src.start_time ?? null, src.end_time ?? null, detail.effects?.trim_silence ? Number(detail.effects.silence_thresh ?? -40) : null);
   useEditTrack.setState({ editing: { detail, hasOriginal: src.has_original, baseFx: JSON.stringify(currentFx()), baseCut: cutOf(), baseMeta: metaKey(m), back } });
   if (!src.has_original) toastInfo("This file has no original, so only its details can change");
 }
@@ -223,32 +221,8 @@ export function leaveEdit() {
   if (a.source.loaded) {
     resetPreviewSession();
     initRange(a.range.duration);
+    usePreview.setState({ cut: a.range.cut });
     applyRange(a.range.start, a.range.end);
     void loadBars();
-  }
-}
-
-/** Save Changes: the details, then a rebuild in place when the effects or the cut changed. */
-export async function saveEdit(): Promise<boolean> {
-  const ed = useEditTrack.getState().editing;
-  if (!ed) return false;
-  useEditTrack.setState({ saving: true });
-  try {
-    const meta = useMeta.getState();
-    let d = await patchTrack(ed.detail.id, toPatch({ ...meta, coverSrc: meta.thumbSrc, coverBase64: meta.thumbBase64 }, meta.delimiter));
-    const fx = currentFx(), [start, end] = cutOf(), dur = usePreview.getState().duration;
-    const rebuild = ed.hasOriginal && (JSON.stringify(fx) !== ed.baseFx || start !== ed.baseCut[0] || end !== ed.baseCut[1]);
-    if (rebuild) {
-      d = await reprocessTrack(ed.detail.id, { fx, start_time: start > 0.05 ? start : null, end_time: end < dur - 0.05 ? end : null });
-    }
-    updateTrack(d.id, (t: LibraryItem) => ({ ...t, ...d }));
-    // The saved track into the library list from the server's answer (VIS-25), a new picture without its old address.
-    mergeRow(d, !!meta.thumbBase64);
-    toastInfo(rebuild ? "Saved and rebuilt" : "Changes saved");
-    return true;
-  } catch (e) {
-    toastFail("Could not save this track", "Edit save failed", e);
-    useEditTrack.setState({ saving: false });
-    return false;
   }
 }

@@ -4,7 +4,8 @@ import { replaceWith } from "@/app/router";
 import { paths } from "@/features/library/route";
 import { useEditTrack } from "@/stores/editTrack";
 import { endReview, nextInReview, useReviewQueue } from "@/stores/reviewQueue";
-import { closeEdit, leaveEdit, saveEdit } from "../edit/editMode";
+import { closeEdit, leaveEdit } from "../edit/editMode";
+import { saveEdit } from "../edit/saveEdit";
 
 /** The bar's buttons while a library track is open in the editor (IMP-40), in Import's bar and the phone editor's.
  *  In Review, Skip and Save move to the next picked track. */

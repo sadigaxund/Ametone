@@ -3,6 +3,8 @@ export interface RangeContext {
   trimSilence: boolean;
   leading: number;
   trailing: number;
+  /** Handles the silence does not move. */
+  keep?: { start: boolean; end: boolean };
 }
 
 export const MIN_WINDOW = 10;
@@ -17,8 +19,8 @@ export function normalizeRange(startIn: number, endIn: number, c: RangeContext):
   if (c.trimSilence) {
     const minAllowed = c.leading || 0;
     const maxAllowed = c.duration - (c.trailing || 0);
-    if (start < minAllowed) start = minAllowed;
-    if (end > maxAllowed) end = maxAllowed;
+    if (start < minAllowed && !c.keep?.start) start = minAllowed;
+    if (end > maxAllowed && !c.keep?.end) end = maxAllowed;
   }
   if (end - start < MIN_WINDOW) {
     const minAllowed = c.trimSilence ? c.leading || 0 : 0;

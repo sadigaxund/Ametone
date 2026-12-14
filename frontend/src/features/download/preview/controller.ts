@@ -53,15 +53,39 @@ export function stopPlayback() {
   setLiveSource(null, false);
 }
 
-/** Apply new thumb positions through the same rules as `updateRangeUI`. */
-export function applyRange(start: number, end: number) {
+function moveRange(start: number, end: number) {
+  patch({ start, end });
+  if (player && (player.currentTime < start || player.currentTime > end)) void player.seek(start);
+}
+
+/** Apply new thumb positions through the same rules as `updateRangeUI`. `by`: the handle the user moves. */
+export function applyRange(start: number, end: number, by?: "start" | "end") {
   const p = usePreview.getState();
-  const fx = useEffects.getState();
-  const [s, e] = normalizeRange(start, end, {
-    duration: p.duration, trimSilence: fx.trimSilence, leading: p.silence.leading, trailing: p.silence.trailing,
-  });
-  p.patch({ start: s, end: e });
-  if (player && (player.currentTime < s || player.currentTime > e)) void player.seek(s);
+  const { trimSilence } = useEffects.getState();
+  const { leading, trailing } = p.silence;
+  const keep = { start: p.cut.start && by !== "start", end: p.cut.end && by !== "end" };
+  const [s, e] = normalizeRange(start, end, { duration: p.duration, trimSilence, leading, trailing, keep });
+  // Moved to the edge of the sound it is no cut any more.
+  const edge = trimSilence ? [leading, p.duration - trailing] : [0, p.duration];
+  if (by) patch({ cut: {
+    start: s === p.start ? p.cut.start : s !== sanitizeSecond(edge[0]!, p.duration),
+    end: e === p.end ? p.cut.end : e !== sanitizeSecond(edge[1]!, p.duration),
+  } });
+  moveRange(s, e);
+}
+
+const trimKey = () => {
+  const { trimSilence, silenceThresh } = useEffects.getState();
+  return trimSilence ? String(silenceThresh) : "";
+};
+
+/** The editor opened a track with this cut (null: none on that side). `savedTrim`: the threshold it was saved with. */
+export function openRange(start: number | null, end: number | null, savedTrim: number | null) {
+  const { duration } = usePreview.getState();
+  patch({ cut: { start: !!start, end: end !== null && end < Math.floor(duration) } });
+  applyRange(start ?? 0, end ?? duration);
+  const now = usePreview.getState();
+  patch({ opened: { trim: trimKey(), savedTrim, start: now.start, end: now.end } });
 }
 
 /** How far before the end knob the playhead lands when it is released (R12): enough to hear the loop point. */
@@ -81,32 +105,52 @@ export function initRange(duration: number) {
 
 let silenceSeq = 0;
 
-/** Refresh silence offsets and snap the thumbs when the window stays >= 10 s. */
+async function silenceAt(thresh: number) {
+  const data = await getSilenceInfo({ silence_thresh: thresh, ...sourceParam() });
+  return { leading: data.leading_silence, trailing: data.trailing_silence };
+}
+
+/** A track saved at the edges its own Trim found has no cut there: those handles follow the Trim again. */
+async function cutsOfOpened() {
+  const { opened } = usePreview.getState();
+  if (opened?.savedTrim == null) return;
+  const s = await silenceAt(opened.savedTrim);
+  const { duration, cut, start, end } = usePreview.getState();
+  if (usePreview.getState().opened !== opened) return;
+  const edge = (v: number, at: number) => v === sanitizeSecond(at, duration);
+  patch({
+    opened: { ...opened, savedTrim: null },
+    cut: {
+      start: cut.start && !(start === opened.start && edge(start, s.leading)),
+      end: cut.end && !(end === opened.end && edge(end, duration - s.trailing)),
+    },
+  });
+}
+
+/** Refresh the silence offsets; handles without a cut of their own go to the edges of the sound. */
 export async function updateSilenceVisualization() {
   const seq = ++silenceSeq;
   const fx = useEffects.getState();
   const src = useSource.getState();
-  const pv = usePreview.getState();
-  if (!fx.trimSilence || !src.loaded || (!src.url && !src.sourceId)) {
-    pv.patch({ silence: { leading: 0, trailing: 0 } });
-    applyRange(pv.start, pv.end);
-    return;
-  }
-  try {
-    const data = await getSilenceInfo({ silence_thresh: Number(fx.silenceThresh), ...sourceParam() });
+  let silence = { leading: 0, trailing: 0 };
+  await cutsOfOpened().catch(() => {});
+  if (seq !== silenceSeq) return;
+  if (fx.trimSilence && src.loaded && (src.url || src.sourceId)) {
+    try {
+      silence = await silenceAt(Number(fx.silenceThresh));
+    } catch (e) {
+      if (seq === silenceSeq) console.error("Silence info fetch failed", e);
+      return;
+    }
     if (seq !== silenceSeq) return;
-    const silence = { leading: data.leading_silence, trailing: data.trailing_silence };
-    const cur = usePreview.getState();
-    cur.patch({ silence });
-    const newStart = silence.leading;
-    const newEnd = cur.duration - silence.trailing;
-    if (newEnd - newStart >= MIN_WINDOW) cur.patch({ start: sanitizeSecond(newStart, cur.duration), end: sanitizeSecond(newEnd, cur.duration) });
-  } catch (e) {
-    if (seq !== silenceSeq) return;
-    console.error("Silence info fetch failed", e);
   }
-  const cur = usePreview.getState();
-  applyRange(cur.start, cur.end);
+  const { cut, duration, opened, start, end } = usePreview.getState();
+  patch({ silence });
+  const [from, to] = opened?.trim === trimKey() ? [opened.start, opened.end] : [silence.leading, duration - silence.trailing];
+  let next = [cut.start ? start : from, cut.end ? end : to] as [number, number];
+  if (next[1] - next[0] < MIN_WINDOW) next = [start, end];
+  if (opened?.trim !== trimKey()) next = normalizeRange(...next, { duration, trimSilence: fx.trimSilence, ...silence, keep: cut });
+  moveRange(cut.start ? start : next[0], cut.end ? end : next[1]);
 }
 
 /** A new source invalidates any silence request still in flight. */

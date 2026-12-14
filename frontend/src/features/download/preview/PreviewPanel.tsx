@@ -38,9 +38,9 @@ export function PreviewPanel() {
           {duration > 0 && (
             <span className="flex items-center gap-1.5 whitespace-nowrap text-xs text-muted">
               Trim
-              <TimeField label="Trim start" value={start} onCommit={(t) => { applyRange(Math.min(Math.max(0, t), end - 1), end); commitRangeKnob(0); }} />
+              <TimeField label="Trim start" value={start} onCommit={(t) => { applyRange(Math.min(Math.max(0, t), end - 1), end, "start"); commitRangeKnob(0); }} />
               <span aria-hidden>–</span>
-              <TimeField label="Trim end" value={end} onCommit={(t) => { applyRange(start, Math.max(Math.min(duration, t), start + 1)); commitRangeKnob(1); }} />
+              <TimeField label="Trim end" value={end} onCommit={(t) => { applyRange(start, Math.max(Math.min(duration, t), start + 1), "end"); commitRangeKnob(1); }} />
             </span>
           )}
         </div>

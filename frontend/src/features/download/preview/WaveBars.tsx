@@ -53,8 +53,8 @@ export function WaveBars() {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
     const which = e.currentTarget.dataset.drag;
     const t = Math.round(tAt(e.clientX));
-    if (which === "0") applyRange(Math.min(t, end - 1), end);
-    else if (which === "1") applyRange(start, Math.max(t, start + 1));
+    if (which === "0") applyRange(Math.min(t, end - 1), end, "start");
+    else if (which === "1") applyRange(start, Math.max(t, start + 1), "end");
     else if (which === "seek") seekTo(Math.min(Math.max(tAt(e.clientX), start), end));
   };
   const up = (e: PointerEvent<HTMLDivElement>) => {
@@ -66,8 +66,8 @@ export function WaveBars() {
     if (!d) return;
     e.preventDefault();
     const step = d * (e.shiftKey ? 10 : 1);
-    if (which === 0) applyRange(Math.max(0, Math.min(start + step, end - 1)), end);
-    else applyRange(start, Math.min(duration, Math.max(end + step, start + 1)));
+    if (which === 0) applyRange(Math.max(0, Math.min(start + step, end - 1)), end, "start");
+    else applyRange(start, Math.min(duration, Math.max(end + step, start + 1)), "end");
     commitRangeKnob(which);
   };
 
