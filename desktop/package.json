@@ -5,7 +5,7 @@
   "description": "Ametone desktop app: a window around the Ametone backend",
   "main": "main.js",
   "scripts": {
-    "start": "electron .",
+    "start": "electron . --user-data-dir=$HOME/.config/ametone-desktop-dev",
     "install-desktop-entry": "node install-desktop-entry.js"
   },
   "devDependencies": {

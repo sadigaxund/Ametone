@@ -33,7 +33,10 @@ Links and search come from plugins, added in Settings › Plugins: see [Plugins]
 ## Its Files
 
 The app keeps its settings, cache and offline copies in `~/.config/ametone-desktop` (the Flatpak:
-`~/.var/app/io.github.sadigaxund.Ametone/config/ametone-desktop`). `desktop.json` there names the library folder, or
+`~/.var/app/io.github.sadigaxund.Ametone/config/ametone-desktop`). Started with `--user-data-dir=<folder>`, it uses
+that folder instead: two copies with different folders run side by side, each with its own library choice, logs and
+offline copies (for example a second library, or a copy built from the source beside the installed one). Copies that
+share a folder run one at a time: starting a second brings the first forward. `desktop.json` there names the library folder, or
 `null` for a server; edit it only while the app is closed. `backend.log`, `backend-start.log` (what the server printed while starting, and its last output if it ever stops by itself) and `renderer.log` hold what went wrong. Each rotates at 10 MB and keeps 3 old files (`AMETONE_LOG_MAX_MB`, `AMETONE_LOG_KEEP`).
 
 The library itself is the folder you chose: back it up like a server's ([Backup and Restore](backup-and-restore.md)).
