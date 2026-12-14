@@ -11,9 +11,9 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
   - A connection with nothing heard for about 40 seconds counts as dead, and the app keeps trying to connect again until the server is back.
   - The exception to PLY-45: while the server is away two devices may play at once. When it is back, the one where Play was pressed last goes on and the other stops.
 - [ ] Play Separately, a switch per device in Settings › Playback, off by default:
-  - (i): "Gives this device its own player. Use it when several people share one account, for example on a TV at home or in a car: each plays their own music and nobody gets cut off. Playlists and Favorites stay shared, and listening still counts in your stats. You can still move music here from the player's device list."
+  - (i): "Gives this device its own player. Use it when several people share one account, for example on a TV at home or in a car: each plays their own music and nobody gets cut off. Playlists and Favorites stay shared, and listening still counts in your stats."
   - On: play, skip, seek, shuffle, the queue and closing the player act on this device only. Its listening counts in the account's stats.
-  - The device list still shows it, and several devices can say "Playing now". Picking one moves the music there (same song, same spot, what it played is replaced); its music can be brought here too.
+  - Open: whether a separate device is in the device list and music can be moved to and from it, or it is left out of the list.
   - Switched on while playing: the music goes on in its own player. Switched off: it joins the shared player, and takes it over if it is playing.
   - Older apps keep working. Hidden on a server without it and in the phone's own library.
 
