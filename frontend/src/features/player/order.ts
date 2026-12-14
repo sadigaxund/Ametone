@@ -11,10 +11,8 @@ function shuffleInPlace(ids: number[]): number[] {
 
 export const identityOrder = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-/**
- * A shuffled order of `n` indexes. `first` (the track playing now) leads it; for a new pass after the list ran out,
- * `notFirst` (the track that just ended) is kept away from the front so it never plays twice in a row.
- */
+/** A shuffled order of `n` indexes. `first` (the playing track) leads it; `notFirst` (the track that just ended) is kept
+ *  from the front, so it never plays twice in a row. */
 export function shuffledOrder(n: number, first: number | null, notFirst: number | null = null): number[] {
   const rest = shuffleInPlace(identityOrder(n).filter((i) => i !== first));
   if (first == null && notFirst != null && rest.length > 1 && rest[0] === notFirst) {

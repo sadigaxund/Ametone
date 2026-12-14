@@ -8,10 +8,8 @@ import { copyText } from "@/util/copyText";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
-/**
- * Settings › Account › Connect a Device: a short code that signs another device (the Android app)
- * into this account without typing the password there. Shown until it ends (5 minutes) or is used.
- */
+/** Settings › Account › Connect a Device: a short code that signs another device into this account, shown until it ends
+ *  (5 minutes) or is used. */
 export function PairRow() {
   const [code, setCode] = useState<{ code: string; expires: number } | null>(null);
   const [now, setNow] = useState(() => Date.now() / 1000);

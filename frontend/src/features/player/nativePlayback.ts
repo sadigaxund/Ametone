@@ -1,7 +1,5 @@
-// The Android app's system media controls (lock screen, notification, headphones). An Android WebView shows nothing
-// for navigator.mediaSession and may be stopped in the background, so the app adds a native plugin, AmetonePlayback
-// (a foreground service with a MediaSession; ametone-android). This mirrors what mediaSession.ts tells the browser.
-// Outside the app there is no plugin and every call here does nothing.
+// The Android app's media controls (lock screen, notification, headphones) through the native AmetonePlayback plugin,
+// since a WebView has no navigator.mediaSession. Outside the app every call does nothing.
 
 export interface NativeState {
   title: string;
@@ -49,9 +47,8 @@ export function nativeUpdate(patch: Partial<NativeState>) {
   state = { ...state, ...patch };
   if (state.playing) closed = false;
   if (closed) return;
-  // Play / pause goes at once: the system's buttons (headphones, lock screen) decide Play or Pause from what it was
-  // last told, so a late word makes the next press do the wrong thing. Other changes (a new
-  // track's details, a seek) are gathered for 250 ms.
+  // Play and pause go at once: the system's buttons choose Play or Pause by what they were last told. Other changes are
+  // gathered for 250 ms.
   if (sent && state.playing !== sent.playing) {
     clearTimeout(timer);
     timer = undefined;

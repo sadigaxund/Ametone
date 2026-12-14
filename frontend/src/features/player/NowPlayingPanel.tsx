@@ -4,9 +4,8 @@ import { closePlayer } from "./playback";
 import { usePlayer } from "@/stores/playerStore";
 import { NowPlayingControls, NowPlayingCover, NowPlayingInfo, trackCover } from "./NowPlayingBody";
 
-/** Desktop now-playing card (the 20rem column of the library view): the cover runs to the card's edges and fades.
- *  When the window is too short for all of it, the cover gives up height (cropped, not squeezed) and the controls stay.
- *  The cover opens the full-window player (`onOpen`); a round × on its corner (on hover) closes the player. */
+/** Desktop now-playing card beside the library. In a short window the cover is cropped and the controls stay. The cover
+ *  opens the full player (`onOpen`); the × on its corner closes the player. */
 export function NowPlayingPanel({ onOpen }: { onOpen?: () => void }) {
   const track = usePlayer((s) => s.track);
   return (

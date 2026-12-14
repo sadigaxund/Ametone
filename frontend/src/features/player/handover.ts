@@ -1,7 +1,5 @@
-// Taking over shared playback, and reporting while this device makes the sound.
-// A player control used here while another device plays: take → load at the shared position → do the control →
-// once the sound starts (150 ms fade in) report started; the other device fades out when it sees that. A handover that
-// does not start within 8 s is cancelled and the music stays where it was.
+// Taking over shared playback: load at the shared position, do the control, report started once the sound runs; the
+// other device then fades out. No start within 8 s cancels it. Also reports while this device plays.
 import { postShared, type SharedState } from "@/api";
 import { toastError } from "@/app/toast";
 import { usePlayer } from "@/stores/playerStore";
@@ -102,8 +100,7 @@ async function takeOver(action: () => void, resume?: boolean) {
     if (!done.ok) throw new Error("too late");
     setTaking(false);
     if (done.state) await onState(done.state); // active now, without waiting for the event stream
-    // The mirror showed the other device's play state; from now on this player shows its own audio (a Pause pressed
-    // here starts nothing, so no pause event would correct it).
+    // Until now the player mirrored the other device's play state; from here it shows its own audio's.
     usePlayer.getState().patch({ playing: !el.paused, loading: false });
     busy = false;
     const later = queued;

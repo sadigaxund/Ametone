@@ -11,10 +11,8 @@ import { ServerEditor } from "./ServerEditor";
 
 const keepSecrets = (list: ServerEntry[]): ServerInput[] => list.map((s) => ({ url: s.url, headers: s.headers.map((h) => ({ name: h.name, value: h.value })) }));
 
-/**
- * Library server addresses (Settings rework): tried from the top, every one tested each minute, the one in use
- * highlighted. Click a row to edit it in place (address and its own Extra Headers); drag to reorder.
- */
+/** The library server's addresses, tried from the top, each tested every minute, the one in use highlighted. Click a row
+ *  to edit it, drag to reorder. */
 export function ServerList() {
   const qc = useQueryClient();
   const load = useConfig((s) => s.load);

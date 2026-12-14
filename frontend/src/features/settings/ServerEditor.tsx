@@ -18,10 +18,8 @@ interface Props {
   onDone: () => void;
 }
 
-/**
- * One server opened in place: the address, then that server's own Extra Headers (optional, e.g. a Cloudflare Access token), and the test
- * result with Remove / Cancel / Save & Test right under the fields. Esc cancels.
- */
+/** One server opened in place: its address, its Extra Headers, and the test result with Remove, Cancel and Save & Test.
+ *  Esc cancels. */
 export function ServerEditor({ entry, onSave, onRemove, onCancel, onDone }: Props) {
   const [url, setUrl] = useState(entry?.url ?? "");
   const [rows, setRows] = useState<HeaderRow[]>(() => rowsFromEntry(entry));

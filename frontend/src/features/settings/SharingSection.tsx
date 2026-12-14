@@ -8,10 +8,7 @@ import { toastError, toastInfo } from "@/app/toast";
 import { serverSaid } from "@/app/toastFail";
 import { Desc } from "./Desc";
 
-/**
- * Settings › Sharing: the server's Public Address. Share links always use it, so a link made at home (on a LAN
- * address) or in an app still works for the person you send it to.
- */
+/** Settings › Sharing: the server's Public Address. Share links always use it, so they work outside your network. */
 export function SharingSection() {
   const qc = useQueryClient();
   const reload = useConfig((s) => s.load);

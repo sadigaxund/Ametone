@@ -24,11 +24,8 @@ function browserName(ua: string): string | null {
 const nameOf = (s: SessionInfo) => browserName(s.label) ?? (s.label || (s.kind === "app" ? "An app" : "A browser"));
 const iconOf = (s: SessionInfo) => (/desktop/i.test(s.label) ? Monitor : s.kind === "app" ? Smartphone : Globe);
 
-/**
- * Settings › Account, last block (SET-38, D2): the devices signed in as a plain list, newest first,
- * each name on its own line with when (and "This device") under it, a sign-out icon on every line but this device's,
- * and Sign Out All Other Devices as a full-width button after the list. Not SettingsRows: no boxes or dividers, a hover tint per line.
- */
+/** Settings › Account: the signed-in devices, newest first, each with when, "This device" or a sign-out icon, then Sign
+ *  Out All Other Devices (SET-38). */
 export function SignedInDevices() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["auth-sessions"], queryFn: listSessions });

@@ -1,7 +1,5 @@
-// A library track that fails to load (an error, or "waiting" for 10 s while it should play) is loaded once more,
-// straight from the server and at the same position: `&net=1` makes the service worker skip this browser's stored
-// copy (public/sw.js). Each failure is written to the console, which the desktop app keeps in renderer.log and Android
-// in its system log, so the next report comes with its cause.
+// A library track that fails to load or waits 10 s is loaded once more at the same position, straight from the server
+// (`&net=1` skips the stored copy in sw.js). Each failure is written to the console.
 import { rebase, withParam } from "@/api/server";
 import { setSource } from "./output";
 import { getAudio, onAudio } from "./engine";

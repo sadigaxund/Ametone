@@ -30,14 +30,8 @@ export function updateEverywhere(id: number, fn: (t: LibraryItem) => LibraryItem
   queryClient.setQueryData<{ items: LibraryItem[] }>(["library"], (d) => d && { ...d, items: d.items.map((t) => mapTrack(t, id, fn)) });
 }
 
-/**
- * Call after the library list is (re)fetched: refreshes the player's copies (favorite, play stats,
- * updated_at) and drops queued tracks that no longer exist. A playing track that was deleted keeps
- * playing, like the legacy player.
- * Tracks are matched by track_id: numeric ids can differ from the remembered list's (a server up to 2026.12.5 numbered
- * its tracks anew at every start, and any server does with a new cache folder), and then Play asked for a track that
- * was gone. Someone else's link tracks and the phone's own files are not the server's: left as they are.
- */
+/** After the library list is fetched: refresh the player's copies and drop queued tracks that are gone; a deleted track
+ *  that plays goes on. Matched by track_id, since numeric ids can change; link and phone tracks are left alone. */
 export function syncLibrary(items: LibraryItem[]) {
   const byKey = new Map(items.map((t) => [trackKey(t), t]));
   const now = (t: LibraryItem) => (t.share ? undefined : byKey.get(trackKey(t)));

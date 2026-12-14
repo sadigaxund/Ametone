@@ -5,11 +5,8 @@ import type { ImageInfo } from "@/features/backdrop/deviceImage";
 import { MAX_ZOOM, minZoom, reachableFocus } from "@/features/backdrop/placement";
 import { setImagePrefs, useBackdrop } from "@/features/backdrop/prefs";
 
-/**
- * Settings › Display › Adjust: the page steps aside and the background itself is what you move.
- * Drag (mouse or one finger) to move it, the wheel or a pinch or the slider to zoom. Done keeps it; Reset centres it
- * at 1x; Escape (and Cancel) puts back what was there before.
- */
+/** Settings › Display › Adjust: the page hides and the background is moved by drag, and zoomed by wheel, pinch or slider.
+ *  Done keeps it, Reset centres it at 1x, Escape and Cancel put back what was there. */
 export function AdjustImage({ info, onClose }: { info: ImageInfo; onClose: () => void }) {
   const p = useBackdrop((s) => s.image);
   const [before] = useState(() => ({ zoom: p.zoom, focusX: p.focusX, focusY: p.focusY }));

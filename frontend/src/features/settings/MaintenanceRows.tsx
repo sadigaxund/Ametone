@@ -12,10 +12,7 @@ import { InfoLabel } from "./InfoLabel";
 
 type Job = "scan" | "rebuild";
 
-/**
- * Index repair and adoption of files added outside the app. Look for New Files always includes subfolders. Part of Server
- * Storage since 2026-12-04 (Maintenance merged in); neither touches audio files.
- */
+/** Rebuilding the index, and adopting files added outside the app (subfolders included). Neither touches audio files. */
 export function MaintenanceRows() {
   const qc = useQueryClient();
   const [job, setJob] = useState<Job | null>(null);

@@ -2,12 +2,8 @@ import { useRef, type PointerEvent as RPointerEvent, type MouseEvent as RMouseEv
 
 const SLOP = 8; // px before a press counts as a drag
 
-/**
- * Swipe a bar off to either side (the phone's island, and). It follows the finger; past a
- * third of its width it leaves and `onAway` runs; otherwise it springs back. A quick flick is enough to the right only:
- * to the left the thumb comes from Play / Pause. A press on `[data-no-swipe]` (that button) never starts one, a mostly
- * vertical drag is left alone, and the click that ends a swipe is swallowed (it would open the player).
- */
+/** Swipe a bar off to either side: past a third of its width `onAway` runs, else it springs back; a quick flick counts
+ *  only to the right. Never starts on `[data-no-swipe]`, and the click that ends a swipe is swallowed. */
 export function useSwipeAway<T extends HTMLElement>(onAway: () => void) {
   const ref = useRef<T>(null);
   const drag = useRef<{ x: number; y: number; t: number; w: number; moved: boolean } | null>(null);

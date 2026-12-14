@@ -10,11 +10,8 @@ const touch = () => typeof matchMedia !== "undefined" && matchMedia("(hover: non
 const useOpenInfo = create<{ id: string | null }>(() => ({ id: null }));
 const closeInfo = (id: string) => useOpenInfo.setState((s) => (s.id === id ? { id: null } : s));
 
-/**
- * A setting's name with an (i) that holds the longer explanation (settings rule D2: one short line in view). The (i)
- * is its own button, so a tap on it never toggles the switch its label belongs to (a button inside a label does not
- * activate the label's control), and the tap does not reach the row.
- */
+/** A setting's name with an (i) for the longer explanation. The (i) is its own button, so a tap on it never toggles the
+ *  label's switch. */
 export function InfoLabel({ children, info }: { children: ReactNode; info: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">

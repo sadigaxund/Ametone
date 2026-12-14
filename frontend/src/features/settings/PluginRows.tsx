@@ -22,10 +22,8 @@ interface Action { label: string; icon: ReactNode; onSelect: () => void; disable
 type Tone = "calm" | "update" | "warn" | "bad";
 const TONE: Record<Tone, string> = { calm: "", update: "font-medium text-primary", warn: "font-medium text-warning", bad: "font-medium text-danger" };
 
-/**
- * Every row has the same slots (P1): the name and version on the first line; under it the source,
- * then its state as plain words, coloured only when there is something to do; Update, What's New, Details, Remove in a ⋮ menu; the switch slot.
- */
+/** One plugin: name and version, its source, its state in plain words (coloured only when there is something to do), a ⋮
+ *  menu and the switch. */
 function Row({ name, version, source, state, tone = "calm", note, actions, slot, dim }: {
   name: string; version?: string; source?: string; state?: string; tone?: Tone; note?: string; actions?: Action[]; slot: ReactNode; dim?: boolean;
 }) {

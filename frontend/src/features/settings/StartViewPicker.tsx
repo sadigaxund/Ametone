@@ -8,10 +8,7 @@ import { useCanEdit } from "@/app/configStore";
 import { setStartView } from "@/features/library/startView";
 import { useKeepAvailable } from "@/features/offline/keep";
 
-/**
- * Settings › Display › Library Opens On: the Library sidebar's places in its own sections (built-ins, the phone's
- * folders, playlists, pinned groups; not Shared lists). Something deleted since reads as Browse.
- */
+/** Library Opens On: the sidebar's places in their sections, without Shared lists. A place deleted since reads as Browse. */
 export function StartViewPicker({ value }: { value: string }) {
   const { playlists } = usePlaylists();
   const folders = usePhoneFolders();

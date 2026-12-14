@@ -1,7 +1,5 @@
-// Crossfade (Settings › Playback): the next track starts on the player's second element while this
-// one plays its last seconds; both fades are scheduled on the AudioContext's clock (equal-power curves: two different
-// songs, so the loudness stays even). Only while it is known to keep running: the page on screen and the shared output
-// running; anything else is today's cut (the next track starts at "ended"). Off = no audio engine at all.
+// Crossfade (Settings › Playback): the next track starts on the second element during the last seconds of this one, both
+// fades on the AudioContext's clock. Page hidden or output not running: the next track starts at "ended".
 import { freshGain, gainOf, routeForFade } from "./output";
 import { useCrossfade } from "./crossfadePrefs";
 
@@ -16,10 +14,8 @@ export function prepareCrossfade() {
   if (useCrossfade.getState().seconds) routeForFade(elements());
 }
 
-/**
- * Seconds left of `el` when its end should fade into the next track now, else 0. Never routes here: an output opened
- * without a click starts suspended and would silence the playing track.
- */
+/** Seconds left of `el` when its end should fade into the next track now, else 0. It never opens the output: one opened
+ *  without a click starts suspended and would silence the track. */
 export function fadeWindow(el: HTMLAudioElement): number {
   const secs = useCrossfade.getState().seconds;
   if (!secs || pending || tail || el.paused || document.visibilityState !== "visible") return 0;

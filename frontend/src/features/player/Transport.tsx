@@ -81,11 +81,8 @@ export function FavoriteButton() {
   );
 }
 
-/**
- * Now Playing controls (mock P1): shuffle · previous · play · next · repeat on the thumb row, and sleep and
- * "Up next" on a small row under it. `queue`: the full player's own Up Next panel (open, toggle); without it the
- * button shows or hides the queue under the controls.
- */
+/** Now Playing controls: shuffle, previous, play, next, repeat; sleep and "Up next" under them. `queue`: the full
+ *  player's own Up Next panel; without it the button shows the queue under the controls. */
 export function Transport({ queue }: { queue?: { open: boolean; toggle: () => void } }) {
   const hasQueue = usePlayer((s) => s.queue.length > 0);
   const showQueue = usePlayer((s) => s.showQueue);

@@ -37,11 +37,8 @@ function minutesLeft(endsAt: number | null): string {
   return endsAt ? ` (${Math.max(1, Math.ceil((endsAt - Date.now()) / 60000))} min left)` : "";
 }
 
-/**
- * Sleep timer. On/off rule of the player (shared with the heart): outline icon when off, filled accent icon when on,
- * no ring of the "pressed" kind. While a timer runs, a thin ring around the button empties as time runs out; it is
- * placed over the button (no layout space), so nothing in the row moves. The exact time is in the tooltip.
- */
+/** Sleep timer: outline icon when off, filled accent icon when on. A thin ring over the button empties as time runs out;
+ *  the exact time is in the tooltip. */
 export function SleepMenu() {
   const sleep = usePlayer((s) => s.sleep);
   const endsAt = usePlayer((s) => s.sleepEndsAt);

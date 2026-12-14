@@ -24,10 +24,8 @@ interface Entry {
   body: ReactNode;
 }
 
-/**
- * `#/settings` (Settings rework): one card per section; an index on the left that scrolls to a section and marks the
- * one in view; on a phone the index is a row of chips. Sections that do not apply here are left out.
- */
+/** `#/settings`: one card per section and an index that marks the one in view (a row of chips on a phone). Sections that
+ *  do not apply here are left out. */
 /** Quiet version line at the end of Settings (SET-49): this app or page, then the server its library is on. Without a
  *  server (the phone's own library, the desktop app's own folder) only the first. */
 function VersionLine() {
@@ -45,8 +43,7 @@ function VersionLine() {
 
 export function SettingsView() {
   const loaded = useConfig((s) => s.status === "ready" || s.status === "failed"); // failed: shown as before (server address, sign-in)
-  // Nothing until the server's config is here: its sections depend on it, and so do the header's tabs, which decide
-  // whether the side index shows (before, a phone's first start showed the index for a moment).
+  // Nothing until the server's config is here: the sections and the header's tabs depend on it.
   return loaded ? <SettingsPage /> : null;
 }
 

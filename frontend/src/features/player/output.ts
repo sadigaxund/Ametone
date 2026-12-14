@@ -1,16 +1,10 @@
-// One long-lived audio output for the library player on desktops. A plain <audio> opens a new output stream on every
-// track start and resume; on Linux (PipeWire/PulseAudio) opening it blocks drawing for up to a second, so the rain
-// halted and jumped on every Play and Next. Routed through one AudioContext, the output opens once and stays open.
-// Phones keep the plain element: no such stall there, and it is the safest path for background playback. Firefox keeps
-// it too: there the routed element stalled longer than the plain one.
-// Crossfade (crossfade.ts) routes the player's elements everywhere, once it is turned on: each element plays through
-// its own GainNode, so the fade runs on the audio clock.
+// One long-lived AudioContext output for desktops: on Linux each new output stream blocks drawing for up to a second.
+// Phones and Firefox keep the plain element, unless Crossfade is on, which routes every element through its own gain.
 let ctx: AudioContext | null = null;
 let idleTimer: ReturnType<typeof setTimeout> | undefined;
 const gains = new Map<HTMLAudioElement, { src: MediaElementAudioSourceNode; gain: GainNode }>();
-// Elements that join the output at their next track: their current one was fetched from another address without CORS,
-// and an AudioContext hears such audio as silence (the app's page is https://localhost, the music its server's; found
-// 2026-12-09: crossfade on, every track silent). So they join when setSource next fetches in CORS mode.
+// Elements that join the output at their next track: what they play now was fetched without CORS, which an AudioContext
+// hears as silence.
 const waiting = new Set<HTMLAudioElement>();
 
 /** Whether `url` is on another address than the page (blob: and the app's own files are the page's). */
@@ -23,11 +17,8 @@ function foreign(url: string): boolean {
   }
 }
 
-/**
- * Every track the player loads goes through here. An element on the output (or about to join it) fetches other
- * addresses in CORS mode, so the output hears it (the server answers CORS on every route); the others stay plain,
- * so playing without crossfade needs nothing from the server.
- */
+/** Every track the player loads goes through here. An element on the output, or about to join it, fetches other addresses
+ *  in CORS mode, so the output hears it; the others stay plain. */
 export function setSource(el: HTMLAudioElement, url: string) {
   const join = waiting.has(el);
   if (gains.has(el) || join) {
@@ -94,11 +85,8 @@ export function gainOf(el: HTMLAudioElement): { gain: GainNode; ctx: AudioContex
   return g && ctx ? { gain: g.gain, ctx } : null;
 }
 
-/**
- * Put a new gain node in the element's path at `value` and return it. A running curve cannot be changed or cancelled
- * everywhere (Firefox refuses new events inside one and has no cancelAndHoldAtTime), so a change of plan gets a node of
- * its own instead.
- */
+/** Put a new gain node in the element's path at `value` and return it: Firefox cannot cancel a running curve, so each
+ *  change of plan gets its own node. */
 export function freshGain(el: HTMLAudioElement, value: number): GainNode | null {
   const g = gains.get(el);
   if (!g || !ctx) return null;
@@ -114,11 +102,8 @@ export function freshGain(el: HTMLAudioElement, value: number): GainNode | null 
 
 let tap: AnalyserNode | null = null;
 
-/**
- * A meter on what the player's elements play through the shared output (nothing changes in what is heard: the node
- * has no output). Null while the output does not exist or no element is routed (plain elements, phones): the
- * output is never created here, so nothing can fall silent because of it.
- */
+/** A meter on what plays through the shared output. Null while there is no output or no routed element; it never opens
+ *  the output itself. */
 export function outputMeter(): AnalyserNode | null {
   if (!ctx || !gains.size) return null;
   try {

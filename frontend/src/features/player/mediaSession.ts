@@ -1,6 +1,5 @@
-// OS media integration for library playback (updateMediaSession / bindMediaHandlers in library.js).
-// Coordinated with the download preview through `mediaOwner`: whoever plays last re-applies its
-// own metadata + handlers, and only the owner may change `playbackState`.
+// The browser's media controls for library playback. `mediaOwner` decides between it and Import's preview: whoever plays
+// last sets its own details and handlers.
 import { trackCoverUrl, artistText, trackTitle, type LibraryItem } from "@/api";
 import { getMediaOwner, setMediaOwner } from "@/util/mediaOwner";
 import { usePlayer } from "@/stores/playerStore";

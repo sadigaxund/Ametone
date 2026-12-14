@@ -4,11 +4,8 @@ import { usePlayer } from "@/stores/playerStore";
 import { useBackToClose } from "@/util/useBackToClose";
 import { NowPlayingControls, NowPlayingCover, NowPlayingInfo, trackCover } from "./NowPlayingBody";
 
-/**
- * The expanded player on a phone (mock P2a): full-screen sheet, the cover edge to edge at the top fading into the
- * controls; dragging the cover (the sheet's header) down, tapping the handle or Back closes it. Desktop has
- * FullPlayer instead.
- */
+/** The phone's expanded player: a full-screen sheet with the cover fading into the controls. A drag down on the cover, a
+ *  tap on the handle or Back closes it. */
 export function PlayerSheet() {
   const track = usePlayer((s) => s.track);
   const expanded = usePlayer((s) => s.expanded);
@@ -22,14 +19,10 @@ export function PlayerSheet() {
       <DrawerContent side="bottom" size="full" showClose={false} grabber={false} aria-describedby={undefined}>
         {track && (
           <AmbientBackdrop src={trackCover(track)} className="flex min-h-0 flex-1 flex-col">
-            {/* The header is the drag area (my-you-eye drags a bottom sheet by its header); on a phone it holds the cover. */}
-            {/* p-0: the cover reaches the sheet's edges. */}
-            {/* Phone: the header takes every bit of height the info and controls leave, so the cover reaches down to
-                the title (cropped at the sides when the screen is taller than square) instead of leaving a band of
-                plain blur between them. At most 1.3× as tall as wide (a quarter of the art cropped at most); on a very tall
-                screen the rest stays above it, under the handle. At least 12rem of it stays on a short screen. */}
-            {/* The handle strip at the top is part of the drag area (a button there took the press, so the place you would grab first did not drag); a tap on it still closes. The header holds the pointer
-                while it drags, so the tap is told by where it lands. A hidden button closes for keyboards and readers. */}
+            {/* The header is the drag area and, on a phone, holds the cover (p-0: to the sheet's edges). It takes the height
+                the info and controls leave, at least 12rem and at most 1.3× as tall as wide. */}
+            {/* The handle strip is part of the drag area; a tap on it, told by where it lands, closes. The hidden button
+                closes for keyboards and screen readers. */}
             <DrawerHeader
               className="relative min-h-48 flex-1 basis-0 justify-end gap-0 border-b-0 p-0"
               onPointerDownCapture={(e) => { press.current = { x: e.clientX, y: e.clientY }; }}

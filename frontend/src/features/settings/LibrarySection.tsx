@@ -18,11 +18,8 @@ const WHERE = [
   { value: "server" as const, label: "Ametone Server" },
 ];
 
-/**
- * Where the library lives: a music folder on this computer, or an Ametone server reached at one of several addresses
- * (each with its own Access token, tested every minute). The folder choice is the desktop shell's (it restarts the
- * backend); the server list is the backend's. Outside the desktop app only the server list shows (remote mode).
- */
+/** Where the library lives: a music folder on this computer (the desktop shell's choice, it restarts the backend) or an
+ *  Ametone server at one of several addresses. Outside the desktop app only the addresses show. */
 export function LibrarySection() {
   const lib = useQuery({ queryKey: ["desktop", "library"], queryFn: () => desktop!.getLibrary(), enabled: !!desktop });
   const remote = useRemoteLibrary();

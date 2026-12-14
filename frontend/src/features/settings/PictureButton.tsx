@@ -7,10 +7,7 @@ import { useConfig } from "@/app/configStore";
 import { toastFail } from "@/app/toastFail";
 import { resizeImageFile } from "@/util/image";
 
-/**
- * Your picture as a button (Settings › Account, the Signed In As row, S1): a photo for the header, any
- * time; without one the header shows your initial.
- */
+/** Your picture as a button (Settings › Account); without a photo the header shows your initial. */
 export function PictureButton() {
   const me = useConfig((s) => s.config?.auth?.user);
   const file = useRef<HTMLInputElement>(null);

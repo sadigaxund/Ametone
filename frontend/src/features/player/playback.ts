@@ -31,10 +31,8 @@ const currentIndex = () => {
   return list.findIndex((x) => x.id === track?.id);
 };
 
-/**
- * Start a list (filtered list, playlist, header Play) at `startIndex`; prev/next step through it in the play order
- * (the list's own order, or a shuffle fixed for this pass). `shuffle` switches Shuffle on or off for this start.
- */
+/** Start a list at `startIndex`; previous and next follow the play order (the list's, or a shuffle fixed for this pass).
+ *  `shuffle` switches Shuffle on or off for this start. */
 export function playList(tracks: LibraryItem[], startIndex = 0, contextLabel = "", opts: { shuffle?: boolean } = {}) {
   control(() => playListHere(tracks, startIndex, contextLabel, opts), true);
 }
@@ -86,10 +84,7 @@ function togglePlayHere() {
   else softPlay(el);
 }
 
-/**
- * Close the player: the sound stops and the track, its list, the queue and what was heard are cleared, so nothing
- * shows (no island, no bar) and the logo rests. At the end of the list, or swiped away on a phone.
- */
+/** Close the player: the sound stops, and the track, its list, the queue and the history are cleared. */
 export function closePlayer() {
   closeHere();
   // Every device closes too, and none brings the track back on its next start (the server's room keeps `closed`).
@@ -113,10 +108,8 @@ function closeHere() {
   }
 }
 
-/**
- * Whether the end of this track moves on to another one (step(1, true) loads a track): the queue, the rest of the
- * order, or Repeat All. Repeat One (it loops) and the end of the list (the player closes) do not. For Crossfade.
- */
+/** Whether another track follows this one's end: the queue, the rest of the order, or Repeat All. Not Repeat One, nor the
+ *  end of the list. For Crossfade. */
 export function hasNextAuto(): boolean {
   const { queue, list, order, pos, repeat, track } = state();
   if (!track || repeat === "one") return false;
@@ -127,11 +120,8 @@ export function hasNextAuto(): boolean {
   return at + 1 < (order.length === list.length ? order.length : list.length);
 }
 
-/**
- * Next (`delta` 1) drains the queue first, then follows the play order. At the end: Repeat starts a new pass (a
- * fresh shuffle when Shuffle is on), otherwise playback stops. `auto` is the end of a track: Repeat One replays it.
- * Previous (`delta` -1) walks back through what was heard, then through the order.
- */
+/** Next plays the queue first, then the order; at the end Repeat starts a new pass, else playback stops. `auto`: a track
+ *  ended, so Repeat One replays it. Previous walks back through what was heard, then the order. */
 export function step(delta: 1 | -1, auto = false) {
   // The end of a track only happens where the sound is; a press elsewhere takes over first.
   if (auto) stepHere(delta, true);

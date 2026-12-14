@@ -7,10 +7,7 @@ import { serverSaid } from "@/app/toastFail";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
-/**
- * The library server has sign-in on (remote.py): sign this app in to it once (a year-long app session, kept by this
- * computer's Ametone), or sign out. Shown only when that server asks for it.
- */
+/** The library server asks for a sign-in (remote.py): sign this app in once, for a year, or sign out. */
 export function ServerSignIn() {
   const ownerAuth = useConfig((s) => s.config?.owner_auth);
   const load = useConfig((s) => s.load);

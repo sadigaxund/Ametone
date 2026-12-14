@@ -8,12 +8,8 @@ import { QueuePanel } from "./QueuePanel";
 import { SeekBar } from "./SeekBar";
 import { Transport } from "./Transport";
 
-/**
- * Desktop Now Playing, the whole window: the page steps aside so only the fog
- * stays behind; cover, title, seek bar and controls in one centred column. Up Next is hidden until the queue button
- * opens it over the right side; that button again, its ✕, a click outside it or Esc closes it. Esc (or Back) then,
- * or the ⌄ arrow, goes back to the page.
- */
+/** Desktop Now Playing over the whole window: cover, title, seek bar and controls in one column, Up Next over the right
+ *  side when opened. Esc or Back closes Up Next first, then the player. */
 export function FullPlayer() {
   const track = usePlayer((s) => s.track);
   const open = usePlayer((s) => s.expanded) && !!track;

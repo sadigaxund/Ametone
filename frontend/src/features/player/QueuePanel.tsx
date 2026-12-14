@@ -6,10 +6,8 @@ import { RowContextMenu, RowMore } from "@/features/library/select/RowContextMen
 import { clearQueue, playFromQueue, removeFromQueue } from "./playback";
 import { reorderQueueTo } from "./queue";
 
-/**
- * "Up next": click a row to play it now (no dragging: Play Next and Clear are enough), hidden when empty (as in the old panel). `fill`: the full
- * player's side panel: it takes the panel's height, says so when empty, and has a ✕ (`onClose`).
- */
+/** "Up next": click a row to play it; hidden when empty. `fill`: the full player's side panel, full height, with a ×
+ *  (`onClose`) and a line of text when empty. */
 export function QueuePanel({ fill, onClose }: { fill?: boolean; onClose?: () => void }) {
   const queue = usePlayer((s) => s.queue);
   if (!queue.length && !fill) return null;

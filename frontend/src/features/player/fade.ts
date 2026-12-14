@@ -1,10 +1,7 @@
 import { usePlayer } from "@/stores/playerStore";
 import { wakeOutput } from "./output";
 
-/**
- * Ramp an audio element's volume linearly; handovers fade over 150 ms, never cut. Timers, not animation frames:
- * a background tab gets no frames, and its fade must still finish (throttled timers just make it coarser).
- */
+/** Ramp an audio element's volume linearly. Timers instead of animation frames: a background tab gets no frames. */
 export function fadeTo(el: HTMLAudioElement, target: number, ms: number, alive: () => boolean = () => true): Promise<void> {
   const from = el.volume;
   const t0 = performance.now();
@@ -32,10 +29,7 @@ let fadingOut = false;
 /** Playing as far as a press is concerned: a track fading out after Pause counts as paused. */
 export const audibleIntent = (el: HTMLAudioElement) => !el.paused && !fadingOut;
 
-/**
- * No fade while the page is not on screen (headphones, lock screen, notification): its timers run late or not at all
- * there, so a fade could hold the pause back for seconds.
- */
+/** No fade while the page is hidden: its timers run late there and would hold a pause back for seconds. */
 const unseen = () => typeof document !== "undefined" && document.visibilityState !== "visible";
 
 export function softPause(el: HTMLAudioElement) {

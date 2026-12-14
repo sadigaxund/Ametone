@@ -1,6 +1,5 @@
-// This device for shared playback: an id per browser tab (two tabs are two devices), a name and a kind. The Android
-// and desktop apps have one page each, so their id is kept for good: a page the system reloaded (Android may stop a
-// backgrounded app) is still the same device, never "another device" with this device's name.
+// This device for shared playback: an id per browser tab, a name and a kind. The apps have one page each and keep their
+// id for good, so a page the system reloaded is still the same device.
 import { APP_BUILD } from "@/app/appBuild";
 import { desktop } from "@/app/desktop";
 

@@ -20,12 +20,8 @@ const set = (name: string, value: string | null) => {
   else root.setAttribute(name, value);
 };
 
-/**
- * App-level player UI, mounted once in the shell (the audio itself lives in `engine.ts`, so it keeps
- * playing across views). Mobile: mini-bar + sheet on every view. Desktop: the panel on the library
- * view (as in the old layout, which always shows it, empty or not), a docked bar elsewhere; the panel's cover and the
- * bar's cover and title open the full-window player (FullPlayer).
- */
+/** The player's UI, mounted once in the shell. Phone: island and sheet. Desktop: the panel in the library, a docked bar
+ *  elsewhere; both open the full player. */
 export function PlayerChrome() {
   const { view } = useRoute();
   const mobile = useIsMobile();

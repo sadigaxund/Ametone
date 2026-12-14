@@ -6,10 +6,7 @@ import { InfoLabel } from "./InfoLabel";
 
 const OPTIONS = CROSSFADE_CHOICES.map((s) => ({ value: String(s), label: s ? `${s} s` : "Off" }));
 
-/**
- * Settings › Playback: Crossfade as preset
- * chips, Off · 2 · 5 · 8 · 12 s; on a phone they take the full width under the label, as the share durations do.
- */
+/** Settings › Playback: Crossfade as chips, Off, 2, 5, 8 or 12 s, full width under the label on a phone. */
 export function PlaybackSection() {
   const seconds = useCrossfade((s) => s.seconds);
   return (

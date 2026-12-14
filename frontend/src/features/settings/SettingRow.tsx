@@ -21,10 +21,8 @@ interface Props {
   info?: string;
 }
 
-/**
- * One numeric runtime setting as a Settings row: a number field that saves on Enter or when it loses focus, and a
- * reset to the default. A setting fixed by an environment variable is shown read-only with the variable's name.
- */
+/** One numeric server setting: saves on Enter or when it loses focus, with a reset to the default. One set by an
+ *  environment variable is read-only and names the variable. */
 export function SettingRow({ settingKey, onSaved, label: labelOverride, help: helpOverride, short, info }: Props) {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: settingsKey, queryFn: getSettings });

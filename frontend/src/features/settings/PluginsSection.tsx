@@ -17,10 +17,7 @@ import { PluginRows } from "./PluginRows";
 const ADD_INFO =
   "A plugin is a Python package. Type its package name to install it from PyPI (the public Python package index), or paste a Git or zip link to install it from there. It is added to your plugins only when the install works. Ametone itself lists or recommends none.";
 
-/**
- * Wait for the restarted server after Restart Now, then load its config and lists again in place: the page stays, so
- * the music plays on (it reloaded, which left the track paused).
- */
+/** After Restart Now: wait for the server, then load its config and lists again in place, so the music plays on. */
 async function waitForServer() {
   const until = Date.now() + 120_000;
   let down = false;
@@ -44,12 +41,8 @@ async function waitForServer() {
   toastError("The server did not come back, check it and reload this page");
 }
 
-/**
- * Settings › Plugins: the source plugins on the
- * server, a switch per source, each with its newer release and Update (never installed by itself), Remove, and Add
- * Plugin with a warning. Changes build in the background and most
- * apply after a restart (plugins.py).
- */
+/** Settings › Plugins: the server's source plugins, each with a switch, its newer release and Remove, and Add Plugin.
+ *  Most changes apply after a restart (plugins.py). */
 export function PluginsSection() {
   const qc = useQueryClient();
   const reloadConfig = useConfig((s) => s.load);

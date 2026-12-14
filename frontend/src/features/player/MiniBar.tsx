@@ -21,12 +21,8 @@ function ProgressSweep() {
   );
 }
 
-/**
- * `sheet` (phones): the floating island:
- * 0.5rem from the sides and above the gesture bar, see-through so the backdrop shows behind it; the cover inset with
- * its corners parallel to the island's, the progress as a soft sweep, Play / Pause as the icon alone; a tap anywhere
- * else opens the player; a swipe to either side closes the player. `dock` (desktop views without the panel): a full-width bar with prev/play/next.
- */
+/** `sheet` (phones): the floating island; a tap opens the player, a swipe to the side closes it. `dock` (desktop views
+ *  without the panel): a full-width bar with previous, play and next. */
 export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen?: () => void }) {
   const track = usePlayer((s) => s.track);
   // A swipe to either side closes the player and clears the queue (both ways).

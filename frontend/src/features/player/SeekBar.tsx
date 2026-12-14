@@ -4,11 +4,8 @@ import { usePlayerTime } from "@/stores/playerStore";
 import { seek } from "./playback";
 import { fmtDur } from "./format";
 
-/**
- * Seek bar + elapsed/total times (library SeekBar, in seconds). While scrubbing, the playhead and the elapsed time
- * follow the pointer and nothing is seeked; one seek happens on release (`onValueCommit`), and the playhead holds
- * there until playback reports the new position (no flash back to the old time).
- */
+/** Seek bar with elapsed and total time. Scrubbing moves only the playhead; the seek happens on release, and the playhead
+ *  holds there until playback reports the new position. */
 export function SeekBar() {
   const currentTime = usePlayerTime((s) => s.currentTime);
   const duration = usePlayerTime((s) => s.duration);

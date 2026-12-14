@@ -10,11 +10,8 @@ import { FavoriteButton, Transport } from "./Transport";
 
 export const trackCover = (t: LibraryItem) => trackCoverUrl(t);
 
-/**
- * The cover, edge to edge and square, fading out at the bottom into whatever is behind it (mock P2): no frame.
- * `fade={false}` for a cover that stands on its own (the desktop full player's left column). `tall`: fills its
- * parent's height instead of being square (the phone player), with a longer fade, top and bottom, so neither edge shows.
- */
+/** The cover, edge to edge, fading out at the bottom. `fade={false}`: a cover on its own (the full player). `tall`: fills
+ *  its parent's height and fades at the top too (the phone player). */
 export function NowPlayingCover({ track, fade = true, tall, className }: { track: LibraryItem; fade?: boolean; tall?: boolean; className?: string }) {
   return (
     <div

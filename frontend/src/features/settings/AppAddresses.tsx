@@ -11,10 +11,8 @@ import { AddressHeaders } from "./AddressHeaders";
 import { Desc } from "./Desc";
 import { ExtraHeaders, saveRowsToDevice } from "./ExtraHeaders";
 
-/**
- * The server's addresses in the Android app: tried from the top, the one in use highlighted, the
- * same look as the desktop's Servers list (ServerList.tsx). Add checks that the address leads to this server.
- */
+/** The server's addresses in the Android app, tried from the top, the one in use highlighted. Add checks that the address
+ *  leads to this server. */
 export function AppAddresses() {
   const checks = useAddresses((s) => s.checks);
   const base = useAddresses((s) => s.base) || serverLink().base;

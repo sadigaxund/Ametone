@@ -18,11 +18,8 @@ import { InfoLabel, InfoTip } from "./InfoLabel";
 import { DeviceNameRow } from "./DeviceNameRow";
 import { SignedInDevices } from "./SignedInDevices";
 
-/**
- * Name, password and confirmation; `onSubmit` gets the name and password. Used to set up sign-in. Nothing appears
- * under the fields: the name's rule is its placeholder, and a repeat that differs shows on the
- * button itself (and on the field's state), so the form never changes height.
- */
+/** Name, password and confirmation; `onSubmit` gets the first two. A repeat that differs shows on the button, so the form
+ *  keeps its height. */
 function NewAccountForm({ heading, submitLabel, onSubmit }: { heading?: ReactNode; submitLabel: string; onSubmit: (name: string, pw: string, code: string) => Promise<void> }) {
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
@@ -57,10 +54,8 @@ function NewAccountForm({ heading, submitLabel, onSubmit }: { heading?: ReactNod
   );
 }
 
-/**
- * Settings › Account (auth.py): set up sign-in (the first admin) while it is off; once on, who is signed in, the
- * password, the devices signed in, and signing out. Admins also get Users.
- */
+/** Settings › Account: set up sign-in while it is off; then who is signed in, the password, the devices and Sign Out.
+ *  Admins also get Users. */
 export function AccountSection() {
   const qc = useQueryClient();
   const auth = useConfig((s) => s.config?.auth);

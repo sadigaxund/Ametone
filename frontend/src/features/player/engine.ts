@@ -28,10 +28,7 @@ export function getAudio(): HTMLAudioElement {
 }
 export const allAudio = () => all();
 
-/**
- * Listen to the player's sound: both elements get the listener and only the playing one's events pass (the other is
- * silent, or a track fading out whose pause and end are not the player's).
- */
+/** Listen to the player's sound: both elements get the listener, and only events of the one playing now pass. */
 export function onAudio(type: keyof HTMLMediaElementEventMap, fn: (el: HTMLAudioElement, e: Event) => void) {
   for (const el of all()) el.addEventListener(type, (e) => { if (el === getAudio()) fn(el, e); });
 }
@@ -47,10 +44,8 @@ export const followStat = (from: number, to: number) => {
   if (armedStatId === from) armedStatId = to;
 };
 
-/**
- * Point the element at a track. `autoplay` mirrors `playById`; `startAt` is the resume position
- * (resume restores paused and does not arm the play count).
- */
+/** Point the element at a track. `startAt` is the resume position; a resume restores paused and does not arm the play
+ *  count. */
 export function loadTrack(track: LibraryItem, opts: { autoplay: boolean; startAt?: number }) {
   // The end of a track asked for a crossfade: the next one goes on the other element, this one fades out.
   if (takeFadeRequest() && opts.autoplay) {

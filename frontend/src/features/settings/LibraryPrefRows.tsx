@@ -8,9 +8,7 @@ import { InfoLabel } from "./InfoLabel";
 import { StartViewPicker } from "./StartViewPicker";
 import { SeparatorField, useCanSetSeparator } from "@/features/metadata/SeparatorField";
 
-/**
- * Daily Stories and, right under it, Library Opens On: the first rows of Settings › Library (* Library Opens On moved up beside it).
- */
+/** Daily Stories and Library Opens On: the first rows of Settings › Library. */
 export function DailyStoriesRow() {
   const library = useServerSaveMode();
   const stories = useDailyStories();

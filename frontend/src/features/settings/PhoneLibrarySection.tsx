@@ -21,11 +21,8 @@ function useRefresh() {
   return () => qc.invalidateQueries();
 }
 
-/**
- * Settings › Library in the Android app. The phone's one music folder (everything in it
- * is the phone's library; imports are copied into it), Rescan, Backup and Connect to a Server. With a server: the
- * same folder (shown as On This Phone beside the server's library) and the way back to the phone's own library.
- */
+/** Settings › Library in the Android app: the Music Folder, Rescan, Backup and Connect to a Server. With a server, the
+ *  same folder beside it and the way back to the phone's own library. */
 export function PhoneLibrarySection() {
   const refresh = useRefresh();
   const [busy, setBusy] = useState<string | null>(null);
