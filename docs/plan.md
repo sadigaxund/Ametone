@@ -16,7 +16,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
   - **Artists:** a plugin may answer `artists` as a list, used as it is. A text is never split at commas, names hold them ("Earth, Wind & Fire"). Without the list, `author` stays one artist as today.
   - **Album:** plugins answer it already, Ametone drops it.
   - **Year:** a plugin may answer `year`, the release's. Without it, the year of `upload_date` as today (a song released in 1987 and uploaded in 2021 says 2021).
-  - **Track number** (into the Track tag) and **genre**, where the source knows them, as optional answers too.
+  - **Track number**, an optional answer, into the Track tag. No source here names a genre reliably (archive.org's subjects mix genres with venues and band names), so Genre stays empty.
   - The plugins: the links' one takes artists from the embedded player, album, year and track number from the page; the video one takes artists, album and release year where a music track names them, a plain video keeps its channel name and upload year; both archive.org ones answer all creators, not only the first, and the track number.
   - Names and ids come from title, album and artist, so a track imported before would come in a second time under its fuller name: an import of several looks for the source item itself and leaves it alone when the library has it whole.
   - With it: the guide's Writing a Plugin page, `docs/spec/import.md`, a guard with a stand-in plugin, new plugin versions.
