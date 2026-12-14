@@ -1,16 +1,16 @@
 # Roles
 
-Who may see and do what (owner 2026-12-13: one place, "so that it does not drift nor gets forgotten"). Written from what the server enforces (`need()` in `backend/ametone/app.py`) and from the owner's decisions.
+Who may see and do what. The server enforces it (`need()` in `backend/ametone/app.py`).
 
 ## Rules
 
-- **ROL-01** Three roles: **Listener** plays, **Editor** also changes the music, **Admin** also changes the server. Each has everything the one before it has. _(code: backend/ametone/auth.py `at_least`)_
-- **ROL-02** The server decides. Every request is checked there, whatever the page shows. The page only hides. _(code: app.py `need`, guard backend/tests/roles_check.py)_
-- **ROL-03** What a role cannot use is not shown: no greyed-out fields, no "only an admin can" notes (owner 2026-12-13; replaces SET-45). _(queued, docs/plan.md)_
-- **ROL-04** The music, its details and the Browse pictures are shared by everyone on the server. Playlists, Favorites, plays, stats, pins, Looks, EQ profiles and share links are each person's own, and no role sees another person's, admins included. _(code: accounts.py)_
+- **ROL-01** Three roles: **Listener** plays, **Editor** also changes the music, **Admin** also changes the server. Each has everything the one before it has.
+- **ROL-02** The server decides. Every request is checked there, whatever the page shows. The page only hides.
+- **ROL-03** What a role cannot use is not shown: no greyed-out fields, no "only an admin can" notes.
+- **ROL-04** The music, its details and the Browse pictures are shared by everyone on the server. Playlists, Favorites, plays, stats, pins, Looks, EQ profiles and share links are each person's own, and no role sees another person's, admins included.
 - **ROL-05** A new action, screen, setting or route gets its line in the tables below in the same commit that adds it. When nothing is decided, it starts as admin only and the owner is asked.
-- **ROL-06** New people start as Listener, on a server without a library as Editor (there is nothing to listen to there, SET-50). The last admin stays an admin and cannot be removed, and nobody removes their own account. _(code: auth.py `update_user`, `delete_user`)_
-- **ROL-07** A role is the same in every app: the server's web page, the Android app and the desktop app on a server show the same things. Connected to a server, the desktop app goes by your role there; this computer's own things (its plugins, its server list) stay yours. _(code: configStore.ts `rolesIn`)_
+- **ROL-06** New people start as Listener, on a server without a library as Editor (there is nothing to listen to there, SET-50). The last admin stays an admin and cannot be removed, and nobody removes their own account.
+- **ROL-07** A role is the same in every app: the server's web page, the Android app and the desktop app on a server show the same things. Connected to a server, the desktop app goes by your role there; this computer's own things (its plugins, its server list) stay yours.
 
 **No role applies** (everything is allowed) with sign-in off, in the desktop app with a folder on this computer, and to music that only lives on your own phone.
 
@@ -71,5 +71,5 @@ Who may see and do what (owner 2026-12-13: one place, "so that it does not drift
 
 Notes:
 
-1. Everyone with an account may save tracks as files (owner 2026-12-13). A switch per person comes later, if it is ever needed.
+1. Everyone with an account may save tracks as files. A switch per person comes later, if it is ever needed.
 2. Where the library of a server that uses another one is (its addresses in `/config`, `GET /remote/servers`) is read by that server's admins only. The address share links are made with is not hidden: it is in every link.
