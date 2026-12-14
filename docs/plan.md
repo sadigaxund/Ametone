@@ -4,7 +4,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ## Open
 
-Nothing at the moment.
+- [ ] **The whole list comes back after a restart of the app.** When the app is closed or the system ends it, the next start brings back only the track (`features/player/restore.ts`), so Next does nothing, Previous only starts the track again, and the one-track list replaces the real one on the server for every device. To build: the list, its order and the place in it, Up Next, Shuffle, Repeat and the list's name come back with the track, also without the server and in the phone's own library, and a restored player never overwrites the server's list with less than it had. With it: a guard that starts the page again as the same device and checks Next, Previous, Pause and Play, and the rule in `docs/spec/player.md`.
 
 ## Later
 
