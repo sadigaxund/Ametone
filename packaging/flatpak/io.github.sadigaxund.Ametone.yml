@@ -1,7 +1,5 @@
-# Ametone as a Flatpak bundle (id io.github.sadigaxund.Ametone), built in CI and attached to each release. The desktop
-# app is ametone-desktop-<version>-linux-x64.tar.gz (packaging/build-desktop.sh), filled in below by render.py;
-# Python's packages come from python3-deps.json (made in CI, packaging/README.md); ffmpeg is built here with
-# rubberband (speed and key effects) and libmysofa (headphone 3D).
+# Ametone as a Flatpak bundle: the desktop tarball (filled in by render.py), Python's packages from python3-deps.json, and
+# an ffmpeg with rubberband and libmysofa. How to build: packaging/README.md.
 id: io.github.sadigaxund.Ametone
 runtime: org.freedesktop.Platform
 runtime-version: '25.08'

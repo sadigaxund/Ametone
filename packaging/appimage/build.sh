@@ -1,9 +1,6 @@
 #!/bin/sh
-# The AppImage: the desktop folder (packaging/build-desktop.sh) plus its own Python (python-build-standalone, through
-# uv), ffmpeg (a static GPL build) and Deno, so it runs on any recent Linux. Made in CI (.github/workflows/desktop.yml).
-#
-# Needs: dist/ametone-desktop-<version>-linux-x64 (build-desktop.sh), uv, curl, unzip, tar.
-# Usage: packaging/appimage/build.sh <version>
+# The AppImage: the desktop folder plus its own Python, ffmpeg and Deno, so it runs on any recent Linux.
+# Needs dist/ametone-desktop-<version>-linux-x64 (build-desktop.sh), uv, curl, unzip and tar. Usage: build.sh <version>
 set -eu
 VERSION=${1:?usage: packaging/appimage/build.sh <version>}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -25,9 +22,8 @@ cp -r "$(readlink -f "$(dirname "$(dirname "$PY")")")" "$APPDIR/runtime/python"
 [ ! -L "$APPDIR/runtime/python" ] && [ -x "$APPDIR/runtime/python/bin/python3" ] || { echo "runtime/python is not a real Python" >&2; exit 1; }
 "$APPDIR/runtime/python/bin/python3" -m pip install --no-cache-dir --no-warn-script-location -r "$ROOT/packaging/requirements.txt"
 
-# ffmpeg and ffprobe: a static GPL build (rubberband for speed and key effects, where the build has it).
-# The newest numbered release build (BtbN keeps only the current ones, so a fixed version disappears).
-# With GITHUB_TOKEN (the workflow's own, read-only) the API's rate limit is per repository, not per runner address.
+# ffmpeg and ffprobe: the newest numbered static GPL build (BtbN keeps only the current ones).
+# GITHUB_TOKEN makes the API rate limit count per repository instead of per runner address.
 FF=$(curl -sSfL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest |
   grep -oE '"browser_download_url": *"[^"]*/ffmpeg-n[0-9.]+-latest-linux64-gpl-[0-9.]+\.tar\.xz"' |
   grep -oE 'https://[^"]+' | sort -V | tail -1)

@@ -10,6 +10,10 @@ FastAPI app serving the React single-page frontend built into `frontend/dist`. T
 
 Who may see and do what is in `docs/spec/roles.md`. A new action, screen, setting or route gets its line there in the same commit (ROL-05).
 
+## Comments
+
+At most two lines, saying plainly what the code does: no justifying, no history (PRC-22).
+
 ## Reporting issues
 
 An issue is named only after reading the code that produces it: give the file and line. A guess from a screenshot or a description is labelled unconfirmed and is never fixed on that basis.

@@ -1,9 +1,7 @@
 name: Desktop packages (Linux)
 
-# When a release is published (gh release create, the last release step): the desktop app as a tarball, an AppImage
-# and a Flatpak bundle, plus docker-compose.yml and SHA256SUMS, attached to that release (no Flathub or AUR for now:
-# owner, 2026-12-09). "Run workflow" builds them from any branch or tag: as a test (kept as the run's artifacts), or
-# attached to that tag's release.
+# On a published release: the desktop tarball, AppImage, Flatpak bundle, docker-compose.yml and SHA256SUMS, attached to it.
+# "Run workflow" builds them from any branch or tag, as a test or for that tag's release.
 on:
   release:
     types: [published]

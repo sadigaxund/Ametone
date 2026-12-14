@@ -20,15 +20,10 @@ ENV PYTHONUNBUFFERED=1
 ENV PUID=568
 ENV PGID=568
 
-# Optional: Set to a path inside the container to save files server-side
-# If unset, files are streamed directly to the browser.
-# The library archive (originals + metadata sidecars) lives under
-# $SAVE_DIRECTORY/.ametone, so the same volume covers it.
+# SAVE_DIRECTORY: where the library is kept, with its .ametone folder. Unset: files go to the browser.
 # ENV SAVE_DIRECTORY=/music
 
-# Working cache + metadata.db (SSD-friendly). Kept separate from the media
-# library so they can live on different disks. The DB is rebuilt from the
-# sidecars on startup, so this volume is optional/disposable.
+# Work cache and metadata.db, kept apart from the library. Disposable: the index is rebuilt from the sidecars.
 ENV CACHE_DIRECTORY=/cache
 
 # Set the working directory in the container

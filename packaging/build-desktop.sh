@@ -1,11 +1,6 @@
 #!/bin/sh
-# The Linux desktop app as one folder and tarball: dist/ametone-desktop-<version>-linux-x64.tar.gz. The Flatpak and the
-# AppImage are both made from it (packaging/flatpak, packaging/appimage). Python, ffmpeg and Deno are not in it: the
-# Flatpak brings its own, the AppImage adds them.
-#
-# Needs: frontend/dist built (cd frontend && npm ci && npm run build) and desktop/ installed (cd desktop && npm ci:
-# Electron, and @electron/fuses for desktop/fuses.mjs).
-# Usage: packaging/build-desktop.sh <version>
+# The Linux desktop app as one folder and tarball, which the Flatpak and the AppImage are made from. Python, ffmpeg and
+# Deno are not in it. Needs frontend/dist and desktop/ installed (npm ci). Usage: packaging/build-desktop.sh <version>
 set -eu
 VERSION=${1:?usage: packaging/build-desktop.sh <version>}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

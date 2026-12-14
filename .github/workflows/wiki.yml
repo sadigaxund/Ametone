@@ -1,8 +1,7 @@
 name: Guide to wiki
 
-# When a release is published: docs/guide/ becomes the wiki (.github/scripts/guide_to_wiki.py), so the wiki always
-# matches the latest release. The wiki must exist first: create any one page on GitHub once (Wiki › Create the first
-# page); this job replaces it. "Run workflow" copies a branch or tag by hand.
+# On a published release, docs/guide/ becomes the wiki (.github/scripts/guide_to_wiki.py); "Run workflow" does it by hand.
+# The wiki needs one page made on GitHub first; this job replaces it.
 on:
   release:
     types: [published]

@@ -29,9 +29,7 @@ fi
 
 # /app (the code and the built page) stays root's: the server only reads it, so it cannot change its own code.
 
-# Working cache + metadata.db. Unlike the media library this is disposable
-# (the DB rebuilds from the sidecars), so we ensure it's writable by the app
-# user even when mounted as a volume.
+# Work cache and metadata.db: must be writable by the app user, also as a volume.
 CACHE_DIRECTORY=${CACHE_DIRECTORY:-/cache}
 mkdir -p "$CACHE_DIRECTORY" 2>/dev/null || true
 chown -R $PUID:$PGID "$CACHE_DIRECTORY" 2>/dev/null || \
@@ -75,9 +73,8 @@ if [ -n "$SAVE_DIRECTORY" ]; then
     fi
 fi
 
-# Source plugins (AMETONE_PLUGINS) are installed by Ametone itself, into /cache/plugins, in the background; newer
-# releases are only looked up (Update in Settings installs one). YTDLP_AUTO_UPDATE=0 (the setting from before plugins)
-# still turns that lookup off.
+# Source plugins (AMETONE_PLUGINS) are installed by Ametone itself into /cache/plugins, in the background.
+# YTDLP_AUTO_UPDATE=0 turns the lookup of newer releases off.
 if [ "${YTDLP_AUTO_UPDATE:-1}" = "0" ]; then
     export AMETONE_NO_PLUGIN_UPDATE=1
 fi
