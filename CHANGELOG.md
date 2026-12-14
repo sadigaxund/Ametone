@@ -14,6 +14,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - After a queued track from outside the list, the list goes on from its place and not from its second track.
 - The silence Trim slider no longer moves a cut you set yourself, or the one a track was saved with. Trim off gives back the whole track where you set no cut.
 - A slow answer no longer makes the apps say that the server cannot be reached. Play in Import waits while the server fetches the track, shows it on the button, and a second press stops it.
+- Deleting a track that is open in the editor with changes no longer asks about it when you edit another one.
 - A Music Folder track in Up Next stays there when the library is loaded again.
 
 ## [2026.12.10] - 2026-12-14

@@ -131,7 +131,7 @@ const limited = (real: () => Promise<Response>) => Promise.race([
   new Promise<never>((_, no) => setTimeout(() => no(new DOMException("The server did not answer in time", "TimeoutError")), START_WAIT)),
 ]);
 
-/** Try the server again now (the banner's Retry). */
+/** The banner's Retry. */
 export const retryServer = () => void check();
 
 /** Where an answer is remembered: the library list whole, whatever `since` asked. */

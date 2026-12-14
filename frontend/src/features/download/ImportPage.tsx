@@ -41,6 +41,12 @@ function EditPage({ id }: { id: number }) {
     entered.current = true;
     void enterEdit(id).then((ok) => { if (!ok) setFailed(true); });
   }, [id, canEdit]);
+  // Open and then not any more, with this page still here: the track was deleted on another device.
+  const was = useRef(false);
+  useEffect(() => {
+    if (was.current && !open) setFailed(true);
+    was.current = open;
+  }, [open]);
   if (failed) {
     return (
       <EmptyState icon={<CircleAlert aria-hidden />} title="Track not found" description="It may have been deleted."

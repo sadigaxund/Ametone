@@ -1,6 +1,7 @@
 // Import's edit mode: Edit opens a library track in Import from its original, with Cancel and Save; Import's own work
 // is set aside meanwhile. Save: saveEdit.ts.
 import { coverUrl, editSource, getTrack, type LibraryItem, type LibraryItemDetail } from "@/api";
+import { ApiError } from "@/api/client";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { metaFrom, toPatch } from "@/features/library/edit/draft";
@@ -168,6 +169,9 @@ export async function openInImport(id: number, back: string): Promise<boolean> {
   return true;
 }
 
+/** Deleted on another device, as far as the server says. */
+const deleted = (id: number) => getTrack(id).then(() => false, (e: unknown) => e instanceof ApiError && e.status === 404);
+
 /** The editor's page shows: its track opens, or is open already. Another track open with changes is asked about first.
  *  False: no such track. */
 export async function enterEdit(id: number): Promise<boolean> {
@@ -177,7 +181,7 @@ export async function enterEdit(id: number): Promise<boolean> {
     if (from) useEditTrack.setState({ editing: { ...ed, back: from } }); // Edit pressed again, from another page
     return true;
   }
-  if (ed && editChanged()) {
+  if (ed && editChanged() && !(await deleted(ed.detail.id))) {
     const drop = await confirm({ title: "Discard your changes?", description: "Another track is still open in the editor with changes that are not saved.", confirmLabel: "Discard Changes", cancelLabel: "Keep Editing", destructive: true });
     if (!onEditorPage(id)) return true; // gone elsewhere meanwhile
     if (!drop) {

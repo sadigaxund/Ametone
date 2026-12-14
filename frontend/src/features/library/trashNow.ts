@@ -2,6 +2,7 @@
 // before the server is asked; the server moves the files behind them. A refusal puts its row back where it was.
 import { deleteForever, deleteTrack, restoreTrack, type LibraryItem, type PlaylistSummary, type TrashItem, type TrashList } from "@/api";
 import { queryClient } from "@/app/queryClient";
+import { endEditOf } from "@/features/download/edit/deletedTrack";
 import { usePlayer } from "@/features/player";
 import { libraryKey, playlistsKey } from "./data";
 
@@ -97,6 +98,7 @@ export async function trashNow(items: LibraryItem[]): Promise<LibraryItem[]> {
     try {
       const r = await deleteTrack(t.id);
       lowerCounts(r.trashed?.playlists);
+      endEditOf(t.id);
     } catch (e) {
       console.warn("Move to the Trash failed", e);
       putBack(t);
