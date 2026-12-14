@@ -12,6 +12,7 @@ Scripts marked "own backend" start a backend on a free port with a throwaway lib
 - `play-separately-check.mjs`: PLY-46, the switch on and off while playing: own player, in no device list, nobody stopped, then back in the shared player. Own backend, Chromium.
 - `deleted-edit-check.mjs`: NAV-6, a track moved to the Trash here or on another device leaves the editor without a question. Own backend, Chromium.
 - `link-list-check.mjs`: IMP-68, a link to several tracks through a stand-in plugin: whole, in part, private, empty, and one that names a track. Own backend, Chromium.
+- `restart-list-phone-check.mjs <app build>`: PLY-48 in the phone's own library. Stand-in for the Android plugin. Build as for `phone-editor-check.mjs`.
 - `restart-list-check.mjs`: PLY-48, the app closed and opened again as the same device: Play, Pause, Next, Previous, Up Next, Shuffle, the server's list, a restarted server. Own backend, Chromium. About 2 minutes.
 - `unresolved-check.mjs [folder for screenshots]`: LIB-26, LIB-50 and Move to Unresolved at computer and phone width: a tap plays, Review, Resolve, an unchanged save resolves, Resolve All. Own backend.
 - `opened-file-check.mjs <app build> [folder for screenshots]`: PLY-47 and IMP-73, a file opened with the Android app (full player, Import, nothing kept), and Import's player off the screen. Stand-in for the Android plugins.

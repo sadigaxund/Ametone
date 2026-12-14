@@ -45,6 +45,7 @@ export async function startBackend(label, extra = {}) {
   const port = await freePort();
   const env = { ...process.env, SAVE_DIRECTORY: lib, CACHE_DIRECTORY: cache, AMETONE_NO_DEFAULT_PLUGINS: "1", LIBRARY_WRITE_DELAY: "0", AMETONE_AUTH: "off" };
   delete env.REMOTE_URLS;
+  delete env.AMETONE_PLUGINS; // no plugins from the shell
   Object.assign(env, extra); // undefined leaves one out
   const run = () => spawn(process.env.AMETONE_PYTHON || "python3",
     ["-m", "uvicorn", "ametone.app:app", "--app-dir", path.join(REPO, "backend"), "--host", "127.0.0.1", "--port", String(port)],
