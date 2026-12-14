@@ -1,11 +1,8 @@
-// The library editor uses Import's effects card (one store, one set of controls). While the editor's Effects tab is
-// open, Import's settings are set aside and the track's own effects fill the card; leaving puts Import's back.
-// Changes in the editor never reach Import's preview (setPreviewHold).
+// A saved track's effects as the effects card's controls, for Import's edit mode.
 import type { TrackEffects } from "@/api";
-import { setPreviewHold } from "@/features/download/preview/controller";
 import { BANDS } from "@/features/download/effects/eqProfiles";
 import { ENHANCE_INTENSITY } from "@/features/download/effects/options";
-import { EFFECT_DEFAULTS, useEffects, type EffectsState } from "@/stores/downloadEffects";
+import { EFFECT_DEFAULTS, type EffectsState } from "@/stores/downloadEffects";
 
 type SavedFx = Record<string, unknown>;
 const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
@@ -60,27 +57,4 @@ export function stateFromTrack(eff: TrackEffects | undefined): EffectsState {
   s.normalize = e.normalize !== false;
   if (e.normalize_i != null) s.normalizeI = String(e.normalize_i);
   return s;
-}
-
-let importSet: EffectsState | null = null;
-
-const snapshot = (): EffectsState => {
-  const all = useEffects.getState() as unknown as Record<string, unknown>;
-  return Object.fromEntries(Object.keys(EFFECT_DEFAULTS).map((k) => [k, all[k]])) as unknown as EffectsState;
-};
-
-/** The editor's Effects tab opens: keep Import's settings aside, show the track's. */
-export function borrowEffects(track: EffectsState) {
-  if (!importSet) importSet = snapshot();
-  setPreviewHold(true);
-  useEffects.getState().patch(track);
-}
-
-/** The tab closes: Import gets its own settings back. Returns the editor's settings as they were (its draft). */
-export function returnEffects(): EffectsState {
-  const editor = snapshot();
-  if (importSet) useEffects.getState().patch(importSet);
-  importSet = null;
-  setPreviewHold(false);
-  return editor;
 }
