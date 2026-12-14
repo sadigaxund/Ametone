@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "my-you-eye";
 import { InfoLabel } from "@/features/settings/InfoLabel";
 
 /**
- * One of Import's two cards (owner, 2026-12-06, mock https://claude.ai/artifact/QrnnZPcPubsr2YfEe6xWj1): Files on top,
+ * One of Import's two cards (owner, 2026-12-06): Files on top,
  * Search under it, the same on a computer and a phone. The explanation sits in the title's (i).
  */
 export function ImportCard({ title, info, label, children }: { title: string; info: string; label?: string; children: ReactNode }) {

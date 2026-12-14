@@ -75,8 +75,7 @@ export function BarButton({ label, tip, onClick, children, pressed, wide, badge 
         className={`relative grid h-full ${wide ? "px-3" : "w-10"} ${badge ? "rounded-r-[calc(var(--radius-ui)-1px)]" : ""} cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-[1.0625rem] [&>span>svg]:size-[1.0625rem]`}
       >
         {children}
-        {/* A count badge over the bar's top-right corner (owner, 2026-12-06, mock B
-            https://claude.ai/artifact/BSRtWWXHLntw3zKEhijZHz): the icon stays centred whatever the number. Only on the
+        {/* A count badge over the bar's top-right corner (owner, 2026-12-06, mock B): the icon stays centred whatever the number. Only on the
             bar's last button; the bar lets it show past its edge. */}
         {badge && <span data-corner-badge className="pointer-events-none absolute -right-2 -top-2 z-10">{badge}</span>}
       </button>

@@ -1,4 +1,4 @@
-// A processing-only server (docs/plan.md, 2026-12-08; mock https://claude.ai/artifact/KukJ28hGFCwqhc93gtH7CM part 2):
+// A processing-only server (docs/plan.md, 2026-12-08):
 // a server without a library, used by the Android app for Import. The phone keeps its own library; the server's
 // sources, preview, effects and rendering do the work, and a saved track lands in the Music Folder.
 import { phoneFetch } from "./local";

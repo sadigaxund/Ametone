@@ -127,8 +127,7 @@ html[data-lib-locked] #app-main {
 /* Settings › Display › Adjust: only the background stays (the image, its dim and readability layers, the rain). */
 html[data-adjusting] .backdrop ~ * { visibility: hidden; }
 
-/* Settings rows on phones, layout A (owner, 2026-12-06; mock https://claude.ai/artifact/QaHVnuKcJ9h2GuBDHwc1vE;
-   upstream: sadigaxund/my-you-eye#166): short
+/* Settings rows on phones (upstream: sadigaxund/my-you-eye#166): short
    controls (switch, menu, number, buttons, a chooser marked data-short) sit at the right end of the name's line, wrapping under it, still right,
    when they do not fit; choosers, sliders, text fields and controls marked data-wide take a full-width line under the description. The library
    switches at 24rem to a label | fixed-width control layout that squeezes the text on phones (my-you-eye-notes.md). */

@@ -11,7 +11,7 @@ import { ImportCard } from "./ImportCard";
 import { openDropped, PageDrop } from "./PageDrop";
 
 /**
- * Import (owner, 2026-12-06, mock A https://claude.ai/artifact/QrnnZPcPubsr2YfEe6xWj1): a Files card on top (the drop
+ * Import (owner, 2026-12-06): a Files card on top (the drop
  * zone, Choose Folder, Delete After Import) and a Search card under it when the server has a source plugin (link or
  * words, one choice per source when there are two or more, the results inside it). The phone has the same two cards
  * (phone/PhoneSourcePanel.tsx).

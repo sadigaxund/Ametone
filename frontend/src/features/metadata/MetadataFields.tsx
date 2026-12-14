@@ -31,8 +31,7 @@ const albumSuggest = fieldSuggest("album");
 const yearSuggest = fieldSuggest("year");
 
 /**
- * Compact metadata grid, M1 (approved 2026-12-03) with the fields of mock B (owner, 2026-12-06,
- * https://claude.ai/artifact/TvHZUv6ncebrBMcn97Goch): the cover spans Title and Subtitle (a smaller cover on phones,
+ * Compact metadata grid: the cover spans Title and Subtitle (a smaller cover on phones,
  * so they keep their width); then Artist on its own line (the field that grows most: nothing sits beside it, so no
  * gap opens), Album beside Year (2:1), Genre on its own line.
  */

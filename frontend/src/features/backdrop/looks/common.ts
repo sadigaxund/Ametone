@@ -1,4 +1,4 @@
-// Shared by the backdrop looks (docs/plan.md 15.8, mock https://claude.ai/artifact/UpxUCezWZ8enCV9farUxzM).
+// Shared by the backdrop looks (docs/plan.md 15.8).
 import type { Rgb } from "../colours";
 import type { HitKind } from "../musicCore";
 

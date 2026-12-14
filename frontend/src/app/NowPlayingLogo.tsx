@@ -1,4 +1,4 @@
-// The logo as Now Playing (docs/plan.md 15.8, mock https://claude.ai/artifact/UpxUCezWZ8enCV9farUxzM): its bars move
+// The logo as Now Playing (docs/plan.md 15.8): its bars move
 // while music plays (lows, mids, highs) or Background Sound plays (a slow sway). It is a global pause button: a tap
 // pauses everything playing and the next tap resumes the same. Paused it shows three dots, however the pause came
 // (the logo, the player, headphones, the notification: owner, 2026-12-06), and a tap resumes. Only with nothing
