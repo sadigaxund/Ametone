@@ -9,7 +9,10 @@ const srv = await startBackend("separate");
 process.on("uncaughtException", async (e) => { console.error(e); await srv.stop(); process.exit(1); });
 const mp3 = path.join(srv.dir, "a.mp3");
 tone(mp3, 240, 220);
-for (const [i, t] of ["Alpha", "Bravo", "Charlie"].entries()) await srv.upload({ id: `sep${i}`, title: t, audio: mp3 });
+for (const [i, t] of ["Charlie", "Bravo", "Alpha"].entries()) {
+  await srv.upload({ id: `sep${i}`, title: t, audio: mp3 });
+  await sleep(1100); // the newest is first in the list: Alpha, Bravo, Charlie
+}
 
 const browser = await chromium.launch({ args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required"] });
 async function open(width = 1400) {

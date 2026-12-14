@@ -10,7 +10,10 @@ const { check, finish } = reporter();
 const srv = await startBackend("player-away");
 const wav = path.join(srv.dir, "a.mp3");
 tone(wav, 240, 220);
-for (const [i, t] of ["Alpha", "Bravo", "Charlie"].entries()) await srv.upload({ id: `away${i}`, title: t, audio: wav });
+for (const [i, t] of ["Charlie", "Bravo", "Alpha"].entries()) {
+  await srv.upload({ id: `away${i}`, title: t, audio: wav });
+  await sleep(1100); // the newest is first in the list: Alpha, Bravo, Charlie
+}
 const U = new URL(srv.base);
 
 // The second device reaches the server through this: `mute` lets nothing more through either way, like a dead line.
