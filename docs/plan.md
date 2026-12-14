@@ -22,11 +22,11 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
   - A tap on a track in Unresolved plays it. The heart's place holds a Review button that opens that track in the editor.
   - Move to Unresolved, in a track's menu and in the selection's Actions, for those who may edit.
   - Fix: an edit that changes nothing does not take a track out of Unresolved in the Android app and the desktop app on a server (the row leaves and comes back). `merge.merge_edit` drops the unchanged details and `library_patch` then skips the edit. Review and Save is affected too.
-  - Proposed: the import choices become Add, Review, Review Later.
+  - The three choices of every import (the review of several files, This Phone, plugin results, a new Music Folder) become Add, Review, Review Later.
 - [ ] Open with Ametone on Android:
   - The app is offered for audio files. The file plays at once in the full player over the Library. Nothing is saved, and a file that is already in the Music Folder plays as that track. No folder view.
-  - Proposed: no Add to Library; the heart's place in the full player holds an Import button that opens the file in Import.
-- [ ] Import's playback on a phone with the app in the background. Proposed: it pauses when the app leaves the screen and stays at its place. Computers stay as they are.
+  - No Add to Library and no new menu: for such a file the heart's place in the full player holds an Import button that opens it in Import.
+- [ ] Import's playback on a phone with the app in the background: it pauses when the app leaves the screen or the screen turns off, and stays at its place. Computers stay as they are.
 
 ## Later
 
