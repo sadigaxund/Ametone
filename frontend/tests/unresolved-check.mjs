@@ -39,6 +39,14 @@ for (const phone of [false, true]) {
   await row("Second").click();
   await sleep(1500);
   check(await p.evaluate(() => window.__els.some((e) => !e.paused && e.currentTime > 0) && location.hash === "#/library/unresolved"), `${at}: a tap plays the track`);
+  // The player: its panel on a computer, its sheet on a phone.
+  const heart = async () => {
+    if (phone) { await p.getByRole("button", { name: "Open player" }).first().click(); await sleep(900); }
+    const n = await p.getByRole("button", { name: /^(Unf|F)avorite$/ }).count();
+    if (phone) { await p.goBack(); await sleep(900); }
+    return n;
+  };
+  check((await heart()) === 0, `${at}: no heart in the player either`);
   await p.getByRole("button", { name: "Review Third", exact: true }).click();
   await sleep(1500);
   check(/#\/library\/edit\//.test(await p.evaluate(() => location.hash)), `${at}: Review opens the editor`);
@@ -50,6 +58,9 @@ for (const phone of [false, true]) {
   await p.getByRole("button", { name: "More actions for Fourth" }).click();
   await sleep(500);
   if (process.argv[2]) await p.screenshot({ path: path.join(process.argv[2], `unresolved-menu-${at}.png`) });
+  const entries = (await p.getByRole("menuitem").or(p.getByRole("dialog").getByRole("button")).allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+  check(entries.includes("Resolve") && entries.includes("Review") && entries.includes("Save File") && entries.includes("Delete")
+    && !entries.some((t) => /Favorite|Share|Add To$|^Add$|Keep/.test(t)), `${at}: its menu has only what makes sense (${entries.join(", ")})`);
   await menuItem("Resolve").click();
   await sleep(1200);
   check(await row("Fourth").count() === 0, `${at}: Resolve in the row's menu`);
@@ -76,6 +87,7 @@ for (const phone of [false, true]) {
   await p.getByRole("dialog").or(p.getByRole("alertdialog")).getByRole("button", { name: "Resolve All", exact: true }).click();
   await sleep(1500);
   check((await srv.items()).every((t) => !t.unresolved), `${at}: Resolve All empties it`);
+  check((await heart()) === 1, `${at}: resolved while it is in the player, the heart is back`);
   await srv.api("POST", "/playback/close", { device: "check" });
   await sleep(800);
   await ctx.close();

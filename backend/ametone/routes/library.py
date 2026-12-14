@@ -12,7 +12,7 @@ from ..render import clean_effects, find_original, merge_effects, get_audio_dura
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
 from .facets import fetch_artist_pfp_task
-from ..store import SIDECAR_LOCK, _abs, _note_served, _require_library, adopt_file, apply_metadata_edit, cleanup_stale_sidecars, discover_unindexed, get_unique_path, read_sidecar, record_saved_track, resolve_tracks, sanitize, sidecar_path_for, split_multi, write_sidecar
+from ..store import SIDECAR_LOCK, _abs, _note_served, _require_library, adopt_file, apply_metadata_edit, cleanup_stale_sidecars, discover_unindexed, get_unique_path, not_set_aside, read_sidecar, record_saved_track, resolve_tracks, sanitize, sidecar_path_for, split_multi, write_sidecar
 
 router = APIRouter()
 
@@ -498,6 +498,8 @@ def library_favorite(audio_id: int, payload: dict = Body(...)):
     if not d:
         raise HTTPException(status_code=404, detail="Track not found")
     tid = d.get("track_id") or ""
+    if fav:
+        not_set_aside(tid, at)
     if not accounts.is_primary():
         if merge.newer(accounts.favorite_at(tid), at):
             return {"favorite": tid in accounts.favorites(), "kept_server": True}

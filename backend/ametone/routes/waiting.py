@@ -44,7 +44,7 @@ def _apply(c: dict, offset: timedelta, editor: bool):
         return library_patch(audio_id, body)
     pid = str(c.get("playlist") or "")
     if kind == "playlist-add":
-        return playlist_add_track(pid, {"track_id": str(c.get("track") or "")})
+        return playlist_add_track(pid, {"track_id": str(c.get("track") or ""), "at": at})
     if kind == "playlist-remove":
         return playlist_remove_track(pid, str(c.get("track") or ""))
     if kind == "playlist-order" and isinstance(c.get("tracks"), list):

@@ -697,7 +697,8 @@ def _sorted(items: list, field: str, down: bool) -> list:
 
 def tracks(s: dict, items: list, playlist: Optional[dict]) -> list:
     """The share's tracks now, in order. `items`: the library (with listening fields); `playlist`: its source playlist
-    (only read for a link without its own `track_ids`)."""
+    (only read for a link without its own `track_ids`). Tracks in Unresolved are left out; their place is kept."""
+    items = [it for it in items if not it.get("unresolved")]
     if "track_ids" in s:
         by_id = {(it.get("track_id") or it.get("youtube_id")): it for it in items}
         return [by_id[t] for t in s["track_ids"] if t in by_id]

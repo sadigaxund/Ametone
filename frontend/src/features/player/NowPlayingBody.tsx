@@ -50,7 +50,7 @@ export function NowPlayingInfo({ track, large }: { track: LibraryItem; large?: b
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5">
         <TitleMarquee className={cn("font-bold", large ? "text-xl" : "text-lg")}>{trackTitle(track)}</TitleMarquee>
         <span className="-my-2 flex">
-          {track.file ? <ImportFileButton track={track} /> : <FavoriteButton />}
+          {track.file ? <ImportFileButton track={track} /> : !track.unresolved && <FavoriteButton />}
         </span>
         <TitleMarquee className="text-sm text-fg/80">{artistText(track)}</TitleMarquee>
         <PlayingElsewhere />

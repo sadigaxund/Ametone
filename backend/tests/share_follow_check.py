@@ -182,6 +182,39 @@ def main() -> int:
         check("name and picture stay", gone["title"] == "Night Drive" and color_of(a.get(f"/shares/{live['token']}/image")) == "g")
         check("and it can be changed again", a.patch(f"/shares/{live['token']}", json={"add": [T["One"]], "title": "Mine Now"}).status_code == 200)
 
+        # Unresolved: out of new links, hidden from guests where it was, back at its place once resolved.
+        four, sid = lib_["Four"]["id"], T["Four"]
+        pl2 = a.post("/playlists", json={"name": "Aside"}).json()["id"]
+        for t in ("One", "Four", "Two"):
+            a.post(f"/playlists/{pl2}/tracks", json={"track_id": T[t]})
+        a.patch(f"/library/{four}/favorite", json={"favorite": True})
+        kept, follows = share(a, kind="playlist", ref=pl2), share(a, kind="playlist", ref=pl2, follow=True)
+
+        def seen(token):
+            return [x["title"] for x in info(token)["items"]]
+
+        check("before: guests see all three", seen(kept["token"]) == seen(follows["token"]) == ["One", "Four", "Two"])
+        a.post("/library/set-aside", json={"ids": [four]}).raise_for_status()
+        time.sleep(5.5)
+        check("set aside: hidden from guests", seen(kept["token"]) == seen(follows["token"]) == ["One", "Two"], seen(kept["token"]))
+        check("its audio too", guest.get(f"/share/{kept['token']}/api/audio/{four}").status_code == 404)
+        check("the copy keeps its place", has(a, kept["token"]) == ["One", "Four", "Two"])
+        check("new links leave it out", has(a, share(a, kind="playlist", ref=pl2)["token"]) == ["One", "Two"]
+              and "Four" not in has(a, share(a, kind="favorites")["token"])
+              and "Four" not in has(a, share(a, kind="group", ref="artist\0Zed", track_ids=[T["Two"], sid])["token"])
+              and has(a, share(a, kind="tracks", track_ids=[sid, T["One"]])["token"]) == ["One"])
+        for what, r in (("a link of it alone", a.post("/shares", json={"duration": "24h", "title": "X", "kind": "track", "ref": sid})),
+                        ("adding it to a link", a.patch(f"/shares/{kept['token']}", json={"add": [sid]})),
+                        ("adding it to a playlist", b.post(f"/playlists/{b.post('/playlists', json={'name': 'B'}).json()['id']}/tracks", json={"track_id": sid})),
+                        ("a Favorite", b.patch(f"/library/{four}/favorite", json={"favorite": True}))):
+            check(f"refused: {what}", r.status_code == 409 and "Unresolved" in r.json()["detail"], r.text)
+        late = b.post("/changes", json={"changes": [{"id": "x1", "kind": "favorite", "track": sid, "favorite": True, "at": "2026-01-01T00:00:00Z"}]}).json()
+        check("a Favorite made earlier, while away, is taken", late["results"][0]["status"] == 200, late)
+        a.post("/library/resolve", json={"ids": [four]}).raise_for_status()
+        time.sleep(5.5)
+        check("resolved: back at its place", seen(kept["token"]) == seen(follows["token"]) == ["One", "Four", "Two"], seen(follows["token"]))
+        check("and still a Favorite", next(it for it in a.get("/library").json()["items"] if it["id"] == four)["favorite"])
+
         # A link from before this version, its source changed meanwhile, gets its copy once.
         srv.stop()
         path = os.path.join(lib, ".ametone", "shares.json")

@@ -68,7 +68,7 @@ def _values(it: dict, field: str) -> list:
 
 def group_tracks(items: list, ref: str) -> list:
     field, _, value = ref.partition("\0")
-    return [it for it in items if value and any(str(v).strip() == value for v in _values(it, field))]
+    return [it for it in items if value and not it.get("unresolved") and any(str(v).strip() == value for v in _values(it, field))]
 
 
 # ---- What the source holds now ----

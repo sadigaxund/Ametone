@@ -117,7 +117,7 @@ const ScreenBody = memo(function ScreenBody() {
     case "browse": return <BrowseScreen key={key} field={screen.field} value={screen.value} />;
     case "batch": return null; // redirects (LibraryScreens)
     case "link": return <LinkView key={key} link={screen.link} />;
-    case "shared": return <SharedLinkView key={key} token={screen.token} items={[...data.items, ...data.unresolved]} manualPlaylists={manual} />; // guests get Unresolved tracks too
+    case "shared": return <SharedLinkView key={key} token={screen.token} items={[...data.items, ...data.unresolved]} manualPlaylists={manual} />; // those in Unresolved too, which guests do not see
   }
 });
 

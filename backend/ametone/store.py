@@ -143,6 +143,16 @@ def resolve_tracks(audio_ids, back: bool = False) -> list:
     return done
 
 
+def not_set_aside(track_id: str, at: Optional[str] = None) -> None:
+    """Refuse a new Favorite, list entry or share of a track in Unresolved. `at`: one made earlier on a device that was
+    away is taken."""
+    when = merge.utc(at) if at else None
+    if when and datetime.datetime.now(datetime.UTC) - when > datetime.timedelta(minutes=1):
+        return
+    if (read_sidecar(track_id) or {}).get("unresolved"):
+        raise HTTPException(status_code=409, detail="This track is in Unresolved. Resolve it first.")
+
+
 def _name_untitled() -> None:
     """Tracks taken in without a title get their file's name."""
     for it in db.get_library():

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Body, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from .. import covers, share_source, writeback, shares
 from ..config import DIST_DIR, UI_DIR, db
-from ..store import _abs, _require_library
+from ..store import _abs, _require_library, not_set_aside
 from ..throttle import client_address
 
 router = APIRouter()
@@ -40,8 +40,9 @@ def _seed(kind: str, ref: str, items: list) -> list:
 
 
 def _given(ids, items: list) -> list:
-    """Tracks the page names (a Browse group as it shows it, or picked one by one), kept to this library's."""
-    have = {it.get("track_id") or it.get("youtube_id") for it in items}
+    """Tracks the page names (a Browse group as it shows it, or picked one by one), kept to this library's and without
+    those in Unresolved."""
+    have = {it.get("track_id") or it.get("youtube_id") for it in items if not it.get("unresolved")}
     return list(dict.fromkeys(str(t) for t in (ids if isinstance(ids, list) else []) if str(t) in have))
 
 
@@ -94,6 +95,9 @@ def create_share(body: dict = Body(...)):
         ids = [it.get("track_id") or it.get("youtube_id") for it in share_source.group_tracks(items, ref)]
     else:
         ids = _given(body.get("track_ids"), items) if kind in ("group", "tracks") else _seed(kind, ref, items)
+    if kind in ("track", "tracks") and not ids:
+        for tid in [ref] if kind == "track" else body.get("track_ids") or []:
+            not_set_aside(str(tid))
     try:
         made = shares.create(kind, ref, str(body.get("title") or ""), str(body.get("duration") or ""),
                              str(body.get("slug") or ""), bool(body.get("allow_save")),
@@ -113,6 +117,8 @@ def edit_share(token: str, body: dict = Body(...)):
     new address (`slug`: the old one stops working; the answer carries the new token), Keep Up to Date (`follow`)."""
     _require_library()
     follow = body.get("follow")
+    for tid in body.get("add") or []:
+        not_set_aside(str(tid))
     try:
         s = shares.get_mine(token)
         if follow is False and s and s.get("follow"):

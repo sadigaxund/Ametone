@@ -39,7 +39,7 @@ interface Props {
 /** One library track: cover, title, artists/genres, duration, favorite and menu. */
 export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel, manualPlaylists, inPlaylistId, leading, selectKind = "tracks" }: Props) {
   const canEdit = useCanEdit();
-  const toReview = selectKind === "unresolved" && canEdit;
+  const toReview = item.unresolved && canEdit; // in the heart's place, in every list
   // Per-row selectors: a track change re-renders only the rows whose state flips.
   const current = usePlayer((s) => s.track?.id === item.id);
   const playing = usePlayer((s) => s.track?.id === item.id && s.playing);
@@ -85,7 +85,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
               <Tooltip content="Review">
                 <Button size="icon-sm" variant="ghost" aria-label={`Review ${name}`} onClick={() => navigate(paths.edit(item.id))}><ListChecks aria-hidden /></Button>
               </Tooltip>
-            ) : <Tooltip content={item.favorite ? "Unfavorite" : "Favorite"}>
+            ) : !item.unresolved && <Tooltip content={item.favorite ? "Unfavorite" : "Favorite"}>
               <Button
                 size="icon-sm"
                 variant="ghost"

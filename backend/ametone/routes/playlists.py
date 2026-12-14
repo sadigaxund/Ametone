@@ -9,7 +9,7 @@ from .. import accounts, covers, share_source
 from ..render import normalize_cover
 from .. import writeback
 from ..config import db, log
-from ..store import _require_library, _save_playlist, playlist_cover_path, playlist_sidecar_path
+from ..store import _require_library, _save_playlist, not_set_aside, playlist_cover_path, playlist_sidecar_path
 
 router = APIRouter()
 
@@ -133,6 +133,7 @@ def playlist_add_track(pid: str, payload: dict = Body(...)):
         raise HTTPException(status_code=422, detail="track_id required")
     ids = pl["track_ids"]
     if tid not in ids:
+        not_set_aside(str(tid), payload.get("at"))
         ids.append(tid)
     return _save_playlist(pid, name=pl["name"], kind=pl["kind"], filters=pl["filters"],
                           sort=pl["sort"], track_ids=ids, has_cover=pl["has_cover"])

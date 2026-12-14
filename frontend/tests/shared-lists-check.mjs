@@ -135,7 +135,7 @@ for (const [label, viewport] of [["computer", { width: 1280, height: 860 }], ["p
   await shot("6-edit");
   await dialog.getByRole("switch", { name: "Keep Up to Date" }).click();
   await name.fill("My Own Name");
-  await dialog.getByRole("button", { name: "Save" }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("heading", { name: "My Own Name" }).waitFor();
   ok(await page.getByRole("button", { name: "Add Tracks" }).count() === 1, "switched off: a plain list with Add Tracks");
 

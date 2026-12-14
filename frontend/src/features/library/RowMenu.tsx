@@ -53,10 +53,10 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
         {onPick && !missing && <DropdownMenuItem onSelect={onPick}><SquareCheck aria-hidden /> Select</DropdownMenuItem>}
         {!missing && <><DropdownMenuItem onSelect={() => playNext(item)}><ListStart aria-hidden /> Play Next</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => enqueue(item)}><ListEnd aria-hidden /> Add to Queue</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void toggleFav(item)}>
+        {!item.unresolved && <DropdownMenuItem onSelect={() => void toggleFav(item)}>
           <Heart aria-hidden className={item.favorite ? "fill-current" : undefined} />
           {item.favorite ? "Unfavorite" : "Favorite"}
-        </DropdownMenuItem></>}
+        </DropdownMenuItem>}</>}
         {addTo && (
           <DropdownSubmenu>
             <DropdownSubmenuTrigger><ListPlus aria-hidden /> {addTo.label}</DropdownSubmenuTrigger>

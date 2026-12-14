@@ -9,6 +9,9 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Changed
+- Tracks in Unresolved no longer offer Favorite, Share, Add To and Keep Offline. Sharing a list leaves them out, and guests of a Shared list do not see them until they are resolved. Then they are back at their place.
+
 ### Fixed
 - The app opened again after it was closed, or after the phone ended it, has its whole list: Next and Previous work, and Up Next, Shuffle and Repeat are as they were. Before, only the track came back, and the other devices lost the list too.
 - After a queued track from outside the list, the list goes on from its place and not from its second track.

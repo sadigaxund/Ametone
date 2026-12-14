@@ -63,7 +63,7 @@ export function TrackSheet() {
               {s.missing ? <div className="px-1"><MissingNote item={s.item} /></div> : <div className="flex gap-2">
                 {big("Next", "Play Next", <ListStart aria-hidden />, () => playNext(s.item))}
                 {big("Queue", "Add to Queue", <ListEnd aria-hidden />, () => enqueue(s.item))}
-                {big(s.item.favorite ? "Unfavorite" : "Favorite", s.item.favorite ? "Unfavorite" : "Favorite", <Heart aria-hidden className={s.item.favorite ? "fill-current" : undefined} />, () => void toggleFav(s.item))}
+                {!s.item.unresolved && big(s.item.favorite ? "Unfavorite" : "Favorite", s.item.favorite ? "Unfavorite" : "Favorite", <Heart aria-hidden className={s.item.favorite ? "fill-current" : undefined} />, () => void toggleFav(s.item))}
                 {s.addTo && big("Add", s.addTo.label, <ListPlus aria-hidden />, () => {
                   // After the sheet's own Back entry is gone, or its Back pop would close this sheet too.
                   const to = s.addTo!;

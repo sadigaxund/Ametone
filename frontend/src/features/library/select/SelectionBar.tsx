@@ -25,6 +25,7 @@ function TracksBar() {
   const canEdit = useCanEdit();
   const canKeep = useKeepAvailable();
   const canSetAside = useCanSetAside() && canEdit && items.every((t) => t.id > 0 && !t.unresolved);
+  const aside = items.some((t) => t.unresolved); // no Favorite, Add To or Keep Offline for these
   const playlists = ctx?.manualPlaylists ?? [];
   const allFav = items.length > 0 && items.every((t) => t.favorite);
   const addTo = () => openAddTo({
@@ -45,11 +46,11 @@ function TracksBar() {
   }
   return (
     <ActionsBar what="tracks" actions={[
-      { label: "Add To", icon: <ListPlus aria-hidden />, onSelect: addTo },
+      !aside && { label: "Add To", icon: <ListPlus aria-hidden />, onSelect: addTo },
       { label: "Play Next", icon: <ListStart aria-hidden />, onSelect: selPlayNext },
       { label: "Add to Queue", icon: <ListEnd aria-hidden />, onSelect: selEnqueue },
-      { label: allFav ? "Unfavorite" : "Favorite", icon: <Heart aria-hidden className={allFav ? "fill-current" : undefined} />, onSelect: () => void selFavorite() },
-      canKeep && { label: "Keep Offline", icon: <ArrowDownToLine aria-hidden />, onSelect: selKeepOffline },
+      !aside && { label: allFav ? "Unfavorite" : "Favorite", icon: <Heart aria-hidden className={allFav ? "fill-current" : undefined} />, onSelect: () => void selFavorite() },
+      canKeep && !aside && { label: "Keep Offline", icon: <ArrowDownToLine aria-hidden />, onSelect: selKeepOffline },
       canSetAside && !ctx?.shareToken && { label: "Move to Unresolved", icon: <TriangleAlert aria-hidden />, onSelect: () => void selSetAside() },
       ctx?.shareFollows ? false : "-",
       ctx?.shareFollows ? false : ctx?.shareToken ? { label: "Remove", icon: <ListMinus aria-hidden />, destructive: true, onSelect: () => void selRemoveFromShare(ctx.shareToken!) }
