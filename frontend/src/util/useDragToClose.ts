@@ -7,7 +7,7 @@ const FLICK = { distance: 24, speed: 0.6 };
 /**
  * Drag a bottom sheet down by its content, rows and buttons included; put the returned ref on the (scrolling) content.
  * The library's Drawer has `dragArea="content"`, but a drag that starts on a button does nothing there, and a menu is
- * all buttons (.dev/port/my-you-eye-notes.md). The sheet is moved the library's way (`--sheet-dy`), so its closing
+ * all buttons. Upstream: sadigaxund/my-you-eye#197. The sheet is moved the library's way (`--sheet-dy`), so its closing
  * animation goes on from the finger. Content that is scrolled down scrolls back up first.
  */
 export function useDragToClose(close: () => void) {

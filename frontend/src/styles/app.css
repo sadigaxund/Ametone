@@ -179,6 +179,5 @@ html[data-waydroid] [data-player-island-bar] { background-color: var(--color-sur
 .pill-toast-slot-closing > .pill-toast-slot-inner { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .pill-toast-in, .pill-toast-out { animation: none; } .pill-toast-slot { transition: none; } }
 
-/* (i) texts that list options: each on its own line (VIS-27). Tooltip takes a plain string and runs the lines together
-   (noted for my-you-eye in .dev/port/my-you-eye-notes.md: Tooltip, line breaks). */
+/* (i) texts that list options: each on its own line (VIS-27). Tooltip runs the lines together. Upstream: sadigaxund/my-you-eye#196 */
 [data-radix-popper-content-wrapper] > [role="tooltip"] { white-space: pre-line; }
