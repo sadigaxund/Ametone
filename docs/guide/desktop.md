@@ -6,21 +6,54 @@ listens on the network, and only its window can use it. To use a server's librar
 
 ## Install
 
-Every release has these attached (Releases on GitHub):
+Every release has these attached (Releases on GitHub), except Nix, which installs straight from the repository.
 
-- **AppImage**: `Ametone-<version>-x86_64.AppImage`. Make it executable and run it:
-  `chmod +x Ametone-*.AppImage && ./Ametone-*.AppImage`. It brings its own Python, ffmpeg and Deno.
-- **Flatpak**: `Ametone-<version>-x86_64.flatpak`. `flatpak install --user Ametone-*.flatpak`, then start Ametone
-  from your app menu or with `flatpak run io.github.sadigaxund.Ametone`. It can open your Music and Downloads
-  folders; any other folder through the system's folder picker.
-- **Nix**: `nix run github:sadigaxund/Ametone/latest#ametone-desktop`, or
-  `nix profile add github:sadigaxund/Ametone/latest#ametone-desktop` for the app menu; `nix profile upgrade ametone-desktop`
-  updates it to the newest release. In a flake, put `github:sadigaxund/Ametone/latest` in your inputs and update with
-  `nix flake update ametone`. `latest` always points at the newest release, never at work that is not released yet;
-  a tag in its place (`github:sadigaxund/Ametone/v2026.12.8`) stays on that release.
-- **Tarball**: `ametone-desktop-<version>-linux-x64.tar.gz` holds the app without Python, ffmpeg or Deno, for
-  packaging it your own way. It runs with `./ametone` when `python3` has the server's packages
-  (`pip install -r packaging/requirements.txt` from the source) and `ffmpeg` is on the path.
+**AppImage** (`Ametone-<version>-x86_64.AppImage`). It brings its own Python, ffmpeg and Deno. Make it executable and
+run it:
+
+```sh
+chmod +x Ametone-*.AppImage
+./Ametone-*.AppImage
+```
+
+**Flatpak** (`Ametone-<version>-x86_64.flatpak`). It can open your Music and Downloads folders, and any other folder
+through the system's folder picker. Install it, then start Ametone from your app menu or with the second line:
+
+```sh
+flatpak install --user Ametone-*.flatpak
+flatpak run io.github.sadigaxund.Ametone
+```
+
+**Nix.** `latest` always points at the newest release, never at work that is not released yet. Run it once:
+
+```sh
+nix run github:sadigaxund/Ametone/latest#ametone-desktop
+```
+
+Install it, so it is in your app menu, and update it later:
+
+```sh
+nix profile add github:sadigaxund/Ametone/latest#ametone-desktop
+nix profile upgrade ametone-desktop
+```
+
+In a flake, add it to your inputs and to your packages, and update it with `nix flake update ametone`:
+
+```nix
+inputs.ametone.url = "github:sadigaxund/Ametone/latest";
+# in home.packages or environment.systemPackages:
+inputs.ametone.packages.${pkgs.stdenv.hostPlatform.system}.default
+```
+
+A tag in place of `latest` (`github:sadigaxund/Ametone/v2026.12.9`) stays on that release.
+
+**Tarball** (`ametone-desktop-<version>-linux-x64.tar.gz`). The app without Python, ffmpeg or Deno, for packaging it
+your own way. It runs when `python3` has the server's packages and `ffmpeg` is on the path:
+
+```sh
+pip install -r packaging/requirements.txt   # from the source, into the Python that runs it
+./ametone
+```
 
 ## First Start
 
