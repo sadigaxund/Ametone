@@ -123,7 +123,7 @@ await press(p, "Next");
 check((await title(p)) === "Bravo", "and the list goes on after it");
 
 // Closed for good: nothing comes back.
-await panel(p).getByRole("button", { name: "Close player" }).click({ force: true });
+await panel(p).getByRole("button", { name: "Close Player" }).click({ force: true });
 await sleep(1000);
 await p.close();
 p = await open();

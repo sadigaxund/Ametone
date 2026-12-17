@@ -22,12 +22,14 @@ interface Props {
   guest?: boolean;
   /** What the heart button shows instead of Favorites (a Shared list: the hearts given on that link). */
   heartLabel?: string;
+  /** The heart does not apply here: shown greyed, this says why (VIS-08). */
+  heartOff?: string;
 }
 
 /** Search, Filter, Sort, Direction and Favorites in one row; filter chips, "Clear all" and the count in a second.
  *  On a phone search takes a row of its own. */
-export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist Order", guest, heartLabel }: Props) {
-  const heartText = heartLabel ?? (guest ? "Show only tracks you hearted" : "Show favorites only");
+export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist Order", guest, heartLabel, heartOff }: Props) {
+  const heartText = heartOff ?? heartLabel ?? (guest ? "Show only tracks you hearted" : "Show favorites only");
   const { go, rest } = useRoute();
   const onFavRoute = rest[0] === "favorites";
   const ui = useListUi();
@@ -56,19 +58,22 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
             <SortControls field={v.sortField} options={sortOptions} items={items} />
           </div>
           <Tooltip content={heartText}>
-            <Button
-              size="sm"
-              pressed={favOn}
-              variant="secondary"
-              pressedVariant="primary"
-              aria-label={heartText}
-              onPressedChange={(on) => {
-                if (!on && onFavRoute) go(paths.all);
-                ui.patch({ favOnly: on && !onFavRoute });
-              }}
-            >
-              <Heart aria-hidden className={favOn ? "fill-current" : undefined} />
-            </Button>
+            <span className="inline-flex">
+              <Button
+                size="sm"
+                disabled={!!heartOff}
+                pressed={favOn && !heartOff}
+                variant="secondary"
+                pressedVariant="primary"
+                aria-label={heartText}
+                onPressedChange={(on) => {
+                  if (!on && onFavRoute) go(paths.all);
+                  ui.patch({ favOnly: on && !onFavRoute });
+                }}
+              >
+                <Heart aria-hidden className={favOn ? "fill-current" : undefined} />
+              </Button>
+            </span>
           </Tooltip>
         </div>
       </div>

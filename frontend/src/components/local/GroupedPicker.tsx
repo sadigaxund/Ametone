@@ -6,6 +6,7 @@
 import { forwardRef, useMemo, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Check, ChevronDown, Search, Trash2 } from "lucide-react";
 import { Button, Input, Popover, PopoverContent, PopoverTrigger, cn } from "my-you-eye";
+import { useMediaQuery } from "@/util/useMediaQuery";
 
 export interface PickerOption {
   value: string;
@@ -43,6 +44,8 @@ export function GroupedPicker({ groups, value, onValueChange, children, searchPl
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [unfolded, setUnfolded] = useState<Record<number, boolean>>({});
+  // Touch screens: no focus in the search field on opening, so the keyboard does not cover the list.
+  const touch = useMediaQuery("(hover: none)");
   const q = query.trim().toLowerCase();
   const shown = useMemo(
     () => groups.map((g) => ({ ...g, options: q ? g.options.filter((o) => o.label.toLowerCase().includes(q)) : g.options })),
@@ -64,12 +67,12 @@ export function GroupedPicker({ groups, value, onValueChange, children, searchPl
       }}
     >
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent align={align} className="flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 p-1">
+      <PopoverContent align={align} className="flex max-h-[var(--radix-popover-content-available-height)] w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 p-1">
         <div className="p-1">
           <Input
             size="sm"
             type="search"
-            autoFocus
+            autoFocus={!touch}
             aria-label={searchLabel}
             placeholder={searchPlaceholder}
             leading={<Search aria-hidden className="size-4" />}
@@ -83,7 +86,7 @@ export function GroupedPicker({ groups, value, onValueChange, children, searchPl
             }}
           />
         </div>
-        <div role="listbox" aria-label={`${searchLabel} options`} className="flex max-h-[min(26rem,55dvh)] flex-col overflow-y-auto overscroll-contain">
+        <div role="listbox" aria-label={`${searchLabel} options`} className="flex max-h-[min(26rem,55dvh)] min-h-0 flex-col overflow-y-auto overscroll-contain">
           {shown.map((g, gi) => {
             if (g.options.length === 0) return null;
             const folded = !!g.collapsible && !q && !unfolded[gi];

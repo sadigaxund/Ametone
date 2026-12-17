@@ -86,8 +86,8 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
           </StepButtons>
           {/* Close: set apart by a divider so it is not hit for Next. */}
           <span aria-hidden className="mx-1 h-6 w-px bg-border" />
-          <Tooltip content="Close player">
-            <Button type="button" variant="ghost-soft" shape="round" size="icon-sm" aria-label="Close player" onClick={closePlayer}>
+          <Tooltip content="Close Player">
+            <Button type="button" variant="ghost-soft" shape="round" size="icon-sm" aria-label="Close Player" onClick={closePlayer}>
               <X aria-hidden />
             </Button>
           </Tooltip>

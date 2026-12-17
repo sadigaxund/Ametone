@@ -23,6 +23,8 @@ export interface MenuAction {
   onSelect: () => void;
   disabled?: boolean;
   destructive?: boolean;
+  /** A line follows it (the menu's groups). */
+  endsGroup?: boolean;
 }
 
 export interface AddToModel {
@@ -92,7 +94,7 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
   else if (canEdit || phoneRow) rest.push({ label: "Edit", icon: <Pencil aria-hidden />, onSelect: () => go(paths.edit(item.id)) });
   if (phoneRow && canEdit) rest.push({ label: uploaded ? "On the Server" : "Upload to Server", icon: <CloudUpload aria-hidden />, disabled: uploaded, onSelect: () => void uploadPhone([-item.id]) });
   if (canKeep && !phoneRow && !item.unresolved) rest.push({ label: kept ? "Don't Keep" : "Keep Offline", icon: <ArrowDownToLine aria-hidden />, onSelect: () => void toggleKeep({ kind: "track", key, name }) });
-  if (!phoneRow) rest.push({ label: "Save File", icon: <FileDown aria-hidden />, onSelect: () => downloadItem(item) });
+  if (!phoneRow) rest.push({ label: "Save File", icon: <FileDown aria-hidden />, onSelect: () => downloadItem(item), endsGroup: true });
   if (!phoneRow && canSaveToFolder()) rest.push({ label: inFolder ? "In Music Folder" : "Save to Music Folder", icon: <FolderDown aria-hidden />, disabled: inFolder, onSelect: () => void saveToFolder([item], `"${name}"`) });
   if (canSetAside && !phoneRow && !item.unresolved) rest.push({ label: "Move to Unresolved", icon: <TriangleAlert aria-hidden />, onSelect: () => void moveToUnresolved([item]) });
   let danger: MenuAction | null = null;

@@ -5,9 +5,10 @@ import { selectRange, toggleSelected, useIsSelected, useSelecting, useSelection,
 import { useLongPress } from "../useLongPress";
 import { PICK_INDEX, PICK_KIND, startDragPick } from "./dragPick";
 
-/** `onMenu` opens the row's own ⋮ menu on a right-click or long press; a row without one uses `RowContextMenu`.
+/** `onMenu` opens the row's own ⋮ menu on a right-click (at the pointer) or long press; a row without one uses
+ *  `RowContextMenu`.
  *  Spread `rowProps` on the row's outer element, which must not be selectable text. */
-export function useRowSelect(item: Pickable, index: number, ctx: SelectionContext, onMenu?: () => void) {
+export function useRowSelect(item: Pickable, index: number, ctx: SelectionContext, onMenu?: (at?: { x: number; y: number }) => void) {
   const selecting = useSelecting();
   const selected = useIsSelected(item.id, ctx.kind);
   const pick = () => toggleSelected(item, index, ctx);
@@ -31,7 +32,7 @@ export function useRowSelect(item: Pickable, index: number, ctx: SelectionContex
     onContextMenu: (e: MouseEvent) => {
       if (!onMenu && lastPointer.current !== "touch") return;
       e.preventDefault();
-      if (onMenu && lastPointer.current !== "touch" && !selecting) onMenu();
+      if (onMenu && lastPointer.current !== "touch" && !selecting) onMenu({ x: e.clientX, y: e.clientY });
     },
     onPointerDown: (e: PointerEvent) => { lastPointer.current = e.pointerType; hold.onPointerDown(e); },
     onPointerMove: hold.onPointerMove,

@@ -57,7 +57,7 @@ export function SleepMenu() {
       <Tooltip content={label}>
         {remaining == null ? trigger : <ProgressRing value={remaining} thickness="thin">{trigger}</ProgressRing>}
       </Tooltip>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="start">
         <DropdownMenuRadioGroup value={OPTIONS.find((o) => o.mode === sleep)?.label ?? ""}>
           {OPTIONS.map(({ label: text, mode }) => (
             <DropdownMenuRadioItem key={text} value={text} onSelect={() => setSleep(mode)}>

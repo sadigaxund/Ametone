@@ -24,10 +24,10 @@ export function NowPlayingPanel({ onOpen }: { onOpen?: () => void }) {
               />
               {/* Close: a round × on the card's corner, shown while the pointer is over the
                   card or the × has keyboard focus. It stops the sound and clears the track and the queue. */}
-              <Tooltip content="Close player">
+              <Tooltip content="Close Player">
                 <button
                   type="button"
-                  aria-label="Close player"
+                  aria-label="Close Player"
                   onClick={closePlayer}
                   className="absolute right-2.5 top-2.5 z-10 grid size-[30px] cursor-pointer place-items-center rounded-full bg-bg/70 text-fg opacity-0 transition-opacity duration-(--duration-fast) hover:bg-bg focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring group-hover:opacity-100 [&>svg]:size-4"
                 >
@@ -43,7 +43,7 @@ export function NowPlayingPanel({ onOpen }: { onOpen?: () => void }) {
         ) : (
           // As tall as the Library's list header (headerEdge.ts), on Browse too (the last header's height).
           <CardContent className="relative flex flex-col justify-center pt-panel" style={{ minHeight: "calc(var(--list-header-bottom, 0px) - var(--topbar-h) - var(--spacing-safe-top) - 1.5rem - 2px)" }}>
-            <EmptyState title="Pick a track to play." description="Choose a track from the library." />
+            <EmptyState title="Pick a track to play." />
           </CardContent>
         )}
       </AmbientBackdrop>

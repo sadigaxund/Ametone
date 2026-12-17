@@ -5,12 +5,19 @@ import { clearSelection, selectAll, useSelection } from "@/stores/selection";
 
 // Built from Buttons until the library has a selection bar. Upstream: sadigaxund/my-you-eye#175
 
+/** × and Esc: the selection ends and the focus goes to the first row that was picked, in the list. */
+export function endSelection() {
+  const row = document.querySelector<HTMLElement>('[aria-selected="true"] [data-row-main]');
+  clearSelection();
+  requestAnimationFrame(() => row?.isConnected && row.focus());
+}
+
 /** Esc ends the selection, as × does; while a menu or dialog is open, Esc closes only that (heard first, in capture). */
 export function useEscClears() {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"]')) return;
-      clearSelection();
+      endSelection();
     };
     window.addEventListener("keydown", esc, true);
     return () => window.removeEventListener("keydown", esc, true);
@@ -49,7 +56,7 @@ export function ActionsBar({ what, actions }: { what: string; actions: BarEntry[
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2" role="toolbar" aria-label={`Selected ${what}`}>
       <Tooltip content="Clear Selection">
-        <Button variant="ghost" size="icon-sm" aria-label="Clear Selection" onClick={clearSelection}><X aria-hidden /></Button>
+        <Button variant="ghost" size="icon-sm" aria-label="Clear Selection" onClick={endSelection}><X aria-hidden /></Button>
       </Tooltip>
       <span className="min-w-0 flex-1 truncate font-semibold" aria-live="polite">{k} Selected</span>
       <DropdownMenu>

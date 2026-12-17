@@ -28,6 +28,7 @@ import { FolderAwayBanner } from "./FolderAwayBanner";
 import { CompatBanner } from "./CompatBanner";
 import { FirstStart } from "./FirstStart";
 import { AddToSheet } from "@/features/library/AddToSheet";
+import { NewPlaylistName } from "@/features/library/NewPlaylistName";
 import { TrackSheet } from "@/features/library/TrackSheet";
 import { FolderAccessBanner } from "@/features/library/FolderAccessBanner";
 import { FolderQuestion } from "@/features/library/FolderQuestion";
@@ -130,6 +131,7 @@ function Shell() {
       <SetupDialog />
       <ShareDialog />
       <AddToSheet />
+      <NewPlaylistName />
       <TrackSheet />
       <ImportReview />
     </div>

@@ -191,3 +191,10 @@ input[type="range"].bg-secondary { background-color: var(--color-slider-track); 
     transform: translate(-50%, -50%);
   }
 }
+
+/* A drawer header without its bottom line (DrawerHeader always draws one; .dev/port/my-you-eye-notes.md). */
+[data-no-line] { border-bottom-width: 0; }
+
+/* An ended Shared list: its picture and title dimmed, "Ended" at full strength (MediaRow dims all or nothing;
+   .dev/port/my-you-eye-notes.md). */
+[data-ended] [data-row-main] > :not(:last-child) { opacity: 0.6; }

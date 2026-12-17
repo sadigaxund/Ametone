@@ -92,7 +92,7 @@ export function UnresolvedScreen() {
         />
       ) : (
         <>
-          <LibraryToolbar items={data.unresolved} v={v} playlistOrder={false} />
+          <LibraryToolbar items={data.unresolved} v={v} playlistOrder={false} heartOff="Tracks in Unresolved cannot be favorites" />
           <TrackList
             v={v} libraryCount={data.unresolved.length} contextLabel="Unresolved" selectKind="unresolved"
             manualPlaylists={manual}

@@ -19,7 +19,7 @@ export function PlayerSheet() {
       <DrawerContent
         data-player
         side="bottom" size="full" showClose={false} grabber={false} aria-describedby={undefined}
-        // The sheet takes the focus, without a ring: a file can open it without a tap, and the hidden Close player would show.
+        // The sheet takes the focus, without a ring: a file can open it without a tap, and the hidden Minimize Player would show.
         className="outline-none"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
@@ -40,7 +40,7 @@ export function PlayerSheet() {
             >
               <DrawerTitle className="sr-only">Now Playing</DrawerTitle>
               <button type="button" className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:left-1/2 focus-visible:top-2 focus-visible:-translate-x-1/2" onClick={close}>
-                Close player
+                Minimize Player
               </button>
               <span aria-hidden className="pointer-events-none absolute left-1/2 top-2.5 z-[1] h-1 w-10 -translate-x-1/2 rounded-full bg-fg/50" />
               {/* pointer-events-none: the drag lands on the header, not on the img, whose native drag eats it. */}

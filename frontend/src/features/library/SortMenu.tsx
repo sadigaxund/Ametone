@@ -42,18 +42,20 @@ export function SortControls({ field, options, items }: Props) {
           {label}
         </Button>
       </GroupedPicker>
-      {!locked && (
-        <Tooltip content={`${words} (tap for ${flipped.toLowerCase()})`}>
+      {/* Greyed, not hidden, where the order has no direction (VIS-08); the span lets its tooltip show. */}
+      <Tooltip content={locked ? "Playlist Order has no direction" : words}>
+        <span className="inline-flex">
           <Button
             variant="secondary"
             size="sm"
-            aria-label={`Order: ${words}`}
+            disabled={locked}
+            aria-label={locked ? "Playlist Order has no direction" : `Order: ${words}, press for ${flipped.toLowerCase()}`}
             onClick={() => ui.patch({ sortDir: ui.sortDir < 0 ? 1 : -1 })}
           >
             <Dir aria-hidden />
           </Button>
-        </Tooltip>
-      )}
+        </span>
+      </Tooltip>
     </>
   );
 }

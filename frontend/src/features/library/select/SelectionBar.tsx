@@ -4,6 +4,9 @@ import { useCanEdit } from "@/app/configStore";
 import { useKeepAvailable } from "@/features/offline/keep";
 import { useSelection } from "@/stores/selection";
 import { openAddTo } from "../AddToSheet";
+import { editShare } from "@/api";
+import { useLinkAction, useShareLinks } from "@/features/share/links";
+import { trackKey } from "../filter";
 import {
   selAddToPlaylist, selEnqueue, selFavorite, selKeepOffline, selNewPlaylist, selPlayNext, selRemoveFromPlaylist, selTrash,
 } from "./selectActions";
@@ -28,10 +31,15 @@ function TracksBar() {
   const aside = items.some((t) => t.unresolved); // no Favorite, Add To or Keep Offline for these
   const playlists = ctx?.manualPlaylists ?? [];
   const allFav = items.length > 0 && items.every((t) => t.favorite);
+  const shares = useShareLinks();
+  const run = useLinkAction();
+  const keys = items.filter((t) => t.id > 0).map(trackKey); // tracks on the server (a phone's own are not)
   const addTo = () => openAddTo({
     title: `Add ${items.length} Track${items.length === 1 ? "" : "s"} To`,
     playlists: playlists.map((p) => ({ key: p.id, label: p.name, onSelect: () => void selAddToPlaylist(p.id) })),
-    shared: [],
+    shared: keys.length ? shares.filter((s) => !s.follow).map((s) => ({
+      key: s.token, label: s.title, onSelect: () => void run(() => editShare(s.token, { add: keys.filter((k) => !s.track_ids.includes(k)) })),
+    })) : [],
     onCreate: (name) => selNewPlaylist(name),
   });
   if (ctx?.kind === "unresolved") {

@@ -63,8 +63,8 @@ export function FullPlayer() {
       }}
     >
       <div className="pt-safe-top absolute left-3 top-3 z-[1]">
-        <Tooltip content="Close player">
-          <Button type="button" variant="ghost-soft" shape="round" size="icon" aria-label="Close player" onClick={close}>
+        <Tooltip content="Minimize Player">
+          <Button type="button" variant="ghost-soft" shape="round" size="icon" aria-label="Minimize Player" onClick={close}>
             <ChevronDown aria-hidden />
           </Button>
         </Tooltip>

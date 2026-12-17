@@ -57,8 +57,9 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   const lost = !!item.missing && !kept; // its file is not found (LIB-62); a copy on this device still plays
   // Select in the row's menu starts selecting; on a computer also Ctrl-click or Shift-click.
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const ctx: SelectionContext = { kind: selectKind, list, inPlaylistId, manualPlaylists };
-  const { selecting, selected, pick, rowProps } = useRowSelect(item, index, ctx, () => setMenuOpen(true));
+  const { selecting, selected, pick, rowProps } = useRowSelect(item, index, ctx, (at) => { setMenuAt(at ?? null); setMenuOpen(true); });
   return (
     <div className="group/row flex min-w-0 select-none items-center gap-1 [-webkit-touch-callout:none]" {...rowProps}>
       {leading}
@@ -96,7 +97,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
                 <HeartIcon on={!!item.favorite} />
               </Button>
             </Tooltip>}
-            <RowMenu onPick={pick} item={item} manualPlaylists={manualPlaylists} inPlaylistId={inPlaylistId} open={menuOpen} onOpenChange={setMenuOpen} />
+            <RowMenu onPick={pick} item={item} manualPlaylists={manualPlaylists} inPlaylistId={inPlaylistId} open={menuOpen} at={menuAt} onOpenChange={(o) => { if (o) setMenuAt(null); setMenuOpen(o); }} />
           </>
         )}
       />
