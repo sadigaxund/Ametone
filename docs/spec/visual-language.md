@@ -9,7 +9,7 @@ Rules that apply to every screen. They were repeated by the owner many times.
 - **VIS-05** A library upgrade is code cleanup only: nothing visible changes; prove it with an old-versus-new screenshot diff; if the library's version looks different, keep the app's version and file a note. A full-bleed library player is explicitly unwanted.
 - **VIS-06** Visible titles and labels that name something use Title Case ("All Tracks", "Interface Size"); sentences, help text, empty states and action buttons stay sentence case. New strings follow this unasked.
 - **VIS-07** Anything with a touch long-press is non-selectable (select-none, touch-callout none).
-- **VIS-08** Nothing appears and disappears and shifts the layout: reserve space or keep things always visible (disabled when not applicable) for arrows, resets, labels like "Playing on", sleep numbers.
+- **VIS-08** Nothing appears and disappears and shifts the layout: reserve space or keep things always visible (disabled when not applicable) for arrows, resets, labels like "Playing on", sleep numbers. As a rule of thumb, a control that does not apply on a screen shows greyed out there, not hidden and not as an empty reserved space, so every screen keeps the same controls in the same places.
 - **VIS-09** Symmetry and alignment are rules, not polish: equal margins on all sides in a card, icons and labels aligned on one centre line, equal widths for sibling controls, no stranded emptiness, no single word on its own row, optically centred button labels.
 - **VIS-10** Label centring that depends on fonts (text-box trim) is deferred to last and not shipped.
 - **VIS-11** Toast notifications are pills under the header (VIS-23), expire after 3 s, and carry short text (the exact rule is VIS-22).
