@@ -41,7 +41,9 @@ class Source:
         number on the album)."""
 
     def fetch(self, url, dest_dir, item_id, progress) -> str:
-        """Download the best audio to dest_dir/<item_id>.<ext>, calling progress(0-100); return the path."""
+        """Download the best audio to dest_dir/<item_id>.<ext>, calling progress(0-100); return the path. An error
+        with an attribute `not_found = True` says no source has this item: an import of several does not try it
+        again."""
 
     # Optional:
     def search(self, query, limit) -> list:

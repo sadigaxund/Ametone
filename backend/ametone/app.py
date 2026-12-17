@@ -70,6 +70,8 @@ async def lifespan(app: FastAPI):
             remote.loop()
         threading.Thread(target=_remote_start, daemon=True).start()
     preview_chunks.init(CACHE_ROOT)
+    from . import import_queue
+    import_queue.init(CACHE_ROOT)  # links sent for import before a restart go on
     yield
     from . import writeback
     stats.flush()  # the listens of the last seconds too
@@ -231,6 +233,7 @@ _ADMIN_WRITES = ("/settings", "/plugins", "/remote", "/library/discover", "/libr
 _EDITOR = [(set(m.split()), re.compile(p)) for m, p in (
     ("GET HEAD", r"^/(info|search|source-search|source-items|source-kind|yt-search|cache-status|silence-info|progress/[^/]+|preview/(info|envelope|segment))$"),
     ("POST", r"^/(upload|save|save/peek|preview/focus|preview-cache/clear)$"),
+    ("GET HEAD POST", r"^/import-queue(/(retry|stop|dismiss))?$"),
     ("POST", r"^/library/(upload|import|import/check|batch-edit|resolve|set-aside|look)$"),
     ("POST", r"^/library/[^/]+/(edit-source|reprocess)$"),
     ("POST", r"^/library/trash/[^/]+/restore$"),
@@ -485,6 +488,7 @@ from .routes import ui, download, library, preview, shared, system, playlists, f
 from .routes import stats as stats_routes  # noqa: E402
 from .routes import uploads as upload_routes  # noqa: E402
 from .routes import waiting as waiting_routes  # noqa: E402
+from .routes import import_queue as queue_routes  # noqa: E402
 
-for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes, auth_routes, share_routes, upload_routes, waiting_routes):
+for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes, auth_routes, share_routes, upload_routes, waiting_routes, queue_routes):
     app.include_router(_r.router)

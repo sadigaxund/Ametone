@@ -8,6 +8,7 @@ import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
 import { keepProcessed } from "../phone/keepProcessed";
 import { linkArtists } from "./hydrate";
+import { hasQueue, sendToQueue } from "./importQueue";
 
 /** A plugin result as a selectable row: its id is unique in the result list. */
 export type LinkRow = SourceSearchResult & { id: string };
@@ -49,9 +50,11 @@ async function saveLink(r: SourceSearchResult, later: boolean): Promise<"saved" 
   return "saved";
 }
 
-/** Add (`later` false) or Review Later (true): every link saved in turn; one toast when all are done. */
+/** Add (`later` false) or Review Later (true): the server's queue, or (an older server) every link saved in turn here;
+ *  one toast when all are done. */
 export async function importLinks(rows: SourceSearchResult[], later: boolean, quiet = false) {
   if (!rows.length) return;
+  if (hasQueue()) return sendToQueue(rows, later, quiet).catch((e) => console.warn("Import queue failed", e));
   if (!quiet) toastInfo(`Adding ${rows.length} track${rows.length === 1 ? "" : "s"}, this takes a while`);
   let saved = 0, already = 0;
   const failed: string[] = [];

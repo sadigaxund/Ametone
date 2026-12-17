@@ -68,6 +68,7 @@
    "query:s": false
   },
   "GET /fx-presets": {},
+  "GET /import-queue": {},
   "GET /info": {
    "query:url": true
   },
@@ -247,6 +248,10 @@
   "POST /auth/users": {},
   "POST /cache/refresh": {},
   "POST /changes": {},
+  "POST /import-queue": {},
+  "POST /import-queue/dismiss": {},
+  "POST /import-queue/retry": {},
+  "POST /import-queue/stop": {},
   "POST /library/batch-edit": {},
   "POST /library/discover": {
    "query:recursive": false

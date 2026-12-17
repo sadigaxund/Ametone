@@ -126,6 +126,13 @@ The music is shared by everyone; playlists, Favorites, plays and share links are
 wait 30 days in the Trash. A phone or another computer signs in with a password, or with a code from
 Settings › Account › Connect a Device.
 
+## Importing Several Tracks
+
+A link to an album or a playlist lists its tracks in Import. Pick several and choose **Add** or **Review Later**: the
+server imports them one after another, each with the details its source names, and each shows in the library as soon
+as it is in. You can close the page or restart the server meanwhile, the import goes on. A track that is already in
+the library is left alone. One that fails is tried again by itself, and one that none of your sources has is said so.
+
 ## Unresolved
 
 **Unresolved** holds tracks you set aside: with **Review Later** at an import, or with **Move to Unresolved** in a
