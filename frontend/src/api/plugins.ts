@@ -16,6 +16,8 @@ export interface PluginInfo {
   latest?: string;
   notes_url?: string;
   can_update?: boolean;
+  /** Its version is set in AMETONE_PLUGINS, so it is updated there. */
+  fixed?: boolean;
   /** The check found no newer release. */
   up_to_date?: boolean;
 }

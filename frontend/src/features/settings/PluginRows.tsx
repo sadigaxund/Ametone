@@ -107,7 +107,7 @@ export function PluginRows({ data, onRemove, onUpdate, onDismiss, onDetails, onS
             source={loaded ? p.sources.map((x) => x.name).join(", ") : "Installed"}
             state={!loaded ? "Restart Needed" : p.latest ? `Update to ${p.latest}` : p.up_to_date ? "Up to Date" : undefined}
             tone={!loaded ? "warn" : p.latest ? "update" : "calm"}
-            note={p.latest && p.managed === "env" ? "Change the version in AMETONE_PLUGINS to update" : MANAGED[p.managed]}
+            note={p.fixed ? "Version set in AMETONE_PLUGINS" : MANAGED[p.managed]}
             actions={[update, notes, remove].filter((a): a is Action => !!a)}
             dim={loaded && !p.sources.some((s) => s.enabled)}
             slot={loaded

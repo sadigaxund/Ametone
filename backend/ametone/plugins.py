@@ -1,5 +1,5 @@
 """Source plugins in <cache root>/plugins/site (end of sys.path). A change builds plugins/next with pip, swapped in at
-the next start; specs are pinned, AMETONE_PLUGINS installs missing ones, nothing updates by itself."""
+the next start; specs are pinned, AMETONE_PLUGINS installs missing ones and a changed version, nothing updates by itself."""
 import json
 import os
 import re
@@ -71,7 +71,10 @@ def parse(text: str) -> tuple:
         return name, f"{name} @ {t}"
     if re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*$", t):
         return t, t
-    raise ValueError("Enter a package name, a Git address or a zip address.")
+    m = re.match(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s*==\s*([A-Za-z0-9._+!-]+)$", t)
+    if m:
+        return m.group(1), f"{m.group(1)}=={m.group(2)}"
+    raise ValueError("Enter a package name, name==version, a Git address or a zip address.")
 
 
 def env_specs() -> dict:
@@ -83,6 +86,11 @@ def env_specs() -> dict:
         except ValueError:
             pass
     return out
+
+
+def _env(st: dict) -> dict:
+    from . import plugin_env
+    return plugin_env.effective(env_specs(), st)
 
 
 def installed() -> list:
@@ -194,6 +202,9 @@ def _run(what: str, specs: list, quiet: bool = False, package: str = "", on_ok=N
         from .config import log
         try:
             _build(specs, quiet, fresh)
+            cur = state()
+            cur["env_built"] = env_specs()
+            save_state(cur)
             if on_ok:
                 on_ok()
             job.update(state="done", message="The plugin change is done." + (" Restart to use it." if restart_needed else ""), at=time.time())
@@ -208,7 +219,7 @@ def _run(what: str, specs: list, quiet: bool = False, package: str = "", on_ok=N
 
 
 def _all_specs(st: dict) -> list:
-    return list({**st["specs"], **env_specs()}.values())
+    return list({**st["specs"], **_env(st)}.values())
 
 
 def _built_version(name: str) -> str:
@@ -241,7 +252,7 @@ def add(text: str) -> bool:
         except Exception:
             pass
     st = state()
-    specs = list({**st["specs"], **env_specs(), name: spec}.values())
+    specs = list({**st["specs"], **_env(st), name: spec}.values())
 
     def ok():
         cur = state()
@@ -265,20 +276,27 @@ def remove(name: str) -> bool:
 
 
 def update(name: str) -> bool:
-    """Install the newest release `plugin_updates` found for `name` (one added here or with the server)."""
-    from . import plugin_updates
+    """Install the newest release `plugin_updates` found for `name`: one added here, or one in AMETONE_PLUGINS without a version."""
+    from . import plugin_env, plugin_updates
     st = state()
     key = next((k for k in st["specs"] if _norm(k) == _norm(name)), None)
+    env = env_specs()
+    env_key = next((k for k in env if _norm(k) == _norm(name)), None)
     new = plugin_updates.found(name).get("spec")
-    if key is None:
-        raise ValueError("That plugin is set in AMETONE_PLUGINS: change its version there." if _norm(name) in map(_norm, env_specs()) else "That plugin was not added here.")
+    if env_key is not None and plugin_env.fixed(env[env_key]):
+        raise ValueError("That plugin's version is set in AMETONE_PLUGINS: change it there.")
+    if key is None and env_key is None:
+        raise ValueError("That plugin was not added here.")
     if not new:
         raise ValueError("No newer release of that plugin is known.")
-    specs = list({**st["specs"], **env_specs(), key: new}.values())
+    specs = list({**st["specs"], **_env(st), (env_key or key): new}.values())
 
     def ok():
         cur = state()
-        cur["specs"][key] = new
+        if env_key is not None:
+            plugin_env.pick(cur, env_key, env[env_key], new)
+        else:
+            cur["specs"][key] = new
         save_state(cur)
         _recheck()
 
@@ -291,7 +309,8 @@ def _have() -> dict:
 
 def _recheck() -> None:
     from . import plugin_updates
-    plugin_updates.check_soon({**state()["specs"], **env_specs()}, _have(), force=True)
+    st = state()
+    plugin_updates.check_soon({**st["specs"], **_env(st)}, _have(), force=True)
 
 
 def set_enabled(source_id: str, on: bool) -> None:
@@ -338,9 +357,10 @@ def _seed_defaults() -> None:
 
 def startup() -> None:
     """At server start: install missing plugins (AMETONE_PLUGINS or added before), else update them if asked."""
+    from . import plugin_env
     _seed_defaults()
     st = state()
-    specs = {**st["specs"], **env_specs()}
+    specs = {**st["specs"], **_env(st)}
     if not specs:
         return
     have = {_norm(p["package"]) for p in installed()}
@@ -357,12 +377,22 @@ def startup() -> None:
                 cur["specs"] = {k: v for k, v in cur["specs"].items() if _norm(k) not in {_norm(n) for n in missing} or _norm(k) in keep}
                 save_state(cur)
         _run("Installing " + ", ".join(missing), list(specs.values()), on_fail=fail)
+    elif plugin_env.changed(env_specs(), st):
+        # A version changed in AMETONE_PLUGINS: built now and used after one restart of its own.
+        moved = plugin_env.changed(env_specs(), st)
+        _run("Updating " + ", ".join(moved), list(specs.values()), package=moved[0], fresh=True,
+             on_ok=lambda: restart(), on_fail=lambda e: _failed(moved, e))
     else:
         # Specs remembered before pinning (a bare package name) are pinned to what is installed, so the next build
         # does not move them; then the newest releases are looked up (shown in Settings, never installed here).
         pins = {k: _pinned(k, v) for k, v in st["specs"].items()}
-        if pins != st["specs"]:
+        env = env_specs()
+        for k, v in env.items():  # a bare name from AMETONE_PLUGINS keeps what is installed until Update
+            if v.strip() == k and _env(st)[k] == v and _pinned(k, v) != v:
+                plugin_env.pick(st, k, v, _pinned(k, v))
+        if pins != st["specs"] or "env_built" not in st or st.get("env_picks") != state().get("env_picks"):
             st["specs"] = pins
+            st.setdefault("env_built", env)
             save_state(st)
         from . import plugin_updates
         plugin_updates.check_soon(specs, _have())
@@ -382,8 +412,10 @@ def restart(delay: float = 0.5) -> None:
 def status() -> dict:
     from . import sources, plugin_updates
     st = state()
-    plugin_updates.check_soon({**st["specs"], **env_specs()}, _have())  # at most every CHECK_EVERY_S
+    from . import plugin_env
+    plugin_updates.check_soon({**st["specs"], **_env(st)}, _have())  # at most every CHECK_EVERY_S
     env = {_norm(n) for n in env_specs()}
+    fixed = {_norm(n) for n, v in env_specs().items() if plugin_env.fixed(v)}
     added = {_norm(n) for n in st["specs"]}
     pkgs = {}
     for s in sources.all_sources():
@@ -393,10 +425,12 @@ def status() -> dict:
         pkgs.setdefault(_norm(p["package"]), {**p, "sources": []})
     for n, p in pkgs.items():
         p["managed"] = "env" if n in env else "added" if n in added else "server"
+        if n in fixed:
+            p["fixed"] = True
         up = plugin_updates.found(p["package"])
         if plugin_updates.newer(up.get("latest", ""), p["version"]):
             p["latest"], p["notes_url"] = up["latest"], up.get("url", "")
-            p["can_update"] = p["managed"] == "added" and bool(up.get("spec"))
+            p["can_update"] = p["managed"] in ("added", "env") and n not in fixed and bool(up.get("spec"))
         elif up.get("latest"):
             p["up_to_date"] = True
     for n in (added | env) - set(pkgs):

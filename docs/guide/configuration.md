@@ -14,7 +14,7 @@ shows on the page read-only.
 | | `REMOTE_URLS` | none | Use another Ametone server's library: its addresses, tried in order, comma-separated. This server is then a client: it serves its own web page only, and apps and other servers connect to the library's server instead. |
 | | `REMOTE_ACCESS_ID`, `REMOTE_ACCESS_SECRET` | none | A Cloudflare Access service token for those addresses. |
 | | `AMETONE_REMOTE_HEADERS_FILE` | none | Extra headers per address from a file ([Set Up From Files](setup-from-files.md)). |
-| | `AMETONE_PLUGINS` | none | Source plugins to have, separated by spaces (not commas): package names or Git and zip links ([Plugins](plugins.md)). |
+| | `AMETONE_PLUGINS` | none | Source plugins to have, separated by spaces (not commas): package names (`name==1.2.0` for a set version) or Git and zip links ([Plugins](plugins.md)). |
 | | `AMETONE_NO_DEFAULT_PLUGINS` | `0` | `1`: no Internet Archive plugin on the first start. |
 | | `AMETONE_NO_PLUGIN_UPDATE` | `0` | `1` skips looking for plugin updates (a server without internet). `YTDLP_AUTO_UPDATE=0` does the same. |
 | | `AMETONE_ALLOW_PLUGIN_INSTALL` | `0` | `1` lets Settings › Plugins add, update and remove plugins from any device (that runs code on the server; until an admin exists it is allowed only from the server's own machine). |

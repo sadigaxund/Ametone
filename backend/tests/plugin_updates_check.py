@@ -84,13 +84,23 @@ try:
     check("Update refuses a plugin not added here", False)
 except ValueError:
     check("Update refuses a plugin not added here", True)
-os.environ["AMETONE_PLUGINS"] = "env-plugin"
+os.environ["AMETONE_PLUGINS"] = "env-fixed==1.0.0"
 try:
-    plugins.update("env-plugin")
-    check("Update on an AMETONE_PLUGINS plugin says where to change it", False)
+    plugins.update("env-fixed")
+    check("Update on a plugin whose version is set in AMETONE_PLUGINS says where to change it", False)
 except ValueError as e:
-    check("Update on an AMETONE_PLUGINS plugin says where to change it", "AMETONE_PLUGINS" in str(e), str(e))
+    check("Update on a plugin whose version is set in AMETONE_PLUGINS says where to change it", "AMETONE_PLUGINS" in str(e), str(e))
 del os.environ["AMETONE_PLUGINS"]
+
+# AMETONE_PLUGINS: which specs name a version
+from ametone import plugin_env as pe  # noqa: E402
+check("a bare name has no version", not pe.fixed("pkg"))
+check("name==1.2 has one", pe.fixed("pkg==1.2"))
+check("a repo's default branch has none", not pe.fixed("pkg @ https://github.com/a/pkg/archive/HEAD.zip"))
+check("a tag zip has one", pe.fixed("pkg @ https://github.com/a/pkg/archive/refs/tags/v1.2.zip"))
+check("a commit zip has one", pe.fixed("pkg @ https://github.com/a/pkg/archive/0e67945680df8e32626e138ed5650c11f8b5926f.zip"))
+check("name==1.2 is read from AMETONE_PLUGINS", plugins.parse("pkg==1.2") == ("pkg", "pkg==1.2"))
+check("a Git address with a ref has one", pe.fixed("pkg @ git+https://github.com/a/pkg.git@v1.2"))
 built = []
 plugins._build = lambda specs, quiet=False, fresh=False: built.append(list(specs))
 pu.check_soon = lambda *a, **k: None
@@ -103,6 +113,45 @@ for _ in range(100):
 check("... with the newer pin", built and built[-1] == ["some-source==3.1.0"], built)
 check("... and remembers it", plugins.state()["specs"]["some-source"] == "some-source==3.1.0", plugins.state())
 check("nothing installs at start: the update_on_start setting is gone", "update_on_start" not in plugins.state())
+
+
+def wait():
+    import time
+    for _ in range(100):
+        if plugins.job["state"] != "running":
+            return
+        time.sleep(0.02)
+
+
+# AMETONE_PLUGINS without a version: Update picks a release, kept through later builds
+pu._found["env-plain"] = {"latest": "2.0.0", "spec": "env-plain==2.0.0"}
+os.environ["AMETONE_PLUGINS"] = "env-plain"
+check("Update on a plugin from AMETONE_PLUGINS without a version starts a build", plugins.update("env-plain"))
+wait()
+check("... with the newer pin", built[-1] == ["some-source==3.1.0", "env-plain==2.0.0"], built[-1])
+check("... remembered as the pick for that env spec", plugins.state()["env_picks"]["env-plain"] == {"env": "env-plain", "spec": "env-plain==2.0.0"}, plugins.state())
+check("... and used by every later build", sorted(plugins._all_specs(plugins.state())) == ["env-plain==2.0.0", "some-source==3.1.0"])
+os.environ["AMETONE_PLUGINS"] = "env-plain==1.5.0"
+check("a version set in AMETONE_PLUGINS wins over the pick", "env-plain==1.5.0" in plugins._all_specs(plugins.state()))
+
+# a version changed in AMETONE_PLUGINS is installed at the next start
+os.environ["AMETONE_NO_DEFAULT_PLUGINS"] = "1"
+restarts = []
+plugins.restart = lambda delay=0.5: restarts.append(1)
+plugins.installed = lambda: [{"package": "some-source", "version": "3.1.0"}, {"package": "env-plain", "version": "2.0.0"}]
+st = plugins.state()
+st["env_built"] = {"env-plain": "env-plain==1.0.0"}
+plugins.save_state(st)
+plugins.startup()
+wait()
+check("start: a changed version is built", built[-1] == ["some-source==3.1.0", "env-plain==1.5.0"], built[-1])
+check("... remembered as built", plugins.state()["env_built"] == {"env-plain": "env-plain==1.5.0"}, plugins.state())
+check("... and the server restarts once to use it", restarts == [1], restarts)
+n = len(built)
+plugins.startup()
+wait()
+check("the next start builds nothing", len(built) == n and restarts == [1], built)
+del os.environ["AMETONE_PLUGINS"]
 
 os.environ["AMETONE_NO_PLUGIN_UPDATE"] = "1"
 check("AMETONE_NO_PLUGIN_UPDATE turns the check off", pu.off())
