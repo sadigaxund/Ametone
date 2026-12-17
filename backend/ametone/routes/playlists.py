@@ -35,9 +35,13 @@ def playlists_reorder(payload: dict = Body(...)):
 
 
 @router.get("/playlists")
-def playlists_list():
+def playlists_list(holding: Optional[str] = Query(None, description="A track id: `holding` lists this account's playlists that hold it")):
     _require_library()
-    return {"items": [p for p in db.list_playlists() if accounts.owns(p.get("owner"))]}
+    items = [p for p in db.list_playlists() if accounts.owns(p.get("owner"))]
+    if holding is None:
+        return {"items": items}
+    mine = {p["id"] for p in items}
+    return {"items": items, "holding": [pid for pid in db.playlists_holding(holding) if pid in mine]}
 
 
 @router.get("/playlists/{pid}")

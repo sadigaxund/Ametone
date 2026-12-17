@@ -1,5 +1,5 @@
 import { SquareCheck, Link2, EllipsisVertical, ListEnd, ListPlus, ListStart, Heart } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
   DropdownSubmenu, DropdownSubmenuContent, DropdownSubmenuTrigger, Tooltip,
@@ -10,7 +10,9 @@ import { useMediaQuery } from "@/util/useMediaQuery";
 import { MissingNote } from "./Missing";
 import { openTrackSheet } from "./TrackSheet";
 import { toggleFav } from "./trackActions";
-import { useTrackMenu } from "./trackMenuModel";
+import { useTrackMenu, type AddToModel } from "./trackMenuModel";
+import type { AddToEntry } from "./AddToSheet";
+import { marked, useHolding } from "./holding";
 
 interface Props {
   item: LibraryItem;
@@ -61,12 +63,7 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
           <DropdownSubmenu>
             <DropdownSubmenuTrigger><ListPlus aria-hidden /> {addTo.label}</DropdownSubmenuTrigger>
             <DropdownSubmenuContent>
-              {addTo.playlists.length === 0 && addTo.shared.length === 0 && <DropdownMenuItem disabled>No playlists yet</DropdownMenuItem>}
-              {addTo.playlists.map((p) => <DropdownMenuItem key={p.key} onSelect={p.onSelect}>{p.label}</DropdownMenuItem>)}
-              {addTo.shared.length > 0 && addTo.playlists.length > 0 && <DropdownMenuSeparator />}
-              {addTo.shared.map((s) => (
-                <DropdownMenuItem key={s.key} disabled={!!s.note} onSelect={s.onSelect}><Link2 aria-hidden /> {s.label}</DropdownMenuItem>
-              ))}
+              <AddToEntries addTo={addTo} />
             </DropdownSubmenuContent>
           </DropdownSubmenu>
         )}
@@ -74,5 +71,24 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, onOpenChang
         {danger && <>{!missing && <DropdownMenuSeparator />}<DropdownMenuItem destructive onSelect={danger.onSelect}>{danger.icon} {danger.label}</DropdownMenuItem></>}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** The submenu's entries, mounted when it opens: the playlists that hold the track say so, like the Shared lists. */
+function AddToEntries({ addTo }: { addTo: AddToModel }) {
+  const held = useHolding(addTo.holdKey, true);
+  const entry = (e: AddToEntry, icon?: ReactNode) => (
+    <DropdownMenuItem key={e.key} disabled={!!e.note} onSelect={e.onSelect}>
+      {icon} {e.label}
+      {e.note && <span className="ml-auto pl-3 text-xs text-muted">{e.note}</span>}
+    </DropdownMenuItem>
+  );
+  return (
+    <>
+      {addTo.playlists.length === 0 && addTo.shared.length === 0 && <DropdownMenuItem disabled>No playlists yet</DropdownMenuItem>}
+      {addTo.playlists.map((p) => entry(marked(p, held)))}
+      {addTo.shared.length > 0 && addTo.playlists.length > 0 && <DropdownMenuSeparator />}
+      {addTo.shared.map((s) => entry(s, <Link2 aria-hidden />))}
+    </>
   );
 }

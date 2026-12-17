@@ -5,6 +5,7 @@ import { Button, Drawer, DrawerContent, DrawerHeader, DrawerTitle, Input } from 
 import { useBackToClose } from "@/util/useBackToClose";
 import { useDragToClose } from "@/util/useDragToClose";
 import { toastFail } from "@/app/toastFail";
+import { marked, useHolding } from "./holding";
 
 /** One place a track can go: a playlist or a Shared list. */
 export interface AddToEntry {
@@ -25,6 +26,8 @@ interface AddTo {
   shared: AddToEntry[];
   /** New Playlist: make it with this name, then add the track. */
   onCreate?: (name: string) => Promise<unknown>;
+  /** The track's id, to mark the playlists that hold it. */
+  holdKey?: string;
 }
 
 const useAddTo = create<AddTo>(() => ({ open: false, title: "", playlists: [], shared: [] }));
@@ -37,6 +40,7 @@ const close = () => useAddTo.setState({ open: false });
  *  Computers have a submenu (RowMenu). */
 export function AddToSheet() {
   const s = useAddTo();
+  const held = useHolding(s.holdKey, s.open);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -87,7 +91,7 @@ export function AddToSheet() {
             </Button>
           ))}
           {s.playlists.length > 0 && <p className="m-0 px-3 pt-3 pb-1 text-xs font-medium uppercase tracking-wide text-muted">Playlists</p>}
-          {s.playlists.map((e) => row(e, <ListMusic aria-hidden />))}
+          {s.playlists.map((e) => row(marked(e, held), <ListMusic aria-hidden />))}
           {s.shared.length > 0 && <p className="m-0 px-3 pt-3 pb-1 text-xs font-medium uppercase tracking-wide text-muted">Shared</p>}
           {s.shared.map((e) => row(e, <Link2 aria-hidden />))}
           {!s.onCreate && !s.playlists.length && !s.shared.length && <p className="m-0 px-3 py-2 text-sm text-muted">No playlists yet.</p>}

@@ -584,6 +584,10 @@ class AudioMetadataDB:
                 out.append(d)
             return out
 
+    def playlists_holding(self, track_id: str) -> List[str]:
+        with self.get_connection() as conn:
+            return [r[0] for r in conn.execute("SELECT DISTINCT playlist_id FROM playlist_tracks WHERE track_id=?", (track_id,))]
+
     def get_playlist(self, pid) -> Optional[dict]:
         with self.get_connection() as conn:
             r = conn.execute("SELECT * FROM playlists WHERE id=?", (pid,)).fetchone()

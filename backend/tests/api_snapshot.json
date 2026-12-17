@@ -104,7 +104,9 @@
    "query:name": false
   },
   "GET /playback/list": {},
-  "GET /playlists": {},
+  "GET /playlists": {
+   "query:holding": false
+  },
   "GET /playlists/{pid}": {
    "path:pid": true
   },

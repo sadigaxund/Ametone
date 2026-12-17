@@ -119,6 +119,23 @@ await pickAll();
 await p.getByText("Nothing new to add, all are in the library").waitFor({ timeout: 30000 }).then(() => check(true, "importing them again adds nothing"), () => check(false, "importing them again adds nothing"));
 check((await library()).length === before, "and the library keeps its count");
 
+// Add To: a playlist that holds the track says so, one that does not is offered.
+{
+  const post = (u, b) => fetch(`${srv.base}${u}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json());
+  const song = (await library()).find((t) => t.title === "Song 2");
+  const has = await post("/playlists", { name: "Has It", kind: "manual" });
+  await post("/playlists", { name: "Empty One", kind: "manual" });
+  await post(`/playlists/${has.id}/tracks`, { track_id: song.track_id });
+  await p.goto(`${srv.base}/#/library`);
+  await p.getByRole("button", { name: "More actions for Song 2" }).click();
+  await p.getByRole("menuitem", { name: /Add To/ }).hover();
+  const full = p.getByRole("menuitem", { name: /Has It/ });
+  await full.waitFor({ timeout: 5000 });
+  await sleep(500);
+  check((await full.innerText()).includes("Already in it") && (await full.getAttribute("aria-disabled")) === "true", "a playlist that holds the track says Already in it");
+  check(!(await p.getByRole("menuitem", { name: /Empty One/ }).innerText()).includes("Already"), "one that does not is offered");
+}
+
 await browser.close();
 fs.rmSync(site, { recursive: true, force: true });
 finish(srv.stop);

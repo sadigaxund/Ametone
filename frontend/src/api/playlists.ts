@@ -45,6 +45,9 @@ export interface PlaylistBody {
 }
 
 export const listPlaylists = () => apiGet<{ items: PlaylistSummary[] }>("/playlists");
+/** Ids of this account's playlists that hold the track (`trackKey`). */
+export const playlistsHolding = (track: string) =>
+  apiGet<{ holding?: string[] }>("/playlists", { query: { holding: track } }).then((r) => r.holding ?? []);
 export const getPlaylist = (pid: string) => apiGet<PlaylistDetail>(`/playlists/${enc(pid)}`);
 export const createPlaylist = (body: PlaylistBody) => apiPost<PlaylistSummary>("/playlists", body);
 export const updatePlaylist = (pid: string, body: PlaylistBody) =>

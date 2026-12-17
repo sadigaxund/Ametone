@@ -56,6 +56,10 @@ export async function phoneFetch(method: string, pathAndQuery: string, body: unk
     if (method === "DELETE" && !c) return trashTrack(d, t);
     return fail(501, NEEDS_SERVER);
   }
+  if (a === "playlists" && !b && method === "GET" && url.searchParams.has("holding")) {
+    const t = url.searchParams.get("holding");
+    return json({ items: [], holding: d.playlists.filter((p) => p.track_ids.includes(t!)).map((p) => p.id) });
+  }
   if (a === "playlists") return playlists(d, method, b, c, parts[3], body);
   if (key === "GET /pins") return json({ items: d.pins });
   if (key === "PUT /pins") {

@@ -33,6 +33,8 @@ export interface AddToModel {
   playlists: AddToEntry[];
   shared: AddToEntry[];
   onCreate: (name: string) => Promise<unknown>;
+  /** The track's id on the server, to ask which playlists hold it; none for a phone track not uploaded. */
+  holdKey?: string;
 }
 
 /** What a track's menu offers, in one place: the dropdown (computers) and the sheet (phones, LIB-52) both read it. */
@@ -61,6 +63,7 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
     label: `${up}Add To`,
     title: `Add \u201c${name}\u201d To`,
     sub: up ? "Uploads it first" : undefined,
+    holdKey: phoneRow && !uploaded ? undefined : key,
     playlists: manualPlaylists.map((p) => ({ key: p.id, label: p.name, onSelect: viaServer((it) => addItemToPlaylist(p.id, it)) })),
     shared: shared.filter((s) => !s.follow).map((s) => ({ key: s.token, label: s.title, note: s.track_ids.includes(key) ? "Already in it" : undefined, onSelect: viaServer((it) => run(() => editShare(s.token, { add: [trackKey(it)] }))) })),
     onCreate: async (pl) => {
