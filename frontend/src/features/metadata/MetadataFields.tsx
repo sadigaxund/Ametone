@@ -3,7 +3,7 @@ import { CoverUploader, type CoverProps } from "./CoverUploader";
 import { toTitleCase } from "./genres";
 import { useSeparators } from "@/stores/downloadMeta";
 import { ARTISTS_KEY, GENRES_KEY, rememberAdded } from "./history";
-import { artistSuggest, fieldSuggest, genreSuggest } from "./suggest";
+import { artistSuggest as artistAll, fieldSuggest, genreSuggest as genreAll, typedOnly } from "./suggest";
 
 export interface CoreFields {
   title: string;
@@ -22,10 +22,12 @@ interface Props {
   cover: CoverProps;
 }
 
-const artistLib = fieldSuggest("artist");
-const genreLib = fieldSuggest("genre");
-const albumSuggest = fieldSuggest("album");
-const yearSuggest = fieldSuggest("year");
+const artistSuggest = typedOnly(artistAll);
+const genreSuggest = typedOnly(genreAll);
+const artistLib = typedOnly(fieldSuggest("artist"));
+const genreLib = typedOnly(fieldSuggest("genre"));
+const albumSuggest = typedOnly(fieldSuggest("album"));
+const yearSuggest = typedOnly(fieldSuggest("year"));
 
 /** The metadata grid: the cover beside Title and Subtitle, Artist on its own line, Album beside Year (2:1), Genre on its
  *  own line. */

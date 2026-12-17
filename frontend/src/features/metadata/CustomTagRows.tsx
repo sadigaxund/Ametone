@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 import { Button, Separator, AutocompleteInput, TagInput } from "my-you-eye";
 import { Copy, Plus, X } from "lucide-react";
-import { fieldSuggest, tagKeySuggest } from "./suggest";
+import { fieldSuggest, tagKeySuggest as keysAll, typedOnly } from "./suggest";
+
+const tagKeySuggest = typedOnly(keysAll);
 import type { TagRow } from "./tags";
 import { useSeparators } from "@/stores/downloadMeta";
 
@@ -15,7 +17,7 @@ export function Row({ row, onUpdate, onRemove }: RowProps) {
   const seps = useSeparators();
   // Values are suggested from the library values stored under this row's key.
   const key = row.key.trim();
-  const suggest = useMemo(() => fieldSuggest(key), [key]);
+  const suggest = useMemo(() => typedOnly(fieldSuggest(key)), [key]);
   return (
     <li className="flex min-w-0 items-start gap-2">
       <div className="w-[33%] min-w-0 shrink-0">

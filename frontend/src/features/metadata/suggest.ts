@@ -33,6 +33,9 @@ export function mergeUnique(...lists: string[][]): string[] {
 
 const includes = (q: string) => (s: string) => s.toLowerCase().includes(q.toLowerCase());
 
+/** Suggestions only while something is typed: an open list on focus covers the fields below (my-you-eye asks with ""). */
+export const typedOnly = (fn: SuggestFn): SuggestFn => async (q) => (q.trim() ? fn(q) : []);
+
 /** `/suggestions?field=<field>`; a function field is resolved per call (custom-tag values by row key). */
 export const fieldSuggest = (field: string | (() => string), limit?: number): SuggestFn => async (q) => {
   const f = typeof field === "function" ? field() : field;

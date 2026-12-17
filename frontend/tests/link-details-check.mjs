@@ -67,6 +67,17 @@ check(values.includes("1978"), "the year is the year of upload_date");
 const track = values.indexOf("Track");
 check(track >= 0 && values.includes("1"), "the track number is in the Track tag", values.join("|"));
 
+// A tag field lists suggestions only while something is typed, so a click below it reaches that field.
+{
+  // Genre has built-in suggestions, so the old way opened its list on focus.
+  await p.getByRole("combobox", { name: /Genre/ }).first().click();
+  await sleep(600);
+  check(!(await p.getByRole("listbox").isVisible()), "a focused tag field opens no list until something is typed");
+  const below = p.getByRole("combobox", { name: "Tag key" }).first();
+  await below.click();
+  check(await below.evaluate((el) => el === document.activeElement), "a click on the field below reaches it");
+}
+
 // An import of several
 const pickAll = async () => {
   await paste("https://guard.test/list");
