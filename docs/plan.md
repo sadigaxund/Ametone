@@ -39,8 +39,9 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
   - **Phone tap areas** of at least 44 px without a change in look: trim handles, (i), slider resets, × on pills and chips.
   - **Spec:** the effect pills use the accent colour (IMP-21, AGENTS.md say pink).
   - **Text:** "Audio Effects", "Copy Metadata From…"; "1.25×" with a times sign; "Saved ✓" in the success colour; "Tap to choose files" on touch screens; no "No custom tags…" sentence above the empty tag rows.
-  - **Keyboard:** Space plays or pauses the preview, Ctrl+S (Cmd+S) saves; one tab stop to the Library, not the logo and a hidden link.
+  - **Keyboard:** Space plays or pauses the preview, Ctrl+S (Cmd+S) saves; one tab stop to the Library, not the logo and a hidden link; "No effects" is not a tab stop (`PillsRow.tsx:18`); an "Import" heading only screen readers hear.
   - **Loudness off by default**, and Output's mark and "No effects" agree: the mark shows only what differs from the defaults (today on-by-default Loudness and Trim show it). IMP-26, IMP-27, the guide.
+- [ ] **A check for Title Case.** VIS-06 has no check, so titles drifted ("Audio effects"). To build: a guard like the toast check that finds visible titles, headings, labels and tab names in the frontend and fails on ones not in Title Case, with a short list of allowed exceptions; then fix every one it finds, in all tabs.
 - [ ] **The drop zone on computers.** It takes about 60% of the empty Import page. It was made near square on purpose, but is larger than needed. The way is open: mockups of a few sizes and shapes when this starts.
 
 ## Later
