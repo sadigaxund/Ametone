@@ -78,6 +78,19 @@ check(track >= 0 && values.includes("1"), "the track number is in the Track tag"
   check(await below.evaluate((el) => el === document.activeElement), "a click on the field below reaches it");
 }
 
+// A tap on an empty tag row below the real ones adds one, with the cursor in its name.
+{
+  const keys = p.locator('section[aria-label="Custom tags"] input[aria-label="Tag key"]');
+  const n = await keys.count();
+  const filler = p.locator("[data-filler]");
+  if (await filler.isVisible()) {
+    await filler.click({ position: { x: 40, y: 10 } });
+    await sleep(200);
+    check((await keys.count()) === n + 1, "a tap on an empty tag row adds a row", `${n} -> ${await keys.count()}`);
+    check(await keys.last().evaluate((el) => el === document.activeElement), "and the cursor is in its name");
+  } else check(false, "the empty tag rows show on a computer");
+}
+
 // An import of several
 const pickAll = async () => {
   await paste("https://guard.test/list");

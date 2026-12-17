@@ -49,7 +49,7 @@ export function MetadataPanel() {
             rows={m.tags} onAdd={m.addTag} onUpdate={m.updateTag} onRemove={m.removeTag}
             onCopyFrom={serverSave ? () => setCopyOpen(true) : undefined}
           />
-          <FillerRows />
+          <FillerRows onAdd={m.addTag} />
         </div>
         <CopyMetaDialog open={copyOpen} onOpenChange={setCopyOpen} onPick={applyCopied} />
       </CardContent>

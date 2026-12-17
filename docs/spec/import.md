@@ -12,7 +12,7 @@ The Import tab (formerly Download; `#/import`, `#/download` still works): source
 - **IMP-08** On Android and in the desktop's This Computer mode there is one working folder used exactly as picked (Music/Ametone stays Music/Ametone, never Ametone/Ametone). Import copies into it; server modes upload.
 - **IMP-09** Import's work in progress is set aside when a library track is opened for editing and comes back afterwards.
 - **IMP-10** Layout: the Audio effects card and the Metadata card share one row and are always equal height; the taller card sets the row height.
-- **IMP-11** When the effects card is taller, the Metadata card fills the gap with extra empty custom-tag rows (never a blank area); custom tags never scroll.
+- **IMP-11** When the effects card is taller, the Metadata card fills the gap with extra empty custom-tag rows (never a blank area); custom tags never scroll. A tap on an empty row adds a row, like Add, with the cursor in its name; the rows look the same.
 - **IMP-12** The Metadata card keeps its current my-you-eye look; mockups showing an older look are not a reason to change it.
 - **IMP-13** The filename field and its margins line up with the effects panel on the left, so the bottom bar divides into two invisible columns. The bottom action bar is part of the page flow at its end, not floating, so the phone island never covers it, and the whole view fits the screen without a 5-10 px scroll.
 - **IMP-14** The pipeline progress shows as a line above the action bar and must keep working.
