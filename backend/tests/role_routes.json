@@ -60,6 +60,7 @@
  "GET /shares/{token}/image": "listener",
  "GET /silence-info": "editor",
  "GET /source-items": "editor",
+ "GET /source-kind": "editor",
  "GET /source-search": "editor",
  "GET /stats": "listener",
  "GET /suggestions": "listener",

@@ -76,7 +76,8 @@ def active() -> list:
 def describe() -> list:
     """For /config: what the Import box offers (`items`: a link to several can list its tracks)."""
     return [{"id": s.id, "name": getattr(s, "name", s.id), "hint": getattr(s, "hint", ""),
-             "search": callable(getattr(s, "search", None)), "items": callable(getattr(s, "items", None))}
+             "search": callable(getattr(s, "search", None)), "items": callable(getattr(s, "items", None)),
+             "lists": callable(getattr(s, "is_list", None))}
             for s in active()]
 
 
@@ -172,6 +173,23 @@ def items(url: str, limit: int = 500) -> Optional[Tracks]:
     if refused:
         raise refused
     return None
+
+
+def kind(url: str) -> str:
+    """"list" or "one" when a plugin's optional `is_list` tells from the address alone (no request), else ""."""
+    if not url or not isinstance(url, str):
+        return ""
+    for s in active():
+        fn = getattr(s, "is_list", None)
+        if not callable(fn):
+            continue
+        try:
+            got = fn(url.strip())
+        except Exception:
+            continue
+        if got is not None:
+            return "list" if got else "one"
+    return ""
 
 
 def fetch_to_cache(url: str, cache_dir: str, progress_cb: Optional[Callable[[float], None]] = None) -> str:

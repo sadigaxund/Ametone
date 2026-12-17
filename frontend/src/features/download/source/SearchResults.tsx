@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { ScrollArea } from "my-you-eye";
 import { useSource } from "@/stores/downloadSource";
+import { TrackListSkeleton } from "@/features/library/TrackList";
 import type { SelectionContext } from "@/stores/selection";
 import { formatResultDuration } from "../format";
 import { ResultRow } from "../ResultRow";
@@ -11,7 +12,9 @@ import { canImportLinks, linkRowId, type LinkRow } from "./importLinks";
  *  (importLinks.ts). */
 export function SearchResults() {
   const results = useSource((s) => s.results);
+  const listing = useSource((s) => s.listing);
   const rows: LinkRow[] = useMemo(() => results.map((r) => ({ ...r, id: linkRowId(r) })), [results]);
+  if (listing) return <TrackListSkeleton />;
   if (rows.length === 0) return null;
   const ctx: SelectionContext | null = canImportLinks() ? { kind: "results", list: rows, inPlaylistId: null, manualPlaylists: [] } : null;
   return (

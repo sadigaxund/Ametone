@@ -1,4 +1,4 @@
-// IMP-68: a link to several tracks, with a stand-in plugin: the whole list, one in part, a private one, one naming a track.
+// IMP-68, IMP-70: a link to several tracks, with a stand-in plugin: the whole list, one in part, a private one, one naming a track.
 // Usage: AMETONE_PYTHON=<python> node frontend/tests/link-list-check.mjs
 import fs from "node:fs";
 import os from "node:os";
@@ -24,10 +24,16 @@ class Source:
         return "g-" + url.split("/track/")[1].split("?")[0]
     def info(self, url):
         return {"title": "Track " + self.item_id(url), "author": "Someone", "duration": 60}
+    def is_list(self, url):
+        return ("guard.test/list/" in url) if "guard.test" in url else None
     def items(self, url):
         if "guard.test/list/" not in url:
             return None
         what = url.split("/list/")[1]
+        if what.startswith("slow"):
+            import time
+            time.sleep(2)
+            what = what[4:]
         if what == "private":
             raise Missing("private")
         out = Tracks({"id": f"g-{i}", "url": f"https://guard.test/track/{i}", "title": f"Row {i}", "author": "Someone", "duration": 60} for i in range(int(what)))
@@ -60,6 +66,23 @@ check(await paste("https://guard.test/list/501", "These are the first 500 of 501
 check(await paste("https://guard.test/list/private", "This list is private or does not exist"), "a private list says so");
 check(await p.getByPlaceholder("Paste a link").inputValue() === "https://guard.test/list/private", "and the link stays in the field");
 check(await paste("https://guard.test/list/0", "This list has no tracks"), "an empty list says so");
+// A list link stays in the search with loading rows: the editor never shows, not even for a moment.
+{
+  await p.goto("about:blank");
+  await p.goto(`${srv.base}/#/import`);
+  const field = p.getByPlaceholder("Paste a link");
+  await field.waitFor();
+  await field.fill("https://guard.test/list/slow2");
+  await field.press("Enter");
+  let editor = false, rows = false;
+  for (let i = 0; i < 60 && !(await p.getByText("Row 1", { exact: true }).isVisible()); i++) {
+    editor ||= await p.getByRole("textbox", { name: "Title", exact: true }).isVisible();
+    rows ||= await p.locator('[aria-label="Loading tracks"]').isVisible();
+    await sleep(50);
+  }
+  check(!editor, "a list link never opens the editor");
+  check(rows, "it shows loading rows while the list comes");
+}
 await paste("https://guard.test/track/7?list=3");
 check((await p.getByRole("textbox", { name: "Title", exact: true }).inputValue()) === "Track g-7", "a link that names a track opens that track");
 await browser.close();

@@ -54,6 +54,8 @@ export interface SourceDesc {
   search: boolean;
   /** A link to several (an album, a playlist, a show) can list its tracks (`/source-items`). */
   items?: boolean;
+  /** Tells from a link's address whether it names a list (`/source-kind`). */
+  lists?: boolean;
 }
 
 export const getConfig = () => apiGet<AppConfig>("/config");

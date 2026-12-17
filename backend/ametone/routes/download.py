@@ -112,6 +112,12 @@ def source_items(url: str = Query(..., description="A link a source plugin handl
         raise HTTPException(status_code=500, detail=friendly_download_error(e, "search"))
 
 
+@router.get("/source-kind")
+def source_kind(url: str = Query(..., description="A link a source plugin handles")):
+    """Whether a link names a list ("list") or one track ("one"), from the address alone; "" when no plugin tells."""
+    return {"kind": sources.kind(url)}
+
+
 @router.get("/progress/{session_id}")
 async def get_progress(session_id: str):
     """Get progress for a specific session"""

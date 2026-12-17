@@ -1,6 +1,6 @@
 import { openShareLink } from "@/app/openLinks";
 import { useImportPrefs } from "@/stores/importPrefs";
-import { searchSource, sourceItems, sourceSearch, uploadSource, type SourceSearchResult } from "@/api";
+import { searchSource, sourceItems, sourceKind, sourceSearch, uploadSource, type SourceSearchResult } from "@/api";
 import { ApiError } from "@/api/client";
 import { hasFeature } from "@/api/compat";
 import { useConfig } from "@/app/configStore";
@@ -28,11 +28,11 @@ export async function runSearch(url: string) {
   resetToSearch();
   const id = ++linkSeq;
   const mine = () => id === linkSeq;
-  useSource.getState().patch({ urlText: url, results: [], loaded: true, dropHidden: true, srcLabel: "Link", canPreview: false, limitReason: "Looking up the link" });
-  const pl = usePipeline.getState();
-  pl.show();
-  pl.patch({ cache: "active" });
-  pl.progress(0, "Looking up the link");
+  // An address that names a list stays in the search with loading rows; any other opens the editor at once.
+  const isList = (await linkKind(url)) === "list";
+  if (!mine()) return;
+  if (isList) useSource.getState().patch({ urlText: url, results: [], listing: true, dropHidden: true });
+  else openWaiting(url);
   busy(true);
   try {
     // A link to several (an album, a playlist, a show): its tracks as results to pick, like a search.
@@ -48,6 +48,7 @@ export async function runSearch(url: string) {
       else toastInfo(n === 1 ? "This link holds 1 track" : `This link holds ${n} tracks, pick the ones you want`);
       return;
     }
+    if (isList) openWaiting(url);
     const data = await searchSource(url);
     if (!mine()) return;
     const before = useMeta.getState();
@@ -68,6 +69,26 @@ export async function runSearch(url: string) {
     toastFail("Could not open this link", "Search link failed", err);
   } finally {
     if (mine()) busy(false);
+  }
+}
+
+/** The editor, open while the link is looked up. */
+function openWaiting(url: string) {
+  useSource.getState().patch({ urlText: url, results: [], listing: false, loaded: true, dropHidden: true, srcLabel: "Link", canPreview: false, limitReason: "Looking up the link" });
+  const pl = usePipeline.getState();
+  pl.show();
+  pl.patch({ cache: "active" });
+  pl.progress(0, "Looking up the link");
+}
+
+/** What the link's address names, by its plugin's optional `is_list`; "" when unknown or the server is older. */
+async function linkKind(url: string): Promise<string> {
+  const cfg = useConfig.getState().config;
+  if (!hasFeature(cfg, "source-kind") || !cfg?.sources?.some((s) => s.lists)) return "";
+  try {
+    return (await sourceKind(url)).kind;
+  } catch {
+    return "";
   }
 }
 

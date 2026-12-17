@@ -53,6 +53,11 @@ class Source:
         only in part: a subclass of list with an attribute `total`, and Import says how many there are. At most 500
         are shown."""
 
+    def is_list(self, url) -> bool | None:
+        """Whether the link names several tracks, from its address alone (no request): True keeps Import's search with
+        loading rows while items() answers, False opens the editor at once. None: not one of your links, or the
+        address does not tell."""
+
     def cover(self, url) -> bytes | None:
         """The item's picture (any image format), used when a track is saved without a cover of its own."""
 

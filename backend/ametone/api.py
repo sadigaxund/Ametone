@@ -14,6 +14,7 @@ FEATURES = [
     "resolve",          # POST /library/resolve (out of Unresolved); `later` on POST /library/import
     "save-later",       # `later` on POST /save: the saved track goes into Unresolved (several plugin results)
     "source-items",     # GET /source-items: a plugin lists the tracks of a link to several (sources[].items in /config)
+    "source-kind",      # GET /source-kind: a link names a list or one track, from its address (sources[].lists)
     "changes",          # POST /changes: what a device did while the server was away, in packages (SRV-40)
     "connect",          # POST /remote/connect: a server's address and sign-in in one go, nothing kept before it worked
     "share-follow",     # Keep Up to Date (`follow`) and picked tracks (kind "tracks") on /shares (SHR-28, SHR-29)

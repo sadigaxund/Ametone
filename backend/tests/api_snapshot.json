@@ -198,6 +198,9 @@
   "GET /source-items": {
    "query:url": true
   },
+  "GET /source-kind": {
+   "query:url": true
+  },
   "GET /source-search": {
    "query:q": true,
    "query:source": false

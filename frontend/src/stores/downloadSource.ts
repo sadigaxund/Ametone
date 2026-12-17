@@ -20,6 +20,8 @@ export interface SourceState {
   /** Search button spinner (search / upload in flight). */
   busy: boolean;
   results: SourceSearchResult[];
+  /** A link to several is being listed: the results show loading rows. */
+  listing: boolean;
   /** The source picked for search (the picker shows with two or more); "" = none yet: This Phone in the app, else the first. */
   searchSource: string;
   /** Hidden once a keyword search starts, until New. */
@@ -45,6 +47,7 @@ const initial: SourceState = {
   originalThumb: "",
   busy: false,
   results: [],
+  listing: false,
   searchSource: "",
   dropHidden: false,
   isCached: false,
