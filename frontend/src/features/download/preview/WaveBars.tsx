@@ -75,6 +75,7 @@ export function WaveBars() {
     <div
       role="slider"
       tabIndex={0}
+      data-hit
       aria-label={which === 0 ? "Start time" : "End time"}
       aria-valuemin={0}
       aria-valuemax={Math.round(duration)}

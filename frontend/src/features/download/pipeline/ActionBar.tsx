@@ -6,7 +6,7 @@ import { ActionBar as LibActionBar, Button, Progress } from "my-you-eye";
 import { AdvancedPopover } from "@/features/metadata/AdvancedPopover";
 import { useEditTrack } from "@/stores/editTrack";
 import { usePipeline } from "@/stores/pipelineStore";
-import { cancelUpload, resetToSearch } from "../source/actions";
+import { cancelUpload, startNew } from "../source/actions";
 import { useSource } from "@/stores/downloadSource";
 import { ExportFields } from "./ExportFields";
 import { SaveStatus } from "./SaveStatus";
@@ -61,7 +61,7 @@ export function ActionBar() {
           ) : (
             <>
               {phoneReview && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {phoneReview.at} of {phoneReview.n}</span>}
-              <Button type="button" variant="secondary" size="sm" className={BTN} onClick={() => { cancelUpload(); void cancelReview(); resetToSearch(); }}>
+              <Button type="button" variant="secondary" size="sm" className={BTN} onClick={() => { cancelUpload(); void cancelReview(); startNew(); }}>
                 {phoneReview || uploading ? <><X aria-hidden /> Cancel</> : <><RefreshCw aria-hidden /> New</>}
               </Button>
               {phoneReview && (

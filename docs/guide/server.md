@@ -133,6 +133,12 @@ server imports them one after another, each with the details its source names, a
 as it is in. You can close the page or restart the server meanwhile, the import goes on. A track that is already in
 the library is left alone. One that fails is tried again by itself, and one that none of your sources has is said so.
 
+## Keyboard
+
+Outside text fields: **Space** plays or pauses (in Import, the preview of the open track), the **arrow keys** move
+5 seconds back or ahead, **Shift** with the arrows goes to the previous or next track, and **Ctrl+S** (**Cmd+S** on a
+Mac) saves in Import.
+
 ## Unresolved
 
 **Unresolved** holds tracks you set aside: with **Review Later** at an import, or with **Move to Unresolved** in a

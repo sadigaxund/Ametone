@@ -67,7 +67,7 @@ export function PhoneEditor() {
             {review && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {review.at} of {review.n}</span>}
             <Button variant="secondary" size="sm" disabled={saving} onClick={cancel}><X aria-hidden /> Cancel</Button>
             {review && <Button variant="secondary" size="sm" disabled={saving} onClick={() => next(true)}><SkipForward aria-hidden /> Skip</Button>}
-            <Button size="sm" loading={saving} onClick={() => void savePhoneFile().then((ok) => ok && review && next())}><Check aria-hidden /> Save</Button>
+            <Button size="sm" loading={saving} data-save onClick={() => void savePhoneFile().then((ok) => ok && review && next())}><Check aria-hidden /> Save</Button>
             </>
           )}
         </div>

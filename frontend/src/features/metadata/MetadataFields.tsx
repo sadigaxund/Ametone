@@ -49,6 +49,7 @@ export function MetadataFields({ value: v, onChange, history = false, cover }: P
           }}
         />
         <TagInput label="Album" separators={seps} placeholder="e.g. Piano Sonatas" value={v.albums} suggest={albumSuggest} onChange={(albums) => onChange({ albums })} />
+        <AutocompleteInput label="Year" inputMode="numeric" placeholder="e.g. 1801" value={v.year} onValueChange={(year) => onChange({ year })} suggest={yearSuggest} />
         <TagInput
           className="col-span-2 row-start-3" separators={seps}
           label="Genre" tone="primary" placeholder="e.g. Classical" value={v.genres}
@@ -58,7 +59,6 @@ export function MetadataFields({ value: v, onChange, history = false, cover }: P
             onChange({ genres: next });
           }}
         />
-        <AutocompleteInput label="Year" inputMode="numeric" placeholder="e.g. 1801" value={v.year} onValueChange={(year) => onChange({ year })} suggest={yearSuggest} />
       </div>
     </div>
   );

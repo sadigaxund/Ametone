@@ -1,6 +1,6 @@
 import { openShareLink } from "@/app/openLinks";
 import { useImportPrefs } from "@/stores/importPrefs";
-import { searchSource, sourceItems, sourceKind, sourceSearch, uploadSource, type SourceSearchResult } from "@/api";
+import { searchSource, sourceItems, sourceKind, uploadSource, type SourceSearchResult } from "@/api";
 import { ApiError } from "@/api/client";
 import { hasFeature } from "@/api/compat";
 import { useConfig } from "@/app/configStore";
@@ -14,10 +14,9 @@ import { stopCachePoll } from "../pipeline/cachePoll";
 import { stopSavePoll } from "../pipeline/saveFlow";
 import { invalidateSilence, resetPreviewSession, stopPlayback } from "../preview/controller";
 import { onSourceReady } from "./hydrate";
+import { keepSearch, keptSearch } from "./keptSearch";
 
-/** A link (to hand to the source plugins) rather than search terms: a scheme, or a host with a path. */
-const looksLikeLink = (s: string) => /^[a-z][\w+.-]*:\/\//i.test(s) || /^[\w-]+(\.[\w-]+)+\/\S*$/.test(s);
-const busy = (b: boolean) => useSource.getState().patch({ busy: b });
+export const busy = (b: boolean) => useSource.getState().patch({ busy: b });
 
 let linkSeq = 0;
 
@@ -41,6 +40,7 @@ export async function runSearch(url: string) {
     if (list) {
       resetToSearch();
       useSource.getState().patch({ urlText: url, results: list.results, dropHidden: true });
+      keepSearch(list.results.length ? { text: url, results: list.results } : null);
       const n = list.results.length;
       if (list.gone) toastError("This list is private or does not exist");
       else if (!n) toastError("This list has no tracks");
@@ -102,45 +102,6 @@ async function listResults(url: string): Promise<{ results: SourceSearchResult[]
   } catch (e) {
     return e instanceof ApiError && e.status === 410 ? { results: [], gone: true } : null;
   }
-}
-
-async function keywordSearch(q: string) {
-  useSource.getState().patch({ results: [], dropHidden: true });
-  busy(true);
-  try {
-    const data = await sourceSearch(q, useSource.getState().searchSource || undefined);
-    const results = data.results || [];
-    if (!results.length) toastError("No results");
-    useSource.getState().patch({ results });
-  } catch (e) {
-    toastFail("The search did not work", "Keyword search failed", e);
-  } finally {
-    busy(false);
-  }
-}
-
-/** The Find button / Enter: a link resolves, anything else is a search (when a source can search). */
-export function submitSearch() {
-  const q = useSource.getState().urlText.trim();
-  if (!q) {
-    toastError("Paste a link or type search terms");
-    return;
-  }
-  if (looksLikeLink(q)) return void runSearch(q);
-  const sources = useConfig.getState().config?.sources ?? [];
-  if (!sources.some((s) => s.search)) {
-    toastError("No installed source can search, paste a link instead");
-    return;
-  }
-  // The picked source takes links only (Spotify): search with one that can, instead of the server's bare "has no
-  // search".
-  const picked = sources.find((s) => s.id === useSource.getState().searchSource) ?? sources[0];
-  if (picked && !picked.search) {
-    const other = sources.find((s) => s.search)!;
-    useSource.getState().patch({ searchSource: other.id });
-    toastInfo("That source takes links only, searching another one");
-  }
-  void keywordSearch(q);
 }
 
 let importSeq = 0;
@@ -214,6 +175,13 @@ export async function openFileAtOnce(name: string, getFile: () => Promise<File>)
 
 /** Use a local audio file. */
 export const uploadLocalFile = (file: File | undefined) => (file ? openFileAtOnce(file.name, async () => file) : Promise.resolve());
+
+/** New: a fresh editor, with the last search and its results still there. */
+export function startNew() {
+  resetToSearch();
+  const kept = keptSearch();
+  if (kept) useSource.getState().patch({ urlText: kept.text, results: kept.results, dropHidden: true });
+}
 
 /** New: reset the form in place (a reload would land on Library in server-save mode). */
 export function resetToSearch() {

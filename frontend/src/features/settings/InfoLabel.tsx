@@ -31,7 +31,7 @@ export function InfoTip({ info, children, popup }: { info: string; children?: Re
   useEffect(() => () => closeInfo(id), [id]);
   const trigger = (
     <button
-      type="button" aria-label={info} className={children ? "inline-flex shrink-0" : "-m-1 inline-flex shrink-0 p-1 text-muted"}
+      type="button" aria-label={info} data-hit className={children ? "relative inline-flex shrink-0" : "relative -m-1 inline-flex shrink-0 p-1 text-muted"}
       onClick={(e) => e.stopPropagation()}
     >
       {children ?? <Info aria-hidden className="size-3.5" />}

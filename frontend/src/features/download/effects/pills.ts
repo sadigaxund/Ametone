@@ -2,7 +2,7 @@ import { EFFECT_DEFAULTS, type EffectsState } from "@/stores/downloadEffects";
 import { defaultsOf } from "./fxActions";
 import { balanceText, signed, times } from "./fmt";
 import { BANDS, bandsFlat, toneLabel } from "./eqProfiles";
-import { ENHANCE_MODES } from "./options";
+import { ENHANCE_MODES, LOUDNESS } from "./options";
 
 export interface Pill {
   id: string;
@@ -48,7 +48,10 @@ export function activePills(e: EffectsState): Pill[] {
     if (e.fadeOut) add("fadeOut", `Fade out ${e.fadeOut} s`, "fadeOut");
     if (e.balance) add("balance", `Balance ${balanceText(e.balance)}`, "balance");
     if (e.mono) add("mono", "Mono", "mono");
+    if (e.normalize) add("loudness", `Loudness: ${LOUDNESS.find((o) => o.value === e.normalizeI)?.label ?? `${e.normalizeI} LUFS`}`, "normalize", "normalizeI");
   }
+  // Trim is sent on its own, whatever Output's switch says.
+  if (!e.trimSilence) add("trim", "Silence kept", "trimSilence", "silenceThresh");
   return out;
 }
 
@@ -61,13 +64,13 @@ export function groupChanges(e: EffectsState, g: keyof EffectsState["groupOn"]):
     enhance: ["enhance", "denoise", "deess"],
     space: ["reverb", "echo", "distance", "width", "rotate", "hp3d", "crossfeed"],
     speed: ["speed", "tempo", "key"],
-    output: ["fadeIn", "fadeOut", "balance", "mono"],
+    output: ["fadeIn", "fadeOut", "balance", "mono", "loudness", "trim"],
   };
-  return own[g].some((i) => ids.has(i)) || (g === "output" && (!e.normalize || e.normalizeI !== EFFECT_DEFAULTS.normalizeI));
+  return own[g].some((i) => ids.has(i));
 }
 
 /** Does the group have anything set, switch on or off? With nothing set its switch shows off and disabled. */
 export function groupHasSettings(e: EffectsState, g: keyof EffectsState["groupOn"]): boolean {
   const all = { tone: true, enhance: true, space: true, speed: true, output: true };
-  return groupChanges({ ...e, groupOn: all }, g) || (g === "output" && (e.normalize || e.trimSilence));
+  return groupChanges({ ...e, groupOn: all }, g);
 }

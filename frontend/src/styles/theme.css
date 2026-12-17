@@ -27,9 +27,12 @@
   --color-surface-hover: oklch(0.24 0.012 270);
   --color-surface-active: oklch(0.26 0.012 270);
   --color-surface-elevated: oklch(0.227 0.014 273);
-  --color-border: oklch(0.3 0.01 270);
+  /* About 3:1 against cards, so field outlines read (WCAG non-text contrast). */
+  --color-border: oklch(0.51 0.01 270);
   --color-border-subtle: color-mix(in oklab, var(--color-border) 55%, transparent);
   --color-ring: oklch(0.746 0.16 233);
+  /* Slider tracks at about 3:1 against cards (app.css; the library draws them in the secondary colour). */
+  --color-slider-track: oklch(0.51 0.01 270);
   --color-sidebar: oklch(0.21 0.012 270);
   --color-sidebar-fg: oklch(0.97 0 0);
   --color-sidebar-border: oklch(0.3 0.01 270);

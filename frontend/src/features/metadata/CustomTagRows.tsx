@@ -64,12 +64,10 @@ export function CustomTagRows({ rows, onAdd, onUpdate, onRemove, onCopyFrom }: P
           </Button>
         </div>
       </div>
-      {rows.length > 0 ? (
+      {rows.length > 0 && (
         <ul className="m-0 flex min-w-0 list-none flex-col gap-2 p-0">
           {rows.map((r) => <Row key={r.id} row={r} onUpdate={onUpdate} onRemove={onRemove} />)}
         </ul>
-      ) : (
-        <p className="m-0 text-xs text-muted">No custom tags. Add one for mood, composer, label…</p>
       )}
     </section>
   );

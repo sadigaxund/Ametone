@@ -33,7 +33,7 @@ export function SaveStatus() {
       aria-label="Download progress"
       data-testid="save-status"
       title={text}
-      className={`m-0 hidden w-28 min-w-0 truncate text-xs md:block ${state === "failed" ? "text-danger" : "text-muted"}`}
+      className={`m-0 hidden w-28 min-w-0 truncate text-xs md:block ${state === "failed" ? "text-danger" : state === "saved" ? "text-success" : "text-muted"}`}
     >
       {text}
     </p>

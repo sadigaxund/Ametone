@@ -35,6 +35,7 @@ import { useAccent } from "@/features/backdrop/accent";
 import { useLogoIcons } from "@/app/Logo";
 import { serverLink } from "@/api";
 import { followQueue } from "@/features/download/source/importQueue";
+import { startShortcuts } from "./shortcuts";
 
 function Shell() {
   const { view, rest } = useRoute();
@@ -53,6 +54,7 @@ function Shell() {
   const signedOut = useConfig((s) => !!s.config?.auth?.enabled && !s.config.auth.user);
   // The app build has no server of its own: until one answers, it asks for the address (on the sign-in page).
   const noServer = REMOTE_PAGE && (!serverLink().base || status === "failed");
+  useEffect(startShortcuts, []); // Space, the arrows, Ctrl+S outside text fields (app/shortcuts.ts)
   useEffect(startAmbient, []); // Background Sound follows the music from here on (it stays silent while off)
   useAccent(); // Settings › Display › Accent: Rain Blue, the image's hue or a hue you pick
   useLogoIcons(); // the tab and window icons in the same colour

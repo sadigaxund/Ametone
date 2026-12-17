@@ -29,6 +29,7 @@ async function saveLink(r: SourceSearchResult, later: boolean): Promise<"saved" 
     url: r.url,
     session_id: Math.random().toString(36).slice(2, 10),
     output_format: "auto",
+    normalize: false,
     delimiter: useConfig.getState().config?.tag_separator || ";",
   };
   const title = (info.title || r.title || "").trim();

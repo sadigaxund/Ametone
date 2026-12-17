@@ -52,6 +52,7 @@ export function FullPlayer() {
       role="dialog"
       aria-modal="true"
       aria-label="Now Playing"
+      data-player
       className="full-player fixed inset-0 z-[var(--z-overlay)] overflow-hidden outline-none"
       onPointerDown={(e) => {
         // A click outside the open Up Next closes it (the queue button toggles it itself). A click in a menu opened from

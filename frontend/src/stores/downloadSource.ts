@@ -22,6 +22,8 @@ export interface SourceState {
   results: SourceSearchResult[];
   /** A link to several is being listed: the results show loading rows. */
   listing: boolean;
+  /** The words of the last search when it found nothing, said in the results' place. */
+  noResults: string;
   /** The source picked for search (the picker shows with two or more); "" = none yet: This Phone in the app, else the first. */
   searchSource: string;
   /** Hidden once a keyword search starts, until New. */
@@ -48,6 +50,7 @@ const initial: SourceState = {
   busy: false,
   results: [],
   listing: false,
+  noResults: "",
   searchSource: "",
   dropHidden: false,
   isCached: false,

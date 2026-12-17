@@ -27,7 +27,7 @@ export function EffectsPanel() {
       <CardHeader size="lg" className="flex flex-row items-center justify-between gap-3">
         <CardTitle className="flex items-center gap-2">
           <Sparkles aria-hidden className="size-4" />
-          Audio effects
+          Audio Effects
         </CardTitle>
       </CardHeader>
       <CardContent size="lg" className="@container flex min-w-0 flex-1 flex-col gap-3">

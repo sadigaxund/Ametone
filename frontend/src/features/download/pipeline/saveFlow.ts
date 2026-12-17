@@ -54,15 +54,6 @@ export async function startSave() {
   const pl = usePipeline.getState();
   pl.patch({ saving: true, success: false, failed: false });
 
-  pl.show();
-  if (src.isCached) {
-    pl.patch({ cache: "done", connectorDone: true, process: "active" });
-    pl.progress(50, "Processing…");
-  } else {
-    pl.patch({ cache: "active" });
-    pl.progress(2, "Downloading…");
-  }
-
   const params = buildSaveParams(sessionId);
   const body = buildSaveBody();
 
@@ -80,13 +71,22 @@ export async function startSave() {
         });
         if (!ok) {
           pl.patch({ saving: false });
-          pl.hide();
           return;
         }
       }
     } catch {
       /* peek is best-effort; never block the save */
     }
+  }
+
+  // The bar shows progress only once the save is sure to go ahead.
+  pl.show();
+  if (src.isCached) {
+    pl.patch({ cache: "done", connectorDone: true, process: "active" });
+    pl.progress(50, "Processing…");
+  } else {
+    pl.patch({ cache: "active" });
+    pl.progress(2, "Downloading…");
   }
 
   stopSavePoll();

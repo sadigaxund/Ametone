@@ -21,7 +21,7 @@ export function ImportButton({ className, saving, onClick }: { className: string
     return <Button type="button" size="sm" className={className} loading aria-label="Looking up the link"><Check aria-hidden /> Save</Button>;
   }
   if (!phone) {
-    return <Button type="button" size="sm" className={className} loading={saving} onClick={onClick}><Check aria-hidden /> Save</Button>;
+    return <Button type="button" size="sm" className={className} loading={saving} onClick={onClick} data-save><Check aria-hidden /> Save</Button>;
   }
   const shown = state === "working" || saving ? "working" : state;
   const labels = [
@@ -33,7 +33,7 @@ export function ImportButton({ className, saving, onClick }: { className: string
   return (
     <Button
       type="button" size="sm" variant={shown === "failed" ? "danger" : "primary"} className={className}
-      disabled={saving} aria-live="polite" onClick={onClick}
+      disabled={saving} aria-live="polite" onClick={onClick} data-save
     >
       <span className="grid">
         {labels.map((l) => (

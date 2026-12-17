@@ -55,7 +55,7 @@ def import_one(it: dict) -> dict:
         try:
             res = save_audio(
                 tasks, url=it["url"], source_id=None, output_format="auto", custom_filename=None, start_time=None,
-                end_time=None, trim_silence=True, silence_thresh=-40.0, eq_preset=None, mbc_preset=None, normalize=True,
+                end_time=None, trim_silence=True, silence_thresh=-40.0, eq_preset=None, mbc_preset=None, normalize=False,
                 normalize_i=-16.0, enhance_mode=None, enhance_intensity=1.5, original=False, fx=None, session_id=None,
                 meta_title=d["meta_title"], meta_artist=d["meta_artist"], meta_album=d["meta_album"], meta_genre=None,
                 meta_year=d["meta_year"], meta_composer=None, meta_subtitle=None, delimiter=sep,

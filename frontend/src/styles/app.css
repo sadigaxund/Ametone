@@ -175,3 +175,19 @@ html[data-waydroid] [data-player-island-bar] { background-color: var(--color-sur
 
 /* (i) texts that list options: each on its own line (VIS-27). Tooltip runs the lines together. Upstream: sadigaxund/my-you-eye#196 */
 [data-radix-popper-content-wrapper] > [role="tooltip"] { white-space: pre-line; }
+
+/* Slider tracks in their own colour (my-you-eye uses bg-secondary, near the card's colour); note in .dev/port. */
+input[type="range"].bg-secondary { background-color: var(--color-slider-track); }
+
+/* Touch screens: small controls answer a 44 px tap around their centre, with no change in look. */
+@media (pointer: coarse) {
+  :is([data-hit], button.button-icons:is([aria-label^="Remove "], [aria-label^="Reset "]))::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}

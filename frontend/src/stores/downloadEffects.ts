@@ -75,7 +75,7 @@ export const EFFECT_DEFAULTS: EffectsState = {
   speedPick: 1,
   tempo: 1,
   key: 0,
-  normalize: true,
+  normalize: false,
   normalizeI: "-16",
   trimSilence: true,
   silenceThresh: "-40",

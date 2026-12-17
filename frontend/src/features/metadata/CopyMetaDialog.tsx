@@ -39,7 +39,7 @@ export function CopyMetaDialog({ open, onOpenChange, onPick, excludeId }: Props)
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="md">
         <DialogHeader>
-          <DialogTitle>Copy metadata from…</DialogTitle>
+          <DialogTitle>Copy Metadata From…</DialogTitle>
           <DialogDescription>Artists, genres, albums, year and custom tags are copied. Title and cover are kept.</DialogDescription>
         </DialogHeader>
         <FormField label="Search Tracks">

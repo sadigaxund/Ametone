@@ -6,6 +6,7 @@ import { useServerSaveMode } from "@/app/configStore";
 import { FileDrop } from "my-you-eye";
 import { AUDIO_ACCEPT, toastRejected } from "@/util/audioAccept";
 import { useSource } from "@/stores/downloadSource";
+import { useMediaQuery } from "@/util/useMediaQuery";
 import { SourceSearchCard } from "./SourceSearchCard";
 import { ImportCard } from "./ImportCard";
 import { openDropped, PageDrop } from "./PageDrop";
@@ -16,6 +17,7 @@ export function SourcePanel() {
   const library = useServerSaveMode(); // a whole folder goes straight into the library
   const busy = useSource((s) => s.busy);
   const dropHidden = useSource((s) => s.dropHidden);
+  const touch = useMediaQuery("(hover: none)");
   const filesInfo = library
     ? "One file opens here for its details and effects, and several files or a folder go straight into your library. Lossless files stay lossless."
     : "The file opens here for its details and effects, then is saved to your library. Lossless files stay lossless.";
@@ -23,7 +25,7 @@ export function SourcePanel() {
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
       {!dropHidden && <PageDrop library={library} />}
       <SetupBanner />
-      {/* Search above Files: a search hides Files, and with Files on top the search card jumped
+      {/* Search above Files: a search hides Files (until its field is emptied), and with Files on top the search card jumped
           up the page each time. */}
       <SourceSearchCard />
       {!dropHidden && (
@@ -38,6 +40,7 @@ export function SourcePanel() {
               busy={busy}
               busyLabel="Uploading…"
               aria-label="Drop audio files here, or browse"
+              label={touch ? "Tap to choose files" : undefined}
               hint={library ? "One opens here, and several files or a folder go straight into your library." : "Lossless files stay lossless."}
               // One file opens here to edit; several (or a folder) go straight into the library.
               onDrop={(files) => openDropped(files, library)}

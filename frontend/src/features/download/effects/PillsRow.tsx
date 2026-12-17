@@ -15,7 +15,7 @@ export function PillsRow() {
     <div className="flex min-w-0 items-start gap-2" role="group" aria-label="Active effects">
       <Tooltip content={label}>
         <span
-          role="img" aria-label={label} tabIndex={0}
+          role="img" aria-label={label} tabIndex={on ? 0 : undefined}
           className={`relative grid size-8 shrink-0 place-items-center rounded-ui ${on ? "bg-primary/15 text-primary" : "bg-secondary text-muted"}`}
         >
           <SlidersHorizontal aria-hidden className="size-4" />
@@ -39,8 +39,8 @@ export function PillsRow() {
                 {p.text}
                 {/* A plain button: Badge's remove button sits 0.4 px off this one (my-you-eye-notes.md, #130). */}
                 <button
-                  type="button" aria-label={`Turn off ${p.text}`} onClick={() => changeFx(p.reset)}
-                  className="grid size-5 cursor-pointer place-items-center rounded-ui-sm hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-ring"
+                  type="button" aria-label={`Turn off ${p.text}`} onClick={() => changeFx(p.reset)} data-hit
+                  className="relative grid size-5 cursor-pointer place-items-center rounded-ui-sm hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <X aria-hidden className="size-3.5" />
                 </button>

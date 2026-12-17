@@ -4,7 +4,7 @@ import { ArrowRight, Search as SearchIcon } from "lucide-react";
 import { useConfig } from "@/app/configStore";
 import { phonePlugin } from "@/api/local/native";
 import { useSource } from "@/stores/downloadSource";
-import { submitSearch } from "./actions";
+import { submitSearch, typeSearch } from "./search";
 import { SearchResults } from "./SearchResults";
 import { ImportCard } from "./ImportCard";
 import { PHONE_INFO, PHONE_SOURCE, usePhoneSearch } from "../phone/usePhoneSearch";
@@ -47,7 +47,7 @@ export function SourceSearchCard() {
         autoComplete="off"
         value={urlText}
         leading={<SearchIcon aria-hidden className="size-4 text-muted" />}
-        onChange={(e) => patch({ urlText: e.target.value })}
+        onChange={(e) => typeSearch(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();

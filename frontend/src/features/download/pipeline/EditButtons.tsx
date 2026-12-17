@@ -34,7 +34,7 @@ export function EditButtons({ className = "" }: { className?: string }) {
           <SkipForward aria-hidden /> Skip
         </Button>
       )}
-      <Button type="button" size="sm" className={className} loading={editSaving} disabled={editLoading} onClick={() => void saveEdit().then((ok) => ok && (review ? next() : void closeEdit()))}>
+      <Button type="button" size="sm" className={className} loading={editSaving} disabled={editLoading} data-save onClick={() => void saveEdit().then((ok) => ok && (review ? next() : void closeEdit()))}>
         <Check aria-hidden /> Save
       </Button>
     </>

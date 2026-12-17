@@ -13,8 +13,10 @@ import { canImportLinks, linkRowId, type LinkRow } from "./importLinks";
 export function SearchResults() {
   const results = useSource((s) => s.results);
   const listing = useSource((s) => s.listing);
+  const noResults = useSource((s) => s.noResults);
   const rows: LinkRow[] = useMemo(() => results.map((r) => ({ ...r, id: linkRowId(r) })), [results]);
   if (listing) return <TrackListSkeleton />;
+  if (noResults && !rows.length) return <p className="m-0 text-sm text-muted">No results for “{noResults}”</p>;
   if (rows.length === 0) return null;
   const ctx: SelectionContext | null = canImportLinks() ? { kind: "results", list: rows, inPlaylistId: null, manualPlaylists: [] } : null;
   return (
