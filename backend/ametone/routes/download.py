@@ -17,7 +17,7 @@ from ..config import BROWSER_DOWNLOAD_MODE, CACHE_DIR, DOWNLOAD_DIR, ORIGINALS_D
 from ..hotcache import cleanup_cache, clear_other_video_cache
 from ..jobs import ALLOWED_UPLOAD_EXTS, cache_progress, download_progress, friendly_download_error, precache_with_progress, resolve_source, silence_cache
 from .facets import fetch_artist_pfp_task
-from ..store import get_unique_path, read_sidecar, record_saved_track, resolve_track_id, save_filename_base, split_multi
+from ..store import get_unique_path, has_whole, read_sidecar, record_saved_track, resolve_track_id, save_filename_base, split_multi
 
 from ..instance import server_id
 
@@ -491,9 +491,11 @@ def save_peek(
     meta_composer: Optional[str] = Query(None),
     meta_subtitle: Optional[str] = Query(None),
     delimiter: str = Query("|"),
+    item_duration: Optional[float] = Query(None, description="The source item's length, for `has_whole` on older tracks"),
     metadata_json: Optional[str] = Body(None, embed=True),
 ):
-    """Would this save update a track that exists? The same name and id rules as /save, for the warning before it."""
+    """Would this save update a track that exists? The same name and id rules as /save, for the warning before it.
+    `has_whole`: the library holds the source item whole under any name (an import of several leaves it)."""
     if BROWSER_DOWNLOAD_MODE:
         return {"exists": False}
     try:
@@ -516,7 +518,7 @@ def save_peek(
                               composer, delimiter, subtitle=meta_subtitle)
     track_id = resolve_track_id(video_id, start_time, end_time, base)
     sc = read_sidecar(track_id)
-    return {"exists": sc is not None, "track_id": track_id,
+    return {"exists": sc is not None, "track_id": track_id, "has_whole": has_whole(video_id, item_duration),
             "title": (sc or {}).get("metadata", {}).get("title"),
             "filename": (sc or {}).get("filename")}
 

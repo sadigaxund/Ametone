@@ -7,6 +7,7 @@ import { useConfig } from "@/app/configStore";
 import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
 import { keepProcessed } from "../phone/keepProcessed";
+import { linkArtists } from "./hydrate";
 
 /** A plugin result as a selectable row: its id is unique in the result list. */
 export type LinkRow = SourceSearchResult & { id: string };
@@ -30,16 +31,18 @@ async function saveLink(r: SourceSearchResult, later: boolean): Promise<"saved" 
     delimiter: useConfig.getState().config?.tag_separator || ";",
   };
   const title = (info.title || r.title || "").trim();
-  const artist = (info.author || r.author || "").trim();
+  const artists = linkArtists(info) ?? [(info.author || r.author || "").trim()].filter(Boolean);
   if (title) p.meta_title = title;
-  if (artist) p.meta_artist = artist;
+  if (artists.length) p.meta_artist = artists.join(p.delimiter);
+  if (info.album?.trim()) p.meta_album = info.album.trim();
   if (year) p.meta_year = year;
   if (later && !isProcessing()) p.later = true;
-  const body = { metadata_json: null };
+  const tags = info.track ? [{ key: "Track", value: String(info.track) }] : [];
+  const body = { metadata_json: tags.length ? JSON.stringify({ custom_tags: tags }) : null };
   if (!isProcessing()) {
-    // The same item with the same details is in the library already: leave it, a batch never overwrites.
-    const peek = await savePeek(p, body).catch(() => null);
-    if (peek?.exists) return "already";
+    // The library has this source item whole (any name), or the same details: leave it, a batch never overwrites.
+    const peek = await savePeek({ ...p, item_duration: info.duration || undefined }, body).catch(() => null);
+    if (peek?.exists || peek?.has_whole) return "already";
   }
   const res = await save(p, body);
   if (isProcessing() && res.download_path) await keepProcessed(res.download_path, res.filename ?? "", later);

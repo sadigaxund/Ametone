@@ -347,6 +347,7 @@
    "query:custom_filename": false,
    "query:delimiter": false,
    "query:end_time": false,
+   "query:item_duration": false,
    "query:meta_album": false,
    "query:meta_artist": false,
    "query:meta_composer": false,

@@ -41,6 +41,8 @@ export interface SavePeek {
   track_id?: string;
   title?: string;
   filename?: string;
+  /** The library holds the source item whole under any name. */
+  has_whole?: boolean;
 }
 
 export interface ProgressInfo {

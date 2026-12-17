@@ -23,6 +23,11 @@ export interface SourceInfo {
   channel_id?: string;
   /** Id of the source plugin that resolved the link. */
   source?: string;
+  /** Every artist, as the plugin names them (never split from `author`). */
+  artists?: string[];
+  album?: string;
+  /** Track number on its album. */
+  track?: number | string;
   can_preview: boolean;
   limit_reason?: string;
 }

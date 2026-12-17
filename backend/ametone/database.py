@@ -279,6 +279,11 @@ class AudioMetadataDB:
             return conn.execute("SELECT 1 FROM audio_files WHERE track_id=? OR youtube_id=? LIMIT 1",
                                 (track_id, track_id)).fetchone() is not None
 
+    def tracks_for_video(self, youtube_id: str) -> list:
+        """(track_id, duration) of every track made from this source item."""
+        with self.get_connection() as conn:
+            return [tuple(r) for r in conn.execute("SELECT track_id, duration FROM audio_files WHERE youtube_id=?", (youtube_id,))]
+
     def count_tracks_for_video(self, youtube_id: str) -> int:
         """How many tracks (segments) still reference this youtube_id."""
         with self.get_connection() as conn:

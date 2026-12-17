@@ -36,7 +36,9 @@ class Source:
         ("ex-1234")."""
 
     def info(self, url) -> dict:
-        """title, author, duration (seconds), thumbnail (URL), upload_date (YYYYMMDD), view_count, artist_ref."""
+        """title, author, duration (seconds), thumbnail (URL), upload_date (YYYYMMDD), view_count, artist_ref.
+        Optional: artists (a list, each name whole: Ametone never splits author at commas), album, track (its
+        number on the album)."""
 
     def fetch(self, url, dest_dir, item_id, progress) -> str:
         """Download the best audio to dest_dir/<item_id>.<ext>, calling progress(0-100); return the path."""

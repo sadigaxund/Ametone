@@ -448,6 +448,20 @@ def read_playlist_sidecar(pid: str) -> Optional[dict]:
         return None
 
 
+def has_whole(video_id: str, item_duration: Optional[float] = None) -> bool:
+    """The library holds this source item whole, not only a cut of it (older tracks without `cut`: by length)."""
+    for track_id, duration in db.tracks_for_video(video_id):
+        sc = read_sidecar(track_id) or {}
+        if sc.get("trashed"):
+            continue
+        if "cut" in sc:
+            if not sc["cut"]:
+                return True
+        elif not item_duration or (duration or 0) >= item_duration - 10:
+            return True
+    return False
+
+
 def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_time, filename_base: str,
                        final_path: str, original_dest: Optional[str], effects: dict, meta: dict) -> tuple:
     """Write the sidecar and index a saved track (its file is at `final_path`), for /save and /library/upload.
@@ -495,6 +509,7 @@ def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_tim
             "rel_path": os.path.relpath(final_path, DOWNLOAD_DIR),
             "filename": final_filename,
             "original_rel": original_rel,
+            "cut": [start_time, end_time] if start_time is not None or end_time is not None else None,
             "duration": duration,
             "effects": effects,
             "metadata": {

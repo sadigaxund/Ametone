@@ -8,6 +8,12 @@ import { invalidateSilence, initRange, loadBars, resetPreviewSession, updateSile
 
 const GENRE_SPLIT = /[|,;]/;
 
+/** The artists a link's plugin names as a list; null when it names none (then `author` is one artist). */
+export const linkArtists = (info: SourceInfo | null) => {
+  const list = (info?.artists ?? []).map((a) => String(a).trim()).filter(Boolean);
+  return list.length ? list : null;
+};
+
 /** Fill the editor for a resolved source: a link (`/search`) or an opened file (`/upload`). */
 export function onSourceReady(data: SourceInfo | UploadInfo, opts: { url?: string; isUpload?: boolean } = {}) {
   const upload = "is_upload" in data && data.is_upload ? (data as UploadInfo) : null;
@@ -38,6 +44,8 @@ export function onSourceReady(data: SourceInfo | UploadInfo, opts: { url?: strin
   });
 
   const tags = [newTagRow("Emotion", [])];
+  const link = upload ? null : (data as SourceInfo);
+  if (link?.track) tags.push(newTagRow("Track", [String(link.track)]));
   if (upload?.composer) tags.push(newTagRow("Composer", [upload.composer]));
   let year = "";
   if (upload) year = upload.year || "";
@@ -50,8 +58,8 @@ export function onSourceReady(data: SourceInfo | UploadInfo, opts: { url?: strin
     thumbBase64: dataThumb ? thumb.split(",")[1] ?? null : null,
     title: data.title || "",
     subtitle: upload?.subtitle || "",
-    artists: data.author ? [data.author] : [],
-    albums: upload?.album ? [upload.album] : [],
+    artists: linkArtists(link) ?? (data.author ? [data.author] : []),
+    albums: upload?.album ? [upload.album] : link?.album ? [link.album] : [],
     genres: genre,
     year,
     tags,
