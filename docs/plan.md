@@ -28,6 +28,21 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 - [ ] **Add To marks the playlists a track is in.** Shared lists say "Already in it", playlists say nothing (`trackMenuModel.tsx`, the sheet on a phone and the submenu on a computer); adding again changes nothing and says nothing. To build: playlists say "Already in it" too. The playlist list does not carry its tracks, so the server says which playlists hold the track.
 - [ ] **Artist names in the player open the artist.** To build: in the full player each artist is its own link to the artist's Browse page and the player closes; the mini bar stays as it is (a tap opens the player); tracks without one (a link's, an opened file) keep plain text.
 
+- [ ] **Import review fixes.** From the design review of the Import tab. To build:
+  - **Files after a search:** Files and the page-wide drop come back when the search field is emptied (`source/actions.ts:87` hides them for good today); a search with no results says so in the page, not only in a toast. IMP-01.
+  - **New keeps the results:** New keeps the search text and its results, as it keeps the picked source (`actions.ts:207`).
+  - **Overwrite asked first:** the overwrite question comes before the bar shows progress (`pipeline/saveFlow.ts:57-76`).
+  - **Waiting shown in the preview card:** while a link or file loads, the card shows what it waits for. The look is open: mockups of a few ways first (the thin line with text was not liked).
+  - **Tab order:** Year before Genre in `MetadataFields.tsx` (nothing moves on screen).
+  - **Slider tracks** at about 3:1 against the card, in the app's theme; a note for my-you-eye too.
+  - **Field outlines and grey buttons** at about 3:1, through the border colour, everywhere.
+  - **Phone tap areas** of at least 44 px without a change in look: trim handles, (i), slider resets, × on pills and chips.
+  - **Spec:** the effect pills use the accent colour (IMP-21, AGENTS.md say pink).
+  - **Text:** "Audio Effects", "Copy Metadata From…"; "1.25×" with a times sign; "Saved ✓" in the success colour; "Tap to choose files" on touch screens; no "No custom tags…" sentence above the empty tag rows.
+  - **Keyboard:** Space plays or pauses the preview, Ctrl+S (Cmd+S) saves; one tab stop to the Library, not the logo and a hidden link.
+  - **Loudness off by default**, and Output's mark and "No effects" agree: the mark shows only what differs from the defaults (today on-by-default Loudness and Trim show it). IMP-26, IMP-27, the guide.
+- [ ] **The drop zone on computers.** It takes about 60% of the empty Import page. It was made near square on purpose, but is larger than needed. The way is open: mockups of a few sizes and shapes when this starts.
+
 ## Later
 
 Ideas kept for later. Not started until the owner says so.
