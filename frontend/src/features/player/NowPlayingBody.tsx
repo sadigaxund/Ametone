@@ -1,4 +1,5 @@
-import { trackCoverUrl, artistText, trackTitle, type LibraryItem } from "@/api";
+import { trackCoverUrl, trackTitle, type LibraryItem } from "@/api";
+import { ArtistLine } from "./ArtistLine";
 import { Music } from "lucide-react";
 import { Image, cn } from "my-you-eye";
 import { PlayingElsewhere } from "./DevicesMenu";
@@ -35,8 +36,9 @@ export function NowPlayingCover({ track, fade = true, tall, className }: { track
   );
 }
 
-/** Where playback comes from, then the title and artists (left-aligned, marquee when long) with the heart beside them. */
-export function NowPlayingInfo({ track, large }: { track: LibraryItem; large?: boolean }) {
+/** Where playback comes from, then the title and artists (left-aligned, marquee when long) with the heart beside them;
+ *  an artist opens their Browse page (`onLeave` closes a player that covers it). */
+export function NowPlayingInfo({ track, large, onLeave }: { track: LibraryItem; large?: boolean; onLeave?: () => void }) {
   const contextLabel = usePlayer((s) => s.contextLabel);
   return (
     <div className="flex min-w-0 flex-col gap-1">
@@ -52,7 +54,7 @@ export function NowPlayingInfo({ track, large }: { track: LibraryItem; large?: b
         <span className="-my-2 flex">
           {track.file ? <ImportFileButton track={track} /> : !track.unresolved && <FavoriteButton />}
         </span>
-        <TitleMarquee className="text-sm text-fg/80">{artistText(track)}</TitleMarquee>
+        <ArtistLine track={track} onLeave={onLeave} />
         <PlayingElsewhere />
       </div>
     </div>

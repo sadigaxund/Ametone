@@ -48,7 +48,7 @@ export function PlayerSheet() {
             {/* Natural height; it gives way (and scrolls, title first) only when the screen is too short for it. */}
             <div className="relative -mt-6 flex min-h-0 shrink flex-col overflow-y-auto overscroll-contain px-5 pb-5">
               <div className="flex flex-col gap-5">
-                <NowPlayingInfo track={track} large />
+                <NowPlayingInfo track={track} large onLeave={close} />
                 <NowPlayingControls />
               </div>
             </div>

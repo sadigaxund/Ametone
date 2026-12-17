@@ -73,7 +73,7 @@ export function FullPlayer() {
           <div className="mx-auto w-[min(24rem,42vh,100%)] drop-shadow-2xl">
             <NowPlayingCover track={track} fade={false} />
           </div>
-          <NowPlayingInfo track={track} large />
+          <NowPlayingInfo track={track} large onLeave={close} />
           <div className="flex min-w-0 flex-col gap-4">
             <SeekBar />
             <Transport queue={{ open: queueOpen, toggle: () => setQueueOpen((v) => !v) }} />

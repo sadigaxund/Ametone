@@ -136,6 +136,31 @@ check((await library()).length === before, "and the library keeps its count");
   check(!(await p.getByRole("menuitem", { name: /Empty One/ }).innerText()).includes("Already"), "one that does not is offered");
 }
 
+// The full player: an artist opens their Browse page and the player closes.
+{
+  await p.goto("about:blank");
+  await p.goto(`${srv.base}/#/library`);
+  await p.getByText("Song 9", { exact: true }).click();
+  await p.getByRole("button", { name: "Open player" }).first().click();
+  const artist = p.getByRole("button", { name: "Open Some Channel, Ltd" });
+  await artist.waitFor({ timeout: 5000 });
+  await artist.click();
+  await sleep(500);
+  check(decodeURIComponent(await p.evaluate(() => location.hash)) === "#/library/browse/artist/Some Channel, Ltd", "an artist in the full player opens their Browse page", await p.evaluate(() => location.hash));
+  check(!(await p.locator(".full-player").isVisible()), "and the player closes");
+  await p.goBack();
+  await sleep(500);
+  check(!(await p.locator(".full-player").isVisible()) && (await p.evaluate(() => location.hash)) === "#/library", "Back goes to the page before, not the player", await p.evaluate(() => location.hash));
+}
+{
+  await p.getByText("Song 2", { exact: true }).click();
+  await p.getByRole("button", { name: "Open player" }).first().click();
+  await p.getByRole("button", { name: "Artists: Earth, Wind & Fire, Guest" }).click();
+  await p.getByRole("menuitem", { name: "Guest" }).click();
+  await sleep(500);
+  check(decodeURIComponent(await p.evaluate(() => location.hash)) === "#/library/browse/artist/Guest", "several artists: a menu of them, each opens its page");
+}
+
 await browser.close();
 fs.rmSync(site, { recursive: true, force: true });
 finish(srv.stop);
