@@ -173,7 +173,7 @@ html[data-waydroid] [data-player-island-bar] { background-color: var(--color-sur
 /* (i) texts that list options: each on its own line (VIS-27). Tooltip runs the lines together. Upstream: sadigaxund/my-you-eye#196 */
 [data-radix-popper-content-wrapper] > [role="tooltip"] { white-space: pre-line; }
 
-/* Slider tracks in their own colour (my-you-eye uses bg-secondary, near the card's colour); note in .dev/port. */
+/* Slider tracks in their own colour (my-you-eye uses bg-secondary, near the card's colour). Upstream: sadigaxund/my-you-eye#201 */
 input[type="range"].bg-secondary { background-color: var(--color-slider-track); }
 
 /* Touch screens: small controls answer a 44 px tap around their centre, with no change in look. */
@@ -189,7 +189,7 @@ input[type="range"].bg-secondary { background-color: var(--color-slider-track); 
   }
 }
 
-/* Switches too; their own box is the anchor. */
+/* Switches too; their own box is the anchor. Upstream: sadigaxund/my-you-eye#205 */
 @media (pointer: coarse) {
   button[role="switch"] { position: relative; }
   button[role="switch"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
@@ -198,9 +198,9 @@ input[type="range"].bg-secondary { background-color: var(--color-slider-track); 
 /* Toasts leave room for the import pill, which sits in their place. */
 :root:has([data-import-pill]) { --toast-shift: 2.75rem; }
 
-/* A drawer header without its bottom line (DrawerHeader always draws one; .dev/port/my-you-eye-notes.md). */
+/* A drawer header without its bottom line (DrawerHeader always draws one). Upstream: sadigaxund/my-you-eye#202 */
 [data-no-line] { border-bottom-width: 0; }
 
-/* An ended Shared list: its picture and title dimmed, "Ended" at full strength (MediaRow dims all or nothing;
-   .dev/port/my-you-eye-notes.md). */
+/* An ended Shared list: its picture and title dimmed, "Ended" at full strength (MediaRow dims all or nothing).
+   Upstream: sadigaxund/my-you-eye#203 */
 [data-ended] [data-row-main] > :not(:last-child) { opacity: 0.6; }

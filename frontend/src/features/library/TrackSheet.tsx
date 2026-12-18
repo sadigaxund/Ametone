@@ -61,7 +61,7 @@ export function TrackSheet() {
       >
         {s && (
           <>
-            {/* No line under the header: the big buttons sit close under the track (app.css, my-you-eye notes). */}
+            {/* No line under the header: the big buttons sit close under the track (app.css). */}
             <DrawerHeader data-no-line>
               <div className="flex min-w-0 items-center gap-3">
                 {/* No cover, or one that fails: the note, as in the rows and the player. */}
