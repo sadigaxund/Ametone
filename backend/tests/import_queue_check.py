@@ -32,7 +32,8 @@ class Source:
             raise NoMatch("not anywhere")
         if n == "bad":
             raise RuntimeError("broken")
-        time.sleep(0.5)
+        progress(50.0)
+        time.sleep(0.8)
         out = os.path.join(dest_dir, item_id + ".wav")
         with wave.open(out, "wb") as w:
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050)
@@ -88,7 +89,7 @@ def main() -> int:
     open(os.path.join(site, "ametone_guard-1.0.dist-info", "METADATA"), "w").write("Metadata-Version: 2.1\nName: ametone-guard\nVersion: 1.0\n")
     open(os.path.join(site, "ametone_guard-1.0.dist-info", "entry_points.txt"), "w").write("[ametone.sources]\nguard = ametone_guard:Source\n")
     open(os.path.join(site, "ametone_guard.py"), "w").write(PLUGIN)
-    link = lambda n: {"url": f"https://guard.test/track/{n}", "title": f"Song {n}", "author": "A", "duration": 2}
+    link = lambda n: {"url": f"https://guard.test/track/{n}", "title": f"Song {n}", "author": "A", "duration": 2, "thumbnail": "https://guard.test/c.jpg"}
     sv = Server(lib, cache, site)
     try:
         c = sv.c
@@ -97,6 +98,9 @@ def main() -> int:
         check("five links are queued", r["added"] == 5, r)
         again = c.post("/import-queue", json={"items": [link(1)], "later": False}).json()
         check("one already waiting is not taken twice", again["added"] == 0, again)
+        st = wait(c, lambda s: by_title(s).get("Song 1", {}).get("progress"))
+        check("the one worked on says how far it is", by_title(st)["Song 1"].get("progress") == 45, st["items"][0])
+        check("each has its picture", by_title(st)["Song 2"].get("thumbnail") == "https://guard.test/c.jpg")
         st = wait(c, lambda s: by_title(s).get("Song 1", {}).get("state") == "done")
         check("the first is imported while the others wait", by_title(st)["Song 1"]["state"] == "done"
               and any(it["state"] in ("waiting", "working") for it in st["items"]), st)
@@ -123,7 +127,15 @@ def main() -> int:
         check("Review Later puts it in Unresolved", bool(four and four.get("unresolved")), four)
         c.post("/import-queue/retry", json={"ids": []})
         check("Try Again sends a failed one back", by_title(c.get("/import-queue").json())["Song missing"]["state"] in ("waiting", "working", "notfound"))
-        c.post("/import-queue", json={"items": [link(5), link(6), link(7)], "later": False})
+        st = c.post("/import-queue", json={"items": [link("missing")], "later": False}).json()
+        check("a failed one sent again is listed once", sum(it["title"] == "Song missing" for it in st["items"]) == 1, st)
+        c.post("/import-queue/stop")
+        wait(c, lambda s: not s["active"])
+        c.post("/import-queue", json={"items": [link("missing")], "later": False})
+        wait(c, lambda s: not s["active"])
+        st = c.post("/import-queue", json={"items": [link(5), link(6), link(7)], "later": False}).json()
+        check("one that failed in an earlier run is marked as such", by_title(st)["Song missing"].get("old") is True
+              and not by_title(st)["Song 5"].get("old"), st)
         c.post("/import-queue/stop")
         st = c.get("/import-queue").json()
         check("Stop drops what waits", not any(it["state"] == "waiting" for it in st["items"]), st)

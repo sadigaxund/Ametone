@@ -26,7 +26,8 @@ def _details(info: dict, sep: str) -> dict:
     return out
 
 
-def import_one(it: dict) -> dict:
+def import_one(it: dict, progress=lambda p: None) -> dict:
+    """`progress` hears 0-100: the download up to 90, then the save."""
     from . import accounts, settings, sources
     from .config import BROWSER_DOWNLOAD_MODE, CACHE_DIR
     from .routes.download import save_audio, save_peek
@@ -37,7 +38,7 @@ def import_one(it: dict) -> dict:
         except Exception as e:
             raise Failed(sources.friendly_error(e) or "Could not open this link.") from e
         try:
-            sources.fetch_to_cache(it["url"], CACHE_DIR)
+            sources.fetch_to_cache(it["url"], CACHE_DIR, lambda p: progress(min(100, max(0, p or 0)) * 0.9))
         except Exception as e:
             if getattr(e, "not_found", False):
                 raise NotFound(NOT_FOUND) from e

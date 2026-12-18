@@ -18,7 +18,7 @@ def queue_status():
 
 @router.post("/import-queue")
 def queue_add(body: dict = Body(...)):
-    """Queue links ({items: [{url, title, author, duration}], later}); ones waiting or in the library are left."""
+    """Queue links ({items: [{url, title, author, duration, thumbnail}], later}); ones waiting or in the library are left."""
     rows = [r for r in body.get("items") or [] if isinstance(r, dict)][:1000]
     added = import_queue.add(_me(), rows, bool(body.get("later")))
     return {"added": added, **import_queue.status(_me())}
