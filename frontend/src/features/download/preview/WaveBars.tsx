@@ -4,7 +4,8 @@ import { usePreview } from "@/stores/previewStore";
 import { formatTime } from "../format";
 import { useBars } from "./bars";
 import { applyRange, commitRangeKnob, getPlayer, seekTo } from "./controller";
-import { drawBars } from "./drawBars";
+import { drawBars, drawPlaceholder } from "./drawBars";
+import { useSource, waitingFor } from "@/stores/downloadSource";
 import { currentFx, mixId, sourceParam } from "./mixFx";
 
 const H = 56; // bar area height (px)
@@ -15,7 +16,9 @@ export function WaveBars() {
   const wrap = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
-  const { duration, start, end, pointer, currentTime } = usePreview();
+  const { duration: length, start, end, pointer, currentTime } = usePreview();
+  const waits = !!useSource(waitingFor);
+  const duration = waits ? 0 : length; // nothing to trim or seek until the source is there
   const fxState = useEffects();
   const { orig, ref, after, heard, order, v } = useBars();
 
@@ -29,13 +32,14 @@ export function WaveBars() {
 
   useEffect(() => {
     if (!cv.current) return;
+    if (waits) return drawPlaceholder(cv.current, width, H);
     const id = mixId(sourceParam(), currentFx());
     drawBars(cv.current, {
       width, height: H, duration, start, end, orig, ref, heard, order,
       curve: after.get(id) ?? null,
       current: getPlayer().mixId ?? id,
     });
-  }, [width, duration, start, end, orig, ref, after, heard, order, v, fxState, currentTime]);
+  }, [width, waits, duration, start, end, orig, ref, after, heard, order, v, fxState, currentTime]);
 
   const x = (t: number) => (duration ? (t / duration) * width : 0);
   const tAt = (clientX: number) => {

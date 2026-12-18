@@ -1,6 +1,9 @@
 import { create } from "zustand";
 import type { SourceSearchResult } from "@/api";
 
+/** What the editor waits for before it has a source (`limitReason` then says it). */
+export const WAITING = { link: "Looking up the link", file: "Waiting for the file", original: "Loading the original" } as const;
+
 export interface SourceState {
   /** A source is hydrated: preview, options and action bar are shown. */
   loaded: boolean;
@@ -62,6 +65,9 @@ interface SourceActions {
   patch: (p: Partial<SourceState>) => void;
   reset: () => void;
 }
+
+/** What the preview waits for, or "". */
+export const waitingFor = (s: SourceState) => (!s.canPreview && (Object.values(WAITING) as string[]).includes(s.limitReason) ? s.limitReason : "");
 
 export const useSource = create<SourceState & SourceActions>((set) => ({
   ...initial,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, Card, CardContent, Spinner, Tooltip } from "my-you-eye";
 import { Pause, Play } from "lucide-react";
-import { useSource } from "@/stores/downloadSource";
+import { useSource, waitingFor } from "@/stores/downloadSource";
 import { usePreview } from "@/stores/previewStore";
 import { formatTime } from "../format";
 import { applyRange, commitRangeKnob, togglePreview } from "./controller";
@@ -29,6 +29,7 @@ export function PreviewPanel() {
   const end = usePreview((s) => s.end);
   const canPreview = useSource((s) => s.canPreview);
   const limitReason = useSource((s) => s.limitReason);
+  const waits = useSource(waitingFor);
   const slow = useLasting(loading);
   const label = slow ? "Stop loading" : playing ? "Pause preview" : "Play preview";
 
@@ -39,16 +40,18 @@ export function PreviewPanel() {
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
           <Tooltip content={canPreview ? label : limitReason || "Preview unavailable"}>
             <span>
-              <Button variant="secondary" shape="round" size="icon-lg" disabled={!canPreview} aria-label={label} aria-busy={loading} onClick={() => canPreview && togglePreview()}>
-                {slow ? <Spinner size="sm" aria-hidden /> : playing ? <Pause aria-hidden className="fill-current" /> : <Play aria-hidden className="fill-current" />}
+              <Button variant="secondary" shape="round" size="icon-lg" disabled={!canPreview} aria-label={label} aria-busy={loading || !!waits} onClick={() => canPreview && togglePreview()}>
+                {slow || waits ? <Spinner size="sm" aria-hidden /> : playing ? <Pause aria-hidden className="fill-current" /> : <Play aria-hidden className="fill-current" />}
               </Button>
             </span>
           </Tooltip>
-          <p className="m-0 whitespace-nowrap text-sm tabular-nums" aria-label="Position and length">
-            {formatTime(currentTime)} <span className="text-muted">/ {formatTime(duration)}</span>
-          </p>
+          {waits ? <p className="m-0 text-sm text-muted" role="status">{waits}</p> : (
+            <p className="m-0 whitespace-nowrap text-sm tabular-nums" aria-label="Position and length">
+              {formatTime(currentTime)} <span className="text-muted">/ {formatTime(duration)}</span>
+            </p>
+          )}
           <span className="flex-1" />
-          {duration > 0 && (
+          {duration > 0 && !waits && (
             <span className="flex items-center gap-1.5 whitespace-nowrap text-xs text-muted">
               Trim
               <TimeField label="Trim start" value={start} onCommit={(t) => { applyRange(Math.min(Math.max(0, t), end - 1), end, "start"); commitRangeKnob(0); }} />

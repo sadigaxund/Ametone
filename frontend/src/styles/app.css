@@ -63,9 +63,9 @@ html[data-lib-locked] #app-main {
 .accent-tint::after { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--color-bg) calc(var(--ambient-overlay) * 100%), transparent); }
 
 /* Stats stories: deep colour fields from the chart tokens (one per rule), white text. */
-/* Stories sit on a deep gradient (the tone into 42% of its lightness), so their text is always white. They had borrowed
-   the accent's text colour, which turned near-black with Rain Blue; "on primary" inside a story is white. */
-.story-field { --color-primary-fg: oklch(1 0 0); --tone: var(--color-primary); background: linear-gradient(150deg, var(--tone), oklch(from var(--tone) calc(l * 0.42) c h)); color: var(--color-primary-fg); }
+/* A tone starts at lightness 0.45 at most, so white text (88% for the quieter part) keeps 4.5:1 on every hue.
+   "On primary" inside a story is white. */
+.story-field { --color-primary-fg: oklch(1 0 0); --tone: var(--color-primary); background: linear-gradient(150deg, oklch(from var(--tone) min(l, 0.45) c h), oklch(from var(--tone) calc(l * 0.42) c h)); color: var(--color-primary-fg); }
 .story-field[data-tone="1"] { --tone: var(--color-chart-1); }
 .story-field[data-tone="2"] { --tone: var(--color-chart-2); }
 .story-field[data-tone="3"] { --tone: var(--color-chart-6); }
@@ -74,7 +74,7 @@ html[data-lib-locked] #app-main {
 .story-field[data-tone="6"] { --tone: var(--color-chart-3); }
 .story-field[data-tone="7"] { --tone: var(--color-chart-7); }
 .story-field[data-tone="8"] { --tone: var(--color-chart-8); }
-.story-field .story-rest { color: oklch(from var(--color-primary-fg) l c h / 0.72); }
+.story-field .story-rest { color: oklch(from var(--color-primary-fg) l c h / 0.88); }
 .story-field .story-big { text-wrap: balance; }
 .offline-pulse { animation: offline-pulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .offline-pulse { animation: none; } }
@@ -96,12 +96,9 @@ html[data-lib-locked] #app-main {
 
 /* The full-window player (features/player/FullPlayer.tsx): the page steps aside, so only the fog stays behind it.
    Up Next slides in from the right. */
-[data-full-player] #app-main, [data-full-player] body header, [data-full-player] [data-player-bar], [data-full-player] [data-np-panel] { visibility: hidden; }
-.full-player { animation: full-player-in var(--duration-slow) var(--ease-out); }
-@keyframes full-player-in { from { opacity: 0; transform: translateY(1.5rem); } }
 .full-player-queue { transform: translateX(100%); transition: transform var(--duration-slow) var(--ease-standard); }
 .full-player-queue[data-open] { transform: none; }
-@media (prefers-reduced-motion: reduce) { .full-player { animation: none; } .full-player-queue { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .full-player-queue { transition: none; } }
 
 /* The look behind the page (features/backdrop), one fixed layer under everything. Its slow timings are the effect itself,
    not duration tokens. --fog-1..3 are its colours, --pulse (0-1) the music's peaks. */
@@ -191,6 +188,15 @@ input[type="range"].bg-secondary { background-color: var(--color-slider-track); 
     transform: translate(-50%, -50%);
   }
 }
+
+/* Switches too; their own box is the anchor. */
+@media (pointer: coarse) {
+  button[role="switch"] { position: relative; }
+  button[role="switch"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+}
+
+/* Toasts leave room for the import pill, which sits in their place. */
+:root:has([data-import-pill]) { --toast-shift: 2.75rem; }
 
 /* A drawer header without its bottom line (DrawerHeader always draws one; .dev/port/my-you-eye-notes.md). */
 [data-no-line] { border-bottom-width: 0; }

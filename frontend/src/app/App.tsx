@@ -36,6 +36,7 @@ import { useAccent } from "@/features/backdrop/accent";
 import { useLogoIcons } from "@/app/Logo";
 import { serverLink } from "@/api";
 import { followQueue } from "@/features/download/source/importQueue";
+import { ImportPill } from "@/features/download/source/ImportPill";
 import { startShortcuts } from "./shortcuts";
 
 function Shell() {
@@ -134,6 +135,7 @@ function Shell() {
       <NewPlaylistName />
       <TrackSheet />
       <ImportReview />
+      {canEdit && <ImportPill />}
     </div>
   );
 }

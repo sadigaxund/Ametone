@@ -6,7 +6,7 @@ import { hasFeature } from "@/api/compat";
 import { isProcessing } from "@/api/server";
 import { useConfig } from "@/app/configStore";
 import { queryClient } from "@/app/queryClient";
-import { toastError, toastInfo } from "@/app/toast";
+import { toastInfo } from "@/app/toast";
 import { libraryKey } from "@/features/library/data";
 import { keepProcessed } from "../phone/keepProcessed";
 
@@ -18,6 +18,11 @@ export interface QueueItem {
   video_id: string;
   title: string;
   author: string;
+  thumbnail?: string;
+  /** 0-100 while it is worked on. */
+  progress?: number;
+  /** It failed in an earlier run: listed, not counted in this one. */
+  old?: boolean;
   later: boolean;
   state: QueueState;
   /** Why it failed, in our own words. */
@@ -41,12 +46,29 @@ let taking = false;
 
 /** Send links to the queue and follow it; `quiet`: no word when it is done (Skip and Cancel in a review). */
 export async function sendToQueue(rows: SourceSearchResult[], later: boolean, quiet = false) {
-  const items = rows.map((r) => ({ url: r.url, title: r.title, author: r.author, duration: r.duration }));
+  const items = rows.map((r) => ({ url: r.url, title: r.title, author: r.author, duration: r.duration, thumbnail: r.thumbnail }));
   const st = await apiPost<QueueStatus & { added: number }>("/import-queue", { items, later });
   useImportQueue.setState({ quiet: quiet && !useImportQueue.getState().active });
-  if (!quiet) toastInfo(st.added ? `Adding ${st.added} track${st.added === 1 ? "" : "s"}, this takes a while` : "Nothing new to add, all are in the library");
+  if (!quiet && !st.added) toastInfo("Nothing new to add, all are in the library"); // the pill says the rest
   apply(st);
 }
+
+const ended = (it: QueueItem) => !["waiting", "working", "retrying"].includes(it.state);
+
+/** Which track of this run is worked on, of how many, and how much of the run is done (0-100). */
+export function queueCount(items: QueueItem[]) {
+  const run = items.filter((it) => !it.old && it.state !== "already");
+  const done = run.filter(ended).length, now = run.find((it) => it.state === "working")?.progress ?? 0;
+  return { at: Math.min(run.length, done + 1), total: run.length, pct: run.length ? ((done + now / 100) / run.length) * 100 : 0 };
+}
+
+const change = async (path: string, body?: object) => apply(await apiPost<QueueStatus>(`/import-queue/${path}`, body ?? {}));
+/** Drop what waits; the track being worked on finishes. */
+export const stopQueue = () => change("stop");
+export const retryItem = (id: string) => change("retry", { ids: [id] });
+/** Forget the ones that could not be imported. */
+export const clearFailed = () =>
+  change("dismiss", { ids: useImportQueue.getState().items.filter((it) => it.state === "failed" || it.state === "notfound").map((it) => it.id) });
 
 /** Look at the queue now and keep looking while it works (also after a reload). */
 export function followQueue() {
@@ -84,10 +106,10 @@ async function takeReady(items: QueueItem[]) {
   }
 }
 
+/** The end of a run; what could not be imported stays in the pill. */
 function tell(items: QueueItem[]) {
   const n = (s: QueueState) => items.filter((it) => it.state === s).length;
   const added = n("done") + n("ready"), later = items.some((it) => it.later);
+  if (document.querySelector("[data-import-pill][data-state=open]")) return; // the open list says it
   if (added) toastInfo(later ? `Sent ${added} track${added === 1 ? "" : "s"} to Unresolved` : `Added ${added} track${added === 1 ? "" : "s"} to your library`);
-  if (n("notfound")) toastError(`${n("notfound")} track${n("notfound") === 1 ? " was" : "s were"} not found in any of your sources`);
-  if (n("failed")) toastError(`${n("failed")} track${n("failed") === 1 ? "" : "s"} could not be added`);
 }

@@ -7,7 +7,7 @@ import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { useMeta } from "@/stores/downloadMeta";
-import { useSource } from "@/stores/downloadSource";
+import { useSource, WAITING } from "@/stores/downloadSource";
 import { usePipeline } from "@/stores/pipelineStore";
 import { usePreview } from "@/stores/previewStore";
 import { stopCachePoll } from "../pipeline/cachePoll";
@@ -74,7 +74,7 @@ export async function runSearch(url: string) {
 
 /** The editor, open while the link is looked up. */
 function openWaiting(url: string) {
-  useSource.getState().patch({ urlText: url, results: [], listing: false, loaded: true, dropHidden: true, srcLabel: "Link", canPreview: false, limitReason: "Looking up the link" });
+  useSource.getState().patch({ urlText: url, results: [], listing: false, loaded: true, dropHidden: true, srcLabel: "Link", canPreview: false, limitReason: WAITING.link });
   const pl = usePipeline.getState();
   pl.show();
   pl.patch({ cache: "active" });
@@ -131,7 +131,7 @@ export async function openFileAtOnce(name: string, getFile: () => Promise<File>)
   pl.progress(0, "Uploading 0%");
   useMeta.getState().patch({ title: typed });
   useSource.getState().patch({
-    loaded: true, uploadPct: 0, srcLabel: ext.toUpperCase(), dropHidden: true, canPreview: false, limitReason: "Waiting for the file",
+    loaded: true, uploadPct: 0, srcLabel: ext.toUpperCase(), dropHidden: true, canPreview: false, limitReason: WAITING.file,
   });
   const fail = (e: unknown) => {
     if (!mine()) return;

@@ -8,7 +8,7 @@ const SHOW_MS = 3000;
 export function ToastHost() {
   const toasts = usePillToasts((s) => s.toasts);
   const dismiss = usePillToasts((s) => s.dismiss);
-  return <PillToaster toasts={toasts} onDismiss={dismiss} top="calc(var(--topbar-h) + var(--spacing-safe-top) + 0.5rem)" />;
+  return <PillToaster toasts={toasts} onDismiss={dismiss} top="calc(var(--topbar-h) + var(--spacing-safe-top) + 0.5rem + var(--toast-shift, 0rem))" />;
 }
 
 /** The same message again while its toast is still up is dropped (a failing action retried would stack copies). */

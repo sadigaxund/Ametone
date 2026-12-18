@@ -131,7 +131,10 @@ Settings › Account › Connect a Device.
 A link to an album or a playlist lists its tracks in Import. Pick several and choose **Add** or **Review Later**: the
 server imports them one after another, each with the details its source names, and each shows in the library as soon
 as it is in. You can close the page or restart the server meanwhile, the import goes on. A track that is already in
-the library is left alone. One that fails is tried again by itself, and one that none of your sources has is said so.
+the library is left alone. One that fails is tried again by itself.
+
+While it works, **Importing 4 of 10** shows under the top bar. Press it for the list: the track coming in, those waiting,
+and those that could not be imported with the reason and **Try Again**. **Stop** drops what still waits.
 
 ## Keyboard
 

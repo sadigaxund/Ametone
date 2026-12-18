@@ -21,16 +21,37 @@ export interface DrawInput {
   current: string | null;
 }
 
-export function drawBars(cv: HTMLCanvasElement, d: DrawInput) {
+/** The canvas at this size in CSS pixels, emptied. */
+function cleared(cv: HTMLCanvasElement, width: number, height: number) {
   const dpr = window.devicePixelRatio || 1;
-  if (cv.width !== Math.round(d.width * dpr) || cv.height !== Math.round(d.height * dpr)) {
-    cv.width = Math.round(d.width * dpr);
-    cv.height = Math.round(d.height * dpr);
+  if (cv.width !== Math.round(width * dpr) || cv.height !== Math.round(height * dpr)) {
+    cv.width = Math.round(width * dpr);
+    cv.height = Math.round(height * dpr);
   }
   const g = cv.getContext("2d");
+  g?.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g?.clearRect(0, 0, width, height);
+  return g;
+}
+
+/** Quiet bars of made-up heights, while the track is on its way. */
+export function drawPlaceholder(cv: HTMLCanvasElement, width: number, height: number) {
+  const g = cleared(cv, width, height);
   if (!g) return;
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, d.width, d.height);
+  g.fillStyle = tokenColor("--color-fg");
+  g.globalAlpha = 0.14;
+  for (let b = 0; b < Math.floor(width / STEP); b++) {
+    const h = (0.2 + 0.6 * Math.abs(Math.sin(b * 1.7) * Math.cos(b * 0.31))) * height;
+    g.beginPath();
+    g.roundRect(b * STEP + (STEP - BAR) / 2, (height - h) / 2, BAR, h, BAR / 2);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+export function drawBars(cv: HTMLCanvasElement, d: DrawInput) {
+  const g = cleared(cv, d.width, d.height);
+  if (!g) return;
   if (!d.duration || d.width <= 0) return;
   const n = Math.max(1, Math.floor(d.width / STEP));
   const fg = tokenColor("--color-fg"), cut = tokenColor("--color-border");
