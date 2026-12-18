@@ -7,6 +7,7 @@ from typing import Callable, Optional
 
 HANDOVER_S = 8.0      # an incoming device that does not start within this keeps the old one playing
 GONE_S = 20.0         # a device without a stream (or, while active and playing, without reports) for this long is gone
+STALE_S = 3600.0      # nothing played for this long: a device that opens shows its own last track (`stale`)
 PING_S = 15.0
 PING = "event: ping\ndata: {}\n\n"  # an event, so the page hears that the connection is alive
 
@@ -19,7 +20,8 @@ class Room:
     def __init__(self):
         self.state: dict = {"version": 0, "active": None, "incoming": None, "ask": None, "at": 0.0, "position": 0.0,
                             "playing": False, "track_id": None, "pos": 0, "order": [], "queue": [], "shuffle": False,
-                            "repeat": "off", "label": "", "duration": 0.0, "list_version": 0, "closed": None, "pressed": 0.0}
+                            "repeat": "off", "label": "", "duration": 0.0, "list_version": 0, "closed": None, "pressed": 0.0,
+                            "played_at": 0.0}
         self.list: list = []
         self.devices: dict = {}
         self.streams: set = set()  # asyncio.Queue per open events stream
@@ -55,7 +57,9 @@ def _online(r: Room, dev_id: Optional[str]) -> bool:
 def snapshot(r: Room) -> dict:
     """The state every device sees (without the play list itself)."""
     devices = [{"id": k, "name": d["name"], "kind": d["kind"], "online": _online(r, k)} for k, d in r.devices.items()]
-    return {**r.state, "now": _now(), "devices": devices}
+    s = r.state
+    stale = bool(s["track_id"]) and not s["playing"] and _now() - (s["played_at"] or s["at"]) > STALE_S
+    return {**s, "now": _now(), "devices": devices, "stale": stale}
 
 
 def _broadcast(r: Room) -> None:
@@ -102,6 +106,7 @@ def report(r: Room, device: str, data: dict) -> dict:
 
 
 def _apply(r: Room, data: dict) -> None:
+    was_playing = r.state["playing"]
     for k in STATE_KEYS:
         if k in data:
             r.state[k] = data[k]
@@ -109,6 +114,8 @@ def _apply(r: Room, data: dict) -> None:
         r.state["pressed"] = min(float(data["pressed"]), _now())  # when Play was last pressed there
     if "position" in data:
         r.state["at"] = _now()
+    if was_playing or r.state["playing"]:
+        r.state["played_at"] = _now()  # it played until now
     if isinstance(data.get("list"), list):
         r.list = [str(x) for x in data["list"]][:20000]
         r.state["list_version"] += 1

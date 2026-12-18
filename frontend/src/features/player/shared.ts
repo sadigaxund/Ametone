@@ -60,6 +60,7 @@ export const noteClosedAway = () => void (closedAway = true);
 /** The next state is the first of a connection: what happened apart is settled with it. */
 let first = false;
 let joined = false;
+let ownOverStale = false;
 export function beginStream() {
   first = true;
   listVersion = -1; // a restarted server counts its lists from the start
@@ -107,6 +108,11 @@ export function noteState(s: SharedState | null) {
 export async function onState(s: SharedState) {
   if (!isSharedState(s)) return; // never let a stray body replace the state (it blanked the app)
   if (late(s)) return;
+  // Opened while another device's player has stood still for an hour: this one keeps its own track until something plays.
+  if (s.stale && s.active !== me && ((first && !joined) || ownOverStale)) {
+    ownOverStale = true;
+    s = { ...s, active: null, track_id: null };
+  } else ownOverStale = false;
   newest = s.now;
   offset = s.now - Date.now() / 1000;
   useShared.setState({ state: s, failed: false });

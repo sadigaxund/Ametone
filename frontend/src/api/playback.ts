@@ -26,6 +26,8 @@ export interface SharedState {
   closed?: number | null;
   /** When Play was last pressed on the active device (server time); an older server does not say. */
   pressed?: number;
+  /** Nothing has played for an hour: a device that opens keeps its own last track. */
+  stale?: boolean;
   devices: SharedDevice[];
 }
 
