@@ -9,6 +9,39 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.12] - 2026-12-19
+
+### Upgrading
+- Update the server, the Android app and the desktop app. Older apps keep working with the new server.
+- Update your plugins in Settings › Plugins: the new details, the better matches and links to lists need their newest versions.
+
+### Added
+- Importing several tracks runs on the server: it goes on when the page is closed or the server restarts, and each track is in the library as soon as it is in. "Importing 4 of 10" shows under the top bar and opens the list, with what could not be imported, why, and Try Again.
+- A link fills in every artist, the album and the track number when its source knows them.
+- Each list keeps its own sort order, on the device.
+- Add To marks the playlists that hold the track already, and can make a new playlist. With several tracks picked it offers Shared lists too.
+- The artist line in the player opens the artist.
+- Keys outside text fields: Space plays or pauses, the arrows seek, Shift with the arrows changes the track, Ctrl+S saves in Import.
+- Plugins listed in `AMETONE_PLUGINS` can be updated in Settings, and a version changed there is installed at the next start.
+
+### Changed
+- The full player on computers looks like the phone's: it slides up over the blurred cover and back down, and a drag down closes it.
+- A pasted link to an album or a playlist waits in the search instead of opening the editor for a moment.
+- The editor shows what it waits for in the preview card while a link or a file loads.
+- Importing several tracks leaves alone what the library has whole already, under any name.
+- Tag fields suggest only while you type. A tap on an empty custom tag row adds one. Copy Metadata From lists no Unresolved tracks.
+- Loudness is Off by default in the editor.
+- New in Import keeps your search and its results.
+- A track's menu is in groups, a right-click opens it at the pointer, and controls that do not apply show greyed instead of disappearing.
+- Clearer outlines and slider tracks, readable story cards, and larger taps for small controls and switches on phones.
+- The page of a share link that has ended has Ametone's look.
+
+### Fixed
+- Android app: a track kept offline plays at once after the app was opened again, also when the server is slow or silent. Before, it could wait for the server for minutes.
+- The player shows the picture of a track kept offline while the server is away.
+- A device that opens shows its own last track when nothing has played for an hour, not another device's.
+- The Share dialog no longer opens with a ring on a duration that is not the picked one.
+
 ## [2026.12.11] - 2026-12-14
 
 ### Upgrading
