@@ -67,7 +67,10 @@ export function GroupedPicker({ groups, value, onValueChange, children, searchPl
       }}
     >
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent align={align} className="flex max-h-[var(--radix-popover-content-available-height)] w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 p-1">
+      <PopoverContent
+        align={align} className="flex max-h-[var(--radix-popover-content-available-height)] w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 p-1"
+        onOpenAutoFocus={(e) => touch && e.preventDefault()}
+      >
         <div className="p-1">
           <Input
             size="sm"

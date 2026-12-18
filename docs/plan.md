@@ -43,7 +43,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
   - **Keyboard:** Space plays or pauses the preview, Ctrl+S (Cmd+S) saves; "No effects" is not a tab stop (`PillsRow.tsx:18`).
   - **Loudness off by default**, and Output's mark and "No effects" agree: the mark shows only what differs from the defaults (today on-by-default Loudness and Trim show it). IMP-26, IMP-27, the guide.
   - Built: all of the above but the waiting state in the preview card (mockups). Grey buttons have no outline of their own, so the lighter border colour does not reach them.
-- [ ] **Library review fixes.** From the design review of the Library tab and the player. To build:
+- [x] **Library review fixes.** From the design review of the Library tab and the player. To build:
   - **Field pickers on a phone** (sort, filter fields): the list fits the space under its button, and its search field takes focus only with a mouse (`components/local/GroupedPicker.tsx:72, 86`).
   - **Sort direction in a playlist:** the button stays, greyed, with "Playlist Order has no direction", instead of disappearing (`SortMenu.tsx:45`, VIS-08).
   - **New Playlist in a track's Add To on a computer**, as LIB-47 says (`RowMenu.tsx:189-199`).

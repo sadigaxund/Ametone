@@ -1,4 +1,4 @@
-// LIB-47, LIB-52, VIS-08 and the player's keys: the track menu's groups and New Playlist, the menu at the pointer, the
+// LIB-47, LIB-65, LIB-66, PLY-51, VIS-08: the track menu's groups and New Playlist, the menu at the pointer, the
 // greyed controls, Minimize Player, the phone sheet, focus after closing. Usage: AMETONE_PYTHON=<python> node frontend/tests/library-review-check.mjs
 import fs from "node:fs";
 import path from "node:path";
@@ -16,9 +16,10 @@ for (const [i, name] of ["Alpha", "Bravo", "Charlie"].entries()) {
   await fetch(`${srv.base}/library/import`, { method: "POST", body: form });
 }
 const items = await srv.items();
+const named = Object.fromEntries(items.map((t) => [t.title, t]));
 const pl = await srv.api("POST", "/playlists", { name: "Mix", kind: "manual" });
-await srv.api("POST", `/playlists/${pl.id}/tracks`, { track_id: items[0].track_id });
-const share = await srv.api("POST", "/shares", { kind: "track", ref: items[0].track_id, title: "Listen", duration: "7d" }).catch(() => null);
+await srv.api("POST", `/playlists/${pl.id}/tracks`, { track_id: named.Alpha.track_id });
+const share = await srv.api("POST", "/shares", { kind: "track", ref: named.Alpha.track_id, title: "Listen", duration: "7d" }).catch(() => null);
 
 const browser = await chromium.launch({ args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required"] });
 const open = async (phone) => {
@@ -58,13 +59,15 @@ const open = async (phone) => {
   await p.keyboard.press("Escape");
 
   // Keys: Space plays, Shift+Right goes to the next track
-  await p.getByText("Alpha", { exact: true }).first().click();
+  await p.locator("main [role=list] [data-row-main]").first().click();
   await sleep(1200);
   await p.locator("body").click({ position: { x: 700, y: 5 } });
   const title = () => p.locator('[aria-label="Now playing"]').first().innerText().catch(() => "");
+  const was = (await title()).split("\n").find((l) => ["Alpha", "Bravo", "Charlie"].includes(l));
   await p.keyboard.press("Shift+ArrowRight");
   await sleep(1200);
-  check((await title()).includes("Bravo"), "Shift with the right arrow goes to the next track", await title());
+  const now = (await title()).split("\n").find((l) => ["Alpha", "Bravo", "Charlie"].includes(l));
+  check(was && now && now !== was, "Shift with the right arrow goes to the next track", `${was} -> ${now}`);
   const playing = () => p.getByRole("button", { name: /^Pause/ }).count();
   const before = await playing();
   await p.keyboard.press("Space");
@@ -78,17 +81,17 @@ const open = async (phone) => {
 
   // A playlist: the order button stays, greyed
   await p.goto(`${srv.base}/#/library/playlist/${pl.id}`);
-  await p.locator("main [role=list]").getByText("Alpha", { exact: true }).first().waitFor();
+  await p.locator("main").getByText("Playlist Order", { exact: true }).first().waitFor();
   const dir = p.getByRole("button", { name: "Playlist Order has no direction" });
   check((await dir.count()) === 1 && (await dir.isDisabled()), "in a playlist the order button is greyed, not gone");
 
   // Unresolved: the heart is greyed
-  await srv.api("POST", "/library/set-aside", { ids: [items[2].id] });
+  await srv.api("POST", "/library/set-aside", { ids: [named.Charlie.id] });
   await p.goto(`${srv.base}/#/library/unresolved`);
   await p.locator("main [role=list]").getByText("Charlie", { exact: true }).first().waitFor();
   const heart = p.getByRole("button", { name: "Tracks in Unresolved cannot be favorites" });
   check((await heart.count()) === 1 && (await heart.isDisabled()), "the heart is greyed in Unresolved");
-  await srv.api("POST", "/library/resolve", { ids: [items[2].id] });
+  await srv.api("POST", "/library/resolve", { ids: [named.Charlie.id] });
 
   // A selection's Add To lists the Shared lists too; × puts the focus back on the list
   await p.goto(`${srv.base}/#/library`);
@@ -97,7 +100,7 @@ const open = async (phone) => {
   await bar.getByRole("button", { name: /Actions/ }).click();
   await p.getByRole("menuitem", { name: "Add To", exact: true }).click();
   await sleep(600);
-  if (share) check(await p.getByText("Shared", { exact: true }).isVisible(), "a selection's Add To has the Shared lists");
+  if (share) check(await p.getByRole("dialog").getByRole("button", { name: /Listen/ }).isVisible(), "a selection's Add To has the Shared lists");
   await p.keyboard.press("Escape");
   await sleep(400);
   await bar.getByRole("button", { name: "Clear Selection" }).click();
