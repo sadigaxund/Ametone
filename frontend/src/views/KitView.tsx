@@ -8,7 +8,7 @@ import { SortKit } from "./kit/SortKit";
 export function KitView() {
   return (
     <div className="flex min-w-0 flex-col gap-6" data-testid="kit">
-      <h1 className="m-0 text-2xl font-semibold">Component kit</h1>
+      <h1 className="m-0 text-2xl font-semibold">Component Kit</h1>
       <InputsKit />
       <RangeKit />
       <MediaKit />

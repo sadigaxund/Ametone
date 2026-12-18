@@ -18,8 +18,8 @@ const fmtMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${m
 export function StorageStats({ st }: { st: Stats["storage"] }) {
   const plays = Object.values(st.sources).reduce((a, b) => a + b, 0);
   return (
-    <section aria-label="Storage and speed" className="flex min-w-0 flex-col gap-3.5">
-      <SectionHead title="Storage and speed" />
+    <section aria-label="Storage and Speed" className="flex min-w-0 flex-col gap-3.5">
+      <SectionHead title="Storage and Speed" />
       {/* Stacked share bar with a legend: my-you-eye Meter when it ships (my-you-eye#138). */}
       <Box title="Where Plays Came From" noteBelow info={SOURCE_INFO} note={`${plays} plays · ${st.wakeups} wake-up${st.wakeups === 1 ? "" : "s"}`}>
         <div className="my-2 mb-1.5 flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-secondary">
@@ -36,7 +36,7 @@ export function StorageStats({ st }: { st: Stats["storage"] }) {
         </div>
       </Box>
       {/* Median and slowest-5% dots per row, drawn here until my-you-eye ships a RangePlot (my-you-eye#145). */}
-      <Box title="Time to first sound" note="Median ● and slowest 5% ○">
+      <Box title="Time to First Sound" note="Median ● and slowest 5% ○">
         {SOURCES.map((s) => {
           const f = st.first_sound[s.id];
           const m = f.median, p = f.slow;
@@ -61,16 +61,16 @@ export function StorageStats({ st }: { st: Stats["storage"] }) {
           <span /><span className="flex justify-between"><span>10 ms</span><span>100 ms</span><span>1 s</span><span>10 s</span></span><span />
         </div>
       </Box>
-      <Box title="Data streamed" note="Per month">
+      <Box title="Data Streamed" note="Per month">
         <MonthBars values={st.streamed.map((s) => s.bytes)} labels={st.streamed.map((s) => monthLetter(s.month))} titles={st.streamed.map((s) => `${monthName(s.month)}: ${fmtGb(s.bytes)}`)} />
       </Box>
       <div className="grid gap-2.5 md:grid-cols-3">
-        <StatTile label="Device cache hit rate" value={pct(st.device_hit_rate)} icon={<Zap />}
+        <StatTile label="Device Cache Hit Rate" value={pct(st.device_hit_rate)} icon={<Zap />}
           detail={<><b>{st.sources.device.toLocaleString()}</b> of {plays.toLocaleString()} plays from this device</>}
           footer={<TileBar parts={[{ value: st.device_hit_rate ?? 0, className: "bg-primary" }]} />} />
-        <StatTile label="Saved by Compact copies" value={fmtGb(st.compact_saved)} icon={<Feather />}
+        <StatTile label="Saved by Compact Copies" value={fmtGb(st.compact_saved)} icon={<Feather />}
           detail={<>Over <b>{st.sources.compact.toLocaleString()}</b> Compact play{st.sources.compact === 1 ? "" : "s"}</>} />
-        <StatTile label="Preview chunks reused" value={pct(st.preview_reuse)} icon={<Layers />}
+        <StatTile label="Preview Chunks Reused" value={pct(st.preview_reuse)} icon={<Layers />}
           detail={st.preview ? <><b>{st.preview.reused.toLocaleString()}</b> of {(st.preview.reused + st.preview.rendered).toLocaleString()} chunks</> : "Effects previews"}
           footer={<TileBar parts={[{ value: st.preview_reuse ?? 0, className: "bg-primary" }]} />} />
       </div>

@@ -27,9 +27,9 @@ export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: Lib
       <SectionHead title="Library" />
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
         <StatTile label="Tracks" value={String(lib.tracks)} icon={<ListMusic />} detail={<><b>+{thisMonth}</b> this month</>} />
-        <StatTile label="Total length" value={lib.seconds >= 3600 ? `${Math.round(lib.seconds / 3600)} h` : `${Math.round(lib.seconds / 60)} min`}
+        <StatTile label="Total Length" value={lib.seconds >= 3600 ? `${Math.round(lib.seconds / 3600)} h` : `${Math.round(lib.seconds / 60)} min`}
           icon={<Timer />} detail={<>Average <b>{avg} min</b></>} />
-        <StatTile label="On disk" value={fmtGb(lib.bytes)} icon={<HardDrive />} detail={top ? <>Mostly <b>{top.name}</b></> : "Nothing yet"}
+        <StatTile label="On Disk" value={fmtGb(lib.bytes)} icon={<HardDrive />} detail={top ? <>Mostly <b>{top.name}</b></> : "Nothing yet"}
           footer={<TileBar title={lib.formats.map((f) => `${f.name} ${Math.round((f.bytes / Math.max(1, lib.bytes)) * 100)}%`).join(" · ")}
             parts={lib.formats.slice(0, 3).map((f, i) => ({ value: f.bytes / Math.max(1, lib.bytes), className: FORMAT_TONE[i]! }))} />} />
         <StatTile label="Formats" value={String(lib.formats.length)} icon={<FileAudio />} detail={fmts || "Nothing yet"} />
@@ -44,7 +44,7 @@ export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: Lib
           ))}
         </CardContent>
       </Card>
-      <Box title="Added per month" note={`Last 12 months · ${thisMonth} this month`}>
+      <Box title="Added per Month" note={`Last 12 months · ${thisMonth} this month`}>
         <MonthBars values={lib.added.map((a) => a.count)} labels={lib.added.map((a) => monthLetter(a.month))} titles={lib.added.map((a) => `${monthName(a.month)}: ${a.count}`)} />
       </Box>
       <div className="grid gap-3.5 md:grid-cols-2">
@@ -61,7 +61,7 @@ export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: Lib
           )}
         </Box>
       </div>
-      <Box title="Missing metadata">
+      <Box title="Missing Metadata">
         {rows.map((m, i) => (
           <div key={m.key} className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2.5 py-1.75 text-[0.8125rem] ${i ? "border-t border-border" : ""}`}>
             <span className="flex items-center gap-1.5">{m.label}{m.key === LOST && <TriangleAlert aria-hidden className="size-4 text-warning" />}</span>

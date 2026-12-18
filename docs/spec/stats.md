@@ -5,10 +5,10 @@ The Stats tab, stories, listening data, number cards.
 - **STA-01** Stats keeps running totals only (per day, weekday-hour, per track), no history, no effects usage, no per-device split, no "how playback was started". Nothing leaves the server.
 - **STA-02** The tab's range control is Week · Month · Year · All, segments of equal width; the range and the Top tab are remembered, as are other collapsible components in the tab.
 - **STA-03** Tab layout: Stories, Listening (tiles, calendar heatmap, weekday × hour heatmap, Top beside Lists), Library, Storage and speed.
-- **STA-04** Heatmap cells keep a square shape with 1-2 px more gap; weekday labels, legends and the 24:00 label are present; the "Every day this year" legend ends with a second "Dec".
+- **STA-04** Heatmap cells keep a square shape with 1-2 px more gap; weekday labels, legends and the 24:00 label are present; the "Every Day This Year" legend ends with a second "Dec".
 - **STA-05** Number cards all have the same rows: label with icon on the right, value, then change (green badge) or plain detail, optional bar pinned to the bottom, so a row of cards lines up; text is centred symmetrically.
 - **STA-06** Top card, option D: number one large with its cover (round for artists), "#1 This Month" in the accent, then sub, time and plays; two to five as a compact list with time only. No bars. Beside it, Lists rows share centres and height. Genres card is "Genres in Library".
-- **STA-07** "Time to first sound" is a chart on a log axis (device, SSD, HDD, Compact), never a tile; circles are the same size, centred on the line, never overlapping; no technical stats in stories.
+- **STA-07** "Time to First Sound" is a chart on a log axis (device, SSD, HDD, Compact), never a tile; circles are the same size, centred on the line, never overlapping; no technical stats in stories.
 - **STA-07a** Time to first sound runs from the Play that asked for it (a track restored paused starts its clock at Play, not at load). A play's source is the one its first request came from (a hot copy finished during the play does not relabel it); a play whose source the server no longer knows counts in neither the sources nor the times.
 - **STA-08** Where the plays come from: terms follow the library's role, not disk type (Library, Cache, This Device) because the app cannot know what media a folder is on.
 - **STA-09** No card subtitles like "Each opens in the Library".

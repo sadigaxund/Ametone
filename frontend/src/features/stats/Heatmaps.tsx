@@ -48,7 +48,7 @@ export function CalendarHeatmap({ calendar }: { calendar: [string, number][] }) 
   // Weekday labels in the first column, then one column per week; rows take the height of the square cells.
   const cols = { gridTemplateColumns: `${DAY_COL} repeat(${weeks}, minmax(0, 1fr))` };
   return (
-    <Box title="Every day this year" note="Minutes listened">
+    <Box title="Every Day This Year" note="Minutes listened">
       <div className={`grid grid-flow-col grid-rows-7 items-center ${GAP}`} style={cols}>
         {DAYS.map((d) => <span key={d} className="text-[0.6875rem] leading-none text-muted">{d}</span>)}
         {cells}
@@ -90,7 +90,7 @@ export function WeekHours({ hours }: { hours: number[][] }) {
   hours.forEach((row, d) => row.forEach((v, h) => v > best[2]! && (best = [d, h, v])));
   const note = best[2]! > 0 ? `${new Date(2024, 0, 1 + best[0]!).toLocaleString("en", { weekday: "long" })} ${PART(best[1]!)} lead` : "Nothing yet";
   return (
-    <Box title="When you listen" note={note}>
+    <Box title="When You Listen" note={note}>
       <div className={`grid min-w-0 items-center ${GAP}`} style={cols}>
         {hours.map((row, d) => [
           <span key={`l${d}`} className="text-[0.6875rem] leading-none text-muted">{DAYS[d]}</span>,

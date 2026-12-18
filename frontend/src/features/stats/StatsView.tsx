@@ -56,14 +56,14 @@ export function StatsView() {
       </SectionHead>
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
         {/* Without a change to show (All, or nothing before), each still has a third line so the row lines up. */}
-        <StatTile label="Time listened" value={fmtListen(l.seconds)} icon={<Clock />}
+        <StatTile label="Time Listened" value={fmtListen(l.seconds)} icon={<Clock />}
           change={change(l.seconds, l.prev_seconds, (n) => fmtListen(n).replace(/ 00 m$/, ""), range)}
           detail={<>Over <b>{l.plays}</b> play{l.plays === 1 ? "" : "s"}</>} />
         <StatTile label="Plays" value={String(l.plays)} icon={<Play />} change={change(l.plays, l.prev_plays, String, range)}
           detail={<><b>{l.plays ? fmtListen(l.seconds / l.plays) : "0 m"}</b> per play</>} />
         <StatTile label="Streak" value={`${l.streak} day${l.streak === 1 ? "" : "s"}`} icon={<Flame />}
           detail={<>Best: <b>{l.best_streak} day{l.best_streak === 1 ? "" : "s"}</b></>} />
-        <StatTile label="Different tracks" value={String(l.tracks)} icon={<Music />} detail={<>of <b>{playable.length}</b> in the library</>}
+        <StatTile label="Different Tracks" value={String(l.tracks)} icon={<Music />} detail={<>of <b>{playable.length}</b> in the library</>}
           footer={<TileBar parts={[{ value: playable.length ? l.tracks / playable.length : 0, className: "bg-primary" }]} />} />
       </div>
       <CalendarHeatmap calendar={data.calendar} />
