@@ -6,6 +6,7 @@ import re
 import secrets
 import time
 from typing import Optional
+from urllib.parse import quote
 from fastapi import APIRouter, Body, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from .. import covers, share_source, writeback, shares
@@ -222,9 +223,29 @@ def share_image(token: str, s: Optional[int] = Query(None)):
 # ---- Guests ----
 
 _GONE = """<!doctype html><html lang="en" class="dark"><head><meta charset="utf-8"><meta name="viewport"
-content="width=device-width,initial-scale=1"><title>Ametone</title><style>body{margin:0;min-height:100vh;display:grid;
-place-items:center;background:#0f1115;color:#e7e9ee;font:16px system-ui,sans-serif}p{color:#9aa3b2}</style></head>
-<body><div><h1>This link has ended.</h1><p>Ask whoever shared it for a new one.</p></div></body></html>"""
+content="width=device-width,initial-scale=1"><title>Ametone</title><style>%s
+body{margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;color:#f5f5f5;
+background:radial-gradient(120%% 80%% at 70%% 0%%,#10304a,#0f1116 55%%) fixed #0f1116;font:16px/1.5 Inter,system-ui,sans-serif}
+main{padding:24px}svg{width:56px;height:56px}h1{margin:12px 0 4px;font:700 30px/1.2 Outfit,Inter,system-ui,sans-serif}
+p{margin:0;color:#9ca9bf}</style></head><body><main><svg viewBox="6 6.5 52 52" aria-hidden="true"><defs>
+<linearGradient id="g" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1"
+stop-color="#6366f1"/></linearGradient></defs><path fill="url(#g)" d="M32 7C23.5 20 13.5 29.5 13.5 39.5a18.5 18.5 0 0 0 37
+0C50.5 29.5 40.5 20 32 7Z"/><g fill="#fff"><rect x="21.25" y="33" width="5.5" height="14" rx="2.75"/><rect x="29.25" y="28"
+width="5.5" height="24" rx="2.75"/><rect x="37.25" y="33" width="5.5" height="14" rx="2.75"/></g></svg>
+<h1>This link has ended.</h1><p>Ask whoever shared it for a new one.</p></main></body></html>"""
+
+
+def _gone_page(token: str) -> str:
+    """The ended link's page, with the app's own two fonts from this share's files when the page is built."""
+    css = ""
+    folder = os.path.join(DIST_DIR, "assets")
+    names = os.listdir(folder) if os.path.isdir(folder) else []
+    for family, start in (("Inter", "inter-latin-"), ("Outfit", "outfit-latin-")):
+        name = next((n for n in names if n.startswith(start) and not n.startswith(start + "ext-") and n.endswith(".woff2")), None)
+        if name:
+            css += ("@font-face{font-family:%s;font-weight:100 900;font-display:swap;src:url(/share/%s/assets/%s) format('woff2')}"
+                    % (family, quote(token, safe=""), name))
+    return _GONE % css
 
 
 # Guessing addresses: unknown tokens are counted per visitor address; past 30 in 10 minutes it waits (a real guest
@@ -295,7 +316,7 @@ def guest_page(token: str, request: Request):
     if s and shares.state(s) != "live":
         shares.note_late(s)
     if not s or shares.state(s) != "live" or not shares.open_visit(s, visitor):
-        return HTMLResponse(_GONE, status_code=404)
+        return HTMLResponse(_gone_page(token), status_code=404)
     with open(os.path.join(UI_DIR, "index.html"), encoding="utf-8") as fh:
         html = fh.read().replace('"/assets/', f'"/share/{token}/assets/')
     html = re.sub(r'\s*<link rel="manifest"[^>]*>', "", html)  # nothing to install from here

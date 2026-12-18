@@ -94,7 +94,16 @@ export function ShareDialog() {
 
   return (
     <Dialog open={!!target} onOpenChange={(o) => !o && close()}>
-      <DialogContent size="lg">
+      <DialogContent
+        size="lg"
+        // The first focus goes to the picked duration; by itself it lands on "Once", which looks picked too.
+        onOpenAutoFocus={(e) => {
+          const on = picked ? null : (e.currentTarget as HTMLElement).querySelector<HTMLInputElement>("input[type=radio]:checked");
+          if (!on) return;
+          e.preventDefault();
+          on.focus();
+        }}
+      >
         <DialogHeader>
           <BackTitle onBack={back && !made ? () => { close(); back(); } : undefined}>Share “{title}”</BackTitle>
           <DialogDescription className="sr-only">Anyone with the link can listen, without an account. When it ends, anyone mid-song hears that song out.</DialogDescription>

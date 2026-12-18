@@ -10,7 +10,7 @@ interface Props {
   className?: string;
 }
 
-/** One story in the Stats tab. The highlighted part is white, the rest 72% white; numbers never split from their word. */
+/** One story in the Stats tab. The highlighted part is white, the rest 88% white; numbers never split from their word. */
 export function StoryCard({ story, size, onOpen, className = "" }: Props) {
   const small = size === "small";
   const action = storyAction(story);
@@ -20,11 +20,11 @@ export function StoryCard({ story, size, onOpen, className = "" }: Props) {
       className={`story-field relative flex min-w-0 flex-col overflow-hidden rounded-ui-lg ${small ? "p-4" : "p-5"} ${className}`}
     >
       {!small && <StoryIcon name={story.icon} className="pointer-events-none absolute -right-4.5 -bottom-4.5 size-37.5 opacity-[0.18]" />}
-      <span className="flex items-center gap-1.5 text-xs font-semibold opacity-80"><StoryIcon name={story.icon} className="size-4" /> {story.kind}</span>
+      <span className="flex items-center gap-1.5 text-xs font-semibold opacity-90"><StoryIcon name={story.icon} className="size-4" /> {story.kind}</span>
       <p className={`story-big m-0 font-extrabold tracking-tight ${small ? "mt-2 line-clamp-3 text-[17px]/[1.15]" : "mt-2.5 text-[27px]/[1.12]"}`}>
         {small ? story.short_hi : story.hi} <span className="story-rest">{story.rest}</span>
       </p>
-      {!small && <p className="m-0 mt-2 text-[0.8125rem] opacity-85">{story.detail}</p>}
+      {!small && <p className="m-0 mt-2 text-[0.8125rem] opacity-90">{story.detail}</p>}
       {action && story.ids.length > 0 && (
         <button
           type="button" onClick={() => onOpen(story)}

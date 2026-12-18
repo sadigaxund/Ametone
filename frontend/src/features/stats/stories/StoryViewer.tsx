@@ -62,7 +62,7 @@ export function StoryViewer({ stories, onClose }: { stories: Story[]; onClose: (
         <p className="story-big m-0 mt-auto text-[32px]/[1.1] font-extrabold tracking-tight">
           {s.hi} <span className="story-rest">{s.rest}</span>
         </p>
-        <p className="m-0 mt-2.5 opacity-85">{s.detail}</p>
+        <p className="m-0 mt-2.5 opacity-90">{s.detail}</p>
         {action && s.ids.length > 0 ? (
           <button
             type="button"
