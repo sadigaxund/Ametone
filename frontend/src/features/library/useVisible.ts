@@ -4,6 +4,7 @@ import type { LibraryItem, PlaylistDetail } from "@/api";
 import { useStoredIds } from "@/features/offline/useStoredIds";
 import { useStatsList } from "@/features/stats/statsList";
 import { useListUi } from "@/stores/libraryUi";
+import { useListSort } from "@/stores/listSorts";
 import { usePlaylistDetail } from "./data";
 import { applyFilters, applySort, DEFAULT_SORT, dynamicTracks, PLAYLIST_ORDER, trackKey } from "./filter";
 import type { ListSource } from "./route";
@@ -37,6 +38,7 @@ export interface Visible {
 /** The list's tracks, filtered and sorted. Dynamic playlists are evaluated in the page. */
 export function useVisible(source: ListSource, items: LibraryItem[], opts?: { ordered?: boolean }): Visible {
   const ui = useListUi();
+  const sort = useListSort();
   const stored = useStoredIds();
   const statsList = useStatsList((s) => s.list);
   const offlineOnly = source.type === "offline" || ui.offlineOnly;
@@ -54,7 +56,7 @@ export function useVisible(source: ListSource, items: LibraryItem[], opts?: { or
   // `ordered`: the items come in an order of their own (a Shared list), shown as the list's order like a playlist's.
   const ordered = !!opts?.ordered || manual || (playlist?.kind === "dynamic" && !!playlist.sort?.field);
   const favOnly = source.type === "favorites" || ui.favOnly;
-  const requested = ui.sortField ?? (ordered ? PLAYLIST_ORDER : DEFAULT_SORT);
+  const requested = sort.field ?? (ordered ? PLAYLIST_ORDER : DEFAULT_SORT);
   const sortField = requested === PLAYLIST_ORDER && !ordered ? DEFAULT_SORT : requested;
 
   const sourceItems = useMemo(() => {
@@ -78,8 +80,8 @@ export function useVisible(source: ListSource, items: LibraryItem[], opts?: { or
     const filtered = applyFilters(sourceItems, { search: ui.search, favOnly, filters: ui.filters }).filter(
       (it) => !offlineOnly || stored.has(it.id),
     ).filter((it) => (!phoneFilter || notOnServer(it)) && (!missingOnly || it.missing));
-    return sortField === PLAYLIST_ORDER ? filtered : applySort(filtered, sortField, ui.sortDir);
-  }, [sourceItems, ui.search, ui.filters, ui.sortDir, favOnly, sortField, offlineOnly, stored, phoneFilter, missingOnly]);
+    return sortField === PLAYLIST_ORDER ? filtered : applySort(filtered, sortField, sort.dir);
+  }, [sourceItems, ui.search, ui.filters, sort.dir, favOnly, sortField, offlineOnly, stored, phoneFilter, missingOnly]);
 
   return {
     visible,

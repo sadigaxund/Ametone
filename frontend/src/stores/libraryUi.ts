@@ -6,10 +6,6 @@ import type { PlaylistFilter } from "@/api";
 interface LibraryUiState {
   search: string;
   filters: PlaylistFilter[];
-  /** `null` = the source's own default (Date added; playlist order inside a manual playlist). */
-  sortField: string | null;
-  /** -1 descending (the default), 1 ascending. */
-  sortDir: 1 | -1;
   favOnly: boolean;
   /** Filter popover's "Only on this device" (a chip while on). */
   offlineOnly: boolean;
@@ -35,8 +31,6 @@ interface LibraryUiState {
 export const useLibraryUi = create<LibraryUiState>((set) => ({
   search: "",
   filters: [],
-  sortField: null,
-  sortDir: -1,
   favOnly: false,
   offlineOnly: false,
   missingOnly: false,
@@ -54,6 +48,6 @@ export const useLibraryUi = create<LibraryUiState>((set) => ({
  *  the list was drawn again for it (the list picker's stutter). */
 export const useListUi = () =>
   useLibraryUi(useShallow((s) => ({
-    search: s.search, filters: s.filters, sortField: s.sortField, sortDir: s.sortDir, favOnly: s.favOnly, offlineOnly: s.offlineOnly, missingOnly: s.missingOnly,
+    search: s.search, filters: s.filters, favOnly: s.favOnly, offlineOnly: s.offlineOnly, missingOnly: s.missingOnly,
     notOnServer: s.notOnServer, browseField: s.browseField, browseOpen: s.browseOpen, facetVer: s.facetVer, patch: s.patch,
   })));

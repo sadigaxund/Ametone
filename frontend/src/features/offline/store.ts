@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { clearAnalyses } from "./analysisStore";
+import { clearPictures } from "./pictureStore";
 import { OFFLINE_DIR, parseBase, type Quality } from "./names";
 
 /** One file in the offline folder: what is on disk, and whether it is complete. */
@@ -85,6 +86,7 @@ export async function removeStored(base: string): Promise<void> {
 /** Delete every stored file (Settings > Remove All, which also clears the kept list and turns automatic copies off). */
 export async function removeAllStored(): Promise<void> {
   void clearAnalyses();
+  void clearPictures();
   const root = await navigator.storage.getDirectory();
   // A download stopped a moment ago can hold its file a little longer: tried again for a second.
   for (let i = 0; i < 5; i++) {

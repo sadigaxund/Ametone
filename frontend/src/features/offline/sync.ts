@@ -13,6 +13,7 @@ import { filesHere } from "./keep";
 import { fileBase, otherQuality } from "./names";
 import { backgroundBatch, stopBatch } from "./background";
 import { keepAnalysis, reconcileAnalyses } from "./analysisStore";
+import { reconcilePictures } from "./pictureStore";
 import { listStored, removeStored, useOffline, type TrackStatus } from "./store";
 import type { FromWorker, Job, ToWorker } from "./worker";
 
@@ -175,7 +176,9 @@ async function sync() {
     send({ type: "queue", jobs: allowed ? jobs : [] });
     if (viaBrowser.size) scheduleSync(30_000); // watch the browser's batch: a stalled one comes back to the worker
     publish(have);
-    void reconcileAnalyses(plan.entries.filter((e) => e.origin !== "ahead" && have.get(e.base)?.complete).map((e) => e.item));
+    const here = plan.entries.filter((e) => e.origin !== "ahead" && have.get(e.base)?.complete).map((e) => e.item);
+    void reconcileAnalyses(here);
+    void reconcilePictures(here);
   } catch {
     /* offline or server down: keep what is stored, try again later */
   } finally {
@@ -231,6 +234,7 @@ function onWorker(m: FromWorker) {
       if (st.ids.includes(entry.item.id) && kept[key]) kept[key] = { ...kept[key], stored: kept[key].stored + 1 };
     }
     void keepAnalysis(entry.item);
+    scheduleSync(5000); // its picture, once the downloads pause
     s.patch({ byTrack: { ...s.byTrack, [entry.item.id]: { state: "stored", origin: entry.origin, progress: 1 } }, usage, kept });
     // A track you asked to keep has arrived: the download-finished sound. Automatic copies and new versions of tracks already
     // here are silent.

@@ -1,7 +1,7 @@
 import { ArrowDownWideNarrow, ArrowUpDown, ArrowUpNarrowWide } from "lucide-react";
 import { Button, Tooltip } from "my-you-eye";
 import { GroupedPicker } from "@/components/local/GroupedPicker";
-import { useListUi } from "@/stores/libraryUi";
+import { useListSort } from "@/stores/listSorts";
 import type { LibraryItem } from "@/api";
 import { fieldGroups, fieldLabel, isNumericField, NUMERIC_SORT, PLAYLIST_ORDER } from "./filter";
 
@@ -21,20 +21,20 @@ function dirWords(field: string, dir: 1 | -1, numeric: boolean): string {
 
 /** Sort as two controls: the field picker (search, built-ins, custom tags folded) and a direction button. */
 export function SortControls({ field, options, items }: Props) {
-  const ui = useListUi();
+  const sort = useListSort();
   const locked = field === PLAYLIST_ORDER; // manual order has no direction
   const label = options.find((o) => o.value === field)?.label ?? fieldLabel(field);
-  const Dir = ui.sortDir < 0 ? ArrowDownWideNarrow : ArrowUpNarrowWide;
+  const Dir = sort.dir < 0 ? ArrowDownWideNarrow : ArrowUpNarrowWide;
   const builtIn = options.some((o) => o.value === field);
   const numeric = NUMERIC_SORT.has(field) || (!builtIn && field !== "last_played" && isNumericField(items, field));
-  const words = dirWords(field, ui.sortDir, numeric);
-  const flipped = dirWords(field, ui.sortDir < 0 ? 1 : -1, numeric);
+  const words = dirWords(field, sort.dir, numeric);
+  const flipped = dirWords(field, sort.dir < 0 ? 1 : -1, numeric);
   return (
     <>
       <GroupedPicker
         groups={fieldGroups(options, items, true)}
         value={field}
-        onValueChange={(sortField) => ui.patch({ sortField })}
+        onValueChange={(f) => sort.set({ field: f })}
         searchPlaceholder="Find a field…"
         searchLabel="Sort by"
       >
@@ -50,7 +50,7 @@ export function SortControls({ field, options, items }: Props) {
             size="sm"
             disabled={locked}
             aria-label={locked ? "Playlist Order has no direction" : `Order: ${words}, press for ${flipped.toLowerCase()}`}
-            onClick={() => ui.patch({ sortDir: ui.sortDir < 0 ? 1 : -1 })}
+            onClick={() => sort.set({ dir: sort.dir < 0 ? 1 : -1 })}
           >
             <Dir aria-hidden />
           </Button>

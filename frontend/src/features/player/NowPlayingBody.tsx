@@ -1,15 +1,13 @@
-import { trackCoverUrl, trackTitle, type LibraryItem } from "@/api";
+import { trackTitle, type LibraryItem } from "@/api";
 import { ArtistLine } from "./ArtistLine";
-import { Music } from "lucide-react";
-import { Image, cn } from "my-you-eye";
+import { cn } from "my-you-eye";
 import { PlayingElsewhere } from "./DevicesMenu";
 import { TitleMarquee } from "./TitleMarquee";
 import { usePlayer } from "@/stores/playerStore";
+import { PlayerCover } from "./PlayerCover";
 import { QueuePanel } from "./QueuePanel";
 import { SeekBar } from "./SeekBar";
 import { FavoriteButton, ImportFileButton, Transport } from "./Transport";
-
-export const trackCover = (t: LibraryItem) => trackCoverUrl(t);
 
 /** The cover, edge to edge, fading out at the bottom. `fade={false}`: a cover on its own (the full player). `tall`: fills
  *  its parent's height and fades at the top too (the phone player). */
@@ -23,15 +21,7 @@ export function NowPlayingCover({ track, fade = true, tall, className }: { track
         className,
       )}
     >
-      <Image
-        src={trackCover(track)}
-        alt=""
-        aspect="auto"
-        fit="cover"
-        radius={fade ? "none" : "md"}
-        fallback={<Music aria-hidden className="size-1/4" />}
-        className="size-full"
-      />
+      <PlayerCover track={track} radius={fade ? "none" : "md"} icon="size-1/4" className="size-full" />
     </div>
   );
 }

@@ -2,7 +2,8 @@ import { useRef } from "react";
 import { AmbientBackdrop, Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "my-you-eye";
 import { usePlayer } from "@/stores/playerStore";
 import { useBackToClose } from "@/util/useBackToClose";
-import { NowPlayingControls, NowPlayingCover, NowPlayingInfo, trackCover } from "./NowPlayingBody";
+import { NowPlayingControls, NowPlayingCover, NowPlayingInfo } from "./NowPlayingBody";
+import { smallCover } from "./PlayerCover";
 
 /** The phone's expanded player: a full-screen sheet with the cover fading into the controls. A drag down on the cover, a
  *  tap on the handle or Back closes it. */
@@ -24,7 +25,7 @@ export function PlayerSheet() {
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         {track && (
-          <AmbientBackdrop src={trackCover(track)} className="flex min-h-0 flex-1 flex-col">
+          <AmbientBackdrop src={smallCover(track)} className="flex min-h-0 flex-1 flex-col">
             {/* The header is the drag area and, on a phone, holds the cover (p-0: to the sheet's edges). It takes the height
                 the info and controls leave, at least 12rem and at most 1.3× as tall as wide. */}
             {/* The handle strip is part of the drag area; a tap on it, told by where it lands, closes. The hidden button

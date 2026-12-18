@@ -1,9 +1,9 @@
-import { Button, Image, AmbientBackdrop, Tooltip } from "my-you-eye";
+import { Button, AmbientBackdrop, Tooltip } from "my-you-eye";
 import { TitleMarquee } from "./TitleMarquee";
-import { Music, X } from "lucide-react";
+import { X } from "lucide-react";
 import { artistText, trackTitle } from "@/api";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
-import { trackCover } from "./NowPlayingBody";
+import { PlayerCover, smallCover } from "./PlayerCover";
 import { PlayPauseButton, StepButtons } from "./Transport";
 import { closePlayer } from "./playback";
 import { useSwipeAway } from "./useSwipeAway";
@@ -50,7 +50,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
         className="backdrop-blur-ui touch-pan-y fixed inset-x-2 bottom-[calc(var(--spacing-safe-bottom)+0.5rem)] z-[var(--z-dropdown)] flex h-14 items-center gap-3 overflow-hidden rounded-[var(--radius-island)] border border-border/80 bg-surface-opaque/85 pl-1.5 pr-1.5 shadow-lg"
       >
         <ProgressSweep />
-        <Image src={trackCover(track)} alt="" aspect="square" radius="lg" fallback={<Music aria-hidden className="size-1/3" />} className="relative size-11 shrink-0" />
+        <PlayerCover track={track} radius="lg" className="size-11 shrink-0" />
         <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
           <TitleMarquee className="text-sm font-semibold">{trackTitle(track)}</TitleMarquee>
           <TitleMarquee className="text-xs text-fg/80">{artistText(track)}</TitleMarquee>
@@ -69,11 +69,11 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
       data-player-bar
       className="pb-safe-bottom fixed inset-x-0 bottom-0 z-[var(--z-dropdown)] overflow-hidden border-t border-border bg-surface-opaque"
     >
-      <AmbientBackdrop src={trackCover(track)} className="flex h-16 items-center gap-3 pr-3">
+      <AmbientBackdrop src={smallCover(track)} className="flex h-16 items-center gap-3 pr-3">
         <ProgressSweep />
         {/* Only the cover and title open the player, so the controls stay clickable. */}
         <div className="relative flex min-w-0 flex-1 items-center gap-3">
-          <Image src={trackCover(track)} alt="" aspect="square" radius="sm" fallback={<Music aria-hidden className="size-1/3" />} className="relative size-16 shrink-0" />
+          <PlayerCover track={track} radius="sm" className="size-16 shrink-0" />
           <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
             <TitleMarquee className="text-sm font-semibold">{trackTitle(track)}</TitleMarquee>
             <TitleMarquee className="text-xs text-fg/80">{artistText(track)}</TitleMarquee>

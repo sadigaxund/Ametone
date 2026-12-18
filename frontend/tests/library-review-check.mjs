@@ -78,6 +78,7 @@ const open = async (phone) => {
   await p.getByRole("button", { name: "Open player" }).first().click();
   check(await p.getByRole("button", { name: "Minimize Player" }).isVisible(), "the full player's ⌄ is Minimize Player");
   await p.getByRole("button", { name: "Minimize Player" }).click();
+  await p.locator(".full-player").waitFor({ state: "detached" }); // it slides out
 
   // A playlist: the order button stays, greyed
   await p.goto(`${srv.base}/#/library/playlist/${pl.id}`);

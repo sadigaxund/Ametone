@@ -33,18 +33,13 @@ interface ListProps {
 
 function SourceList({ source, data, manual }: ListProps) {
   const { go } = useRoute();
-  const patch = useLibraryUi((s) => s.patch);
   // A phone folder lists all its files, the ones waiting in Unresolved too.
   // On a server, a folder's rows are the phone's own tracks.
   const phoneRows = usePhoneItems(source.type === "folder" && !isPhoneLibrary());
   const all = useMemo(() => (source.type !== "folder" ? data.items : isPhoneLibrary() ? [...data.items, ...data.unresolved] : phoneRows), [source.type, data.items, data.unresolved, phoneRows]);
   const v = useVisible(source, all);
   const folders = usePhoneFolders();
-  // Opening a playlist starts from its own order (a sort picked elsewhere would hide the drag handles).
   const playlistId = source.type === "playlist" ? source.id : null;
-  useEffect(() => {
-    if (playlistId) patch({ sortField: null });
-  }, [playlistId, patch]);
   const label =
     source.type === "all" ? "Browse" : source.type === "favorites" ? "Favorites" : source.type === "offline" ? "Kept Offline" : source.type === "stats" ? "From Your Stats" : source.type === "folder" ? (folders.find((f) => f.key === source.id)?.name ?? "Folder") : (v.playlist?.name ?? "Playlist");
   const gone = source.type === "playlist" && v.playlistStatus === "error";

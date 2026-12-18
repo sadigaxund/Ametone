@@ -2,7 +2,8 @@ import { AmbientBackdrop, Card, CardContent, EmptyState, Tooltip } from "my-you-
 import { X } from "lucide-react";
 import { closePlayer } from "./playback";
 import { usePlayer } from "@/stores/playerStore";
-import { NowPlayingControls, NowPlayingCover, NowPlayingInfo, trackCover } from "./NowPlayingBody";
+import { NowPlayingControls, NowPlayingCover, NowPlayingInfo } from "./NowPlayingBody";
+import { smallCover } from "./PlayerCover";
 
 /** Desktop now-playing card beside the library. In a short window the cover is cropped and the controls stay. The cover
  *  opens the full player (`onOpen`); the × on its corner closes the player. */
@@ -10,7 +11,7 @@ export function NowPlayingPanel({ onOpen }: { onOpen?: () => void }) {
   const track = usePlayer((s) => s.track);
   return (
     <Card role="region" aria-label="Now playing" className="group relative isolate flex min-h-0 flex-col overflow-hidden">
-      <AmbientBackdrop src={track ? trackCover(track) : null} className="flex min-h-0 flex-col">
+      <AmbientBackdrop src={track ? smallCover(track) : null} className="flex min-h-0 flex-col">
         {track ? (
           <>
             <div className="relative flex min-h-24 shrink flex-col">
