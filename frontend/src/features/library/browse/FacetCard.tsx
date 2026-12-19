@@ -35,10 +35,10 @@ export function FacetCard({ field, value, className, cover, circular, badge, bad
           type="button" aria-label={pinned ? `Unpin ${value} from Sidebar` : `Pin ${value} to Sidebar`} aria-pressed={pinned}
           onClick={(e) => { e.stopPropagation(); togglePin({ field, value }); }}
           onPointerDown={(e) => e.stopPropagation()}
-          // 26 px, inside the cover's corner (the cover sits 9 px into the card). On a round cover it sits 2 px inside the
+          // 26 px, inside the cover's corner (the cover sits 0.5rem + 1 px into the card). On a round cover it sits 2 px inside the
           // edge at any size: the edge is 14.65% of the width in from the corner.
           className={`absolute z-10 grid size-[26px] cursor-pointer place-items-center rounded-full transition-opacity duration-(--duration-fast) focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-3.5 ${
-            circular ? "right-[calc(14.65cqw+4px)] top-[calc(14.65cqw+4px)]" : "right-[15px] top-[15px]"
+            circular ? "right-[calc(14.65cqw+0.3535rem-1.7px)] top-[calc(14.65cqw+0.3535rem-1.7px)]" : "right-[calc(0.5rem+7px)] top-[calc(0.5rem+7px)]"
           } ${
             pinned
               ? "bg-primary text-primary-fg"
