@@ -25,6 +25,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ### Fixed
 - On a computer each page keeps its own scroll position; before, a page opened where the last one was scrolled to.
+- On phones the scrollbar under the stat cards and other sideways rows no longer stays on screen.
 
 ## [2026.12.12] - 2026-12-19
 

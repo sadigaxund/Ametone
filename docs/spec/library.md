@@ -7,7 +7,7 @@ Sidebar, Browse, lists and their header, filters and sort, playlists (manual and
 - **LIB-03** Covers keep the same size in the row and in the open grid. Row and grid are one container that only changes layout, so covers never blink; cards glide (0.22 s) to their places; off under Reduce Motion.
 - **LIB-04** Group titles are centred under their cover in both row and grid. The "Tracks N" line is not shown in Browse.
 - **LIB-05** The tag selector is a scroller where "+" (custom tag choice) is an actual item inside it, not appended. The arrow/chevron never swaps places with "+".
-- **LIB-06** The tag selector's scrollbar is hidden like the rows' scrollbar (no always-on bar).
+- **LIB-06** The tag selector's scrollbar is hidden like the rows' scrollbar (no always-on bar). On touch screens no row that scrolls sideways shows a bar; its faded edge says there is more.
 - **LIB-07** The Years group uses a two-colour gradient picked from the year with the number on it until a picture is chosen; any group's picture can be edited.
 - **LIB-08** Right-click on a track row (or a sidebar entry, or a Shared entry) opens the same menu as the ⋮ button; on touch, a long press does the same. The visible ⋮ stays. Trash, Up Next, Shared list and This Phone rows (Import) have one ⋮ and no other button: every action is in it, and a right-click or long press opens the same items at the pointer (`select/RowContextMenu.tsx` `RowMore`); shut while selecting.
 - **LIB-09** Anything bound to a touch long-press is non-selectable (`select-none` plus touch-callout none) so Android's selection bar never appears. Done unasked with every new long-press binding.

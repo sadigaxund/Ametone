@@ -3,6 +3,12 @@
 .hide-scrollbar::-webkit-scrollbar { display: none; }
 .font-display { font-family: var(--font-display); }
 
+/* Touch screens: rows that scroll sideways have no bar (Android at times leaves it standing); their edge fades instead. */
+@media (pointer: coarse) {
+  .overflow-x-auto { scrollbar-width: none; }
+  .overflow-x-auto::-webkit-scrollbar { display: none; }
+}
+
 /* Shell layout tokens shared with the player chrome. */
 :root {
   --shell-max-w: 72rem;
