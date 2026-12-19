@@ -84,9 +84,9 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 - [ ] **Glass surfaces.** Three styles beside today's solid look, chosen in Settings › Display; the solid look stays the default. A mockup on the real app exists.
   - Clear Glass (light bent at the edges), Frosted (pure blur, no bend, no dark line at the rim), Cover Tint (colour from the cover that plays).
-  - Panes (header, player, list header, menus, sheets, toasts, the search field on the page) are glass with one thin, quiet rim. Every surface draws exactly one line: the glass rim or its own border, never both.
+  - Panes (header, player, list header, menus, sheets, toasts, the search field on the page) are glass with one thin, quiet rim. Every surface draws exactly one line: the glass rim or its own border, never both. That holds for every part (stat cards, buttons, rows, search): a border and a ring in the shadow sit one pixel apart and look doubled. A guard counts the lines at the edge of each kind of surface. The search field's glass is blurred more and darker than a pane's, with a lighter placeholder, so the hint reads over any picture.
   - Selected rows are the same glass in the accent colour, with only their own accent border.
-  - Buttons, chips, Play and icon tiles are slightly raised. Held, they flatten in 80 ms (slightly smaller, the shadow closes) and rise back in 260 ms; a quick tap still shows the whole movement; in a group only the pressed part answers; no movement with reduced motion.
+  - Buttons, chips, Play and icon tiles are slightly raised. Held, they flatten in 80 ms (slightly smaller, the shadow closes) and rise back in 240 ms without passing their full size (an overshoot makes the icon shake at the end); a quick tap still shows the whole movement; in a group only the pressed part answers; no movement with reduced motion.
   - Stat cards and the seek bar are a flat light film. Nothing is sunken, and no list gets a pane.
   - Text with nothing behind it gets a soft text shadow (three wide, faint layers) and a slightly lighter grey, with every background, in the solid look too. Soft Shade, a blurred shade with a long fade, replaces Readability's Auto.
   - Glass darkens itself over bright pictures so that small text never falls under 4.5 to 1, with a slider to go darker.
