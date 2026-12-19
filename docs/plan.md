@@ -77,6 +77,13 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 - [ ] **One Music Folder, server connected or not.** The app always has its Music Folder. Settings › Library gets one Server row that says Connected or Not Connected, with Connect or Disconnect, in place of This Phone's Library and Use Phone Library. A mockup first, with every state (no folder, no server, server away, plugin-only server).
 - [ ] **Square cover in the metadata editor on phones.** Today it is 88 by 116 px: the column is fixed (`5.5rem` in `MetadataFields.tsx`) while the height follows Title and Subtitle. The cover is as wide as those two fields are tall. Placement guard: the cover is square on phone and computer.
+- [ ] **Glass on the other parts** (Frosted, Clear and Cover; Solid stays as it is). A mockup exists.
+  - First a speed test on the phone: the cards with the list header's own tint and blur, scrolling Settings, Stats and Import. Too slow: the cards and the list header change together, so they always match.
+  - Cards of Settings, Import and Ambience: the same glass as the list header. A card inside a card is a light film without a blur of its own; the chosen Ambience card is glass in the accent colour.
+  - Pill selectors: the track a light film, the chosen pill raised glass in the accent colour with white text. Switches: a light knob, the track a film (off) or the accent (on). Fields and choosers: a light film in place of black. Slider knobs stay as they are: small, flat, no shine.
+  - Covers stay untouched; an empty cover (the music note) gets the film of the fields.
+  - Stats cards, Background cards, filter chips and the sidebar's icon tiles in the same style; drawn for the owner before they are built.
+  - One line per surface, small text at least 4.5 to 1 on every part, checked by `surfaces-check.mjs`.
 - [ ] **Soft glass edge.** On computers, Clear and Cover get a soft edge in place of the bright line: a faint glow just inside the pane and a soft shadow around it, no line. The same edge on the header, player, list header, menus and search field. Today the line is missing on the list header, which cuts it off (`overflow-hidden` in `ListHeader.tsx`; `NowPlayingPanel.tsx` is built the same way), while menus and the search field have one. The blue line of the selected row and the light on top of buttons stay.
   - Start values: inside `inset 0 0 1px rgb(255 255 255 / 0.16), inset 0 0 16px rgb(255 255 255 / 0.075)`, outside `0 6px 22px -4px rgb(0 0 0 / 0.5)`. On very dark pictures the player card's edge nearly disappears with them: look at that first.
   - VIS-36 (one line around a surface) changes with it, and its guard checks the edge from pixels on every pane.
