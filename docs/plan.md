@@ -75,6 +75,10 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ### Agreed, not started
 
+- [ ] **One status pill for what happens meanwhile.** Can't Reach the Server (Retry), Changes Not Sent Yet (no button) and The Music Folder Can't Be Reached (Try Again; the desktop app's Choose Another Folder in the opened pill) leave the cards above the page and become a pill under the top bar, in the import pill's look and place, on every page. Nothing on the page moves.
+  - After about 5 seconds it shrinks to a round icon; a tap opens it with the details and its button. It goes by itself when the problem is over. Two at once: one pill with the more serious one, a tap lists both. Toasts appear below it, and it shares the place with the import pill.
+  - Needs an Update, Can't Open Your Music Folder and the question about a new folder's tracks stay cards.
+  - A mockup first: phone and computer; opened, shrunk, two at once, beside an import and with a toast.
 - [ ] **One Music Folder, server connected or not.** The app always has its Music Folder. Settings › Library gets one Server row that says Connected or Not Connected, with Connect or Disconnect, in place of This Phone's Library and Use Phone Library. A mockup first, with every state (no folder, no server, server away, plugin-only server).
 - [ ] **Square cover in the metadata editor on phones.** Today it is 88 by 116 px: the column is fixed (`5.5rem` in `MetadataFields.tsx`) while the height follows Title and Subtitle. The cover is as wide as those two fields are tall. Placement guard: the cover is square on phone and computer.
 - [ ] **Glass on the other parts** (Frosted, Clear and Cover; Solid stays as it is). A mockup exists.
