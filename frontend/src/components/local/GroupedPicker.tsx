@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships GroupedPicker.
-// Upstream: sadigaxund/my-you-eye#191
+// Upstream: sadigaxund/my-you-eye#211
 
 // Combobox has the look now, but it always focuses its search (a phone's keyboard then covers the list) and cannot align
 // its popup to the trigger's end.

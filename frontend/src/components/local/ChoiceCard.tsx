@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye ships ChoiceCard.
-// Upstream: sadigaxund/my-you-eye#189
+// Upstream: sadigaxund/my-you-eye#210
 
 // The library's card draws the picked border inside the grey one and its tint over the text and the picture.
 

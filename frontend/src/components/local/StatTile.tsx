@@ -1,5 +1,5 @@
 // Local stand-in until my-you-eye's StatCard lets its lines run under the icon.
-// Upstream: sadigaxund/my-you-eye#183 (shipped without it)
+// Upstream: sadigaxund/my-you-eye#209
 
 // A tile of a stats row: label and icon, value, one third line across the whole tile, a footer pinned to the bottom.
 import type { ReactNode } from "react";
