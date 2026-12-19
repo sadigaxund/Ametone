@@ -11,7 +11,9 @@ One place that lists every agreed behaviour and design rule of the app, so a lat
 
 ## Rule format
 
-`**AREA-NN** rule in plain words.` Only what the app does: no dates, sources, quotes, links or file paths of where it was decided (PRC-21). Ids are per area and never reused; a removed rule keeps its number in the git history.
+`**AREA-NN** rule in plain words.` Only what the app does: no dates, sources, quotes, links or file paths of where it was decided. Ids are per area and never reused; a removed rule keeps its number in the git history.
+
+How the work is done (mockups, guards, commits, releases, docs) is in `AGENTS.md`, not here: a rule says what the app does.
 
 ## Areas
 
@@ -30,6 +32,5 @@ One place that lists every agreed behaviour and design rule of the app, so a lat
 | [roles.md](roles.md) | ROL | Who may see and do what: Listener, Editor, Admin, guests |
 | [navigation.md](navigation.md) | NAV | Back, Forward and reload, what adds a step, closing pages and sheets |
 | [visual-language.md](visual-language.md) | VIS | Rules that apply to every screen |
-| [process.md](process.md) | PRC | How work is done: mockups, guards, commits, releases |
 | [conflicts.md](conflicts.md) | C | Disagreements between sources, and how the owner settled them |
 | [preferences.md](preferences.md) | | Owner preferences read from answers to mockups that are gone |

@@ -10,13 +10,28 @@ FastAPI app serving the React single-page frontend built into `frontend/dist`. T
 
 Who may see and do what is in `docs/spec/roles.md`. A new action, screen, setting or route gets its line there in the same commit (ROL-05).
 
-## Comments
+## How we work
 
-At most two lines, saying plainly what the code does: no justifying, no history (PRC-22).
+Asking and deciding
+- Layout and visual changes: 2-3 rendered mockups in the real theme, phone and computer, one marked "(recommended)", described neutrally; build after the owner's pick. Small fixes need none.
+- Answer the questions of a long message first. A question is not approval: change what works only on an explicit yes, one change at a time, with evidence.
+- A decision goes into `docs/plan.md` or the spec in the same turn, and is ticked in the commit that builds it. `docs/spec/` says only what the app does; plans and ways of working never go there.
+- A reported regression: find the cause and say it, then fix it. A fix is claimed only after reproducing the symptom and seeing it gone. Say what is left unfinished.
+- An issue is named only after reading the code that produces it: give the file and line. A guess from a screenshot or a description is labelled unconfirmed and is never fixed on that basis.
+- No subagents unless the owner asks; their output is checked first.
 
-## Reporting issues
+Committing and releasing
+- Commit and push to `main` along the way; no other branches. `npm run validate` and the guards of the rules touched pass first. No AI attribution or session links.
+- Release only on the owner's word: signed tag, simple summary. Publishing it moves the `latest` branch and the Docker `latest` tag.
+- A change of a backend route needs a restart of the owner's server: say so.
+- Android changes are tested on Waydroid and the APK installed there right away.
+- Headless browser runs are short, small and few at a time (limited RAM).
 
-An issue is named only after reading the code that produces it: give the file and line. A guess from a screenshot or a description is labelled unconfirmed and is never fixed on that basis.
+Writing
+- Comments: at most two lines, saying plainly what the code does: no justifying, no history, no names of mocks. Longer only for a list that is data.
+- Docs hold facts and rules only, short and how-to-use: no history, dates, owner quotes, private links, plan numbers or test counts.
+- Nothing private in the public repo: only public plugins are named, no personal data.
+- Sounds are real CC0 recordings, credited in `frontend/public/ambient/CREDITS.md`.
 
 ## Frontend (`frontend/`)
 
@@ -44,6 +59,7 @@ Routing is a small local hash router (`#/download`, `#/library`, `#/settings`).
 - A stand-in in `components/local/` is generic, prop-driven, and has no Ametone words in its API.
 - Each stand-in starts with `Local stand-in until my-you-eye ships <Name>.` and `Upstream: sadigaxund/my-you-eye#<n>`.
 - A CSS workaround for a library gap names its upstream issue in a one-line comment.
+- A library upgrade is code cleanup only: prove with an old-versus-new screenshot diff that nothing visible changed; where the library looks different, keep the app's version and write it down.
 - When the library lacks something, write it down in `.dev/port/my-you-eye-notes.md` (what, where, why a generic version would help other apps) instead of forcing it into the app or posting an issue. The user decides what gets filed; the aim is clean app code and a library that suits many apps, not Ametone-shaped APIs.
 
 **Layout rules (locked):**
