@@ -1,10 +1,8 @@
 // The import queue's pill under the top bar ("Importing 4 of 10") and its list: a panel on a computer, a sheet on a phone.
-import { useState } from "react";
-import { ChevronDown, Music } from "lucide-react";
-import { Button, Drawer, DrawerContent, DrawerHeader, DrawerTitle, Image, Popover, PopoverContent, PopoverTrigger, Progress, ProgressRing } from "my-you-eye";
+import { Music } from "lucide-react";
+import { Button, Image, Progress, ProgressRing } from "my-you-eye";
 import { toastFail } from "@/app/toastFail";
-import { useBackToClose } from "@/util/useBackToClose";
-import { useMediaQuery } from "@/util/useMediaQuery";
+import { TopPill } from "@/app/TopPill";
 import { clearFailed, queueCount, retryItem, stopQueue, useImportQueue, type QueueItem } from "./importQueue";
 
 /** Rows drawn of a long list; the rest are counted. */
@@ -54,55 +52,20 @@ function Lists({ items }: { items: QueueItem[] }) {
   );
 }
 
-/** Shown while the queue works, and after it while some could not be imported. */
-export function ImportPill() {
-  const { items, active } = useImportQueue();
-  const [open, setOpen] = useState(false);
-  const phone = useMediaQuery("(max-width: 40rem)");
+/** Shown while the queue works, and after it while some could not be imported; `otherwise` when there is neither. */
+export function ImportPill({ otherwise }: { otherwise?: React.ReactNode }) {
+  const { items, active, lost } = useImportQueue();
   const failed = items.filter((it) => it.state === "failed" || it.state === "notfound").length;
-  const shown = active || failed > 0;
-  const sheet = shown && open && phone;
-  useBackToClose(sheet, () => setOpen(false));
-  if (!shown) return null;
+  if (lost || !(active || failed > 0)) return otherwise;
   const { at, total, pct } = queueCount(items);
   const title = active ? `Importing ${at} of ${total}` : `${tracks(failed)} not imported`;
   const end = () => void (active ? stopQueue() : clearFailed()).catch((e) => toastFail("Could not change the import", "Import queue change failed", e));
-  const pill = (
-    <button
-      type="button" data-import-pill data-hit onClick={phone ? () => setOpen(true) : undefined}
-      className="animate-pill-in pointer-events-auto relative flex cursor-pointer select-none items-center gap-2.5 whitespace-nowrap rounded-full border border-border bg-surface-opaque py-2 pl-3 pr-4 text-sm font-medium tabular-nums text-fg shadow-elevated outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <ProgressRing aria-hidden size="sm" value={active ? pct : 100} variant={active ? "default" : "danger"} />
-      {title}
-      {!phone && <ChevronDown aria-hidden className="size-4 text-muted" />}
-    </button>
-  );
-  const action = <Button type="button" variant="ghost" size="sm" onClick={end}>{active ? "Stop" : "Clear"}</Button>;
   return (
-    <div className="pointer-events-none fixed inset-x-0 z-[var(--z-sticky)] flex justify-center" style={{ top: "calc(var(--topbar-h) + var(--spacing-safe-top) + 0.5rem)" }}>
-      {phone ? (
-        <>
-          {pill}
-          <Drawer open={sheet} onOpenChange={setOpen}>
-            <DrawerContent side="bottom" dragArea="content" size="auto" showClose={false} aria-describedby={undefined}>
-              <DrawerHeader>
-                <div className="flex items-center justify-between gap-3"><DrawerTitle className="tabular-nums">{title}</DrawerTitle>{action}</div>
-              </DrawerHeader>
-              <div className="max-h-[60dvh] min-h-0 overflow-y-auto overscroll-contain px-3 pb-4"><Lists items={items} /></div>
-            </DrawerContent>
-          </Drawer>
-        </>
-      ) : (
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>{pill}</PopoverTrigger>
-          <PopoverContent align="center" className="flex w-[26rem] max-w-[calc(100vw-2rem)] flex-col gap-1" aria-label="Import Queue">
-            <div className="flex items-center justify-between gap-3 border-b border-border-subtle pb-2">
-              <h2 className="m-0 px-1 text-base font-semibold tabular-nums">{title}</h2>{action}
-            </div>
-            <div className="max-h-[min(60vh,28rem)] overflow-y-auto overscroll-contain"><Lists items={items} /></div>
-          </PopoverContent>
-        </Popover>
-      )}
-    </div>
+    <TopPill
+      kind="import" title={title} icon={<ProgressRing aria-hidden size="sm" value={active ? pct : 100} variant={active ? "default" : "danger"} />}
+      action={<Button type="button" variant="ghost" size="sm" onClick={end}>{active ? "Stop" : "Clear"}</Button>}
+    >
+      <Lists items={items} />
+    </TopPill>
   );
 }

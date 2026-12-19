@@ -28,7 +28,7 @@ async function waitForServer() {
       // says so: the restart is still needed there.
       const r = await fetch(apiUrl("/plugins"), { cache: "no-store", headers: authHeaders() });
       if (!r.ok || (!down && ((await r.json()) as PluginsStatus).restart_needed)) continue;
-      if (useAway.getState().away) retryServer(); // the banner goes at once, not at its next check
+      if (useAway.getState().away) void retryServer(); // the pill goes at once, not at its next check
       await useConfig.getState().load();
       // full-refetch: the server started anew, with other plugins: everything it answers may differ.
       await queryClient.invalidateQueries();

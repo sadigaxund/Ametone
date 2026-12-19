@@ -1,17 +1,9 @@
+// What happens when the server, or its music folder, is back: the lists load again and refused changes are named.
 import { useEffect } from "react";
-import { CloudAlert, CloudOff } from "lucide-react";
-import { Button, Card, CardContent } from "my-you-eye";
-import { retryServer, SERVER_BACK_EVENT, SERVER_FRESH_EVENT, takeFresh, takeWhole, useAway } from "@/api/away";
+import { SERVER_BACK_EVENT, SERVER_FRESH_EVENT, takeFresh, takeWhole } from "@/api/away";
 import { useConfig } from "./configStore";
 import { queryClient } from "./queryClient";
 import { toastError } from "./toast";
-
-const when = (iso: string | null) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const today = d.toDateString() === new Date().toDateString();
-  return today ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString([], { day: "numeric", month: "short" });
-};
 
 /** After changes went out late the library is asked for whole once: as changes since the last list, the server would
  *  leave out a track where its own value stayed, and this page would keep showing the other. */
@@ -19,10 +11,7 @@ function dropRev() {
   if (takeWhole()) queryClient.setQueryData<{ rev?: string }>(["library"], (d) => d && { ...d, rev: undefined });
 }
 
-/** While the server is away: what is shown, what waits, and Retry. When it answers, the lists reload and the changes it did
- *  not take are named. */
-export function AwayBanner() {
-  const { away, since, pending, stuck } = useAway();
+export function useServerBack() {
   useEffect(() => {
     const back = (e: Event) => {
       dropRev();
@@ -59,34 +48,17 @@ export function AwayBanner() {
       window.removeEventListener(SERVER_FRESH_EVENT, fresh);
     };
   }, []);
-  if (!away && stuck) {
-    return (
-      <Card variant="outlined" className="mb-4">
-        <CardContent className="flex items-center gap-3">
-          <CloudAlert aria-hidden className="size-5 shrink-0 text-muted" />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span className="text-sm font-semibold">{`${stuck} Change${stuck === 1 ? "" : "s"} Not Sent Yet`}</span>
-            <span className="text-sm text-muted">{stuck === 1 ? "It is safe on this device and goes to the server by itself." : "They are safe on this device and go to the server by themselves."}</span>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-  if (!away) return null;
-  // A plain outlined card, no coloured side band; short words.
-  return (
-    <Card variant="outlined" className="mb-4">
-      <CardContent className="flex items-center gap-3">
-        <CloudOff aria-hidden className="size-5 shrink-0 text-muted" />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-semibold">Can't Reach the Server</span>
-          <span className="text-sm text-muted">
-            {`Showing your library ${since ? `from ${when(since)}` : "as last seen"}. Only tracks on this device play.`}
-            {pending ? ` ${pending} change${pending === 1 ? "" : "s"} will be sent later.` : ""}
-          </span>
-        </div>
-        <Button variant="secondary" size="sm" className="shrink-0" onClick={retryServer}>Retry</Button>
-      </CardContent>
-    </Card>
-  );
+}
+
+/** While the music folder is away the page asks every 15 seconds (it also hears: features/player/shared.ts). */
+export function useFolderWatch(away: boolean) {
+  useEffect(() => {
+    if (!away) return;
+    const t = setInterval(() => void useConfig.getState().load(), 15_000);
+    return () => {
+      clearInterval(t);
+      // full-refetch: the music folder is back: lists that could not be read until now.
+      void queryClient.invalidateQueries();
+    };
+  }, [away]);
 }

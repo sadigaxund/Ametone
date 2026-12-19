@@ -132,7 +132,7 @@ const limited = (real: () => Promise<Response>) => Promise.race([
 ]);
 
 /** The banner's Retry. */
-export const retryServer = () => void check();
+export const retryServer = () => check();
 
 /** Where an answer is remembered: the library list whole, whatever `since` asked. */
 const memoryPath = (path: string) => (/^\/library\?since=/.test(path) ? "/library" : path);

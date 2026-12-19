@@ -10,7 +10,9 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [Unreleased]
 
 ### Changed
-- Frosted, Clear and Cover reach the cards of Settings, Import and Ambience, switch rows, switches, fields and empty covers. Solid stays as it is.
+- The server or the music folder away, and changes not sent yet, show as a small pill under the top bar instead of a card that moved the page: Library Away shrinks to an icon after 5 seconds, a tap says what is wrong. An import's pill gives way to it and comes back with the current count.
+- Android app: the Music Folder is always there, and one Server row in Settings › Library says whether a server is connected, with Connect, Change Server and Disconnect. It replaces This Phone's Library.
+- Frosted, Clear and Cover reach the cards of Settings, Import, Ambience and Stats, switch rows, switches, fields, empty covers, the sidebar's icons and filter chips. Solid stays as it is.
 - Clear and Cover on computers end in a soft edge instead of a bright line.
 - Readability's Soft Shade is called Shade, so its name fits.
 - The heart in the Library's toolbar says how many tracks are left in a toast, so the list no longer moves down. The count stands beside the filters while there are any.
@@ -18,6 +20,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Download Finished Sound is called Completion Sound, and shorter texts in Settings › Library and Surfaces.
 
 ### Fixed
+- An import's pill no longer stands still when the server did not answer once.
 - On phones the sliders and wide buttons in Settings start under their label again.
 - The pin on an artist's picture sits at its edge on phones too, not near the middle.
 - The cover in the metadata editor is square.

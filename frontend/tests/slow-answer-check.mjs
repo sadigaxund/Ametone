@@ -34,7 +34,7 @@ await p.addInitScript((base) => {
 let slow = 0, slowList = 0;
 await p.route(/\/preview\/info/, async (r) => { if (slow) await sleep(slow); await r.continue().catch(() => {}); });
 await p.route(/\/playlists$/, async (r) => { if (slowList) await sleep(slowList); await r.continue().catch(() => {}); });
-const banner = () => p.getByText(/Can.t Reach the Server/).isVisible().catch(() => false);
+const banner = () => p.locator("[data-top-pill=library]").isVisible().catch(() => false);
 const failed = () => p.getByText("The preview could not play").isVisible().catch(() => false);
 const button = (name) => p.getByRole("button", { name, exact: true });
 
@@ -81,7 +81,7 @@ await srv.down();
 await p.evaluate(() => { location.hash = "#/settings"; });
 await sleep(300);
 await p.evaluate(() => { location.hash = "#/library/all"; });
-await p.getByText(/Can.t Reach the Server/).waitFor({ timeout: 20000 }).catch(() => {});
+await p.locator("[data-top-pill=library]").waitFor({ timeout: 20000 }).catch(() => {});
 check(await banner(), "a server that is gone is away");
 await browser.close();
 site.close();

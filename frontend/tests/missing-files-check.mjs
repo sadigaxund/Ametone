@@ -94,15 +94,18 @@ try {
       const side = path.join(s.dir, "unplugged");
       fs.renameSync(lib, side);
       fs.mkdirSync(lib);
-      const banner = p.getByText("The music folder can't be reached.", { exact: true });
+      const banner = p.locator("[data-top-pill=library]");
       await p.reload();
-      check(await until(() => banner.count()), `${size}: the folder away is one banner`);
+      check(await until(() => banner.count()), `${size}: the folder away is one pill`);
+      await banner.getByRole("button").first().click();
+      check(await until(() => p.getByText("Can't Reach the Music Folder").count()), `${size}: its details name the folder`);
+      await p.keyboard.press("Escape");
       check(await p.getByRole("button", { name: /^File not found/ }).count() === 0, `${size}: nothing is marked missing`);
       await shot(p, `${size}-away`);
       fs.rmdirSync(lib);
       fs.renameSync(side, lib);
-      await p.getByRole("button", { name: "Try Again" }).click({ timeout: 3000 }).catch(() => {}); // the page may have noticed first
-      check(await until(async () => await banner.count() === 0), `${size}: Try Again, and it is gone`);
+      await p.getByRole("button", { name: "Retry" }).first().click({ timeout: 3000 }).catch(() => {}); // the page may have noticed first
+      check(await until(async () => await banner.count() === 0), `${size}: Retry, and it is gone`);
       // Remove for good.
       fs.rmSync(path.join(lib, "Elsewhere", "b.mp3"));
       await until(() => p.getByRole("button", { name: /^File not found/ }).count());

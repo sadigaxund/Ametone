@@ -37,7 +37,7 @@ interface QueueStatus {
   active: boolean;
 }
 
-export const useImportQueue = create<QueueStatus & { quiet: boolean }>(() => ({ items: [], active: false, quiet: false }));
+export const useImportQueue = create<QueueStatus & { quiet: boolean; lost: boolean }>(() => ({ items: [], active: false, quiet: false, lost: false }));
 
 export const hasQueue = () => hasFeature(useConfig.getState().config, "import-queue");
 
@@ -70,10 +70,16 @@ export const retryItem = (id: string) => change("retry", { ids: [id] });
 export const clearFailed = () =>
   change("dismiss", { ids: useImportQueue.getState().items.filter((it) => it.state === "failed" || it.state === "notfound").map((it) => it.id) });
 
-/** Look at the queue now and keep looking while it works (also after a reload). */
+/** Look at the queue now and keep looking while it works (also after a reload). No answer: the count is not shown
+ *  (`lost`) and the server is asked again until it answers. */
 export function followQueue() {
   if (!hasQueue()) return;
-  void apiGet<QueueStatus>("/import-queue").then(apply, () => undefined);
+  void apiGet<QueueStatus>("/import-queue").then(apply, () => {
+    if (!useImportQueue.getState().active) return;
+    useImportQueue.setState({ lost: true });
+    window.clearTimeout(timer);
+    timer = window.setTimeout(followQueue, 3000);
+  });
 }
 
 function apply(st: QueueStatus) {
@@ -81,7 +87,7 @@ function apply(st: QueueStatus) {
   const newlyIn = st.items.filter((it) => it.state === "done" && was.items.find((w) => w.id === it.id)?.state !== "done");
   // The list is fetched as changes (`?since=`): this costs only the new rows.
   if (newlyIn.length) void queryClient.invalidateQueries({ queryKey: libraryKey });
-  useImportQueue.setState({ items: st.items, active: st.active });
+  useImportQueue.setState({ items: st.items, active: st.active, lost: false });
   void takeReady(st.items);
   if (was.active && !st.active && !was.quiet) tell(st.items);
   window.clearTimeout(timer);

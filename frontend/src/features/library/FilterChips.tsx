@@ -12,7 +12,7 @@ export function FilterChips({ count, phone = false, missing = false }: { count: 
   const remove = (i: number) => ui.patch({ filters: ui.filters.filter((_, j) => j !== i) });
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <ul className="m-0 flex min-w-0 flex-1 list-none flex-wrap items-center gap-2 p-0">
+      <ul data-chips className="m-0 flex min-w-0 flex-1 list-none flex-wrap items-center gap-2 p-0">
         {ui.filters.map((f, i) => (
           <li key={`${f.field}:${f.value}:${i}`} className="flex min-w-0 max-w-full">
             <Badge variant="neutral" tone="soft" className="min-w-0 max-w-full gap-1 pr-1">

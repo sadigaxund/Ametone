@@ -23,9 +23,9 @@ import { SignIn } from "./SignIn";
 import { ShareDialog } from "@/features/share/ShareDialog";
 import { REMOTE_PAGE } from "./appBuild";
 import { useConnect } from "./connect";
-import { AwayBanner } from "./AwayBanner";
 import { FolderAwayBanner } from "./FolderAwayBanner";
 import { CompatBanner } from "./CompatBanner";
+import { StatusPill } from "./StatusPill";
 import { FirstStart } from "./FirstStart";
 import { AddToSheet } from "@/features/library/AddToSheet";
 import { NewPlaylistName } from "@/features/library/NewPlaylistName";
@@ -37,7 +37,6 @@ import { useSurfaceLook } from "@/features/surface/useSurfaceLook";
 import { useLogoIcons } from "@/app/Logo";
 import { serverLink } from "@/api";
 import { followQueue } from "@/features/download/source/importQueue";
-import { ImportPill } from "@/features/download/source/ImportPill";
 import { startShortcuts } from "./shortcuts";
 
 function Shell() {
@@ -120,8 +119,6 @@ function Shell() {
       <Topbar view={view} />
       <DailyStories />
       <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] sm:px-6">
-        <AwayBanner />
-        <FolderAwayBanner />
         <CompatBanner />
         <FolderAccessBanner />
         <FolderQuestion />
@@ -137,7 +134,7 @@ function Shell() {
       <NewPlaylistName />
       <TrackSheet />
       <ImportReview />
-      {canEdit && <ImportPill />}
+      <StatusPill />
     </div>
   );
 }

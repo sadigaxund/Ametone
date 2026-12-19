@@ -75,14 +75,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ### Agreed, not started
 
-- [ ] **One status pill for what happens meanwhile.** Can't Reach the Server (Retry), Changes Not Sent Yet (no button) and The Music Folder Can't Be Reached (Try Again; the desktop app's Choose Another Folder in the opened pill) leave the cards above the page and become a pill under the top bar, in the import pill's look and place, on every page. Nothing on the page moves.
-  - After about 5 seconds it shrinks to a round icon; a tap opens it with the details and its button. It goes by itself when the problem is over. Two at once: one pill with the more serious one, a tap lists both. Toasts appear below it, and it shares the place with the import pill.
-  - Needs an Update, Can't Open Your Music Folder and the question about a new folder's tracks stay cards.
-  - A mockup first: phone and computer; opened, shrunk, two at once, beside an import and with a toast.
-- [ ] **One Music Folder, server connected or not.** The app always has its Music Folder. Settings › Library gets one Server row that says Connected or Not Connected, with Connect or Disconnect, in place of This Phone's Library and Use Phone Library. A mockup first, with every state (no folder, no server, server away, plugin-only server).
-- [ ] **Glass on the other parts** (Frosted, Clear and Cover). Built: cards of Settings, Import and Ambience, switch rows, switches, fields, empty covers (VIS-34), the soft edge on computers (VIS-36). Open, before a release:
-  - The speed test on the phone: scrolling Settings and Import. Too slow: the cards and the list header change together, so they always match.
-  - Stats cards, Background cards, filter chips and the sidebar's icon tiles in the same style; drawn for the owner before they are built.
+- [ ] **Speed test of the glass cards on the phone**, before a release: scrolling Settings, Stats and Import with Frosted. Too slow: the cards and the list header change together, so they always match.
 
 ## Later
 

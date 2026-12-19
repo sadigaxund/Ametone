@@ -1,18 +1,18 @@
 import { DailyStoriesRow, LibraryPrefRows } from "./LibraryPrefRows";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, FolderOpen, RefreshCw, Server, Upload } from "lucide-react";
+import { Download, FolderOpen, RefreshCw, Upload } from "lucide-react";
 import { Button, SettingsRow, SettingsSection } from "my-you-eye";
-import { isPhoneLibrary, isProcessing, serverLink } from "@/api/server";
+import { isPhoneLibrary, isProcessing } from "@/api/server";
 import { AppAddresses } from "./AppAddresses";
 import { phoneDoc } from "@/api/local/db";
 import { chooseMusicFolder, lostMusicFolder, rescanAll } from "@/api/local/library";
 import { exportBackup, importBackup } from "@/api/local/backup";
 import { confirm } from "@/app/confirm";
-import { openConnect, switchToPhoneLibrary } from "@/app/connect";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { Desc } from "./Desc";
+import { ServerRow } from "./ServerRow";
 
 /** Refresh every list after the phone library changed. */
 function useRefresh() {
@@ -21,14 +21,12 @@ function useRefresh() {
   return () => qc.invalidateQueries();
 }
 
-/** Settings › Library in the Android app: the Music Folder, Rescan, Backup and Connect to a Server. With a server, the
- *  same folder beside it and the way back to the phone's own library. */
+/** Settings › Library in the Android app: the Music Folder, which is always there, and the server, connected or not. */
 export function PhoneLibrarySection() {
   const refresh = useRefresh();
   const [busy, setBusy] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const phone = isPhoneLibrary();
-  const host = serverLink().base.replace(/^https?:\/\//, "");
   const { data } = useQuery({
     queryKey: ["phone-folders"],
     queryFn: async () => {
@@ -50,14 +48,7 @@ export function PhoneLibrarySection() {
     }
   };
 
-  if (!phone) {
-    return (
-      <SettingsSection align="center" controlSize="auto" title="Library" description="Where your tracks and playlists live.">
-        <SettingsRow label="Server" controlWidth="auto" description={<Desc>{host}</Desc>}>
-          <Button variant="secondary" size="sm" onClick={openConnect}>Change Server</Button>
-        </SettingsRow>
-        <AppAddresses />
-        <DailyStoriesRow />
+  const music = (
       <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? (data?.lost ? `${folder.name} · The app can no longer read it. Choose the folder again.` : `${folder.name} · ${data?.count ?? 0} tracks`) : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
         <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
           onClick={() => void (folder
@@ -66,26 +57,25 @@ export function PhoneLibrarySection() {
           <FolderOpen aria-hidden /> {folder ? "Change Folder" : "Choose Folder"}
         </Button>
       </SettingsRow>
-        <SettingsRow label="This Phone's Library" controlWidth="auto" description={<Desc>Use the app without the server.</Desc>}>
-          <Button variant="secondary" size="sm" onClick={() => void confirm({ title: "Use this phone's library?", description: "The app leaves the server. You can connect again any time.", confirmLabel: "Use Phone Library" }).then((ok) => { if (ok) switchToPhoneLibrary(); })}>
-            Use Phone Library
-          </Button>
-        </SettingsRow>
+  );
+
+  if (!phone) {
+    return (
+      <SettingsSection align="center" controlSize="auto" title="Library" description="Where your tracks and playlists live.">
+        {music}
+        <ServerRow />
+        <AppAddresses />
+        <DailyStoriesRow />
         <LibraryPrefRows />
       </SettingsSection>
     );
   }
   return (
     <SettingsSection align="center" controlSize="auto" title="Library" description="On this phone.">
-        <DailyStoriesRow />
-      <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? (data?.lost ? `${folder.name} · The app can no longer read it. Choose the folder again.` : `${folder.name} · ${data?.count ?? 0} tracks. Imports are copied here.`) : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
-        <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
-          onClick={() => void (folder
-            ? confirm({ title: "Use another folder?", description: "The app reads the new folder instead. Files stay on the phone. Plays and edits of this folder's tracks go, unless you choose the same folder again.", confirmLabel: "Choose Folder" })
-            : Promise.resolve(true)).then((ok) => { if (ok) void run("add", async () => { const n = await chooseMusicFolder(); if (n !== null) toastInfo(n ? `Added ${n} track${n === 1 ? "" : "s"}` : "Music Folder chosen, it has no music yet"); }); })}>
-          <FolderOpen aria-hidden /> {folder ? "Change Folder" : "Choose Folder"}
-        </Button>
-      </SettingsRow>
+      {music}
+      <ServerRow />
+      {isProcessing() && <AppAddresses />}
+      <DailyStoriesRow />
       {folder && (
         <SettingsRow label="Rescan" controlWidth="auto" description={<Desc>Read new, changed and removed files.</Desc>}>
           <Button variant="secondary" size="sm" loading={busy === "scan"} disabled={!!busy} onClick={() => void run("scan", rescanAll)}><RefreshCw aria-hidden /> Rescan</Button>
@@ -113,24 +103,6 @@ export function PhoneLibrarySection() {
             }} />
         </div>
       </SettingsRow>
-      {isProcessing() ? (
-        // One Server part for either kind of server (mock part 2, 2026-12-08): the line says which kind this is.
-        <>
-          <SettingsRow label="Server" controlWidth="auto" description={<Desc>{`Plugin Only: ${host}. Links and effects work through it, and what you save goes into your Music Folder.`}</Desc>}>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" size="sm" onClick={openConnect}>Change Server</Button>
-              <Button variant="secondary" size="sm" onClick={() => void confirm({ title: "Disconnect from the server?", description: "Import goes back to this phone's files only. Your library stays as it is.", confirmLabel: "Disconnect" }).then((ok) => { if (ok) switchToPhoneLibrary(); })}>
-                Disconnect
-              </Button>
-            </div>
-          </SettingsRow>
-          <AppAddresses />
-        </>
-      ) : (
-        <SettingsRow label="Server" controlWidth="auto" description={<Desc>Effects, link import and sharing need an Ametone server.</Desc>}>
-          <Button variant="secondary" size="sm" onClick={openConnect}><Server aria-hidden /> Connect to a Server</Button>
-        </SettingsRow>
-      )}
       <LibraryPrefRows />
     </SettingsSection>
   );

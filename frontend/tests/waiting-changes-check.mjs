@@ -102,7 +102,7 @@ async function device(base, link = {}) {
   return { ctx, open };
 }
 const heart = (p, t) => p.getByRole("button", { name: new RegExp(`^(Unf|F)avorite ${t}`) }).first().click();
-const away = (p) => p.getByText("Can't Reach the Server").waitFor({ timeout: 20000 });
+const away = (p) => p.locator("[data-top-pill=library]").waitFor({ timeout: 20000 });
 
 try {
   // ------------------------------------------------------------------ no accounts
@@ -120,7 +120,9 @@ try {
   await away(p);
   await heart(p, "Song 2");
   check(await until(async () => (await queue(p)).length === 2), "two Favorites wait while the server is away");
-  check(await p.getByText("2 changes will be sent later.").isVisible(), "the banner counts them");
+  await p.locator("[data-top-pill=library] button").first().click();
+  check(await p.getByText("2 Changes Waiting").isVisible(), "the pill's details count them");
+  await p.keyboard.press("Escape");
   await sleep(600);
   await p.close();
   net.up = true;
@@ -177,16 +179,16 @@ try {
   net.up = true;
   net.broken = true;
   for (let i = 0; i < 12; i++) { await p.clock.runFor(2000); await sleep(150); }
-  check(!(await p.getByText("Not Sent Yet").count()), "nothing is said at first");
+  check(!(await p.locator("[data-top-pill=changes]").count()), "nothing is said at first");
   for (let i = 0; i < 60; i++) { await p.clock.runFor(10000); await sleep(40); }
-  check(await p.getByText("1 Change Not Sent Yet").isVisible().catch(() => false), "after a few minutes the page says one change is not sent yet");
+  check(await p.locator("[data-top-pill=changes]").getByText("1 Change Waiting").isVisible().catch(() => false), "after a few minutes the page says one change is not sent yet");
   if (process.env.SHOTS) { await p.screenshot({ path: `${process.env.SHOTS}/stuck-computer.png` }); await p.setViewportSize({ width: 390, height: 700 }); await p.clock.runFor(600); await sleep(400); await p.screenshot({ path: `${process.env.SHOTS}/stuck-phone.png` }); }
   await heart(p, "Song 0");
   for (let i = 0; i < 4; i++) { await p.clock.runFor(500); await sleep(100); }
   check((await queue(p)).length === 2, "another press meanwhile is kept too"); // (its time is off here: the page's clock runs faster than the server's)
   net.broken = false;
   for (let i = 0; i < 40; i++) { await p.clock.runFor(10000); await sleep(40); }
-  check((await queue(p)).length === 0 && !(await p.getByText("Not Sent Yet").count()), "they go by themselves once the server can take them, and the line goes too");
+  check((await queue(p)).length === 0 && !(await p.locator("[data-top-pill=changes]").count()), "they go by themselves once the server can take them, and the line goes too");
   await d.ctx.close();
 
   // ------------------------------------------------------------------ an older server

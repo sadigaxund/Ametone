@@ -132,8 +132,8 @@ html[data-waydroid] [data-player-island-bar] { background-color: var(--color-sur
 /* Text of a few lines has lines of about equal length, never one word or two left alone on the last (VIS-38). */
 body, .text-wrap-prose { text-wrap-style: balance; }
 
-/* Toasts leave room for the import pill, which sits in their place. */
-:root:has([data-import-pill]) { --toast-shift: 2.75rem; }
+/* Toasts leave room for the pill under the top bar, which sits in their place. */
+:root:has([data-top-pill]) { --toast-shift: 2.75rem; }
 
 /* Text in a field sits as high as the labels beside it. In em, so it grows with the text; a browser rounds it to pixels. */
 input.py-2:not([type="file"]) { padding-block: 0 0.08em; }
