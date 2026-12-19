@@ -32,8 +32,8 @@ export function AppAddresses() {
   return (
     <div className="flex min-w-0 flex-col">
       <SettingsRow
-        label="Server Addresses" controlWidth="auto"
-        description={<Desc>Tried from the top, and the first that answers is used.</Desc>}
+        label="Proxies" controlWidth="auto"
+        description={<Desc>Other ways to the same server. The first that answers is used.</Desc>}
       >
         <Button variant="ghost" size="sm" loading={checking} onClick={() => void checkNow()}>
           <RefreshCw aria-hidden /> Check Now
@@ -41,7 +41,7 @@ export function AppAddresses() {
       </SettingsRow>
       <div className="flex min-w-0 flex-col gap-2 pb-3">
         <SortableList
-          label="Server addresses"
+          label="Proxies"
           items={list}
           getKey={(u) => u}
           getLabel={(u) => u}
@@ -56,7 +56,7 @@ export function AppAddresses() {
           <AddForm initial={publicUrl && !list.includes(publicUrl) ? publicUrl : ""} onDone={() => { setAdding(false); refresh(); }} />
         ) : (
           <Button type="button" variant="dashed-row" size="row" onClick={() => setAdding(true)}>
-            <Plus aria-hidden /> Add Address
+            <Plus aria-hidden /> Add Proxy
           </Button>
         )}
       </div>
@@ -126,7 +126,7 @@ function AddForm({ initial, onDone }: { initial: string; onDone: () => void }) {
       <p className={`m-0 min-h-4 text-xs ${error ? "text-danger" : "text-muted"}`}>{error || addressNote(text) || "It is checked first: it must lead to this server."}</p>
       <div className="flex justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onDone}>Cancel</Button>
-        <Button size="sm" loading={busy} disabled={!text.trim()} onClick={() => void add()}>Add Address</Button>
+        <Button size="sm" loading={busy} disabled={!text.trim()} onClick={() => void add()}>Add Proxy</Button>
       </div>
     </div>
   );

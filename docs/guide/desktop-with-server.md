@@ -14,7 +14,7 @@ to the server; offline copies are kept on the computer, so the library plays wit
 The Library opens. When something is wrong, the dialog says what, and nothing is changed before it worked. When the
 server signs the computer out, because the password changed or the device was removed, the app asks again by itself.
 
-**More addresses:** add the same server's other addresses under Settings › Library › Servers (home address first,
+**More addresses:** add the same server's other addresses under Settings › Library › Proxies (home address first,
 internet address second). The app uses the first that answers and moves back home when it can. To use a different
 server, remove the addresses, then connect to the new one.
 

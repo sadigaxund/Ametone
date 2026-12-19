@@ -1,6 +1,6 @@
 import { SharedSummary } from "@/features/share/SharedSummary";
 import { useQuery } from "@tanstack/react-query";
-import { SegmentedControl, Skeleton } from "my-you-eye";
+import { SegmentedControl, Skeleton, StatGrid, type StatCardDelta } from "my-you-eye";
 import { useRemembered } from "./remember";
 import { keepReport, lastReport } from "./lastReport";
 import { getStats, statsKey, type StatsRange } from "@/api";
@@ -8,8 +8,7 @@ import { useLibrary } from "@/features/library/data";
 import { CalendarHeatmap, WeekHours } from "./Heatmaps";
 import { LibraryStats } from "./LibraryStats";
 import { Clock, Flame, Music, Play } from "lucide-react";
-import { StatTile, type StatTileChange } from "@/components/local/StatTile";
-import { fmtListen, SectionHead, TileBar } from "./parts";
+import { fmtListen, SectionHead, TILES, TileBar } from "./parts";
 import { StatsNotice } from "./StatsNotice";
 import { StorageStats } from "./StorageStats";
 import { StoryGallery } from "./stories/StoryGallery";
@@ -23,8 +22,8 @@ const RANGES = [
 ];
 const PREV = { week: "vs last week", month: "vs last month", year: "vs last year", all: "" } as const;
 
-function change(now: number, before: number | null, fmt: (n: number) => string, range: StatsRange): StatTileChange | null {
-  if (before == null || range === "all") return null;
+function change(now: number, before: number | null, fmt: (n: number) => string, range: StatsRange): StatCardDelta | undefined {
+  if (before == null || range === "all") return undefined;
   const d = now - before;
   return { value: fmt(Math.abs(d)), direction: d > 0 ? "up" : d < 0 ? "down" : "flat", label: PREV[range] };
 }
@@ -54,18 +53,18 @@ export function StatsView() {
           <SegmentedControl<StatsRange> size="sm" fullWidth aria-label="Range" options={RANGES} value={range} onValueChange={setRange} />
         </div>
       </SectionHead>
-      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
-        {/* Without a change to show (All, or nothing before), each still has a third line so the row lines up. */}
-        <StatTile label="Time Listened" value={fmtListen(l.seconds)} icon={<Clock />}
-          change={change(l.seconds, l.prev_seconds, (n) => fmtListen(n).replace(/ 00 m$/, ""), range)}
-          detail={<>Over <b>{l.plays}</b> play{l.plays === 1 ? "" : "s"}</>} />
-        <StatTile label="Plays" value={String(l.plays)} icon={<Play />} change={change(l.plays, l.prev_plays, String, range)}
-          detail={<><b>{l.plays ? fmtListen(l.seconds / l.plays) : "0 m"}</b> per play</>} />
-        <StatTile label="Streak" value={`${l.streak} day${l.streak === 1 ? "" : "s"}`} icon={<Flame />}
-          detail={<>Best: <b>{l.best_streak} day{l.best_streak === 1 ? "" : "s"}</b></>} />
-        <StatTile label="Different Tracks" value={String(l.tracks)} icon={<Music />} detail={<>of <b>{playable.length}</b> in the library</>}
-          footer={<TileBar label="Different Tracks Heard" parts={[{ label: "Heard", value: playable.length ? l.tracks / playable.length : 0 }]} />} />
-      </div>
+      {/* Without a change to show (All, or nothing before), each still has a third line so the row lines up. */}
+      <StatGrid {...TILES} items={[
+        { label: "Time Listened", value: fmtListen(l.seconds), icon: <Clock />,
+          delta: change(l.seconds, l.prev_seconds, (n) => fmtListen(n).replace(/ 00 m$/, ""), range),
+          detail: <>Over <b>{l.plays}</b> play{l.plays === 1 ? "" : "s"}</> },
+        { label: "Plays", value: String(l.plays), icon: <Play />, delta: change(l.plays, l.prev_plays, String, range),
+          detail: <><b>{l.plays ? fmtListen(l.seconds / l.plays) : "0 m"}</b> per play</> },
+        { label: "Streak", value: `${l.streak} day${l.streak === 1 ? "" : "s"}`, icon: <Flame />,
+          detail: <>Best: <b>{l.best_streak} day{l.best_streak === 1 ? "" : "s"}</b></> },
+        { label: "Different Tracks", value: String(l.tracks), icon: <Music />, detail: <>of <b>{playable.length}</b> in the library</>,
+          footer: <TileBar label="Different Tracks Heard" parts={[{ label: "Heard", value: playable.length ? l.tracks / playable.length : 0 }]} /> },
+      ]} />
       <CalendarHeatmap calendar={data.calendar} />
       <WeekHours hours={data.hours} />
       <div className="grid gap-3.5 md:grid-cols-2">

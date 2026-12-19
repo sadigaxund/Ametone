@@ -10,7 +10,8 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [Unreleased]
 
 ### Changed
-- my-you-eye 2026.12.6. Adding a value twice to a tag field keeps the text and marks the one that is there; the down arrow opens a tag field's suggestions; a new extra header row takes the cursor.
+- The address list in Settings › Library is called Proxies, on the desktop and in the app: other ways to the same server, never another library.
+- my-you-eye 2026.12.7. Adding a value twice to a tag field keeps the text and marks the one that is there; the down arrow opens a tag field's suggestions; a new extra header row takes the cursor.
 
 ## [2026.12.12] - 2026-12-19
 

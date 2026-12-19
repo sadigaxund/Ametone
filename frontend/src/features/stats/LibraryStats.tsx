@@ -1,9 +1,8 @@
 import { ChevronRight, FileAudio, HardDrive, ListMusic, Timer, TriangleAlert } from "lucide-react";
-import { Card, CardContent } from "my-you-eye";
-import { StatTile } from "@/components/local/StatTile";
+import { Card, CardContent, StatGrid } from "my-you-eye";
 import type { LibraryItem, Stats } from "@/api";
 import { openStatsList } from "./statsList";
-import { BarRow, Box, fmtGb, MonthBars, monthLetter, monthName, SectionHead, TileBar } from "./parts";
+import { BarRow, Box, fmtGb, MonthBars, monthLetter, monthName, SectionHead, TILES, TileBar } from "./parts";
 
 const FORMAT_TONE = ["primary", "chart-7", "muted"] as const;
 
@@ -25,14 +24,14 @@ export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: Lib
   return (
     <section aria-label="Library" className="flex min-w-0 flex-col gap-3.5">
       <SectionHead title="Library" />
-      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
-        <StatTile label="Tracks" value={String(lib.tracks)} icon={<ListMusic />} detail={<><b>+{thisMonth}</b> this month</>} />
-        <StatTile label="Total Length" value={lib.seconds >= 3600 ? `${Math.round(lib.seconds / 3600)} h` : `${Math.round(lib.seconds / 60)} min`}
-          icon={<Timer />} detail={<>Average <b>{avg} min</b></>} />
-        <StatTile label="On Disk" value={fmtGb(lib.bytes)} icon={<HardDrive />} detail={top ? <>Mostly <b>{top.name}</b></> : "Nothing yet"}
-          footer={<TileBar label="Formats by Size" parts={lib.formats.slice(0, 3).map((f, i) => ({ label: f.name, value: f.bytes / Math.max(1, lib.bytes), tone: FORMAT_TONE[i] }))} />} />
-        <StatTile label="Formats" value={String(lib.formats.length)} icon={<FileAudio />} detail={fmts || "Nothing yet"} />
-      </div>
+      <StatGrid {...TILES} items={[
+        { label: "Tracks", value: String(lib.tracks), icon: <ListMusic />, detail: <><b>+{thisMonth}</b> this month</> },
+        { label: "Total Length", value: lib.seconds >= 3600 ? `${Math.round(lib.seconds / 3600)} h` : `${Math.round(lib.seconds / 60)} min`,
+          icon: <Timer />, detail: <>Average <b>{avg} min</b></> },
+        { label: "On Disk", value: fmtGb(lib.bytes), icon: <HardDrive />, detail: top ? <>Mostly <b>{top.name}</b></> : "Nothing yet",
+          footer: <TileBar label="Formats by Size" parts={lib.formats.slice(0, 3).map((f, i) => ({ label: f.name, value: f.bytes / Math.max(1, lib.bytes), tone: FORMAT_TONE[i] }))} /> },
+        { label: "Formats", value: String(lib.formats.length), icon: <FileAudio />, detail: fmts || "Nothing yet" },
+      ]} />
       <Card className="min-w-0">
         <CardContent size="md" className="grid grid-cols-3 divide-x divide-border">
           {([["Artists", lib.artists], ["Albums", albums], ["Genres", genres]] as const).map(([n, v]) => (

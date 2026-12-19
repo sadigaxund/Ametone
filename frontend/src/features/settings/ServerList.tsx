@@ -30,7 +30,7 @@ export function ServerList() {
       void checkServers().then((d) => { qc.setQueryData(serversKey, d); return load(); }).catch(() => {});
       return true;
     } catch (e) {
-      toastFail("Could not save the servers", "Save servers failed", e);
+      toastFail("Could not save the proxies", "Save servers failed", e);
       return false;
     }
   };
@@ -40,7 +40,7 @@ export function ServerList() {
       qc.setQueryData(serversKey, await checkServers());
       await load();
     } catch {
-      toastError("Could not check the servers");
+      toastError("Could not check the proxies");
     } finally {
       setChecking(false);
     }
@@ -74,14 +74,14 @@ export function ServerList() {
   return (
     <div className="flex min-w-0 flex-col">
       <SettingsRow
-        label="Servers" controlWidth="auto"
-        description={<Desc>{locked ? "Set by the REMOTE_URLS environment variable." : "Highlighted is in use. Checked every minute."}</Desc>}
+        label="Proxies" controlWidth="auto"
+        description={<Desc>{locked ? "Set by the REMOTE_URLS environment variable." : "Other ways to the same server. The first that answers is used."}</Desc>}
       >
         {check}
       </SettingsRow>
       <div className="flex min-w-0 flex-col gap-2 pb-3">
         <SortableList
-          label="Server addresses"
+          label="Proxies"
           items={list}
           getKey={(s) => s.url}
           getLabel={(s) => s.url}
@@ -94,7 +94,7 @@ export function ServerList() {
         {editing === "new" && editorFor(null)}
         {!locked && editing !== "new" && (
           <Button type="button" variant="dashed-row" size="row" onClick={() => setEditing("new")}>
-            <Plus aria-hidden /> Add Server
+            <Plus aria-hidden /> Add Proxy
           </Button>
         )}
       </div>

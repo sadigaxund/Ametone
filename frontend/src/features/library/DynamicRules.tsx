@@ -1,7 +1,7 @@
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, ChevronDown } from "lucide-react";
 import { Badge, Button, FormField, SegmentedControl, Tooltip } from "my-you-eye";
 import type { LibraryItem, PlaylistFilter, PlaylistSort } from "@/api";
-import { GroupedPicker } from "@/components/local/GroupedPicker";
+import { Picker } from "@/app/Picker";
 import { fieldGroups, fieldLabel, SORT_OPTIONS } from "./filter";
 import { RuleEditor } from "./RuleEditor";
 import { describeRule } from "./rules";
@@ -66,12 +66,12 @@ export function DynamicRules({ items, filters, onFilters, sort, onSort, onPreset
       <div className="flex min-w-0 flex-col gap-3">
         <FormField label="Sort by">
           <div className="flex min-w-0 gap-2">
-            <GroupedPicker groups={fieldGroups(SORT_OPTIONS, items, true)} value={field} onValueChange={(f) => onSort({ ...sort, field: f })} searchPlaceholder="Find a field…" searchLabel="Sort by">
+            <Picker groups={fieldGroups(SORT_OPTIONS, items, true)} value={field} onValueChange={(f) => onSort({ ...sort, field: f })} searchPlaceholder="Find a field…">
               <Button type="button" variant="secondary" size="sm" className="min-w-0 flex-1 justify-between" aria-label={`Sort by ${fieldLabel(field)}`}>
                 <span className="min-w-0 truncate">{fieldLabel(field)}</span>
                 <ChevronDown aria-hidden />
               </Button>
-            </GroupedPicker>
+            </Picker>
             <Tooltip content={desc ? "Highest or newest first" : "Lowest or oldest first"}>
               <Button type="button" variant="secondary" size="sm" aria-label={desc ? "Order: highest first" : "Order: lowest first"} onClick={() => onSort({ ...sort, field, dir: desc ? "asc" : "desc" })}>
                 <Dir aria-hidden />

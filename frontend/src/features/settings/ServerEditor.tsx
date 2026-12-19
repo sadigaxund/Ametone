@@ -8,7 +8,7 @@ import { says } from "@/features/connect/says";
 import { ExtraHeaders, headersInput, rowsFromEntry } from "./ExtraHeaders";
 
 interface Props {
-  /** The address being edited, or null for Add Server. */
+  /** The address being edited, or null for Add Proxy. */
   entry: ServerEntry | null;
   /** Store the list with this entry; true when stored. */
   onSave: (input: ServerInput) => Promise<boolean>;
@@ -72,7 +72,7 @@ export function ServerEditor({ entry, onSave, onRemove, onCancel, onDone }: Prop
           )}
         </span>
         {onRemove && (
-          <Button variant="ghost" size="sm" aria-label="Remove this server" onClick={onRemove}>
+          <Button variant="ghost" size="sm" aria-label="Remove this proxy" onClick={onRemove}>
             <Trash2 aria-hidden /> <span className="max-sm:hidden">Remove</span>
           </Button>
         )}

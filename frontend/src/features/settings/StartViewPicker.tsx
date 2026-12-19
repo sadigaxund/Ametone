@@ -1,5 +1,5 @@
-import { Widest } from "@/app/Widest";
-import { GroupedPicker, PickerField, type PickerGroup } from "@/components/local/GroupedPicker";
+import { FieldTrigger, type ComboboxGroup } from "my-you-eye";
+import { Picker } from "@/app/Picker";
 import { BROWSE_FIELDS } from "@/features/library/browse/facets";
 import { usePlaylists } from "@/features/library/data";
 import { usePhoneFolders } from "@/features/library/phoneFolders";
@@ -16,7 +16,7 @@ export function StartViewPicker({ value }: { value: string }) {
   const canEdit = useCanEdit();
   const canKeep = useKeepAvailable();
   const field = (f: string) => BROWSE_FIELDS.find((x) => x.field === f)?.label ?? f;
-  const groups: PickerGroup[] = [
+  const groups: ComboboxGroup[] = [
     {
       options: [
         { value: "all", label: "Browse" },
@@ -32,11 +32,9 @@ export function StartViewPicker({ value }: { value: string }) {
   const all = groups.flatMap((g) => g.options);
   const shown = all.find((o) => o.value === value) ?? all[0]!;
   return (
-    <GroupedPicker groups={groups} value={shown.value} onValueChange={setStartView} searchPlaceholder="Find a place…" searchLabel="Library opens on" align="end">
-      {/* data-wide: on a phone it takes the row's full line (layout A, app.css), like the other choosers. */}
-      <PickerField data-wide aria-label={`Library opens on: ${shown.label}`} className="w-auto max-w-full @max-[36rem]/settings-row:w-full">
-        <Widest labels={all.map((o) => o.label)}>{shown.label}</Widest>
-      </PickerField>
-    </GroupedPicker>
+    <Picker groups={groups} value={shown.value} onValueChange={setStartView} searchPlaceholder="Find a place…" align="end">
+      {/* data-wide: on a phone it takes the row's full line (layout A), like the other choosers. */}
+      <FieldTrigger size="sm" data-wide value={shown.label} fitOptions={all.map((o) => o.label)} aria-label={`Library opens on: ${shown.label}`} className="w-auto max-w-full @max-[36rem]/settings-row:w-full" />
+    </Picker>
   );
 }

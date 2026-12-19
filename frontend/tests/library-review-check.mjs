@@ -128,7 +128,7 @@ const open = async (phone) => {
   await p.getByRole("button", { name: /^Sort by/ }).click();
   await sleep(400);
   check(await p.evaluate(() => document.activeElement?.getAttribute("type") !== "search"), "on a phone the field picker opens without the keyboard");
-  const list = p.getByRole("listbox", { name: /options/ });
+  const list = p.locator("[data-radix-popper-content-wrapper]");
   const lb = await list.boundingBox();
   check(lb && lb.y + lb.height <= 844, "the picker's list fits the screen", JSON.stringify(lb));
   await p.context().close();

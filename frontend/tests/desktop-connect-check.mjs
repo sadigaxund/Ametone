@@ -1,5 +1,5 @@
 // DSK-20 to DSK-22 in the desktop app: the first start's dialog, its steps and errors, nothing kept before it worked,
-// Add Server, Sign In Again, and from a folder to a server.
+// Add Proxy, Sign In Again, and from a folder to a server.
 // Needs Electron (desktop/node_modules or ELECTRON=<binary>), ffmpeg and a built UI.
 // Usage: xvfb-run -a node frontend/tests/desktop-connect-check.mjs [folder for screenshots]
 import fs from "node:fs";
@@ -97,7 +97,7 @@ check(new URL(page.url()).hash.startsWith("#/library") && (await dialog().count(
 // Settings: another address. A different server is not taken, another address of the same one is.
 await page.evaluate(() => { location.hash = "#/settings"; });
 const add = async (a) => {
-  await page.getByRole("button", { name: "Add Server" }).click();
+  await page.getByRole("button", { name: "Add Proxy" }).click();
   await page.getByPlaceholder("e.g. music.example.com").fill(a);
   await page.getByRole("button", { name: "Save & Test" }).click();
 };
@@ -127,7 +127,7 @@ check((await page.evaluate(async () => (await (await fetch("/config")).json()).o
 await page.evaluate(() => { location.hash = "#/settings"; });
 for (let left = 2; left; left--) {
   await page.locator("button:has-text('http://')").first().click();
-  await page.getByRole("button", { name: "Remove this server" }).click();
+  await page.getByRole("button", { name: "Remove this proxy" }).click();
   await sleep(2500);
 }
 await page.getByRole("button", { name: "Connect to Server" }).waitFor();
@@ -176,6 +176,6 @@ await sleep(1500);
 await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Library" }).waitFor();
 check((await page.getByRole("link", { name: "Import" }).count()) === 0 && (await page.getByText("Trash", { exact: true }).count()) === 0, "a listener there has no Import and no Trash here");
 await page.evaluate(() => { location.hash = "#/settings"; });
-await page.getByText("Servers", { exact: true }).waitFor();
+await page.getByText("Proxies", { exact: true }).waitFor();
 check((await page.locator("#settings-plugins").count()) === 1, "this computer's own plugins and the server list stay");
 finish(stop);

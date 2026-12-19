@@ -1,6 +1,6 @@
 import { ArrowDownWideNarrow, ArrowUpDown, ArrowUpNarrowWide } from "lucide-react";
 import { Button, Tooltip } from "my-you-eye";
-import { GroupedPicker } from "@/components/local/GroupedPicker";
+import { Picker } from "@/app/Picker";
 import { useListSort } from "@/stores/listSorts";
 import type { LibraryItem } from "@/api";
 import { fieldGroups, fieldLabel, isNumericField, NUMERIC_SORT, PLAYLIST_ORDER } from "./filter";
@@ -31,17 +31,16 @@ export function SortControls({ field, options, items }: Props) {
   const flipped = dirWords(field, sort.dir < 0 ? 1 : -1, numeric);
   return (
     <>
-      <GroupedPicker
+      <Picker
         groups={fieldGroups(options, items, true)}
         value={field}
         onValueChange={(f) => sort.set({ field: f })}
         searchPlaceholder="Find a field…"
-        searchLabel="Sort by"
       >
         <Button variant="secondary" size="sm" icon={<ArrowUpDown aria-hidden />} iconPlacement="edge" className="w-full min-w-0" aria-label={`Sort by ${label}`}>
           {label}
         </Button>
-      </GroupedPicker>
+      </Picker>
       {/* Greyed, not hidden, where the order has no direction (VIS-08); the span lets its tooltip show. */}
       <Tooltip content={locked ? "Playlist Order has no direction" : words}>
         <span className="inline-flex">

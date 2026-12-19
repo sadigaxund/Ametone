@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import { AutocompleteInput, Button, FormField, Input, SegmentedControl } from "my-you-eye";
 import type { LibraryItem, PlaylistFilter } from "@/api";
-import { GroupedPicker } from "@/components/local/GroupedPicker";
+import { Picker } from "@/app/Picker";
 import { fieldSuggest } from "@/features/metadata/suggest";
 import { FILTER_OPTIONS, fieldGroups, fieldLabel } from "./filter";
 import { fieldKind, opsFor, parseDuration, UNITS, type RuleOp, type RuleUnit } from "./rules";
@@ -62,12 +62,12 @@ export function RuleEditor({ items, onAdd, initialField = "genre" }: { items: Li
   return (
     <div className="flex min-w-0 flex-col gap-3" onKeyDown={onEnter}>
       <FormField label="Field">
-        <GroupedPicker groups={groups} value={field} onValueChange={(f) => { setField(f); setValue(""); setError(undefined); }} searchPlaceholder="Find a field…" searchLabel="Filter field">
+        <Picker groups={groups} value={field} onValueChange={(f) => { setField(f); setValue(""); setError(undefined); }} searchPlaceholder="Find a field…">
           <Button type="button" variant="secondary" size="sm" className="w-full justify-between" aria-label={`Filter field: ${fieldLabel(field)}`}>
             <span className="min-w-0 truncate">{fieldLabel(field)}</span>
             <ChevronDown aria-hidden />
           </Button>
-        </GroupedPicker>
+        </Picker>
       </FormField>
       {kind === "bool" ? (
         <SegmentedControl size="sm" fullWidth aria-label={fieldLabel(field)} options={[...YES_NO]} value={yes} onValueChange={setYes} />

@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 import { Card, CardContent, Meter, type MeterItem } from "my-you-eye";
 import { InfoTip } from "@/features/settings/InfoLabel";
 
+/** How every row of stat tiles is laid out: two per line on a phone, four on a computer. */
+export const TILES = { tiles: "dashboard", columns: { base: 2, md: 4 }, gap: "2.5" } as const;
+
 /** A thin proportional bar for a tile's footer; the parts are shares of 1. */
 export function TileBar({ label, parts }: { label: string; parts: MeterItem[] }) {
   return <Meter label={label} max={1} height="0.375rem" segmentShape="round" valueFormat={(v) => pct(v)} items={parts.map((p) => ({ tone: "primary", ...p }))} />;

@@ -2,14 +2,13 @@ import { useMemo, useState } from "react";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import {
   AutocompleteInput, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, FormField, Input,
-  SegmentedControl,
-} from "my-you-eye";
+  SegmentedControl, type ComboboxGroup } from "my-you-eye";
 import { batchEdit, trackTitle, type BatchEditBody } from "@/api";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
-import { GroupedPicker, type PickerGroup } from "@/components/local/GroupedPicker";
+import { Picker } from "@/app/Picker";
 import { fieldSuggest } from "@/features/metadata/suggest";
 import { affectedItems, BATCH_OPS, BUILT_IN_FIELDS, batchFields, valueOp, plural, type BatchOp } from "./batch";
 import { libraryKey, useLibrary } from "./data";
@@ -34,7 +33,7 @@ export function BatchDialog({ open, onOpenChange }: { open: boolean; onOpenChang
   const n = hit.length;
   // Batch edit needs the whole value space visible, not a top 10.
   const suggest = useMemo(() => fieldSuggest(field, 500), [field]);
-  const groups: PickerGroup[] = useMemo(() => {
+  const groups: ComboboxGroup[] = useMemo(() => {
     const custom = fields.filter((f) => !BUILT_IN_FIELDS.includes(f)).map((f) => ({ value: f, label: fieldLabel(f) }));
     if (keyOp) return [{ options: custom }];
     return [
@@ -103,12 +102,12 @@ export function BatchDialog({ open, onOpenChange }: { open: boolean; onOpenChang
             onValueChange={setOp}
           />
           <FormField label={keyOp ? "Custom Key" : "Field"}>
-            <GroupedPicker groups={groups} value={field} onValueChange={setPick} searchPlaceholder="Find a field…" searchLabel="Batch field">
+            <Picker groups={groups} value={field} onValueChange={setPick} searchPlaceholder="Find a field…">
               <Button variant="secondary" size="sm" className="w-full justify-between" disabled={!field} aria-label={`Field: ${field ? fieldLabel(field) : "none"}`}>
                 <span className="min-w-0 truncate">{field ? fieldLabel(field) : "No custom keys"}</span>
                 <ChevronDown aria-hidden />
               </Button>
-            </GroupedPicker>
+            </Picker>
           </FormField>
           {/* One row in every operation, so switching never resizes the dialog. */}
           {op === "replace_value" ? (

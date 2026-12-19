@@ -119,7 +119,7 @@ for (const [role, name] of Object.entries(WHO)) {
   const t = await tabs(page);
   check(t.includes("Import") === (role !== "listener"), `client server, ${role}: tabs ${t}`);
   await sections(page);
-  check((await page.getByText("Servers", { exact: true }).count() > 0) === (role === "admin"), `client server, ${role}: Servers`);
+  check((await page.getByText("Proxies", { exact: true }).count() > 0) === (role === "admin"), `client server, ${role}: Proxies`);
   await close();
 }
 await browser.close();

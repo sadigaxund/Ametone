@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import { Badge, LevelMeter, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch } from "my-you-eye";
-import { ChoiceCard } from "@/components/local/ChoiceCard";
+import { Badge, ChoiceCard, LevelMeter, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch } from "my-you-eye";
 import { useMediaQuery } from "@/util/useMediaQuery";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { Desc } from "@/features/settings/Desc";
@@ -83,20 +82,21 @@ export function AmbienceSection() {
             const on = playing === m.id;
             return (
               <ChoiceCard
-                key={m.id}
+                key={m.id} radius="lg" padding={3.5} hover="surface" titleWeight="semibold" badgePlacement="title"
                 selected={on}
-                onSelect={() => pickMix(m.id)}
+                onSelectedChange={() => pickMix(m.id)}
                 aria-label={`${on ? "Pause" : "Play"} ${m.name}`}
                 leading={
-                  <span className={`grid size-10 shrink-0 place-items-center rounded-full ${on ? "bg-primary text-primary-fg" : "bg-fg/10"}`}>
+                  <span className={`mr-1 grid size-10 shrink-0 place-items-center rounded-full ${on ? "bg-primary text-primary-fg" : "bg-fg/10"}`}>
                     {on ? <Pause aria-hidden className="size-4" /> : <Play aria-hidden className="size-4" />}
                   </span>
                 }
                 title={m.name}
-                badge={<Badge size="sm" variant="primary" tone="soft">{m.tag}</Badge>}
+                badge={<span className="flex"><Badge size="sm" variant="primary" tone="soft">{m.tag}</Badge></span>}
                 description={m.line}
                 footer={
                   <LevelMeter
+                    className="-mt-2"
                     live={on} source={analyserNode} bars={26} height="1.25rem" barRadius="ui-sm" restLevel={0.08} restTone="faint" restMode="floor"
                     intensity="soft" mapping="linear" startBin={2} curve={1} gain={255 / 220}
                   />

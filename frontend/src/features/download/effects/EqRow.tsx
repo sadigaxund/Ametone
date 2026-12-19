@@ -1,7 +1,7 @@
-import { Save } from "lucide-react";
-import { Button, Tooltip } from "my-you-eye";
+import { Save, Trash2 } from "lucide-react";
+import { Button, Tooltip, FieldTrigger, type ComboboxGroup } from "my-you-eye";
 import { confirm } from "@/app/confirm";
-import { GroupedPicker, PickerField, type PickerGroup } from "@/components/local/GroupedPicker";
+import { Picker } from "@/app/Picker";
 import { useEffects } from "@/stores/downloadEffects";
 import { useFxPresets } from "@/stores/fxPresets";
 import { BANDS, BUILTIN_EQ, bandsFlat, findProfile, profileValues, toneChanged } from "./eqProfiles";
@@ -26,10 +26,10 @@ export function EqRow() {
     if (!(await update((d) => ({ ...d, eq: d.eq.filter((p) => p.name !== n) }))) && fx.eqProfile === n) setFx({ eqProfile: "" });
   };
 
-  const groups: PickerGroup[] = [
+  const groups: ComboboxGroup[] = [
     { options: [{ value: "", label: "Off" }] },
     ...(mine.length
-      ? [{ label: "Your Profiles", options: mine.map((p) => ({ value: p.name, label: p.name, remove: { label: `Delete ${p.name}`, onRemove: () => void remove(p.name) } })) }]
+      ? [{ label: "Your Profiles", options: mine.map((p) => ({ value: p.name, label: p.name, action: { label: "Delete", icon: <Trash2 aria-hidden />, onAction: () => void remove(p.name) } })) }]
       : []),
     { label: "Built-in", options: BUILTIN_EQ.map((p) => ({ value: p.name, label: p.name })) },
   ];
@@ -37,11 +37,11 @@ export function EqRow() {
   return (
     <FxRow label="EQ" hint="A profile sets the sliders below. Adjust them freely after" slot={<SaveProfile disabled={current ? !changed : name === "Off"} />}>
       <div className="pr-2">
-        <GroupedPicker
-          groups={groups} value={current ? current.name : ""} searchPlaceholder="Find a profile…" searchLabel="EQ profile"
+        <Picker
+          groups={groups} value={current ? current.name : ""} searchPlaceholder="Find a profile…"
           onValueChange={(v) => changeFx(profileValues(findProfile(v, list)))}
         >
-          <PickerField aria-label={`EQ profile: ${name}${changed && current ? ", changed" : ""}`}>
+          <FieldTrigger size="sm" aria-label={`EQ profile: ${name}${changed && current ? ", changed" : ""}`}>
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="truncate">{name}</span>
               {changed && current && (
@@ -50,8 +50,8 @@ export function EqRow() {
                 </Tooltip>
               )}
             </span>
-          </PickerField>
-        </GroupedPicker>
+          </FieldTrigger>
+        </Picker>
       </div>
     </FxRow>
   );

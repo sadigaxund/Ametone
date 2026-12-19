@@ -1,6 +1,5 @@
 import type { CSSProperties } from "react";
-import { ScrollArea } from "my-you-eye";
-import { ChoiceCard } from "@/components/local/ChoiceCard";
+import { ChoiceCard, ScrollArea } from "my-you-eye";
 import { setBackdrop, type Look } from "@/features/backdrop/prefs";
 import { useImageUrl } from "@/features/backdrop/deviceImage";
 
@@ -39,9 +38,9 @@ export function LookPicker({ value }: { value: Look }) {
       <div className="grid auto-cols-[minmax(7rem,1fr)] grid-flow-col gap-3 pb-3 pt-3" role="group" aria-label="Background">
         {LOOKS.map((l) => (
           <ChoiceCard
-            key={l.id}
+            key={l.id} radius="lg" padding={3.5} mediaGap="md" hover="surface" titleWeight="semibold"
             selected={value === l.id}
-            onSelect={() => setBackdrop({ look: l.id })}
+            onSelectedChange={() => setBackdrop({ look: l.id })}
             // The picture carries the card; the line about it is its tooltip and label (the chosen look's options
             // show below the row anyway).
             media={<span className="block h-24" style={l.id === "image" && own ? own : SKETCH[l.id]} title={l.line} />}
