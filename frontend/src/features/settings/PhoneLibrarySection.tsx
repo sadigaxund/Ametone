@@ -58,7 +58,7 @@ export function PhoneLibrarySection() {
         </SettingsRow>
         <AppAddresses />
         <DailyStoriesRow />
-      <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? (data?.lost ? `${folder.name} · The app can no longer read it. Choose the folder again.` : `${folder.name} · ${data?.count ?? 0} tracks. Beside the server's library.`) : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
+      <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? (data?.lost ? `${folder.name} · The app can no longer read it. Choose the folder again.` : `${folder.name} · ${data?.count ?? 0} tracks`) : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
         <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
           onClick={() => void (folder
             ? confirm({ title: "Use another folder?", description: "The app reads the new folder instead. Files stay on the phone. Plays and edits of this folder's tracks go, unless you choose the same folder again.", confirmLabel: "Choose Folder" })
@@ -66,7 +66,7 @@ export function PhoneLibrarySection() {
           <FolderOpen aria-hidden /> {folder ? "Change Folder" : "Choose Folder"}
         </Button>
       </SettingsRow>
-        <SettingsRow label="This Phone's Library" controlWidth="auto" description={<Desc>Play your Music Folder on this phone, without the server.</Desc>}>
+        <SettingsRow label="This Phone's Library" controlWidth="auto" description={<Desc>Use the app without the server.</Desc>}>
           <Button variant="secondary" size="sm" onClick={() => void confirm({ title: "Use this phone's library?", description: "The app leaves the server. You can connect again any time.", confirmLabel: "Use Phone Library" }).then((ok) => { if (ok) switchToPhoneLibrary(); })}>
             Use Phone Library
           </Button>

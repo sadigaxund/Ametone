@@ -137,6 +137,12 @@ async function size([label, width, height, k]) {
   await p.addStyleTag({ content: "[role=region][data-player-bar] { visibility: hidden !important; }" }); // it covers fields at the page's end
   await read();
   await look();
+  if (phone) {
+    const off = await p.evaluate(() => [...document.querySelectorAll("[data-phone]")].filter((e) => e.checkVisibility()).map((e) => { const r = e.firstElementChild.getBoundingClientRect(), c = e.firstElementChild.lastElementChild.getBoundingClientRect(); return { name: e.textContent.slice(0, 24), left: c.left - r.left, right: r.right - c.right, own: e.querySelector("input[type=range]") || c.width > r.width * 0.6 }; }).filter((x) => x.right > 1 || (x.own && x.left > 1)));
+    check(!off.length, `${label}: wide controls start under their label and end at the row's edge ${JSON.stringify(off.slice(0, 3))}`);
+    const uneven = await p.evaluate(() => [...document.querySelectorAll("main .text-xs, main p")].filter((e) => e.checkVisibility() && !e.children.length).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return [e.textContent.slice(0, 40), [...r.getClientRects()].map((q) => q.width)]; }).filter(([, w]) => w.length > 1 && w.at(-1) < 0.45 * Math.max(...w)));
+    check(!uneven.length, `${label}: texts of several lines have even lines ${JSON.stringify(uneven.slice(0, 3))}`);
+  }
   const parts = [];
   for (const b of (await p.locator("[role=radiogroup] > label:visible").all()).slice(0, 6)) { await b.evaluate((e) => e.scrollIntoView({ block: "center" })); parts.push(+(await inkOff(p, b, k)).toFixed(2)); }
   check(parts.length > 3 && parts.every((o) => Math.abs(o) <= (k % 1 ? 0.95 : 0.6)), `${label}: labels in switch rows are in the middle (${[...new Set(parts)].join(" ")})`);

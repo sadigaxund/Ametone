@@ -25,7 +25,7 @@ How the work is done (mockups, guards, commits, releases, docs) is in `AGENTS.md
 | [sharing.md](sharing.md) | SHR | Shared lists, share dialog, guest page, hearts, expiry, share display |
 | [stats.md](stats.md) | STA | Stats tab, stories, number cards |
 | [settings.md](settings.md) | SET | Settings page rules, Library, Storage, Account, Users, Plugins, server addresses |
-| [backdrop.md](backdrop.md) | BDP | Looks, rain, colour and image, Background Sound, Download Finished Sound |
+| [backdrop.md](backdrop.md) | BDP | Looks, rain, colour and image, Background Sound, Completion Sound |
 | [phone.md](phone.md) | PHN | Android app, phone library, upload, away mode, offline |
 | [desktop.md](desktop.md) | DSK | Desktop app and its modes |
 | [server.md](server.md) | SRV | Modes, storage tiers, plugins, accounts, compatibility, deployment |

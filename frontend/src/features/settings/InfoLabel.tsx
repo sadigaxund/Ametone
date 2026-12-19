@@ -29,6 +29,8 @@ export function InfoTip({ info, children, popup }: { info: string; children?: Re
   const id = useId();
   const open = useOpenInfo((s) => s.id === id);
   useEffect(() => () => closeInfo(id), [id]);
+  // Each point of a list is its own block, so its lines come out even (VIS-38).
+  const text = info.includes("\n") ? info.split("\n").map((line, i) => <span key={i} className="block">{line}</span>) : info;
   const trigger = (
     <button
       type="button" aria-label={info} data-hit className={children ? "relative inline-flex shrink-0" : "relative -m-1 inline-flex shrink-0 p-1 text-muted"}
@@ -42,7 +44,7 @@ export function InfoTip({ info, children, popup }: { info: string; children?: Re
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       {/* No focus back to the (i) on closing: the popup opening in its place would take that for leaving it, and close. */}
       <PopoverContent side="top" className="w-64 max-w-[calc(100vw-2rem)]" onCloseAutoFocus={(e) => e.preventDefault()}>
-        {popup ?? <p className="m-0 whitespace-pre-line text-sm">{info}</p>}
+        {popup ?? <p className="m-0 text-sm">{text}</p>}
       </PopoverContent>
     </Popover>
   ) : (

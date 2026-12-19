@@ -42,7 +42,7 @@ export function ImageRows() {
   const readFloor = useReadFloor((s) => (p.readability === "auto" || p.readability === "both" ? s.floor : 0));
   return (
     <>
-      <SettingsRow label="Image" description={<Desc>Kept on this device.</Desc>}>
+      <SettingsRow controlSize="wide" label="Image" description={<Desc>Kept on this device.</Desc>}>
         {/* Two equal halves the width of the controls below. */}
         <div className="grid grid-cols-2 gap-2">
           <Button variant="secondary" size="sm" className={data.has ? "w-full" : "col-span-2 w-full"} loading={busy} onClick={() => input.current?.click()}><ImagePlus aria-hidden /> {data.has ? "Change" : "Choose Image"}</Button>
@@ -58,35 +58,35 @@ export function ImageRows() {
             <SegmentedControl<ImageFit> fullWidth size="sm" aria-label="Fit" options={FIT_OPTIONS} value={p.fit} onValueChange={(fit) => setImagePrefs({ fit })} />
           </SettingsRow>
           {p.fit === "fill" && (
-            <SettingsRow label="Position" description={<Desc>{p.zoom > 1.01 || p.zoom < 0.99 ? `Zoomed ${p.zoom > 1 ? p.zoom.toFixed(1) : p.zoom.toFixed(2)}×.` : "The part of the image in view."}</Desc>}>
+            <SettingsRow controlSize="wide" label="Position" description={<Desc>{p.zoom > 1.01 || p.zoom < 0.99 ? `Zoomed ${p.zoom > 1 ? p.zoom.toFixed(1) : p.zoom.toFixed(2)}×.` : "The part of the image in view."}</Desc>}>
               <Button variant="secondary" size="sm" className="w-full" onClick={() => setAdjusting(true)}><Move aria-hidden /> Adjust…</Button>
             </SettingsRow>
           )}
           {adjusting && <AdjustImage info={data} onClose={() => setAdjusting(false)} />}
-          <SettingsRow label="Blur" description={<Desc>Softens the picture.</Desc>}>
+          <SettingsRow controlSize="wide" label="Blur" description={<Desc>Softens the picture.</Desc>}>
             <Slider size="sm" aria-label="Blur" min={0} max={40} step={2} value={p.blur} onValueCommit={(blur) => setImagePrefs({ blur })} />
           </SettingsRow>
-          <SettingsRow label={<InfoLabel info="Makes the picture darker. A very light picture always stays a little dark, so rain can be seen on it.">Dim</InfoLabel>} description={<Desc>{floor > 0 ? `At least ${pct(floor)} for this picture.` : "Darkens the whole picture."}</Desc>}>
+          <SettingsRow controlSize="wide" label={<InfoLabel info="Makes the picture darker. A very light picture always stays a little dark, so rain can be seen on it.">Dim</InfoLabel>} description={<Desc>{floor > 0 ? `At least ${pct(floor)} for this picture.` : "Darkens the whole picture."}</Desc>}>
             <Slider size="sm" aria-label="Dim" min={0} max={0.9} step={0.05} value={Math.max(p.dim, floor)} formatValue={pct} onValueChange={(dim) => setImagePrefs({ dim: Math.max(dim, floor) })} />
           </SettingsRow>
           <SettingsRow label={<InfoLabel info={READ_INFO}>Readability</InfoLabel>} description={<Desc>Dark behind the content.</Desc>}>
             <SegmentedControl<Readability> fullWidth size="sm" aria-label="Readability" options={READ_OPTIONS} value={p.readability} onValueChange={(readability) => setImagePrefs({ readability })} />
           </SettingsRow>
           {p.readability !== "off" && (
-            <SettingsRow label={<InfoLabel info="How dark it gets behind text. The line below says when your picture needs more.">Darkness</InfoLabel>}
+            <SettingsRow controlSize="wide" label={<InfoLabel info="How dark it gets behind text. The line below says when your picture needs more.">Darkness</InfoLabel>}
               description={<Desc>{readFloor > p.bandDark + 0.001 ? `Grey text needs ${pct(readFloor)} on this picture.` : "At its darkest."}</Desc>}>
               <Slider size="sm" aria-label="Darkness" min={0.2} max={1} step={0.05} value={p.bandDark} formatValue={pct} onValueChange={(bandDark) => setImagePrefs({ bandDark })} />
             </SettingsRow>
           )}
           {(p.readability === "band" || p.readability === "both") && (
             <>
-              <SettingsRow label="Fade Starts" description={<Desc>From the centre towards the edges.</Desc>}>
+              <SettingsRow controlSize="wide" label="Fade Starts" description={<Desc>From the centre towards the edges.</Desc>}>
                 <Slider size="sm" aria-label="Fade starts" min={0.1} max={1} step={0.05} value={p.bandStart} formatValue={pct} onValueChange={(bandStart) => setImagePrefs({ bandStart })} />
               </SettingsRow>
-              <SettingsRow label="Fade" description={<Desc>Straight to soft.</Desc>}>
+              <SettingsRow controlSize="wide" label="Fade" description={<Desc>Straight to soft.</Desc>}>
                 <Slider size="sm" aria-label="Fade" min={0} max={1} step={0.05} value={p.bandEase} formatValue={pct} onValueChange={(bandEase) => setImagePrefs({ bandEase })} />
               </SettingsRow>
-              <SettingsRow label="Corners" description={<Desc>A straight band to an oval.</Desc>}>
+              <SettingsRow controlSize="wide" label="Corners" description={<Desc>A straight band to an oval.</Desc>}>
                 <Slider size="sm" aria-label="Corners" min={0} max={1} step={0.05} value={p.bandRound} formatValue={pct} onValueChange={(bandRound) => setImagePrefs({ bandRound })} />
               </SettingsRow>
             </>

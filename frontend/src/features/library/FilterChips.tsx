@@ -3,12 +3,12 @@ import { Badge, Button } from "my-you-eye";
 import { useListUi } from "@/stores/libraryUi";
 import { describeRule } from "./rules";
 
-/** Active rule chips (in words) on the left; "Clear all" and the count right-aligned. Nothing to show: no row. */
+/** Active rule chips (in words) on the left; "Clear all" and the count right-aligned. No chips: no row, the count is only read out. */
 export function FilterChips({ count, phone = false, missing = false }: { count: string | null; phone?: boolean; missing?: boolean }) {
   const ui = useListUi();
   const notOnServer = phone && ui.notOnServer;
   const missingOnly = missing && ui.missingOnly;
-  if (!ui.filters.length && !ui.offlineOnly && !notOnServer && !missingOnly && count === null) return null;
+  if (!ui.filters.length && !ui.offlineOnly && !notOnServer && !missingOnly) return <span className="sr-only" aria-live="polite">{count}</span>;
   const remove = (i: number) => ui.patch({ filters: ui.filters.filter((_, j) => j !== i) });
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">

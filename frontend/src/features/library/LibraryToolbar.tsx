@@ -1,6 +1,8 @@
+import { useEffect, useRef } from "react";
 import { Heart, Search } from "lucide-react";
 import { Button, Input, Tooltip } from "my-you-eye";
 import { useRoute } from "@/app/router";
+import { toastInfo } from "@/app/toast";
 import { useCanEdit } from "@/app/configStore";
 import { useListUi } from "@/stores/libraryUi";
 import { FilterChips } from "./FilterChips";
@@ -26,12 +28,19 @@ interface Props {
   heartOff?: string;
 }
 
-/** Search, Filter, Sort, Direction and Favorites in one row; filter chips, "Clear all" and the count in a second.
+/** Search, Filter, Sort, Direction and Favorites in one row; filter chips with "Clear all" and the count in a second, only while there are chips.
  *  On a phone search takes a row of its own. */
 export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist Order", guest, heartLabel, heartOff }: Props) {
   const heartText = heartOff ?? heartLabel ?? (guest ? "Show only tracks you hearted" : "Show favorites only");
   const { go, rest } = useRoute();
   const onFavRoute = rest[0] === "favorites";
+  // The heart pressed: how many are left comes as a toast, so the list stays where it is.
+  const pressed = useRef(false);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    if (v.favOnly) toastInfo(`${v.visible.length} of ${v.baseCount} tracks shown`);
+  }, [v.favOnly, v.visible.length, v.baseCount]);
   const ui = useListUi();
   const canEdit = useCanEdit();
   const sortOptions = playlistOrder ? [{ value: PLAYLIST_ORDER, label: orderLabel }, ...SORT_OPTIONS] : SORT_OPTIONS;
@@ -68,6 +77,7 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
                 aria-label={heartText}
                 onPressedChange={(on) => {
                   if (!on && onFavRoute) go(paths.all);
+                  pressed.current = on && !onFavRoute;
                   ui.patch({ favOnly: on && !onFavRoute });
                 }}
               >
@@ -77,7 +87,6 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
           </Tooltip>
         </div>
       </div>
-      {/* The count shows only while something hides tracks; the sidebar already shows each source's total. */}
       <FilterChips phone={v.phoneList} missing={v.missingOnly} count={v.hiding ? `${v.visible.length} of ${v.baseCount} shown` : null} />
     </div>
   );

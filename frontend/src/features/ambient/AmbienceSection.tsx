@@ -107,11 +107,11 @@ export function AmbienceSection() {
         </div>
       </div>
       </div>
-      <SettingsRow label={<InfoLabel info="At full volume, whatever the volume above. Only while no music plays.">Download Finished Sound</InfoLabel>} controlWidth="auto" description={<Desc>A water drop when a download or a kept track finishes.</Desc>}>
+      <SettingsRow label={<InfoLabel info="At full volume, whatever the volume above. Only while no music plays.">Completion Sound</InfoLabel>} controlWidth="auto" description={<Desc>A water drop when a download is done.</Desc>}>
         {/* Choosing Tap plays it once, so it can be heard (no separate play button). */}
         <span data-short>
         <SegmentedControl<DoneSound>
-          size="sm" aria-label="Download finished sound" options={DONE_OPTIONS} value={prefs.doneSound}
+          size="sm" aria-label="Completion sound" options={DONE_OPTIONS} value={prefs.doneSound}
           onValueChange={(doneSound) => {
             setAmbientPrefs({ doneSound });
             if (doneSound !== "off") void playDoneSound(true); // let the choice be heard, even over music

@@ -129,6 +129,9 @@ html[data-waydroid] [data-player-island-bar] { background-color: var(--color-sur
   }
 }
 
+/* Text of a few lines has lines of about equal length, never one word or two left alone on the last (VIS-38). */
+body, .text-wrap-prose { text-wrap-style: balance; }
+
 /* Toasts leave room for the import pill, which sits in their place. */
 :root:has([data-import-pill]) { --toast-shift: 2.75rem; }
 

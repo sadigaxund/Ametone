@@ -9,6 +9,14 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Changed
+- The heart in the Library's toolbar says how many tracks are left in a toast, so the list no longer moves down. The count stands beside the filters while there are any.
+- Text of several lines has even lines, not one word alone on the last.
+- Download Finished Sound is called Completion Sound, and shorter texts in Settings › Library and Surfaces.
+
+### Fixed
+- On phones the sliders and wide buttons in Settings start under their label again.
+
 ## [2026.12.13] - 2026-12-19
 
 ### Upgrading
