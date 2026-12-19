@@ -26,6 +26,7 @@ import { useConnect } from "./connect";
 import { FolderAwayBanner } from "./FolderAwayBanner";
 import { CompatBanner } from "./CompatBanner";
 import { StatusPill } from "./StatusPill";
+import { startStretch } from "./stretch";
 import { FirstStart } from "./FirstStart";
 import { AddToSheet } from "@/features/library/AddToSheet";
 import { NewPlaylistName } from "@/features/library/NewPlaylistName";
@@ -57,6 +58,7 @@ function Shell() {
   // The app build has no server of its own: until one answers, it asks for the address (on the sign-in page).
   const noServer = REMOTE_PAGE && (!serverLink().base || status === "failed");
   useEffect(startShortcuts, []); // Space, the arrows, Ctrl+S outside text fields (app/shortcuts.ts)
+  useEffect(startStretch, []); // the Android app: only the content gives way at a page's end (app/stretch.ts)
   useEffect(startAmbient, []); // Background Sound follows the music from here on (it stays silent while off)
   useAccent(); // Settings › Display › Accent: Rain Blue, the image's hue or a hue you pick
   useSurfaceLook();

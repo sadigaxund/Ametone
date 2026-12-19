@@ -9,6 +9,9 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Changed
+- Android app: at a page's end only the content stretches and springs back. The background, the top bar and the player stay still.
+
 ## [2026.12.14] - 2026-12-20
 
 ### Upgrading
