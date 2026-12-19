@@ -9,7 +9,13 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.13] - 2026-12-19
+
+### Upgrading
+- Update the server, the Android app and the desktop app. Older apps keep working with the new server.
+
 ### Added
+- Settings › Display › Surfaces: the bars, menus, player and buttons can be Frosted, Clear (bends what is behind, on computers) or Cover (in the colour of the cover that plays). The glass is always dark enough to read, and Glass Darkness makes it darker. Solid stays the default.
 - The desktop app opens audio files from your file manager: they play at once, and Import adds them to the library.
 
 ### Changed
@@ -21,6 +27,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - While a row is dragged to a new place, the others move aside. Long playlists keep up with the pointer.
 - Text in fields, switch knobs on large screens, the Play icon, the "+" in Browse and the seek bar sit exactly where they should.
 - A chooser's list is as wide as its field on a phone.
+- Text on the background has a soft shadow and a lighter grey, so it reads over any picture. Readability's Auto is now Soft Shade, with a longer fade.
 - The Proxies heading is one line: its explanation is behind the (i), Check Now is an icon.
 
 ### Fixed
