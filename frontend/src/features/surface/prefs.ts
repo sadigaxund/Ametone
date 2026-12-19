@@ -15,11 +15,11 @@ function read(): SurfacePrefs {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "{}") as Partial<SurfacePrefs>;
     return {
-      surface: SURFACES.includes(v.surface as Surface) ? (v.surface as Surface) : "solid",
+      surface: SURFACES.includes(v.surface as Surface) ? (v.surface as Surface) : "frosted",
       dark: typeof v.dark === "number" && v.dark >= 0 && v.dark <= 1 ? v.dark : 0,
     };
   } catch {
-    return { surface: "solid", dark: 0 };
+    return { surface: "frosted", dark: 0 };
   }
 }
 

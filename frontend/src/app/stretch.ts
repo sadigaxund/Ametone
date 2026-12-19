@@ -4,8 +4,8 @@ import { APP_BUILD } from "./appBuild";
 import { pageScroller } from "./pageScroll";
 
 /** The most the content stretches, and how far the finger goes to get near it. */
-const MOST = 0.045;
-const REACH = 420;
+const MOST = 0.085;
+const REACH = 400;
 const BACK = "transform 340ms cubic-bezier(0.2, 0.9, 0.25, 1)";
 
 type Edge = "top" | "bottom";
@@ -99,7 +99,7 @@ export function startStretch(): () => void {
     main = document.getElementById("app-main");
     if (!main) return;
     start(speed > 0 ? "bottom" : "top", 0);
-    amount = Math.min(0.018, Math.abs(speed) * 0.005);
+    amount = Math.min(0.034, Math.abs(speed) * 0.0095);
     main.style.transition = "transform 90ms ease-out";
     draw();
     setTimeout(() => { if (!held) release(); }, 90);

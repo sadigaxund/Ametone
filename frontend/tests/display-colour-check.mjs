@@ -38,17 +38,16 @@ try {
     await sleep(900);
     const lines = await page.evaluate(() => {
       const box = document.querySelector("[data-radix-popper-content-wrapper]");
-      const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
-      for (let n; (n = walk.nextNode());) {
-        if (!n.data.includes("• RGB")) continue;
-        return ["• Native", "• Cover", "• RGB", "• Custom"].map((o) => {
-          const r = document.createRange(), i = n.data.indexOf(o);
-          r.setStart(n, i); r.setEnd(n, i + 1);
-          const b = r.getBoundingClientRect();
-          return [Math.round(b.left), Math.round(b.top)];
-        });
-      }
-      return [];
+      const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), texts = []; // one text or one per line
+      for (let n; (n = walk.nextNode());) texts.push(n);
+      return ["• Native", "• Cover", "• RGB", "• Custom"].flatMap((o) => {
+        const n = texts.find((t) => t.data.includes(o));
+        if (!n) return [];
+        const r = document.createRange(), i = n.data.indexOf(o);
+        r.setStart(n, i); r.setEnd(n, i + 1);
+        const b = r.getBoundingClientRect();
+        return [[Math.round(b.left), Math.round(b.top)]];
+      });
     });
     check(`${name}: each option starts its own line`, lines.length === 4 && lines.every((l, i) => l[0] === lines[0][0] && (!i || l[1] > lines[i - 1][1])), JSON.stringify(lines));
     if (shots) {
