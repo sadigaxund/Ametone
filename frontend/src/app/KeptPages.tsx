@@ -46,7 +46,7 @@ export function KeptPages({ view, pages }: { view: ViewId; pages: Partial<Record
   return (
     <>
       {seen.map((v) => (
-        <div key={v} hidden={v !== view} inert={v !== view}>
+        <div key={v} data-page={v} hidden={v !== view} inert={v !== view}>
           <Page scope={scopes(v)} render={pages[v] ?? (() => null)} />
         </div>
       ))}

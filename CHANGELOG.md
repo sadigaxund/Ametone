@@ -10,12 +10,17 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [Unreleased]
 
 ### Changed
+- Frosted, Clear and Cover reach the cards of Settings, Import and Ambience, switch rows, switches, fields and empty covers. Solid stays as it is.
+- Clear and Cover on computers end in a soft edge instead of a bright line.
+- Readability's Soft Shade is called Shade, so its name fits.
 - The heart in the Library's toolbar says how many tracks are left in a toast, so the list no longer moves down. The count stands beside the filters while there are any.
 - Text of several lines has even lines, not one word alone on the last.
 - Download Finished Sound is called Completion Sound, and shorter texts in Settings › Library and Surfaces.
 
 ### Fixed
 - On phones the sliders and wide buttons in Settings start under their label again.
+- The pin on an artist's picture sits at its edge on phones too, not near the middle.
+- The cover in the metadata editor is square.
 
 ## [2026.12.13] - 2026-12-19
 

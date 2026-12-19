@@ -27,12 +27,12 @@ const genreLib = fieldSuggest("genre");
 const albumSuggest = fieldSuggest("album");
 const yearSuggest = fieldSuggest("year");
 
-/** The metadata grid: the cover beside Title and Subtitle, Artist on its own line, Album beside Year (2:1), Genre on its
+/** The metadata grid: the cover (square: as wide as the two fields are tall) beside Title and Subtitle, Artist on its own line, Album beside Year (2:1), Genre on its
  *  own line. */
 export function MetadataFields({ value: v, onChange, history = false, cover }: Props) {
   const seps = useSeparators();
   return (
-    <div className="grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] gap-3 sm:grid-cols-[7rem_minmax(0,1fr)]">
+    <div className="grid min-w-0 grid-cols-[7.25rem_minmax(0,1fr)] gap-3">
       <CoverUploader {...cover} />
       <Input label="Title" className="col-start-2 row-start-1" placeholder="e.g. Moonlight Sonata" value={v.title} onChange={(e) => onChange({ title: e.target.value })} />
       <Input label="Subtitle" className="col-start-2 row-start-2" placeholder="e.g. I. Adagio sostenuto" value={v.subtitle} onChange={(e) => onChange({ subtitle: e.target.value })} />

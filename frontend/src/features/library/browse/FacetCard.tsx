@@ -24,7 +24,7 @@ export function FacetCard({ field, value, className, cover, circular, badge, bad
   const pinned = useIsPinned(field, value);
   const hold = useLongPress(() => { if (!isNone(value)) setMenu(true); });
   return (
-    <div data-flip={value} className={`group relative select-none [-webkit-touch-callout:none] ${className}`} onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
+    <div data-flip={value} className={`group @container relative select-none [-webkit-touch-callout:none] ${className}`} onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
       <MediaCard
         title={facetName(field, value)} coverBadge={badge} coverBadgePlacement={badgePlacement} cover={cover}
         shape={circular ? "circle" : "square"} align="center" fallbackIcon={fallbackIcon} onSelect={onOpen}
@@ -35,10 +35,10 @@ export function FacetCard({ field, value, className, cover, circular, badge, bad
           type="button" aria-label={pinned ? `Unpin ${value} from Sidebar` : `Pin ${value} to Sidebar`} aria-pressed={pinned}
           onClick={(e) => { e.stopPropagation(); togglePin({ field, value }); }}
           onPointerDown={(e) => e.stopPropagation()}
-          // Inside the cover's corner (the cover sits 9 px into the card; a round artist cover further in, where its edge
-          // is), 26 px, so it never touches the cover's border.
+          // 26 px, inside the cover's corner (the cover sits 9 px into the card). On a round cover it sits 2 px inside the
+          // edge at any size: the edge is 14.65% of the width in from the corner.
           className={`absolute z-10 grid size-[26px] cursor-pointer place-items-center rounded-full transition-opacity duration-(--duration-fast) focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-3.5 ${
-            circular ? "right-[26px] top-[26px]" : "right-[15px] top-[15px]"
+            circular ? "right-[calc(14.65cqw+4px)] top-[calc(14.65cqw+4px)]" : "right-[15px] top-[15px]"
           } ${
             pinned
               ? "bg-primary text-primary-fg"

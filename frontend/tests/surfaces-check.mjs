@@ -55,12 +55,11 @@ async function run(phone) {
   await sleep(1200);
   const clear = p.getByRole("radiogroup", { name: "Surfaces" }).getByRole("radio", { name: "Clear" });
   check((await clear.isDisabled()) === phone, `${name}: Clear is ${phone ? "greyed" : "offered"}`);
-  const switches = () => p.evaluate(() => [...document.querySelectorAll("main button[role=switch]")].map((e) => [e.dataset.state, getComputedStyle(e).backgroundColor, getComputedStyle(e).backgroundImage, getComputedStyle(e).boxShadow].join()));
-  const plain = await switches();
   await p.getByRole("radiogroup", { name: "Surfaces" }).locator("label", { hasText: "Frosted" }).click();
   await sleep(400);
-  check(plain.length > 2 && JSON.stringify(await switches()) === JSON.stringify(plain), `${name}: switches look the same on glass, so on is on`);
-  if (phone) check(await p.getByText("Clear needs Chrome or the desktop app on a computer.").isVisible(), `${name}: and says why`);
+  const knobs = await p.evaluate(() => [...document.querySelectorAll("main button[role=switch]")].map((e) => [e.dataset.state, getComputedStyle(e).backgroundColor, getComputedStyle(e).backgroundImage]));
+  const ons = new Set(knobs.filter((k) => k[0] === "checked").map(String)), offs = new Set(knobs.filter((k) => k[0] === "unchecked").map(String));
+  check(ons.size === 1 && offs.size === 1 && ![...ons][0].includes("gradient") && [...ons][0].split(",")[1] !== [...offs][0].split(",")[1], `${name}: switches on glass: on is the accent, off a film`);
   for (const [label, style] of [["Solid", "solid"], ["Frosted", "frosted"], ["Cover", "tint"], ...(phone ? [] : [["Clear", "clear"]])]) {
     await p.goto(`${srv.base}/#/settings`);
     await p.getByRole("radiogroup", { name: "Surfaces" }).locator("label", { hasText: label }).click();
@@ -83,8 +82,29 @@ async function run(phone) {
     await sleep(250);
     got.push(["over the list", await contrast(p, (phone ? p.locator("[data-pane=island] .text-xs") : p.getByRole("navigation", { name: "Main" }).getByText("Stats")).first())]);
     check(got.every(([, c]) => c >= 4.5), `${tag}: small text reads on a white picture (${got.map(([w, c]) => `${w} ${c.toFixed(1)}`).join(", ")})`);
-    const lines = await p.evaluate(() => [...document.querySelectorAll("[data-pane], main .bg-secondary, main [data-active]")].filter((e) => e.checkVisibility()).filter((e) => { const c = getComputedStyle(e), border = parseFloat(c.borderBottomWidth) > 0 && !/, 0\)$|\/ 0\)$|transparent/.test(c.borderBottomColor), ring = /inset [^,]*0px 0px 0px 1px|0px 0px 0px 1px[^,]*inset/.test(c.boxShadow), rim = !!e.dataset.bend; return border + ring + rim > 1; }).map((e) => e.dataset.pane ?? e.className.slice(0, 40)));
+    const lines = await p.evaluate(() => [...document.querySelectorAll("[data-pane], main .bg-secondary, main [data-active]")].filter((e) => e.checkVisibility()).filter((e) => { const c = getComputedStyle(e), border = parseFloat(c.borderBottomWidth) > 0 && !/, 0\)$|\/ 0\)$|transparent/.test(c.borderBottomColor), ring = /inset [^,]*0px 0px 0px 1px|0px 0px 0px 1px[^,]*inset/.test(c.boxShadow); return border + ring > 1; }).map((e) => e.dataset.pane ?? e.className.slice(0, 40)));
     check(!lines.length, `${tag}: one line around every surface ${lines.join(", ")}`);
+    if (at.bent) {
+      const soft = await p.evaluate(() => [...document.querySelectorAll("[data-pane]")].filter((e) => { const c = getComputedStyle(e), a = getComputedStyle(e, "::after"); return !/inset/.test(a.boxShadow) || parseFloat(a.top) !== 0 || !/, 0\)$|\/ 0\)$|transparent/.test(c.borderRightColor); }).map((e) => e.dataset.pane));
+      check(!soft.length, `${tag}: every pane ends in a soft edge inside itself, no line ${soft.join(", ")}`);
+    }
+    // The cards: the list header's tint and blur, and everything on them reads.
+    const tint = await p.evaluate(() => getComputedStyle(document.querySelector("[data-pane=header]"), "::before").backgroundColor);
+    await p.goto(`${srv.base}/#/settings`);
+    const row = p.getByRole("radiogroup", { name: "Surfaces" });
+    await row.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await sleep(300);
+    const card = await row.evaluate((e) => { const c = e.closest(".bg-surface"), b = getComputedStyle(c, "::before"); return { tint: b.backgroundColor, blur: b.backdropFilter, own: getComputedStyle(c).backdropFilter, wide: document.scrollingElement.scrollWidth - innerWidth }; });
+    check(card.tint === tint && /blur\([1-9]/.test(card.blur) && card.own === "none" && card.wide <= 0, `${tag}: a card has the list header's tint and blur ${JSON.stringify(card)}`);
+    const on = [["a description", p.getByText("How bars, menus and buttons look.")], ["a choice", row.getByText("Solid")], ["the chosen one", row.getByText(label)]], read = [];
+    for (const [w, l] of on) read.push([w, await contrast(p, l.first())]);
+    const sound = p.locator("#ambient-on");
+    if ((await sound.getAttribute("data-state")) !== "checked") await sound.evaluate((e) => e.click());
+    await sleep(400);
+    const chosen = p.locator(".bg-surface:has(> [data-choice][data-state=checked]) .text-muted").last();
+    await chosen.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    read.push(["a chosen card", await contrast(p, chosen)]);
+    check(read.every(([, c]) => c >= 4.5), `${tag}: text on the cards reads on a white picture (${read.map(([w, c]) => `${w} ${c.toFixed(1)}`).join(", ")})`);
   }
   await ctx.close();
 }

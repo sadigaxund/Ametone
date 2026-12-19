@@ -1,15 +1,14 @@
-// Clear Glass and Cover Tint on a computer: a rounded slab with a curved edge that bends what is behind it (Snell's law),
-// lit from the upper left. Each pane gets an SVG filter of its own size and a picture of its rim; glass.css draws both.
+// Clear Glass and Cover Tint on a computer: a rounded slab with a curved edge that bends what is behind it (Snell's law).
+// Each pane gets an SVG filter of its own size; glass.css draws with it.
 const NS = "http://www.w3.org/2000/svg";
 const IOR = 1.5;
-const LAMP = { x: -0.55, y: -0.83 };
 const ease = (v: number) => v * v * (3 - 2 * v);
 
 interface Shape { w: number; h: number; r: number; edge: number; depth: number; /** A bar across the window: only its lower edge is cut. */ bar: boolean }
 
-/** How far every point is shifted (red across, green down) and the lamp's light on the rim, at `k` dots per pixel. */
+/** How far every point is shifted (red across, green down), at `k` dots per pixel. */
 function draw({ w, h, r, edge, depth, bar }: Shape, k: number) {
-  const W = Math.round(w * k), H = Math.round(h * k), shift = new Float32Array(W * H * 2), rim = new Uint8ClampedArray(W * H * 4);
+  const W = Math.round(w * k), H = Math.round(h * k), shift = new Float32Array(W * H * 2);
   let max = 0.001;
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
@@ -23,7 +22,7 @@ function draw({ w, h, r, edge, depth, bar }: Shape, k: number) {
       } else if (qx > qy) { nx = 1; ny = 0; d = r - qx; } else d = r - qy;
       nx *= Math.sign(px) || 1;
       ny *= Math.sign(py) || 1;
-      if (d >= Math.max(edge, 28) || d < -1.5) continue;
+      if (d >= edge || d < -1.5) continue;
       // A quarter-round edge: steep at the rim, level where the flat part starts.
       const u = Math.max(0, 1 - Math.max(d, 0) / edge), v = u * 0.985, height = Math.sqrt(1 - v * v);
       const a1 = Math.atan(v / height), a2 = Math.asin(Math.sin(a1) / IOR);
@@ -31,10 +30,6 @@ function draw({ w, h, r, edge, depth, bar }: Shape, k: number) {
       shift[i * 2] = -nx * s;
       shift[i * 2 + 1] = -ny * s;
       max = Math.max(max, Math.abs(s * nx), Math.abs(s * ny));
-      const line = Math.exp(-(((d - 0.5) / 0.42) ** 2)), glow = Math.exp(-Math.max(d, 0) / 7) * ease(Math.max(0, 1 - d / 28));
-      const lit = nx * LAMP.x + ny * LAMP.y, inside = Math.min(1, Math.max(0, d * k + 0.5));
-      rim[i * 4] = rim[i * 4 + 1] = rim[i * 4 + 2] = 255;
-      rim[i * 4 + 3] = inside * (255 * line * (lit > 0 ? 0.2 + 0.26 * lit ** 1.5 : 0.16 + 0.14 * lit * lit) + 11 * glow * Math.abs(lit));
     }
   }
   const c = document.createElement("canvas");
@@ -48,9 +43,7 @@ function draw({ w, h, r, edge, depth, bar }: Shape, k: number) {
     map.data[i * 4 + 3] = 255;
   }
   g.putImageData(map, 0, 0);
-  const bend = c.toDataURL();
-  g.putImageData(new ImageData(rim, W, H), 0, 0);
-  return { bend, rim: c.toDataURL(), scale: max * 2 };
+  return { bend: c.toDataURL(), scale: max * 2 };
 }
 
 const make = (tag: string, at: Record<string, string | number>) => {
@@ -62,13 +55,13 @@ const make = (tag: string, at: Record<string, string | number>) => {
 let defs: SVGSVGElement | null = null;
 let count = 0;
 
-/** Give one pane its filter and rim, as custom properties on it. */
+/** Give one pane its filter, as a custom property on it. */
 function shape(pane: HTMLElement) {
   const w = pane.offsetWidth, h = pane.offsetHeight;
   if (w < 24 || h < 24 || pane.dataset.bent === `${w}x${h}`) return;
   const bar = pane.dataset.pane === "bar", r = bar ? 0 : Math.min(parseFloat(getComputedStyle(pane).borderTopLeftRadius) || 6, h / 2);
   const edge = bar ? 14 : Math.max(r, 6), k = Math.max(2, Math.ceil(devicePixelRatio));
-  const { bend, rim, scale } = draw({ w, h, r: Math.max(r, 1), edge, depth: 1.4 * edge, bar }, k);
+  const { bend, scale } = draw({ w, h, r: Math.max(r, 1), edge, depth: 1.4 * edge, bar }, k);
   defs ??= document.body.appendChild(make("svg", { width: 0, height: 0, "aria-hidden": "true", style: "position:absolute;pointer-events:none" }) as SVGSVGElement);
   const id = pane.dataset.bend ?? `bend${++count}`;
   document.getElementById(id)?.remove();
@@ -81,7 +74,6 @@ function shape(pane: HTMLElement) {
   pane.dataset.bend = id;
   pane.dataset.bent = `${w}x${h}`;
   pane.style.setProperty("--bend", `url(#${id})`);
-  pane.style.setProperty("--rim", `url(${rim})`);
 }
 
 function release(pane: HTMLElement) {
@@ -90,7 +82,6 @@ function release(pane: HTMLElement) {
   delete pane.dataset.bend;
   delete pane.dataset.bent;
   pane.style.removeProperty("--bend");
-  pane.style.removeProperty("--rim");
 }
 
 /** Keep every pane on the page bent, as panes come, go and change size. Returns the stop. */

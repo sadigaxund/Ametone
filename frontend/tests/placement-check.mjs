@@ -98,6 +98,16 @@ async function size([label, width, height, k]) {
     }
   };
   const look = async () => { await sleep(200); icons.push(...await p.evaluate(weigh)); };
+  // The pin on a round Browse picture: 2 px inside its edge, whatever the picture's size (LIB-13).
+  await go("library/browse/artist");
+  const pin = p.getByRole("button", { name: /(Pin|Unpin) .* Sidebar/ }).first();
+  const rim = await pin.evaluate((e) => {
+    const b = e.getBoundingClientRect(), round = [...e.parentElement.querySelectorAll("*")].find((x) => !e.contains(x) && x.offsetWidth > 50 && x.offsetWidth === x.offsetHeight && parseFloat(getComputedStyle(x).borderTopLeftRadius) > 25);
+    if (!round) return null;
+    const c = round.getBoundingClientRect(), R = c.width / 2;
+    return R - Math.hypot(b.left + b.width / 2 - c.left - R, b.top + b.height / 2 - c.top - R) - b.width / 2;
+  });
+  check(rim !== null && rim > 1 && rim < 4, `${label}: the pin on a round picture sits ${rim?.toFixed(1)} px inside its edge`);
   await go("library");
   await p.evaluate(() => document.fonts.ready);
   await read();

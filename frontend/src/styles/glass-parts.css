@@ -1,0 +1,36 @@
+/* Settings › Display › Surfaces, the parts on the pages: cards, switch rows, switches, fields and empty covers.
+   The list header's glass is the measure: cards have its tint and its blur. */
+
+/* A card (and the bar under the editor) is a pane; its blurred layer is larger than the card and cut to it (glass.css says why). */
+html[data-glass] #app-main :is(.bg-surface, .relative.bg-surface-opaque):not(.bg-surface .bg-surface, [data-pane], [data-pane] .bg-surface, [data-page="stats"] *) {
+  position: relative; isolation: isolate; background-color: transparent; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; /* its own would hide the page from the layer */
+  border-color: var(--glass-line); --ground-muted: var(--glass-muted); --color-muted: var(--glass-muted);
+}
+html[data-glass] #app-main :is(.bg-surface, .relative.bg-surface-opaque):not(.bg-surface .bg-surface, [data-pane], [data-pane] .bg-surface, [data-page="stats"] *)::before {
+  content: ""; position: absolute; z-index: -1; inset: -29px; pointer-events: none; clip-path: inset(28px round var(--radius-ui));
+  background: rgb(var(--glass-rgb) / var(--glass-page)); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.25); backdrop-filter: blur(var(--glass-blur)) saturate(1.25);
+}
+html[data-glass="tint"] #app-main :is(.bg-surface, .relative.bg-surface-opaque):not(.bg-surface .bg-surface, [data-pane], [data-pane] .bg-surface, [data-page="stats"] *)::before { background: oklch(0.21 0.055 var(--glass-hue) / var(--glass-page)); }
+html[data-bending] #app-main :is(.bg-surface, .relative.bg-surface-opaque):not(.bg-surface .bg-surface, [data-pane], [data-pane] .bg-surface, [data-page="stats"] *) { box-shadow: var(--edge-in), var(--edge-out); }
+html[data-glass] #app-main { overflow-x: clip; } /* the larger layers never make the page wider */
+
+/* A card in a card: a film of light. The chosen one is the accent's glass. */
+html[data-glass] #app-main .bg-surface .bg-surface { background-color: rgb(255 255 255 / 0.055); border-color: rgb(255 255 255 / 0.13); --color-muted: var(--glass-muted); }
+html[data-glass] #app-main .bg-surface:has(> [data-choice][data-state="checked"]) { --choice-fill: color-mix(in oklab, var(--color-primary) 28%, rgb(12 14 22 / 0.6)); border-color: var(--color-primary); }
+
+/* Switch rows: a film with the chosen part raised in the accent colour. */
+html[data-glass] [role="radiogroup"].bg-bg { background: rgb(255 255 255 / 0.07); border-color: rgb(255 255 255 / 0.13); --color-muted: var(--glass-muted); }
+html[data-glass] [role="radiogroup"].bg-bg > label:has(input:checked) {
+  color: var(--color-fg); background: linear-gradient(color-mix(in oklab, var(--color-primary) 44%, rgb(14 16 24 / 0.6)), color-mix(in oklab, var(--color-primary) 28%, rgb(14 16 24 / 0.6)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 1px 2px rgb(0 0 0 / 0.35), 0 3px 8px -3px rgb(0 0 0 / 0.5);
+}
+
+/* Switches: a light knob, on a film while off. */
+html[data-glass] button[role="switch"][data-state="unchecked"] { background: rgb(255 255 255 / 0.14); border-color: rgb(255 255 255 / 0.2); }
+html[data-glass] button[role="switch"] > span { background: oklch(0.96 0.005 257); box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 5px -1px rgb(0 0 0 / 0.4); }
+
+/* Fields, choosers and covers without a picture: a film in place of black. */
+html[data-glass] #app-main [role="img"].bg-secondary { background-color: rgb(255 255 255 / 0.065); }
+html[data-glass] :is(#app-main, [role="dialog"]) :is(input, textarea, select, button).bg-bg:not([type="search"]),
+html[data-glass] :is(#app-main, [role="dialog"]) .border.bg-bg:has(input, textarea):not([role="radiogroup"]) { background-color: rgb(255 255 255 / 0.065); border-color: rgb(255 255 255 / 0.2); --color-muted: var(--glass-muted); }
+html[data-glass] :is(#app-main, [role="dialog"]) :is(input, textarea, select, button, .border).bg-bg:is([data-invalid], .border-danger) { border-color: var(--color-danger); }
