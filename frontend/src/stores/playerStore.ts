@@ -52,7 +52,7 @@ function readModes(): { shuffle: boolean; repeat: RepeatMode } {
     return { shuffle: false, repeat: "off" };
   }
 }
-/** Shuffle and Repeat are remembered on this device. */
+/** Shuffle and Repeat are remembered on this device; modes.ts puts them off. */
 export function saveModes(shuffle: boolean, repeat: RepeatMode) {
   try {
     localStorage.setItem(MODES_KEY, JSON.stringify({ shuffle, repeat }));

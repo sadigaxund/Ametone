@@ -136,6 +136,14 @@ the library is left alone. One that fails is tried again by itself.
 While it works, **Importing 4 of 10** shows under the top bar. Press it for the list: the track coming in, those waiting,
 and those that could not be imported with the reason and **Try Again**. **Stop** drops what still waits.
 
+## Playing
+
+A tap on a track in a list starts it from its beginning, also the one that is playing. Pause and go on with the
+player's button, the logo or the Space key. **Shuffle** and **Repeat** go off by themselves when the player closes,
+when the list ends, and after an hour without playing.
+
+Press the tab of the page you are on to go back to its top.
+
 ## Keyboard
 
 Outside text fields: **Space** plays or pauses (in Import, the preview of the open track), the **arrow keys** move

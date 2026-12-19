@@ -6,6 +6,7 @@ import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { audioPosition, borrowed, dropLoad, getAudio, loadTrack, onAudio, playLoaded, soundsHere } from "./engine";
 import { fadeTo } from "./fade";
 import { withoutList } from "./keepList";
+import { lapseModes } from "./modes";
 import { clearPress, notePress } from "./press";
 import { readResume } from "./resume";
 import { freeze, me, needsTakeover, noteState, onAsk, onRejoin, onState, onUnowned, pressedHere, setTaking, stopHere, sharedListIds, sharedPlaying, sharedPosition, useShared } from "./shared";
@@ -24,6 +25,7 @@ export const handoverBusy = () => busy;
 /** Run a player control here: directly when this device plays or the server is away, else after a handover.
  *  `resume`: whether the sound should run after the control (default: as it was on the other device). */
 export function control(action: () => void, resume?: boolean) {
+  lapseModes();
   if (resume) notePress();
   if (busy) {
     queued.push([action, resume]);

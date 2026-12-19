@@ -12,6 +12,12 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ### Changed
 - The address list in Settings › Library is called Proxies, on the desktop and in the app: other ways to the same server, never another library.
 - my-you-eye 2026.12.7. Adding a value twice to a tag field keeps the text and marks the one that is there; the down arrow opens a tag field's suggestions; a new extra header row takes the cursor.
+- A tap on the track that is loaded starts it over instead of pausing it.
+- Shuffle and Repeat go off when the player closes, when the list ends and after an hour without playing.
+- A press on the open page's tab goes to its top.
+
+### Fixed
+- On a computer each page keeps its own scroll position; before, a page opened where the last one was scrolled to.
 
 ## [2026.12.12] - 2026-12-19
 

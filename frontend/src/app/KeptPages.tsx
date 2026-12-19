@@ -1,4 +1,5 @@
-import { memo, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { pageScroller } from "./pageScroll";
 import { PageScope, pageScope, type PageScopeValue, type ViewId } from "./router";
 
 /** Pages kept alive once visited: Library, Stats and Settings. Import is made fresh each time (its preview must not
@@ -25,15 +26,21 @@ export function KeptPages({ view, pages }: { view: ViewId; pages: Partial<Record
   const scrolls = useRef(new Map<ViewId, number>());
   const shown = useRef(view);
 
+  // Noted as it scrolls: once another page shows, a shorter one has already cut the position.
+  useEffect(() => {
+    const note = (e: Event) => {
+      const at = pageScroller();
+      if (e.target === at || e.target === document) scrolls.current.set(shown.current, at.scrollTop);
+    };
+    window.addEventListener("scroll", note, { capture: true, passive: true });
+    return () => window.removeEventListener("scroll", note, { capture: true });
+  }, []);
+
   // Leaving a page keeps its scroll; coming back puts it back (a page seen for the first time starts at the top).
   useLayoutEffect(() => {
-    const was = shown.current;
-    if (was === view) return;
-    // The pages scroll inside <main> (the body does not scroll).
-    const main = document.getElementById("app-main");
-    scrolls.current.set(was, main?.scrollTop ?? 0);
+    if (shown.current === view) return;
     shown.current = view;
-    main?.scrollTo({ top: scrolls.current.get(view) ?? 0 });
+    pageScroller().scrollTo({ top: scrolls.current.get(view) ?? 0, behavior: "instant" });
   }, [view]);
 
   return (

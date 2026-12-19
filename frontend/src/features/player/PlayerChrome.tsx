@@ -10,6 +10,7 @@ import { startReports } from "./handover";
 import { startShared } from "./stream";
 import { playOpenedFile, useOpenedFile } from "./openedFile";
 import { startKeepingList } from "./keepList";
+import { startModes } from "./modes";
 import { restoreResume } from "./restore";
 import { MiniBar } from "./MiniBar";
 import { NowPlayingPanel } from "./NowPlayingPanel";
@@ -34,6 +35,7 @@ export function PlayerChrome() {
 
   useEffect(() => {
     initPlayer();
+    startModes();
   }, []);
   useEffect(() => {
     if (!serverSave) return;

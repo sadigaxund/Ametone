@@ -6,7 +6,7 @@ import { Button, Tooltip, MediaRow } from "my-you-eye";
 import { trackCoverUrl, artistText, rowTitle, trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
 import { navigate } from "@/app/router";
 import { useCanEdit, useFolderAway } from "@/app/configStore";
-import { toggleTrack, usePlayer } from "@/features/player";
+import { playRow, usePlayer } from "@/features/player";
 import { OfflineMark } from "@/features/offline/OfflineMark";
 import { useTrackOffline } from "@/features/offline/useTrackOffline";
 import { useOffline } from "@/features/offline/store";
@@ -78,7 +78,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
         active={!selecting && current}
         playing={playing ? true : current ? "paused" : false}
         hint={[statsTooltip(item), offline.label].filter(Boolean).join("  ·  ")}
-        onSelect={() => (lost ? undefined : unavailable ? toastInfo(folderAway ? "The music folder can't be reached" : "Not kept on this device, it plays when the server answers") : toggleTrack(list, index, contextLabel))}
+        onSelect={() => (lost ? undefined : unavailable ? toastInfo(folderAway ? "The music folder can't be reached" : "Not kept on this device, it plays when the server answers") : playRow(list, index, contextLabel))}
         actions={
           <>
             {lost && <MissingMark item={item} />}

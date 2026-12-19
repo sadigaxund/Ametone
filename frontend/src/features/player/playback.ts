@@ -6,6 +6,7 @@ import { HISTORY_MAX, identityOrder, placeIn, shuffledOrder, startOrder } from "
 import { audioPosition, borrowed, dropLoad, getAudio, loadTrack, seekAudio, setBorrowed } from "./engine";
 import { control, handoverBusy } from "./handover";
 import { audibleIntent, softPause, softPlay } from "./fade";
+import { applyRepeat, applyShuffle, modesOff, noteUsed } from "./modes";
 import { notePress } from "./press";
 import { me, needsTakeover, noteClosedAway, onClosed, useShared } from "./shared";
 import { postShared } from "@/api";
@@ -47,7 +48,7 @@ function playListHere(all: LibraryItem[], from: number, contextLabel: string, op
   const tracks = all.some(gone) ? all.filter((t) => !gone(t)) : all;
   const startIndex = track ? tracks.indexOf(track) : 0;
   if (!track) return;
-  pushHistory();
+  if (state().track?.id !== track.id) pushHistory();
   if (opts.shuffle !== undefined) saveModes(shuffle, state().repeat);
   patch({ list: tracks, contextLabel, shuffle, historyPos: [], ...startOrder(tracks.length, startIndex, shuffle) });
   playTrack(track);
@@ -59,12 +60,9 @@ export function playShuffled(tracks: LibraryItem[], contextLabel = "") {
   playList(tracks, Math.floor(Math.random() * tracks.length), contextLabel, { shuffle: true });
 }
 
-/** Row click (`libTogglePlay`): pause/resume the playing row, otherwise start it in its list. */
-export function toggleTrack(tracks: LibraryItem[], index: number, contextLabel = "") {
-  const track = tracks[index];
-  if (!track) return;
-  if (state().track?.id === track.id) togglePlay();
-  else playList(tracks, index, contextLabel);
+/** Row click: the track starts from its beginning in its list, also when it is the loaded one. */
+export function playRow(tracks: LibraryItem[], index: number, contextLabel = "") {
+  if (tracks[index]) playList(tracks, index, contextLabel);
 }
 
 /** Transport play/pause. With nothing loaded it starts the current list at its first track. */
@@ -108,6 +106,7 @@ function closeHere() {
   patch({ track: null, playing: false, loading: false, list: [], contextLabel: "", queue: [], order: [], pos: 0, history: [], historyPos: [], expanded: false });
   usePlayerTime.setState({ currentTime: 0, duration: 0 });
   clearResume();
+  modesOff();
   nativeStop();
   if ("mediaSession" in navigator) {
     navigator.mediaSession.metadata = null;
@@ -208,12 +207,8 @@ export function setShuffle(on: boolean) {
   control(() => setShuffleHere(on));
 }
 function setShuffleHere(on: boolean) {
-  const n = state().list.length;
-  const { order, pos } = state();
-  const cur = order.length === n && order[pos] !== undefined ? order[pos] : currentIndex(); // the list's own place
-  saveModes(on, state().repeat);
-  if (cur < 0) patch({ shuffle: on });
-  else patch({ shuffle: on, historyPos: [], ...(on ? { order: shuffledOrder(n, cur), pos: 0 } : { order: identityOrder(n), pos: cur }) });
+  noteUsed();
+  applyShuffle(on);
 }
 
 /** Repeat: off, then the whole list, then the current track. */
@@ -222,8 +217,8 @@ export function cycleRepeat() {
 }
 function cycleRepeatHere() {
   const next = ({ off: "all", all: "one", one: "off" } as const)[state().repeat];
-  saveModes(state().shuffle, next);
-  patch({ repeat: next });
+  noteUsed();
+  applyRepeat(next);
 }
 
 /** With another device's track on screen only the shown position moves; Play loads the track there. */

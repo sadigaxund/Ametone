@@ -7,6 +7,7 @@ import { trackKey } from "@/features/library/filter";
 import { usePlayer } from "@/stores/playerStore";
 import { loadTrack } from "./engine";
 import { cameBackAlone, keptList } from "./keepList";
+import { lapseModes } from "./modes";
 import { clearResume, readResume } from "./resume";
 
 /** Every track this device can play: the library's, and in the app beside a server also the Music Folder's. */
@@ -28,6 +29,7 @@ export async function restoreResume() {
     const kept = keptList(track, byKey);
     if (!kept) cameBackAlone(track);
     usePlayer.getState().patch(kept ?? { list: [track], contextLabel: "" });
+    lapseModes();
     loadTrack(track, { autoplay: false, startAt: saved.t });
   } catch {
     /* the library did not answer: the next start tries again */

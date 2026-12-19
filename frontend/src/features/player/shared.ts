@@ -10,6 +10,7 @@ import { deviceId } from "./device";
 import { getAudio, setBorrowed, borrowed, soundsHere } from "./engine";
 import { fadeTo } from "./fade";
 import { withoutList } from "./keepList";
+import { lapseModes, noteUsed } from "./modes";
 import { pressedAt } from "./press";
 
 interface Shared {
@@ -211,6 +212,8 @@ function mirror(s: SharedState) {
     ...listOf(s), track: libraryItems().find((t) => keyOf(t) === s.track_id) ?? null, playing: sharedPlaying(s), loading: false,
   });
   setBorrowed(!!usePlayer.getState().track);
+  if (s.played_at) noteUsed((s.played_at - offset) * 1000);
+  lapseModes();
   const tick = () => usePlayerTime.setState({ currentTime: Math.min(sharedPosition(s), s.duration || Infinity), duration: s.duration });
   tick();
   stopTicker();

@@ -8,7 +8,7 @@ import { trackCoverUrl, rowTitle, artistText, trackTitle, shareImageUrl, shareUr
 import type { SelectionContext } from "@/stores/selection";
 import { useRowSelect } from "@/features/library/select/useRowSelect";
 import { RowContextMenu, RowMore } from "@/features/library/select/RowContextMenu";
-import { enqueue, playNext, toggleTrack, usePlayer } from "@/features/player";
+import { enqueue, playNext, playRow, usePlayer } from "@/features/player";
 import { BarButton, ListHeader, type Stat } from "@/features/library/ListHeader";
 import { fmtTotal } from "@/features/library/listMeta";
 import { fmtDuration } from "@/features/library/filter";
@@ -123,7 +123,7 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
       className="min-w-0 flex-1"
       title={trackTitle(it)} titleSuffix={it.subtitle || undefined} subtitle={artistText(it)} cover={trackCoverUrl(it, 96)}
       active={!selecting && current} playing={playing ? true : current ? "paused" : false}
-      onSelect={() => toggleTrack(list, index, s.title)}
+      onSelect={() => playRow(list, index, s.title)}
       meta={
         <span className="flex items-center gap-3 text-xs tabular-nums text-muted">
           {plays > 0 && <span className="flex items-center gap-1" title={`${plays} plays by guests`}><Play aria-hidden className="size-3" />{plays}</span>}
