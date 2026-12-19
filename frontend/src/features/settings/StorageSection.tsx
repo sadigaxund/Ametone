@@ -45,7 +45,7 @@ export function StorageSection() {
   });
   if (here) {
     return (
-      <SettingsSection align="center" title="Storage & Offline" description="This device only.">
+      <SettingsSection align="center" controlSize="auto" title="Storage & Offline" description="This device only.">
         <SettingsRow label="Offline Playback" description={<Desc>Your music is on this device already.</Desc>}>
           <span className="text-sm text-muted">Always</span>
         </SettingsRow>
@@ -54,7 +54,7 @@ export function StorageSection() {
   }
   if (!available) {
     return (
-      <SettingsSection align="center" title="Storage & Offline" description="This device only.">
+      <SettingsSection align="center" controlSize="auto" title="Storage & Offline" description="This device only.">
         <SettingsRow controlWidth="auto" label={<InfoLabel info="Your browser keeps music only for addresses that start with https. Playing at home works without it.">Offline Copies</InfoLabel>} description={<Desc>Music plays from the server as usual. Keeping copies on this device needs Ametone on HTTPS.</Desc>}>
           <span className="text-sm text-muted">Not Available Here</span>
         </SettingsRow>
@@ -79,7 +79,7 @@ export function StorageSection() {
 
   return (
     <SettingsSection
-      align="center" title="Storage & Offline" description="This device only." actionsInline
+      align="center" controlSize="auto" title="Storage & Offline" description="This device only." actionsInline
       actions={<Button variant="secondary" size="sm" disabled={used === 0} onClick={() => void removeAll()}>Clear</Button>}
     >
       <div className="flex min-w-0 flex-col">
@@ -113,7 +113,6 @@ export function StorageSection() {
 function Choice<T extends string>({ value, options, label, disabled, onChange }: {
   value: T; options: { value: T; label: string }[]; label: string; disabled?: boolean; onChange: (v: T) => void;
 }) {
-  // controlWidth auto: segments spill past the border in a fixed column (sadigaxund/my-you-eye#115).
   return <SegmentedControl<T> size="sm" scrollable aria-label={label} options={options} value={value} onValueChange={disabled ? undefined : onChange} />;
 }
 

@@ -68,7 +68,7 @@ export function PluginsSection() {
 
   if (!data)
     return (
-      <SettingsSection align="center" title="Plugins" description="Plugins run on the server. A source plugin adds links and search to Import.">
+      <SettingsSection align="center" controlSize="auto" title="Plugins" description="Plugins run on the server. A source plugin adds links and search to Import.">
         <p className="m-0 text-sm text-muted">
           {error ? `Could not load the plugins (${error instanceof Error ? error.message : String(error)}). A server older than this page has no plugins yet: restart it after updating.` : "Loading…"}
         </p>
@@ -98,7 +98,7 @@ export function PluginsSection() {
   };
 
   return (
-    <SettingsSection align="center" title="Plugins" description={`Plugins run on the server. A source plugin adds links and search to Import.${data.check_off ? "" : " Checked for updates when the server starts."}`}>
+    <SettingsSection align="center" controlSize="auto" title="Plugins" description={`Plugins run on the server. A source plugin adds links and search to Import.${data.check_off ? "" : " Checked for updates when the server starts."}`}>
       {data.restart_needed && (
         <SettingsRow label="Restart Needed" controlWidth="auto" description={<Desc>Plugin changes apply after a restart.</Desc>}>
           <Button variant="primary" size="sm" disabled={!data.can_install} onClick={() => void restart()}>Restart Now</Button>

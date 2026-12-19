@@ -66,7 +66,7 @@ export function AccountSection() {
 
   if (!auth.enabled)
     return (
-      <SettingsSection align="center" title="Sign-In" description="Sign-in is off, so anyone who can reach this server can use it.">
+      <SettingsSection align="center" controlSize="auto" title="Sign-In" description="Sign-in is off, so anyone who can reach this server can use it.">
         <NewAccountForm
           // The (i) on the form's own heading, where it is seen (SettingsSection's title takes text only).
           heading={
@@ -108,7 +108,7 @@ export function AccountSection() {
   };
   return (
     <>
-      <SettingsSection align="center" title="Account" description="On the server.">
+      <SettingsSection align="center" controlSize="auto" title="Account" description="On the server.">
         {/* S1: you as the row: your picture (its pencil changes it; the Picture row merged in), name
             and role badge (tapping it says what the role may do), Sign Out on the right. One line on phones too. */}
         <div className="flex min-w-0 items-center gap-3 py-3">

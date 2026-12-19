@@ -6,7 +6,7 @@ import { serverLink } from "@/api/server";
 import { useConfig } from "@/app/configStore";
 import { addressNote, resolveAddress } from "@/util/address";
 import { getExtraHeaders } from "@/api/extraHeaders";
-import type { HeaderRow } from "@/components/local/HeaderListEditor";
+import type { KeyValueRow } from "my-you-eye";
 import { AddressHeaders } from "./AddressHeaders";
 import { Desc } from "./Desc";
 import { ExtraHeaders, saveRowsToDevice } from "./ExtraHeaders";
@@ -104,7 +104,7 @@ function AddForm({ initial, onDone }: { initial: string; onDone: () => void }) {
   const [text, setText] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [rows, setRows] = useState<HeaderRow[]>([]);
+  const [rows, setRows] = useState<KeyValueRow[]>([]);
   const add = async () => {
     setBusy(true);
     setError("");

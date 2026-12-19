@@ -3,8 +3,6 @@ import { EllipsisVertical, SquareCheckBig, X } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip } from "my-you-eye";
 import { clearSelection, selectAll, useSelection } from "@/stores/selection";
 
-// Built from Buttons until the library has a selection bar. Upstream: sadigaxund/my-you-eye#175
-
 /** × and Esc: the selection ends and the focus goes to the first row that was picked, in the list. */
 export function endSelection() {
   const row = document.querySelector<HTMLElement>('[aria-selected="true"] [data-row-main]');

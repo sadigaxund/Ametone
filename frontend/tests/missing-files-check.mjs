@@ -38,7 +38,7 @@ try {
     fs.renameSync(file, kept);
     const mark = p.getByRole("button", { name: /^File not found\. Last seen at Bravo/ });
     check(await until(() => mark.count()), `${size}: the mark appears by itself`);
-    check(await p.getByText("1 track lost its file").count() === 1, `${size}: and one message says so`);
+    check(await p.getByText("1 track lost its file", { exact: true }).count() === 1, `${size}: and one message says so`);
     await shot(p, `${size}-list`);
     if (phone) await mark.tap(); else await mark.hover();
     await p.getByText(phone ? "File not found" : "File not found. Last seen at Bravo - Tester.mp3", { exact: true }).first().waitFor();

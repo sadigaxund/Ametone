@@ -3,7 +3,6 @@ import { ChevronDown } from "lucide-react";
 import { AmbientBackdrop, Button, Drawer, DrawerContent, DrawerTitle, Tooltip } from "my-you-eye";
 import { usePlayer } from "@/stores/playerStore";
 import { useBackToClose } from "@/util/useBackToClose";
-import { useDragToClose } from "@/util/useDragToClose";
 import { NowPlayingCover, NowPlayingInfo } from "./NowPlayingBody";
 import { smallCover } from "./PlayerCover";
 import { QueuePanel } from "./QueuePanel";
@@ -23,13 +22,12 @@ export function FullPlayer() {
     usePlayer.getState().patch({ expanded: false });
   };
   useBackToClose(open, close);
-  const dragRef = useDragToClose(close);
   return (
     <Drawer open={open} onOpenChange={(o) => { if (!o) close(); }}>
       <DrawerContent
         data-player
-        side="bottom" size="full" showClose={false} grabber={false} aria-describedby={undefined}
-        className="full-player h-dvh max-w-none rounded-t-none border-0 pb-0 outline-none"
+        side="bottom" dragArea="content" size="screen" showClose={false} grabber={false} aria-describedby={undefined}
+        className="full-player"
         // The sheet itself takes the focus, so the ⌄ tooltip does not pop up on every open; closing gives it back.
         onOpenAutoFocus={(e) => {
           from.current = document.activeElement as HTMLElement | null;
@@ -64,7 +62,7 @@ export function FullPlayer() {
                 </Button>
               </Tooltip>
             </div>
-            <div ref={dragRef} className="flex h-full select-none overflow-y-auto">
+            <div className="flex h-full select-none overflow-y-auto">
               <div className="m-auto flex w-full max-w-xl flex-col gap-6 px-6 py-12">
                 {/* pointer-events-none: a drag lands on the sheet, not on the img, whose native drag eats it. */}
                 <div className="pointer-events-none mx-auto w-[min(24rem,42vh,100%)] drop-shadow-2xl">
@@ -81,6 +79,7 @@ export function FullPlayer() {
               ref={panel}
               data-open={queueOpen ? "" : undefined}
               inert={!queueOpen}
+              data-no-drag=""
               className="full-player-queue absolute inset-y-0 right-0 flex w-[min(24rem,90%)] flex-col border-l border-border bg-surface-opaque p-4"
             >
               <QueuePanel fill onClose={() => setQueueOpen(false)} />

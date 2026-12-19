@@ -3,7 +3,7 @@ import { CoverUploader, type CoverProps } from "./CoverUploader";
 import { toTitleCase } from "./genres";
 import { useSeparators } from "@/stores/downloadMeta";
 import { ARTISTS_KEY, GENRES_KEY, rememberAdded } from "./history";
-import { artistSuggest as artistAll, fieldSuggest, genreSuggest as genreAll, typedOnly } from "./suggest";
+import { artistSuggest, fieldSuggest, genreSuggest } from "./suggest";
 
 export interface CoreFields {
   title: string;
@@ -22,12 +22,10 @@ interface Props {
   cover: CoverProps;
 }
 
-const artistSuggest = typedOnly(artistAll);
-const genreSuggest = typedOnly(genreAll);
-const artistLib = typedOnly(fieldSuggest("artist"));
-const genreLib = typedOnly(fieldSuggest("genre"));
-const albumSuggest = typedOnly(fieldSuggest("album"));
-const yearSuggest = typedOnly(fieldSuggest("year"));
+const artistLib = fieldSuggest("artist");
+const genreLib = fieldSuggest("genre");
+const albumSuggest = fieldSuggest("album");
+const yearSuggest = fieldSuggest("year");
 
 /** The metadata grid: the cover beside Title and Subtitle, Artist on its own line, Album beside Year (2:1), Genre on its
  *  own line. */
@@ -42,18 +40,18 @@ export function MetadataFields({ value: v, onChange, history = false, cover }: P
         <TagInput
           className="col-span-2" separators={seps}
           label="Artist" tone="neutral" placeholder="e.g. Beethoven" value={v.artists}
-          suggest={history ? artistSuggest : artistLib}
+          suggest={history ? artistSuggest : artistLib} suggestOnEmpty={false}
           onChange={(next) => {
             if (history) rememberAdded(ARTISTS_KEY, v.artists, next);
             onChange({ artists: next });
           }}
         />
-        <TagInput label="Album" separators={seps} placeholder="e.g. Piano Sonatas" value={v.albums} suggest={albumSuggest} onChange={(albums) => onChange({ albums })} />
-        <AutocompleteInput label="Year" inputMode="numeric" placeholder="e.g. 1801" value={v.year} onValueChange={(year) => onChange({ year })} suggest={yearSuggest} />
+        <TagInput label="Album" separators={seps} placeholder="e.g. Piano Sonatas" value={v.albums} suggest={albumSuggest} suggestOnEmpty={false} onChange={(albums) => onChange({ albums })} />
+        <AutocompleteInput label="Year" inputMode="numeric" placeholder="e.g. 1801" value={v.year} onValueChange={(year) => onChange({ year })} suggest={yearSuggest} suggestOnEmpty={false} />
         <TagInput
           className="col-span-2 row-start-3" separators={seps}
           label="Genre" tone="primary" placeholder="e.g. Classical" value={v.genres}
-          suggest={history ? genreSuggest : genreLib} normalize={history ? toTitleCase : undefined}
+          suggest={history ? genreSuggest : genreLib} suggestOnEmpty={false} normalize={history ? toTitleCase : undefined}
           onChange={(next) => {
             if (history) rememberAdded(GENRES_KEY, v.genres, next);
             onChange({ genres: next });

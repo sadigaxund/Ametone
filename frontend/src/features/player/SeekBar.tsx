@@ -21,7 +21,8 @@ export function SeekBar() {
 
   const value = drag ?? hold ?? currentTime;
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    // The track keeps the quiet secondary colour here, over a cover; the lighter slider track is for cards.
+    <div className="flex min-w-0 flex-col gap-1 [--color-slider-track:var(--color-secondary)]">
       <Bar
         aria-label="Seek" min={0} max={duration || 0} step={1} keyStep={5} pageStep={30} value={value} disabled={!duration}
         formatValue={(v) => `${fmtDur(v) || "0:00"}`}

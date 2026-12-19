@@ -7,7 +7,7 @@ import { PICK_INDEX, PICK_KIND, startDragPick } from "./dragPick";
 
 /** `onMenu` opens the row's own ⋮ menu on a right-click (at the pointer) or long press; a row without one uses
  *  `RowContextMenu`.
- *  Spread `rowProps` on the row's outer element, which must not be selectable text. */
+ *  Spread `rowProps` on the row's outer element, which must not be selectable text, and `pickProps` on its MediaRow. */
 export function useRowSelect(item: Pickable, index: number, ctx: SelectionContext, onMenu?: (at?: { x: number; y: number }) => void) {
   const selecting = useSelecting();
   const selected = useIsSelected(item.id, ctx.kind);
@@ -40,5 +40,6 @@ export function useRowSelect(item: Pickable, index: number, ctx: SelectionContex
     onPointerCancel: hold.onPointerCancel,
     onClickCapture: (e: MouseEvent) => { hold.onClickCapture(e); if (!e.isPropagationStopped()) keys(e); },
   };
-  return { selecting, selected, pick, rowProps };
+  const pickProps = { selecting, selected, onSelectedChange: pick, selectedBorder: true, tickAlign: "end", tickSize: "lg", tickRestTone: "border" } as const;
+  return { selecting, pick, rowProps, pickProps };
 }

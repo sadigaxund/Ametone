@@ -72,7 +72,7 @@ export function Topbar({ view }: Props) {
   const home = startHash(useStartView((s) => s.view));
   const box = useRef<HTMLDivElement>(null);
   const selecting = useSelecting();
-  // The selection bar replaces the tabs: lay the bar out again either way (the underline hides with no tab).
+  // The selection bar replaces the tabs: lay the bar out again either way.
   useFit(box, `${view}:${tabs.length}:${selecting}`);
   return (
     <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
@@ -86,7 +86,7 @@ export function Topbar({ view }: Props) {
           <a href={home} className="font-display text-lg font-extrabold text-fg no-underline group-data-[fit=icons]/bar:sr-only group-data-[fit=tight]/bar:sr-only">Ametone</a>
         </div>
         {/* Right-aligned in the same centred column as the logo, so both sit the same distance from the edges. */}
-        <NavList orientation="horizontal" aria-label="Main" className="ml-auto min-w-0">
+        <NavList orientation="horizontal" indicator="slide" indicatorRounded aria-label="Main" className="ml-auto min-w-0">
           {tabs.map((t) => {
             const on = view === t.id;
             return (
@@ -103,7 +103,6 @@ export function Topbar({ view }: Props) {
         </NavList>
         <AccountMenu />
         </>}
-        <span data-glide="" aria-hidden className="pointer-events-none absolute left-0 h-0.5 rounded-full bg-primary opacity-0" />
       </div>
     </header>
   );

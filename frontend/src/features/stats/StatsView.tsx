@@ -8,8 +8,8 @@ import { useLibrary } from "@/features/library/data";
 import { CalendarHeatmap, WeekHours } from "./Heatmaps";
 import { LibraryStats } from "./LibraryStats";
 import { Clock, Flame, Music, Play } from "lucide-react";
-import { StatTile, TileBar, type StatTileChange } from "@/components/local/StatTile";
-import { fmtListen, SectionHead } from "./parts";
+import { StatTile, type StatTileChange } from "@/components/local/StatTile";
+import { fmtListen, SectionHead, TileBar } from "./parts";
 import { StatsNotice } from "./StatsNotice";
 import { StorageStats } from "./StorageStats";
 import { StoryGallery } from "./stories/StoryGallery";
@@ -64,7 +64,7 @@ export function StatsView() {
         <StatTile label="Streak" value={`${l.streak} day${l.streak === 1 ? "" : "s"}`} icon={<Flame />}
           detail={<>Best: <b>{l.best_streak} day{l.best_streak === 1 ? "" : "s"}</b></>} />
         <StatTile label="Different Tracks" value={String(l.tracks)} icon={<Music />} detail={<>of <b>{playable.length}</b> in the library</>}
-          footer={<TileBar parts={[{ value: playable.length ? l.tracks / playable.length : 0, className: "bg-primary" }]} />} />
+          footer={<TileBar label="Different Tracks Heard" parts={[{ label: "Heard", value: playable.length ? l.tracks / playable.length : 0 }]} />} />
       </div>
       <CalendarHeatmap calendar={data.calendar} />
       <WeekHours hours={data.hours} />

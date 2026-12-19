@@ -96,7 +96,7 @@ export function ShareDialog() {
     <Dialog open={!!target} onOpenChange={(o) => !o && close()}>
       <DialogContent
         size="lg"
-        // The first focus goes to the picked duration; by itself it lands on "Once", which looks picked too. Upstream: sadigaxund/my-you-eye#206
+        // The first focus goes to the picked duration. On a phone the chooser is two rows, and one may have nothing picked.
         onOpenAutoFocus={(e) => {
           const on = picked ? null : (e.currentTarget as HTMLElement).querySelector<HTMLInputElement>("input[type=radio]:checked");
           if (!on) return;

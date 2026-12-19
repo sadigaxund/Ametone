@@ -1,11 +1,11 @@
 import { ChevronRight, FileAudio, HardDrive, ListMusic, Timer, TriangleAlert } from "lucide-react";
 import { Card, CardContent } from "my-you-eye";
-import { StatTile, TileBar } from "@/components/local/StatTile";
+import { StatTile } from "@/components/local/StatTile";
 import type { LibraryItem, Stats } from "@/api";
 import { openStatsList } from "./statsList";
-import { BarRow, Box, fmtGb, MonthBars, monthLetter, monthName, SectionHead } from "./parts";
+import { BarRow, Box, fmtGb, MonthBars, monthLetter, monthName, SectionHead, TileBar } from "./parts";
 
-const FORMAT_TONE = ["bg-primary", "bg-chart-7", "bg-muted"];
+const FORMAT_TONE = ["primary", "chart-7", "muted"] as const;
 
 const LOST = "missing_file";
 
@@ -30,8 +30,7 @@ export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: Lib
         <StatTile label="Total Length" value={lib.seconds >= 3600 ? `${Math.round(lib.seconds / 3600)} h` : `${Math.round(lib.seconds / 60)} min`}
           icon={<Timer />} detail={<>Average <b>{avg} min</b></>} />
         <StatTile label="On Disk" value={fmtGb(lib.bytes)} icon={<HardDrive />} detail={top ? <>Mostly <b>{top.name}</b></> : "Nothing yet"}
-          footer={<TileBar title={lib.formats.map((f) => `${f.name} ${Math.round((f.bytes / Math.max(1, lib.bytes)) * 100)}%`).join(" · ")}
-            parts={lib.formats.slice(0, 3).map((f, i) => ({ value: f.bytes / Math.max(1, lib.bytes), className: FORMAT_TONE[i]! }))} />} />
+          footer={<TileBar label="Formats by Size" parts={lib.formats.slice(0, 3).map((f, i) => ({ label: f.name, value: f.bytes / Math.max(1, lib.bytes), tone: FORMAT_TONE[i] }))} />} />
         <StatTile label="Formats" value={String(lib.formats.length)} icon={<FileAudio />} detail={fmts || "Nothing yet"} />
       </div>
       <Card className="min-w-0">

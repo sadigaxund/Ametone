@@ -31,7 +31,7 @@
   --color-border: oklch(0.51 0.01 270);
   --color-border-subtle: color-mix(in oklab, var(--color-border) 55%, transparent);
   --color-ring: oklch(0.746 0.16 233);
-  /* Slider tracks at about 3:1 against cards (app.css; the library draws them in the secondary colour). */
+  /* Slider tracks at about 3:1 against cards. */
   --color-slider-track: oklch(0.51 0.01 270);
   --color-sidebar: oklch(0.21 0.012 270);
   --color-sidebar-fg: oklch(0.97 0 0);

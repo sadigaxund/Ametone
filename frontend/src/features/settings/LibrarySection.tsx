@@ -56,7 +56,7 @@ export function LibrarySection() {
   }
 
   return (
-    <SettingsSection align="center" title="Library" controlWidth="lg" description="Where your tracks and playlists live.">
+    <SettingsSection align="center" controlSize="auto" title="Library" controlWidth="lg" description="Where your tracks and playlists live.">
       {/* The web client talks to its server at another address, like the app: the same address list. */}
       {REMOTE_PAGE && !desktop && <AppAddresses />}
       <DailyStoriesRow />

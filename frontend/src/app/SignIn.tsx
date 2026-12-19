@@ -4,7 +4,7 @@ import { askAt, serverLink, setServerLink, signIn, type AppConfig, type SignedIn
 import { says } from "@/features/connect/says";
 import { PHONE } from "@/api/server";
 import { extraHeadersFor } from "@/api/extraHeaders";
-import type { HeaderRow } from "@/components/local/HeaderListEditor";
+import type { KeyValueRow } from "my-you-eye";
 import { ExtraHeaders, saveRowsToDevice } from "@/features/settings/ExtraHeaders";
 import { APP_BUILD } from "./appBuild";
 import { agreeToLeave, forgetOldServer, isSameServer, sameServerAt } from "./changeServer";
@@ -41,7 +41,7 @@ export function SignIn() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [rows, setRows] = useState<HeaderRow[]>([]);
+  const [rows, setRows] = useState<KeyValueRow[]>([]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

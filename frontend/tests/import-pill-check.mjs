@@ -98,6 +98,15 @@ const m = await (await newContext(browser, { viewport: { width: 390, height: 844
 await post("/import-queue", { items: [4, 5].map(link), later: false });
 await m.goto(`${srv.base}/#/settings`);
 const mp = m.locator("[data-import-pill]");
+// There the durations are two rows: the first has nothing picked.
+const picked = async () => {
+  await m.goto(`${srv.base}/#/library`);
+  await m.getByRole("button", { name: "More actions for Song 1" }).first().click();
+  await m.getByRole("dialog").getByRole("button", { name: "Share", exact: true }).click();
+  await m.getByRole("button", { name: "Create Link" }).waitFor();
+  await sleep(300);
+  return m.evaluate(() => document.activeElement?.value);
+};
 check(await seen(mp), "the pill shows on a phone");
 await mp.tap();
 check(await seen(m.getByRole("dialog").getByRole("region", { name: "Now" })), "a tap opens the sheet");
@@ -113,6 +122,7 @@ const hit = await m.locator("#daily-stories").evaluate((el) => {
 });
 check(hit[0] === 20 && hit[1], "a switch answers a tap 10 px above it, its look unchanged", String(hit));
 check(hit[2], "and nothing overflows sideways");
+check((await picked()) === "24h", "on a phone too the share dialog starts on the picked duration");
 
 // Stories: every colour at every hue keeps 4.5:1 for the quietest text, at the lightest point of the field
 const worst = await p.evaluate(() => {

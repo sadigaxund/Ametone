@@ -6,7 +6,6 @@ import { CircleX, Clock, Heart, Link2, ListEnd, ListMinus, ListStart, Pencil, Pl
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Tooltip } from "my-you-eye";
 import { trackCoverUrl, rowTitle, artistText, trackTitle, shareImageUrl, shareUrl, type LibraryItem, type PlaylistSummary, type ShareLink } from "@/api";
 import type { SelectionContext } from "@/stores/selection";
-import { SelectTick } from "@/features/library/select/RowParts";
 import { useRowSelect } from "@/features/library/select/useRowSelect";
 import { RowContextMenu, RowMore } from "@/features/library/select/RowContextMenu";
 import { enqueue, playNext, toggleTrack, usePlayer } from "@/features/player";
@@ -109,7 +108,7 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
   const hearts = s.hearts[id] ?? 0;
   // Selecting several: the bar's ⋮ has Remove.
   const ctx: SelectionContext = { kind: "shared", list, inPlaylistId: null, manualPlaylists, shareToken: s.token, shareFollows: s.follow };
-  const { selecting, selected, pick, rowProps } = useRowSelect(it, index, ctx);
+  const { selecting, pick, rowProps, pickProps } = useRowSelect(it, index, ctx);
   // One ⋮ holds everything ("Remove": the menu belongs to the list).
   const actions = [
     { label: "Play Next", icon: <ListStart aria-hidden />, onSelect: () => playNext(it) },
@@ -120,18 +119,19 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
     <RowContextMenu onPick={pick} selecting={selecting} actions={actions}>
     <div className="group/row relative flex min-w-0 select-none [-webkit-touch-callout:none]" {...rowProps}>
     <MediaRow
+      {...pickProps}
       className="min-w-0 flex-1"
       title={trackTitle(it)} titleSuffix={it.subtitle || undefined} subtitle={artistText(it)} cover={trackCoverUrl(it, 96)}
-      active={selecting ? selected : current} playing={playing ? true : current ? "paused" : false}
-      onSelect={() => (selecting ? pick() : toggleTrack(list, index, s.title))}
-      meta={selecting ? undefined : 
+      active={!selecting && current} playing={playing ? true : current ? "paused" : false}
+      onSelect={() => toggleTrack(list, index, s.title)}
+      meta={
         <span className="flex items-center gap-3 text-xs tabular-nums text-muted">
           {plays > 0 && <span className="flex items-center gap-1" title={`${plays} plays by guests`}><Play aria-hidden className="size-3" />{plays}</span>}
           {s.show_hearts && hearts > 0 && <span className="flex items-center gap-1" title={`${hearts} hearts`}><Heart aria-hidden className="size-3" />{hearts}</span>}
           <span>{fmtDuration(it.duration)}</span>
         </span>
       }
-      actions={selecting ? <SelectTick selected={selected} onToggle={pick} name={rowTitle(it)} /> : <RowMore name={rowTitle(it)} onPick={pick} actions={actions} />}
+      actions={<RowMore name={rowTitle(it)} onPick={pick} actions={actions} />}
     />
     </div>
     </RowContextMenu>

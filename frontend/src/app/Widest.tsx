@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Shows `children` at the width of the widest of `labels`, so a menu's trigger keeps one width whatever is picked.
- *  Upstream: sadigaxund/my-you-eye#168. */
+/** Shows `children` at the width of the widest of `labels`, so a picker's trigger keeps one width whatever is picked. */
 export function Widest({ labels, children }: { labels: readonly string[]; children: ReactNode }) {
   return (
     <span className="grid min-w-0 text-left">

@@ -3,7 +3,7 @@ import { addressNote, resolveAddress } from "@/util/address";
 import { Trash2 } from "lucide-react";
 import { Button, Input, StatusDot } from "my-you-eye";
 import { testServer, type ServerCheck, type ServerEntry, type ServerInput } from "@/api";
-import type { HeaderRow } from "@/components/local/HeaderListEditor";
+import type { KeyValueRow } from "my-you-eye";
 import { says } from "@/features/connect/says";
 import { ExtraHeaders, headersInput, rowsFromEntry } from "./ExtraHeaders";
 
@@ -22,7 +22,7 @@ interface Props {
  *  Esc cancels. */
 export function ServerEditor({ entry, onSave, onRemove, onCancel, onDone }: Props) {
   const [url, setUrl] = useState(entry?.url ?? "");
-  const [rows, setRows] = useState<HeaderRow[]>(() => rowsFromEntry(entry));
+  const [rows, setRows] = useState<KeyValueRow[]>(() => rowsFromEntry(entry));
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ServerCheck | null>(null);
 
@@ -71,7 +71,6 @@ export function ServerEditor({ entry, onSave, onRemove, onCancel, onDone }: Prop
             <span className="text-muted">{entry ? "" : "Not tested yet"}</span>
           )}
         </span>
-        {/* A red-text ghost button when my-you-eye has a ghost danger tone (my-you-eye#140). */}
         {onRemove && (
           <Button variant="ghost" size="sm" aria-label="Remove this server" onClick={onRemove}>
             <Trash2 aria-hidden /> <span className="max-sm:hidden">Remove</span>

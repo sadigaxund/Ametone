@@ -4,7 +4,6 @@ import { Button, Drawer, DrawerContent, DrawerHeader, DrawerTitle, Image, Separa
 import { artistText, trackCoverUrl, type LibraryItem } from "@/api";
 import { enqueue, playNext } from "@/features/player";
 import { useBackToClose } from "@/util/useBackToClose";
-import { useDragToClose } from "@/util/useDragToClose";
 import { MissingNote } from "./Missing";
 import { openAddTo } from "./AddToSheet";
 import { toggleFav } from "./trackActions";
@@ -32,7 +31,6 @@ const close = () => useSheet.setState({ open: false });
 export function TrackSheet() {
   const { open, s } = useSheet();
   useBackToClose(open, close);
-  const dragRef = useDragToClose(close);
   const act = (fn: () => void) => () => { close(); fn(); };
   const big = (label: string, full: string, icon: React.ReactNode, fn: () => void) => (
     <Button key={label} type="button" aria-label={full} variant="secondary" className="h-auto min-w-0 flex-1 flex-col gap-1 px-1 py-3 text-xs" onClick={act(fn)}>
@@ -49,7 +47,7 @@ export function TrackSheet() {
   return (
     <Drawer open={open} onOpenChange={(o) => { if (!o) close(); }}>
       <DrawerContent
-        side="bottom" size="auto" showClose={false} aria-describedby={undefined}
+        side="bottom" dragArea="content" size="auto" showClose={false} aria-describedby={undefined}
         // Back to the ⋮ it was opened from (it has no trigger of its own).
         onCloseAutoFocus={(e) => {
           const from = useSheet.getState().from;
@@ -61,8 +59,8 @@ export function TrackSheet() {
       >
         {s && (
           <>
-            {/* No line under the header: the big buttons sit close under the track (app.css). */}
-            <DrawerHeader data-no-line>
+            {/* No line under the header: the big buttons sit close under the track. */}
+            <DrawerHeader divider={false}>
               <div className="flex min-w-0 items-center gap-3">
                 {/* No cover, or one that fails: the note, as in the rows and the player. */}
                 <Image src={trackCoverUrl(s.item, 96)} alt="" aspect="square" radius="md" fallback={<Music aria-hidden className="size-1/3" />} className="size-12 shrink-0" />
@@ -72,7 +70,7 @@ export function TrackSheet() {
                 </div>
               </div>
             </DrawerHeader>
-            <div ref={dragRef} className="flex max-h-[65dvh] min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-3 pb-4">
+            <div className="flex max-h-[65dvh] min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-3 pb-4">
               {s.missing ? <div className="px-1"><MissingNote item={s.item} /></div> : <div className="flex gap-2">
                 {big("Next", "Play Next", <ListStart aria-hidden />, () => playNext(s.item))}
                 {big("Queue", "Add to Queue", <ListEnd aria-hidden />, () => enqueue(s.item))}

@@ -1,8 +1,8 @@
 // Local stand-in until my-you-eye ships GroupedPicker.
-// Upstream: sadigaxund/my-you-eye#120, #129, #133
+// Upstream: sadigaxund/my-you-eye#191
 
-// #133: Combobox `groups` has another list look (bare search row, filled selected option). #129: Select has no row
-// actions and no field trigger.
+// Combobox has the look now, but it always focuses its search (a phone's keyboard then covers the list) and cannot align
+// its popup to the trigger's end.
 import { forwardRef, useMemo, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Check, ChevronDown, Search, Trash2 } from "lucide-react";
 import { Button, Input, Popover, PopoverContent, PopoverTrigger, cn } from "my-you-eye";

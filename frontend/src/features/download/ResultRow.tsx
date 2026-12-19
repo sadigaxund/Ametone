@@ -3,7 +3,6 @@ import { FolderOpen, Music } from "lucide-react";
 import { MediaRow } from "my-you-eye";
 import type { Pickable, SelectionContext } from "@/stores/selection";
 import { RowContextMenu, RowMore } from "@/features/library/select/RowContextMenu";
-import { SelectTick } from "@/features/library/select/RowParts";
 import { useRowSelect } from "@/features/library/select/useRowSelect";
 
 interface Props {
@@ -28,16 +27,15 @@ export function ResultRow({ item, index, ctx, title, subtitle, cover, length, on
   const sel = useRowSelect(item, index, ctx ?? { kind: "results", list: [], inPlaylistId: null, manualPlaylists: [] });
   const can = !!ctx;
   const selecting = can && sel.selecting;
-  const selected = selecting && sel.selected;
   const actions = [{ label: "Open", icon: <FolderOpen aria-hidden />, onSelect: onOpen }];
   return (
     <RowContextMenu onPick={can ? sel.pick : undefined} selecting={selecting} actions={actions}>
       <div ref={boxRef} role="listitem" className="group/row relative flex min-w-0 select-none [-webkit-touch-callout:none]" {...(can ? sel.rowProps : {})}>
         <MediaRow
-          className="min-w-0 flex-1" active={selected}
+          className="min-w-0 flex-1" {...(can ? sel.pickProps : {})}
           title={title} subtitle={subtitle} cover={cover}
-          fallbackIcon={<Music aria-hidden />} meta={selecting || !length ? undefined : length} onSelect={selecting ? sel.pick : onOpen}
-          actions={selecting ? <SelectTick selected={selected} onToggle={sel.pick} name={title} /> : <RowMore name={title} onPick={can ? sel.pick : undefined} actions={actions} />}
+          fallbackIcon={<Music aria-hidden />} meta={length || undefined} onSelect={onOpen}
+          actions={<RowMore name={title} onPick={can ? sel.pick : undefined} actions={actions} />}
         />
       </div>
     </RowContextMenu>

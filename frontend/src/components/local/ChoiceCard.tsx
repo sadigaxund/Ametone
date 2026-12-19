@@ -1,5 +1,7 @@
 // Local stand-in until my-you-eye ships ChoiceCard.
-// Upstream: sadigaxund/my-you-eye#147
+// Upstream: sadigaxund/my-you-eye#189
+
+// The library's card draws the picked border inside the grey one and its tint over the text and the picture.
 
 // A card that is one big button: a leading slot, a title with an optional badge, a description and a footer pinned to the
 // bottom. The selected one has the accent border and tint.

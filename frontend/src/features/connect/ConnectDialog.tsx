@@ -6,7 +6,7 @@ import { useConfig } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
 import { navigate } from "@/app/router";
 import { toastFail } from "@/app/toastFail";
-import type { HeaderRow } from "@/components/local/HeaderListEditor";
+import type { KeyValueRow } from "my-you-eye";
 import { BackTitle } from "@/features/library/AddTracksDialog";
 import { ExtraHeaders, headersInput } from "@/features/settings/ExtraHeaders";
 import { addressNote, resolveAddress } from "@/util/address";
@@ -43,7 +43,7 @@ function Open() {
   const qc = useQueryClient();
   const inUse = config?.library?.mode === "remote" ? config.library.server : null;
   const [address, setAddress] = useState("");
-  const [rows, setRows] = useState<HeaderRow[]>([]);
+  const [rows, setRows] = useState<KeyValueRow[]>([]);
   const [headers, setHeaders] = useState(false);
   const [how, setHow] = useState<"password" | "code">("password");
   const [name, setName] = useState(again ? config?.owner_name ?? "" : "");

@@ -1,8 +1,7 @@
-// Local stand-in until my-you-eye ships StatTile.
-// Upstream: sadigaxund/my-you-eye#142, #143
+// Local stand-in until my-you-eye's StatCard lets its lines run under the icon.
+// Upstream: sadigaxund/my-you-eye#183 (shipped without it)
 
-// StatCard's rows at align="start", with a plain detail line (#142) and a footer pinned to the bottom (#143), so a row of
-// tiles shares its lines.
+// A tile of a stats row: label and icon, value, one third line across the whole tile, a footer pinned to the bottom.
 import type { ReactNode } from "react";
 import { Badge, Card, CardContent, cn } from "my-you-eye";
 
@@ -52,15 +51,5 @@ export function StatTile({ label, value, icon, change, detail, footer, className
         {footer && <div className="mt-auto pt-2.5">{footer}</div>}
       </CardContent>
     </Card>
-  );
-}
-
-/** A thin proportional bar for a tile's footer: one share, or several parts. */
-// Replaced by my-you-eye Meter (my-you-eye#138) in the StatCard footer (#143).
-export function TileBar({ parts, title }: { parts: { value: number; className: string }[]; title?: string }) {
-  return (
-    <span className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-secondary" title={title}>
-      {parts.map((p, i) => <i key={i} className={`block h-full rounded-full ${p.className}`} style={{ width: `${Math.max(0, Math.min(1, p.value)) * 100}%` }} />)}
-    </span>
   );
 }

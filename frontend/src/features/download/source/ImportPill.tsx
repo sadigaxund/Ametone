@@ -4,7 +4,6 @@ import { ChevronDown, Music } from "lucide-react";
 import { Button, Drawer, DrawerContent, DrawerHeader, DrawerTitle, Image, Popover, PopoverContent, PopoverTrigger, Progress, ProgressRing } from "my-you-eye";
 import { toastFail } from "@/app/toastFail";
 import { useBackToClose } from "@/util/useBackToClose";
-import { useDragToClose } from "@/util/useDragToClose";
 import { useMediaQuery } from "@/util/useMediaQuery";
 import { clearFailed, queueCount, retryItem, stopQueue, useImportQueue, type QueueItem } from "./importQueue";
 
@@ -64,7 +63,6 @@ export function ImportPill() {
   const shown = active || failed > 0;
   const sheet = shown && open && phone;
   useBackToClose(sheet, () => setOpen(false));
-  const dragRef = useDragToClose(() => setOpen(false));
   if (!shown) return null;
   const { at, total, pct } = queueCount(items);
   const title = active ? `Importing ${at} of ${total}` : `${tracks(failed)} not imported`;
@@ -72,7 +70,7 @@ export function ImportPill() {
   const pill = (
     <button
       type="button" data-import-pill data-hit onClick={phone ? () => setOpen(true) : undefined}
-      className="pill-toast-in pointer-events-auto relative flex cursor-pointer select-none items-center gap-2.5 whitespace-nowrap rounded-full border border-border bg-surface-opaque py-2 pl-3 pr-4 text-sm font-medium tabular-nums text-fg shadow-elevated outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring"
+      className="animate-pill-in pointer-events-auto relative flex cursor-pointer select-none items-center gap-2.5 whitespace-nowrap rounded-full border border-border bg-surface-opaque py-2 pl-3 pr-4 text-sm font-medium tabular-nums text-fg shadow-elevated outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring"
     >
       <ProgressRing aria-hidden size="sm" value={active ? pct : 100} variant={active ? "default" : "danger"} />
       {title}
@@ -86,11 +84,11 @@ export function ImportPill() {
         <>
           {pill}
           <Drawer open={sheet} onOpenChange={setOpen}>
-            <DrawerContent side="bottom" size="auto" showClose={false} aria-describedby={undefined} className="outline-none">
+            <DrawerContent side="bottom" dragArea="content" size="auto" showClose={false} aria-describedby={undefined}>
               <DrawerHeader>
                 <div className="flex items-center justify-between gap-3"><DrawerTitle className="tabular-nums">{title}</DrawerTitle>{action}</div>
               </DrawerHeader>
-              <div ref={dragRef} className="max-h-[60dvh] min-h-0 overflow-y-auto overscroll-contain px-3 pb-4"><Lists items={items} /></div>
+              <div className="max-h-[60dvh] min-h-0 overflow-y-auto overscroll-contain px-3 pb-4"><Lists items={items} /></div>
             </DrawerContent>
           </Drawer>
         </>

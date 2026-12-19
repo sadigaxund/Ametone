@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import { Badge, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch } from "my-you-eye";
+import { Badge, LevelMeter, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch } from "my-you-eye";
 import { ChoiceCard } from "@/components/local/ChoiceCard";
 import { useMediaQuery } from "@/util/useMediaQuery";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { Desc } from "@/features/settings/Desc";
 import { playDoneSound } from "./done";
 import { pickMix, setAmbientOn, useAmbient } from "./engine";
-import { LevelMeter } from "./LevelMeter";
 import { mixById, MIXES } from "./mixes";
 import { setAmbientPrefs, useAmbientPrefs, type DoneSound, type PlayOrder } from "./prefs";
 import { InfoLabel } from "@/features/settings/InfoLabel";
+import { analyserNode } from "./voice";
 
 const orderOptions = (short: boolean): { value: PlayOrder; label: string }[] => [{ value: "one", label: "One Mix" }, { value: "turn", label: short ? "In Turn" : "All in Turn" }, { value: "shuffle", label: "Shuffle" }];
 const EVERY_OPTIONS = [{ value: "180", label: "3 min" }, { value: "600", label: "10 min" }, { value: "1800", label: "30 min" }];
@@ -50,7 +50,7 @@ export function AmbienceSection() {
     return () => ro.disconnect();
   }, []);
   return (
-    <SettingsSection align="center" title="Ambience" description="This device only.">
+    <SettingsSection align="center" controlSize="auto" title="Ambience" description="This device only.">
       {/* Background Sound and its mixes read as one block, with no lines around the mixes. */}
       <div className="!border-b-0 pb-2">
       <SettingsRow label={<InfoLabel info="It stops when you play music and comes back when you pause.">Background Sound</InfoLabel>} controlWidth="auto" htmlFor="ambient-on" description={<Desc>Rain and water while no music plays.</Desc>}>
@@ -95,7 +95,12 @@ export function AmbienceSection() {
                 title={m.name}
                 badge={<Badge size="sm" variant="primary" tone="soft">{m.tag}</Badge>}
                 description={m.line}
-                footer={<LevelMeter live={on} />}
+                footer={
+                  <LevelMeter
+                    live={on} source={analyserNode} bars={26} height="1.25rem" barRadius="ui-sm" restLevel={0.08} restTone="faint" restMode="floor"
+                    intensity="soft" mapping="linear" startBin={2} curve={1} gain={255 / 220}
+                  />
+                }
               />
             );
           })}

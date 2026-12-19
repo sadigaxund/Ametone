@@ -9,7 +9,6 @@ import { toastFail } from "@/app/toastFail";
 import { EmptyState, MediaRow } from "my-you-eye";
 import type { SelectionContext } from "@/stores/selection";
 import { RowContextMenu, RowMore } from "./select/RowContextMenu";
-import { SelectTick } from "./select/RowParts";
 import type { TrashRow } from "./select/otherActions";
 import { useRowSelect } from "./select/useRowSelect";
 import { BarButton, ListHeader } from "./ListHeader";
@@ -88,7 +87,7 @@ interface EntryProps {
 /** One deleted track. Not playable: a tap only picks it while selecting. */
 function TrashEntry({ t, index, list, mixed, canEdit, admin, onRestore, onForever }: EntryProps) {
   const ctx: SelectionContext = { kind: "trash", list, inPlaylistId: null, manualPlaylists: [] };
-  const { selecting, selected, pick, rowProps } = useRowSelect(t, index, ctx);
+  const { selecting, pick, rowProps, pickProps } = useRowSelect(t, index, ctx);
   // A Music Folder file is this phone's own: its owner restores and deletes it whatever the server role.
   const mayRestore = canEdit || t.where === "phone";
   const mayDelete = admin || t.where === "phone";
@@ -101,13 +100,12 @@ function TrashEntry({ t, index, list, mixed, canEdit, admin, onRestore, onForeve
     <RowContextMenu onPick={pick} selecting={selecting} actions={actions}>
     <div className="group/row relative flex min-w-0 select-none [-webkit-touch-callout:none]" {...rowProps}>
       <MediaRow
+        {...pickProps}
         className="min-w-0 flex-1"
         title={t.title}
         subtitle={[t.artists.join(", "), t.album, mixed && (t.where === "phone" ? "Music Folder" : "Server")].filter(Boolean).join(" · ")}
         meta={daysLeft(t.days_left)}
-        active={selecting && selected}
-        onSelect={selecting ? pick : undefined}
-        actions={selecting ? <SelectTick selected={selected} onToggle={pick} name={t.title} /> : <RowMore name={t.title} onPick={pick} actions={actions} />}
+        actions={<RowMore name={t.title} onPick={pick} actions={actions} />}
       />
     </div>
     </RowContextMenu>

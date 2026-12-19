@@ -1,11 +1,10 @@
-import { Button, ScrollArea, Tooltip } from "my-you-eye";
+import { Badge, Button, ScrollArea, Tooltip } from "my-you-eye";
 import { RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { useEffects } from "@/stores/downloadEffects";
 import { changeFx, turnAllOff } from "./fxActions";
 import { activePills } from "./pills";
 
-/** Active effects, built like the Looks row: the sliders square with a count, a chip per effect with ×, and Reset all.
- *  The chips are drawn here (upstream: sadigaxund/my-you-eye#130, #134). */
+/** Active effects, built like the Looks row: the sliders square with a count, a chip per effect with ×, and Reset all. */
 export function PillsRow() {
   const fx = useEffects();
   const pills = activePills(fx);
@@ -20,12 +19,7 @@ export function PillsRow() {
         >
           <SlidersHorizontal aria-hidden className="size-4" />
           {on && (
-            <span
-              aria-hidden
-              className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-none text-primary-fg tabular-nums ring-2 ring-surface"
-            >
-              {pills.length}
-            </span>
+            <Badge aria-hidden size="count" variant="primary" ringTone="surface" className="absolute -right-2 -top-2">{pills.length}</Badge>
           )}
         </span>
       </Tooltip>
@@ -35,16 +29,12 @@ export function PillsRow() {
             <span className="flex h-8 items-center text-xs text-muted">No effects</span>
           ) : (
             pills.map((p) => (
-              <span key={p.id} data-pill={p.id} className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-ui bg-primary/15 pl-3 pr-1.5 text-xs font-medium text-primary">
+              <Badge
+                key={p.id} data-pill={p.id} size="control" variant="primary" tone="soft" className="shrink-0"
+                removeIcon={<X aria-hidden className="size-3.5" />} removeLabel={`Turn off ${p.text}`} onRemove={() => changeFx(p.reset)}
+              >
                 {p.text}
-                {/* A plain button: Badge's remove button sits 0.4 px off this one (my-you-eye-notes.md, #130). */}
-                <button
-                  type="button" aria-label={`Turn off ${p.text}`} onClick={() => changeFx(p.reset)} data-hit
-                  className="relative grid size-5 cursor-pointer place-items-center rounded-ui-sm hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  <X aria-hidden className="size-3.5" />
-                </button>
-              </span>
+              </Badge>
             ))
           )}
         </div>

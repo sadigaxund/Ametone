@@ -20,8 +20,7 @@ export function PlayerSheet() {
       <DrawerContent
         data-player
         side="bottom" size="full" showClose={false} grabber={false} aria-describedby={undefined}
-        // The sheet takes the focus, without a ring: a file can open it without a tap, and the hidden Minimize Player would show.
-        className="outline-none"
+        // The sheet itself takes the focus: a file can open it without a tap, and the hidden Minimize Player would show.
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         {track && (

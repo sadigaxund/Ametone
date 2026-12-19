@@ -15,7 +15,7 @@ export function PlaybackSection() {
   const separate = useSeparate((s) => s.on);
   const canSeparate = useCanSeparate();
   return (
-    <SettingsSection align="center" title="Playback" description="This device only.">
+    <SettingsSection align="center" controlSize="auto" title="Playback" description="This device only.">
       <SettingsRow
         label={<InfoLabel info="Only while the app is on screen. Behind a locked screen or another app, the next track starts after this one ends, as with Off.">Crossfade</InfoLabel>}
         controlWidth="auto"

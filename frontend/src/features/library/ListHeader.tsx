@@ -6,7 +6,7 @@ import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
 import { ArrowDownToLine, ChevronRight, Pencil, Pin, Play, Share2, Shuffle, FolderDown } from "lucide-react";
 import { FollowMark } from "@/features/share/follow";
 import { openShare, type ShareTarget } from "@/features/share/ShareDialog";
-import { AmbientBackdrop, Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ScrollArea, Tooltip } from "my-you-eye";
+import { AmbientBackdrop, Button, ButtonGroup, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ScrollArea, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { playList, playShuffled } from "@/features/player";
 import { toggleKeep, useIsKept, useKeepAvailable, useKeptFraction, useKeptProgress } from "@/features/offline/keep";
@@ -64,9 +64,7 @@ interface Props {
   noPlay?: boolean;
 }
 
-/** One segment of the action bar. A plain button: ButtonGroup size="36" variant="tint" makes the bar 2 px narrower than
- *  this one (my-you-eye-notes.md, #137). */
-/** `tip` replaces the tooltip text (the accessible name stays `label`). */
+/** One segment of the action bar. `tip` replaces the tooltip text (the accessible name stays `label`). */
 export function BarButton({ label, tip, onClick, children, pressed, wide, badge }: { label: string; tip?: string; onClick?: () => void; children: ReactNode; pressed?: boolean; wide?: boolean; badge?: ReactNode }) {
   return (
     <Tooltip content={tip ?? label}>
@@ -97,14 +95,12 @@ export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover,
   );
   return (
     <header ref={edge} className="@container relative min-w-0 overflow-hidden rounded-ui border border-border">
-      <AmbientBackdrop src={cover || null} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 p-4 @lg:gap-x-5 @lg:p-5">
+      <AmbientBackdrop src={cover || null} color="var(--color-primary)" className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 p-4 @lg:gap-x-5 @lg:p-5">
         {live && (
           <div className="absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full bg-bg/50 text-primary">
             <InfoTip info={live}><FollowMark className="size-[1.125rem]" /></InfoTip>
           </div>
         )}
-        {/* No cover (built-in lists, a playlist without a picture): the tint is the accent itself, like the icon tile. */}
-        {!cover && <div aria-hidden className="accent-tint" />}
         <Image
           src={cover ?? ""} alt="" aspect="square" radius={round ? "full" : "sm"}
           fallback={<span className="grid size-full place-items-center bg-primary-soft text-primary [&_svg]:size-1/3">{fallbackIcon}</span>}
@@ -133,7 +129,7 @@ export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover,
         <StatCards stats={stats} keep={keep} />
         {/* As tall without Play (the Trash) as with it: every header ends at one height (PLY-43). */}
         <div className="relative col-span-2 flex min-h-12 items-center gap-2">
-          <div className="flex h-9 items-stretch divide-x divide-fg/10 overflow-hidden rounded-ui border border-fg/10 bg-fg/5 [&:has([data-corner-badge])]:overflow-visible">
+          <ButtonGroup aria-label="List actions" size="36" variant="tint" outline="group">
             {!noShuffle && <BarButton label="Shuffle" onClick={() => playShuffled(tracks, title)}><Shuffle aria-hidden /></BarButton>}
             {middle ?? (keep && <KeepSegment item={keep} />)}
             {keep && !middle && canSaveToFolder() && <SaveSegment tracks={tracks} title={title} />}
@@ -156,7 +152,7 @@ export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover,
                 <DropdownMenuContent align="start">{menu}</DropdownMenuContent>
               </DropdownMenu>
             )}
-          </div>
+          </ButtonGroup>
           <div className="ml-auto flex items-center gap-2">
             {end}
             {!noPlay && (

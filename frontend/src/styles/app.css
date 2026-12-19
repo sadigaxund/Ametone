@@ -3,16 +3,6 @@
 .hide-scrollbar::-webkit-scrollbar { display: none; }
 .font-display { font-family: var(--font-display); }
 
-/* Icon sizing in menu items (sadigaxund/my-you-eye#78). Buttons size their own icons now (#69, #70 fixed), menu items do not,
-   so lucide's 24px default shows through. Components layer: any explicit size-* utility wins. */
-@layer components {
-  :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]) svg.lucide {
-    width: var(--icon-md);
-    height: var(--icon-md);
-    flex-shrink: 0;
-  }
-}
-
 /* Shell layout tokens shared with the player chrome. */
 :root {
   --shell-max-w: 72rem;
@@ -56,12 +46,6 @@ html[data-lib-locked] #app-main {
 
 @keyframes offline-pulse { 50% { opacity: 0.35; } }
 
-/* A list header without a cover, tinted by the live accent. AmbientBackdrop tints from a picture only and cross-fades,
-   which pulsed with the RGB accent. Upstream: sadigaxund/my-you-eye#194 */
-.accent-tint { position: absolute; inset: 0; z-index: -10; overflow: hidden; border-radius: inherit; pointer-events: none; }
-.accent-tint::before { content: ""; position: absolute; inset: -1.75rem; background: var(--color-primary); filter: blur(var(--ambient-blur)) brightness(var(--ambient-dim)) saturate(var(--ambient-saturate)); }
-.accent-tint::after { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--color-bg) calc(var(--ambient-overlay) * 100%), transparent); }
-
 /* Stats stories: deep colour fields from the chart tokens (one per rule), white text. */
 /* A tone starts at lightness 0.45 at most, so white text (88% for the quieter part) keeps 4.5:1 on every hue.
    "On primary" inside a story is white. */
@@ -79,18 +63,15 @@ html[data-lib-locked] #app-main {
 .offline-pulse { animation: offline-pulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .offline-pulse { animation: none; } }
 
-/* Header tabs that glide (app/topbarGlide.ts). NavListItem's fixed underline is hidden and an animated one drawn here.
-   Upstream: sadigaxund/my-you-eye#165 */
-[data-topbar] [data-nav-list-item] > span.absolute { display: none; }
+/* Header tabs whose widths glide (app/topbarGlide.ts). */
 [data-topbar] [data-nav-list-item] { transition: width var(--duration-slow) var(--ease-standard), color var(--duration-slow) var(--ease-standard); }
-[data-topbar] [data-glide] { transition: transform var(--duration-slow) var(--ease-standard), width var(--duration-slow) var(--ease-standard); }
 [data-topbar][data-fit="active"] [data-current] > [data-label], [data-topbar][data-fit="tight"] [data-current] > [data-label] {
   animation: topbar-label-in var(--duration-slow) var(--ease-standard) var(--duration-fast) backwards;
 }
 @keyframes topbar-label-in { from { opacity: 0; } }
-[data-topbar][data-measure] [data-nav-list-item], [data-topbar] [data-glide][data-still] { transition: none; }
+[data-topbar][data-measure] [data-nav-list-item] { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  [data-topbar] [data-nav-list-item], [data-topbar] [data-glide] { transition: none; }
+  [data-topbar] [data-nav-list-item] { transition: none; }
   [data-topbar] [data-label] { animation: none !important; }
 }
 
@@ -121,25 +102,6 @@ html[data-lib-locked] #app-main {
 /* Settings › Display › Adjust: only the background stays (the image, its dim and readability layers, the rain). */
 html[data-adjusting] .backdrop ~ * { visibility: hidden; }
 
-/* Settings rows on phones: short controls (and data-short) sit right of the name, wide ones (and data-wide) take a line
-   under the description. Upstream: sadigaxund/my-you-eye#166 */
-@container settings-row (max-width: 36rem) {
-  [data-control-width] > div { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 1rem; row-gap: 0.5rem; }
-  [data-control-width] > div > :first-child { flex: 1 1 10rem; }
-  [data-control-width] > div > :last-child { width: auto; max-width: 100%; margin-inline-start: auto; justify-content: flex-end; }
-  [data-control-width] > div > :last-child > :not([class*="w-"]) { width: auto; }
-  [data-control-width] > div:has(> :last-child :is([data-wide], [role="radiogroup"], [role="slider"], textarea, input:not([type="number"], [type="checkbox"], [type="radio"], [type="range"], [type="file"], [hidden]))):not(:has([data-short])) {
-    flex-direction: column; flex-wrap: nowrap; align-items: stretch;
-  }
-  [data-control-width] > div:has(> :last-child :is([data-wide], [role="radiogroup"], [role="slider"], textarea, input:not([type="number"], [type="checkbox"], [type="radio"], [type="range"], [type="file"], [hidden]))):not(:has([data-short])) > :first-child { flex: none; }
-  [data-control-width] > div:has(> :last-child :is([data-wide], [role="radiogroup"], [role="slider"], textarea, input:not([type="number"], [type="checkbox"], [type="radio"], [type="range"], [type="file"], [hidden]))):not(:has([data-short])) > :last-child {
-    width: 100%; margin-inline-start: 0;
-  }
-  [data-control-width] > div:has(> :last-child :is([data-wide], [role="radiogroup"], [role="slider"], textarea, input:not([type="number"], [type="checkbox"], [type="radio"], [type="range"], [type="file"], [hidden]))):not(:has([data-short])) > :last-child > * { width: 100%; }
-  [data-control-width] :not([data-short]) > [role="radiogroup"] { display: flex; width: 100%; }
-  [data-control-width] :not([data-short]) > [role="radiogroup"] > * { flex: 1 1 auto; }
-}
-
 /* Waydroid only (main.tsx sets data-waydroid): text in a backdrop-blurred layer is drawn at about half size there. */
 html[data-waydroid] .backdrop-blur-ui { -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* The floating player is see-through only with the blur behind it; without it list text would read through. */
@@ -147,34 +109,6 @@ html[data-waydroid] [data-player-island-bar] { background-color: var(--color-sur
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   [data-player-island-bar] { background-color: var(--color-surface-opaque); }
 }
-
-/* The phone's "› Browse" toggle: its title at the sidebar's label size, the chevron centred on the capitals (it sat
-   1.5 px low on Waydroid). Library Collapsible textSize="sm" sets the size, but leaves the chevron 1 px lower. */
-.sources-toggle > * > button[aria-expanded] {
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-}
-.sources-toggle > * > button[aria-expanded] svg {
-  translate: 0 -0.0625rem;
-}
-
-/* Pill toasts (components/local/Toaster.tsx; upstream: sadigaxund/my-you-eye#192): drop in from above, leave upward. */
-.pill-toast-in { animation: pill-toast-in var(--duration-slow) var(--ease-out); }
-.pill-toast-out { animation: pill-toast-out var(--duration-slow) var(--ease-in) forwards; pointer-events: none; }
-@keyframes pill-toast-in { from { opacity: 0; transform: translateY(-1rem); } }
-@keyframes pill-toast-out { to { opacity: 0; transform: translateY(-1rem); } }
-/* The slot's height (pill + the 0.5rem gap) closes while the pill leaves, so the pills below slide up. */
-.pill-toast-slot { display: grid; grid-template-rows: 1fr; width: 100%; transition: grid-template-rows var(--duration-slow) var(--ease-in); }
-.pill-toast-slot-closing { grid-template-rows: 0fr; }
-.pill-toast-slot-inner { min-height: 0; display: flex; justify-content: center; padding-bottom: 0.5rem; }
-.pill-toast-slot-closing > .pill-toast-slot-inner { overflow: hidden; }
-@media (prefers-reduced-motion: reduce) { .pill-toast-in, .pill-toast-out { animation: none; } .pill-toast-slot { transition: none; } }
-
-/* (i) texts that list options: each on its own line (VIS-27). Tooltip runs the lines together. Upstream: sadigaxund/my-you-eye#196 */
-[data-radix-popper-content-wrapper] > [role="tooltip"] { white-space: pre-line; }
-
-/* Slider tracks in their own colour (my-you-eye uses bg-secondary, near the card's colour). Upstream: sadigaxund/my-you-eye#201 */
-input[type="range"].bg-secondary { background-color: var(--color-slider-track); }
 
 /* Touch screens: small controls answer a 44 px tap around their centre, with no change in look. */
 @media (pointer: coarse) {
@@ -189,18 +123,5 @@ input[type="range"].bg-secondary { background-color: var(--color-slider-track); 
   }
 }
 
-/* Switches too; their own box is the anchor. Upstream: sadigaxund/my-you-eye#205 */
-@media (pointer: coarse) {
-  button[role="switch"] { position: relative; }
-  button[role="switch"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
-}
-
 /* Toasts leave room for the import pill, which sits in their place. */
 :root:has([data-import-pill]) { --toast-shift: 2.75rem; }
-
-/* A drawer header without its bottom line (DrawerHeader always draws one). Upstream: sadigaxund/my-you-eye#202 */
-[data-no-line] { border-bottom-width: 0; }
-
-/* An ended Shared list: its picture and title dimmed, "Ended" at full strength (MediaRow dims all or nothing).
-   Upstream: sadigaxund/my-you-eye#203 */
-[data-ended] [data-row-main] > :not(:last-child) { opacity: 0.6; }

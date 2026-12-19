@@ -45,7 +45,7 @@ export function UsersSection({ meId }: { meId: string }) {
   };
 
   return (
-    <SettingsSection align="center" title="Users" description="People who can sign in to this server.">
+    <SettingsSection align="center" controlSize="auto" title="Users" description="People who can sign in to this server.">
       {(data?.users ?? []).map((u) => {
         const you = u.id === meId;
         const remove = () => void confirm({ title: `Remove ${u.name}?`, description: "Their account and sessions go. The library stays.", confirmLabel: "Remove" }).then(async (ok) => { if (ok) await run(() => removeUser(u.id)); });

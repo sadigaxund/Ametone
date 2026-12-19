@@ -102,7 +102,7 @@ const pickAll = async () => {
   await p.getByRole("menuitem", { name: "Add", exact: true }).click();
 };
 await pickAll();
-await p.getByText("Added 2 tracks to your library").waitFor({ timeout: 30000 });
+await p.getByText("Added 2 tracks to your library", { exact: true }).waitFor({ timeout: 30000 });
 const items = await library();
 const two = items.find((t) => t.title === "Song 2");
 const nine = items.find((t) => t.title === "Song 9");

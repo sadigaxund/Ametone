@@ -19,7 +19,7 @@ function Legend({ steps }: { steps: { key: string; className?: string; style?: R
 
 /** Minutes listened on every day of the last year (26 weeks on a phone), in one pink ramp. Every week has 7 cells; days
  *  after today are empty and have no tooltip. */
-// Year of days drawn here until my-you-eye ships a calendar heatmap (my-you-eye#139).
+// Our own drawing: the library's calendar keeps its cells square on a phone, which presses the weekday names together.
 export function CalendarHeatmap({ calendar }: { calendar: [string, number][] }) {
   const mobile = useIsMobile();
   const weeks = mobile ? 26 : 53;

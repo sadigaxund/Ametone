@@ -1,17 +1,17 @@
 import type { Stats } from "@/api";
 import { Feather, Layers, Zap } from "lucide-react";
-import { StatTile, TileBar } from "@/components/local/StatTile";
-import { Box, fmtGb, MonthBars, monthLetter, monthName, pct, SectionHead } from "./parts";
+import { Meter, RangePlot } from "my-you-eye";
+import { StatTile } from "@/components/local/StatTile";
+import { Box, fmtGb, MonthBars, monthLetter, monthName, pct, SectionHead, TileBar } from "./parts";
 
 const SOURCES = [
-  { id: "device", label: "This Device", tone: "bg-primary" },
-  { id: "ssd", label: "Hot Copies (Cache)", tone: "bg-chart-7" },
-  { id: "hdd", label: "Library", tone: "bg-muted" },
-  { id: "compact", label: "Compact (Cache)", tone: "bg-chart-3" },
+  { id: "device", label: "This Device", tone: "primary", dot: "bg-primary" },
+  { id: "ssd", label: "Hot Copies (Cache)", tone: "chart-7", dot: "bg-chart-7" },
+  { id: "hdd", label: "Library", tone: "muted", dot: "bg-muted" },
+  { id: "compact", label: "Compact (Cache)", tone: "chart-3", dot: "bg-chart-3" },
 ] as const;
 const SHORT = { device: "Device", ssd: "Hot", hdd: "Library", compact: "Compact" } as const;
 const SOURCE_INFO = "• Device: kept on this device.\n• Hot: the faster drive.\n• Library: the music drive.\n• Compact: a smaller copy.\n• Wake-ups: how often the music drive had to start up.";
-const lx = (ms: number) => (Math.log10(Math.min(10_000, Math.max(10, ms))) - 1) / 3; // 10 ms .. 10 s
 const fmtMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
 
 /** Storage and speed, all time: where plays came from, how fast they started, data streamed. */
@@ -20,45 +20,35 @@ export function StorageStats({ st }: { st: Stats["storage"] }) {
   return (
     <section aria-label="Storage and Speed" className="flex min-w-0 flex-col gap-3.5">
       <SectionHead title="Storage and Speed" />
-      {/* Stacked share bar with a legend: my-you-eye Meter when it ships (my-you-eye#138). */}
       <Box title="Where Plays Came From" noteBelow info={SOURCE_INFO} note={`${plays} plays · ${st.wakeups} wake-up${st.wakeups === 1 ? "" : "s"}`}>
-        <div className="my-2 mb-1.5 flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-secondary">
-          {SOURCES.map((s) => (st.sources[s.id] ? <i key={s.id} className={`block h-full ${s.tone}`} style={{ width: `${(st.sources[s.id] / plays) * 100}%` }} /> : null))}
-        </div>
+        <Meter className="mt-2 mb-1.5" label="Where Plays Came From" height="0.875rem" segmentShape="square" items={SOURCES.map((s) => ({ label: s.label, value: st.sources[s.id], tone: s.tone }))} />
         {/* 2 x 2: swatch and name on the left, the share on the right. */}
         <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[0.8125rem]">
           {SOURCES.map((s) => (
             <span key={s.id} className="flex min-w-0 items-center gap-1.5 text-muted">
-              <i className={`block size-2 shrink-0 rounded-[2px] ${s.tone}`} />{SHORT[s.id]}
+              <i className={`block size-2 shrink-0 rounded-[2px] ${s.dot}`} />{SHORT[s.id]}
               <span className="ms-auto font-medium text-fg tabular-nums">{plays ? Math.round((st.sources[s.id] / plays) * 100) : 0}%</span>
             </span>
           ))}
         </div>
       </Box>
-      {/* Median and slowest-5% dots per row, drawn here until my-you-eye ships a RangePlot (my-you-eye#145). */}
       <Box title="Time to First Sound" note="Median ● and slowest 5% ○">
-        {SOURCES.map((s) => {
-          const f = st.first_sound[s.id];
-          const m = f.median, p = f.slow;
-          return (
-            <div key={s.id} className="grid grid-cols-[3.75rem_minmax(0,1fr)_3.25rem] items-center gap-2.5 py-2 text-[0.8125rem] sm:grid-cols-[4.375rem_minmax(0,1fr)_3.75rem]">
-              <span>{SHORT[s.id]}</span>
-              <span className="relative h-5 before:absolute before:inset-x-0 before:top-1/2 before:h-0.5 before:-translate-y-1/2 before:bg-secondary">
-                {m != null && p != null && (
-                  <>
-                    <span className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-primary/45" style={{ left: `${lx(m) * 100}%`, width: `${Math.max(0, lx(p) - lx(m)) * 100}%` }} />
-                    <span className="absolute top-1/2 size-3 -translate-1/2 rounded-full bg-primary shadow-[0_0_0_2px_var(--color-surface)]" style={{ left: `${lx(m) * 100}%` }} title={`Median ${fmtMs(m)}`} />
-                    {/* Never on top of the median: at least one dot width to its right. */}
-                    <span className="absolute top-1/2 box-border size-3 -translate-1/2 rounded-full border-2 border-primary bg-surface" style={{ left: `max(calc(${lx(m) * 100}% + 1rem), ${lx(p) * 100}%)` }} title={`Slowest 5% ${fmtMs(p)}`} />
-                  </>
-                )}
-              </span>
-              <span className="text-right text-xs text-muted tabular-nums">{m != null ? fmtMs(m) : "–"}</span>
-            </div>
-          );
-        })}
-        <div className="grid grid-cols-[3.75rem_minmax(0,1fr)_3.25rem] gap-2.5 text-[0.6875rem] text-muted sm:grid-cols-[4.375rem_minmax(0,1fr)_3.75rem]">
-          <span /><span className="flex justify-between"><span>10 ms</span><span>100 ms</span><span>1 s</span><span>10 s</span></span><span />
+        <RangePlot
+          label="Time to First Sound" scale="log" domain={[10, 10_000]} tone="primary" tickFormat={fmtMs} showAxis={false}
+          rail range="soft" dotSize="md" halo="surface" minGap={1} edge="flush" layout="inline" columnGap="sm"
+          columns="fixed" labelWidth={{ base: "3.75rem", sm: "4.375rem" }} valueWidth={{ base: "3.25rem", sm: "3.75rem" }}
+          labelSize="sm" labelTone="fg" valueSize="xs" valueWeight="normal" valueTone="muted"
+          rows={SOURCES.map((s) => {
+            const { median, slow } = st.first_sound[s.id];
+            const value = median == null ? "–" : <span title={slow == null ? undefined : `Median ${fmtMs(median)}, slowest 5% ${fmtMs(slow)}`}>{fmtMs(median)}</span>;
+            return { label: SHORT[s.id], from: median ?? NaN, to: slow ?? NaN, value };
+          })}
+        />
+        {/* Our own axis line: its labels end on the plot's edges. */}
+        <div className="@container">
+          <div className="grid grid-cols-[3.75rem_minmax(0,1fr)_3.25rem] gap-2.5 text-[0.6875rem] text-muted @sm:grid-cols-[4.375rem_minmax(0,1fr)_3.75rem]">
+            <span /><span className="flex justify-between"><span>10 ms</span><span>100 ms</span><span>1 s</span><span>10 s</span></span><span />
+          </div>
         </div>
       </Box>
       <Box title="Data Streamed" note="Per month">
@@ -67,12 +57,12 @@ export function StorageStats({ st }: { st: Stats["storage"] }) {
       <div className="grid gap-2.5 md:grid-cols-3">
         <StatTile label="Device Cache Hit Rate" value={pct(st.device_hit_rate)} icon={<Zap />}
           detail={<><b>{st.sources.device.toLocaleString()}</b> of {plays.toLocaleString()} plays from this device</>}
-          footer={<TileBar parts={[{ value: st.device_hit_rate ?? 0, className: "bg-primary" }]} />} />
+          footer={<TileBar label="Device Cache Hit Rate" parts={[{ label: "From This Device", value: st.device_hit_rate ?? 0 }]} />} />
         <StatTile label="Saved by Compact Copies" value={fmtGb(st.compact_saved)} icon={<Feather />}
           detail={<>Over <b>{st.sources.compact.toLocaleString()}</b> Compact play{st.sources.compact === 1 ? "" : "s"}</>} />
         <StatTile label="Preview Chunks Reused" value={pct(st.preview_reuse)} icon={<Layers />}
           detail={st.preview ? <><b>{st.preview.reused.toLocaleString()}</b> of {(st.preview.reused + st.preview.rendered).toLocaleString()} chunks</> : "Effects previews"}
-          footer={<TileBar parts={[{ value: st.preview_reuse ?? 0, className: "bg-primary" }]} />} />
+          footer={<TileBar label="Preview Chunks Reused" parts={[{ label: "Reused", value: st.preview_reuse ?? 0 }]} />} />
       </div>
     </section>
   );

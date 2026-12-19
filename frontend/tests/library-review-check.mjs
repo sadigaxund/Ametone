@@ -120,7 +120,7 @@ const open = async (phone) => {
   const del = sheet.getByRole("button", { name: "Delete", exact: true });
   check(await del.evaluate((el) => el.className.includes("danger")), "the phone sheet's Delete is in the danger colour");
   check((await sheet.locator('[role="separator"], hr, [data-orientation="horizontal"]').count()) >= 2, "the phone sheet's list is in groups");
-  const header = sheet.locator("[data-no-line]");
+  const header = sheet.getByRole("heading").first().locator("xpath=ancestor::div[contains(@class, 'p-panel')][1]");
   check((await header.evaluate((el) => getComputedStyle(el).borderBottomWidth)) === "0px", "the sheet's header has no line under it");
   await p.keyboard.press("Escape");
   await sleep(600);

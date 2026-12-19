@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Button, Slider, Tooltip } from "my-you-eye";
 import { RotateCcw } from "lucide-react";
 import { FxRow } from "./FxRow";
@@ -21,18 +20,9 @@ interface Props {
   hint?: string;
 }
 
-/** The library's sm thumb is 12px (size-3): its centre runs from 6px to 100% - 6px. */
-const THUMB = 12;
-
-/** A slider row of the effects card: the value floats over the knob while it is moved, hovered or focused, drawn like
- *  the Tooltip (upstream: sadigaxund/my-you-eye#127). The knob settles on its step on release. */
-// Kept on purpose: its own reset slot and value bubble (my-you-eye#112, #127); adopting the library slider changes the layout.
+/** A slider row of the effects card: the value floats over the knob while it is moved, hovered or focused, and the knob
+ *  settles on its step on release. The reset sits in the row's slot. */
 export function FxSlider({ label, value, min, max, step, text, onChange, onCommit, resetTo, hint }: Props) {
-  const [hover, setHover] = useState(false);
-  const [focus, setFocus] = useState(false);
-  const [live, setLive] = useState<number | null>(null); // the knob's unsnapped position while dragging
-  const at = live ?? value;
-  const pct = max > min ? Math.min(1, Math.max(0, (at - min) / (max - min))) : 0;
   const reset = (
     <Tooltip content={`Reset ${label}`}>
       <Button
@@ -45,33 +35,13 @@ export function FxSlider({ label, value, min, max, step, text, onChange, onCommi
   );
   return (
     <FxRow label={label} hint={hint} slot={reset}>
-      <div
-        className="relative"
-        onPointerEnter={() => setHover(true)}
-        onPointerLeave={() => setHover(false)}
-        onFocus={(e) => setFocus(e.target.matches(":focus-visible"))}
-        onBlur={() => setFocus(false)}
-        onInput={(e) => setLive(Number((e.target as HTMLInputElement).value))}
-        onPointerUp={() => setLive(null)}
-        onPointerCancel={() => setLive(null)}
-      >
-        <Slider
-          size="sm" aria-label={label} snap="release"
-          min={min} max={max} step={step} value={value}
-          formatValue={() => text}
-          onValueChange={(v) => { if (v !== value) onChange(v); }}
-          onValueCommit={() => { setLive(null); onCommit(); }}
-        />
-        {(hover || focus || live !== null) && (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute bottom-full z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-ui-sm border border-border bg-bg px-2 py-0.5 text-xs text-fg tabular-nums shadow-lg"
-            style={{ left: `calc(${THUMB / 2}px + (100% - ${THUMB}px) * ${pct})` }}
-          >
-            {text}
-          </span>
-        )}
-      </div>
+      <Slider
+        size="sm" aria-label={label} snap="release" readout="bubble" bubblePadding="compact" bubbleFade={false}
+        min={min} max={max} step={step} value={value}
+        formatValue={() => text}
+        onValueChange={(v) => { if (v !== value) onChange(v); }}
+        onValueCommit={onCommit}
+      />
     </FxRow>
   );
 }

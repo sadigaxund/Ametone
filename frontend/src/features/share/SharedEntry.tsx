@@ -20,7 +20,7 @@ export function SharedEntry({ s, active, onOpen }: { s: ShareLink; active: boole
         size="sm" title={s.title} cover={shareImageUrl(s, 96)} meta={s.follow ? <span className="flex items-center gap-1.5"><FollowMark /> {timeLeft(s)}</span> : timeLeft(s)} active={active}
         fallbackIcon={s.kind === "favorites" ? <Heart aria-hidden className="fill-current" /> : <Link2 aria-hidden />}
         className="min-w-0"
-        data-ended={s.state === "ended" || undefined}
+        muted={s.state === "ended"}
         actions={
           <span className="flex items-center" onClick={stopRow} onKeyDown={stopRow}>
             <DropdownMenu open={menu} onOpenChange={setMenu}>

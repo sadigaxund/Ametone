@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
-import { Card, CardContent } from "my-you-eye";
+import { Card, CardContent, Meter, type MeterItem } from "my-you-eye";
 import { InfoTip } from "@/features/settings/InfoLabel";
+
+/** A thin proportional bar for a tile's footer; the parts are shares of 1. */
+export function TileBar({ label, parts }: { label: string; parts: MeterItem[] }) {
+  return <Meter label={label} max={1} height="0.375rem" segmentShape="round" valueFormat={(v) => pct(v)} items={parts.map((p) => ({ tone: "primary", ...p }))} />;
+}
 
 /** "41 h 12 m", "38 m". */
 export function fmtListen(sec: number): string {

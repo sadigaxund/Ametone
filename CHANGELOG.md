@@ -9,6 +9,9 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Changed
+- my-you-eye 2026.12.6. Adding a value twice to a tag field keeps the text and marks the one that is there; the down arrow opens a tag field's suggestions; a new extra header row takes the cursor.
+
 ## [2026.12.12] - 2026-12-19
 
 ### Upgrading

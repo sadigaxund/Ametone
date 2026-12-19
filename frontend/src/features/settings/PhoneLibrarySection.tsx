@@ -52,7 +52,7 @@ export function PhoneLibrarySection() {
 
   if (!phone) {
     return (
-      <SettingsSection align="center" title="Library" description="Where your tracks and playlists live.">
+      <SettingsSection align="center" controlSize="auto" title="Library" description="Where your tracks and playlists live.">
         <SettingsRow label="Server" controlWidth="auto" description={<Desc>{host}</Desc>}>
           <Button variant="secondary" size="sm" onClick={openConnect}>Change Server</Button>
         </SettingsRow>
@@ -76,7 +76,7 @@ export function PhoneLibrarySection() {
     );
   }
   return (
-    <SettingsSection align="center" title="Library" description="On this phone.">
+    <SettingsSection align="center" controlSize="auto" title="Library" description="On this phone.">
         <DailyStoriesRow />
       <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? (data?.lost ? `${folder.name} · The app can no longer read it. Choose the folder again.` : `${folder.name} · ${data?.count ?? 0} tracks. Imports are copied here.`) : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
         <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}

@@ -19,7 +19,6 @@ import { MissingMark } from "./Missing";
 import { RowMenu } from "./RowMenu";
 import { paths } from "./route";
 import { toggleFav } from "./trackActions";
-import { SelectTick } from "./select/RowParts";
 import { useRowSelect } from "./select/useRowSelect";
 
 interface Props {
@@ -59,12 +58,13 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const ctx: SelectionContext = { kind: selectKind, list, inPlaylistId, manualPlaylists };
-  const { selecting, selected, pick, rowProps } = useRowSelect(item, index, ctx, (at) => { setMenuAt(at ?? null); setMenuOpen(true); });
+  const { selecting, pick, rowProps, pickProps } = useRowSelect(item, index, ctx, (at) => { setMenuAt(at ?? null); setMenuOpen(true); });
   return (
     <div className="group/row flex min-w-0 select-none items-center gap-1 [-webkit-touch-callout:none]" {...rowProps}>
       {leading}
       <span className="relative flex min-w-0 flex-1">
       <MediaRow
+        {...pickProps}
         disabled={unavailable || lost}
         className="min-w-0 flex-1"
         title={trackTitle(item)}
@@ -74,12 +74,12 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
         // draws nothing, and every unmarked row then started with a blank (2026.12.2).
         subtitleLeading={subtitle && offline.mark ? <OfflineMark kind={offline.mark} /> : undefined}
         cover={trackCoverUrl(item, 96)}
-        meta={selecting || lost ? undefined : fmtDuration(item.duration)}
-        active={selecting ? selected : current}
+        meta={lost ? undefined : fmtDuration(item.duration)}
+        active={!selecting && current}
         playing={playing ? true : current ? "paused" : false}
         hint={[statsTooltip(item), offline.label].filter(Boolean).join("  ·  ")}
-        onSelect={() => (selecting ? pick() : lost ? undefined : unavailable ? toastInfo(folderAway ? "The music folder can't be reached" : "Not kept on this device, it plays when the server answers") : toggleTrack(list, index, contextLabel))}
-        actions={selecting ? <SelectTick selected={selected} onToggle={pick} name={name} /> : (
+        onSelect={() => (lost ? undefined : unavailable ? toastInfo(folderAway ? "The music folder can't be reached" : "Not kept on this device, it plays when the server answers") : toggleTrack(list, index, contextLabel))}
+        actions={
           <>
             {lost && <MissingMark item={item} />}
             {toReview ? (
@@ -99,7 +99,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
             </Tooltip>}
             <RowMenu onPick={pick} item={item} manualPlaylists={manualPlaylists} inPlaylistId={inPlaylistId} open={menuOpen} at={menuAt} onOpenChange={(o) => { if (o) setMenuAt(null); setMenuOpen(o); }} />
           </>
-        )}
+        }
       />
       </span>
     </div>
