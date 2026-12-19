@@ -75,7 +75,10 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ### Agreed, not started
 
-Nothing at the moment.
+- [ ] **Soft glass edge.** On computers, Clear and Cover get a soft edge in place of the bright line: a faint glow just inside the pane and a soft shadow around it, no line. The same edge on the header, player, list header, menus and search field. Today the line is missing on the list header, which cuts it off (`overflow-hidden` in `ListHeader.tsx`; `NowPlayingPanel.tsx` is built the same way), while menus and the search field have one. The blue line of the selected row and the light on top of buttons stay.
+  - Start values: inside `inset 0 0 1px rgb(255 255 255 / 0.16), inset 0 0 16px rgb(255 255 255 / 0.075)`, outside `0 6px 22px -4px rgb(0 0 0 / 0.5)`. On very dark pictures the player card's edge nearly disappears with them: look at that first.
+  - VIS-36 (one line around a surface) changes with it, and its guard checks the edge from pixels on every pane.
+  - Before and after pictures before a release.
 
 ## Later
 
