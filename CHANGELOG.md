@@ -9,6 +9,11 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.15] - 2026-12-20
+
+### Upgrading
+- Update the server, the Android app and the desktop app. Older apps keep working with the new server.
+
 ### Changed
 - Frosted is the default for Surfaces. If you have chosen one yourself, it stays; Solid is in Settings › Display › Surfaces.
 - Android app: at a page's end only the content stretches and springs back. The background, the top bar and the player stay still.
