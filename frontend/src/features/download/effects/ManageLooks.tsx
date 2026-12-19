@@ -2,8 +2,9 @@ import { useState } from "react";
 import { Eye, EyeOff, EllipsisVertical, Pencil, Trash2 } from "lucide-react";
 import {
   Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DropdownMenu, DropdownMenuContent,
-  DropdownMenuItem, DropdownMenuTrigger, Input, SortableHandle, SortableList, Tooltip,
+  DropdownMenuItem, DropdownMenuTrigger, Input, SortableHandle, Tooltip,
 } from "my-you-eye";
+import { ReorderList } from "@/app/ReorderList";
 import type { FxPresetsDoc } from "@/api";
 import { confirm } from "@/app/confirm";
 import { useFxPresets } from "@/stores/fxPresets";
@@ -41,7 +42,7 @@ export function ManageLooks({ open, onOpenChange }: { open: boolean; onOpenChang
           <DialogTitle>Manage Looks</DialogTitle>
           <DialogDescription>Drag a row to reorder. Hidden Looks stay listed here.</DialogDescription>
         </DialogHeader>
-        <SortableList
+        <ReorderList
           label="Looks"
           dragFrom="row"
           items={items}

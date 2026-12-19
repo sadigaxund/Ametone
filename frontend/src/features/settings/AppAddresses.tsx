@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { KeyRound, Plus, RefreshCw, X } from "lucide-react";
-import { Button, Input, SettingsRow, SortableHandle, SortableList, StatusDot } from "my-you-eye";
+import { Button, Input, SettingsRow, SortableHandle, StatusDot, Tooltip } from "my-you-eye";
+import { ReorderList } from "@/app/ReorderList";
 import { addAddress, moveAddress, pickAddress, removeAddress, useAddresses, type AddressCheck } from "@/api/addresses";
 import { serverLink } from "@/api/server";
 import { useConfig } from "@/app/configStore";
@@ -8,7 +9,7 @@ import { addressNote, resolveAddress } from "@/util/address";
 import { getExtraHeaders } from "@/api/extraHeaders";
 import type { KeyValueRow } from "my-you-eye";
 import { AddressHeaders } from "./AddressHeaders";
-import { Desc } from "./Desc";
+import { InfoLabel } from "./InfoLabel";
 import { ExtraHeaders, saveRowsToDevice } from "./ExtraHeaders";
 
 /** The server's addresses in the Android app, tried from the top, the one in use highlighted. Add checks that the address
@@ -17,6 +18,7 @@ export function AppAddresses() {
   const checks = useAddresses((s) => s.checks);
   const base = useAddresses((s) => s.base) || serverLink().base;
   const [list, setList] = useState(serverLink().addresses);
+  const [open, setOpen] = useState<string | null>(null); // whose Extra Headers show
   const [adding, setAdding] = useState(false);
   const [checking, setChecking] = useState(false);
   const publicUrl = useConfig((s) => s.config?.public_url) || "";
@@ -32,23 +34,26 @@ export function AppAddresses() {
   return (
     <div className="flex min-w-0 flex-col">
       <SettingsRow
-        label="Proxies" controlWidth="auto"
-        description={<Desc>Other ways to the same server. The first that answers is used.</Desc>}
+        label={<InfoLabel info="Other ways to the same server. The first that answers is used.">Proxies</InfoLabel>}
+        controlWidth="auto"
       >
-        <Button variant="ghost" size="sm" loading={checking} onClick={() => void checkNow()}>
-          <RefreshCw aria-hidden /> Check Now
-        </Button>
+        <Tooltip content="Check Now">
+          <Button variant="ghost" size="icon-sm" loading={checking} aria-label="Check Now" onClick={() => void checkNow()}>
+            <RefreshCw aria-hidden />
+          </Button>
+        </Tooltip>
       </SettingsRow>
       <div className="flex min-w-0 flex-col gap-2 pb-3">
-        <SortableList
+        <ReorderList
           label="Proxies"
           items={list}
           getKey={(u) => u}
           getLabel={(u) => u}
+          onGrab={() => setOpen(null)}
           onReorder={(from, to) => { moveAddress(from, to); refresh(); }}
           className="gap-2"
           renderItem={(u, { handleProps }) => (
-            <Item url={u} check={checks[u]} inUse={u === base} handle={<SortableHandle handleProps={handleProps} />}
+            <Item url={u} open={open === u} onOpen={(on) => setOpen(on ? u : null)} check={checks[u]} inUse={u === base} handle={<SortableHandle handleProps={handleProps} />}
               onRemove={list.length > 1 ? () => { removeAddress(u); refresh(); } : undefined} />
           )}
         />
@@ -65,12 +70,11 @@ export function AppAddresses() {
 }
 
 /** A row; its key button opens that address's Extra Headers under it. */
-function Item(p: { url: string; check?: AddressCheck; inUse: boolean; handle: React.ReactNode; onRemove?: () => void }) {
-  const [open, setOpen] = useState(false);
+function Item({ open, onOpen, ...p }: { open: boolean; onOpen: (on: boolean) => void; url: string; check?: AddressCheck; inUse: boolean; handle: React.ReactNode; onRemove?: () => void }) {
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <Row {...p} headersOpen={open} onHeaders={() => setOpen(!open)} />
-      {open && <AddressHeaders url={p.url} onDone={() => setOpen(false)} />}
+      <Row {...p} headersOpen={open} onHeaders={() => onOpen(!open)} />
+      {open && <AddressHeaders url={p.url} onDone={() => onOpen(false)} />}
     </div>
   );
 }

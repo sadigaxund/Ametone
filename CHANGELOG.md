@@ -15,6 +15,10 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - A tap on the track that is loaded starts it over instead of pausing it.
 - Shuffle and Repeat go off when the player closes, when the list ends and after an hour without playing.
 - A press on the open page's tab goes to its top.
+- While a row is dragged to a new place, the others move aside. Long playlists keep up with the pointer.
+- Text in fields, switch knobs on large screens, the Play icon, the "+" in Browse and the seek bar sit exactly where they should.
+- A chooser's list is as wide as its field on a phone.
+- The Proxies heading is one line: its explanation is behind the (i), Check Now is an icon.
 
 ### Fixed
 - On a computer each page keeps its own scroll position; before, a page opened where the last one was scrolled to.

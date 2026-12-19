@@ -47,7 +47,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
         data-player-island-bar
         ref={ref}
         {...swipe}
-        className="backdrop-blur-ui touch-pan-y fixed inset-x-2 bottom-[calc(var(--spacing-safe-bottom)+0.5rem)] z-[var(--z-dropdown)] flex h-14 items-center gap-3 overflow-hidden rounded-[var(--radius-island)] border border-border/80 bg-surface-opaque/85 pl-1.5 pr-1.5 shadow-lg"
+        className="backdrop-blur-ui touch-pan-y fixed inset-x-2 bottom-[calc(var(--spacing-safe-bottom)+0.5rem)] z-[var(--z-dropdown)] flex h-14 items-center gap-3 overflow-hidden rounded-[var(--radius-island)] border border-border/80 bg-surface-opaque/85 pl-[calc(0.375rem-1px)] pr-1.5 shadow-lg"
       >
         <ProgressSweep />
         <PlayerCover track={track} radius="lg" className="size-11 shrink-0" />

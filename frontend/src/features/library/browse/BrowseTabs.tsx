@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuTrigger, ScrollArea, SegmentedControl,
 } from "my-you-eye";
@@ -42,7 +43,7 @@ export function BrowseTabs({ items, field, onField }: Props) {
     <ScrollArea orientation="horizontal" fade className="flex min-w-0 items-center">
       {/* md = the height of the toolbar's sm Input/Buttons, so this row matches the search row. max-w-none: at its own
           width the tabs overflow into the scroller instead of truncating. */}
-      <SegmentedControl size="md" className="max-w-none shrink-0" aria-label="Group by" options={[...options, { value: PIN, label: "+" }]} value={field} onValueChange={pick} />
+      <SegmentedControl size="md" className="max-w-none shrink-0 [&>label:last-child>span:last-child]:sr-only" aria-label="Group by" options={[...options, { value: PIN, label: "Choose Custom Tags", icon: <Plus /> }]} value={field} onValueChange={pick} />
       <DropdownMenu open={menu} onOpenChange={setMenu}>
         <DropdownMenuTrigger asChild>
           <span aria-hidden className="block h-9 w-0 shrink-0" />

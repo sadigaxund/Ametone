@@ -51,6 +51,7 @@ Routing is a small local hash router (`#/download`, `#/library`, `#/settings`).
 - Read `node_modules/my-you-eye/components.json` and `references/rules/*.md` before writing component code.
 - Use only the props and variants listed in `components.json`.
 - `className` on a library component is for layout only (width, margin, grid placement).
+- Lists that can be reordered use `app/ReorderList.tsx`, choosers `app/Picker.tsx`, a filled Play `features/player/PlayIcon.tsx`.
 - Style through tokens only; no hardcoded colors, radii, or durations.
 - Never copy library source into this repo.
 - Keep source files at 250 lines or fewer; split inside the same folder.

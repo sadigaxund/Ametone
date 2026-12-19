@@ -5,7 +5,8 @@ import { usePhoneFolders } from "./phoneFolders";
 import { SharedGroup } from "@/features/share/SharedGroup";
 import { SharedWithMeGroup } from "@/features/guest/SharedWithMeEntry";
 import { findSaved } from "@/features/guest/sharedWithMe";
-import { Button, MediaRow, Collapsible, SortableList, Separator, Tooltip } from "my-you-eye";
+import { Button, MediaRow, Collapsible, Separator, Tooltip } from "my-you-eye";
+import { ReorderList } from "@/app/ReorderList";
 import { GroupHeading } from "./GroupHeading";
 import { BuiltinEntry } from "./BuiltinEntry";
 import { PinnedEntry } from "./PinnedEntry";
@@ -146,9 +147,8 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
           </Tooltip>
         }
       />
-      <SortableList
-        label="Playlists"
-        dragFrom="row"
+      <ReorderList
+        label="Playlists" dragFrom="row"
         items={playlists}
         getKey={(p) => p.id}
         getLabel={(p) => p.name}
@@ -185,14 +185,13 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         <>
           <Separator className="my-1" />
           <GroupHeading title="Pinned" />
-          <SortableList
-            label="Pinned groups"
+          <ReorderList
+            label="Pinned Groups"
             dragFrom="row"
             items={pins}
             getKey={(p) => `${p.field}\u0000${p.value}`}
             getLabel={(p) => p.value}
-            onReorder={movePin}
-            className="gap-1"
+            onReorder={movePin} className="gap-1"
             renderItem={(p, { handleProps }) => (
               <PinnedEntry
                 pin={p} items={items} handleProps={handleProps}

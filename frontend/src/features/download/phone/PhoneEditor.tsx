@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Pause, Play, SkipForward, X } from "lucide-react";
+import { Check, Pause, SkipForward, X } from "lucide-react";
+import { PlayIcon } from "@/features/player/PlayIcon";
 import { ActionBar, Button, Card, CardContent } from "my-you-eye";
 import { fileSrc } from "@/api/local/native";
 import { audioUrl, trackTitle } from "@/api";
@@ -51,7 +52,7 @@ export function PhoneEditor() {
     <div className="flex min-w-0 flex-col gap-4">
       <Card><CardContent className="flex items-center gap-3">
         <Button variant="secondary" size="icon" className="rounded-full" aria-label={playing ? "Pause" : "Play"} onClick={toggle}>
-          {playing ? <Pause aria-hidden className="fill-current" /> : <Play aria-hidden className="fill-current" />}
+          {playing ? <Pause aria-hidden className="fill-current" /> : <PlayIcon />}
         </Button>
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-medium">{file.name}</span>

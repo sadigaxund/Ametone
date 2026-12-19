@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, KeyRound, Plus, RefreshCw } from "lucide-react";
-import { Button, SettingsRow, SortableHandle, SortableList, StatusDot, Tooltip } from "my-you-eye";
+import { Button, SettingsRow, SortableHandle, StatusDot, Tooltip } from "my-you-eye";
+import { ReorderList } from "@/app/ReorderList";
 import { checkServers, getServers, putServers, serversKey, type ServerEntry, type ServerInput } from "@/api";
 import { useConfig } from "@/app/configStore";
 import { toastError } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
-import { Desc } from "./Desc";
+import { InfoLabel } from "./InfoLabel";
 import { ServerEditor } from "./ServerEditor";
 
 const keepSecrets = (list: ServerEntry[]): ServerInput[] => list.map((s) => ({ url: s.url, headers: s.headers.map((h) => ({ name: h.name, value: h.value })) }));
@@ -49,7 +50,8 @@ export function ServerList() {
     const next = [...list];
     const [m] = next.splice(from, 1);
     next.splice(to, 0, m!);
-    void save(keepSecrets(next));
+    qc.setQueryData<typeof data>(serversKey, (d) => d && { ...d, servers: next }); // the new order shows with the drop
+    void save(keepSecrets(next)).then((ok) => { if (!ok) qc.setQueryData<typeof data>(serversKey, (d) => d && { ...d, servers: list }); });
   };
   const editorFor = (entry: ServerEntry | null) => (
     <ServerEditor
@@ -66,25 +68,28 @@ export function ServerList() {
   );
 
   const check = (
-    <Button variant="ghost" size="sm" loading={checking} onClick={() => void checkNow()}>
-      <RefreshCw aria-hidden /> Check Now
-    </Button>
+    <Tooltip content="Check Now">
+      <Button variant="ghost" size="icon-sm" loading={checking} aria-label="Check Now" onClick={() => void checkNow()}>
+        <RefreshCw aria-hidden />
+      </Button>
+    </Tooltip>
   );
   // One child of the section, so no rule falls between the Servers row and its list.
   return (
     <div className="flex min-w-0 flex-col">
       <SettingsRow
-        label="Proxies" controlWidth="auto"
-        description={<Desc>{locked ? "Set by the REMOTE_URLS environment variable." : "Other ways to the same server. The first that answers is used."}</Desc>}
+        label={<InfoLabel info={locked ? "Set by the REMOTE_URLS environment variable." : "Other ways to the same server. The first that answers is used."}>Proxies</InfoLabel>}
+        controlWidth="auto"
       >
         {check}
       </SettingsRow>
       <div className="flex min-w-0 flex-col gap-2 pb-3">
-        <SortableList
+        <ReorderList
           label="Proxies"
           items={list}
           getKey={(s) => s.url}
           getLabel={(s) => s.url}
+          onGrab={() => setEditing(null)}
           onReorder={locked ? () => {} : move}
           className="gap-2"
           renderItem={(s, { handleProps }) =>

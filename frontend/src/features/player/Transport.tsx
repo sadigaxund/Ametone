@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Heart, Import, ListMusic, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { Heart, Import, ListMusic, Pause, SkipBack, SkipForward } from "lucide-react";
+import { PlayIcon } from "@/features/player/PlayIcon";
 import { Button, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { useCanEdit } from "@/app/configStore";
@@ -42,7 +43,7 @@ export function PlayPauseButton({ size = "lg", round, bare }: { size?: "lg" | "i
         aria-label={label}
         onClick={togglePlay}
       >
-        {playing ? <Pause aria-hidden className="fill-current" /> : <Play aria-hidden className="fill-current" />}
+        {playing ? <Pause aria-hidden className="fill-current" /> : <PlayIcon />}
       </Button>
     </Tooltip>
   );

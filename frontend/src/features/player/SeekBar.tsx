@@ -23,8 +23,9 @@ export function SeekBar() {
   return (
     // The track keeps the quiet secondary colour here, over a cover; the lighter slider track is for cards.
     <div className="flex min-w-0 flex-col gap-1 [--color-slider-track:var(--color-secondary)]">
+      {/* 1 px for half the knob, so its edge meets the times' edge at both ends. */}
       <Bar
-        aria-label="Seek" min={0} max={duration || 0} step={1} keyStep={5} pageStep={30} value={value} disabled={!duration}
+        className="px-px" aria-label="Seek" min={0} max={duration || 0} step={1} keyStep={5} pageStep={30} value={value} disabled={!duration}
         formatValue={(v) => `${fmtDur(v) || "0:00"}`}
         onValueChange={setDrag}
         onValueCommit={(v) => {

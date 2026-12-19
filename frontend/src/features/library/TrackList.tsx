@@ -5,7 +5,8 @@ import { chooseMusicFolder } from "@/api/local/library";
 import { openConnect } from "@/app/connect";
 import { flushSync } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, EmptyState, Skeleton, SortableHandle, SortableList } from "my-you-eye";
+import { Button, EmptyState, Skeleton, SortableHandle } from "my-you-eye";
+import { ReorderList } from "@/app/ReorderList";
 import { ArrowDownToLine, ListMusic, Music, SearchX } from "lucide-react";
 import { reorderPlaylistTracks, type LibraryItem, type PlaylistDetail, type PlaylistSummary } from "@/api";
 import { toastError, toastInfo } from "@/app/toast";
@@ -152,7 +153,7 @@ export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, sele
   };
 
   return (
-    <SortableList
+    <ReorderList
       label={`Tracks in ${playlist.name}`}
       items={v.visible}
       getKey={(it) => String(it.id)}

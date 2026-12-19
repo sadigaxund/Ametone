@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { Combobox, type ComboboxGroup } from "my-you-eye";
 
+/** As wide as a field that fills its row; 18rem from a smaller button. */
+const WIDTH = "max(18rem, var(--radix-popover-trigger-width))";
+
 interface Props {
   groups: ComboboxGroup[];
   value: string;
@@ -17,7 +20,7 @@ export function Picker({ groups, value, onValueChange, searchPlaceholder, align,
   return (
     <Combobox
       groups={groups} value={value} onChange={onValueChange} trigger={children} align={align} searchPlaceholder={searchPlaceholder} emptyText="No match."
-      searchVariant="boxed" searchFocus="fine-pointer" selectedStyle="plain" density="compact" popupWidth="18rem" listHeight="min(26rem, 55dvh)"
+      searchVariant="boxed" searchFocus="fine-pointer" selectedStyle="plain" density="compact" popupWidth={WIDTH} listHeight="min(26rem, 55dvh)"
     />
   );
 }

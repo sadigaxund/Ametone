@@ -125,3 +125,14 @@ html[data-waydroid] [data-player-island-bar] { background-color: var(--color-sur
 
 /* Toasts leave room for the import pill, which sits in their place. */
 :root:has([data-import-pill]) { --toast-shift: 2.75rem; }
+
+/* Text in a field sits as high as the labels beside it. In em, so it grows with the text; a browser rounds it to pixels. */
+input.py-2:not([type="file"]) { padding-block: 0 0.08em; }
+:root { --text-trim-lift: 0.04em; }
+button.h-10 > .text-trim-cap { --text-trim-lift: 0.02em; }
+
+/* A switch's knob: the same 2 px on every side at every size (the library's is off by 2 px at 1.5x). */
+button[role="switch"] { --knob: calc(1.5rem - 4px); --travel: 1.25rem; }
+button[role="switch"].h-5 { --knob: calc(1.25rem - 4px); --travel: 1rem; }
+button[role="switch"] > span { width: var(--knob); height: var(--knob); }
+button[role="switch"] > span[data-state="checked"] { --tw-translate-x: var(--travel); }
