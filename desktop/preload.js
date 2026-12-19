@@ -13,6 +13,11 @@ contextBridge.exposeInMainWorld("ametoneDesktop", {
   pathForFile: (file) => { try { return webUtils.getPathForFile(file) || ""; } catch { return ""; } },
   /** Delete After Import: delete these originals; never one inside the library folder. */
   deleteFiles: (paths) => ipcRenderer.invoke("files:delete", paths),
+  /** An audio file opened with the app: `onFile` calls back for each new one, `fileWaiting` says one came before the page. */
+  onFile: (fn) => { ipcRenderer.on("file:opened", () => fn()); },
+  fileWaiting: () => ipcRenderer.invoke("file:waiting"),
+  /** Its path, name, details and bytes (no bytes when it is a track of the library). */
+  readFile: () => ipcRenderer.invoke("file:read"),
   /** The window and taskbar icon in the chosen Colour: a PNG data URL, or null for the default. */
   setIcon: (dataUrl) => ipcRenderer.invoke("window:icon", dataUrl),
 });

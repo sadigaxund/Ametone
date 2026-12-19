@@ -71,7 +71,8 @@
           Type=Application
           Name=Ametone
           Comment=Music library, player and importer
-          Exec=$out/bin/ametone-desktop
+          Exec=$out/bin/ametone-desktop %U
+          MimeType=audio/mpeg;audio/flac;audio/x-flac;audio/wav;audio/x-wav;audio/vnd.wave;audio/mp4;audio/x-m4a;audio/aac;audio/ogg;audio/x-vorbis+ogg;audio/opus;audio/x-opus+ogg;audio/aiff;audio/x-aiff;audio/x-ms-wma;
           Icon=ametone
           StartupWMClass=ametone
           Categories=AudioVideo;Audio;Player;

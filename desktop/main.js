@@ -7,6 +7,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const netNode = require("node:net");
 const path = require("node:path");
+const { fileURLToPath } = require("node:url");
 
 const REPO = path.resolve(__dirname, "..");
 
@@ -98,6 +99,38 @@ function post(pathname) {
   const req = http.request({ host: "127.0.0.1", port, path: pathname, method: "POST", headers: { Cookie: `${COOKIE}=${TOKEN}` } });
   req.on("error", () => {});
   req.end();
+}
+
+// An audio file the app was started with, or a second start handed over (DSK-24): the page plays it once it asks.
+const AUDIO = /\.(mp3|flac|wav|m4a|aac|ogg|oga|opus|aiff?|alac|wma|mp4)$/i;
+let opened = null; // { path, waiting }
+function audioIn(argv, cwd) {
+  for (const a of argv.slice(1)) {
+    if (a.startsWith("-") || !AUDIO.test(a)) continue;
+    try {
+      const file = a.startsWith("file:") ? fileURLToPath(a) : path.resolve(cwd, a);
+      if (fs.statSync(file).isFile()) return file;
+    } catch { /* not a file here */ }
+  }
+  return null;
+}
+function openAudio(file) {
+  if (!file) return;
+  opened = { path: file, waiting: true };
+  if (win) win.webContents.send("file:opened");
+}
+
+/** The backend's JSON answer to a POST; {} when there is none. */
+function ask(pathname, body) {
+  return new Promise((resolve) => {
+    const req = http.request({ host: "127.0.0.1", port, path: pathname, method: "POST", timeout: 10000, headers: { Cookie: `${COOKIE}=${TOKEN}`, "content-type": "application/json" } }, (res) => {
+      let text = "";
+      res.setEncoding("utf8").on("data", (c) => { text += c; }).on("end", () => { try { resolve(res.statusCode === 200 ? JSON.parse(text) : {}); } catch { resolve({}); } });
+    });
+    req.on("error", () => resolve({}));
+    req.on("timeout", () => { req.destroy(); resolve({}); });
+    req.end(JSON.stringify(body));
+  });
 }
 
 // Logs must not pile up: a file at AMETONE_LOG_MAX_MB (10) or more moves to.1,.1 to.2...,
@@ -324,6 +357,16 @@ handle("library:set", async (_e, dir, view) => {
   return prefs();
 });
 
+handle("file:waiting", () => !!opened?.waiting);
+// Only the file the system handed over: the page names no path.
+handle("file:read", async () => {
+  if (!opened) return null;
+  const file = opened.path;
+  opened.waiting = false;
+  const details = await ask("/opened-file", { path: file });
+  return { path: file, name: path.basename(file), details, bytes: details.track_id ? null : await fs.promises.readFile(file) };
+});
+
 // Delete After Import: originals of files whose copies are now in the library. A file inside the
 // library folder is never deleted (it may be the copy itself); only absolute paths to files.
 handle("files:delete", async (_e, paths) => {
@@ -367,17 +410,23 @@ const closingCopy = () => {
     return false;
   }
 };
+/** What a second start tells the running copy. */
+const START = { file: audioIn(process.argv, process.cwd()) };
 async function lockAfterClosing() {
   for (const end = Date.now() + 15000; Date.now() < end; ) {
     await new Promise((r) => setTimeout(r, 300));
-    if (app.requestSingleInstanceLock()) return true;
+    if (app.requestSingleInstanceLock(START)) return true;
   }
   return false;
 }
 
 function run() {
   fs.rmSync(CLOSING, { force: true });
-  app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  openAudio(START.file);
+  app.on("second-instance", (_e, _argv, _cwd, handed) => {
+    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+    openAudio(handed?.file);
+  });
   app.whenReady().then(async () => {
     try {
       await startBackend();
@@ -401,6 +450,6 @@ function run() {
   });
 }
 
-if (app.requestSingleInstanceLock()) run();
+if (app.requestSingleInstanceLock(START)) run();
 else if (closingCopy()) void lockAfterClosing().then((ok) => (ok ? run() : app.quit()));
 else app.quit();

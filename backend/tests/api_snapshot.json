@@ -290,6 +290,7 @@
   "POST /library/{audio_id}/reprocess": {
    "path:audio_id": true
   },
+  "POST /opened-file": {},
   "POST /playback/cancel": {},
   "POST /playback/close": {},
   "POST /playback/report": {},

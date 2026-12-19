@@ -1,3 +1,4 @@
+import { desktop } from "./app/desktop";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { APP_BUILD } from "./app/appBuild"; // first: marks the page as the app before anything reads it
@@ -51,6 +52,6 @@ if (!APP_BUILD && !GUEST) registerServiceWorker();
 // (features/offline/appCopy.ts). It plans nothing in the phone's own library (filesHere).
 if (APP_BUILD) startOffline();
 if (APP_BUILD) installAndroidBack(); // the native Back asks the page first
-if (APP_BUILD) installOpenLinks(); // share links handed over by Android open their guest page
+if (APP_BUILD || desktop) installOpenLinks(); // what the system hands over: share links, audio files
 // Waydroid draws text inside a blurred layer at half size, so the blur is off there (app.css).
 if (/WayDroid/i.test(navigator.userAgent)) document.documentElement.dataset.waydroid = "";

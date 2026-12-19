@@ -170,7 +170,7 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
 # The desktop app's own server: its window also opens other people's share links (SHR-25), so it may fetch and
 # play from other servers. Scripts stay its own files only.
-CSP_DESKTOP = CSP.replace("media-src 'self'", "media-src 'self' https: http:").replace("connect-src 'self'", "connect-src 'self' https: http:")
+CSP_DESKTOP = CSP.replace("media-src 'self'", "media-src 'self' https: http:").replace("connect-src 'self'", "connect-src 'self' blob: https: http:")
 
 
 @app.middleware("http")
@@ -232,7 +232,7 @@ _ADMIN_WRITES = ("/settings", "/plugins", "/remote", "/library/discover", "/libr
 # reprocess, batch edit, delete, Browse pictures. Listeners play and keep their own lists, Favorites, pins and links.
 _EDITOR = [(set(m.split()), re.compile(p)) for m, p in (
     ("GET HEAD", r"^/(info|search|source-search|source-items|source-kind|yt-search|cache-status|silence-info|progress/[^/]+|preview/(info|envelope|segment))$"),
-    ("POST", r"^/(upload|save|save/peek|preview/focus|preview-cache/clear)$"),
+    ("POST", r"^/(upload|opened-file|save|save/peek|preview/focus|preview-cache/clear)$"),
     ("GET HEAD POST", r"^/import-queue(/(retry|stop|dismiss))?$"),
     ("POST", r"^/library/(upload|import|import/check|batch-edit|resolve|set-aside|look)$"),
     ("POST", r"^/library/[^/]+/(edit-source|reprocess)$"),

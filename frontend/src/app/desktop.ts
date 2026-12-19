@@ -1,4 +1,12 @@
 // The desktop shell's bridge (desktop/preload.js). Absent in a browser.
+export interface HandedFile {
+  path: string;
+  name: string;
+  /** From the file's tags; only `track_id` when it is a track of the library, empty when nothing could be read. */
+  details: { track_id?: string; title?: string; artists?: string[]; album?: string; genres?: string[]; year?: string; duration?: number; cover?: string };
+  bytes: Uint8Array<ArrayBuffer> | null;
+}
+
 export interface DesktopBridge {
   /** libraryDir: a music folder on this computer, or null (an Ametone server, or nothing set up yet). */
   getLibrary(): Promise<{ libraryDir: string | null }>;
@@ -9,6 +17,10 @@ export interface DesktopBridge {
   pathForFile?(file: File): string;
   /** Delete After Import: delete these originals (never inside the library folder). */
   deleteFiles?(paths: string[]): Promise<{ deleted: number }>;
+  /** An audio file opened with the app (DSK-24). Older shells lack these. */
+  onFile?(fn: () => void): void;
+  fileWaiting?(): Promise<boolean>;
+  readFile?(): Promise<HandedFile | null>;
   /** The window icon as a PNG data URL (null: the default). Older shells lack it. */
   setIcon?(dataUrl: string | null): Promise<void>;
 }

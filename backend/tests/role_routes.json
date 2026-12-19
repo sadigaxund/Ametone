@@ -106,6 +106,7 @@
  "POST /library/{audio_id}/edit-source": "editor",
  "POST /library/{audio_id}/played": "listener",
  "POST /library/{audio_id}/reprocess": "editor",
+ "POST /opened-file": "editor",
  "POST /playback/cancel": "listener",
  "POST /playback/close": "listener",
  "POST /playback/report": "listener",

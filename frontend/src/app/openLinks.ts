@@ -1,4 +1,4 @@
-// What Android hands to the app (`window.ametoneOpenLink`, `ametoneOpenFile`, `AmetoneLinks.pending()`): share links open
+// What the system hands to the app. The desktop: an audio file. Android (`window.ametoneOpenLink`, `ametoneOpenFile`, `AmetoneLinks.pending()`): share links open
 // their guest page, also from Import's link field, and an audio file plays (openedFile.ts).
 import { REMOTE_PAGE } from "./appBuild";
 import { desktop } from "./desktop";
@@ -25,6 +25,11 @@ type Links = { pending?: () => Promise<{ url?: string | null; file?: string | nu
 const native = () => (globalThis as { Capacitor?: { Plugins?: { AmetoneLinks?: Links } } }).Capacitor?.Plugins?.AmetoneLinks;
 
 export function installOpenLinks() {
+  if (desktop) {
+    desktop.onFile?.(() => takeFile("desktop"));
+    void desktop.fileWaiting?.().then((yes) => yes && takeFile("desktop"));
+    return;
+  }
   const w = window as { ametoneOpenLink?: (url: string) => boolean; ametoneOpenFile?: (uri: string) => boolean };
   w.ametoneOpenLink = openShareLink;
   w.ametoneOpenFile = (uri) => { takeFile(uri); return true; };

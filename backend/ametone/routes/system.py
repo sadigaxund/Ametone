@@ -27,6 +27,18 @@ def cache_status():
             "preview": {"used": preview_chunks.usage(), "budget": preview_chunks.cache_cap()}}
 
 
+@router.post("/opened-file")
+def opened_file_details(payload: dict = Body(...)):
+    """What an audio file opened with the desktop app is (DSK-24). Only that app's own server answers."""
+    from .. import opened_file
+    if not os.environ.get("AMETONE_LAUNCH_TOKEN"):
+        raise HTTPException(status_code=404)
+    try:
+        return opened_file.describe(str(payload.get("path") or ""))
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
 @router.get("/fx-presets")
 def get_fx_presets():
     """The user's EQ profiles and Looks, the Looks order and the hidden built-in Looks."""

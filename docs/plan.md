@@ -75,7 +75,6 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ### Agreed, not started
 
-- [ ] **Open audio files with the desktop app.** A double-click (or Open With) on an audio file plays it once in the full player, like PLY-47 on Android: nothing is kept, and Import offers to add it. Needs the file types in the desktop entry (`packaging/linux/`, `flake.nix`), the file handed from a second start to the running window (`desktop/main.js` `second-instance`), and a spec rule and guide text with it.
 - [ ] **A report of the centring and placement fixes**, when they are built: before and after pictures with the measured offsets, for every part changed.
 
 - [ ] **Glass surfaces.** Three styles beside today's solid look, chosen in Settings › Display; the solid look stays the default. A mockup on the real app exists.

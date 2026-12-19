@@ -1,4 +1,4 @@
-// An audio file opened with Ametone on Android (PLY-47): it plays at once in the full player, and nothing is kept.
+// An audio file opened with Ametone on Android (PLY-47) or on the desktop (DSK-24, openedDesktop.ts): it plays at once in the full player, and nothing is kept.
 import { create } from "zustand";
 import type { LibraryItem } from "@/api";
 import { phoneDoc } from "@/api/local/db";
@@ -6,13 +6,15 @@ import { asItem } from "@/api/local/library";
 import { titleOf } from "@/api/local/moved";
 import { phonePlugin, type ScannedFile } from "@/api/local/native";
 import { isPhoneLibrary } from "@/api/server";
+import { desktop } from "@/app/desktop";
 import { navigate } from "@/app/router";
 import { toastFail } from "@/app/toastFail";
 import { openPhoneFile } from "@/features/download/phone/phoneImport";
 import { usePlayer } from "@/stores/playerStore";
+import { importDesktopFile, readDesktopFile } from "./openedDesktop";
 import { playList } from "./playback";
 
-/** The address Android handed over, until the player is there (PlayerChrome). `any`: the app was opened with a file. */
+/** The address Android handed over (the desktop app keeps its own: "desktop"), until the player is there (PlayerChrome). `any`: the app was opened with a file. */
 export const useOpenedFile = create<{ uri: string | null; any: boolean }>(() => ({ uri: null, any: false }));
 export const takeFile = (uri: string) => useOpenedFile.setState({ uri, any: true });
 
@@ -40,14 +42,27 @@ async function ownTrack(f: ScannedFile): Promise<LibraryItem | null> {
   return isPhoneLibrary() ? asItem(t) : { ...asItem(t), id: -t.id, unresolved: false }; // beside a server: phoneFolders.ts
 }
 
+/** The full player, once the track is there: beside a server it comes only after the takeover. */
+function showPlayer(id: number) {
+  const ready = () => usePlayer.getState().track?.id === id;
+  const open = () => usePlayer.getState().patch({ expanded: true });
+  if (ready()) return open();
+  const stop = usePlayer.subscribe(() => { if (ready()) { stop(); clearTimeout(timer); open(); } });
+  const timer = setTimeout(stop, 15000);
+}
+
+async function phoneTrack(uri: string): Promise<LibraryItem> {
+  const f = await phonePlugin()!.describeFile({ uri });
+  return (await ownTrack(f)) ?? asTrack(f);
+}
+
 /** Play it over the page that is open; Settings and Stats make place for the Library. */
 export async function playOpenedFile(uri: string) {
   try {
-    const f = await phonePlugin()!.describeFile({ uri });
-    const track = (await ownTrack(f)) ?? asTrack(f);
+    const track = desktop ? await readDesktopFile((at, name) => asTrack({ uri: at, name } as ScannedFile)) : await phoneTrack(uri);
     if (/^#\/(settings|stats)/.test(window.location.hash)) navigate("library");
     playList([track], 0, "");
-    usePlayer.getState().patch({ expanded: true });
+    showPlayer(track.id);
   } catch (e) {
     toastFail("Could not open that file", "Opened file failed", e);
   }
@@ -60,6 +75,7 @@ export function importOpenedFile(track: LibraryItem) {
   // After the player's own Back entry is gone, or its Back would leave Import again.
   setTimeout(() => {
     navigate("import");
-    void openPhoneFile({ uri: track.file!.uri, name: track.file!.name });
+    if (desktop) importDesktopFile(track.file!.uri);
+    else void openPhoneFile({ uri: track.file!.uri, name: track.file!.name });
   }, 200);
 }

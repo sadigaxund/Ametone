@@ -9,6 +9,9 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Added
+- The desktop app opens audio files from your file manager: they play at once, and Import adds them to the library.
+
 ### Changed
 - The address list in Settings › Library is called Proxies, on the desktop and in the app: other ways to the same server, never another library.
 - my-you-eye 2026.12.7. Adding a value twice to a tag field keeps the text and marks the one that is there; the down arrow opens a tag field's suggestions; a new extra header row takes the cursor.
