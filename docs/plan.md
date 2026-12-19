@@ -82,7 +82,8 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ### Waiting for a decision
 
-- [ ] **Glass surfaces.** Styles for the grey surfaces (header, player, list header, menus, sheets, and the small parts on them), beside today's solid look: Clear Glass with light bent at the edges, Frosted, Cover Tint, Rain Glass, Edge Light. A mockup on the real app exists. Open: which styles, how much of the app, what is shown first, and whether the glass darkens itself over bright pictures (without it small grey text falls to 2.4 to 1, with it 5.7). First step when agreed: measure on a phone what the bending costs while a background moves; browsers that cannot bend (Firefox, Safari) and slow phones get Frosted.
+- [ ] **Glass surfaces.** Agreed: four styles beside today's solid look: Clear Glass with light bent at the edges, Frosted (pure blur, no bend, no dark line at the rim), Cover Tint, Edge Light. A mockup on the real app exists. Proposed: two materials. Panes (header, player, list header, menus, sheets, toasts) are glass; selected rows are the same glass in the accent colour. Controls are raised when pressed (buttons, chips, Play, icon tiles) and sunken when filled in or read (search, seek bar, stat cards). Text with nothing behind it (track rows, sidebar) gets Soft Shade: a blurred, darker patch behind the whole group that fades out, growing out of the Readability setting's Auto. Open: selected rows, raised or sunken stat cards, Soft Shade and whether the solid look gets it too, what is shown first, and whether glass darkens itself over bright pictures. First step when agreed: measure on a phone what the bending and the blurs cost while a background moves; browsers that cannot bend (Firefox, Safari) and slow phones get Frosted.
+  For the build: the browser's blur lets the sharp picture back in at the right and bottom edges, so a blurred layer is larger than its pane and clipped.
 
 ## Later
 
