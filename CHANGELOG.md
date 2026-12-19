@@ -9,6 +9,11 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.14] - 2026-12-20
+
+### Upgrading
+- Update the server, the Android app and the desktop app. Older apps keep working with the new server.
+
 ### Changed
 - The server or the music folder away, and changes not sent yet, show as a small pill under the top bar instead of a card that moved the page: Library Away shrinks to an icon after 5 seconds, a tap says what is wrong. An import's pill gives way to it and comes back with the current count.
 - Android app: the Music Folder is always there, and one Server row in Settings › Library says whether a server is connected, with Connect, Change Server and Disconnect. It replaces This Phone's Library.
@@ -22,6 +27,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ### Fixed
 - An import's pill no longer stands still when the server did not answer once.
 - On phones the sliders and wide buttons in Settings start under their label again.
+- The trim times in Import stand together as one range and end at the card's edge.
 - The pin on an artist's picture sits at its edge on phones too, not near the middle.
 - The cover in the metadata editor is square.
 
