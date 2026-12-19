@@ -73,12 +73,16 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 - [x] **Release the plugins:** ametone-spotdl 1.3.0, ametone-ytdlp 1.3.0, ametone-archive 1.4.0 (and Ametone's pin for it), ametone-livemusic 1.3.0.
 - [x] **Design review of the rest, after the items above:** Settings, Stats and the share pages, with the same review as Import and Library. One combined report of its findings for the owner to decide on; a release may follow.
 
-### Waiting for a decision
+### Agreed, not started
 
 - [ ] **The Library tab goes to the top.** A press on Library while the Library is open does nothing to the scroll (`KeptPages.tsx` only puts each page's scroll back). To build: a press on the tab of the page already open scrolls it to the top, smoothly (at once with reduced motion); coming from another tab keeps the scroll as today. The same for Stats and Settings.
-- [ ] **A tap on the playing track starts it over.** Today it plays and pauses (`toggleTrack` in `playback.ts`, used by the library's and the Shared lists' rows). Open: what a tap on a paused track does (go on from where it is, or start over).
-- [ ] **Shuffle and Repeat go off when the player closes.** Today they stay for good, also after the player is closed or the list ends (`closeHere` leaves them, `saveModes` keeps them on the device), so a list's Shuffle button leaves Shuffle on for the next tap days later. To build: closing the player (×, the swipe, the end of the list) turns both off; a restart of the app with the player open keeps them (PLY-48). Open: whether an hour without playing counts as closed too.
-- [ ] **The "+" in Browse's tabs is centred.** It is a text character (`BrowseTabs.tsx`), placed by the font's line, so it sits 0.5 to 1.7 px low, depending on the screen. To build: an icon like every other button's.
+- [ ] **A tap on the loaded track always starts it over**, playing or paused, in every track list (`toggleTrack` in `playback.ts`, used by the library's and the Shared lists' rows). Play and pause stay on the player, the logo and the keys.
+- [ ] **Shuffle and Repeat go off when the player is done.** Today they stay for good, also after the player is closed or the list ends (`closeHere` leaves them, `saveModes` keeps them on the device). To build: both go off when the player closes (×, the swipe, the end of the list) and after an hour without playing, the hour of PLY-52. After that hour the track and its position stay. A restart within the hour keeps both (PLY-48).
+- [ ] **Icons are icons.** The "+" in Browse's tabs is a text character (`BrowseTabs.tsx`) placed by the font's line, so it sits 0.5 to 1.7 px low, depending on the screen. It is the only one: of 96 kinds of icon buttons all others are pictures, centred to half a pixel. To build: the "+" as an icon; a rule in `docs/spec/visual-language.md` (a symbol that stands alone in a button is an icon component, never a typed character, and its middle is the button's middle to half a pixel); a guard that finds typed symbols in the code and measures the icon buttons on the main pages.
+
+### Waiting for a decision
+
+- [ ] **Glass surfaces.** Styles for the grey surfaces (header, player, list header, menus, sheets, and the small parts on them), beside today's solid look: Clear Glass with light bent at the edges, Frosted, Cover Tint, Rain Glass, Edge Light. A mockup on the real app exists. Open: which styles, how much of the app, what is shown first, and whether the glass darkens itself over bright pictures (without it small grey text falls to 2.4 to 1, with it 5.7). First step when agreed: measure on a phone what the bending costs while a background moves; browsers that cannot bend (Firefox, Safari) and slow phones get Frosted.
 
 ## Later
 
