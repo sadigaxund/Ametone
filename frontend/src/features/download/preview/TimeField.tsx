@@ -22,8 +22,10 @@ export function TimeField({ label, value, onCommit }: Props) {
   };
   return (
     <span
-      className={`inline-flex border-b tabular-nums transition-colors ${bad ? "border-danger" : draft !== null ? "border-primary" : "border-transparent hover:border-border"}`}
+      className={`relative inline-flex h-[1.8125rem] items-center border-b tabular-nums transition-colors ${bad ? "border-danger" : draft !== null ? "border-primary" : "border-transparent hover:border-border"}`}
     >
+      {/* The time itself sets the width, so nothing stands beside it; typing never changes it. */}
+      <span aria-hidden className="invisible px-px text-xs">{formatTime(value)}</span>
       <Input
         variant="bare"
         size="sm"
@@ -32,7 +34,7 @@ export function TimeField({ label, value, onCommit }: Props) {
         inputMode="numeric"
         autoComplete="off"
         spellCheck={false}
-        className="h-7 w-[5.5ch] px-0 text-center"
+        className="absolute inset-0 h-7 w-full px-0 text-center"
         value={shown}
         onFocus={(e) => { setDraft(formatTime(value)); e.currentTarget.select(); }}
         onChange={(e) => setDraft(e.target.value)}

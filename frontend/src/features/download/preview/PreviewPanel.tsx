@@ -53,8 +53,8 @@ export function PreviewPanel() {
           )}
           <span className="flex-1" />
           {duration > 0 && !waits && (
-            <span className="flex items-center gap-1.5 whitespace-nowrap text-xs text-muted">
-              Trim
+            <span className="flex items-center gap-1 whitespace-nowrap text-xs text-muted">
+              <span className="mr-1">Trim</span>
               <TimeField label="Trim start" value={start} onCommit={(t) => { applyRange(Math.min(Math.max(0, t), end - 1), end, "start"); commitRangeKnob(0); }} />
               <span aria-hidden>–</span>
               <TimeField label="Trim end" value={end} onCommit={(t) => { applyRange(start, Math.max(Math.min(duration, t), start + 1), "end"); commitRangeKnob(1); }} />

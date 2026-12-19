@@ -75,7 +75,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ### Agreed, not started
 
-- [ ] **Speed test of the glass cards on the phone**, before a release: scrolling Settings, Stats and Import with Frosted. Too slow: the cards and the list header change together, so they always match.
+Nothing at the moment.
 
 ## Later
 
