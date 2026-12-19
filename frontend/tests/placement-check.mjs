@@ -20,18 +20,27 @@ for (const t of ["Alpha", "Bravo", "Charlie"]) await srv.upload({ id: `pl${t}`, 
 await srv.api("POST", "/playlists", { name: "Evening" });
 const browser = await chromium.launch({ args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required"] });
 
-/** Where the capitals' ink is, against the field's middle, in CSS pixels. */
-async function inkOff(page, field, k) {
-  await field.evaluate((e) => { e.dataset.was = e.value; e.dataset.type = e.type; if (e.type !== "text") e.type = "text"; e.value = "HHHHH"; e.style.caretColor = "transparent"; });
-  const box = await field.boundingBox();
-  const left = await field.evaluate((e) => parseFloat(getComputedStyle(e).paddingLeft) + 1);
+/** Where the capitals' ink of a field or a button is, against its middle, in CSS pixels. */
+async function inkOff(page, el, k) {
+  await el.evaluate((e) => {
+    if (e.matches("input")) { e.dataset.was = e.value; e.dataset.type = e.type; if (e.type !== "text") e.type = "text"; e.value = "HHHHH"; e.style.caretColor = "transparent"; return; }
+    const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) if (n.data.trim()) { window.__was = [n, n.data]; n.data = "HHHHH"; return; }
+  });
+  const box = await el.boundingBox();
+  const left = await el.evaluate((e) => (e.matches("input") ? parseFloat(getComputedStyle(e).paddingLeft) + 1 : (() => { const r = document.createRange(); r.selectNodeContents(window.__was[0]); return r.getBoundingClientRect().left - e.getBoundingClientRect().left; })()));
   const y = Math.floor(box.y); // whole pixels, so the picture is not resampled
   const clip = { x: Math.ceil(box.x + left), y, width: 34, height: Math.ceil(box.height) + 1 };
   const shot = async () => (await page.screenshot({ clip, animations: "disabled" })).toString("base64");
   const a = await shot();
-  await field.evaluate((e) => { e.style.webkitTextFillColor = "transparent"; });
+  await el.evaluate((e) => { e.style.webkitTextFillColor = "transparent"; });
   const b = await shot();
-  await field.evaluate((e) => { e.style.webkitTextFillColor = ""; e.value = e.dataset.was; if (e.dataset.type !== "text") e.type = e.dataset.type; });
+  await el.evaluate((e) => {
+    e.style.webkitTextFillColor = "";
+    if (!e.matches("input")) return void (window.__was[0].data = window.__was[1]);
+    e.value = e.dataset.was;
+    if (e.dataset.type !== "text") e.type = e.dataset.type;
+  });
   return page.evaluate(async ([a, b, h, k, y]) => {
     const read = async (s) => { const i = new Image(); i.src = `data:image/png;base64,${s}`; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height); };
     const [p, q] = [await read(a), await read(b)], rows = [];
@@ -76,9 +85,15 @@ async function size([label, width, height, k]) {
       if (!(await f.isVisible())) continue;
       await f.evaluate((e) => e.scrollIntoView({ block: "center" }));
       await sleep(60);
-      const b = await f.boundingBox();
+      let b = await f.boundingBox();
+      for (let n = 0, was; n < 12 && was !== b.y; n++) { was = b.y; await sleep(90); b = await f.boundingBox(); } // the page still loads
       let off = await inkOff(p, f, k);
-      if (Math.abs(off) > 1) { await sleep(400); off = await inkOff(p, f, k); } // the page moved while it was measured
+      for (let n = 0; n < 3 && Math.abs(off) > 1; n++) { // the page grew after the field was put in the middle
+        await sleep(500);
+        await f.evaluate((e) => e.scrollIntoView({ block: "center" }));
+        await sleep(100);
+        off = await inkOff(p, f, k);
+      }
       if (off !== null) fields.push([Math.round(b.height), +off.toFixed(2), await f.evaluate((e) => e.getAttribute("aria-label") || e.placeholder || e.id)]);
     }
   };
@@ -122,6 +137,9 @@ async function size([label, width, height, k]) {
   await p.addStyleTag({ content: "[role=region][data-player-bar] { visibility: hidden !important; }" }); // it covers fields at the page's end
   await read();
   await look();
+  const parts = [];
+  for (const b of (await p.locator("[role=radiogroup] > label:visible").all()).slice(0, 6)) { await b.evaluate((e) => e.scrollIntoView({ block: "center" })); parts.push(+(await inkOff(p, b, k)).toFixed(2)); }
+  check(parts.length > 3 && parts.every((o) => Math.abs(o) <= (k % 1 ? 0.95 : 0.6)), `${label}: labels in switch rows are in the middle (${[...new Set(parts)].join(" ")})`);
   const knobs = await p.evaluate(() => { const f = (e) => { const r = e.getBoundingClientRect(), n = e.firstElementChild.getBoundingClientRect(); return { on: e.dataset.state === "checked", g: [e.dataset.state === "checked" ? r.right - n.right : n.left - r.left, n.top - r.top, r.bottom - n.bottom] }; }; return [...document.querySelectorAll("button[role=switch]")].filter((e) => e.checkVisibility()).map(f); });
   const bad = knobs.filter((x) => Math.max(...x.g) - Math.min(...x.g) > 0.6);
   check(knobs.some((x) => x.on) && knobs.some((x) => !x.on) && !bad.length, `${label}: ${knobs.length} switches have even gaps, on and off ${JSON.stringify(bad.slice(0, 2))}`);
@@ -141,6 +159,9 @@ async function size([label, width, height, k]) {
   await sleep(500);
   await read();
   await look();
+  const labels = [];
+  for (const b of await p.locator("[role=dialog] button.h-10:has(.text-trim-cap)").all()) labels.push(+(await inkOff(p, b, k)).toFixed(2));
+  check(labels.length > 1 && labels.every((o) => Math.abs(o) <= 0.6), `${label}: the dialog's button labels are in the middle (${labels.join(" ")})`);
   const high = Object.entries(Object.groupBy(fields, ([h]) => h)).map(([h, v]) => `${h} px: ${[...new Set(v.map((x) => (Math.abs(x[1]) > 0.75 ? `${x[1]} (${x[2]})` : x[1])))].join(" ")}`);
   check(fields.length > 3 && fields.every(([, o]) => Math.abs(o) <= (k % 1 ? 1.3 : 0.75)) && fields.filter(([, o]) => Math.abs(o) > 0.7).length <= fields.length / 4, `${label}: ${fields.length} fields, their text in the middle to 0.7 px (a device pixel more for a few at 125 and 150 %) (${high.join(", ")})`);
   const off = icons.filter((i) => Math.abs(i.dx) > 0.75 || Math.abs(i.dy) > 0.75).map((i) => `${i.icon} "${i.name}" ${i.dx.toFixed(2)} ${i.dy.toFixed(2)}`);

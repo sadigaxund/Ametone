@@ -17,6 +17,7 @@ Asking and deciding
 - Answer the questions of a long message first. A question is not approval: change what works only on an explicit yes, one change at a time, with evidence.
 - A decision goes into `docs/plan.md` or the spec in the same turn, and is ticked in the commit that builds it. `docs/spec/` says only what the app does; plans and ways of working never go there.
 - A reported regression: find the cause and say it, then fix it. A fix is claimed only after reproducing the symptom and seeing it gone. Say what is left unfinished.
+- A fix is for the kind, not the instance: before fixing one part, look for every other place built the same way (the same component, the same classes, the app's own parts, phone and computer) and fix them together, through one shared component or rule. What belongs to the library goes there for all its parts, not only the one seen here. Placement is measured from pixels at 100, 125, 150 and 200 %, on a large screen and on a phone, before and after: browsers round text to whole pixels, so a change can do nothing or make it worse.
 - An issue is named only after reading the code that produces it: give the file and line. A guess from a screenshot or a description is labelled unconfirmed and is never fixed on that basis.
 - No subagents unless the owner asks; their output is checked first.
 
