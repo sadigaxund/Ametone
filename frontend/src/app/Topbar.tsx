@@ -76,7 +76,7 @@ export function Topbar({ view }: Props) {
   // The selection bar replaces the tabs: lay the bar out again either way.
   useFit(box, `${view}:${tabs.length}:${selecting}`);
   return (
-    <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
+    <header data-pane="bar" className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
       <div ref={box} data-fit="full" data-topbar="" className="group/bar relative mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
         {/* Tracks selected: the bar turns into the selection bar. */}
         {selecting ? <SelectionBar /> : <>

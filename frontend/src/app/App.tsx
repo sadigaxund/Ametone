@@ -33,6 +33,7 @@ import { TrackSheet } from "@/features/library/TrackSheet";
 import { FolderAccessBanner } from "@/features/library/FolderAccessBanner";
 import { FolderQuestion } from "@/features/library/FolderQuestion";
 import { useAccent } from "@/features/backdrop/accent";
+import { useSurfaceLook } from "@/features/surface/useSurfaceLook";
 import { useLogoIcons } from "@/app/Logo";
 import { serverLink } from "@/api";
 import { followQueue } from "@/features/download/source/importQueue";
@@ -59,6 +60,7 @@ function Shell() {
   useEffect(startShortcuts, []); // Space, the arrows, Ctrl+S outside text fields (app/shortcuts.ts)
   useEffect(startAmbient, []); // Background Sound follows the music from here on (it stays silent while off)
   useAccent(); // Settings › Display › Accent: Rain Blue, the image's hue or a hue you pick
+  useSurfaceLook();
   useLogoIcons(); // the tab and window icons in the same colour
 
   // Library exists in server-save mode, Settings also in the desktop app; fall back once config is known.

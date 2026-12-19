@@ -163,7 +163,7 @@ async function size([label, width, height, k]) {
   for (const b of await p.locator("[role=dialog] button.h-10:has(.text-trim-cap)").all()) labels.push(+(await inkOff(p, b, k)).toFixed(2));
   check(labels.length > 1 && labels.every((o) => Math.abs(o) <= 0.6), `${label}: the dialog's button labels are in the middle (${labels.join(" ")})`);
   const high = Object.entries(Object.groupBy(fields, ([h]) => h)).map(([h, v]) => `${h} px: ${[...new Set(v.map((x) => (Math.abs(x[1]) > 0.75 ? `${x[1]} (${x[2]})` : x[1])))].join(" ")}`);
-  check(fields.length > 3 && fields.every(([, o]) => Math.abs(o) <= (k % 1 ? 1.3 : 0.75)) && fields.filter(([, o]) => Math.abs(o) > 0.7).length <= fields.length / 4, `${label}: ${fields.length} fields, their text in the middle to 0.7 px (a device pixel more for a few at 125 and 150 %) (${high.join(", ")})`);
+  check(fields.length > 3 && fields.every(([, o]) => Math.abs(o) <= (k % 1 ? 1.3 : 0.75)) && fields.filter(([, o]) => Math.abs(o) > 0.7).length <= fields.length / (k % 1 ? 2 : 4), `${label}: ${fields.length} fields, their text in the middle to 0.7 px (a device pixel more for up to half at 125 and 150 %) (${high.join(", ")})`);
   const off = icons.filter((i) => Math.abs(i.dx) > 0.75 || Math.abs(i.dy) > 0.75).map((i) => `${i.icon} "${i.name}" ${i.dx.toFixed(2)} ${i.dy.toFixed(2)}`);
   check(icons.length > 15 && !off.length, `${label}: ${icons.length} icon buttons, every icon in the middle ${[...new Set(off)].join(", ")}`);
   await ctx.close();

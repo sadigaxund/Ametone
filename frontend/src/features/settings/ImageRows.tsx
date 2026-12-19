@@ -11,13 +11,13 @@ import { InfoLabel } from "./InfoLabel";
 
 const FIT_OPTIONS = [{ value: "fill", label: "Fill" }, { value: "fit", label: "Whole Image" }] as const satisfies readonly { value: ImageFit; label: string }[];
 const READ_OPTIONS = [
-  { value: "band", label: "Band" }, { value: "auto", label: "Auto" }, { value: "both", label: "Both" }, { value: "off", label: "Off" },
+  { value: "band", label: "Band" }, { value: "auto", label: "Soft Shade" }, { value: "both", label: "Both" }, { value: "off", label: "Off" },
 ] as const satisfies readonly { value: Readability; label: string }[];
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 const FIT_INFO = "• Fill: covers the whole screen. Adjust picks which part you see.\n• Whole Image: shows all of the picture.";
 const READ_INFO =
-  "Darkens the picture behind text so it is easier to read.\n• Band: the middle of the screen.\n• Auto: only behind the cards.\n• Both: the two together.";
+  "Darkens the picture behind text so it is easier to read.\n• Band: the middle of the screen.\n• Soft Shade: around the content, fading out slowly.\n• Both: the two together.";
 
 /** Settings › Display, when Your Image is the background. */
 export function ImageRows() {

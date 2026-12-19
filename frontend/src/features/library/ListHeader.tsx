@@ -95,7 +95,7 @@ export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover,
     </>
   );
   return (
-    <header ref={edge} className="@container relative min-w-0 overflow-hidden rounded-ui border border-border">
+    <header ref={edge} data-pane="header" className="@container relative min-w-0 overflow-hidden rounded-ui border border-border">
       <AmbientBackdrop src={cover || null} color="var(--color-primary)" className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 p-4 @lg:gap-x-5 @lg:p-5">
         {live && (
           <div className="absolute right-3 top-3 z-10 grid size-8 place-items-center rounded-full bg-bg/50 text-primary">

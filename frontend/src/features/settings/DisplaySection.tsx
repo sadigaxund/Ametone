@@ -8,6 +8,7 @@ import { LookPicker } from "./LookPicker";
 import { LookRows } from "./LookRows";
 import { AccentRows } from "./AccentRows";
 import { ImageRows } from "./ImageRows";
+import { SurfaceRows } from "./SurfaceRows";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
@@ -17,7 +18,7 @@ const SCALE_OPTIONS = UI_SCALES.map((v) => ({ value: v, label: v === "auto" ? "A
 export function DisplaySection() {
   const scale = useUiScale();
   const phone = useMediaQuery(PHONE_UI_QUERY) || APP_BUILD;
-    const rain = useRain();
+  const rain = useRain();
   const look = useBackdrop();
   return (
     <SettingsSection align="center" controlSize="auto" title="Display" controlWidth="lg" description="This device only.">
@@ -30,7 +31,7 @@ export function DisplaySection() {
       )}
       {/* The Background row and its picture row read as one: no lines above, between or below them. */}
       <div className="!border-b-0">
-        <SettingsRow label={<InfoLabel info="Off when your system asks for less motion. Cards stay solid, so text reads the same on every look.">Background</InfoLabel>} controlWidth="auto" description={<Desc>Behind the page.</Desc>}>
+        <SettingsRow label={<InfoLabel info="Off when your system asks for less motion. Cards stay solid, so text in them reads the same on every look.">Background</InfoLabel>} controlWidth="auto" description={<Desc>Behind the page.</Desc>}>
           <span />
         </SettingsRow>
         <LookPicker value={look.look} />
@@ -42,6 +43,7 @@ export function DisplaySection() {
         </>
       )}
       <AccentRows />
+      <SurfaceRows />
       <SettingsRow label={<InfoLabel info="Off when your system asks for less motion.">Rain</InfoLabel>} description={<Desc>Falls behind the page.</Desc>}>
         <SegmentedControl<RainLevel> fullWidth size="sm" aria-label="Rain" options={RAIN_OPTIONS} value={rain} onValueChange={setRain} />
       </SettingsRow>

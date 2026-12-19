@@ -3,8 +3,9 @@
 import { create } from "zustand";
 import type { ImagePrefs } from "./prefs";
 
-/** The Darkness this picture would need for grey text in Auto (set by the image layer; a hint under the slider). */
-export const useReadFloor = create<{ floor: number }>(() => ({ floor: 0 }));
+/** Set by the image layer: the Darkness this picture would need for grey text (a hint under the slider), and how bright
+ *  it is on the screen (Surfaces darkens its glass by it). */
+export const useReadFloor = create<{ floor: number; bright: number }>(() => ({ floor: 0, bright: 0.16 }));
 
 export interface Box { x: number; y: number; w: number; h: number }
 
@@ -23,7 +24,7 @@ const fall = (t: number, ease: number) => {
   return 1 - ((1 - ease) * u + ease * u * u * (3 - 2 * u));
 };
 
-/** The content's own boxes (Auto): the first card-like boxes under #app-main, a few levels down. */
+/** The content's own boxes (Soft Shade): the first card-like boxes under #app-main, a few levels down. */
 export function contentBoxes(): Box[] {
   const main = document.getElementById("app-main");
   if (!main) return [];
@@ -95,7 +96,7 @@ const lin = (c: number) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 
 /** Relative luminance (WCAG) of an sRGB colour. */
 export const luminance = ([r, g, b]: readonly number[]) => 0.2126 * lin(r ?? 0) + 0.7152 * lin(g ?? 0) + 0.0722 * lin(b ?? 0);
 
-/** How bright the picture on screen is after Dim: the luminance 90% of it stays under. Auto takes one even darkness from
+/** How bright the picture on screen is after Dim: the luminance 90% of it stays under. Soft Shade takes one even darkness from
  *  it, enough for the quietest text (4.5:1). */
 export interface Luma { bright: number }
 
@@ -118,7 +119,7 @@ export function lumaGrid(img: HTMLImageElement, vw: number, vh: number, place: {
   return { bright: all[Math.floor(all.length * 0.9)] ?? 0 };
 }
 
-/** The Darkness Auto would need on this picture for muted text (luminance `textLum`) to read at 4.5:1 on its bright
+/** The Darkness Soft Shade would need on this picture for muted text (luminance `textLum`) to read at 4.5:1 on its bright
  *  parts, over a tint of luminance `tintLum`. Only a hint under the slider: a floor took the slider away (owner). */
 export function darknessFloor(luma: Luma | null, textLum: number, tintLum: number): number {
   const maxBg = Math.max(0, (textLum + 0.05) / 4.5 - 0.05);
@@ -140,7 +141,7 @@ export function paintReadability(c: HTMLCanvasElement, p: ImagePrefs, vw: number
   const hh = H / 2;
   const r = p.bandRound * Math.min(hw, hh);
   const bandFade = Math.max(4, W / 2 - hw + r * 0.5);
-  const auraFade = 56 * k;
+  const auraFade = 110 * k;
   const autoDark = p.bandDark;
   const bx = mergeBoxes(boxes).map((b) => ({ cx: (b.x + b.w / 2) * k, cy: (b.y + b.h / 2) * k, hw: (b.w / 2) * k, hh: (b.h / 2) * k }));
   for (let j = 0; j < H; j++) {
@@ -154,8 +155,8 @@ export function paintReadability(c: HTMLCanvasElement, p: ImagePrefs, vw: number
           d = Math.min(d, outside(i + 0.5, j + 0.5, b.cx, b.cy, b.hw, b.hh, Math.min(12 * k, b.hw, b.hh)));
           if (d <= 0) break;
         }
-        const autoA = fall(Math.max(0, d) / auraFade, 0.8) * autoDark;
-        // Band and Auto together: whichever is darker here.
+        const autoA = fall(Math.max(0, d) / auraFade, 1) * autoDark;
+        // Band and Soft Shade together: whichever is darker here.
         if (autoA > a * dark) { a = 1; dark = autoA; }
       }
       const o = (j * W + i) * 4;

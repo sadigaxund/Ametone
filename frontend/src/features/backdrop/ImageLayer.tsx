@@ -26,10 +26,10 @@ export function ImageLayer() {
   const [W, H] = useViewport();
   const dim = Math.max(p.dim, minDim(data.brightness));
   const at = p.fit === "fill" && data.width && data.height ? placeImage(W, H, data.width, data.height, p.zoom, p.focusX, p.focusY) : null;
-  // What the screen shows under the layer (the image as placed, dimmed), for Auto's contrast; remade when that changes.
+  // What the screen shows under the layer (the image as placed, dimmed), for Soft Shade's contrast; remade when that changes.
   const atKey = at ? `${at.x},${at.y},${at.w},${at.h}` : p.fit;
   useEffect(() => {
-    if (!url || p.readability === "off" || p.readability === "band") { useReadFloor.setState({ floor: 0 }); return; }
+    if (!url) { useReadFloor.setState({ floor: 0, bright: 0.16 }); return; }
     let live = true;
     const img = new Image();
     img.onload = () => {
@@ -41,7 +41,8 @@ export function ImageLayer() {
       const place = at ?? { x: (W - iw * s) / 2, y: (H - ih * s) / 2, w: iw * s, h: ih * s };
       const bg = toRgb(getComputedStyle(document.documentElement).getPropertyValue("--color-bg").trim() || "#111");
       const muted = toRgb(getComputedStyle(document.documentElement).getPropertyValue("--color-muted").trim() || "#999");
-      useReadFloor.setState({ floor: darknessFloor(lumaGrid(img, W, H, place, bg, dim), luminance(muted), luminance(bg)) });
+      const luma = lumaGrid(img, W, H, place, bg, dim), shaded = p.readability === "auto" || p.readability === "both";
+      useReadFloor.setState({ floor: shaded ? darknessFloor(luma, luminance(muted), luminance(bg)) : 0, bright: luma?.bright ?? 1 });
     };
     img.src = url;
     return () => { live = false; };
@@ -59,7 +60,7 @@ export function ImageLayer() {
     };
     draw();
     addEventListener("resize", draw);
-    // Auto follows the content: redraw when it moves or changes size.
+    // Soft Shade follows the content: redraw when it moves or changes size.
     const auto = p.readability !== "band";
     const main = document.getElementById("app-main");
     const ro = auto && main ? new ResizeObserver(draw) : null;

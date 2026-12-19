@@ -144,6 +144,13 @@ when the list ends, and after an hour without playing.
 
 Press the tab of the page you are on to go back to its top.
 
+## Look
+
+Settings › Display holds how the app looks on this device: the background (or your own picture), the colour, the rain,
+and **Surfaces**, how the bars, menus, player and buttons look. **Solid** is plain. **Frosted** blurs what is behind,
+**Clear** is thick glass that bends it (on computers, in Chrome or the desktop app), and **Cover** is glass in the colour
+of the cover that plays. The glass is always dark enough to read; **Glass Darkness** makes it darker.
+
 ## Keyboard
 
 Outside text fields: **Space** plays or pauses (in Import, the preview of the open track), the **arrow keys** move

@@ -45,6 +45,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
         aria-label="Now playing"
         data-player-bar
         data-player-island-bar
+        data-pane="island"
         ref={ref}
         {...swipe}
         className="backdrop-blur-ui touch-pan-y fixed inset-x-2 bottom-[calc(var(--spacing-safe-bottom)+0.5rem)] z-[var(--z-dropdown)] flex h-14 items-center gap-3 overflow-hidden rounded-[var(--radius-island)] border border-border/80 bg-surface-opaque/85 pl-[calc(0.375rem-1px)] pr-1.5 shadow-lg"
@@ -67,6 +68,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
       role="region"
       aria-label="Now playing"
       data-player-bar
+      data-pane="dock"
       className="pb-safe-bottom fixed inset-x-0 bottom-0 z-[var(--z-dropdown)] overflow-hidden border-t border-border bg-surface-opaque"
     >
       <AmbientBackdrop src={smallCover(track)} className="flex h-16 items-center gap-3 pr-3">

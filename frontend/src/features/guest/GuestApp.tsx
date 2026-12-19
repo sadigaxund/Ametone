@@ -4,6 +4,7 @@ import { NowPlayingLogo } from "@/app/NowPlayingLogo";
 import { queryClient } from "@/app/queryClient";
 import { ToastHost } from "@/app/toast";
 import { useAccent } from "@/features/backdrop/accent";
+import { useSurfaceLook } from "@/features/surface/useSurfaceLook";
 import { useLogoIcons } from "@/app/Logo";
 import { Backdrop } from "@/features/backdrop/Backdrop";
 import { PlayerChrome } from "@/features/player";
@@ -13,6 +14,7 @@ import { OpenInApp } from "./OpenInApp";
 /** Guest mode's shell: the logo instead of tabs, the shared list, the same player, fog and rain behind. */
 export function GuestApp() {
   useAccent(); // the link's picture gives the accent (features/guest/background.ts)
+  useSurfaceLook();
   useLogoIcons(); // the tab and window icons in the same colour
   return (
     <QueryClientProvider client={queryClient}>
@@ -21,7 +23,7 @@ export function GuestApp() {
           <ToastHost />
           <div className="relative isolate min-h-full bg-bg text-fg">
             <Backdrop />
-            <header className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
+            <header data-pane="bar" className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
               <div className="mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-2.5 px-3 sm:px-6">
                 {/* The live logo, as in the app: its bars follow the music, a tap pauses or resumes. */}
                 <NowPlayingLogo home={location.hash} homeLabel="Ametone" className="size-9" />

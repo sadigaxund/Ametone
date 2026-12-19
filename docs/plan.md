@@ -75,15 +75,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ### Agreed, not started
 
-- [ ] **Glass surfaces.** Three styles beside today's solid look, chosen in Settings › Display; the solid look stays the default. A mockup on the real app exists.
-  - Clear Glass (light bent at the edges), Frosted (pure blur, no bend, no dark line at the rim), Cover Tint (colour from the cover that plays).
-  - Panes (header, player, list header, menus, sheets, toasts, the search field on the page) are glass with one thin, quiet rim. Every surface draws exactly one line: the glass rim or its own border, never both. That holds for every part (stat cards, buttons, rows, search): a border and a ring in the shadow sit one pixel apart and look doubled. A guard counts the lines at the edge of each kind of surface. The search field's glass is blurred more and darker than a pane's, with a lighter placeholder, so the hint reads over any picture.
-  - Selected rows are the same glass in the accent colour, with only their own accent border.
-  - Buttons, chips, Play and icon tiles are slightly raised. Held, they flatten in 80 ms (slightly smaller, the shadow closes) and rise back in 240 ms without passing their full size (an overshoot makes the icon shake at the end); a quick tap still shows the whole movement; in a group only the pressed part answers; no movement with reduced motion.
-  - Stat cards and the seek bar are a flat light film. Nothing is sunken, and no list gets a pane.
-  - Text with nothing behind it gets a text shadow that follows the letters (three layers, none wider than 8 px; painting text costs about six times as much as without, so it is tried on a phone, and one layer of about 4 px is the fallback) and a slightly lighter grey, with every background, in the solid look too. The shadow must fade out on all sides: shortened names (`truncate`) hide whatever leaves their box and cut it into a rectangle, so the box gets room for the shadow without moving the text. Soft Shade, a blurred shade with a long fade, replaces Readability's Auto.
-  - Glass darkens itself over bright pictures so that small text never falls under 4.5 to 1, with a slider to go darker.
-  - Measured on a phone (Galaxy S22+, 32 tracks scrolling over the rain with the player open; today's look 52 frames a second). The three-layer text shadow costs nothing that shows (51), so it is the one to build. Frosted is as fast as today when only the header, the player and the list header have the large blurred layer (50 to 51); with it on the search field and the selected row too it drops to 40. Bent light does not work there: 12 to 13, and 20 with only the header and the player bent. So phones get Frosted in place of Clear Glass and Cover Tint's bend, and so do browsers that cannot bend (Firefox, Safari). The search field and the selected row are tinted, without a blurred layer of their own. The browser's blur lets the sharp picture back in at the right and bottom edges, so a blurred layer is larger than its pane and clipped.
+Nothing at the moment.
 
 ## Later
 

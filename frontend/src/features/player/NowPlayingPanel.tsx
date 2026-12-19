@@ -10,7 +10,7 @@ import { smallCover } from "./PlayerCover";
 export function NowPlayingPanel({ onOpen }: { onOpen?: () => void }) {
   const track = usePlayer((s) => s.track);
   return (
-    <Card role="region" aria-label="Now playing" className="group relative isolate flex min-h-0 flex-col overflow-hidden">
+    <Card data-pane="player" role="region" aria-label="Now playing" className="group relative isolate flex min-h-0 flex-col overflow-hidden">
       <AmbientBackdrop src={track ? smallCover(track) : null} className="flex min-h-0 flex-col">
         {track ? (
           <>

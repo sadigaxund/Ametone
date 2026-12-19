@@ -1,0 +1,66 @@
+/* Settings › Display › Surfaces (features/surface): html[data-glass] is frosted, clear or tint. Every surface draws one
+   line: the glass's rim or its own border, never both. */
+html[data-glass] { --glass-rgb: 20 22 32; --glass-blur: 14px; --glass-line: rgb(255 255 255 / 0.13); --glass-muted: oklch(0.8 0.025 257); }
+html[data-glass="clear"] { --glass-rgb: 14 16 24; --glass-blur: 1px; }
+html[data-glass="tint"] { --glass-blur: 5px; }
+
+/* A pane's glass is a layer under its content. The blur lets the sharp picture back in at its edges, so the layer is
+   larger than the pane and cut to it. */
+html[data-glass] [data-pane] { isolation: isolate; border-color: var(--glass-line); background: none; --ground-muted: var(--glass-muted); --color-muted: var(--glass-muted); text-shadow: none; }
+html[data-glass] [data-pane]:not([data-pane="bar"], [data-pane="dock"], [data-pane="island"]) { position: relative; }
+html[data-glass] [data-pane]::before {
+  content: ""; position: absolute; z-index: -1; inset: -43px; pointer-events: none;
+  clip-path: inset(42px round var(--pane-r, var(--radius-ui)));
+  background: rgb(var(--glass-rgb) / var(--glass-page));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.25); backdrop-filter: blur(var(--glass-blur)) saturate(1.25);
+}
+html[data-glass="tint"] [data-pane]::before { background: oklch(0.21 0.055 var(--glass-hue) / var(--glass-page)); }
+html[data-glass] :is([data-pane="bar"], [data-pane="dock"], [data-pane="island"])::before { background: rgb(var(--glass-rgb) / var(--glass-over)); }
+html[data-glass="tint"] :is([data-pane="bar"], [data-pane="dock"], [data-pane="island"])::before { background: oklch(0.21 0.055 var(--glass-hue) / var(--glass-over)); }
+html[data-glass] [data-pane="bar"] { --pane-r: 0px; }
+html[data-glass] [data-pane="island"] { --pane-r: var(--radius-island); -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* The cover's own colours behind a pane give way to the glass. */
+html[data-glass] [data-pane] > div > [aria-hidden].-z-10, html[data-glass] [data-pane] > [aria-hidden].-z-10 { display: none; }
+
+/* Bent: the layer is as large as the pane, with a filter and a rim of its size. */
+html[data-bending] [data-pane][data-bend] { border-color: transparent; }
+html[data-bending] [data-pane][data-bend]::before { inset: -1px; clip-path: none; border-radius: var(--pane-r, var(--radius-ui)); -webkit-backdrop-filter: blur(var(--glass-blur)) var(--bend); backdrop-filter: blur(var(--glass-blur)) var(--bend); }
+html[data-bending] [data-pane="bar"][data-bend]::before { inset: 0 0 -1px; }
+html[data-bending] [data-pane][data-bend]::after { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: var(--rim) 0 0 / 100% 100% no-repeat; pointer-events: none; }
+html[data-bending] [data-pane="bar"][data-bend]::after { inset: 0 0 -1px; }
+
+/* Menus, popovers, lists, sheets and toasts of the library. */
+html[data-glass] body :is(.backdrop-blur-ui.bg-surface-elevated:not([data-player]), [role="menu"], [role="listbox"].backdrop-blur-ui, [data-slot="select-content"], .rounded-full.bg-surface-opaque.shadow-elevated) {
+  background: rgb(var(--glass-rgb) / max(var(--glass-over), 0.8)); border-color: var(--glass-line); --color-muted: var(--glass-muted);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25); backdrop-filter: blur(14px) saturate(1.25);
+}
+html[data-glass="tint"] body :is(.backdrop-blur-ui.bg-surface-elevated:not([data-player]), [role="menu"], [role="listbox"].backdrop-blur-ui, [data-slot="select-content"], .rounded-full.bg-surface-opaque.shadow-elevated) { background: oklch(0.21 0.045 var(--glass-hue) / max(var(--glass-over), 0.8)); }
+
+/* The search field on the page: darker than a pane, its hint lighter. Blurred on computers, on phones only tinted. */
+html[data-glass] #app-main input[type="search"] { background: rgb(14 17 26 / max(var(--glass-page), 0.62)); border-color: var(--glass-line); }
+html[data-glass] #app-main input[type="search"]::placeholder { color: oklch(0.84 0.02 257); }
+@media (pointer: fine) { html[data-glass] #app-main input[type="search"] { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); } }
+
+/* The selected row: the same glass in the accent colour, with the accent's line alone. */
+html[data-glass] #app-main [data-active] { background: color-mix(in oklab, var(--color-primary) 26%, rgb(12 14 22 / max(var(--glass-page), 0.7))); --color-muted: var(--glass-muted); text-shadow: none; box-shadow: none; }
+
+/* Buttons stand out a little and go down when pressed: 80 ms down, 240 ms back, never past their size. */
+html[data-glass] :is(button, a).bg-secondary:not([role="switch"]) { background-color: transparent; background-image: linear-gradient(rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.06)), linear-gradient(rgb(20 23 33 / 0.62), rgb(20 23 33 / 0.62)); }
+html[data-glass] :is(button, a):is(.bg-secondary, .bg-primary):not([role="group"] *, [role="switch"]) {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 1px rgb(0 0 0 / 0.3), 0 4px 10px -3px rgb(0 0 0 / 0.45);
+  transition: scale 240ms ease-out, box-shadow 240ms ease-out, filter 240ms ease-out;
+}
+html[data-glass] :is(button, a)[data-pressed] { filter: brightness(0.88); }
+html[data-glass] :is(button, a):is(.bg-secondary, .bg-primary)[data-pressed]:not([role="group"] *) { transition-duration: 80ms; scale: 0.97; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 rgb(0 0 0 / 0), 0 0 0 rgb(0 0 0 / 0); }
+@media (prefers-reduced-motion: reduce) { html[data-glass] :is(button, a):is(.bg-secondary, .bg-primary) { transition: none; scale: none !important; } }
+
+/* Stat cards and the seek bar: a flat film of light. */
+html[data-glass] [data-pane] .\[--color-slider-track\:var\(--color-secondary\)\] { --color-slider-track: rgb(255 255 255 / 0.2); }
+
+/* Text with nothing behind it, on every look: a shadow close to the letters, and a lighter grey. What has its own ground
+   takes both away again. */
+#app-main { --color-muted: oklch(0.77 0.03 257); text-shadow: 0 1px 1px rgb(10 12 20 / 0.55), 0 0 3px rgb(10 12 20 / 0.5), 0 0 8px rgb(10 12 20 / 0.4); }
+#app-main button { text-shadow: inherit; } /* browsers take it off in buttons, which rows are */
+#app-main :is(.bg-surface, .bg-surface-opaque, .bg-surface-elevated, .bg-bg, .bg-secondary, .bg-primary, .story-field, input, textarea, [data-pane]) { --color-muted: var(--ground-muted, oklch(0.711 0.035 257)); text-shadow: none; }
+/* Shortened text hides what leaves its box: room for the shadow, without moving the text. */
+@supports (overflow-clip-margin: 8px) { #app-main .truncate { overflow: clip; overflow-clip-margin: 8px; } }
