@@ -44,9 +44,9 @@ async function inkOff(page, field, k) {
 }
 
 /** Every icon-only button's picture against the button's middle: outlines by their outline, filled shapes by weight. */
-const weigh = () => Promise.all([...document.querySelectorAll("button, a, [role=radiogroup] > label")].filter((e) => e.checkVisibility() && e.querySelectorAll("svg").length === 1 && ![...e.childNodes].some((n) => n.textContent.trim() && !n.classList?.contains("sr-only"))).map(async (e) => {
+const weigh = () => Promise.all([...document.querySelectorAll("button, a, [role=radiogroup] > label")].filter((e) => e.checkVisibility() && e.querySelectorAll("svg").length === 1 && ![...e.childNodes].some((n) => n.textContent.trim() && (n.nodeType === 3 || n.getBoundingClientRect().width > 1))).map(async (e) => {
   const s = e.querySelector("svg"), R = e.getBoundingClientRect(), q = s.getBoundingClientRect();
-  if (!q.width || q.width > 40 || Math.abs(R.width - R.height) > 12) return null;
+  if (!q.width || q.width > 40 || Math.abs(R.width - R.height) > R.height * 0.6) return null;
   const c = s.cloneNode(true), cs = getComputedStyle(s), filled = cs.fill !== "none" && s.classList.contains("fill-current");
   for (const [n, v] of [["xmlns", "http://www.w3.org/2000/svg"], ["width", 240], ["height", 240], ["fill", cs.fill === "none" ? "none" : "#000"], ["stroke", cs.stroke === "none" ? "none" : "#000"]]) c.setAttribute(n, v);
   c.removeAttribute("class"); c.style.color = "#000";
@@ -112,6 +112,10 @@ async function size([label, width, height, k]) {
   await p.keyboard.press("Escape");
   await sleep(500);
 
+  await go("library/browse");
+  const before = icons.length;
+  await look();
+  check(icons.slice(before).some((i) => i.name === "Choose Custom Tags"), `${label}: the "+" of Browse is measured too`);
   await go("library/browse/artist/Tester");
   await look();
   await go("settings");

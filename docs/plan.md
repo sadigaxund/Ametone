@@ -75,8 +75,6 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ### Agreed, not started
 
-- [ ] **A report of the centring and placement fixes**, when they are built: before and after pictures with the measured offsets, for every part changed.
-
 - [ ] **Glass surfaces.** Three styles beside today's solid look, chosen in Settings › Display; the solid look stays the default. A mockup on the real app exists.
   - Clear Glass (light bent at the edges), Frosted (pure blur, no bend, no dark line at the rim), Cover Tint (colour from the cover that plays).
   - Panes (header, player, list header, menus, sheets, toasts, the search field on the page) are glass with one thin, quiet rim. Every surface draws exactly one line: the glass rim or its own border, never both. That holds for every part (stat cards, buttons, rows, search): a border and a ring in the shadow sit one pixel apart and look doubled. A guard counts the lines at the edge of each kind of surface. The search field's glass is blurred more and darker than a pane's, with a lighter placeholder, so the hint reads over any picture.
