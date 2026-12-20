@@ -75,7 +75,16 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ### Agreed, not started
 
-Nothing at the moment.
+The Android app on Google Play, free and without ads. Start on the owner's word.
+
+- [ ] **App bundle:** the release script in ametone-android also makes a signed `.aab`, with the existing signing key. The APK stays as it is.
+- [ ] **Play version:** a build switch that leaves out Settings › Plugins and the sources that come from a server's plugins, apart from the Internet Archive. The APK keeps everything. To settle first: what Import shows there beside a server that has other plugins.
+- [ ] **Privacy policy:** a short public page (GitHub Pages), linked in the app's Settings. The app sends nothing to us; say what goes to the user's own server.
+- [ ] **Check the rules on accounts and encryption:** whether deleting an account has to be possible in the app (accounts live on the user's own server), and how to answer the form's question about encryption (plain `http` is allowed for home servers).
+- [ ] **Store listing:** texts, screenshots (phone, from the demo library), banner and icon.
+- [ ] **Answers for the console's forms:** data safety, content rating, audience, background playback with a short video.
+- [ ] **Test server for reviewers:** openly licensed music and only the Internet Archive plugin.
+- [ ] **Closed test:** at least 12 testers for 14 days in a row, then the request for the public release. The guide's Google Play link is checked when the page is live. A trademark check on "Ametone" before that.
 
 ## Later
 
@@ -84,7 +93,6 @@ Ideas kept for later. Not started until the owner says so.
 - **Edge Light**, a fourth glass style: dark smoked glass with a thin light along its rim in the accent colour. Open: what is lit and what is not (player, selected rows, search, menus); the header only along its lower edge, because the top of a screen may cut it off.
 - **More source plugins:** a link resolver through song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music), Bandcamp, SoundCloud. Not podcasts.
 - **Metadata search:** a new plugin kind that fills and fixes details: MusicBrainz (free, no key, one request a second), AcoustID fingerprints (free key for non-commercial use, needs `fpcalc`), lyrics from LRCLIB. It is also where Genre would come from, since no link source names one: for new tracks in the import queue and for those already in the library. First check how many songs of a real playlist get a sensible genre. Later perhaps recognising a song that plays nearby, which needs a recognition service such as AudD or ACRCloud.
-- **Play Store:** deferred. Needed: an app bundle (`.aab`) from the release script, a privacy policy page linked in the app, the listing (texts, screenshots, banner), a background playback video, a test server for reviewers with openly licensed music and only the Internet Archive plugin, the Play Console forms, the existing signing key uploaded before the first release, a closed test with at least 12 testers for 14 days, and a trademark check on "Ametone" first. Open: what is free and what is paid.
 - **Upload progress:** files picked in This Phone search and Upload to Server show nothing until the end, Choose Files or Folder only a spinner. Idea: a pill in the toast's style under the top bar, apart from toasts (they leave after 3 s): a ring with "12 of 80", opened by a tap (the current file, Stop), "Waiting for the server", and "3 files not imported" with Try Again. Mockups first: that pill, a ring around the Import icon, or a line under the top bar. Open: whether uploads survive a locked screen.
 - **Home screen widget** on Android: cover, title, Previous, Play, Next.
 - **System tray for the desktop app:** closing the window keeps the music playing, the icon offers Show, Play or Pause, Next and Quit; a switch, off by default. On a desktop that shows no tray icons closing still quits.
