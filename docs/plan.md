@@ -77,7 +77,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 - [ ] **Tinted reaches the buttons too.** With Surfaces on Tinted, Play, the toolbar's buttons and its search field, the sidebar's icon tiles, the filter chips and all other neutral buttons take the glass's hue; today they are a fixed grey (`glass.css`, `glass-parts.css`). Ground `oklch(0.32 0.085 var(--glass-hue) / 0.7)` under the light film, the search field `oklch(0.26 0.068 …)`. Switches, the header's button group and the accent's own buttons stay; Solid, Frosted and Clear stay. To check: text and icons at 4.5 to 1 in every hue, pressed and greyed buttons, phone and computer. Rule VIS-34, the guide, `surfaces-check.mjs`.
 
-The Android app on Google Play, free and without ads. Start on the owner's word.
+The Android app on Google Play, without ads. Start on the owner's word.
 
 - [ ] **App bundle:** the release script in ametone-android also makes a signed `.aab`, with the existing signing key. The APK stays as it is.
 - [ ] **Play version:** a build switch that leaves out Settings › Plugins and the sources that come from a server's plugins, apart from the Internet Archive. The APK keeps everything. To settle first: what Import shows there beside a server that has other plugins.
