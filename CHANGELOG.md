@@ -9,7 +9,13 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.16] - 2026-12-20
+
+### Upgrading
+- Update the server, the Android app and the desktop app. Older apps keep working with the new server.
+
 ### Fixed
+- Android app: a fast scroll no longer pulls the whole screen sideways or down, with the bars, the player and the background.
 - Clear and Cover on computers run smoothly: the light is bent only along the edges, where it shows.
 - The player's glass is blurred like the other panes, and no faint line flickers in it beside the playing track.
 - Library Away: Retry has room for its word.
