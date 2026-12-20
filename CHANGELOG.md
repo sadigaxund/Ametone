@@ -9,6 +9,12 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.17] - 2026-12-20
+
+### Upgrading
+- Update the server, the Android app and the desktop app. Older apps keep working with the new server.
+- If you had Cover under Surfaces, choose Cover in Colour too, so the glass keeps following the cover.
+
 ### Changed
 - Surfaces: Tinted takes the place of Cover. Its glass has the colour chosen in Colour, right above; with Cover chosen there it follows the cover as before.
 - Nix: the app menu always opens the installed version, also right after an update. The update that brings this needs one last log out.
