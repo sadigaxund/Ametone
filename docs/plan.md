@@ -75,6 +75,11 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ### Agreed, not started
 
+- [ ] **Desktop app on a server behind Cloudflare: "Internal Server Error".** `_send` in `backend/ametone/remote.py` passes the window's `Accept-Encoding` on to the library server; Cloudflare then answers in zstd, which httpx cannot unpack here (gzip and deflate only). `GET /library` fails in `_send_library` (`resp.json()`), and other JSON answers go to the page and into the offline store still packed, without their encoding header. Only through such a proxy, not at a home address. To build:
+  - `accept-encoding` joins `_DROP_REQ`, so httpx asks for what it can unpack.
+  - `_stored` skips a JSON answer it cannot read, so what is already stored that way does no harm while the server is away.
+  - A check with a stand-in server that answers in zstd when it is offered: the library, another list, and the stored copy. Then the whole `remote_check.py`.
+
 - [ ] **Tinted reaches the buttons too.** With Surfaces on Tinted, Play, the toolbar's buttons and its search field, the sidebar's icon tiles, the filter chips and all other neutral buttons take the glass's hue; today they are a fixed grey (`glass.css`, `glass-parts.css`). Ground `oklch(0.32 0.085 var(--glass-hue) / 0.7)` under the light film, the search field `oklch(0.26 0.068 …)`. Switches, the header's button group and the accent's own buttons stay; Solid, Frosted and Clear stay. To check: text and icons at 4.5 to 1 in every hue, pressed and greyed buttons, phone and computer. Rule VIS-34, the guide, `surfaces-check.mjs`.
 
 The Android app on Google Play, without ads. Start on the owner's word.
