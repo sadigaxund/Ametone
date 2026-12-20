@@ -1,4 +1,4 @@
-// Clear Glass and Cover Tint on a computer: a rounded slab with a curved edge that bends what is behind it (Snell's law).
+// Clear and Tinted glass on a computer: a rounded slab with a curved edge that bends what is behind it (Snell's law).
 // Only the rim bends, so each pane gets thin strips along it, each with an SVG filter of its size: a filter over the whole
 // pane took half the frames.
 const NS = "http://www.w3.org/2000/svg";

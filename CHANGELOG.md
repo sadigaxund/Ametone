@@ -9,6 +9,10 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Changed
+- Surfaces: Tinted takes the place of Cover. Its glass has the colour chosen in Colour, right above; with Cover chosen there it follows the cover as before.
+- Nix: the app menu always opens the installed version, also right after an update. The update that brings this needs one last log out.
+
 ## [2026.12.16] - 2026-12-20
 
 ### Upgrading

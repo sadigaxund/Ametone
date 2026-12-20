@@ -1,5 +1,5 @@
 /* Settings › Display › Surfaces (features/surface): html[data-glass] is frosted, clear or tint. Every surface draws one
-   line, or on computers with Clear and Cover a soft edge, never both. What is inside the cards: glass-parts.css. */
+   line, or on computers with Clear and Tinted a soft edge, never both. What is inside the cards: glass-parts.css. */
 html[data-glass] { --glass-rgb: 20 22 32; --glass-blur: 14px; --glass-line: rgb(255 255 255 / 0.13); --glass-muted: oklch(0.8 0.025 257); }
 html[data-glass="clear"] { --glass-rgb: 14 16 24; --glass-blur: 1px; }
 html[data-glass="tint"] { --glass-blur: 5px; }
@@ -26,7 +26,7 @@ html[data-glass] [data-pane] > div > [aria-hidden].-z-10, html[data-glass] [data
 /* Bent: thin strips along the rim (bend.ts) bend the glass under them. One filter over the whole pane halves the speed. */
 html[data-bending] [data-rim] { position: absolute; z-index: -1; pointer-events: none; }
 
-/* Clear and Cover on computers end in a soft edge, no line: a faint glow just inside and a shadow around it. */
+/* Clear and Tinted on computers end in a soft edge, no line: a faint glow just inside and a shadow around it. */
 html[data-bending] { --glass-line: transparent; --edge-in: inset 0 0 1px rgb(255 255 255 / 0.2), inset 0 0 16px rgb(255 255 255 / 0.09); --edge-out: 0 6px 22px -4px rgb(0 0 0 / 0.5); }
 html[data-bending] [data-pane]:not([data-pane="bar"]) { box-shadow: var(--edge-out); }
 html[data-bending] [data-pane]::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: var(--edge-in); pointer-events: none; }

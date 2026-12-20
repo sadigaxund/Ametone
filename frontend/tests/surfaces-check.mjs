@@ -60,7 +60,7 @@ async function run(phone) {
   const knobs = await p.evaluate(() => [...document.querySelectorAll("main button[role=switch]")].map((e) => [e.dataset.state, getComputedStyle(e).backgroundColor, getComputedStyle(e).backgroundImage]));
   const ons = new Set(knobs.filter((k) => k[0] === "checked").map(String)), offs = new Set(knobs.filter((k) => k[0] === "unchecked").map(String));
   check(ons.size === 1 && offs.size === 1 && ![...ons][0].includes("gradient") && [...ons][0].split(",")[1] !== [...offs][0].split(",")[1], `${name}: switches on glass: on is the accent, off a film`);
-  for (const [label, style] of [["Solid", "solid"], ["Frosted", "frosted"], ["Cover", "tint"], ...(phone ? [] : [["Clear", "clear"]])]) {
+  for (const [label, style] of [["Solid", "solid"], ["Frosted", "frosted"], ["Tinted", "tint"], ...(phone ? [] : [["Clear", "clear"]])]) {
     await p.goto(`${srv.base}/#/settings`);
     await p.getByRole("radiogroup", { name: "Surfaces" }).locator("label", { hasText: label }).click();
     await go(p);
@@ -150,6 +150,22 @@ async function others() {
   check((await look(q.p)).glass === "frosted", "Firefox: a saved Clear is drawn as Frosted");
   await f.close();
 }
+// Tinted glass has the hue of Display › Colour, at once when another is chosen.
+async function tinted() {
+  const t = await open(false);
+  await t.p.evaluate(() => localStorage.setItem("ametone.surface", JSON.stringify({ surface: "tint", dark: 0 })));
+  await t.p.reload();
+  const colour = t.p.getByRole("radiogroup", { name: /Colour/ });
+  const hues = () => t.p.evaluate(() => { const c = getComputedStyle(document.documentElement), n = (v) => Number(v.match(/([\d.]+)\)?$/)[1]); return [n(c.getPropertyValue("--glass-hue").trim()), n(c.getPropertyValue("--color-primary").trim())]; });
+  const seen = [];
+  for (const name of ["Native", "RGB", "Custom"]) {
+    await colour.locator("label", { hasText: name }).click();
+    await sleep(400);
+    seen.push(await hues());
+  }
+  check(seen.every(([glass, accent]) => Math.abs(glass - accent) < 2) && Math.abs(seen[0][0] - seen[1][0]) > 0.1, `Tinted: the glass has the chosen colour (${seen.map((h) => h.map(Math.round).join("/")).join(", ")})`);
+  await t.ctx.close();
+}
 // A pane draws its glass on a layer: a filter of its own would hide the page from it. Only strips at the rim bend.
 async function layers() {
   const t = await open(false);
@@ -170,6 +186,7 @@ async function layers() {
 }
 await Promise.all([run(false), run(true)]);
 await layers();
+await tinted();
 await others();
 await browser.close();
 finish(srv.stop);

@@ -66,12 +66,13 @@
 
           install -Dm644 frontend/public/icon-rounded-512.png $out/share/icons/hicolor/512x512/apps/ametone.png
           mkdir -p $out/share/applications
+          # By name, not by path: a desktop that remembers this entry still opens the version installed now.
           cat > $out/share/applications/ametone.desktop <<EOF
           [Desktop Entry]
           Type=Application
           Name=Ametone
           Comment=Music library, player and importer
-          Exec=$out/bin/ametone-desktop %U
+          Exec=ametone-desktop %U
           MimeType=audio/mpeg;audio/flac;audio/x-flac;audio/wav;audio/x-wav;audio/vnd.wave;audio/mp4;audio/x-m4a;audio/aac;audio/ogg;audio/x-vorbis+ogg;audio/opus;audio/x-opus+ogg;audio/aiff;audio/x-aiff;audio/x-ms-wma;
           Icon=ametone
           StartupWMClass=ametone
