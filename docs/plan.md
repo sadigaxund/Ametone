@@ -75,7 +75,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ### Agreed, not started
 
-Nothing at the moment.
+- [ ] **Settings in the Android app: the left margin seems to bend away on a very fast scroll up**, and comes back at the top. Not reproduced: in an emulated phone and in recordings of the app on Waydroid the left edge stays in place on every frame. Next: a screen recording from the phone itself.
 
 ## Later
 

@@ -83,6 +83,12 @@ check(await seen(p.locator("[data-top-pill=library]").getByText("Library Away"))
 let one = await tops();
 check(one.length === 1 && one[0].mid <= 1 && Math.abs((await pageTop()) - at) < 1, "one pill, in the middle, and the page did not move", JSON.stringify(one));
 check(await p.locator("[data-top-pill=library]").getByRole("button", { name: "Retry" }).isVisible(), "with Retry on it");
+check(await p.locator("[data-top-pill=library] > div").evaluate((e) => {
+  const [a, b] = [...e.querySelectorAll("button")].map((q) => q.getBoundingClientRect()), r = document.createRange(), box = e.getBoundingClientRect();
+  r.selectNodeContents(e.querySelectorAll("button")[1]);
+  const t = r.getBoundingClientRect();
+  return t.left > b.left + 4 && t.right < b.right - 4 && a.right <= b.left + 1 && b.right <= box.right;
+}), "Retry's word is inside its button, the button inside the pill");
 await sleep(5200);
 one = await tops();
 check(one.length === 1 && Math.abs(one[0].w - one[0].h) <= 1 && one[0].mid <= 1, "after 5 seconds only its round icon is left, still in the middle", JSON.stringify(one));

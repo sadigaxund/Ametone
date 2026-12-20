@@ -38,7 +38,7 @@ for (const [name, at] of [["Settings", "settings"], ["the Library", "library/all
     const back = await look();
     await sleep(500);
     const done = await look();
-    check(back.by < held.by && done.by === 1 && Math.abs(done.first - rest.first) < 1 && !/transform|transition/.test(done.left), `${name}, ${end}: let go, it springs back and leaves nothing behind`, done.left);
+    check(back.by < held.by && done.by === 1 && Math.abs(done.first - rest.first) < 1 && !/transform|transition/.test(done.left), `${name}, ${end}: let go, it springs back and leaves nothing behind`);
   }
   await to("middle");
   await sleep(250);

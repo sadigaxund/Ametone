@@ -6,7 +6,8 @@ html[data-glass="tint"] { --glass-blur: 5px; }
 
 /* A pane's glass is a layer under its content. The blur lets the sharp picture back in at its edges, so the layer is
    larger than the pane and cut to it. */
-html[data-glass] [data-pane] { isolation: isolate; border-color: var(--glass-line); background: none; --ground-muted: var(--glass-muted); --color-muted: var(--glass-muted); text-shadow: none; }
+/* A filter of its own, even blur(0), would hide the page from that layer. */
+html[data-glass] [data-pane] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; isolation: isolate; border-color: var(--glass-line); background: none; --ground-muted: var(--glass-muted); --color-muted: var(--glass-muted); text-shadow: none; }
 html[data-glass] [data-pane]:not([data-pane="bar"], [data-pane="dock"], [data-pane="island"]) { position: relative; }
 html[data-glass] [data-pane]::before {
   content: ""; position: absolute; z-index: -1; inset: -43px; pointer-events: none;
@@ -18,13 +19,12 @@ html[data-glass="tint"] [data-pane]::before { background: oklch(0.21 0.055 var(-
 html[data-glass] :is([data-pane="bar"], [data-pane="dock"], [data-pane="island"])::before { background: rgb(var(--glass-rgb) / var(--glass-over)); }
 html[data-glass="tint"] :is([data-pane="bar"], [data-pane="dock"], [data-pane="island"])::before { background: oklch(0.21 0.055 var(--glass-hue) / var(--glass-over)); }
 html[data-glass] [data-pane="bar"] { --pane-r: 0px; }
-html[data-glass] [data-pane="island"] { --pane-r: var(--radius-island); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-glass] [data-pane="island"] { --pane-r: var(--radius-island); }
 /* The cover's own colours behind a pane give way to the glass. */
 html[data-glass] [data-pane] > div > [aria-hidden].-z-10, html[data-glass] [data-pane] > [aria-hidden].-z-10 { display: none; }
 
-/* Bent: the layer is as large as the pane, with a filter of its size. */
-html[data-bending] [data-pane][data-bend]::before { inset: -1px; clip-path: none; border-radius: var(--pane-r, var(--radius-ui)); -webkit-backdrop-filter: blur(var(--glass-blur)) var(--bend); backdrop-filter: blur(var(--glass-blur)) var(--bend); }
-html[data-bending] [data-pane="bar"][data-bend]::before { inset: 0 0 -1px; }
+/* Bent: thin strips along the rim (bend.ts) bend the glass under them. One filter over the whole pane halves the speed. */
+html[data-bending] [data-rim] { position: absolute; z-index: -1; pointer-events: none; }
 
 /* Clear and Cover on computers end in a soft edge, no line: a faint glow just inside and a shadow around it. */
 html[data-bending] { --glass-line: transparent; --edge-in: inset 0 0 1px rgb(255 255 255 / 0.2), inset 0 0 16px rgb(255 255 255 / 0.09); --edge-out: 0 6px 22px -4px rgb(0 0 0 / 0.5); }

@@ -6,7 +6,9 @@ import { pageScroller } from "./pageScroll";
 /** The most the content stretches, and how far the finger goes to get near it. */
 const MOST = 0.085;
 const REACH = 400;
-const BACK = "transform 340ms cubic-bezier(0.2, 0.9, 0.25, 1)";
+/** How quickly the content follows the finger and goes back (per second), without passing its place. */
+const FOLLOW = 26;
+const BACK = 15;
 
 type Edge = "top" | "bottom";
 
@@ -24,34 +26,50 @@ export function startStretch(): () => void {
   if (!(APP_BUILD || localStorage.getItem("ametone.stretch") === "on") || !matchMedia("(pointer: coarse)").matches) return () => undefined;
   document.documentElement.dataset.stretch = ""; // app.css: Android's own off
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  let main: HTMLElement | null = null, x0 = 0, y0 = 0, from = 0, edge: Edge | null = null, frame = 0, amount = 0;
-  let last = 0, lastAt = 0, speed = 0, held = false;
+  let main: HTMLElement | null = null, x0 = 0, y0 = 0, from = 0, edge: Edge | null = null, frame = 0;
+  let last = 0, lastAt = 0, speed = 0, held = false, grip = false; // grip: this touch pulls at an end
+  // A critically damped spring: touch reports come seldom while a page scrolls, the picture moves on every frame.
+  let amount = 0, pace = 0, goal = 0, pull = FOLLOW, drawnAt = 0;
 
-  const draw = () => {
+  const clear = () => { for (const p of ["transform", "transform-origin", "will-change"]) main?.style.removeProperty(p); };
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    frame = amount = pace = goal = 0;
+    edge = null;
+    clear();
+  };
+  const draw = (now: number) => {
     frame = 0;
     if (!main || !edge) return;
-    // The end stands still and what is above it (below it, at the top) moves away.
-    main.style.transformOrigin = `50% ${edge === "bottom" ? innerHeight - main.getBoundingClientRect().top : -Math.min(0, main.getBoundingClientRect().top)}px`;
+    const dt = Math.max(0.001, (now - drawnAt) / 1000), off = amount - goal, c = pace + pull * off, e = Math.exp(-pull * dt);
+    drawnAt = now;
+    amount = goal + (off + c * dt) * e;
+    pace = (pace - pull * c * dt) * e;
+    if (pull === BACK && pace <= 0 && amount < 0.0005) return stop();
     main.style.transform = `scaleY(${1 + amount})`;
+    frame = requestAnimationFrame(draw);
+  };
+  const run = () => {
+    if (frame) return;
+    drawnAt = performance.now();
+    frame = requestAnimationFrame(draw);
   };
   const start = (e: Edge, y: number) => {
+    if (edge && edge !== e) stop();
     edge = e;
     from = y;
-    main!.style.transition = "none";
-    main!.style.transform = "";
-    main!.style.willChange = "transform";
+    pull = FOLLOW;
+    // The end stands still and what is above it (below it, at the top) moves away.
+    if (!amount) {
+      const top = main!.getBoundingClientRect().top;
+      main!.style.transformOrigin = `50% ${e === "bottom" ? innerHeight - top : -Math.min(0, top)}px`;
+      main!.style.willChange = "transform";
+    }
+    run();
   };
-  const clear = (el: HTMLElement) => { for (const p of ["transform", "transform-origin", "transition", "will-change"]) el.style.removeProperty(p); };
   const release = () => {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    const el = main;
-    if (!el || !edge) return;
-    edge = null;
-    amount = 0;
-    el.style.transition = BACK;
-    el.style.transform = "scaleY(1)";
-    el.ontransitionend = (e) => { if (e.target === el && !edge) { el.ontransitionend = null; clear(el); } };
+    goal = 0;
+    pull = BACK;
   };
   const ends = (): { top: boolean; bottom: boolean } => {
     const s = pageScroller(), room = s.scrollHeight - s.clientHeight;
@@ -59,7 +77,7 @@ export function startStretch(): () => void {
   };
 
   const down = (e: TouchEvent) => {
-    release();
+    grip = false;
     const t = e.touches[0]!, el = document.getElementById("app-main");
     held = !!el && e.touches.length === 1 && !calm.matches && !itsOwn(e.target as Element, el);
     main = el;
@@ -70,18 +88,18 @@ export function startStretch(): () => void {
     if (!held || !main) return;
     if (e.touches.length > 1) { held = false; return release(); }
     const t = e.touches[0]!, dy = t.clientY - y0;
-    if (!edge) {
+    if (!grip) {
       if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(t.clientX - x0)) return;
       const at = ends();
       if (at.bottom && dy < 0) start("bottom", t.clientY);
       else if (at.top && dy > 0) start("top", t.clientY);
-      else y0 = t.clientY; // still scrolling: the pull counts from where the end was reached
+      else { y0 = t.clientY; return; } // still scrolling: the pull counts from where the end was reached
+      grip = true;
       return;
     }
-    const pull = edge === "bottom" ? from - t.clientY : t.clientY - from;
-    if (pull < 0) return release();
-    amount = MOST * (1 - Math.exp(-pull / REACH));
-    frame ||= requestAnimationFrame(draw);
+    const far = edge === "bottom" ? from - t.clientY : t.clientY - from;
+    if (far < 0) { y0 = t.clientY; grip = false; return release(); }
+    goal = MOST * (1 - Math.exp(-far / REACH));
   };
   const up = () => {
     held = false;
@@ -99,10 +117,8 @@ export function startStretch(): () => void {
     main = document.getElementById("app-main");
     if (!main) return;
     start(speed > 0 ? "bottom" : "top", 0);
-    amount = Math.min(0.034, Math.abs(speed) * 0.0095);
-    main.style.transition = "transform 90ms ease-out";
-    draw();
-    setTimeout(() => { if (!held) release(); }, 90);
+    pace = Math.min(1.4, Math.abs(speed) * 0.35); // a push, which the spring takes back
+    release();
   };
 
   const quiet = { passive: true, capture: true } as const;
@@ -112,7 +128,7 @@ export function startStretch(): () => void {
   addEventListener("touchcancel", up, quiet);
   addEventListener("scroll", scrolled, quiet);
   return () => {
-    release();
+    stop();
     delete document.documentElement.dataset.stretch;
     removeEventListener("touchstart", down, quiet);
     removeEventListener("touchmove", move, quiet);

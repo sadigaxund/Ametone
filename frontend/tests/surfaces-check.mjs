@@ -115,14 +115,15 @@ async function others() {
   const s = await p.evaluate(() => { const b = document.querySelector("main button.bg-secondary"); b.dataset.pressed = ""; const c = getComputedStyle(b); return { scale: c.scale, dark: +getComputedStyle(document.documentElement).getPropertyValue("--glass-page") }; });
   check(s.scale === "none" && s.dark > 0.95, `reduced motion: buttons do not move. Glass Darkness at 100 %: ${s.dark}`);
   await ctx.close();
-  // Nothing behind the page, so a machine without a graphics card keeps up with the movement.
+  // Nothing behind the page and a small window, so a machine without a graphics card keeps up with the movement.
   const t = await open(false, browser);
+  await t.p.setViewportSize({ width: 900, height: 420 });
   await t.p.evaluate(() => { localStorage.setItem("ametone.surface", JSON.stringify({ surface: "frosted", dark: 0 })); localStorage.setItem("ametone.backdrop", JSON.stringify({ look: "none" })); localStorage.setItem("ametone.rain", "off"); });
   await go(t.p);
   // A quick tap shows the whole way down, and the way back never passes the full size.
   const btn = t.p.locator("main button.bg-secondary:visible").nth(1);
   await btn.scrollIntoViewIfNeeded();
-  const path = await btn.evaluate((e) => new Promise((ok) => {
+  const press = () => btn.evaluate((e) => new Promise((ok) => {
     const seen = [], t0 = performance.now(), fire = (t) => e.dispatchEvent(new PointerEvent(t, { bubbles: true, button: 0, pointerId: 5 }));
     let held = 0, ms = "";
     const gone = new MutationObserver(() => { if (e.dataset.pressed === undefined) held = performance.now() - t0; else ms = getComputedStyle(e).transitionDuration; });
@@ -130,7 +131,11 @@ async function others() {
     const tick = () => { seen.push([performance.now() - t0, parseFloat(getComputedStyle(e).scale) || 1]); if (performance.now() - t0 < 600) requestAnimationFrame(tick); else ok({ seen, held, ms }); };
     fire("pointerdown"); setTimeout(() => fire("pointerup"), 15); requestAnimationFrame(tick);
   }));
-  const low = Math.min(...path.seen.map((x) => x[1]));
+  const lowest = (q) => Math.min(...q.seen.map((x) => x[1]));
+  // A slow frame can miss a whole press: up to three, until one was seen.
+  let path = await press();
+  for (let n = 0; n < 2 && lowest(path) === 1; n++) { await sleep(300); path = await press(); }
+  const low = lowest(path);
   check(low < 0.99 && path.held >= 98 && path.ms.startsWith("0.08s") && Math.max(...path.seen.map((x) => x[1])) <= 1 && path.seen.at(-1)[1] === 1, `a tap of 15 ms is held down ${Math.round(path.held)} ms, the way down takes ${path.ms.split(",")[0]}, and back never passes its size`);
   await t.p.locator("main [role=list] [data-row-main]").nth(3).click({ button: "right" });
   await sleep(400);
@@ -145,7 +150,26 @@ async function others() {
   check((await look(q.p)).glass === "frosted", "Firefox: a saved Clear is drawn as Frosted");
   await f.close();
 }
+// A pane draws its glass on a layer: a filter of its own would hide the page from it. Only strips at the rim bend.
+async function layers() {
+  const t = await open(false);
+  for (const surface of ["frosted", "clear", "tint"]) {
+    await t.p.evaluate((surface) => localStorage.setItem("ametone.surface", JSON.stringify({ surface, dark: 0 })), surface);
+    await go(t.p, "library/all");
+    await t.p.locator("main [role=list] [data-row-main]").first().click();
+    await t.p.locator("[data-pane=player]").waitFor();
+    await sleep(500);
+    const panes = await t.p.evaluate(() => [...document.querySelectorAll("[data-pane]")].map((e) => ({
+      name: e.dataset.pane, own: getComputedStyle(e).backdropFilter, layer: getComputedStyle(e, "::before").backdropFilter,
+      rim: [...e.querySelectorAll(":scope > [data-rim]")].map((r) => Math.min(r.offsetWidth, r.offsetHeight)),
+    })));
+    check(panes.length > 1 && panes.every((q) => q.own === "none" && /^blur\([^)]+\) saturate/.test(q.layer)), `${surface}: every pane blurs the page on its layer alone`);
+    check(panes.every((q) => (surface === "frosted" ? !q.rim.length : q.rim.length === (q.name === "bar" ? 1 : 4) && q.rim.every((n) => n < 30))), `${surface}: ${surface === "frosted" ? "nothing bends" : "only thin strips at the rim bend"}`);
+  }
+  await t.ctx.close();
+}
 await Promise.all([run(false), run(true)]);
+await layers();
 await others();
 await browser.close();
 finish(srv.stop);

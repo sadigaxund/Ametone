@@ -54,7 +54,7 @@ export function TopPill({ kind, icon, title, action, button, small = false, chil
           </Popover>
         )}
         {!small && button && (
-          <Button type="button" variant="secondary" size="xs" shape="round" className="mr-1.5" loading={button.busy} onClick={button.onClick}>{button.label}</Button>
+          <Button type="button" variant="secondary" size="compact" className="mr-1 [--radius-ui:var(--radius-island)]" loading={button.busy} onClick={button.onClick}>{button.label}</Button>
         )}
       </div>
       {phone && (

@@ -9,6 +9,12 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Fixed
+- Clear and Cover on computers run smoothly: the light is bent only along the edges, where it shows.
+- The player's glass is blurred like the other panes, and no faint line flickers in it beside the playing track.
+- Library Away: Retry has room for its word.
+- Android app: the stretch at a page's end follows the finger evenly instead of in jumps.
+
 ## [2026.12.15] - 2026-12-20
 
 ### Upgrading

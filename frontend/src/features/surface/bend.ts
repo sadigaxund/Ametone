@@ -1,18 +1,22 @@
 // Clear Glass and Cover Tint on a computer: a rounded slab with a curved edge that bends what is behind it (Snell's law).
-// Each pane gets an SVG filter of its own size; glass.css draws with it.
+// Only the rim bends, so each pane gets thin strips along it, each with an SVG filter of its size: a filter over the whole
+// pane took half the frames.
 const NS = "http://www.w3.org/2000/svg";
 const IOR = 1.5;
 const ease = (v: number) => v * v * (3 - 2 * v);
 
 interface Shape { w: number; h: number; r: number; edge: number; depth: number; /** A bar across the window: only its lower edge is cut. */ bar: boolean }
 
-/** How far every point is shifted (red across, green down), at `k` dots per pixel. */
-function draw({ w, h, r, edge, depth, bar }: Shape, k: number) {
-  const W = Math.round(w * k), H = Math.round(h * k), shift = new Float32Array(W * H * 2);
+/** A strip of the pane, in its pixels. */
+interface Strip { x: number; y: number; w: number; h: number }
+
+/** How far every point of a strip is shifted (red across, green down), at `k` dots per pixel. */
+function draw({ w, h, r, edge, depth, bar }: Shape, at: Strip, k: number) {
+  const W = Math.round(at.w * k), H = Math.round(at.h * k), shift = new Float32Array(W * H * 2);
   let max = 0.001;
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      const px = (x + 0.5) / k - w / 2, py = (y + 0.5) / k - h / 2;
+      const px = at.x + (x + 0.5) / k - w / 2, py = at.y + (y + 0.5) / k - h / 2;
       const qx = Math.abs(px) - (w / 2 - r), qy = Math.abs(py) - (h / 2 - r);
       let nx = 0, ny = 1, d: number; // the way out, and the distance to the rim
       if (bar) d = py > 0 ? h / 2 - py : Infinity;
@@ -55,33 +59,41 @@ const make = (tag: string, at: Record<string, string | number>) => {
 let defs: SVGSVGElement | null = null;
 let count = 0;
 
-/** Give one pane its filter, as a custom property on it. */
+/** Give one pane its strips: one along a bar's lower edge, else one per side, with the corners in the upper and lower one. */
 function shape(pane: HTMLElement) {
-  const w = pane.offsetWidth, h = pane.offsetHeight;
+  const w = pane.clientWidth, h = pane.clientHeight;
   if (w < 24 || h < 24 || pane.dataset.bent === `${w}x${h}`) return;
+  release(pane);
   const bar = pane.dataset.pane === "bar", r = bar ? 0 : Math.min(parseFloat(getComputedStyle(pane).borderTopLeftRadius) || 6, h / 2);
-  const edge = bar ? 14 : Math.max(r, 6), k = Math.max(2, Math.ceil(devicePixelRatio));
-  const { bend, scale } = draw({ w, h, r: Math.max(r, 1), edge, depth: 1.4 * edge, bar }, k);
+  const edge = bar ? 14 : Math.max(r, 6), t = Math.min(Math.ceil(edge * 1.35), Math.floor(h / 2)), k = Math.max(2, Math.ceil(devicePixelRatio));
+  const low = { x: 0, y: h - t, w, h: t }, side = h - 2 * t;
+  const strips: Strip[] = bar ? [low] : [{ x: 0, y: 0, w, h: t }, low, ...(side > 0 ? [{ x: 0, y: t, w: t, h: side }, { x: w - t, y: t, w: t, h: side }] : [])];
   defs ??= document.body.appendChild(make("svg", { width: 0, height: 0, "aria-hidden": "true", style: "position:absolute;pointer-events:none" }) as SVGSVGElement);
-  const id = pane.dataset.bend ?? `bend${++count}`;
-  document.getElementById(id)?.remove();
-  const f = make("filter", { id, x: 0, y: 0, width: w, height: h, filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB" });
-  f.append(
-    make("feImage", { href: bend, x: 0, y: 0, width: w, height: h, result: "map", preserveAspectRatio: "none" }),
-    make("feDisplacementMap", { in: "SourceGraphic", in2: "map", scale, xChannelSelector: "R", yChannelSelector: "G" }),
-  );
-  defs.append(f);
-  pane.dataset.bend = id;
+  for (const s of strips) {
+    const { bend, scale } = draw({ w, h, r: Math.max(r, 1), edge, depth: 1.4 * edge, bar }, s, k), id = `bend${++count}`;
+    const f = make("filter", { id, x: 0, y: 0, width: s.w, height: s.h, filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB" });
+    f.append(
+      make("feImage", { href: bend, x: 0, y: 0, width: s.w, height: s.h, result: "map", preserveAspectRatio: "none" }),
+      make("feDisplacementMap", { in: "SourceGraphic", in2: "map", scale, xChannelSelector: "R", yChannelSelector: "G" }),
+    );
+    defs.append(f);
+    const strip = document.createElement("div");
+    strip.dataset.rim = id;
+    strip.ariaHidden = "true";
+    strip.style.cssText = `left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px;backdrop-filter:url(#${id})`;
+    pane.append(strip);
+  }
+  pane.dataset.bend = "";
   pane.dataset.bent = `${w}x${h}`;
-  pane.style.setProperty("--bend", `url(#${id})`);
 }
 
 function release(pane: HTMLElement) {
-  if (!pane.dataset.bend) return;
-  document.getElementById(pane.dataset.bend)?.remove();
+  for (const s of pane.querySelectorAll<HTMLElement>(":scope > [data-rim]")) {
+    document.getElementById(s.dataset.rim!)?.remove();
+    s.remove();
+  }
   delete pane.dataset.bend;
   delete pane.dataset.bent;
-  pane.style.removeProperty("--bend");
 }
 
 /** Keep every pane on the page bent, as panes come, go and change size. Returns the stop. */
