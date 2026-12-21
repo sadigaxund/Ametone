@@ -28,7 +28,8 @@ PROBE_GAP_S = 10  # a request looks for the owner at most this often while it is
 STORE_CAP = 256 * 1024 ** 2  # offline answers (JSON, covers) kept on disk
 STORE_MAX_ITEM = 8 * 1024 ** 2
 # Hop-by-hop and per-connection headers are not passed on; cookies belong to this backend's origin, not the owner.
-_DROP_REQ = {"host", "connection", "keep-alive", "transfer-encoding", "te", "upgrade", "content-length",
+# Accept-Encoding too: httpx asks for what it can unpack (a proxy may answer in zstd, which it cannot).
+_DROP_REQ = {"host", "connection", "keep-alive", "transfer-encoding", "te", "upgrade", "content-length", "accept-encoding",
              "cookie", "proxy-authorization", "cf-access-client-id", "cf-access-client-secret",
              "cf-connecting-ip", "x-forwarded-for", "x-real-ip", "forwarded"}  # the owner judges this backend, not a header
 _DROP_RESP = {"connection", "keep-alive", "transfer-encoding", "te", "upgrade", "set-cookie"}
@@ -512,7 +513,13 @@ def _stored(key: str) -> Optional[Response]:
             media_type = f.read()
     except OSError:
         return None
+    if media_type.startswith("application/json") and not _readable_json(body):
+        return None  # stored packed by an older version
     return Response(body, media_type=media_type, headers={"X-Ametone-Offline": "1"})
+
+
+def _readable_json(body: bytes) -> bool:
+    return body[:64].lstrip()[:1] in (b"{", b"[")
 
 
 def _offline(request: Request) -> Response:

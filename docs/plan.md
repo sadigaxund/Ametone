@@ -75,7 +75,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ### Agreed, not started
 
-- [ ] **Desktop app on a server behind Cloudflare: "Internal Server Error".** `_send` in `backend/ametone/remote.py` passes the window's `Accept-Encoding` on to the library server; Cloudflare then answers in zstd, which httpx cannot unpack here (gzip and deflate only). `GET /library` fails in `_send_library` (`resp.json()`), and other JSON answers go to the page and into the offline store still packed, without their encoding header. Only through such a proxy, not at a home address. To build:
+- [x] **Desktop app on a server behind Cloudflare: "Internal Server Error".** `_send` in `backend/ametone/remote.py` passes the window's `Accept-Encoding` on to the library server; Cloudflare then answers in zstd, which httpx cannot unpack here (gzip and deflate only). `GET /library` fails in `_send_library` (`resp.json()`), and other JSON answers go to the page and into the offline store still packed, without their encoding header. Only through such a proxy, not at a home address. To build:
   - `accept-encoding` joins `_DROP_REQ`, so httpx asks for what it can unpack.
   - `_stored` skips a JSON answer it cannot read, so what is already stored that way does no harm while the server is away.
   - A check with a stand-in server that answers in zstd when it is offered: the library, another list, and the stored copy. Then the whole `remote_check.py`.

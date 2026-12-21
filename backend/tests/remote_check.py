@@ -212,9 +212,9 @@ def pcm(path: str) -> str:
 
 
 def tags(path: str) -> dict:
-    """ID3 frames, without the ones naming the source (an upload's source is a path on that backend)."""
+    """ID3 frames, without the ones naming the source (an upload's source is a path on that backend; the hidden id holds it)."""
     from mutagen.id3 import ID3
-    return {k: str(v) for k, v in ID3(path).items() if not k.startswith("COMM") and k != "TXXX:source_url"}
+    return {k: str(v) for k, v in ID3(path).items() if not k.startswith("COMM") and k not in ("TXXX:source_url", "TXXX:AMETONE_ID")}
 
 
 def save(base: str, source_id: str, eq: str) -> dict:
