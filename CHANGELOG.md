@@ -9,6 +9,18 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.19] - 2026-12-22
+
+### Upgrading
+- Update the server and the desktop app (the fix for Library Away is in both), and the Android app.
+
+### Changed
+- Add To: a list that already holds the track shows a tick instead of "Already in it".
+- The playing device tells your other devices what it plays every 15 seconds instead of every 5 (and at once on play, pause, seek and a new track), so less traffic and battery. One that stops answering shows so after 45 seconds.
+
+### Fixed
+- Desktop app: Library Away no longer comes and goes while the server is there. A request that met a connection the server was just closing is sent again, and the app calls the server away only when it really does not answer.
+
 ## [2026.12.18] - 2026-12-22
 
 ### Upgrading
