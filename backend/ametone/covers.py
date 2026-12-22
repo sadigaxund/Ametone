@@ -3,10 +3,12 @@ so the music disk is read once per picture. The file's own cover is never change
 import hashlib
 import os
 import threading
+import time
 from io import BytesIO
 from typing import Callable, Optional
 
 SIZES = (96, 160, 300, 600)
+KEEP_OLD_S = 7 * 86400
 _dir: Optional[str] = None
 _lock = threading.Lock()
 
@@ -143,15 +145,25 @@ def hash_for(track_id: str, version: str, load: Callable[[], Optional[bytes]]) -
             os.replace(p + ".tmp", p)
         idx[track_id] = [version or "", h]
         _save_index()
-        # The track's old picture goes when no other track uses it.
-        if old and old != h and not any(v[1] == old for v in idx.values()):
-            for name in os.listdir(_hdir()):
-                if name.startswith(old):
-                    try:
-                        os.remove(os.path.join(_hdir(), name))
-                    except OSError:
-                        pass
+        if old and old != h:
+            _drop_unused({v[1] for v in idx.values()}, old)
     return h or None
+
+
+def _drop_unused(used: set, old: str) -> None:
+    """A picture no track uses any more goes a week later: open pages and other devices may still show its address."""
+    now = time.time()
+    for name in os.listdir(_hdir()):
+        h, p = name.split(".")[0].split("_")[0], os.path.join(_hdir(), name)
+        if h in used:
+            continue
+        try:
+            if h == old:
+                os.utime(p)  # its week starts now
+            elif now - os.path.getmtime(p) > KEEP_OLD_S:
+                os.remove(p)
+        except OSError:
+            pass
 
 
 def original(h: str) -> Optional[tuple]:

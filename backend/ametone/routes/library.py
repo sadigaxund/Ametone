@@ -12,7 +12,7 @@ from ..render import clean_effects, find_original, merge_effects, get_audio_dura
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..jobs import ALLOWED_UPLOAD_EXTS
 from .facets import fetch_artist_pfp_task
-from ..store import SIDECAR_LOCK, _abs, _note_served, _require_library, adopt_file, apply_metadata_edit, cleanup_stale_sidecars, discover_unindexed, get_unique_path, not_set_aside, read_sidecar, record_saved_track, resolve_tracks, sanitize, sidecar_path_for, split_multi, write_sidecar
+from ..store import SIDECAR_LOCK, _abs, _note_served, _require_library, adopt_file, apply_metadata_edit, cleanup_stale_sidecars, discover_unindexed, get_unique_path, not_set_aside, read_sidecar, record_saved_track, resolve_tracks, sanitize, sidecar_path_for, split_multi, sync_pending_file, write_sidecar
 
 router = APIRouter()
 
@@ -592,6 +592,9 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
 
     video_id = detail["youtube_id"]
     track_id = detail.get("track_id") or video_id
+    # Details still waiting to be written may rename the file: they go into it first.
+    sync_pending_file(track_id)
+    detail = db.get_audio_detail(audio_id) or detail
     original_path = find_original(ORIGINALS_DIR, video_id) or _keep_as_original(detail)
     if not original_path:
         raise HTTPException(status_code=409,
@@ -616,8 +619,8 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
     if meta.get("title") or detail.get("title"):
         user_metadata["title"] = meta.get("title") or detail.get("title")
     if artists: user_metadata["artist"] = delimiter.join(artists)
-    if meta.get("album") or detail.get("album"):
-        user_metadata["album"] = meta.get("album") or detail.get("album")
+    albums = meta.get("albums") or detail.get("albums") or [a for a in (meta.get("album") or detail.get("album"),) if a]
+    if albums: user_metadata["album"] = delimiter.join(albums)  # the first is the album, all go into ALBUMS
     if genres: user_metadata["genre"] = delimiter.join(genres)
     if meta.get("year") or detail.get("year"):
         user_metadata["year"] = meta.get("year") or detail.get("year")
@@ -638,32 +641,39 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
         effects["fx"] = {**fx_obj.render_dict(), "fade_in": fx_obj.fade_in, "fade_out": fx_obj.fade_out}
         effects["original"] = fx_obj.original
 
-    target = _abs(detail["rel_path"])
+    def place(tmp: str) -> None:
+        """The new file into the library, with the track's record as it is now: an edit made meanwhile stays."""
+        with SIDECAR_LOCK:
+            now = read_sidecar(track_id) or sidecar
+            rel = now.get("rel_path") or detail["rel_path"]
+            os.replace(tmp, _abs(rel))
+            for k, v in (("youtube_id", video_id), ("track_id", track_id), ("rel_path", rel)):
+                now.setdefault(k, v)
+            edited = (now.get("metadata") or {}) != meta
+            now.setdefault("metadata", {"title": detail.get("title"), "subtitle": detail.get("subtitle"), "album": detail.get("album"),
+                                        "albums": albums, "year": detail.get("year"), "artists": artists, "genres": genres,
+                                        "delimiter": delimiter, "custom_tags": custom_tags})
+            now["effects"] = effects
+            now["duration"] = get_audio_duration(_abs(rel)) or now.get("duration")
+            if edited:
+                now["file_pending"] = True  # the file has the details from before that edit
+            library_files.note(now)
+            now.pop("audio_at", None)  # new audio: its copies are remade
+            now["updated_at"] = datetime.datetime.now().isoformat()
+            write_sidecar(track_id, now)
+            db.upsert_from_sidecar(now, f"{track_id}.json")
+        if now.get("file_pending"):
+            writeback.defer_job(track_id)
+        compact.kick()
+
     try:
         reprocess_from_original(
-            original_path, target, source_url=sidecar.get("source_url", ""),
-            effects=effects, user_metadata=user_metadata, fx=fx_obj,
+            original_path, _abs(detail["rel_path"]), source_url=sidecar.get("source_url", ""),
+            effects=effects, user_metadata=user_metadata, fx=fx_obj, place=place,
         )
     except Exception as e:
         log.warning("reprocess failed: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="Applying the effects failed.")
-
-    library_files.note(sidecar)
-    sidecar["effects"] = effects
-    sidecar.pop("audio_at", None)  # new audio: its copies are remade
-    sidecar["updated_at"] = datetime.datetime.now().isoformat()
-    write_sidecar(track_id, sidecar)
-    db.upsert_audio(
-        updated_at=sidecar["updated_at"],
-        track_id=track_id,
-        youtube_id=video_id, title=detail.get("title"), subtitle=detail.get("subtitle"), album=detail.get("album"),
-        year=detail.get("year"), duration=detail.get("duration"),
-        rel_path=detail["rel_path"], filename=detail.get("filename"),
-        sidecar_path=f"{track_id}.json", effects=effects,
-        artists=artists, genres=genres,
-        albums=meta.get("albums", detail.get("albums")),
-        custom_fields={t["key"]: t.get("value") for t in custom_tags if t.get("key")},
-    )
     return db.get_audio_detail(audio_id)
 
 

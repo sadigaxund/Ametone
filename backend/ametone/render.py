@@ -268,12 +268,20 @@ def probe_audio(path: str) -> dict:
     return info
 
 
+# Formats an import may have and Save does not offer: a rebuilt file stays in its own.
+_KEPT_CODECS = {
+    **dict.fromkeys(("m4a", "m4b", "mp4"), ['-c:a', 'aac', '-b:a', '256k']),
+    **dict.fromkeys(("ogg", "oga"), ['-c:a', 'libvorbis', '-q:a', '8']),
+    "opus": ['-ar', '48000', '-c:a', 'libopus', '-b:a', '192k'],
+}
+
+
 def resolve_output_format(output_format: Optional[str], source_path: Optional[str] = None) -> str:
     """Resolve 'auto' to a concrete format: lossless source -> flac, else mp3."""
     fmt = (output_format or "mp3").lower()
     if fmt == "auto":
         return "flac" if (source_path and probe_audio(source_path).get("lossless")) else "mp3"
-    return fmt if fmt in ("mp3", "flac", "wav") else "mp3"
+    return fmt if fmt in ("mp3", "flac", "wav") or fmt in _KEPT_CODECS else "mp3"
 
 
 def _encode_args(output_format: str, sample_fmt: Optional[str] = None) -> list:
@@ -285,6 +293,8 @@ def _encode_args(output_format: str, sample_fmt: Optional[str] = None) -> list:
         hi = bool(sample_fmt and ('s32' in sample_fmt or 's24' in sample_fmt or
                                   'flt' in sample_fmt or 'dbl' in sample_fmt))
         return ['-c:a', 'pcm_s24le' if hi else 'pcm_s16le']
+    if fmt in _KEPT_CODECS:
+        return _KEPT_CODECS[fmt]
     return ['-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '320k']   # mp3
 
 
@@ -783,6 +793,9 @@ def embed_custom_metadata(
                 tags.add(APIC(encoding=3, mime=cover_mime, type=3,
                               desc='Cover', data=cover_data))
                 write_folder_cover(audio_path, cover_data)
+        elif user_metadata.get('kept_cover'):
+            data, mime = user_metadata['kept_cover']
+            tags.add(APIC(encoding=3, mime=mime, type=3, desc='Cover', data=data))
         elif carried_cover is not None:
             # No new cover supplied on a re-tag — keep the existing one.
             tags.add(carried_cover)
@@ -917,6 +930,11 @@ def embed_flac_metadata(
                 pic.data = data
                 add_picture(pic)
                 write_folder_cover(audio_path, data)
+        elif user_metadata.get('kept_cover'):
+            pic = Picture()
+            pic.type = PictureType.COVER_FRONT
+            pic.data, pic.mime = user_metadata['kept_cover']
+            add_picture(pic)
         elif carried is not None:
             add_picture(carried)
 
@@ -1096,20 +1114,20 @@ def retag_mp3_in_place(mp3_path: str, source_url: str, user_metadata: dict, *,
 
 def reprocess_from_original(original_path: str, output_path: str, *, source_url: str,
                             effects: dict, user_metadata: dict,
-                            progress_cb: Optional[callable] = None, fx=None) -> str:
+                            progress_cb: Optional[callable] = None, fx=None,
+                            place: Optional[callable] = None) -> str:
     """Rebuild a library file from its archived original with new effects, then tag it. Written to a temp file
-    and swapped in, so a failed render never harms the library file."""
+    and swapped in (`place(tmp)` does it when given), so a failed render never harms the library file."""
     eff = effects or {}
     user_metadata = dict(user_metadata or {})
 
-    # The cover lives in the existing MP3, not the sidecar — carry it forward so
-    # a reprocess doesn't strip album art. (Skipped if the caller supplies one.)
+    # The library file's own cover goes into the new file byte for byte, so its address stays the same.
     if not (user_metadata.get('thumbnail_base64') or
             user_metadata.get('source_cover')) and os.path.exists(output_path):
         try:
             cover = read_audio_tags(output_path).get("cover")   # any format (ID3, FLAC pictures, MP4)
             if cover:
-                user_metadata['source_cover'] = cover[0]
+                user_metadata['kept_cover'] = cover
         except Exception as e:
             print(f"Warning: could not read existing cover for reprocess: {e}")
 
@@ -1122,40 +1140,43 @@ def reprocess_from_original(original_path: str, output_path: str, *, source_url:
     else:
         total_duration = src_duration
 
-    if fx is not None:
-        # The new effect chain (fx_chain.Fx, the same one Import previews and saves with); the file keeps its format.
-        ext = os.path.splitext(output_path)[1].lstrip('.').lower() or 'mp3'
-        tmp_out = f"{output_path}.tmp.{ext}"
-        process_audio(original_path, tmp_out, total_duration=total_duration, progress_cb=progress_cb,
-                      start_time=start_time, end_time=end_time, trim_silence=eff.get('trim_silence', False),
-                      silence_thresh=eff.get('silence_thresh', -40.0), output_format=ext, fx=fx)
-        embed_metadata(tmp_out, output_format=ext, source_url=source_url, original=fx.original,
-                       user_metadata=user_metadata, replace=True)
-        os.replace(tmp_out, output_path)
-        return output_path
-
-    tmp_out = output_path + ".tmp.mp3"
-    process_audio(
-        original_path, tmp_out, total_duration=total_duration, progress_cb=progress_cb,
-        start_time=start_time, end_time=end_time,
-        eq_preset=eff.get('eq_preset'), mbc_preset=eff.get('mbc_preset'),
-        enhance_mode=eff.get('enhance_mode'), enhance_intensity=eff.get('enhance_intensity', 1.5),
-        normalize=eff.get('normalize', True), normalize_i=eff.get('normalize_i', -16.0),
-        original=eff.get('original', False), trim_silence=eff.get('trim_silence', False),
-        silence_thresh=eff.get('silence_thresh', -40.0),
-    )
-    orig = eff.get('original', False)
-    embed_custom_metadata(
-        tmp_out, source_url=source_url,
-        eq_preset=None if orig else eff.get('eq_preset'),
-        mbc_preset=None if orig else eff.get('mbc_preset'),
-        normalize=False if orig else eff.get('normalize', True),
-        normalize_i=eff.get('normalize_i', -16.0),
-        enhance_mode=None if orig else eff.get('enhance_mode'),
-        trim_silence=False if orig else eff.get('trim_silence', False),
-        original=orig, user_metadata=user_metadata, replace=True,
-    )
-    os.replace(tmp_out, output_path)
+    ext = os.path.splitext(output_path)[1].lstrip('.').lower() or 'mp3'  # the file keeps its format
+    tmp_out = f"{output_path}.tmp.{ext}"
+    cut = {'start_time': start_time, 'end_time': end_time, 'trim_silence': eff.get('trim_silence', False),
+           'silence_thresh': eff.get('silence_thresh', -40.0)}
+    try:
+        if fx is not None:
+            # The effect chain Import previews and saves with (fx_chain.Fx).
+            process_audio(original_path, tmp_out, total_duration=total_duration, progress_cb=progress_cb,
+                          output_format=ext, fx=fx, **cut)
+            embed_metadata(tmp_out, output_format=ext, source_url=source_url, original=fx.original,
+                           user_metadata=user_metadata, replace=True)
+        else:
+            process_audio(
+                original_path, tmp_out, total_duration=total_duration, progress_cb=progress_cb, output_format=ext,
+                eq_preset=eff.get('eq_preset'), mbc_preset=eff.get('mbc_preset'),
+                enhance_mode=eff.get('enhance_mode'), enhance_intensity=eff.get('enhance_intensity', 1.5),
+                normalize=eff.get('normalize', True), normalize_i=eff.get('normalize_i', -16.0),
+                original=eff.get('original', False), **cut,
+            )
+            orig = eff.get('original', False)
+            embed_metadata(
+                tmp_out, output_format=ext, source_url=source_url,
+                eq_preset=None if orig else eff.get('eq_preset'),
+                mbc_preset=None if orig else eff.get('mbc_preset'),
+                normalize=False if orig else eff.get('normalize', True),
+                normalize_i=eff.get('normalize_i', -16.0),
+                enhance_mode=None if orig else eff.get('enhance_mode'),
+                trim_silence=False if orig else eff.get('trim_silence', False),
+                original=orig, user_metadata=user_metadata, replace=True,
+            )
+        if place:
+            place(tmp_out)
+        else:
+            os.replace(tmp_out, output_path)
+    finally:
+        if os.path.exists(tmp_out):
+            os.remove(tmp_out)
     return output_path
 
 

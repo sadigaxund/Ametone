@@ -24,7 +24,8 @@ export async function saveEdit(): Promise<boolean> {
     if (rebuild) {
       d = await reprocessTrack(ed.detail.id, { fx, start_time: start > 0.05 ? start : null, end_time: end < dur - 0.05 ? end : null });
     }
-    updateTrack(d.id, (t: LibraryItem) => ({ ...t, ...d }));
+    // A new picture has a new address: the player lets go of the old one, like the list.
+    updateTrack(d.id, (t: LibraryItem) => ({ ...t, ...d, ...(meta.thumbBase64 ? { cover_hash: undefined } : {}) }));
     // The saved track into the library list from the server's answer (VIS-25), a new picture without its old address.
     mergeRow(d, !!meta.thumbBase64);
     toastInfo(rebuild ? "Saved and rebuilt" : "Changes saved");

@@ -92,6 +92,9 @@ def embed_mp4_metadata(audio_path: str, source_url: str, eq_preset: Optional[str
                 fmt = MP4Cover.FORMAT_PNG if mime == "image/png" else MP4Cover.FORMAT_JPEG
                 tags["covr"] = [MP4Cover(data, imageformat=fmt)]
                 write_folder_cover(audio_path, data)
+        elif md.get("kept_cover"):
+            data, mime = md["kept_cover"]
+            tags["covr"] = [MP4Cover(data, imageformat=MP4Cover.FORMAT_PNG if mime == "image/png" else MP4Cover.FORMAT_JPEG)]
         elif carried is not None:
             tags["covr"] = [carried]
         audio.save()
