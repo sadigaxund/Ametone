@@ -109,6 +109,21 @@ async function size([label, width, height, k]) {
   });
   check(rim !== null && rim > 1 && rim < 4, `${label}: the pin on a round picture sits ${rim?.toFixed(1)} px inside its edge`);
   await go("library");
+  // The sidebar's group headings: the word starts where the row pictures start, the + centres over the rows' ⋮.
+  if (phone) await go("library/sources");
+  const side = await p.evaluate(() => {
+    const nav = document.querySelector('nav[aria-label="Library sources"]')?.parentElement;
+    if (!nav) return null;
+    const mid = (e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; };
+    const words = [...nav.querySelectorAll("[data-readable] h2")].map((h) => { const r = document.createRange(); r.selectNodeContents(h); return r.getBoundingClientRect().left; });
+    const pics = [...nav.querySelectorAll("[data-row-main] > :first-child")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getBoundingClientRect().left);
+    const dots = [...nav.querySelectorAll("button[aria-haspopup=menu] svg")].filter((e) => e.getBoundingClientRect().width > 0).map(mid);
+    const plus = [...nav.querySelectorAll("[data-readable] button svg")].map(mid);
+    return { words, pics, dots, plus };
+  });
+  const near = (xs, ys) => xs.length > 0 && ys.length > 0 && xs.every((x) => ys.every((y) => Math.abs(x - y) <= 0.5));
+  check(side && near(side.words, side.pics) && near(side.plus, side.dots), `${label}: sidebar headings start at the pictures and their + sits over the ⋮ ${JSON.stringify(side)}`);
+  if (phone) await go("library");
   await p.evaluate(() => document.fonts.ready);
   await read();
   await p.getByText("Alpha", { exact: true }).first().click();

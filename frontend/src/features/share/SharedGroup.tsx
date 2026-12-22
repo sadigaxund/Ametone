@@ -1,6 +1,6 @@
 import { Link2, Plus } from "lucide-react";
 import { Button, Separator, Tooltip } from "my-you-eye";
-import { GroupHeading } from "@/features/library/GroupHeading";
+import { EMPTY_LINE, GroupHeading } from "@/features/library/GroupHeading";
 import { useShareAvailable, useShareFollow } from "./available";
 import { openNewShared } from "./chooserStore";
 import { useShareLinks } from "./links";
@@ -26,7 +26,7 @@ export function SharedGroup({ current, onOpen }: { current: string | null; onOpe
         )}
       />
       {links.length === 0 && (
-        <p className="flex min-w-0 items-center gap-2 px-3 py-2 text-xs text-muted">
+        <p className={EMPTY_LINE}>
           <Link2 aria-hidden className="size-4 shrink-0" />
           <span className="min-w-0 truncate">No shared lists yet</span>
         </p>

@@ -7,7 +7,7 @@ import { SharedWithMeGroup } from "@/features/guest/SharedWithMeEntry";
 import { findSaved } from "@/features/guest/sharedWithMe";
 import { Button, MediaRow, Collapsible, Separator, Tooltip } from "my-you-eye";
 import { ReorderList } from "@/app/ReorderList";
-import { GroupHeading } from "./GroupHeading";
+import { EMPTY_LINE, GroupHeading } from "./GroupHeading";
 import { BuiltinEntry } from "./BuiltinEntry";
 import { PinnedEntry } from "./PinnedEntry";
 import { movePin, usePins } from "./pins";
@@ -156,7 +156,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         className="gap-1"
         empty={
           playlistsLoaded ? (
-            <p className="flex min-w-0 items-center gap-2 px-3 py-2 text-xs text-muted">
+            <p className={EMPTY_LINE}>
               <ListMusic aria-hidden className="size-4 shrink-0" />
               <span className="min-w-0 truncate">No playlists yet</span>
             </p>
