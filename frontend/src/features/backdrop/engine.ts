@@ -43,7 +43,7 @@ function makeDrawer(p: BackdropPrefs, bars: { mirrored: boolean; height: number 
 export class BackdropEngine {
   private prefs: BackdropPrefs | null = null;
   private col: { now: Rgb[]; target: Rgb[] } | null = null;
-  private size = { w: 1, h: 1, dpr: 1 };
+  private size = { w: 1, h: 1, dpr: 1, low: false };
   private focused = true;
   /** Shown on screen. Hidden (screen off, app in the background), nothing is drawn at all: frames the screen does
    *  not take piled up in Android's WebView, several GB in seconds (the app was killed). */
@@ -73,8 +73,8 @@ export class BackdropEngine {
     this.col ??= { now: target.map((c) => [...c] as Rgb), target };
     this.col.target = target;
   }
-  resize(w: number, h: number, dpr: number) {
-    this.size = { w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)), dpr };
+  resize(w: number, h: number, dpr: number, low: boolean) {
+    this.size = { w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)), dpr, low };
     this.resizeNow?.();
   }
   stop() {
@@ -111,11 +111,12 @@ export class BackdropEngine {
     // The sky is drawn per pixel: half size on phones and when frames come late (stretched smoothly, it is soft).
     let skyScale = c.phone ? 0.5 : 1;
     const resize = () => {
-      const { w, h, dpr } = this.size;
+      const { w, h, dpr, low } = this.size;
       weather?.resize(w, h, dpr);
       if (pcv) {
-        pcv.width = w;
-        pcv.height = h;
+        const small = low && look === "fog" ? 0.25 : 1; // soft all over: the browser stretches it
+        pcv.width = Math.max(1, Math.round(w * small));
+        pcv.height = Math.max(1, Math.round(h * small));
       }
       if (scv) {
         scv.width = Math.max(1, Math.round(w * skyScale));

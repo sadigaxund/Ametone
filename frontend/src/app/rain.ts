@@ -1,5 +1,6 @@
 // Rain behind the page (Settings > Display > Rain; this device). Steady by default (user pick).
 import { useSyncExternalStore } from "react";
+import { CUT_OFF, LOW_MEMORY } from "./lowMemory";
 
 export const RAIN_LEVELS = ["off", "drizzle", "steady"] as const;
 export type RainLevel = (typeof RAIN_LEVELS)[number];
@@ -7,7 +8,8 @@ export type RainLevel = (typeof RAIN_LEVELS)[number];
 const KEY = "ametone.rain";
 const listeners = new Set<() => void>();
 
-let visit: RainLevel | null = null;
+const START: RainLevel = LOW_MEMORY ? "off" : "steady";
+let visit: RainLevel | null = CUT_OFF ? "off" : null;
 
 /** Rain for this visit only, never stored (a Shared list's Display, for its guests). */
 export function showRain(level: RainLevel) {
@@ -19,9 +21,9 @@ function read(): RainLevel {
   if (visit) return visit;
   try {
     const v = localStorage.getItem(KEY);
-    return (RAIN_LEVELS as readonly string[]).includes(v ?? "") ? (v as RainLevel) : "steady";
+    return (RAIN_LEVELS as readonly string[]).includes(v ?? "") ? (v as RainLevel) : START;
   } catch {
-    return "steady";
+    return START;
   }
 }
 
@@ -29,6 +31,7 @@ function read(): RainLevel {
 export const rainLevel = (): RainLevel => read();
 
 export function setRain(level: RainLevel) {
+  if (CUT_OFF) visit = null;
   try {
     localStorage.setItem(KEY, level);
   } catch {

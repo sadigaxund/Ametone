@@ -14,3 +14,5 @@ Offline copies belong to the static site's address.
 The server must be on HTTPS (a page on HTTPS cannot reach a plain http address): see
 [Reaching the Server From Outside](cloudflare.md). Cloudflare Access in front of the server stops the client (it cannot
 pass Access's login page), so let Ametone through it as described there.
+
+Keys, and moving with the arrows after Tab: [Keyboard](server.md#keyboard).

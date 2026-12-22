@@ -1,5 +1,6 @@
 // The page's side of the backdrop: hands its canvases to the worker and sends it what it needs. A browser that cannot
 // hand canvases over draws on the page with the same engine.
+import { LOW_MEMORY } from "@/app/lowMemory";
 import { useEffect, useRef, type RefObject } from "react";
 import { useIdle } from "@/util/idle";
 import { isPhoneUi } from "@/app/uiScale";
@@ -62,7 +63,7 @@ function post(m: ToWorker, transfer: Transferable[] = []) {
   const e = page();
   if (m.type === "prefs") e.setPrefs(m.prefs);
   else if (m.type === "palette") e.setPalette(m.colours);
-  else if (m.type === "size") e.resize(m.w, m.h, m.dpr);
+  else if (m.type === "size") e.resize(m.w, m.h, m.dpr, m.low);
   else if (m.type === "focus") e.setFocus(m.focused);
   else if (m.type === "visible") e.setVisible(m.visible);
   else if (m.type === "stop") e.stop();
@@ -143,7 +144,7 @@ export function useBackdropLoop(refs: Refs, prefs: BackdropPrefs, rain: { streak
   }, [prefs]);
   useEffect(() => post({ type: "palette", colours: palette ?? rainColours() }), [palette]);
   useEffect(() => {
-    const size = () => post({ type: "size", w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1 });
+    const size = () => post({ type: "size", w: innerWidth, h: innerHeight, dpr: LOW_MEMORY ? 1 : devicePixelRatio || 1, low: LOW_MEMORY });
     const focus = () => post({ type: "focus", focused: document.hasFocus() });
     // Hidden (screen off, app or tab in the background): the backdrop stops drawing until it shows again.
     const visible = () => post({ type: "visible", visible: document.visibilityState === "visible" });

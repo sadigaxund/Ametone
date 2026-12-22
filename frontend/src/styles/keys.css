@@ -1,0 +1,10 @@
+/* The selection while moving with keys (app/keys): one white outline round the whole box, with a thin dark edge. */
+html[data-keys] [data-key-at] {
+  outline: 3px solid var(--color-fg) !important;
+  outline-offset: -1px !important;
+  box-shadow: 0 0 0 3px var(--color-bg) !important;
+}
+html[data-keys] [data-key-at="row"] { outline-offset: -3px !important; box-shadow: 0 0 0 1px var(--color-bg) !important; border-radius: var(--radius-ui); }
+html[data-keys] [data-key-held] { outline-color: var(--color-primary) !important; }
+/* The parts' own focus rings, which stop short of a row's end. */
+html[data-keys] :focus-visible:not([data-key-at]) { outline: none !important; box-shadow: none !important; }

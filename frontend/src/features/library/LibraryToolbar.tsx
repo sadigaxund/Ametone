@@ -53,7 +53,7 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
         <div data-search-count={found ?? undefined} style={found ? ({ "--count-w": `${found.length}ch` } as CSSProperties) : undefined} className="relative w-full min-w-0 sm:w-auto sm:min-w-48 sm:flex-1">
           <Input
             size="sm"
-            type="search"
+            type="search" enterKeyHint="search"
             aria-label={guest ? "Search this list" : "Search the library"}
             placeholder={guest ? "Search this list" : "Search your library"}
             leading={<Search aria-hidden className="relative z-[1] size-4" />}

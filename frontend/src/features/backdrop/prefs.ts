@@ -1,6 +1,7 @@
 // The look behind the page (Settings › Display), on this device: the look, each one's Amount and Reaction (0: it ignores
 // the music), and the colour. Older saved settings are converted; rain has its own key (app/rain.ts).
 import { create } from "zustand";
+import { CUT_OFF, LOW_MEMORY } from "@/app/lowMemory";
 import type { WaveKind } from "./looks/waves";
 
 export const LOOKS = ["fog", "fireflies", "aurora", "motes", "waves", "bars", "image", "none"] as const;
@@ -76,7 +77,7 @@ const IMAGE_DEFAULTS: ImagePrefs = {
 };
 const each = <T,>(f: (k: MusicLook) => T) => Object.fromEntries(MUSIC_LOOKS.map((k) => [k, f(k)])) as Record<MusicLook, T>;
 const DEFAULTS: BackdropPrefs = {
-  look: "fog", amount: each((k) => AMOUNT[k].v), reaction: each(() => 0.7), auroraPosition: 0.5, auroraSpread: 0.5,
+  look: LOW_MEMORY ? "none" : "fog", amount: each((k) => AMOUNT[k].v), reaction: each(() => 0.7), auroraPosition: 0.5, auroraSpread: 0.5,
   waves: "eased", ridgeTrue: false, ridgeMirror: false, barsMirrored: false, barsHeight: 0.3, ripples: true, image: IMAGE_DEFAULTS, accent: "rain", accentHue: 300,
 };
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -117,15 +118,20 @@ function read(): BackdropPrefs {
   }
 }
 
-export const useBackdrop = create<BackdropPrefs>(read);
+const saved = read();
+/** After a start that was cut off the look rests for this visit; the saved one stays saved until you pick another. */
+let resting = CUT_OFF;
+export const useBackdrop = create<BackdropPrefs>(() => (resting ? { ...saved, look: "none" } : saved));
 
 /** Change some of the image settings. */
 export const setImagePrefs = (patch: Partial<ImagePrefs>) => setBackdrop({ image: { ...useBackdrop.getState().image, ...patch } });
 
 export function setBackdrop(patch: Partial<BackdropPrefs>) {
+  if (patch.look) resting = false;
   useBackdrop.setState(patch);
   try {
-    localStorage.setItem(KEY, JSON.stringify(useBackdrop.getState()));
+    const now = useBackdrop.getState();
+    localStorage.setItem(KEY, JSON.stringify(resting ? { ...now, look: saved.look } : now));
   } catch {
     /* storage refused: lasts this session */
   }

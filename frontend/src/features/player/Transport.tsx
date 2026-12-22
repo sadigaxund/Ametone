@@ -41,6 +41,7 @@ export function PlayPauseButton({ size = "lg", round, bare }: { size?: "lg" | "i
         blur={false}
         loading={loading}
         aria-label={label}
+        data-keys-first=""
         onClick={togglePlay}
       >
         {playing ? <Pause aria-hidden className="fill-current" /> : <PlayIcon />}

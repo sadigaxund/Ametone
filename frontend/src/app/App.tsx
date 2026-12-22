@@ -39,6 +39,7 @@ import { useLogoIcons } from "@/app/Logo";
 import { serverLink } from "@/api";
 import { followQueue } from "@/features/download/source/importQueue";
 import { startShortcuts } from "./shortcuts";
+import { startKeys } from "./keys/start";
 import { closeListsOnScroll } from "./closeListsOnScroll";
 
 function Shell() {
@@ -59,6 +60,7 @@ function Shell() {
   // The app build has no server of its own: until one answers, it asks for the address (on the sign-in page).
   const noServer = REMOTE_PAGE && (!serverLink().base || status === "failed");
   useEffect(startShortcuts, []); // Space, the arrows, Ctrl+S outside text fields (app/shortcuts.ts)
+  useEffect(startKeys, []); // a TV remote, or the arrows after Tab, move the selection (app/keys)
   useEffect(closeListsOnScroll, []); // an open list closes when the page behind it scrolls
   useEffect(startStretch, []); // the Android app: only the content gives way at a page's end (app/stretch.ts)
   useEffect(startAmbient, []); // Background Sound follows the music from here on (it stays silent while off)

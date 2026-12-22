@@ -9,7 +9,17 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Added
+- Ametone works with a TV remote: the arrows move a white outline, OK plays, holding OK opens a track's menu and ☰ opens the player. The guide has a part for TVs.
+- On a computer, press Tab and the arrow keys move the selection the same way. Esc or a mouse click ends it.
+
+### Changed
+- Android app on a device with little memory: the background and rain start off for every account, and are lighter when turned on.
+
 ### Fixed
+- The outline of a selected row goes round the whole row. It stopped before the heart and the menu button.
+- Android app on a small TV stick: it no longer closes by itself after each start. If it was closed right after opening, the next start is without effects.
+- Android app on a TV: the arrows no longer move the song by accident, and the search field no longer opens the keyboard when you only pass it.
 - Android app on a Fire TV: Choose Music Folder no longer closes the app. A device without a folder picker shows the button greyed and says why.
 
 ## [2026.12.20] - 2026-12-22

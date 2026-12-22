@@ -82,7 +82,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
   - Without the file pickers: Choose Files in Import and the backup's Export and Import, each by its own check.
   - The native calls catch a missing picker too and answer with an error (`AmetoneLibraryPlugin.java`: `pickFolder`, `saveFile`, `pickAudio`).
   - To check: a device without pickers (nothing crashes, nothing moves) and a phone (unchanged).
-- [ ] **Arrow keys move the selection, on a TV and on a computer.** One shared piece over the same screens, no separate TV screen:
+- [x] **Arrow keys move the selection, on a TV and on a computer.** One shared piece over the same screens, no separate TV screen:
   - Look: a white outline, 3 px, with a thin dark gap outside it, the same for everything that can be selected. Blue stays for state (the playing track, the open tab).
   - The outline goes round the whole row. Today it is drawn on the row's main button, which ends before the heart and ⋮ (`data-row-main`, 610 of 668 px), in track rows and in the sidebar's entries: fixed for every row built that way, also with Tab today. If the library's MediaRow should do it itself, note it in the library notes.
   - Areas (top bar, sidebar, list, player, open menu or dialog): arrows stay inside one until its edge, then go to the next. Each area remembers its last selection. Something is always selected.
@@ -95,7 +95,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
   - First the top bar, sidebar, lists, menus and player. Import's editor last or not at all.
   - Guards: every main screen walked with arrow keys, nothing out of reach, no lost selection, the outline as wide as its row; on a computer the arrows seek and scroll before Tab.
   - Docs in the same commit: the rules in `docs/spec/` (navigation, visual language, player), the map in `AGENTS.md`, and the guide: a short "On a TV" part in `android-with-server.md` (install, connect with a code, the remote's keys, effects off on a small stick, the phone or a browser as the remote with the same account), one line in `android.md` pointing to it, and the keys for a computer in `desktop.md` and `web-client.md`. No page of its own.
-- [ ] **Effects do not close the app on a device with little memory.** On a TV stick with 1 GB, Fog and Rain with a library open left 26 to 49 MB free and Fire OS closed the app 7 s after each start; with both off 258 MB stayed free.
+- [x] **Effects do not close the app on a device with little memory.** On a TV stick with 1 GB, Fog and Rain with a library open left 26 to 49 MB free and Fire OS closed the app 7 s after each start; with both off 258 MB stayed free.
   - Such a device starts with Background None and Rain off for every new account; every look can still be chosen.
   - Closed right after starting: the next start is without effects, once, so Settings can be reached.
   - Why the rain takes about 75 MB of graphics memory, and Fog 14 frames a second there: measured, then made lighter.

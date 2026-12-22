@@ -2,6 +2,7 @@
 // false on the start view, where the app goes to the background and keeps playing.
 import { startHash, useStartView } from "@/features/library/startView";
 import { overlayMark } from "@/util/useBackToClose";
+import { keysBack } from "./keys/start";
 import { replaceWith } from "./router";
 
 function atStart(): boolean {
@@ -11,6 +12,7 @@ function atStart(): boolean {
 }
 
 function back(): boolean {
+  if (keysBack()) return true;
   if (overlayMark()) {
     history.back(); // an overlay's own entry (useBackToClose): Back closes it
     return true;

@@ -157,6 +157,10 @@ Outside text fields: **Space** plays or pauses (in Import, the preview of the op
 5 seconds back or ahead, **Shift** with the arrows goes to the previous or next track, and **Ctrl+S** (**Cmd+S** on a
 Mac) saves in Import.
 
+Press **Tab** to move with the keyboard instead: a white outline shows what is selected, the arrows move it, **Enter**
+presses it and, held on a track, opens its menu. On a slider, Enter takes hold of it and lets go. **Esc** or a mouse
+click gives the arrows back to the song.
+
 ## Unresolved
 
 **Unresolved** holds tracks you set aside: with **Review Later** at an import, or with **Move to Unresolved** in a
