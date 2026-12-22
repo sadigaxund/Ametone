@@ -121,7 +121,7 @@ async function others() {
   await t.p.evaluate(() => { localStorage.setItem("ametone.surface", JSON.stringify({ surface: "frosted", dark: 0 })); localStorage.setItem("ametone.backdrop", JSON.stringify({ look: "none" })); localStorage.setItem("ametone.rain", "off"); });
   await go(t.p);
   // A quick tap shows the whole way down, and the way back never passes the full size.
-  const btn = t.p.locator("main button.bg-secondary:visible").nth(1);
+  const btn = t.p.locator("main button.bg-secondary:not([aria-haspopup], [aria-expanded]):visible").nth(1); // one that opens no list (VIS-40)
   await btn.scrollIntoViewIfNeeded();
   const press = () => btn.evaluate((e) => new Promise((ok) => {
     const seen = [], t0 = performance.now(), fire = (t) => e.dispatchEvent(new PointerEvent(t, { bubbles: true, button: 0, pointerId: 5 }));

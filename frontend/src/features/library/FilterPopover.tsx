@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { ArrowDownToLine, CloudOff, ListFilter, Pencil, TriangleAlert } from "lucide-react";
-import { Badge, Button, Popover, PopoverContent, PopoverTrigger, Switch, Tooltip } from "my-you-eye";
+import { Badge, Button, Switch, Tooltip } from "my-you-eye";
+import { usePanelDismiss } from "@/app/usePanelDismiss";
 import { useKeepAvailable } from "@/features/offline/keep";
 import { useListUi } from "@/stores/libraryUi";
 import { RuleEditor } from "./RuleEditor";
@@ -15,30 +16,40 @@ interface Props {
   phone?: boolean;
 }
 
-/** Filter button (active-count badge) opening the rule editor; chips render in the toolbar's second row. */
+/** Filter button (active-count badge) opening the rule editor; chips render in the toolbar's second row. The panel is
+ *  drawn in the page under its button, so it moves with the page when it scrolls. */
 export function FilterPopover({ items, onBatchEdit, phone = false }: Props) {
   const ui = useListUi();
   const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+  const close = useCallback(() => setOpen(false), []);
+  usePanelDismiss(open, useMemo(() => [wrap], []), close);
   const canKeep = useKeepAvailable();
   const missing = items.some((it) => it.missing);
   const count = ui.filters.length + (ui.offlineOnly ? 1 : 0) + (phone && ui.notOnServer ? 1 : 0) + (missing && ui.missingOnly ? 1 : 0);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <div ref={wrap} className="relative shrink-0">
       {/* Icon-only; the active count sits on the corner. */}
       <Tooltip content="Filter">
-        <PopoverTrigger asChild>
-          <Button variant="secondary" size="sm" className="relative shrink-0" aria-label={count ? `Filters, ${count} active` : "Filters"}>
-            <ListFilter aria-hidden />
-            {count > 0 && (
-              <Badge variant="primary" tone="solid" size="sm" className="absolute -right-1.5 -top-1.5 min-w-[1.125rem] justify-center tabular-nums">
-                {count}
-              </Badge>
-            )}
-          </Button>
-        </PopoverTrigger>
+        <Button
+          variant="secondary" size="sm" className="relative shrink-0" aria-label={count ? `Filters, ${count} active` : "Filters"}
+          aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen((o) => !o)}
+        >
+          <ListFilter aria-hidden />
+          {count > 0 && (
+            <Badge variant="primary" tone="solid" size="sm" className="absolute -right-1.5 -top-1.5 min-w-[1.125rem] justify-center tabular-nums">
+              {count}
+            </Badge>
+          )}
+        </Button>
       </Tooltip>
-      <PopoverContent align="start" className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3">
+      {open && (
+      <div
+        id={panelId} role="dialog" aria-label="Filter" data-in-page data-state="open"
+        className="absolute left-0 top-full z-[var(--z-overlay)] mt-1 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-ui border border-border bg-surface-elevated p-panel shadow-lg outline-none backdrop-blur-ui data-[state=open]:animate-in"
+      >
         <RuleEditor items={items} initialField="title" onAdd={(f) => ui.patch({ filters: [...ui.filters, f] })} />
         {phone && (
           <label className="flex min-w-0 cursor-pointer items-center gap-2 border-t border-border pt-3 text-sm">
@@ -74,7 +85,8 @@ export function FilterPopover({ items, onBatchEdit, phone = false }: Props) {
             <Pencil aria-hidden /> Batch edit metadata…
           </Button>
         </div>}
-      </PopoverContent>
-    </Popover>
+      </div>
+      )}
+    </div>
   );
 }

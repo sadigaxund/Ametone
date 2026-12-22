@@ -53,6 +53,7 @@ Routing is a small local hash router (`#/download`, `#/library`, `#/settings`).
 - Use only the props and variants listed in `components.json`.
 - `className` on a library component is for layout only (width, margin, grid placement).
 - Lists that can be reordered use `app/ReorderList.tsx`, choosers `app/Picker.tsx`, a filled Play `features/player/PlayIcon.tsx`.
+- Open lists (VIS-40): a picker sizes its list to the room below its button (`app/Picker.tsx`); every open list or menu closes when the page scrolls (`app/closeListsOnScroll.ts`); a panel that belongs to the page is drawn in it and closed with `app/usePanelDismiss.ts` (the Filter panel). Guard: `frontend/tests/open-lists-check.mjs`.
 - Style through tokens only; no hardcoded colors, radii, or durations.
 - Never copy library source into this repo.
 - Keep source files at 250 lines or fewer; split inside the same folder.

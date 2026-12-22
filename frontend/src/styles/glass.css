@@ -56,7 +56,8 @@ html[data-glass] :is(button, a):is(.bg-secondary, .bg-primary):not([role="group"
   transition: scale 240ms ease-out, box-shadow 240ms ease-out, filter 240ms ease-out;
 }
 html[data-glass] :is(button, a)[data-pressed] { filter: brightness(0.88); }
-html[data-glass] :is(button, a):is(.bg-secondary, .bg-primary)[data-pressed]:not([role="group"] *) { transition-duration: 80ms; scale: 0.97; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 rgb(0 0 0 / 0), 0 0 0 rgb(0 0 0 / 0); }
+/* A button that opens a list only darkens: the open list is placed from the button's drawn size. */
+html[data-glass] :is(button, a):is(.bg-secondary, .bg-primary)[data-pressed]:not([role="group"] *, [aria-haspopup], [aria-expanded]) { transition-duration: 80ms; scale: 0.97; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 rgb(0 0 0 / 0), 0 0 0 rgb(0 0 0 / 0); }
 @media (prefers-reduced-motion: reduce) { html[data-glass] :is(button, a):is(.bg-secondary, .bg-primary) { transition: none; scale: none !important; } }
 
 /* Stat cards and the seek bar: a flat film of light. */

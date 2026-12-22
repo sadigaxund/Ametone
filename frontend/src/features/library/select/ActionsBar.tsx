@@ -14,7 +14,7 @@ export function endSelection() {
 export function useEscClears() {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"]')) return;
+      if (e.key !== "Escape" || !e.isTrusted || document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"]')) return;
       endSelection();
     };
     window.addEventListener("keydown", esc, true);
