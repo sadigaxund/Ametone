@@ -1,3 +1,4 @@
+import { HeldMark } from "./HeldMark";
 import { SquareCheck, Link2, EllipsisVertical, ListEnd, ListPlus, ListStart, Heart, Plus } from "lucide-react";
 import { Fragment, useEffect, type ReactNode } from "react";
 import {
@@ -103,7 +104,7 @@ function AddToEntries({ addTo }: { addTo: AddToModel }) {
   const entry = (e: AddToEntry, icon?: ReactNode) => (
     <DropdownMenuItem key={e.key} disabled={!!e.note} onSelect={e.onSelect}>
       {icon} {e.label}
-      {e.note && <span className="ml-auto pl-3 text-xs text-muted">{e.note}</span>}
+      {e.note && <HeldMark note={e.note} />}
     </DropdownMenuItem>
   );
   return (

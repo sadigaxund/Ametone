@@ -6,7 +6,8 @@ import time
 from typing import Callable, Optional
 
 HANDOVER_S = 8.0      # an incoming device that does not start within this keeps the old one playing
-GONE_S = 20.0         # a device without a stream (or, while active and playing, without reports) for this long is gone
+GONE_S = 20.0         # a device without a stream for this long is gone
+SILENT_S = 45.0       # the active device, playing, without reports for this long (it reports every 15 s) is not answering
 STALE_S = 3600.0      # nothing played for this long: a device that opens shows its own last track (`stale`)
 PING_S = 15.0
 PING = "event: ping\ndata: {}\n\n"  # an event, so the page hears that the connection is alive
@@ -49,7 +50,7 @@ def _online(r: Room, dev_id: Optional[str]) -> bool:
     d = r.devices.get(dev_id or "")
     if not d or d["streams"] <= 0 and _now() - d["seen"] > GONE_S:
         return False
-    if dev_id == r.state["active"] and r.state["playing"] and _now() - d.get("reported", 0) > GONE_S:
+    if dev_id == r.state["active"] and r.state["playing"] and _now() - d.get("reported", 0) > SILENT_S:
         return False  # connected, but no reports while it should be playing: not answering
     return True
 

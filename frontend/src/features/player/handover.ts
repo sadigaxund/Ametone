@@ -13,7 +13,7 @@ import { freeze, me, needsTakeover, noteState, onAsk, onRejoin, onState, onUnown
 import { drop } from "./stream";
 
 const START_MS = 8000;
-const REPORT_MS = 5000;
+const REPORT_MS = 15000; // while playing; changes are reported at once (the server waits 45 s, playback.SILENT_S)
 let busy = false;
 /** Controls pressed while a takeover runs: done here once it succeeds (a pause right after play must not be lost). */
 let queued: [() => void, boolean?][] = [];
@@ -208,7 +208,7 @@ export function startReports() {
     reportSoon(0);
   });
   // Closing or reloading the playing tab stops its sound: say so at once, or other devices would show it playing
-  // until its missing reports mark it as not answering (20 s).
+  // until its missing reports mark it as not answering (45 s).
   window.addEventListener("pagehide", () => {
     const { state, connected } = useShared.getState();
     if (!connected || state?.active !== me) return;

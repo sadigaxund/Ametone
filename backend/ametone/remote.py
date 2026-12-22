@@ -541,7 +541,9 @@ EVENTS_SILENT_S = 40.0  # the owner is heard at least every 15 s
 def _http() -> httpx.AsyncClient:
     global _client
     if _client is None:
-        _client = httpx.AsyncClient(timeout=httpx.Timeout(connect=4.0, read=600.0, write=600.0, pool=10.0))
+        # Idle connections are let go after 30 s, before the server's 60 s, so none is used as the server closes it.
+        _client = httpx.AsyncClient(timeout=httpx.Timeout(connect=4.0, read=600.0, write=600.0, pool=10.0),
+                                    limits=httpx.Limits(keepalive_expiry=30.0))
     return _client
 
 
@@ -571,19 +573,37 @@ async def forward(request: Request) -> Response:
         base = await run_in_threadpool(probe)  # still that server? (this computer may be in another network by now)
     if base is None:
         return _offline(request)
-    retry = request.method in ("GET", "HEAD")
-    for attempt in (0, 1):
+    read = request.method in ("GET", "HEAD")
+    size = request.headers.get("content-length")
+    if not read and size is not None and size.isdigit() and int(size) <= RESEND_MAX:
+        await request.body()  # kept, so it can be sent again
+    resend = read or hasattr(request, "_body")
+    for attempt in (0, 1, 2):
         try:
             return await _send(request, base)
-        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadTimeout, httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError) as e:
+        except _NOT_ANSWERED as e:
             log.info("library server %s did not answer (%s)", base, type(e).__name__)
+            never_got_it = isinstance(e, (httpx.ConnectError, httpx.ConnectTimeout, httpx.WriteError)) or _closed_before_answer(e)
+            if attempt >= 2 or not (read or never_got_it) or not resend:
+                return _offline(request)
+            if attempt == 0 and _closed_before_answer(e):
+                continue  # a kept connection the server had just closed: the same address, on a new one
             with _lock:
                 if _state["active"] == base:
                     _state["checked"] = time.monotonic() - PROBE_GAP_S  # it just failed: look again now
             base = await _look_again()
-            if base is None or not retry or attempt:
+            if base is None:
                 return _offline(request)
     return _offline(request)
+
+
+_NOT_ANSWERED = (httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadTimeout, httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError)
+RESEND_MAX = 1024 ** 2  # bodies up to this size are kept so a request can be sent again; larger ones stream once
+
+
+def _closed_before_answer(e: Exception) -> bool:
+    """The server closed the connection before answering anything: it did not take the request."""
+    return isinstance(e, httpx.RemoteProtocolError) and "without sending" in str(e)
 
 
 async def _send_library(request: Request, base: str, headers: dict) -> Response:
@@ -627,7 +647,8 @@ async def _send(request: Request, base: str) -> Response:
         headers.update(_auth(base))
         return await _send_library(request, base, headers)
     headers.update(_auth(base))
-    body = request.stream() if request.method not in ("GET", "HEAD") else None
+    kept = getattr(request, "_body", None)  # read whole by forward() when small enough to send again
+    body = kept if kept is not None else request.stream() if request.method not in ("GET", "HEAD") else None
     events = request.url.path == "/playback/events"
     limits = httpx.Timeout(connect=4.0, read=EVENTS_SILENT_S, write=10.0, pool=10.0) if events else httpx.USE_CLIENT_DEFAULT
     req = _http().build_request(request.method, base + request.url.path, params=request.query_params.multi_items(),

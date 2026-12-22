@@ -1,3 +1,4 @@
+import { HeldMark } from "./HeldMark";
 import { useState } from "react";
 import { create } from "zustand";
 import { Link2, ListMusic, Plus } from "lucide-react";
@@ -10,7 +11,7 @@ import { marked, useHolding } from "./holding";
 export interface AddToEntry {
   key: string;
   label: string;
-  /** Shown instead of a tap target (the track is already there). */
+  /** The track is already there: a greyed row with a tick, this as its spoken name. */
   note?: string;
   onSelect: () => void;
 }
@@ -67,7 +68,7 @@ export function AddToSheet() {
     <Button key={e.key} type="button" variant="ghost" className="w-full justify-start" disabled={!!e.note} onClick={() => pick(e)}>
       {icon}
       <span className="min-w-0 flex-1 truncate text-left">{e.label}</span>
-      {e.note && <span className="shrink-0 text-xs text-muted">{e.note}</span>}
+      {e.note && <HeldMark note={e.note} />}
     </Button>
   );
   return (

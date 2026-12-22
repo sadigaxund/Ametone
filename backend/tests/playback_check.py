@@ -123,8 +123,10 @@ r = B.post("take", version=B.state["version"]); B.post("started", playing=True, 
 
 # the active device stops reporting while it plays: shown as not answering
 B.post("report", playing=True, position=40.0)
-ok = A.wait(lambda s: not next(d for d in s["devices"] if d["id"] == "check-b")["online"], timeout=25)
-check("an active device that stops reporting shows as not answering (20 s)", ok)
+early = A.wait(lambda s: not next(d for d in s["devices"] if d["id"] == "check-b")["online"], timeout=25)
+check("an active device silent for 25 s still counts as answering (it reports every 15 s)", not early)
+ok = A.wait(lambda s: not next(d for d in s["devices"] if d["id"] == "check-b")["online"], timeout=30)
+check("one silent for 45 s shows as not answering", ok)
 B.post("report", playing=True, position=60.0)
 check("its next report brings it back", A.wait(lambda s: next(d for d in s["devices"] if d["id"] == "check-b")["online"]))
 

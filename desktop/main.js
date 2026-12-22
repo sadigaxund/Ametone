@@ -169,7 +169,7 @@ async function startBackend() {
   if (libraryDir) childEnv.SAVE_DIRECTORY = libraryDir;
   const cmd = env("BACKEND")
     ? [env("BACKEND"), [String(port)], {}]
-    : [env("PYTHON") || "python3", ["-m", "uvicorn", "ametone.app:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(port), "--timeout-graceful-shutdown", "2", "--no-server-header"], { cwd: REPO }];
+    : [env("PYTHON") || "python3", ["-m", "uvicorn", "ametone.app:app", "--app-dir", "backend", "--host", "127.0.0.1", "--port", String(port), "--timeout-graceful-shutdown", "2", "--timeout-keep-alive", "60", "--no-server-header"], { cwd: REPO }];
   rotateLog(path.join(data, "backend.log"));
   rotateLog(path.join(data, "backend-start.log"));
   // backend-start.log holds the start only: the output until the
