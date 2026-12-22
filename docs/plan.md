@@ -75,6 +75,9 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ### Agreed, not started
 
+- [ ] **Each list keeps its own search and filters.** A search or filter set in one list follows into the next (`stores/libraryUi.ts` holds one of each), so a full playlist can say "No tracks match". To build: search, filters, Only Favorites, Only kept offline and Only missing files are kept per list, as its sort is (LIB-67, `stores/listSorts.ts`), in memory only. Phone and computer the same. With it: LIB-67 or a rule beside it, the guide, a guard.
+- [ ] **The greyed Ambience mixes are readable.** While Background Sound is off the mixes are drawn at 60 % (`AmbienceSection.tsx`), their descriptions about 3.9 to 1 and the badges about 3 to 1, although a press starts them. To build: at least 4.5 to 1 for both, in every look and surface, phone and computer.
+- [ ] **Hot Copies once in Server Storage.** With the cache on the library's drive the section shows a "0 MB of 0 MB" meter and a row that says Off, both named Hot Copies (`ServerStorageSection.tsx`). To build: no meter there, only the row.
 - [x] **Desktop app on a server behind Cloudflare: "Internal Server Error".** `_send` in `backend/ametone/remote.py` passes the window's `Accept-Encoding` on to the library server; Cloudflare then answers in zstd, which httpx cannot unpack here (gzip and deflate only). `GET /library` fails in `_send_library` (`resp.json()`), and other JSON answers go to the page and into the offline store still packed, without their encoding header. Only through such a proxy, not at a home address. To build:
   - `accept-encoding` joins `_DROP_REQ`, so httpx asks for what it can unpack.
   - `_stored` skips a JSON answer it cannot read, so what is already stored that way does no harm while the server is away.
