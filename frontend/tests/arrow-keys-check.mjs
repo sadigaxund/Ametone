@@ -160,6 +160,31 @@ async function walk(p, hash, name) {
   await walk(p, "/library", "Sign-in");
   await ctx.close();
 }
+{
+  // NAV-9: a section picked in Settings' index is where Right goes, and the open tab's press starts the page over.
+  const p = await open(true, 960, 540);
+  await p.evaluate(() => { location.hash = "/settings"; }); await sleep(1000);
+  const where = () => p.evaluate(() => ({ card: document.activeElement.closest("[id^=settings-]")?.id ?? "", name: document.activeElement.getAttribute("aria-label") || document.activeElement.textContent.slice(0, 30) || document.activeElement.value }));
+  const count = await p.evaluate(() => document.querySelectorAll('nav[aria-label="Settings sections"] :is(a, button)').length);
+  const ids = await p.evaluate(() => [...document.querySelectorAll("[id^=settings-]")].map((c) => c.id));
+  for (let i = 0; i < count; i++) {
+    await p.evaluate((i) => document.querySelectorAll('nav[aria-label="Settings sections"] :is(a, button)')[i].focus(), i);
+    await press(p, "Enter"); await sleep(i % 2 ? 1700 : 150); // with the scroll done, and in the middle of it
+    await press(p, "ArrowRight");
+    const w = await where(), y = await p.evaluate(() => { const r = document.querySelector("[data-key-at]").getBoundingClientRect(); return r.top > 50 && r.bottom < innerHeight; });
+    check(w.card === ids[i] && y, `Settings: ${ids[i]} picked, Right goes into it (${w.card || "elsewhere"}: ${w.name})`);
+  }
+  await press(p, "ArrowDown"); const kept = await where();
+  await p.evaluate(() => document.querySelector('nav[aria-label="Settings sections"] :is(a, button)').focus());
+  await press(p, "ArrowRight");
+  check((await where()).name === kept.name, "nothing picked: Right goes back to where it was");
+  await p.evaluate(() => { location.hash = "/library"; }); await sleep(900);
+  await p.evaluate(() => document.querySelector("[data-pick-index='9'] [data-row-main]").focus());
+  await p.evaluate(() => document.querySelector('header [aria-current="page"]').focus());
+  await press(p, "Enter"); await sleep(700);
+  check((await press(p, "ArrowDown")).index === 0, "the open tab pressed: Down starts at the first track");
+  await p.context().close();
+}
 await Promise.all([["/library", "Library"], ["/library/favorites", "Favorites"], ["/stats", "Stats"], ["/settings", "Settings"], ["/import", "Import"]].map(async ([hash, name]) => {
   const p = await open(true, 960, 540);
   await walk(p, hash, name);

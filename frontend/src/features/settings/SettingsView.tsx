@@ -1,3 +1,4 @@
+import { keysOn } from "@/app/keys/mode";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AudioLines, Blend, HardDriveDownload, Library, Monitor, Puzzle, Server, UserRound } from "lucide-react";
 import { Card, CardContent, NavList, NavListItem } from "my-you-eye";
@@ -79,7 +80,7 @@ function SettingsPage() {
   const [current, pick] = useSectionInView(entries.map((e) => e.id));
   const go = (id: string) => {
     pick(id); // the clicked section stays marked while the page scrolls (and when it cannot scroll that far)
-    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: keysOn() ? "instant" : "smooth", block: "start" });
   };
   const nav = (
     <NavList aria-label="Settings sections" orientation="vertical">
@@ -99,7 +100,7 @@ function SettingsPage() {
       <div className="flex min-w-0 flex-col gap-4">
         <h1 className="m-0 font-display text-xl font-bold">Settings</h1>
         {entries.map((e) => (
-          <Card key={e.id} id={`settings-${e.id}`} className="min-w-0 scroll-mt-[calc(var(--topbar-h)+1rem)]">
+          <Card key={e.id} id={`settings-${e.id}`} data-keys-here={current === e.id ? "" : undefined} className="min-w-0 scroll-mt-[calc(var(--topbar-h)+1rem)]">
             <CardContent size="lg" className="min-w-0">{e.body}</CardContent>
           </Card>
         ))}

@@ -1,7 +1,7 @@
 // The keys themselves: arrows move, OK / Enter presses, held it opens the menu, and a slider moves only once taken hold of.
 import { usePlayer } from "@/stores/playerStore";
 import { keysOn, mark, setKeys, TV } from "./mode";
-import { entry, go, remember, select, type Dir } from "./move";
+import { entry, go, leavePlace, remember, select, type Dir } from "./move";
 import { stopsIn, topDialog } from "./stops";
 import { startTyping, TEXT } from "./typing";
 
@@ -101,7 +101,9 @@ function onUp(e: KeyboardEvent) {
   clearTimeout(timer);
   press = null;
   swallow(e);
-  if (!done && el.isConnected) el.click();
+  if (done || !el.isConnected) return;
+  leavePlace(el);
+  el.click();
 }
 
 /** From the search field to the first track found. */

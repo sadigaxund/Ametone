@@ -19,6 +19,13 @@ export function remember(el: HTMLElement) {
   seen.set(keyFor(a), { el, name: nameOf(el), index: el.closest("[data-pick-index]")?.getAttribute("data-pick-index") ?? null });
 }
 
+/** Before a press: a section picked in the index, or the open tab (it scrolls to the top), is a new place on the page. */
+export function leavePlace(el: HTMLElement) {
+  const a = areaOf(el);
+  if ((a === "side" && sectionHere()) || (a === "bar" && el.matches("[aria-current]"))) seen.delete(keyFor("main"));
+}
+const sectionHere = () => [...document.querySelectorAll<HTMLElement>("#app-main [data-keys-here]")].find((s) => s.offsetWidth);
+
 /** What an area selects when it is entered: its last stop, the same one drawn anew, else its natural first. */
 export function entry(a: Area): HTMLElement | null {
   const stops = stopsIn(a), was = seen.get(keyFor(a));
@@ -29,6 +36,11 @@ export function entry(a: Area): HTMLElement | null {
     if (same) return same;
     const rows = lines.filter((s) => s.closest("[data-pick-index]"));
     if (was.index !== null && rows.length) return rows[Math.min(Number(was.index), rows.length - 1)]!;
+  }
+  const here = a === "main" ? sectionHere() : undefined, inHere = here && lines.find((s) => here.contains(s));
+  if (inHere) {
+    here.scrollIntoView({ block: "start", behavior: "instant" });
+    return inHere;
   }
   return stops.find((s) => s.matches("[data-keys-first]")) ?? lines.find((s) => s.matches("[aria-current], [aria-current] *"))
     ?? (a === "main" ? lines.find((s) => s.matches("[data-pick-index] [data-row-main]")) : undefined) ?? lines[0] ?? null;
