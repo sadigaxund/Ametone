@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Input, SegmentedControl, SettingsRow, SettingsSection, Switch } from "my-you-eye";
 import { confirm } from "@/app/confirm";
 import { useConfig } from "@/app/configStore";
+import { phonePlugin } from "@/api/local/native";
 import { toastInfo } from "@/app/toast";
 import { useFilesHere, useKeepAvailable } from "@/features/offline/keep";
 import { keptKey } from "@/features/offline/plan";
@@ -38,9 +39,10 @@ export function StorageSection() {
   const missing = useOffline((s) => s.missingBytes);
   const keptStats = useOffline((s) => s.kept);
   const compact = !!useConfig((s) => s.config?.compact);
-  const estimate = useQuery({
-    queryKey: ["device", "estimate"],
-    queryFn: async () => (navigator.storage?.estimate ? await navigator.storage.estimate() : null),
+  // An older app has no freeSpace: its call fails, and no number shows.
+  const phoneFree = useQuery({
+    queryKey: ["device", "free-space"],
+    queryFn: async () => (await phonePlugin()?.freeSpace?.().catch(() => null))?.bytes ?? null,
     refetchInterval: 30_000,
   });
   if (here) {
@@ -62,7 +64,6 @@ export function StorageSection() {
     );
   }
   const used = usage.kept + usage.auto;
-  const diskFree = estimate.data?.quota != null ? Math.max(0, estimate.data.quota - (estimate.data.usage ?? 0)) : null;
   const waitingItem = prefs.kept.find((k) => keptStats[keptKey(k)]?.waiting);
 
   const removeAll = async () => {
@@ -83,7 +84,7 @@ export function StorageSection() {
       actions={<Button variant="secondary" size="sm" disabled={used === 0} onClick={() => void removeAll()}>Clear</Button>}
     >
       <div className="flex min-w-0 flex-col">
-        <OfflineMeter kept={usage.kept} auto={usage.auto} budget={prefs.budgetGb * 1024 ** 3} diskFree={diskFree} />
+        <OfflineMeter kept={usage.kept} auto={usage.auto} budget={prefs.budgetGb * 1024 ** 3} phoneFree={phoneFree.data ?? null} />
         {missing > 0 && waitingItem && (
           <Alert variant="warning" size="sm" className="mb-2">
             {waitingItem.name} needs {fmtBytes(missing)} more. Raise the budget{compact ? ", switch Offline Quality to Compact" : ""}, or keep fewer items.

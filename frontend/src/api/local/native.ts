@@ -75,6 +75,8 @@ interface Plugin {
   /** The phone's Trash: move a Music Folder file into its hidden .trash, and back to `rel` (newer apps only). */
   trashFile?(o: { folder: string; uri: string }): Promise<{ uri: string }>;
   restoreFile?(o: { folder: string; uri: string; rel: string }): Promise<{ uri: string }>;
+  /** Bytes free on the storage the app keeps its files on (newer apps only). */
+  freeSpace?(): Promise<{ bytes: number }>;
 }
 
 /** A This Phone search result (MediaStore). */
