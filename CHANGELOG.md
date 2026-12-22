@@ -9,6 +9,11 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.21] - 2026-12-23
+
+### Upgrading
+- Update the server and restart it (sending music to a separate device needs it), and the Android app and the desktop app on every device.
+
 ### Added
 - Ametone works with a TV remote: the arrows move a white outline, OK plays, holding OK opens a track's menu and ☰ opens the player, and again goes to the bar at the bottom. The guide has a part for TVs.
 - On a computer, press Tab and the arrow keys move the selection the same way. Esc or a mouse click ends it.
