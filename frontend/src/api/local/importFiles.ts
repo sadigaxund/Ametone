@@ -2,12 +2,15 @@
 // The original stays (Delete After Import removes it later).
 import type { LibraryItem } from "../library";
 import { phoneDoc, saveSoon, type PhoneTrack } from "./db";
+import { NO_FOLDER_PICKER, usePickers } from "./pickers";
 import { asItem, folderKey, musicFolder, trackFrom } from "./library";
 import { phonePlugin, type FileTags, type ScannedFile } from "./native";
 
 export class NoMusicFolder extends Error {
   constructor() {
-    super("Choose your Music Folder first (Settings › Library): imports are copied into it.");
+    super(usePickers.getState().noFolder
+      ? `${NO_FOLDER_PICKER} Connect to a server to import music.`
+      : "Choose your Music Folder first (Settings › Library): imports are copied into it.");
   }
 }
 

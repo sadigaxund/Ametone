@@ -3,6 +3,7 @@ import { FolderLock } from "lucide-react";
 import { Button, Card, CardContent } from "my-you-eye";
 import { chooseMusicFolder, lostMusicFolder } from "@/api/local/library";
 import { phonePlugin } from "@/api/local/native";
+import { NO_FOLDER_PICKER, usePickers } from "@/api/local/pickers";
 import { queryClient } from "@/app/queryClient";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
@@ -11,6 +12,7 @@ import { toastFail } from "@/app/toastFail";
  *  Favorites, plays and edits stay; the files are scanned again. */
 export function FolderAccessBanner() {
   const [lost, setLost] = useState<{ uri: string; name: string } | null>(null);
+  const canChoose = usePickers((p) => p.folder);
   useEffect(() => {
     if (!phonePlugin()) return;
     const check = () => void lostMusicFolder().then(setLost);
@@ -37,9 +39,9 @@ export function FolderAccessBanner() {
         <FolderLock aria-hidden className="size-5 shrink-0 text-muted" />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="text-sm font-semibold">Can't Open Your Music Folder</span>
-          <span className="text-sm text-muted">{`Android asks again for "${lost.name}" after the app is reinstalled. Your tracks and Favorites are kept.`}</span>
+          <span className="text-sm text-muted">{canChoose ? `Android asks again for "${lost.name}" after the app is reinstalled. Your tracks and Favorites are kept.` : `${NO_FOLDER_PICKER} "${lost.name}" cannot be opened again here.`}</span>
         </div>
-        <Button variant="secondary" size="sm" className="shrink-0" onClick={allow}>Allow Again</Button>
+        <Button variant="secondary" size="sm" className="shrink-0" disabled={!canChoose} onClick={allow}>Allow Again</Button>
       </CardContent>
     </Card>
   );

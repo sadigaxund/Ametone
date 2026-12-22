@@ -9,6 +9,9 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Fixed
+- Android app on a Fire TV: Choose Music Folder no longer closes the app. A device without a folder picker shows the button greyed and says why.
+
 ## [2026.12.20] - 2026-12-22
 
 ### Upgrading

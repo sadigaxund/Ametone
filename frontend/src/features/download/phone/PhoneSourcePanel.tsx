@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FileAudio } from "lucide-react";
 import { Button } from "my-you-eye";
 import { phonePlugin } from "@/api/local/native";
+import { NO_FOLDER_PICKER, usePickers } from "@/api/local/pickers";
 import { isPhoneLibrary } from "@/api/server";
 import { toastFail } from "@/app/toastFail";
 import { DeleteAfterSwitch } from "./DeleteAfterSwitch";
@@ -14,6 +15,9 @@ import { openPhoneFile, reviewPhoneFiles } from "./phoneImport";
 export function PhoneSourcePanel() {
   const p = phonePlugin();
   const [busy, setBusy] = useState(false);
+  const { open, noFolder } = usePickers();
+  // The phone's own library copies files into the Music Folder; a server takes them without one.
+  const why = !open ? "This device has no file picker." : noFolder && isPhoneLibrary() ? `${NO_FOLDER_PICKER} Connect to a server to import music.` : null;
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     try { await fn(); } catch (e) { toastFail("Could not read the phone's music", "Phone source failed", e); } finally { setBusy(false); }
@@ -29,8 +33,8 @@ export function PhoneSourcePanel() {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <SourceSearchCard />
-      <ImportCard title="Files" info={filesInfo}>
-        <Button variant="secondary" className="w-full" disabled={busy} onClick={() => void choose()}><FileAudio aria-hidden /> Choose Files</Button>
+      <ImportCard title="Files" info={why ?? filesInfo}>
+        <Button variant="secondary" className="w-full" disabled={busy || !!why} onClick={() => void choose()}><FileAudio aria-hidden /> Choose Files</Button>
         <DeleteAfterSwitch className="w-full justify-between" />
       </ImportCard>
     </div>

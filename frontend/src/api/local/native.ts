@@ -77,6 +77,8 @@ interface Plugin {
   restoreFile?(o: { folder: string; uri: string; rel: string }): Promise<{ uri: string }>;
   /** Bytes free on the storage the app keeps its files on (newer apps only). */
   freeSpace?(): Promise<{ bytes: number }>;
+  /** Which system pickers this device has (newer apps only). */
+  pickers?(): Promise<{ folder: boolean; open: boolean; save: boolean; get: boolean }>;
 }
 
 /** A This Phone search result (MediaStore). */

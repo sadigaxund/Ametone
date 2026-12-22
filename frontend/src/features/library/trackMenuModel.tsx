@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowDownToLine, CheckCheck, CloudUpload, FileDown, FolderDown, ListChecks, ListMinus, Pencil, Search, Share2, Trash2, TriangleAlert } from "lucide-react";
 import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
+import { usePickers } from "@/api/local/pickers";
 import { openShare } from "@/features/share/ShareDialog";
 import { useShareAvailable } from "@/features/share/available";
 import { trackTitle, createPlaylist, editShare, type LibraryItem, type PlaylistSummary } from "@/api";
@@ -85,6 +86,7 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
       danger: canEdit || item.id < 0 ? { label: "Remove", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => void removeMissing(item) } : null,
     };
   }
+  const noFolder = usePickers.getState().noFolder;
   const rest: MenuAction[] = [];
   if (canShare && viaUpload && !item.unresolved) rest.push({ label: `${up}Share`, icon: <Share2 aria-hidden />, onSelect: viaServer((it) => openShare({ kind: "track", ref: trackKey(it), title: trackTitle(it) })) });
   if (item.unresolved && canEdit) rest.unshift(
@@ -95,7 +97,7 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
   if (phoneRow && canEdit) rest.push({ label: uploaded ? "On the Server" : "Upload to Server", icon: <CloudUpload aria-hidden />, disabled: uploaded, onSelect: () => void uploadPhone([-item.id]) });
   if (canKeep && !phoneRow && !item.unresolved) rest.push({ label: kept ? "Don't Keep" : "Keep Offline", icon: <ArrowDownToLine aria-hidden />, onSelect: () => void toggleKeep({ kind: "track", key, name }) });
   if (!phoneRow) rest.push({ label: "Save File", icon: <FileDown aria-hidden />, onSelect: () => downloadItem(item), endsGroup: true });
-  if (!phoneRow && canSaveToFolder()) rest.push({ label: inFolder ? "In Music Folder" : "Save to Music Folder", icon: <FolderDown aria-hidden />, disabled: inFolder, onSelect: () => void saveToFolder([item], `"${name}"`) });
+  if (!phoneRow && canSaveToFolder()) rest.push({ label: inFolder ? "In Music Folder" : "Save to Music Folder", icon: <FolderDown aria-hidden />, disabled: inFolder || noFolder, onSelect: () => void saveToFolder([item], `"${name}"`) });
   if (canSetAside && !phoneRow && !item.unresolved) rest.push({ label: "Move to Unresolved", icon: <TriangleAlert aria-hidden />, onSelect: () => void moveToUnresolved([item]) });
   let danger: MenuAction | null = null;
   if (phoneRow) danger = { label: "Delete from Phone", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => void deleteItem(item) };

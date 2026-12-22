@@ -4,6 +4,8 @@ import type { PhoneRow } from "@/features/library/select/PhoneBar";
 import { ArrowRight, Music, Search, Smartphone } from "lucide-react";
 import { Button, EmptyState, Input, SegmentedControl } from "my-you-eye";
 import { phonePlugin, type PhoneAudio } from "@/api/local/native";
+import { NO_FOLDER_PICKER, usePickers } from "@/api/local/pickers";
+import { isPhoneLibrary } from "@/api/server";
 import { musicFolderPath } from "@/api/local/library";
 import { toastFail } from "@/app/toastFail";
 import { PhoneAudioRow } from "./PhoneAudioRow";
@@ -28,6 +30,7 @@ export interface PhoneSearch {
  *  remembered on this device; switching searches again in place. */
 export function usePhoneSearch(active: boolean): PhoneSearch {
   const p = phonePlugin();
+  const stuck = usePickers((x) => x.noFolder) && isPhoneLibrary(); // nowhere to copy a found file to
   const [access, setAccess] = useState("");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PhoneAudio[] | null>(null);
@@ -75,14 +78,14 @@ export function usePhoneSearch(active: boolean): PhoneSearch {
       field: (
         <div className="flex flex-col items-center gap-3 py-1 text-center">
           <p className="m-0 text-sm text-muted">
-            {refused
+            {stuck ? `${NO_FOLDER_PICKER} Connect to a server to import music.` : refused
               ? "Android did not let Ametone read your music. Allow Music and Audio in Ametone's app settings, then come back."
               : "Search the songs already on this phone and import them. Android asks once whether Ametone may read them."}
           </p>
-          {refused && p.openAppSettings ? (
+          {refused && p.openAppSettings && !stuck ? (
             <Button variant="primary" className="w-full" onClick={() => void p.openAppSettings!().catch(() => undefined)}>Open App Settings</Button>
           ) : (
-            <Button variant="primary" className="w-full" loading={busy} onClick={() => void allow()}><Search aria-hidden /> Allow Access to Music</Button>
+            <Button variant="primary" className="w-full" loading={busy} disabled={stuck} onClick={() => void allow()}><Search aria-hidden /> Allow Access to Music</Button>
           )}
         </div>
       ),

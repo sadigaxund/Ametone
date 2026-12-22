@@ -2,6 +2,7 @@ import { APP_BUILD } from "@/app/appBuild";
 import type { SelectionKind } from "@/stores/selection";
 import { isPhoneLibrary } from "@/api/server";
 import { chooseMusicFolder } from "@/api/local/library";
+import { NO_FOLDER_PICKER, usePickers } from "@/api/local/pickers";
 import { openConnect } from "@/app/connect";
 import { flushSync } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -52,17 +53,18 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
   const { go } = useRoute();
   const qc = useQueryClient();
   const { clearList } = useListUi();
+  const canChoose = usePickers((p) => p.folder);
   if (libraryCount === 0 && isPhoneLibrary()) {
     // The Android app without a server: an invitation, never a wall.
     return (
       <EmptyState
         icon={<Music aria-hidden />}
         title="Your library is empty"
-        description="Choose the folder your music is in on this phone, or connect to an Ametone server."
+        description={canChoose ? "Choose the folder your music is in on this phone, or connect to an Ametone server." : `${NO_FOLDER_PICKER} Connect to an Ametone server to play your music.`}
         action={
           <span className="flex flex-wrap justify-center gap-2">
             {/* The phone's one Music Folder, the same as Settings › Library: picking another replaces it. */}
-            <Button variant="primary" onClick={() => void chooseMusicFolder().then((n) => { if (n !== null) toastInfo(n ? `Added ${n} track${n === 1 ? "" : "s"}` : "Music Folder chosen, it has no music yet"); return qc.invalidateQueries(); }).catch((e: unknown) => toastFail("Could not use that folder", "Choose Music Folder failed", e))}>Choose Music Folder</Button>
+            <Button variant="primary" disabled={!canChoose} onClick={() => void chooseMusicFolder().then((n) => { if (n !== null) toastInfo(n ? `Added ${n} track${n === 1 ? "" : "s"}` : "Music Folder chosen, it has no music yet"); return qc.invalidateQueries(); }).catch((e: unknown) => toastFail("Could not use that folder", "Choose Music Folder failed", e))}>Choose Music Folder</Button>
             <Button variant="secondary" onClick={openConnect}>Connect to a Server</Button>
           </span>
         }

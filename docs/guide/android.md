@@ -9,6 +9,7 @@ On its own, the Android app is a player and tag editor for one Music Folder on t
 
 2. Open Library and **Choose Music Folder**. The app reads the folder's files and their tags; a new folder asks once
    whether to **Add**, **Review** or **Review Later** (Unresolved).
+   On a device without a folder picker, such as a Fire TV, this button is greyed: connect to a server instead.
 3. Play, edit tags (written into the files), make playlists and Favorites. A file without a title is called by
    its file name.
 

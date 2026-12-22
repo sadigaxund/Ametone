@@ -20,6 +20,7 @@ import { applyStartView } from "./features/library/startView";
 import { applyUiScale } from "./app/uiScale";
 import { PHONE, serverLink, setServerLink } from "./api/server";
 import { phoneDoc } from "./api/local/db";
+import { loadPickers } from "./api/local/pickers";
 import { watchAddresses } from "./api/addresses";
 import { pushExtraHeaders } from "./api/extraHeaders";
 import "./features/player/addressMove";
@@ -34,6 +35,7 @@ if (APP_BUILD && !serverLink().base) setServerLink({ base: PHONE });
 if (APP_BUILD) pushExtraHeaders(); // before the first request to any address
 watchAddresses();
 if (APP_BUILD) void phoneDoc(); // the phone's folders and upload links are read synchronously later
+if (APP_BUILD) void loadPickers(); // what needs a missing system picker is disabled
 if (!APP_BUILD && !GUEST) takeSharedLink(); // a link shared to the installed app opens the Import tab (before the router reads the hash)
 if (!GUEST) applyStartView(); // the Library view chosen in Settings › Display
 

@@ -2,6 +2,7 @@ import { InfoTip } from "@/features/settings/InfoLabel";
 import { useRef } from "react";
 import { useHeaderEdge } from "./headerEdge";
 import type { ReactNode } from "react";
+import { NO_FOLDER_PICKER, usePickers } from "@/api/local/pickers";
 import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
 import { ArrowDownToLine, ChevronRight, Pencil, Pin, Share2, Shuffle, FolderDown } from "lucide-react";
 import { PlayIcon } from "@/features/player/PlayIcon";
@@ -66,12 +67,12 @@ interface Props {
 }
 
 /** One segment of the action bar. `tip` replaces the tooltip text (the accessible name stays `label`). */
-export function BarButton({ label, tip, onClick, children, pressed, wide, badge }: { label: string; tip?: string; onClick?: () => void; children: ReactNode; pressed?: boolean; wide?: boolean; badge?: ReactNode }) {
+export function BarButton({ label, tip, onClick, children, pressed, wide, badge, disabled }: { label: string; tip?: string; disabled?: boolean; onClick?: () => void; children: ReactNode; pressed?: boolean; wide?: boolean; badge?: ReactNode }) {
   return (
     <Tooltip content={tip ?? label}>
       <button
-        type="button" aria-label={label} aria-pressed={pressed} onClick={onClick}
-        className={`relative grid h-full ${wide ? "px-3" : "w-10"} ${badge ? "rounded-r-[calc(var(--radius-ui)-1px)]" : ""} cursor-pointer place-items-center text-fg hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-[1.0625rem] [&>span>svg]:size-[1.0625rem]`}
+        type="button" aria-label={label} aria-pressed={pressed} aria-disabled={disabled || undefined} onClick={disabled ? undefined : onClick}
+        className={`relative grid h-full ${wide ? "px-3" : "w-10"} ${badge ? "rounded-r-[calc(var(--radius-ui)-1px)]" : ""} ${disabled ? "cursor-not-allowed text-fg/40" : "cursor-pointer text-fg hover:bg-fg/10"} place-items-center focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-[1.0625rem] [&>span>svg]:size-[1.0625rem]`}
       >
         {children}
         {/* A count badge over the bar's top-right corner: the icon stays centred whatever the number. Only on the
@@ -197,8 +198,9 @@ function StatCards({ stats, keep }: { stats: Stat[]; keep?: KeptItem }) {
 function SaveSegment({ tracks, title }: { tracks: LibraryItem[]; title: string }) {
   const left = notInFolder(tracks).length;
   const all = tracks.length > 0 && left === 0;
+  const noFolder = usePickers((p) => p.noFolder);
   return (
-    <BarButton label={all ? "In Your Music Folder" : `Save to Music Folder (${left})`} pressed={all} onClick={() => void saveToFolder(tracks, `"${title}"`)}>
+    <BarButton label={all ? "In Your Music Folder" : `Save to Music Folder (${left})`} tip={noFolder ? NO_FOLDER_PICKER : undefined} disabled={noFolder} pressed={all} onClick={() => void saveToFolder(tracks, `"${title}"`)}>
       <FolderDown aria-hidden className={all ? "text-primary" : undefined} />
     </BarButton>
   );

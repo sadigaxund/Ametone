@@ -5,6 +5,7 @@ import { downloadFileUrl } from "@/api/save";
 import { phoneDoc, saveSoon } from "@/api/local/db";
 import { chooseMusicFolder, musicFolder, trackFrom } from "@/api/local/library";
 import { phonePlugin } from "@/api/local/native";
+import { NO_FOLDER_PICKER, usePickers } from "@/api/local/pickers";
 import { queryClient } from "@/app/queryClient";
 
 /** Take the rendered file at `path` on the server into the Music Folder (asks for the folder when none is chosen);
@@ -14,6 +15,7 @@ export async function keepProcessed(path: string, filename: string, later = fals
   if (!p) throw new Error("Saving into the Music Folder needs the Android app.");
   let folder = await musicFolder();
   if (!folder) {
+    if (usePickers.getState().noFolder) throw new Error(`${NO_FOLDER_PICKER} There is no Music Folder to save into.`);
     if ((await chooseMusicFolder()) === null) throw new Error("Choose a Music Folder to save into.");
     folder = await musicFolder();
     if (!folder) throw new Error("Choose a Music Folder to save into.");

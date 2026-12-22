@@ -6,6 +6,7 @@ import { Button, SettingsRow, SettingsSection } from "my-you-eye";
 import { isPhoneLibrary } from "@/api/server";
 import { phoneDoc } from "@/api/local/db";
 import { chooseMusicFolder, lostMusicFolder, rescanAll } from "@/api/local/library";
+import { NO_FOLDER_PICKER, usePickers } from "@/api/local/pickers";
 import { exportBackup, importBackup } from "@/api/local/backup";
 import { confirm } from "@/app/confirm";
 import { toastInfo } from "@/app/toast";
@@ -27,6 +28,7 @@ export function PhoneLibrarySection() {
   const [busy, setBusy] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const phone = isPhoneLibrary();
+  const has = usePickers();
   const { data } = useQuery({
     queryKey: ["phone-folders"],
     queryFn: async () => {
@@ -49,8 +51,8 @@ export function PhoneLibrarySection() {
   };
 
   const music = (
-      <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{folder ? (data?.lost ? `${folder.name} · The app can no longer read it. Choose the folder again.` : `${folder.name} · ${data?.count ?? 0} tracks`) : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
-        <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy}
+      <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{!has.folder ? `${NO_FOLDER_PICKER} ${phone ? "Connect to a server to play your music." : "Your music comes from the server."}` : folder ? (data?.lost ? `${folder.name} · The app can no longer read it. Choose the folder again.` : `${folder.name} · ${data?.count ?? 0} tracks`) : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
+        <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy || !has.folder}
           onClick={() => void (folder
             ? confirm({ title: "Use another folder?", description: "The app reads the new folder instead. Files stay on the phone. Plays and edits of this folder's tracks go, unless you choose the same folder again.", confirmLabel: "Choose Folder" })
             : Promise.resolve(true)).then((ok) => { if (ok) void run("add", async () => { const n = await chooseMusicFolder(); if (n !== null) toastInfo(n ? `Added ${n} track${n === 1 ? "" : "s"}` : "Music Folder chosen, it has no music yet"); }); })}>
@@ -80,13 +82,13 @@ export function PhoneLibrarySection() {
           <Button variant="secondary" size="sm" loading={busy === "scan"} disabled={!!busy} onClick={() => void run("scan", rescanAll)}><RefreshCw aria-hidden /> Rescan</Button>
         </SettingsRow>
       )}
-      <SettingsRow label="Backup" controlWidth="auto" description={<Desc>Android keeps a backup with your phone's. A file holds playlists, Favorites, plays and tag edits. The music stays in its folders.</Desc>}>
+      <SettingsRow label="Backup" controlWidth="auto" description={<Desc>{has.save && has.get ? "Android keeps a backup with your phone's. A file holds playlists, Favorites, plays and tag edits. The music stays in its folders." : "This device has no file picker for backups. Android keeps its own."}</Desc>}>
         <div className="flex gap-2">
-          <Button variant="secondary" size="sm" loading={busy === "export"} disabled={!!busy}
+          <Button variant="secondary" size="sm" loading={busy === "export"} disabled={!!busy || !has.save}
             onClick={() => void run("export", async () => { if (await exportBackup()) toastInfo("Backup saved"); })}>
             <Download aria-hidden /> Export
           </Button>
-          <Button variant="secondary" size="sm" loading={busy === "import"} disabled={!!busy} onClick={() => fileInput.current?.click()}>
+          <Button variant="secondary" size="sm" loading={busy === "import"} disabled={!!busy || !has.get} onClick={() => fileInput.current?.click()}>
             <Upload aria-hidden /> Import
           </Button>
           <input ref={fileInput} type="file" accept="application/json,.json" hidden

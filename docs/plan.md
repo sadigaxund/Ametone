@@ -77,11 +77,11 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 - [ ] **The Music Folder row says how much space it takes.** In Settings › Library of the Android app: "1,204 tracks · 8.1 GB", without the folder's name in front (the list's own header shows it). The sizes are known already (`size` of each track in `api/local/db.ts`). A folder that can no longer be read keeps its name in the message (`PhoneLibrarySection.tsx`, PHN-15).
 - [ ] **The Music Folder list shows its Size beside a server too**, like every other list: Tracks, Length, On the Server, Size (`shownStats` in `FolderHeader.tsx` leaves it out). The sizes come from the phone's own tracks, not from the server's list of sizes. To check: the same number as in the Settings row, with and without a server.
-- [ ] **No system picker, no crash: what needs it is disabled, never hidden.** Fire OS has no folder picker, and Choose Music Folder crashes the Android app there. The app asks Android which pickers exist (folder, open file, save file) and tells the page once at start.
+- [x] **No system picker, no crash: what needs it is disabled, never hidden.** Fire OS has no folder picker, and Choose Music Folder crashes the Android app there. The app asks Android which pickers exist (folder, open file, save file) and tells the page once at start.
   - Without the folder picker: Choose Music Folder (empty Library, Settings › Library, the folder banner) and saving tracks to the phone (`saveToFolder.ts`, `keepProcessed.ts`) are greyed in place, with the reason in reach.
   - Without the file pickers: Choose Files in Import and the backup's Export and Import, each by its own check.
   - The native calls catch a missing picker too and answer with an error (`AmetoneLibraryPlugin.java`: `pickFolder`, `saveFile`, `pickAudio`).
-  - The reason's wording goes to the owner first. To check: a device without pickers (nothing crashes, nothing moves) and a phone (unchanged).
+  - To check: a device without pickers (nothing crashes, nothing moves) and a phone (unchanged).
 - [ ] **Arrow keys move the selection, on a TV and on a computer.** Drawings of how the selection moves (Library, a list, the player, a menu) go to the owner first. One shared piece over the same screens, no separate TV screen:
   - Areas (top bar, sidebar, list, player, open menu or dialog): arrows stay inside one until its edge, then go to the next. Each area remembers its last selection.
   - A track row is one stop: OK or Enter plays, holding OK opens its menu. Something is always selected, the page follows, and closing a menu returns to where it was.
