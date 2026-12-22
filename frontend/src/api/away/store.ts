@@ -16,6 +16,8 @@ export interface Op {
   tid?: string;
   /** For a playlist: its name, for the notice if it was deleted on the server meanwhile. */
   label?: string;
+  /** For a change to several tracks (`ids` in its body): their track_ids, looked up again when it is sent. */
+  tids?: string[];
 }
 
 let dbp: Promise<IDBDatabase> | null = null;

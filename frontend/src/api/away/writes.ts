@@ -4,9 +4,10 @@ import type { LibraryItem } from "../library";
 import type { PlaylistDetail, PlaylistSummary } from "../playlists";
 import { amend, enqueue, newId, queued, recallData, type Op } from "./store";
 import { who } from "./who";
+import { moreChangeOf } from "./writesMore";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-export const AWAY_DETAIL = "The server is away: this needs it. Changes to Favorites, plays, tags and playlists wait and are sent when it answers.";
+export const AWAY_DETAIL = "The server is away: this needs it. Your other changes wait and are sent when it answers.";
 const now = () => new Date().toISOString();
 
 export const TRACK = /^\/library\/(\d+)$/;
@@ -43,8 +44,9 @@ export interface Change {
   apply: (answer?: unknown) => Promise<Response>;
 }
 
-/** The writes that wait for the server, or null: this one needs it (a new cover, an import, a setting). */
-export async function changeOf(method: string, path: string, body: unknown): Promise<Change | null> {
+/** The writes that wait for the server, or null: this one needs it (a new picture, an import, a setting). `all`: the
+ *  other changes of one's own too (writesMore.ts; a server there without feature "changes-all" gets them at once). */
+export async function changeOf(method: string, path: string, body: unknown, all = true): Promise<Change | null> {
   const p = path.split("?")[0]!;
   const made = { id: newId(), at: now(), method, path: p };
   let m: RegExpMatchArray | null;
@@ -107,8 +109,15 @@ export async function changeOf(method: string, path: string, body: unknown): Pro
     },
   });
   if (method === "POST" && (m = p.match(PL_ADD))) {
-    const tid = (body as { track_id: string }).track_id;
-    if (!(await recallData(`/playlists/${m[1]!}`))) return null; // its tracks were never seen here
+    const tid = (body as { track_id: string }).track_id, pid = decodeURIComponent(m[1]!);
+    if (!(await recallData(`/playlists/${m[1]!}`))) return { // its tracks were never seen here: only its count changes
+      op: { ...made, body, label: await playlistName(m[1]!) },
+      apply: async (answer) => {
+        if (answer) return json(answer);
+        await amend<{ items: PlaylistSummary[] }>("/playlists", (d) => ({ ...d, items: d.items.map((x) => (x.id === pid ? { ...x, count: x.count + 1 } : x)) }));
+        return json({ id: pid });
+      },
+    };
     return list(m[1]!, await playlistName(m[1]!), (ids) => [...ids.filter((x) => x !== tid), tid]);
   }
   if (method === "DELETE" && (m = p.match(PL_DEL))) {
@@ -121,7 +130,7 @@ export async function changeOf(method: string, path: string, body: unknown): Pro
     if (!(await recallData(`/playlists/${m[1]!}`))) return null;
     return list(m[1]!, await playlistName(m[1]!), () => order);
   }
-  return null;
+  return all ? moreChangeOf(made, body) : null;
 }
 
 /** A write while away: kept and answered from the remembered lists, or refused with a sentence saying why. */

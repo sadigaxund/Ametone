@@ -9,6 +9,8 @@ export interface Who {
   key: string;
   /** The server takes packages of changes (POST /changes, feature "changes"). An older one gets them one by one. */
   packs: boolean;
+  /** It also takes every other change of one's own in them (kind "request", feature "changes-all"). */
+  all?: boolean;
 }
 
 const WHO = "#who";
@@ -21,8 +23,9 @@ function read(c: AppConfig): Who | null {
   if (relay && !c.owner_version) return null;
   if (auth?.enabled && !auth.user) return null;
   const server = relay ? (c.owner_id ?? (c.library?.mode === "remote" ? c.library.server : "")) : (c.server_id ?? serverHome());
-  const has = (f?: string[] | null) => !!f?.includes("changes");
-  return { key: `id:${server}|${auth?.enabled ? auth.user!.id : ""}`, packs: has(c.features) && (!relay || has(c.owner_features)) };
+  const has = (f: string[] | null | undefined, name: string) => !!f?.includes(name);
+  const both = (name: string) => has(c.features, name) && (!relay || has(c.owner_features, name));
+  return { key: `id:${server}|${auth?.enabled ? auth.user!.id : ""}`, packs: both("changes"), all: both("changes-all") };
 }
 
 /** A /config answer from the server. Resolves whether it says whose the changes are. */
@@ -58,5 +61,5 @@ export const ownLibrary = (is: boolean) => void (own = is);
 
 /** The server does not know packages after all (it was set back to an older version). */
 export function noPacks() {
-  if (now) now = { ...now, packs: false };
+  if (now) now = { ...now, packs: false, all: false };
 }

@@ -1,5 +1,6 @@
 """Playlists."""
 import base64
+import re
 import os
 import uuid
 from fastapi import APIRouter, Body, HTTPException, Query, Response
@@ -56,7 +57,14 @@ def playlist_detail(pid: str):
 @router.post("/playlists")
 def playlist_create(payload: dict = Body(...)):
     _require_library()
-    pid = uuid.uuid4().hex[:12]
+    # `id`: one a device chose for a playlist made while the server was away (sent again, it is the same playlist).
+    pid = str(payload.get("id") or "")
+    if not re.fullmatch(r"[0-9a-f]{12}", pid):
+        pid = uuid.uuid4().hex[:12]
+    elif db.get_playlist(pid):
+        if _mine(pid):
+            return _mine(pid)
+        pid = uuid.uuid4().hex[:12]
     name = (payload.get("name") or "Untitled").strip() or "Untitled"
     kind = "dynamic" if payload.get("kind") == "dynamic" else "manual"
     filters = payload.get("filters") or []

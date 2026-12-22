@@ -1,7 +1,10 @@
 """Changes a device kept while this server was away, or that it sends as they are made: POST /changes (SRV-40)."""
+import re
 import threading
 from datetime import UTC, datetime, timedelta
 
+import anyio
+import httpx
 from fastapi import APIRouter, Body, HTTPException, Request
 
 from .. import accounts, auth, merge, taken
@@ -12,12 +15,54 @@ from .playlists import playlist_add_track, playlist_remove_track, playlist_updat
 
 router = APIRouter()
 MAX = 100
+# Kind "request": any other change of one's own, sent as the device made it and made through this server's own route.
+_REQUESTS = [(m, re.compile(p)) for m, p in (
+    ("PUT", r"/pins"), ("PUT", r"/fx-presets"),
+    ("POST", r"/playlists(/reorder)?"), ("PATCH", r"/playlists/[^/]+"), ("DELETE", r"/playlists/[^/]+"),
+    ("PATCH", r"/shares/[^/]+"),
+    ("DELETE", r"/library/\{id\}"), ("POST", r"/library/trash/[^/]+/restore"), ("POST", r"/library/(set-aside|resolve)"),
+)]
+_PICTURES = ("cover_base64", "thumbnail_base64")
 _lock = threading.Lock()  # one package at a time: the same one sent twice at once must not count twice
 
 
-def _apply(c: dict, offset: timedelta, editor: bool):
+def _request(c: dict, request: Request):
+    """A change as the device made it (method, path, body), through this server's own route with the same sign-in, so
+    every role check applies. `track` stands for `{id}` in the path, `tracks` for the body's `ids` (numbers change)."""
+    method, path, body = str(c.get("method") or "").upper(), str(c.get("path") or ""), c.get("body")
+    if not any(method == m and rx.fullmatch(path) for m, rx in _REQUESTS) or (isinstance(body, dict) and any(body.get(k) for k in _PICTURES)):
+        raise HTTPException(status_code=422, detail="This change needs the server.")
+    if "{id}" in path:
+        audio_id = db.id_for(0, str(c.get("track") or ""))
+        if not audio_id:
+            raise HTTPException(status_code=404, detail="Track not found")
+        path = path.replace("{id}", str(audio_id))
+    if isinstance(c.get("tracks"), list) and isinstance(body, dict):
+        body = {**body, "ids": [i for t in c["tracks"] if (i := db.id_for(0, str(t)))]}
+    return anyio.from_thread.run(_call, request, method, path, body)
+
+
+async def _call(request: Request, method: str, path: str, body):
+    from ..app import app
+    skip = ("content-length", "content-type", "transfer-encoding", "accept-encoding")
+    headers = {k: v for k, v in request.headers.items() if k.lower() not in skip}
+    peer = (request.client.host, request.client.port) if request.client else ("127.0.0.1", 0)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=peer), base_url=f"{request.url.scheme}://{request.url.netloc}") as h:
+        r = await h.request(method, path, json=body, headers=headers) if body is not None else await h.request(method, path, headers=headers)
+    try:
+        answer = r.json()
+    except ValueError:
+        answer = None
+    if r.status_code >= 400:
+        raise HTTPException(status_code=r.status_code, detail=(answer or {}).get("detail") if isinstance(answer, dict) else r.text[:200])
+    return answer
+
+
+def _apply(c: dict, offset: timedelta, editor: bool, request: Request):
     """Make one change; its answer is the one the change's own route gives."""
     kind = c.get("kind")
+    if kind == "request":
+        return _request(c, request)
     when = merge.utc(c.get("at"), offset)
     at = when.isoformat() if when else None
     if kind in ("favorite", "played", "edit"):
@@ -78,7 +123,7 @@ def take_changes(request: Request, payload: dict = Body(...)):
                 results.append({"id": cid, "status": 200, "repeated": True})
                 continue
             try:
-                answer = _apply(c, offset, editor)
+                answer = _apply(c, offset, editor, request)
                 results.append({"id": cid, "status": 200, **({"answer": answer} if payload.get("reply") else {})})
             except HTTPException as e:
                 results.append({"id": cid, "status": e.status_code, "detail": e.detail})

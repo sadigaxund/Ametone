@@ -191,7 +191,7 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
   }
   if (m !== "GET" && (body as { thumbnail_base64?: unknown } | undefined)?.thumbnail_base64 === undefined) {
     const w = await who();
-    const c = w?.packs ? await changeOf(m, path, body) : null;
+    const c = w?.packs ? await changeOf(m, path, body, !!w.all) : null;
     if (c && (await enqueue(w!.key, c.op).then(() => true, () => false))) return press(c);
   }
   try {

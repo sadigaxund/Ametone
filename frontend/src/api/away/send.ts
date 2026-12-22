@@ -1,7 +1,7 @@
 // Sends the waiting changes (SRV-40) in order, up to 100 at a time, one sender also with two tabs open. A change leaves
 // the device only once the server answered for it. Without POST /changes: sendOld.ts.
 import { apiUrl, authHeaders, SIGNED_OUT_EVENT } from "../server";
-import { join } from "./join";
+import { isRequest, join } from "./join";
 import { dequeue, queued } from "./store";
 import { sendOld } from "./sendOld";
 import { noPacks, who } from "./who";
@@ -56,9 +56,20 @@ async function pass(): Promise<Outcome> {
   const failed = new Set<string>(); // the server could not make these now: not again in this round
   for (;;) {
     const ops = await queued(w.key);
-    const packs = join(ops).filter((p) => !failed.has(p.change.id)).slice(0, PACK);
+    let packs = join(ops).filter((p) => !failed.has(p.change.id));
     if (!packs.length) return failed.size ? "some" : "done";
     if (!w.packs) return sendOld(ops, sent);
+    if (!w.all) {
+      // A server without feature "changes-all": the other changes of one's own go as plain requests, in their place.
+      const i = packs.findIndex(isRequest);
+      if (i === 0) {
+        const r = await sendOld(packs[0]!.covers, sent);
+        if (r !== "done") return r;
+        continue;
+      }
+      if (i > 0) packs = packs.slice(0, i);
+    }
+    packs = packs.slice(0, PACK);
     const reply = packs.some((p) => p.covers.some((o) => waiters.has(o.id!)));
     const r = await send("POST", "/changes", { now: new Date().toISOString(), reply, changes: packs.map((p) => p.change) }).catch(() => null);
     if (!r || nobody(r)) return "away";

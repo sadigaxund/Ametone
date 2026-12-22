@@ -270,6 +270,72 @@ try {
   net.close();
   await be.stop();
 
+  // ------------------------------------------------------------------ every other change of one's own (kind "request")
+  be = await library("all");
+  net = await way(be);
+  d = await device(net.base);
+  p = await d.open();
+  const newList = async (name) => {
+    await p.getByRole("button", { name: "New Playlist" }).click();
+    await p.getByRole("textbox", { name: "Name" }).fill(name);
+    await p.getByRole("button", { name: "Create" }).click();
+    await sleep(600);
+    await home();
+  };
+  const home = async () => { await p.evaluate(() => (location.hash = "#/library/all")); await sleep(700); };
+  const menu = async (name, item) => {
+    await p.getByRole("button", { name }).first().click();
+    await p.getByRole("menuitem", { name: item }).click();
+    await sleep(500);
+  };
+  net.seen.length = 0;
+  await newList("Here List");
+  const lists = async () => (await be.api("GET", "/playlists")).items;
+  check(await until(async () => (await lists()).some((x) => x.name === "Here List")) && net.seen.includes("POST /changes"), "with the server there, a new playlist arrives at once, in a package");
+  net.up = false;
+  await heart(p, "Song 0");
+  await away(p);
+  await newList("Away List");
+  check(await p.getByText("Away List").first().isVisible(), "away: a new playlist shows at once");
+  await p.getByRole("button", { name: "More actions for Song 1" }).first().click();
+  await p.getByRole("menuitem", { name: "Add To", exact: true }).click();
+  await p.getByRole("menuitem", { name: "Away List" }).click();
+  await sleep(500);
+  await home();
+  await menu("Actions for playlist Away List", /^Edit/);
+  await p.getByRole("textbox", { name: "Name" }).fill("Away Renamed");
+  await p.getByRole("button", { name: "Save" }).click();
+  await sleep(500);
+  await home();
+  await menu("More actions for Song 2", "Move to Unresolved");
+  await menu("More actions for Song 0", "Delete");
+  await p.getByRole("button", { name: "Move to Trash" }).click();
+  await sleep(500);
+  await p.goto(`${SITE}/#/library/browse/artist`);
+  await sleep(1200);
+  const card = p.locator("[data-flip]:visible").first();
+  if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/wc-browse.png` });
+  await card.hover();
+  await card.getByRole("button", { name: /^Pin .* to Sidebar$/ }).click();
+  await sleep(500);
+  const waiting = (await queue(p)).length;
+  check(waiting >= 6, `away: the playlist, its track, its name, Unresolved, Trash and the pin wait (${waiting})`);
+  await p.close();
+  net.up = true;
+  p = await d.open();
+  const byTitle = async (t) => (await be.items()).find((x) => x.title === t);
+  check(await until(async () => (await lists()).some((x) => x.name === "Away Renamed"), 25000), "back: the new playlist arrives with its new name");
+  const made = (await lists()).find((x) => x.name === "Away Renamed");
+  const song1 = await byTitle("Song 1");
+  check(made && (await be.api("GET", `/playlists/${made.id}`)).track_ids.includes(song1?.track_id), "with the track added to it while away");
+  check(!(await byTitle("Song 0")) && (await be.api("GET", "/library/trash")).items.some((x) => x.title === "Song 0"), "the track moved to the Trash");
+  check(!(await byTitle("Song 2")) || (await byTitle("Song 2")).unresolved, "the track moved to Unresolved");
+  check((await be.api("GET", "/pins")).items.length === 1, "the pin");
+  check(await until(async () => (await queue(p)).length === 0), "and nothing is left waiting");
+  await d.ctx.close();
+  net.close();
+  await be.stop();
+
   // ------------------------------------------------------------------ the desktop app on a server (its own backend between)
   be = await library("desk");
   net = await way(be);

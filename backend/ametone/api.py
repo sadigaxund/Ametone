@@ -22,6 +22,7 @@ FEATURES = [
     "guest-app",        # the apps open share links: X-Ametone-Guest / ?g= name the visitor, POST /share/<token>/api/open
     "set-aside",        # POST /library/set-aside: a library track into Unresolved
     "play-separately",  # `alone` on /playback/events: a device with its own player, in no device list (PLY-46)
+    "changes-all",      # kind "request" on POST /changes: pins, playlists, Looks, Shared lists, Trash; `id` on POST /playlists
 ]
 
 # The owner servers a relay (remote-library mode) works with.

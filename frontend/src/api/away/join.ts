@@ -66,12 +66,28 @@ export function join(ops: Op[]): Packed[] {
       drop(last.get(key), p);
       last.set(key, p);
       out.push(p);
-    } else if ((m = op.path.match(PL))) {
+    } else if ((m = op.path.match(PL)) && op.method === "PATCH" && Array.isArray((op.body as { track_ids?: unknown } | undefined)?.track_ids)) {
       const pid = decodeURIComponent(m[1]!), p = pack({ kind: "playlist-order", playlist: pid, tracks: (op.body as { track_ids: string[] }).track_ids });
       drop(last.get(`order ${pid}`), p);
       last.set(`order ${pid}`, p);
+      out.push(p);
+    } else {
+      // Any other change of one's own, as made; a whole new pin list, Looks or sidebar order replaces the one before.
+      const lib = op.tid && LIB.test(op.path);
+      const p = pack({ kind: "request", method: op.method, path: lib ? "/library/{id}" : op.path, ...(op.body === undefined ? {} : { body: op.body }), ...(lib ? { track: op.tid } : {}), ...(op.tids ? { tracks: op.tids } : {}) });
+      const whole = WHOLE[`${op.method} ${op.path}`];
+      if (whole) {
+        drop(last.get(whole), p);
+        last.set(whole, p);
+      }
       out.push(p);
     }
   }
   return out;
 }
+
+const LIB = /^\/library\/\d+$/;
+const WHOLE: Record<string, string> = { "PUT /pins": "pins", "PUT /fx-presets": "fx", "POST /playlists/reorder": "sidebar order" };
+
+/** A change the server takes only with feature "changes-all"; an older one gets it as a plain request. */
+export const isRequest = (p: Packed) => p.change.kind === "request";

@@ -24,16 +24,17 @@ export async function sendOld(ops: Op[], sent: { late: number; refused: number }
   };
   for (const op of ops) {
     let { body, path } = op;
-    if (op.tid) {
-      // The server's current id for this track (a new cache folder numbers them anew).
+    if (op.tid || op.tids) {
+      // The server's current ids for these tracks (a new cache folder numbers them anew).
       if (!ids) {
         const r = await ask("GET", "/library");
         if (typeof r === "string") return r;
         ids = new Map(((await r.json()) as { items: LibraryItem[] }).items.map((it) => [it.track_id || it.youtube_id, it.id]));
       }
-      const id = ids.get(op.tid);
+      if (op.tids) body = { ...(body as object), ids: op.tids.map((t) => ids!.get(t)).filter((x) => x !== undefined) };
+      const id = op.tid ? ids.get(op.tid) : 0;
       if (id === undefined) { await gone(op); continue; } // deleted meanwhile
-      path = path.replace(/^\/library\/\d+/, `/library/${id}`);
+      if (op.tid) path = path.replace(/^\/library\/\d+/, `/library/${id}`);
     }
     // A new order is applied to the server's current list: its tracks in this order, then any it gained meanwhile.
     if (op.method === "PATCH" && PL.test(op.path)) {
