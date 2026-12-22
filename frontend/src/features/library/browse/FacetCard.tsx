@@ -18,13 +18,13 @@ interface Props {
 }
 
 /** One Browse tile. Right-click or a long press opens its menu, anchored to a point at the tile's corner. The round pin
- *  shows on hover, and always while pinned. */
+ *  shows on hover; a pinned tile has a pin before its name (`data-pinned`, app.css). */
 export function FacetCard({ field, value, className, cover, circular, badge, badgePlacement, fallbackIcon, onOpen }: Props) {
   const [menu, setMenu] = useState(false);
   const pinned = useIsPinned(field, value);
   const hold = useLongPress(() => { if (!isNone(value)) setMenu(true); });
   return (
-    <div data-flip={value} className={`group @container relative select-none [-webkit-touch-callout:none] ${className}`} onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
+    <div data-flip={value} data-pinned={pinned || undefined} className={`group @container relative select-none [-webkit-touch-callout:none] ${className}`} onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
       <MediaCard
         title={facetName(field, value)} coverBadge={badge} coverBadgePlacement={badgePlacement} cover={cover}
         shape={circular ? "circle" : "square"} align="center" fallbackIcon={fallbackIcon} onSelect={onOpen}
@@ -40,9 +40,7 @@ export function FacetCard({ field, value, className, cover, circular, badge, bad
           className={`absolute z-10 grid size-[26px] cursor-pointer place-items-center rounded-full transition-opacity duration-(--duration-fast) focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring [&>svg]:size-3.5 ${
             circular ? "right-[calc(14.65cqw+0.3535rem-1.7px)] top-[calc(14.65cqw+0.3535rem-1.7px)]" : "right-[calc(0.5rem+7px)] top-[calc(0.5rem+7px)]"
           } ${
-            pinned
-              ? "bg-primary text-primary-fg"
-              : "pointer-events-none bg-bg/70 text-fg opacity-0 hover:bg-bg group-hover:pointer-events-auto group-hover:opacity-100"
+            `pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 ${pinned ? "bg-primary text-primary-fg" : "bg-bg/70 text-fg hover:bg-bg"}`
           }`}
         >
           <Pin aria-hidden className={pinned ? "fill-current" : undefined} />
