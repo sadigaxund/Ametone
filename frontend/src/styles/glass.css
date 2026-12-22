@@ -43,6 +43,7 @@ html[data-glass="tint"] body :is(.backdrop-blur-ui.bg-surface-elevated:not([data
 
 /* The search field on the page: darker than a pane, its hint lighter. Blurred on computers, on phones only tinted. */
 html[data-glass] #app-main input[type="search"] { background: rgb(14 17 26 / max(var(--glass-page), 0.62)); border-color: var(--glass-line); }
+html[data-glass="tint"] #app-main input[type="search"] { background: oklch(0.26 0.068 var(--glass-hue) / max(var(--glass-page), 0.62)); }
 html[data-glass] #app-main input[type="search"]::placeholder { color: oklch(0.84 0.02 257); }
 @media (pointer: fine) { html[data-glass] #app-main input[type="search"] { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); } }
 
@@ -51,6 +52,9 @@ html[data-glass] #app-main [data-active] { background: color-mix(in oklab, var(-
 
 /* Buttons stand out a little and go down when pressed: 80 ms down, 240 ms back, never past their size. */
 html[data-glass] :is(button, a).bg-secondary:not([role="switch"]) { background-color: transparent; background-image: linear-gradient(rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.06)), linear-gradient(rgb(20 23 33 / 0.62), rgb(20 23 33 / 0.62)); }
+/* Tinted: buttons, the search field, sidebar tiles and filter chips take the glass's hue. */
+html[data-glass="tint"] :is(button, a).bg-secondary:not([role="switch"]) { background-image: linear-gradient(rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.05)), linear-gradient(var(--tint-ground), var(--tint-ground)); }
+html[data-glass="tint"] { --tint-ground: oklch(0.32 0.085 var(--glass-hue) / 0.7); }
 html[data-glass] :is(button, a):is(.bg-secondary, .bg-primary):not([role="group"] *, [role="switch"]) {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 1px rgb(0 0 0 / 0.3), 0 4px 10px -3px rgb(0 0 0 / 0.45);
   transition: scale 240ms ease-out, box-shadow 240ms ease-out, filter 240ms ease-out;

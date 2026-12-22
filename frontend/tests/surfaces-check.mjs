@@ -82,6 +82,26 @@ async function run(phone) {
     await sleep(250);
     got.push(["over the list", await contrast(p, (phone ? p.locator("[data-pane=island] .text-xs") : p.getByRole("navigation", { name: "Main" }).getByText("Stats")).first())]);
     check(got.every(([, c]) => c >= 4.5), `${tag}: small text reads on a white picture (${got.map(([w, c]) => `${w} ${c.toFixed(1)}`).join(", ")})`);
+    if (style === "tint") {
+      // Tinted reaches the buttons: at every hue their text reads, at rest and pressed.
+      await p.evaluate(() => { const m = document.getElementById("app-main"); (getComputedStyle(m).overflowY === "auto" ? m : document.documentElement).scrollTo({ top: 0, behavior: "instant" }); });
+      await sleep(250);
+      const sort = p.locator("main [aria-label^='Sort by']").first(), low = [];
+      const hue0 = await p.evaluate(() => document.documentElement.style.getPropertyValue("--glass-hue"));
+      for (let h = 0; h < 360; h += 30) {
+        await p.evaluate((h) => document.documentElement.style.setProperty("--glass-hue", String(h)), h);
+        const ground = await sort.evaluate((e) => getComputedStyle(e).backgroundImage);
+        const at = [["button", await contrast(p, sort)], ["search hint", await contrast(p, p.locator("main input[type=search]"))]];
+        await sort.evaluate((e) => (e.dataset.pressed = ""));
+        await sleep(300);
+        at.push(["pressed", await contrast(p, sort)]);
+        await sort.evaluate((e) => delete e.dataset.pressed);
+        if (!phone) at.push(["sidebar tile", await contrast(p, p.locator('nav[aria-label="Library sources"] [data-row-main] span.bg-secondary').first())]);
+        if (!ground.includes("oklch") || at.some(([, c]) => c < 4.5)) low.push(`${h}°: ${ground.includes("oklch") ? "" : "grey ground, "}${at.map(([w, c]) => `${w} ${c.toFixed(1)}`).join(", ")}`);
+      }
+      await p.evaluate((h) => document.documentElement.style.setProperty("--glass-hue", h), hue0);
+      check(!low.length, `${tag}: buttons take the hue and read at every hue ${low.join("; ")}`);
+    }
     const lines = await p.evaluate(() => [...document.querySelectorAll("[data-pane], main .bg-secondary, main [data-active]")].filter((e) => e.checkVisibility()).filter((e) => { const c = getComputedStyle(e), border = parseFloat(c.borderBottomWidth) > 0 && !/, 0\)$|\/ 0\)$|transparent/.test(c.borderBottomColor), ring = /inset [^,]*0px 0px 0px 1px|0px 0px 0px 1px[^,]*inset/.test(c.boxShadow); return border + ring > 1; }).map((e) => e.dataset.pane ?? e.className.slice(0, 40)));
     check(!lines.length, `${tag}: one line around every surface ${lines.join(", ")}`);
     if (at.bent) {

@@ -149,7 +149,7 @@ Press the tab of the page you are on to go back to its top.
 Settings › Display holds how the app looks on this device: the background (or your own picture), the colour, the rain,
 and **Surfaces**, how the bars, menus, cards, player and buttons look. **Solid** is plain. **Frosted**, the default, blurs what is behind,
 **Clear** is thick glass that bends it (on computers, in Chrome or the desktop app), and **Tinted** is glass in the
-**Colour** chosen above it. The glass is always dark enough to read; **Glass Darkness** makes it darker.
+**Colour** chosen above it, its buttons and the search field too. The glass is always dark enough to read; **Glass Darkness** makes it darker.
 
 ## Keyboard
 
