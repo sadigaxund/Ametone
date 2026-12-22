@@ -9,6 +9,26 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.18] - 2026-12-22
+
+### Upgrading
+- Update the server, the Android app and the desktop app. Older apps keep working with the new server; changes kept by an app while an older server was away are sent to it one by one.
+
+### Added
+- While the server is away, every change of your own waits on the device and is sent when it answers: pins, new playlists (with what you add to them), renaming, ordering and deleting playlists, Looks and EQ profiles, Shared lists, Move to Trash, Restore, Move to Unresolved and Resolve. New pictures, imports and settings still need the server.
+- Browse: a pinned card has a small pin before its name. The round pin on the picture shows only on hover.
+
+### Changed
+- Surfaces: with Tinted, buttons, the search field, the sidebar's tiles and the filter chips take the glass's colour too.
+- Lists opened from a button (Sort, the filter's field) open downward into the room below and close when the page scrolls. The Filter panel scrolls with the page.
+- Settings › Plugins has a shorter line under its title.
+
+### Fixed
+- Desktop app: a library server reached through Cloudflare no longer shows "Internal Server Error".
+- An open list no longer moves while its button is held.
+- Browse: a grid opened with the chevron no longer jumps into place when you come back to it.
+- Sidebar: the group headings line up with the rows' pictures, and their + with the rows' menus.
+
 ## [2026.12.17] - 2026-12-20
 
 ### Upgrading
