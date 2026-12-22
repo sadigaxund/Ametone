@@ -99,7 +99,15 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 - [x] **Settings › Plugins: a shorter line under the title.** Add Plugin's (i) already explains what a plugin is and where it comes from, so the section's line ("Plugins run on the server. A source plugin adds links and search to Import. Checked for updates when the server starts.") becomes one short sentence. Proposed: "Add sources for Import." with "Checked for updates when the server starts." kept only while that is on. To confirm the words with the owner.
 
-- [ ] **Add To: a list that already holds the track.** Today its row is greyed with "Already in it" at its end (`holding.ts`, `trackMenuModel.tsx`, `RowMenu.tsx`, `AddToSheet.tsx`), which takes much room. Options: B a tick in the accent at the row's end, the row greyed, "Already in it" kept as its name for screen readers (recommended); C a tick in place of the list icon. Phone and computer the same. To settle with the owner.
+- [ ] **Add To: a list that already holds the track.** Today its row is greyed with "Already in it" at its end (`holding.ts`, `trackMenuModel.tsx`, `RowMenu.tsx`, `AddToSheet.tsx`), which takes much room. Picked: a tick in the accent at the row's end, the row greyed, "Already in it" kept as its name for screen readers; phone and computer the same, playlists and Shared lists alike.
+
+- [ ] **Library Away only when the server is really away.** The desktop app's backend reuses a connection the library server closes at the same moment: both drop idle connections after 5 s, and the player's reports come every 5 s, so a report now and then gets no answer (`RemoteProtocolError` in its log, nearly all 5.0 s after the request before). One such failure makes `forward()` in `remote.py` look for another address or answer "away". To build:
+  - The server keeps idle connections about 60 s (uvicorn `timeout_keep_alive`), the desktop app's client about 30 s, so the client always lets go first.
+  - A request whose reused connection died before any answer is sent once more on a fresh one (the server never got it).
+  - Away, or another address, only when a fresh look at the server also gets no answer.
+  - The player reports every 15 s while playing (and at once on play, pause, seek and a new track); a device silent for 45 s counts as gone (`REPORT_MS` in `handover.ts`, `GONE_S` in `playback.py`).
+  - Then measure the phone's own waits (3 s on opening) on mobile data and through Cloudflare.
+  - A check: a server that closes idle connections at the client's interval, nothing goes away; the guide and spec where they name 20 s.
 
 The Android app on Google Play, without ads. Start on the owner's word.
 
