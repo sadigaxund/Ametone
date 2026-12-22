@@ -12,6 +12,8 @@ import type { ListSource } from "./route";
 export interface Visible {
   /** Filtered + sorted tracks: the list on screen and the player's prev/next scope. */
   visible: LibraryItem[];
+  /** Every track of the open list, whatever is searched or filtered (the header's numbers). */
+  all: LibraryItem[];
   /** Tracks of the source before search/filters (the "is it really empty" check). */
   sourceCount: number;
   playlist: PlaylistDetail | undefined;
@@ -83,8 +85,11 @@ export function useVisible(source: ListSource, items: LibraryItem[], opts?: { or
     return sortField === PLAYLIST_ORDER ? filtered : applySort(filtered, sortField, sort.dir);
   }, [sourceItems, ui.search, ui.filters, sort.dir, favOnly, sortField, offlineOnly, stored, phoneFilter, missingOnly]);
 
+  const all = useMemo(() => (source.type === "favorites" ? sourceItems.filter((it) => it.favorite) : sourceItems), [source.type, sourceItems]);
+
   return {
     visible,
+    all,
     sourceCount: sourceItems.length,
     playlist,
     playlistStatus: pid === null ? "idle" : detail.status,
@@ -93,7 +98,7 @@ export function useVisible(source: ListSource, items: LibraryItem[], opts?: { or
     narrowed: ui.search !== "" || ui.filters.length > 0 || favOnly || offlineOnly || phoneFilter || missingOnly,
     hiding:
       ui.search !== "" || ui.filters.length > 0 || (ui.favOnly && source.type !== "favorites") || (ui.offlineOnly && source.type !== "offline") || phoneFilter || missingOnly,
-    baseCount: source.type === "favorites" ? sourceItems.filter((it) => it.favorite).length : sourceItems.length,
+    baseCount: all.length,
     favOnly,
     offlineSource: source.type === "offline",
     phoneList,

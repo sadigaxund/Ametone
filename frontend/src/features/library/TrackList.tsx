@@ -1,5 +1,5 @@
 import { APP_BUILD } from "@/app/appBuild";
-import { useSelecting, type SelectionKind } from "@/stores/selection";
+import type { SelectionKind } from "@/stores/selection";
 import { isPhoneLibrary } from "@/api/server";
 import { chooseMusicFolder } from "@/api/local/library";
 import { openConnect } from "@/app/connect";
@@ -12,7 +12,7 @@ import { reorderPlaylistTracks, type LibraryItem, type PlaylistDetail, type Play
 import { toastError, toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { useRoute } from "@/app/router";
-import { useLibraryUi } from "@/stores/libraryUi";
+import { useListUi } from "@/stores/libraryUi";
 import { playlistKey } from "./data";
 import { trackKey } from "./filter";
 import { TrackRow } from "./TrackRow";
@@ -44,12 +44,14 @@ interface Props {
   manualPlaylists: PlaylistSummary[];
   /** The selection bar's actions for this list (selection.ts). */
   selectKind?: SelectionKind;
+  /** A manual playlist being reordered (its header's menu): the rows show their drag handles. */
+  reordering?: boolean;
 }
 
 function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
   const { go } = useRoute();
   const qc = useQueryClient();
-  const patch = useLibraryUi((s) => s.patch);
+  const { clearList } = useListUi();
   if (libraryCount === 0 && isPhoneLibrary()) {
     // The Android app without a server: an invitation, never a wall.
     return (
@@ -72,7 +74,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
       <EmptyState
         icon={<Music aria-hidden />}
         title="Your library is empty"
-        description={APP_BUILD ? "Import audio files and they will show up here." : "Download a track and it will show up here."}
+        description={APP_BUILD ? "Import audio files and they will show up here." : "Import a track and it will show up here."}
         action={APP_BUILD
           ? <Button variant="primary" onClick={() => go("import")}>Import Files</Button>
           : <Button variant="primary" onClick={() => go("import")}>Go to Import</Button>}
@@ -95,7 +97,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
         title="No tracks match."
         description="Try a different search or remove a filter."
         action={
-          <Button variant="secondary" onClick={() => { patch({ search: "", filters: [], favOnly: false, offlineOnly: false, missingOnly: false }); if (v.favOnly) go("library"); }}>
+          <Button variant="secondary" onClick={() => { clearList(); if (v.favOnly) go("library"); }}>
             Clear search and filters
           </Button>
         }
@@ -104,7 +106,7 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
   }
   if (v.playlist) {
     return v.playlist.kind === "manual" ? (
-      <EmptyState icon={<ListMusic aria-hidden />} title="This playlist is empty" description={'Open a track\'s menu and choose "Add to playlist".'} />
+      <EmptyState icon={<ListMusic aria-hidden />} title="This playlist is empty" description="Open a track's menu and choose Add To." />
     ) : (
       <EmptyState icon={<ListMusic aria-hidden />} title="No tracks match this playlist's filters." description="Edit the playlist to change its filters." />
     );
@@ -114,20 +116,18 @@ function Zero({ v, libraryCount }: Pick<Props, "v" | "libraryCount">) {
 
 /** The track rows, not virtualised: covers load lazily and the page itself scrolls, which a fixed-height VirtualList
  *  would replace. */
-export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, selectKind }: Props) {
+export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, selectKind, reordering }: Props) {
   const qc = useQueryClient();
-  // While selecting, a playlist's drag handle stays where it is but does not respond.
-  const selecting = useSelecting();
   if (v.visible.length === 0) return <Zero v={v} libraryCount={libraryCount} />;
   const pid = v.playlist?.kind === "manual" ? v.playlist.id : null;
   const row = (it: LibraryItem, i: number, leading?: React.ReactNode) => (
     <TrackRow
       key={it.id} item={it} list={v.visible} index={i} contextLabel={contextLabel}
-      manualPlaylists={manualPlaylists} inPlaylistId={pid} leading={leading} selectKind={selectKind}
+      manualPlaylists={manualPlaylists} inPlaylistId={pid} leading={leading} selectKind={selectKind} bare={!!leading}
     />
   );
 
-  if (!v.manualOrder || v.narrowed || !v.playlist) {
+  if (!reordering || !v.manualOrder || v.narrowed || !v.playlist) {
     return <div role="list" className="flex min-w-0 flex-col gap-0.5">{v.visible.map((it, i) => row(it, i))}</div>;
   }
 
@@ -160,7 +160,7 @@ export function TrackList({ v, libraryCount, contextLabel, manualPlaylists, sele
       getLabel={(it) => it.title || it.filename}
       onReorder={(f, t) => void reorder(f, t)}
       className="gap-0.5"
-      renderItem={(it, { index, handleProps }) => row(it, index, <span inert={selecting} className={selecting ? "opacity-40" : undefined}><SortableHandle handleProps={handleProps} /></span>)}
+      renderItem={(it, { index, handleProps }) => row(it, index, <SortableHandle handleProps={handleProps} />)}
     />
   );
 }

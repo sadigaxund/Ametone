@@ -46,7 +46,7 @@ const edit = async (title) => {
 };
 
 // The editor.
-for (const [title, at, other] of [["Cut", "00:10-00:30", "00:10-00:30"], ["Whole", "00:00-01:00", "00:04-00:54"], ["Half", "00:10-01:00", "00:10-00:54"], ["Edges", "00:04-00:54", "00:06-00:54"]]) {
+for (const [title, at, other] of [["Cut", "0:10-0:30", "0:10-0:30"], ["Whole", "0:00-1:00", "0:04-0:54"], ["Half", "0:10-1:00", "0:10-0:54"], ["Edges", "0:04-0:54", "0:06-0:54"]]) {
   await edit(title);
   check((await val()) === at && !(await asks()), `${title}: opens at ${at} (${await val()})`);
   const key = title === "Edges" ? "ArrowRight" : "ArrowLeft", back = title === "Edges" ? "ArrowLeft" : "ArrowRight";
@@ -58,7 +58,7 @@ for (const [title, at, other] of [["Cut", "00:10-00:30", "00:10-00:30"], ["Whole
 }
 await edit("Cut");
 await trim("Home");
-check((await val()) === "00:10-00:30", `Cut: Trim off keeps the cut (${await val()})`);
+check((await val()) === "0:10-0:30", `Cut: Trim off keeps the cut (${await val()})`);
 
 // Import.
 await p.goto("about:blank");
@@ -68,14 +68,14 @@ await p.getByRole("textbox", { name: "Trim start" }).waitFor({ timeout: 30000 })
 await sleep(3000);
 await p.getByRole("tab", { name: "Output" }).click();
 const first = await val();
-check(first === "00:06-00:54" || first === "00:04-00:54", `Import: the handles start at the edges of the sound (${first})`);
+check(first === "0:06-0:54" || first === "0:04-0:54", `Import: the handles start at the edges of the sound (${first})`);
 await type("Trim start", "0:12");
 await trim("ArrowLeft", 12);
-check((await val()) === "00:12-00:54", `Import: a start set by hand stays (${await val()})`);
+check((await val()) === "0:12-0:54", `Import: a start set by hand stays (${await val()})`);
 await trim("Home");
-check((await val()) === "00:12-01:00", `Import: Trim off frees only the other handle (${await val()})`);
+check((await val()) === "0:12-1:00", `Import: Trim off frees only the other handle (${await val()})`);
 await type("Trim start", "0:00");
 await trim("ArrowRight", 30);
-check(!(await val()).startsWith("00:00"), `Import: moved back to the edge, it follows again (${await val()})`);
+check(!(await val()).startsWith("0:00"), `Import: moved back to the edge, it follows again (${await val()})`);
 await browser.close();
 finish(be.stop);

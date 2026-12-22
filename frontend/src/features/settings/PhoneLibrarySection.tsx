@@ -3,8 +3,7 @@ import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FolderOpen, RefreshCw, Upload } from "lucide-react";
 import { Button, SettingsRow, SettingsSection } from "my-you-eye";
-import { isPhoneLibrary, isProcessing } from "@/api/server";
-import { AppAddresses } from "./AppAddresses";
+import { isPhoneLibrary } from "@/api/server";
 import { phoneDoc } from "@/api/local/db";
 import { chooseMusicFolder, lostMusicFolder, rescanAll } from "@/api/local/library";
 import { exportBackup, importBackup } from "@/api/local/backup";
@@ -12,6 +11,7 @@ import { confirm } from "@/app/confirm";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { Desc } from "./Desc";
+import { PublicAddressRow } from "./PublicAddressRow";
 import { ServerRow } from "./ServerRow";
 
 /** Refresh every list after the phone library changed. */
@@ -64,7 +64,7 @@ export function PhoneLibrarySection() {
       <SettingsSection align="center" controlSize="auto" title="Library" description="Where your tracks and playlists live.">
         {music}
         <ServerRow />
-        <AppAddresses />
+        <PublicAddressRow />
         <DailyStoriesRow />
         <LibraryPrefRows />
       </SettingsSection>
@@ -74,7 +74,6 @@ export function PhoneLibrarySection() {
     <SettingsSection align="center" controlSize="auto" title="Library" description="On this phone.">
       {music}
       <ServerRow />
-      {isProcessing() && <AppAddresses />}
       <DailyStoriesRow />
       {folder && (
         <SettingsRow label="Rescan" controlWidth="auto" description={<Desc>Read new, changed and removed files.</Desc>}>

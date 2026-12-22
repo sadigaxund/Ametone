@@ -14,10 +14,10 @@ import { useListStats } from "./listMeta";
 import { paths } from "./route";
 
 /** A list opened from the Stats tab: forgotten when left, unless saved as a playlist. */
-export function StatsHeader({ tracks }: { tracks: LibraryItem[] }) {
+export function StatsHeader({ tracks, all }: { tracks: LibraryItem[]; all: LibraryItem[] }) {
   const { go } = useRoute();
   const list = useStatsList((s) => s.list);
-  const stats = useListStats(tracks);
+  const stats = useListStats(all);
   const [saving, setSaving] = useState(false);
   if (!list) return null;
   const save = async () => {

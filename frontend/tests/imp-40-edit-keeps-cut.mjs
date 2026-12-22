@@ -31,7 +31,7 @@ try {
   // The silence check and the duration arrive a moment after the editor opens: the cut must still be the saved one.
   await sleep(4000);
   const shown = [await start.inputValue(), await end.inputValue()];
-  check(shown[0] === "00:05" && shown[1] === "00:20", `Import shows the previous cut as ${shown.join(" - ")} (want 00:05 - 00:20)`);
+  check(shown[0] === "0:05" && shown[1] === "0:20", `Import shows the previous cut as ${shown.join(" - ")} (want 0:05 - 0:20)`);
 
   await save.click();
   await page.getByText(/Changes saved|Saved and rebuilt/).first().waitFor({ timeout: 30000 });

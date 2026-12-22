@@ -50,26 +50,26 @@ export function FilterPopover({ items, onBatchEdit, phone = false }: Props) {
         id={panelId} role="dialog" aria-label="Filter" data-in-page data-state="open"
         className="absolute left-0 top-full z-[var(--z-overlay)] mt-1 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-ui border border-border bg-surface-elevated p-panel shadow-lg outline-none backdrop-blur-ui data-[state=open]:animate-in"
       >
-        <RuleEditor items={items} initialField="title" onAdd={(f) => ui.patch({ filters: [...ui.filters, f] })} />
+        <RuleEditor items={items} initialField="title" onAdd={(f) => ui.patchList({ filters: [...ui.filters, f] })} />
         {phone && (
           <label className="flex min-w-0 cursor-pointer items-center gap-2 border-t border-border pt-3 text-sm">
             <CloudOff aria-hidden className="size-4 shrink-0 text-muted" />
             <span className="min-w-0 flex-1">Only not on the server</span>
-            <Switch size="sm" aria-label="Only tracks not on the server" checked={ui.notOnServer} onCheckedChange={(on) => ui.patch({ notOnServer: on })} />
+            <Switch size="sm" aria-label="Only tracks not on the server" checked={ui.notOnServer} onCheckedChange={(on) => ui.patchList({ notOnServer: on })} />
           </label>
         )}
         {canKeep && !phone && (
           <label className="flex min-w-0 cursor-pointer items-center gap-2 border-t border-border pt-3 text-sm">
             <ArrowDownToLine aria-hidden className="size-4 shrink-0 text-muted" />
             <span className="min-w-0 flex-1">Only kept offline</span>
-            <Switch size="sm" aria-label="Only tracks kept offline" checked={ui.offlineOnly} onCheckedChange={(on) => ui.patch({ offlineOnly: on })} />
+            <Switch size="sm" aria-label="Only tracks kept offline" checked={ui.offlineOnly} onCheckedChange={(on) => ui.patchList({ offlineOnly: on })} />
           </label>
         )}
         {missing && (
           <label className="flex min-w-0 cursor-pointer items-center gap-2 border-t border-border pt-3 text-sm">
             <TriangleAlert aria-hidden className="size-4 shrink-0 text-muted" />
             <span className="min-w-0 flex-1">Only missing files</span>
-            <Switch size="sm" aria-label="Only tracks whose file is not found" checked={ui.missingOnly} onCheckedChange={(on) => ui.patch({ missingOnly: on })} />
+            <Switch size="sm" aria-label="Only tracks whose file is not found" checked={ui.missingOnly} onCheckedChange={(on) => ui.patchList({ missingOnly: on })} />
           </label>
         )}
         {/* -mb-2: the ghost button's own padding would otherwise add ~10px under its text, so the bottom read deeper

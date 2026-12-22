@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowDownToLine, Heart, ListMusic, ListPlus, Pencil, Settings2, Trash2 } from "lucide-react";
+import { ArrowDownToLine, ArrowUpDown, Heart, ListMusic, ListPlus, Pencil, Settings2, Trash2 } from "lucide-react";
 import { DropdownMenuItem } from "my-you-eye";
 import { playlistCoverUrl, type LibraryItem, type PlaylistDetail } from "@/api";
 import { addKeysToPlaylist } from "./trackActions";
@@ -20,13 +20,17 @@ interface Props {
   source: ListSource;
   /** Tracks on screen (after search and filters): what Play and Shuffle play. */
   tracks: LibraryItem[];
+  /** Every track of the list: the numbers. */
+  all: LibraryItem[];
+  /** Shows a playlist's drag handles; undefined while its order cannot be changed (sorted, searched, filtered). */
+  onReorder?: () => void;
   playlist: PlaylistDetail | undefined;
 }
 
 /** The shared list header for Favorites, On This Device and playlists (Browse has its cover row instead). */
-export function SourceHeader({ source, tracks, playlist }: Props) {
+export function SourceHeader({ source, tracks, all, playlist, onReorder }: Props) {
   const { go } = useRoute();
-  const stats = useListStats(tracks);
+  const stats = useListStats(all);
   const usage = useOffline((s) => s.usage);
   const editPlaylist = useLibraryUi((s) => s.patch);
   const canShare = useShareAvailable();
@@ -41,8 +45,8 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
       />
     );
   }
-  if (source.type === "stats") return <StatsHeader tracks={tracks} />;
-  if (source.type === "folder") return <FolderHeader id={source.id} tracks={tracks} />;
+  if (source.type === "stats") return <StatsHeader tracks={tracks} all={all} />;
+  if (source.type === "folder") return <FolderHeader id={source.id} tracks={tracks} all={all} />;
   if (source.type === "offline") {
     return (
       <ListHeader
@@ -76,6 +80,7 @@ export function SourceHeader({ source, tracks, playlist }: Props) {
           <DropdownMenuItem onSelect={() => editPlaylist({ editPlaylistId: playlist.id })}><Pencil aria-hidden /> Edit Playlist</DropdownMenuItem>
           {/* A manual playlist takes tracks picked from the whole library; a dynamic one fills itself. */}
           {playlist.kind !== "dynamic" && <DropdownMenuItem onSelect={() => setAdding(true)}><ListPlus aria-hidden /> Add Tracks</DropdownMenuItem>}
+          {playlist.kind !== "dynamic" && <DropdownMenuItem disabled={!onReorder} onSelect={onReorder}><ArrowUpDown aria-hidden /> Reorder</DropdownMenuItem>}
           <DropdownMenuItem destructive onSelect={() => void removePlaylist(playlist).then((gone) => gone && replaceWith(paths.all))}>
             <Trash2 aria-hidden /> Delete playlist
           </DropdownMenuItem>

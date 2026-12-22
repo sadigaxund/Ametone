@@ -34,7 +34,7 @@ export function storyAction(s: Story): string {
 /** The title of the list a story opens. */
 export function storyListTitle(s: Story): string {
   switch (s.key) {
-    case "quiet": return "Favourites Gone Quiet";
+    case "quiet": return "Favorites Gone Quiet";
     case "month": return "This Month";
     case "repeat": return "On Repeat";
     case "fresh": return "Still Unplayed";

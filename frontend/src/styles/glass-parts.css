@@ -28,7 +28,7 @@ html[data-glass] [role="radiogroup"].bg-bg > label:has(input:checked) {
 
 /* Switches: a light knob, on a film while off. */
 html[data-glass] button[role="switch"][data-state="unchecked"] { background: rgb(255 255 255 / 0.14); border-color: rgb(255 255 255 / 0.2); }
-html[data-glass] button[role="switch"] > span { background: oklch(0.96 0.005 257); box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 5px -1px rgb(0 0 0 / 0.4); }
+html[data-glass] button[role="switch"] > span { background: oklch(0.96 0.005 257); box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25), 0 0 3px rgb(0 0 0 / 0.35); }
 
 /* Fields, choosers and covers without a picture: a film in place of black. */
 html[data-glass] #app-main span.overflow-hidden.bg-secondary:has(> svg) { background-color: rgb(255 255 255 / 0.065); }

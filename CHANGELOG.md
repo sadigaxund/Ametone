@@ -9,6 +9,30 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Upgrading
+- Update the server and restart it (the fixes for edited tracks are there), and the Android app and the desktop app.
+
+### Added
+- While you search a list, the search field shows how many tracks match ("1 of 7"), in Browse too.
+- Playlists: Reorder, in the menu behind the pencil, shows the drag handles until Done. The rows are plain otherwise.
+- Android app: Storage & Offline shows the phone's real free space.
+
+### Changed
+- Each list keeps its own search and filters. A search in one list no longer hides tracks in the next.
+- A list's header always shows the whole list's numbers, whatever is searched or filtered.
+- Ambience: the mixes stand in one row that scrolls sideways, and are no longer greyed while Background Sound is off.
+- Android app: Server and Proxies in Settings › Library are one block. Change Server and Disconnect are in its ⋮ menu.
+- Public Address is in Settings › Library now. The Sharing section is gone.
+- Storage & Offline: "Free" is called Budget Left. Browsers no longer show free disk space, because the number they give is not real.
+- Import shows times as 0:00, like the lists and the player. Several texts are clearer.
+
+### Fixed
+- Saving new effects on a track no longer makes its cover disappear until the next reload.
+- Saving new effects keeps every album in the file, shows the new length at once after a new cut, works for M4A and Opus files, and never leaves a second file behind.
+- Stats: the change under a number is no longer cut off on a phone.
+- Server Storage no longer lists Hot Copies twice when the cache is on the library's drive.
+- A switch's knob looks centred.
+
 ## [2026.12.19] - 2026-12-22
 
 ### Upgrading

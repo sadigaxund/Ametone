@@ -15,6 +15,7 @@ Scripts marked "own backend" start a backend on a free port with a throwaway lib
 - `restart-list-phone-check.mjs <app build>`: PLY-48 in the phone's own library. Stand-in for the Android plugin. Build as for `phone-editor-check.mjs`.
 - `desktop-open-file-check.mjs`: DSK-24, audio files opened with the desktop app, also through a second start. Electron, under `xvfb-run -a`.
 - `placement-check.mjs`: VIS-30 to VIS-32, PLY-56, text in fields, switch knobs, icons, the seek bar, the island's cover and the width of an opened list, measured at six sizes (`ONLY="phone"` for one). Own backend, Chromium.
+- `list-search-check.mjs`: LIB-68 to LIB-70, a search and filters per list, the count in the search field, Reorder in a playlist's menu. Own backend, Chromium.
 - `reorder-check.mjs`: LIB-12, SET-13, dragging in playlists, pins, a playlist's tracks and Proxies. Own backends, Chromium.
 - `readme-pictures.mjs [folder] [name,name]`: no guard, it makes the README's pictures (`docs/screenshots`) again from the demo library, all seven or only the named ones. After a visible change, with a fresh `npm run build`, on a computer with a graphics chip.
 - `stretch-check.mjs`: PHN-38, the stretch at a page's end (what gives, what stays, where it does not apply). Own backend, Chromium.

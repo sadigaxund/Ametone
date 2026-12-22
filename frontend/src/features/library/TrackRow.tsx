@@ -33,10 +33,12 @@ interface Props {
   leading?: ReactNode;
   /** Which actions the selection bar offers for this list (Unresolved has its own). */
   selectKind?: SelectionKind;
+  /** While a playlist is reordered: no heart, no menu, no selecting. */
+  bare?: boolean;
 }
 
 /** One library track: cover, title, artists/genres, duration, favorite and menu. */
-export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel, manualPlaylists, inPlaylistId, leading, selectKind = "tracks" }: Props) {
+export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel, manualPlaylists, inPlaylistId, leading, selectKind = "tracks", bare }: Props) {
   const canEdit = useCanEdit();
   const toReview = item.unresolved && canEdit; // in the heart's place, in every list
   // Per-row selectors: a track change re-renders only the rows whose state flips.
@@ -60,11 +62,11 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   const ctx: SelectionContext = { kind: selectKind, list, inPlaylistId, manualPlaylists };
   const { selecting, pick, rowProps, pickProps } = useRowSelect(item, index, ctx, (at) => { setMenuAt(at ?? null); setMenuOpen(true); });
   return (
-    <div className="group/row flex min-w-0 select-none items-center gap-1 [-webkit-touch-callout:none]" {...rowProps}>
+    <div className="group/row flex min-w-0 select-none items-center gap-1 [-webkit-touch-callout:none]" {...(bare ? {} : rowProps)}>
       {leading}
       <span className="relative flex min-w-0 flex-1">
       <MediaRow
-        {...pickProps}
+        {...(bare ? {} : pickProps)}
         disabled={unavailable || lost}
         className="min-w-0 flex-1"
         title={trackTitle(item)}
@@ -79,7 +81,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
         playing={playing ? true : current ? "paused" : false}
         hint={[statsTooltip(item), offline.label].filter(Boolean).join("  ·  ")}
         onSelect={() => (lost ? undefined : unavailable ? toastInfo(folderAway ? "The music folder can't be reached" : "Not kept on this device, it plays when the server answers") : playRow(list, index, contextLabel))}
-        actions={
+        actions={bare ? undefined : (
           <>
             {lost && <MissingMark item={item} />}
             {toReview ? (
@@ -99,7 +101,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
             </Tooltip>}
             <RowMenu onPick={pick} item={item} manualPlaylists={manualPlaylists} inPlaylistId={inPlaylistId} open={menuOpen} at={menuAt} onOpenChange={(o) => { if (o) setMenuAt(null); setMenuOpen(o); }} />
           </>
-        }
+        )}
       />
       </span>
     </div>

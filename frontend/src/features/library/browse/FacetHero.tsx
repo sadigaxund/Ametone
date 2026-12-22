@@ -31,7 +31,7 @@ export function FacetHero({ field, value, cover, hasCustomCover, visible, all }:
   const edit = useFacetCoverEdit(field, value);
   const canEdit = useCanEdit();
   const input = useRef<HTMLInputElement>(null);
-  const stats = useListStats(visible);
+  const stats = useListStats(all);
   const c = useCrumbs();
   const pinned = useIsPinned(field, value);
   // Every group can be kept offline: artists and albums by name, any other group by field and value.

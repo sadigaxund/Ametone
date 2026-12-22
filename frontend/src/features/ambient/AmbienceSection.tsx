@@ -1,6 +1,6 @@
 import { useRef, useState, useLayoutEffect } from "react";
 import { Pause, Play } from "lucide-react";
-import { Badge, ChoiceCard, LevelMeter, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch } from "my-you-eye";
+import { Badge, ChoiceCard, LevelMeter, ScrollArea, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch } from "my-you-eye";
 import { useMediaQuery } from "@/util/useMediaQuery";
 import { OptionSelect } from "@/features/download/effects/OptionSelect";
 import { Desc } from "@/features/settings/Desc";
@@ -57,7 +57,7 @@ export function AmbienceSection() {
       <SettingsRow label={<InfoLabel info="It stops when you play music and comes back when you pause.">Background Sound</InfoLabel>} controlWidth="auto" htmlFor="ambient-on" description={<Desc>Rain and water while no music plays.</Desc>}>
         <Switch id="ambient-on" size="sm" checked={prefs.on} onCheckedChange={setAmbientOn} />
       </SettingsRow>
-      <div className={`flex flex-col gap-3 pt-2 ${prefs.on ? "" : "opacity-60"}`}>
+      <div className="flex min-w-0 flex-col gap-3 pt-2">
         {/* Names on the left, controls on the right. In a narrow box the slider and the Play chooser take a line of their own
             under their names. */}
         <div ref={box} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-ui-lg border border-border p-3 text-sm text-muted ${stack ? "gap-y-2" : "gap-y-3"}`}>
@@ -79,12 +79,14 @@ export function AmbienceSection() {
           </span>
         </div>
         <Status />
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
+        <ScrollArea orientation="horizontal" fade className="min-w-0">
+        <div className="flex gap-3 pb-3">
           {MIXES.map((m) => {
             const on = playing === m.id;
             return (
+              <div key={m.id} className="flex w-68 shrink-0">
               <ChoiceCard
-                key={m.id} radius="lg" padding={3.5} hover="surface" titleWeight="semibold" badgePlacement="title"
+                className="w-full" radius="lg" padding={3.5} hover="surface" titleWeight="semibold" badgePlacement="title"
                 selected={on}
                 onSelectedChange={() => pickMix(m.id)}
                 aria-label={`${on ? "Pause" : "Play"} ${m.name}`}
@@ -104,12 +106,14 @@ export function AmbienceSection() {
                   />
                 }
               />
+              </div>
             );
           })}
         </div>
+        </ScrollArea>
       </div>
       </div>
-      <SettingsRow label={<InfoLabel info="At full volume, whatever the volume above. Only while no music plays.">Completion Sound</InfoLabel>} controlWidth="auto" description={<Desc>A water drop when a download is done.</Desc>}>
+      <SettingsRow label={<InfoLabel info="At full volume, whatever the volume above. Only while no music plays.">Completion Sound</InfoLabel>} controlWidth="auto" description={<Desc>A water drop when an import or download is done.</Desc>}>
         {/* Choosing Tap plays it once, so it can be heard (no separate play button). */}
         <span data-short>
         <SegmentedControl<DoneSound>

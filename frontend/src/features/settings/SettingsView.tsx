@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AudioLines, Blend, HardDriveDownload, Library, Monitor, Puzzle, Server, UserRound, Share2 } from "lucide-react";
+import { AudioLines, Blend, HardDriveDownload, Library, Monitor, Puzzle, Server, UserRound } from "lucide-react";
 import { Card, CardContent, NavList, NavListItem } from "my-you-eye";
 import { useConfig, useIsServerAdmin, useRemoteLibrary, useServerSaveMode } from "@/app/configStore";
 import { desktop } from "@/app/desktop";
@@ -11,7 +11,6 @@ import { LibrarySection } from "./LibrarySection";
 import { PluginsSection } from "./PluginsSection";
 import { AccountSection } from "./AccountSection";
 import { PhoneLibrarySection } from "./PhoneLibrarySection";
-import { SharingSection } from "./SharingSection";
 import { APP_BUILD } from "@/app/appBuild";
 import { isPhoneLibrary } from "@/api/server";
 import { ServerStorageSection } from "./ServerStorageSection";
@@ -72,7 +71,6 @@ function SettingsPage() {
       : []),
     ...(APP_BUILD ? [{ id: "phone", label: "Library", icon: <Library aria-hidden className="size-4" />, body: <PhoneLibrarySection /> }] : []),
     ...(admin && library && !remote && !phone ? [{ id: "server", label: "Server Storage", icon: <Server aria-hidden className="size-4" />, body: <ServerStorageSection /> }] : []),
-    ...(admin && library && !remote && !phone ? [{ id: "sharing", label: "Sharing", icon: <Share2 aria-hidden className="size-4" />, body: <SharingSection /> }] : []),
     // The Android app shows plugin sources too, so it manages a server's plugins as well.
     ...(admin && onServer ? [{ id: "plugins", label: "Plugins", icon: <Puzzle aria-hidden className="size-4" />, body: <PluginsSection /> }] : []),
     // The desktop app talks to its own local server (closed to all but its window); sign-in does not apply there yet.

@@ -41,7 +41,7 @@ async function drag(page, label, name, from = 0) {
   await page.mouse.down();
   await page.mouse.move(x, y + 12, { steps: 3 });
   await page.mouse.move(x, y + third.y - row.y + 2, { steps: 8 });
-  await sleep(350);
+  await sleep(750); // the rows have settled
   const mid = await ul.evaluate((u, i) => { const li = [...u.children]; return { aside: [i + 1, i + 2].map((k) => new DOMMatrix(getComputedStyle(li[k]).transform).m42), raised: getComputedStyle(li[i].firstElementChild).boxShadow !== "none", line: !!u.querySelector("[data-drop]") && getComputedStyle(u.querySelector("[data-drop]"), "::after").content !== "none" }; }, from);
   // Every frame after the release: the place of the row that was first must never be taken by another than the next one.
   await ul.evaluate((u, i) => { window.__seen = new Set(); const t0 = performance.now(), look = () => { const r = [...u.children].map((l) => [l.getBoundingClientRect().top, l.innerText.split("\n").find((x) => x.trim())]).sort((a, b) => a[0] - b[0]); if (!u.querySelector("[data-dragging]")) window.__seen.add(r[i][1]); if (performance.now() - t0 < 900) requestAnimationFrame(look); }; requestAnimationFrame(look); }, from);
@@ -60,6 +60,8 @@ await p.goto(`${srv.base}/#/library/playlist/${pl.id}`);
 await sleep(1500);
 await drag(p, "Playlists", "Playlists");
 await drag(p, "Pinned Groups", "Pinned");
+await p.getByRole("button", { name: `Edit ${pl.name}` }).click(); // its handles show after Reorder (LIB-70)
+await p.getByRole("menuitem", { name: "Reorder" }).click();
 await drag(p, `Tracks in ${pl.name}`, "a playlist's tracks", 1);
 
 // A long list keeps up with the pointer.

@@ -19,7 +19,7 @@ export function SourcePanel() {
   const dropHidden = useSource((s) => s.dropHidden);
   const touch = useMediaQuery("(hover: none)");
   const filesInfo = library
-    ? "One file opens here for its details and effects, and several files or a folder go straight into your library. Lossless files stay lossless."
+    ? "One file opens here for its details and effects. With several files or a folder, you choose what happens next. Lossless files stay lossless."
     : "The file opens here for its details and effects, then is saved to your library. Lossless files stay lossless.";
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4">
@@ -41,8 +41,8 @@ export function SourcePanel() {
               busyLabel="Uploading…"
               aria-label="Drop audio files here, or browse"
               label={touch ? "Tap to choose files" : undefined}
-              hint={library ? "One opens here, and several files or a folder go straight into your library." : "Lossless files stay lossless."}
-              // One file opens here to edit; several (or a folder) go straight into the library.
+              hint={library ? "One file opens here. With several files or a folder, you choose what happens next." : "Lossless files stay lossless."}
+              // One file opens here to edit; several (or a folder) ask: Add, Review, Review Later.
               onDrop={(files) => openDropped(files, library)}
               onReject={(r) => toastRejected(r)}
             />

@@ -58,7 +58,7 @@ floods before they reach your server.
 ## Share Links
 
 A Shared list opens at `<Public Address>/share/<name>/`; guests only ever load paths under `/share/`. Set
-Settings › Sharing › **Public Address** to the tunnel's address, so copied links use it.
+Settings › Library › **Public Address** to the tunnel's address, so copied links use it.
 
 A shared list is a copy of what you shared, so changing the playlist later does not change it. Turn on **Keep Up to
 Date** when you share a playlist, Favorites or a group from Browse, and people with the link always see it as it is now.

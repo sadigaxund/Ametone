@@ -18,7 +18,7 @@ export interface AppConfig {
   owner_features?: string[] | null;
   /** Source plugins on the server that the Import box offers (links, and search where `search`). Empty: files only. */
   sources?: SourceDesc[];
-  /** Settings › Sharing › Public Address: the base of every share link (null: the address this page uses). */
+  /** Settings › Library › Public Address: the base of every share link (null: the address this page uses). */
   public_url?: string | null;
   /** The library's tag separator. */
   tag_separator?: string;

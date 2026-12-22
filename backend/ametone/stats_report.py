@@ -135,10 +135,10 @@ def _lists(snap: dict, playable: list) -> list:
             week_plays[tid] += p
     t = lambda it: tr.get(it["track_id"], {})  # noqa: E731
     rows = [
-        ("forgotten", "Forgotten favourites", [it for it in playable if it.get("favorite") and (t(it).get("last") or it.get("last_played") or "") < cutoff]),
-        ("never", "Never played", [it for it in playable if not t(it).get("p") and not it.get("play_count")]),
-        ("finished", "Always finished", [it for it in playable if t(it).get("f", 0) >= 3 and not t(it).get("k")]),
-        ("repeat", "On repeat", [it for it in playable if week_plays[it["track_id"]] >= 5]),
+        ("forgotten", "Forgotten Favorites", [it for it in playable if it.get("favorite") and (t(it).get("last") or it.get("last_played") or "") < cutoff]),
+        ("never", "Never Played", [it for it in playable if not t(it).get("p") and not it.get("play_count")]),
+        ("finished", "Always Finished", [it for it in playable if t(it).get("f", 0) >= 3 and not t(it).get("k")]),
+        ("repeat", "On Repeat", [it for it in playable if week_plays[it["track_id"]] >= 5]),
     ]
     return [{"key": k, "label": label, "count": len(xs), "ids": [it["id"] for it in xs]} for k, label, xs in rows]
 
@@ -216,7 +216,7 @@ def _stories(snap: dict, playable: list, by_tid: dict) -> list:
     cutoff = (datetime.now() - timedelta(days=90)).isoformat()
     quiet = [it for it in playable if it.get("favorite") and (tr.get(it["track_id"], {}).get("last") or it.get("last_played") or "") < cutoff]
     if len(quiet) >= 3:
-        out.append(_story("quiet", "Rediscover", "heart", _n(len(quiet), "favourite"), "have gone quiet", "Not played in 90 days", [it["id"] for it in quiet]))
+        out.append(_story("quiet", "Rediscover", "heart", _n(len(quiet), "Favorite"), "have gone quiet", "Not played in 90 days", [it["id"] for it in quiet]))
     month = {d: v for d, v in snap["days"].items() if d.startswith(today.strftime("%Y-%m"))}
     prev_first = (today.replace(day=1) - timedelta(days=1))
     prev = {d: v for d, v in snap["days"].items() if d.startswith(prev_first.strftime("%Y-%m"))}
@@ -229,8 +229,7 @@ def _stories(snap: dict, playable: list, by_tid: dict) -> list:
     rep = max(playable, key=lambda it: tr.get(it["track_id"], {}).get("f", 0), default=None)
     if rep and tr.get(rep["track_id"], {}).get("f", 0) >= 5:
         f = tr[rep["track_id"]]["f"]
-        mins = round((rep.get("duration") or 0) / 60)
-        out.append(_story("repeat", "On Repeat", "repeat", name(rep), "on repeat", f"{_n(f, 'full play')} of all {_n(mins, 'minute')}" if mins else _n(f, "full play"),
+        out.append(_story("repeat", "On Repeat", "repeat", name(rep), "on repeat", f"Played to the end {_n(f, 'time')}",
                           [rep["id"]], _short(name(rep))))
     since = (today - timedelta(days=60)).isoformat()
     fresh = sorted((it for it in playable if (it.get("created_at") or "") >= since and not tr.get(it["track_id"], {}).get("p") and not it.get("play_count")),
@@ -293,7 +292,7 @@ def _shared_stories(playable: list, name) -> list:
     if hearts:
         t, n = hearts.most_common(1)[0]
         if n >= 2 and t in by_key:
-            out.append(_story("shared_hearts", "Guests' Favourite", "hearted", name(by_key[t]), f"won {_n(n, 'heart')}",
+            out.append(_story("shared_hearts", "Guests' Favorite", "hearted", name(by_key[t]), f"won {_n(n, 'heart')}",
                               f"From {where[t]}" if where.get(t) else "From your Shared lists", [by_key[t]["id"]], _short(name(by_key[t]))))
     loved = max(links, key=lambda s: s.get("list_hearts", 0), default=None)
     if loved and loved.get("list_hearts", 0) >= 2:

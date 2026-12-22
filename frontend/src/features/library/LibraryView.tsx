@@ -25,6 +25,16 @@ import { useVisible } from "./useVisible";
 import { usePhoneFolders, usePhoneItems } from "./phoneFolders";
 import { isPhoneLibrary } from "@/api/server";
 
+/** In the toolbar's place while a playlist is reordered. */
+function ReorderBar({ onDone }: { onDone: () => void }) {
+  return (
+    <div className="flex min-h-9 min-w-0 items-center justify-between gap-3">
+      <span className="min-w-0 text-sm text-muted">Drag tracks into the order you like.</span>
+      <Button variant="secondary" size="sm" onClick={onDone}>Done</Button>
+    </div>
+  );
+}
+
 interface ListProps {
   source: ListSource;
   data: ReturnType<typeof useLibrary>;
@@ -39,6 +49,8 @@ function SourceList({ source, data, manual }: ListProps) {
   const all = useMemo(() => (source.type !== "folder" ? data.items : isPhoneLibrary() ? [...data.items, ...data.unresolved] : phoneRows), [source.type, data.items, data.unresolved, phoneRows]);
   const v = useVisible(source, all);
   const folders = usePhoneFolders();
+  const [reordering, setReordering] = useState(false); // ends with the list: every list has its own
+  const canReorder = v.manualOrder && !v.narrowed && v.visible.length > 1;
   const playlistId = source.type === "playlist" ? source.id : null;
   const label =
     source.type === "all" ? "Browse" : source.type === "favorites" ? "Favorites" : source.type === "offline" ? "Kept Offline" : source.type === "stats" ? "From Your Stats" : source.type === "folder" ? (folders.find((f) => f.key === source.id)?.name ?? "Folder") : (v.playlist?.name ?? "Playlist");
@@ -72,9 +84,9 @@ function SourceList({ source, data, manual }: ListProps) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       {/* Browse has its cover row; every other list has the shared header. */}
-      {source.type === "all" ? <BrowseBand items={data.items} /> : !loading && <SourceHeader source={source} tracks={v.visible} playlist={v.playlist} />}
-      <LibraryToolbar items={data.items} v={v} playlistOrder={v.playlist?.kind === "manual" || (v.playlist?.kind === "dynamic" && !!v.playlist.sort?.field)} />
-      {loading ? <TrackListSkeleton /> : <TrackList v={v} libraryCount={data.items.length} contextLabel={label} manualPlaylists={manual} />}
+      {source.type === "all" ? <BrowseBand items={data.items} /> : !loading && <SourceHeader source={source} tracks={v.visible} all={v.all} playlist={v.playlist} onReorder={canReorder ? () => setReordering(true) : undefined} />}
+      {reordering && canReorder ? <ReorderBar onDone={() => setReordering(false)} /> : <LibraryToolbar items={data.items} v={v} playlistOrder={v.playlist?.kind === "manual" || (v.playlist?.kind === "dynamic" && !!v.playlist.sort?.field)} />}
+      {loading ? <TrackListSkeleton /> : <TrackList v={v} libraryCount={data.items.length} contextLabel={label} manualPlaylists={manual} reordering={reordering} />}
     </div>
   );
 }

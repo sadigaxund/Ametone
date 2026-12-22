@@ -7,6 +7,7 @@ import { desktop } from "@/app/desktop";
 import { toastFail } from "@/app/toastFail";
 import { connectToServer } from "@/features/connect/store";
 import { Desc } from "./Desc";
+import { PublicAddressRow } from "./PublicAddressRow";
 import { ServerList } from "./ServerList";
 import { AppAddresses } from "./AppAddresses";
 import { REMOTE_PAGE } from "@/app/appBuild";
@@ -83,6 +84,7 @@ export function LibrarySection() {
           <ServerSignIn />
         </>
       )}
+      <PublicAddressRow />
       <LibraryPrefRows />
     </SettingsSection>
   );

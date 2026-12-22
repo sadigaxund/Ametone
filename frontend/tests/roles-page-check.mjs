@@ -65,7 +65,7 @@ const sections = async (page) => {
   return page.locator("[id^=settings-]").evaluateAll((e) => e.map((x) => x.id.slice(9)));
 };
 const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
-const EVERYONE = ["display", "ambience", "playback", "library", "storage", "account"], ADMIN = ["server", "sharing", "plugins"];
+const EVERYONE = ["display", "ambience", "playback", "library", "storage", "account"], ADMIN = ["server", "plugins"];
 const WHO = { listener: "lisa", editor: "eddie", admin: "ada" };
 
 for (const viewport of [{ width: 1280, height: 860 }, { width: 390, height: 844 }]) {

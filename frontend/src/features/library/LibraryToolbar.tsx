@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { Heart, Search } from "lucide-react";
 import { Button, Input, Tooltip } from "my-you-eye";
 import { useRoute } from "@/app/router";
@@ -45,11 +45,12 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
   const canEdit = useCanEdit();
   const sortOptions = playlistOrder ? [{ value: PLAYLIST_ORDER, label: orderLabel }, ...SORT_OPTIONS] : SORT_OPTIONS;
   const favOn = v.favOnly;
+  const found = ui.search ? `${v.visible.length} of ${v.baseCount}` : null; // left of the field's × (app.css)
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <div className="w-full min-w-0 sm:w-auto sm:min-w-48 sm:flex-1">
+        <div data-search-count={found ?? undefined} style={found ? ({ "--count-w": `${found.length}ch` } as CSSProperties) : undefined} className="relative w-full min-w-0 sm:w-auto sm:min-w-48 sm:flex-1">
           <Input
             size="sm"
             type="search"
@@ -57,8 +58,9 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
             placeholder={guest ? "Search this list" : "Search your library"}
             leading={<Search aria-hidden className="relative z-[1] size-4" />}
             value={ui.search}
-            onChange={(e) => ui.patch({ search: e.target.value })}
+            onChange={(e) => ui.patchList({ search: e.target.value })}
           />
+          {found && <span aria-hidden data-count="" className="pointer-events-none absolute inset-y-0 z-[1] flex items-center text-xs tabular-nums text-muted">{found}</span>}
         </div>
         {/* Filter · sort field (the only one with text; takes the spare width) · direction · favorites. */}
         <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
@@ -78,7 +80,7 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
                 onPressedChange={(on) => {
                   if (!on && onFavRoute) go(paths.all);
                   pressed.current = on && !onFavRoute;
-                  ui.patch({ favOnly: on && !onFavRoute });
+                  ui.patchList({ favOnly: on && !onFavRoute });
                 }}
               >
                 <Heart aria-hidden className={favOn ? "fill-current" : undefined} />
@@ -87,7 +89,7 @@ export function LibraryToolbar({ items, v, playlistOrder, orderLabel = "Playlist
           </Tooltip>
         </div>
       </div>
-      <FilterChips phone={v.phoneList} missing={v.missingOnly} count={v.hiding ? `${v.visible.length} of ${v.baseCount} shown` : null} />
+      <FilterChips quiet={!!found} phone={v.phoneList} missing={v.missingOnly} count={v.hiding ? `${v.visible.length} of ${v.baseCount} shown` : null} />
     </div>
   );
 }

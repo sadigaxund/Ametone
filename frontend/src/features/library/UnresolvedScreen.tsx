@@ -60,7 +60,7 @@ export function UnresolvedScreen() {
   const [busy, setBusy] = useState(false);
   const v = useVisible({ type: "all" }, data.unresolved);
   const { library } = useCrumbs();
-  const stats = useListStats(v.visible);
+  const stats = useListStats(v.all);
   const phone = isPhoneLibrary();
   const canEdit = useCanEdit();
   const admin = useIsServerAdmin();

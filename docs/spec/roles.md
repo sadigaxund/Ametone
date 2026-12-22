@@ -53,11 +53,10 @@ Who may see and do what. The server enforces it (`need()` in `backend/ametone/ap
 |---|---|---|---|
 | Display, Ambience, Playback | Yes | Yes | Yes |
 | Library: Daily Stories, Library Opens On, this device's name | Yes | Yes | Yes |
-| Library: Tag Separator | – | – | Yes |
+| Library: Tag Separator, Public Address | – | – | Yes |
 | Library: Servers, on a server that uses another one | – (2) | – (2) | Yes |
 | Storage & Offline (this device) | Yes | Yes | Yes |
 | Server Storage, with Look for New Files and Rebuild | – | – | Yes |
-| Sharing: Public Address | – | – | Yes |
 | Plugins | – | – | Yes |
 | Account: picture, password, Connect a Device, signed-in devices | Yes | Yes | Yes |
 | Users: add, role, new password, remove | – | – | Yes |

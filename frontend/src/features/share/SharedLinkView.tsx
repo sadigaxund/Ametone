@@ -87,7 +87,7 @@ export function SharedLinkView({ token, items, manualPlaylists }: { token: strin
       />
       {tracks.length > 0 && <LibraryToolbar items={tracks} v={v} playlistOrder orderLabel="Shared Order" heartLabel="Show tracks guests hearted" />}
       {tracks.length === 0 ? (
-        <EmptyState icon={<Link2 aria-hidden />} title="No tracks in this Shared list" description={a.add ? "Add some with ＋, or from any track's menu (Add to…)." : follows} action={a.add && <Button variant="secondary" onClick={a.add}><Plus aria-hidden /> Add Tracks</Button>} />
+        <EmptyState icon={<Link2 aria-hidden />} title="No tracks in this Shared list" description={a.add ? "Add some with ＋, or from any track's menu with Add To." : follows} action={a.add && <Button variant="secondary" onClick={a.add}><Plus aria-hidden /> Add Tracks</Button>} />
       ) : (
         <div role="list" className="flex min-w-0 flex-col gap-0.5">
           {shown.map((it, i) => <SharedRow key={it.id} it={it} list={shown} index={i} s={s} manualPlaylists={manualPlaylists} onRemove={s.follow ? undefined : () => remove(it)} />)}

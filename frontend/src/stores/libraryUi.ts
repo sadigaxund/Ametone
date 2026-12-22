@@ -1,9 +1,12 @@
+import { useMemo } from "react";
 import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
+import { GUEST } from "@/app/guest";
+import { useRoute } from "@/app/router";
 import type { PlaylistFilter } from "@/api";
 
-/** The library toolbar's state, in memory only: it survives moving around, not a reload. */
-interface LibraryUiState {
+/** What one list is searched and filtered by. */
+interface ListUi {
   search: string;
   filters: PlaylistFilter[];
   favOnly: boolean;
@@ -13,6 +16,12 @@ interface LibraryUiState {
   missingOnly: boolean;
   /** Filter popover's "Only not on the server": On This Phone beside a server (inert in other lists). */
   notOnServer: boolean;
+}
+
+/** The library's state, in memory only: it survives moving around, not a reload. */
+interface LibraryUiState {
+  /** Search and filters of each list, by its address (LIB-68). */
+  lists: Record<string, ListUi>;
   /** Active Browse-by tab (album, artist, genre, year or a pinned custom key). */
   browseField: string;
   /** Browse's cover row opened into the full grid ("Show All"). */
@@ -28,13 +37,10 @@ interface LibraryUiState {
   patch: (p: Partial<Omit<LibraryUiState, "patch">>) => void;
 }
 
+const NONE: ListUi = { search: "", filters: [], favOnly: false, offlineOnly: false, missingOnly: false, notOnServer: false };
+
 export const useLibraryUi = create<LibraryUiState>((set) => ({
-  search: "",
-  filters: [],
-  favOnly: false,
-  offlineOnly: false,
-  missingOnly: false,
-  notOnServer: false,
+  lists: {},
   browseField: "album",
   browseOpen: false,
   facetVer: 0,
@@ -44,10 +50,16 @@ export const useLibraryUi = create<LibraryUiState>((set) => ({
   patch: (p) => set(p),
 }));
 
-/** The toolbar's state for a list on screen. Not the whole store: opening a page sets `returnPath`, and every row of
- *  the list was drawn again for it (the list picker's stutter). */
-export const useListUi = () =>
-  useLibraryUi(useShallow((s) => ({
-    search: s.search, filters: s.filters, favOnly: s.favOnly, offlineOnly: s.offlineOnly, missingOnly: s.missingOnly,
-    notOnServer: s.notOnServer, browseField: s.browseField, browseOpen: s.browseOpen, facetVer: s.facetVer, patch: s.patch,
-  })));
+/** Search and filters of the list on screen (its address names it) and how to change them. Not the whole store: opening a
+ *  page sets `returnPath`, which would draw every row again. */
+export function useListUi() {
+  const { view, rest } = useRoute();
+  const key = GUEST ? "guest" : [view, ...rest].join("/");
+  const list = useLibraryUi((s) => s.lists[key]) ?? NONE;
+  const shared = useLibraryUi(useShallow((s) => ({ browseField: s.browseField, browseOpen: s.browseOpen, facetVer: s.facetVer, patch: s.patch })));
+  return useMemo(() => ({
+    ...list, ...shared,
+    patchList: (p: Partial<ListUi>) => useLibraryUi.setState((s) => ({ lists: { ...s.lists, [key]: { ...(s.lists[key] ?? NONE), ...p } } })),
+    clearList: () => useLibraryUi.setState((s) => ({ lists: { ...s.lists, [key]: NONE } })),
+  }), [list, shared, key]);
+}

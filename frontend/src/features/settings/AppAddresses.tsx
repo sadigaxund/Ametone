@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { KeyRound, Plus, RefreshCw, X } from "lucide-react";
 import { Button, Input, SettingsRow, SortableHandle, StatusDot, Tooltip } from "my-you-eye";
 import { ReorderList } from "@/app/ReorderList";
@@ -9,12 +9,17 @@ import { addressNote, resolveAddress } from "@/util/address";
 import { getExtraHeaders } from "@/api/extraHeaders";
 import type { KeyValueRow } from "my-you-eye";
 import { AddressHeaders } from "./AddressHeaders";
+import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 import { ExtraHeaders, saveRowsToDevice } from "./ExtraHeaders";
 
 /** The server's addresses in the Android app, tried from the top, the one in use highlighted. Add checks that the address
  *  leads to this server. */
-export function AppAddresses() {
+export function AppAddresses({ title = "Proxies", info = "Other ways to the same server. The first that answers is used.", note, menu }: {
+  title?: string; info?: string; note?: string;
+  /** After Check Now. */
+  menu?: ReactNode;
+}) {
   const checks = useAddresses((s) => s.checks);
   const base = useAddresses((s) => s.base) || serverLink().base;
   const [list, setList] = useState(serverLink().addresses);
@@ -34,14 +39,17 @@ export function AppAddresses() {
   return (
     <div className="flex min-w-0 flex-col">
       <SettingsRow
-        label={<InfoLabel info="Other ways to the same server. The first that answers is used.">Proxies</InfoLabel>}
-        controlWidth="auto"
+        label={<InfoLabel info={info}>{title}</InfoLabel>}
+        controlWidth="auto" description={note && <Desc>{note}</Desc>}
       >
+        <span className="flex items-center gap-1">
         <Tooltip content="Check Now">
           <Button variant="ghost" size="icon-sm" loading={checking} aria-label="Check Now" onClick={() => void checkNow()}>
             <RefreshCw aria-hidden />
           </Button>
         </Tooltip>
+        {menu}
+        </span>
       </SettingsRow>
       <div className="flex min-w-0 flex-col gap-2 pb-3">
         <ReorderList

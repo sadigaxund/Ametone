@@ -118,8 +118,8 @@ export function ShareDialog() {
             <p className="m-0 text-sm text-muted">
               {worksFor(made.duration)}
               {shareIsLocal() && (/^https?:\/\/(127\.|localhost)/.test(shareBase())
-                ? " This address only works on this computer: set a Public Address in Settings › Sharing (a tunnel to this app) to share it."
-                : " This address only works inside your network: set a Public Address in Settings › Sharing.")}
+                ? " This address only works on this computer: set a Public Address in Settings › Library (a tunnel to this app) to share it."
+                : " This address only works inside your network: set a Public Address in Settings › Library.")}
             </p>
           </div>
         ) : (

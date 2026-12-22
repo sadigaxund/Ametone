@@ -20,12 +20,15 @@ const RANGES = [
   { value: "year" as const, label: "Year" },
   { value: "all" as const, label: "All" },
 ];
-const PREV = { week: "vs last week", month: "vs last month", year: "vs last year", all: "" } as const;
+
+/** Against the same number of days before; short, or a phone's tile cuts it. */
+const THAN = { up: "more", down: "less", flat: "same" } as const;
 
 function change(now: number, before: number | null, fmt: (n: number) => string, range: StatsRange): StatCardDelta | undefined {
   if (before == null || range === "all") return undefined;
   const d = now - before;
-  return { value: fmt(Math.abs(d)), direction: d > 0 ? "up" : d < 0 ? "down" : "flat", label: PREV[range] };
+  const direction = d > 0 ? "up" : d < 0 ? "down" : "flat";
+  return { value: fmt(Math.abs(d)), direction, label: THAN[direction] };
 }
 
 /** `#/stats`: today's stories, then Listening (by range), Library and Storage and speed. */

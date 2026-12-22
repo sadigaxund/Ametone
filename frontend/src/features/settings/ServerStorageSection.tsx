@@ -16,7 +16,8 @@ export function ServerStorageSection() {
   const refresh = () => setTimeout(() => void qc.invalidateQueries({ queryKey: statusKey }), 1500); // the server re-syncs in the background
   const meters = data
     ? [
-        { label: "Hot Copies", info: "Copies of the tracks you play most, on the faster drive. They start at once and the music drive can rest.", used: data.used, budget: data.budget, right: `${fmtBytes(data.used)} of ${fmtBytes(data.budget)} · ${plural(data.tracks, "track")}` },
+        // On the library's own drive there are none: the row below says so.
+        ...(data.same_drive ? [] : [{ label: "Hot Copies", info: "Copies of the tracks you play most, on the faster drive. They start at once and the music drive can rest.", used: data.used, budget: data.budget, right: `${fmtBytes(data.used)} of ${fmtBytes(data.budget)} · ${plural(data.tracks, "track")}` }]),
         ...(data.compact?.available
           ? [{ label: "Compact Copies", info: "A smaller copy of every track, for slow connections and to save space on your devices. Your own files are never changed.", used: data.compact.tracks, budget: data.compact.total, right: `${fmtBytes(data.compact.used)} · ${data.compact.tracks} of ${data.compact.total} tracks` }]
           : []),

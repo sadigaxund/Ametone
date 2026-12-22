@@ -1,12 +1,11 @@
-/** `mm:ss` or `h:mm:ss`; NaN renders as 00:00 (preview.js formatTime). */
+/** `m:ss` or `h:mm:ss`, like the lists and the player; NaN is 0:00. */
 export function formatTime(seconds: number): string {
-  if (Number.isNaN(seconds)) return "00:00";
+  if (Number.isNaN(seconds)) return "0:00";
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   const s = Math.floor(seconds % 60);
-  const mm = String(m).padStart(2, "0");
   const ss = String(s).padStart(2, "0");
-  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
 /** Accepts `ss`, `mm:ss` or `h:mm:ss`; null when any part is not a number. */

@@ -142,6 +142,11 @@ body, .text-wrap-prose { text-wrap-style: balance; }
 input.py-2:not([type="file"]) { padding-block: 0 0.08em; }
 button.h-10 .text-trim-cap { --text-trim-lift: 0.015em; }
 
+/* A searched list's count, left of the field's ×, which keeps its place and leaves the count its room. */
+[data-search-count] > [data-count] { right: 2.375rem; }
+[data-search-count] input::-webkit-search-cancel-button { margin-inline-start: calc(var(--count-w) + 1rem); }
+@supports (-moz-appearance: none) { [data-search-count] > [data-count] { right: 0.75rem; } [data-search-count] input { padding-inline-end: calc(var(--count-w) + 1.5rem); } }
+
 /* A switch's knob: the same 2 px on every side at every size (the library's is off by 2 px at 1.5x). */
 button[role="switch"] { --knob: calc(1.5rem - 4px); --travel: 1.25rem; }
 button[role="switch"].h-5 { --knob: calc(1.25rem - 4px); --travel: 1rem; }

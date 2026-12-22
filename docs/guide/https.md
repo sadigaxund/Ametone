@@ -67,8 +67,8 @@ home network.
 
 ## After Any of Them
 
-- Settings › Sharing › **Public Address**: the HTTPS address, so copied share links use it.
-- Settings › Library › **Proxies** (apps): add the HTTPS address beside the home one; the apps use whichever
+- Settings › Library › **Public Address**: the HTTPS address, so copied share links use it.
+- Settings › Library › **Proxies** (**Server** in the Android app): add the HTTPS address beside the home one; the apps use whichever
   answers.
 - Plugins install from the server's own machine, or by an admin when sign-in is on; never by a visitor through the
   proxy.
