@@ -86,6 +86,8 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
   - Areas (top bar, sidebar, list, player, open menu or dialog): arrows stay inside one until its edge, then go to the next. Each area remembers its last selection.
   - A track row is one stop: OK or Enter plays, holding OK opens its menu. Something is always selected, the page follows, and closing a menu returns to where it was.
   - TV: on from the start (the Android app tells the page it runs on a TV). Computer: on after Tab, off with Esc or a mouse click; until then the arrows seek and scroll as today (`app/shortcuts.ts`). Phone: touch stays as it is.
+  - Search: Down from the field (or closing the keyboard) goes to the first result. The island never catches the selection on the way down a list; it is reached past the list's end or by its own key.
+  - The song moves only when asked: on a TV Left and Right never seek by themselves (`app/shortcuts.ts`), and the seek bar is passed over like any stop until OK is pressed on it.
   - First the top bar, sidebar, lists, menus and player. Import's editor last or not at all.
   - Guards: every main screen walked with arrow keys, nothing out of reach and no lost selection; on a computer the arrows seek and scroll before Tab.
 - [x] **Each list keeps its own search and filters.** A search or filter set in one list follows into the next (`stores/libraryUi.ts` holds one of each), so a full playlist can say "No tracks match". To build: search, filters, Only Favorites, Only kept offline and Only missing files are kept per list, as its sort is (LIB-67, `stores/listSorts.ts`), in memory only. Phone and computer the same. With it: LIB-67 or a rule beside it, the guide, a guard.
