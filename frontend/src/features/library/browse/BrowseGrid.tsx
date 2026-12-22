@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { ChevronDown, ChevronUp, LayoutGrid, Music, User } from "lucide-react";
 import { Button, EmptyState, Badge, ScrollArea, Tooltip } from "my-you-eye";
 import { useDragScroll } from "@/util/useDragScroll";
@@ -84,19 +84,21 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
   );
 }
 
-/** How many cards one line of the container holds (for the grid's spread). */
+/** How many cards one line of the container holds (for the grid's spread); measured before the first frame is drawn. */
 function useColumns(ref: RefObject<HTMLDivElement | null>, any: boolean) {
   const [n, setN] = useState(Infinity);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => {
+    const measure = () => {
       const card = el.querySelector<HTMLElement>("[data-flip]");
       if (!card) return;
-      const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
-      const inner = el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight);
+      const c = getComputedStyle(el), gap = parseFloat(c.columnGap) || 0;
+      const inner = el.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
       setN(Math.max(1, Math.floor((inner + gap) / (card.offsetWidth + gap))));
-    });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, [ref, any]);

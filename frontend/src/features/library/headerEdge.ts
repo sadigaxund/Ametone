@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { useLayoutEffect, type RefObject } from "react";
 
 // The visible list header reports its bottom edge as --list-header-bottom, where the empty now-playing card ends.
 // Pages without a list header keep the last edge, remembered on this device.
@@ -24,7 +24,7 @@ function publish() {
 if (typeof window !== "undefined") publish();
 
 export function useHeaderEdge(ref: RefObject<HTMLElement | null>) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const measure = () => {

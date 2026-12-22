@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, useLayoutEffect } from "react";
 import { Pause, Play } from "lucide-react";
 import { Badge, ChoiceCard, LevelMeter, SegmentedControl, SettingsRow, SettingsSection, Slider, Switch } from "my-you-eye";
 import { useMediaQuery } from "@/util/useMediaQuery";
@@ -41,10 +41,12 @@ export function AmbienceSection() {
   // The controls box's own width: under 26rem the Play chooser cannot sit beside the names (they would wrap a word a line).
   const box = useRef<HTMLDivElement>(null);
   const [stack, setStack] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setStack(el.clientWidth < 26 * parseFloat(getComputedStyle(document.documentElement).fontSize)));
+    const measure = () => setStack(el.clientWidth < 26 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+    measure(); // before the first frame, so a narrow card never shows the side-by-side form first
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
