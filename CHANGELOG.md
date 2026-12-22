@@ -9,6 +9,8 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.20] - 2026-12-22
+
 ### Upgrading
 - Update the server and restart it (the fixes for edited tracks are there), and the Android app and the desktop app.
 
