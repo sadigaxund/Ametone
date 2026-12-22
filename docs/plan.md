@@ -97,7 +97,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
   - A playlist whose tracks were never opened on this device still takes Add to… (today refused).
   Still need the server, with the away sentence saying so: new pictures (covers, playlist, share, account and Browse pictures), import and save, effects on a track, batch edit, a new Shared link, emptying the Trash, settings, plugins, accounts. PHN-12, SRV-40, the guide and `waiting-changes-check.mjs` (one case per kind) follow.
 
-- [ ] **Settings › Plugins: a shorter line under the title.** Add Plugin's (i) already explains what a plugin is and where it comes from, so the section's line ("Plugins run on the server. A source plugin adds links and search to Import. Checked for updates when the server starts.") becomes one short sentence. Proposed: "Add sources for Import." with "Checked for updates when the server starts." kept only while that is on. To confirm the words with the owner.
+- [x] **Settings › Plugins: a shorter line under the title.** Add Plugin's (i) already explains what a plugin is and where it comes from, so the section's line ("Plugins run on the server. A source plugin adds links and search to Import. Checked for updates when the server starts.") becomes one short sentence. Proposed: "Add sources for Import." with "Checked for updates when the server starts." kept only while that is on. To confirm the words with the owner.
 
 The Android app on Google Play, without ads. Start on the owner's word.
 
