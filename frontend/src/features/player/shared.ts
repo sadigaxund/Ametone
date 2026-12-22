@@ -187,18 +187,18 @@ export async function stopHere() {
   }
 }
 
-function libraryItems(): LibraryItem[] {
+export function libraryItems(): LibraryItem[] {
   return queryClient.getQueryData<{ items: LibraryItem[] }>(["library"])?.items ?? [];
 }
 
-const keyOf = (t: LibraryItem | null) => t && (t.track_id || t.youtube_id);
+export const keyOf = (t: LibraryItem | null) => t && (t.track_id || t.youtube_id);
 
 let qid = 1e6;
-/** The server's list in this player's form: order, queue and modes with it. */
-function listOf(s: SharedState) {
+/** A list of ids (the server's own unless given) in this player's form: order, queue and modes with it. */
+export function listOf(s: Pick<SharedState, "track_id" | "queue" | "order" | "pos" | "shuffle" | "repeat" | "label">, ids = sharedList) {
   const byKey = new Map(libraryItems().map((it) => [it.track_id || it.youtube_id, it]));
-  const list = sharedList.flatMap((k) => byKey.get(k) ?? []);
-  const whole = list.length === sharedList.length;
+  const list = ids.flatMap((k) => byKey.get(k) ?? []);
+  const whole = list.length === ids.length;
   const queue: QueueEntry[] = s.queue.flatMap((k) => { const t = byKey.get(k); return t ? [{ qid: ++qid, track: t }] : []; });
   return {
     list, queue, historyPos: [], shuffle: s.shuffle, repeat: s.repeat, contextLabel: s.label,

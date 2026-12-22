@@ -126,7 +126,19 @@ async function walk(p, hash, name) {
   await press(p, "Enter"); s = await press(p, "ArrowDown");
   check(s.role !== "slider", "OK lets go");
   await p.evaluate(() => window.ametoneMenu()); await sleep(800);
-  check(!(await at(p)).dialog, "Menu key again closes it");
+  s = await at(p);
+  check(!s.dialog && /^(Pause|Play)$/.test(s.label), `Menu key again closes it and selects the bar (${s.label})`);
+  s = await press(p, "ArrowRight", "ArrowRight");
+  check(s.label === "Close Player", `two steps to the right: × (${s.label})`);
+  s = await press(p, "ArrowUp");
+  check(s.index !== null && s.main, "Up: back to the list");
+  await p.evaluate(() => window.ametoneMenu()); await sleep(800); await press(p, "Escape"); await sleep(900);
+  s = await at(p);
+  check(!s.dialog && s.index !== null, "closed with Back or Esc: the selection is where it was");
+  await p.evaluate(() => window.ametoneMenu()); await sleep(800); await p.evaluate(() => window.ametoneMenu()); await sleep(900);
+  check(/^(Pause|Play)$/.test((await at(p)).label), "the bar starts on Pause, not on × again");
+  await press(p, "ArrowRight", "ArrowRight", "Enter"); await sleep(600);
+  check(await p.evaluate(() => !document.querySelector("[data-player-bar][data-pane]") && !!document.querySelector("[data-key-at]")), "OK on × closes the player, something is still selected");
   await p.context().close();
 }
 {

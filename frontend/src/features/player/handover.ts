@@ -157,7 +157,7 @@ function placeOf(track: LibraryItem, s: SharedState): number {
 }
 
 /** What this device plays, for the server. The play list only when it changed (or `full`). */
-function snapshot(full = false) {
+export function snapshot(full = false) {
   const p = usePlayer.getState();
   const el = getAudio();
   const ids = p.list.map(key);

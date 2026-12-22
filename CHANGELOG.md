@@ -10,8 +10,9 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [Unreleased]
 
 ### Added
-- Ametone works with a TV remote: the arrows move a white outline, OK plays, holding OK opens a track's menu and ☰ opens the player. The guide has a part for TVs.
+- Ametone works with a TV remote: the arrows move a white outline, OK plays, holding OK opens a track's menu and ☰ opens the player, and again goes to the bar at the bottom. The guide has a part for TVs.
 - On a computer, press Tab and the arrow keys move the selection the same way. Esc or a mouse click ends it.
+- Music can be sent to a device with Play Separately on, such as a TV: pick it in the Play On list. It plays there on its own, and the sender is paused where it was.
 
 ### Changed
 - Android app on a device with little memory: the background and rain start off for every account, and are lighter when turned on.

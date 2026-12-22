@@ -76,6 +76,27 @@ check((await devicesButton(a)) === 0 && await sounds(b), "kept after a reload");
 await tap(a, "Charlie");
 await sleep(1500);
 check(await sounds(a) && await sounds(b), "still each their own");
+// Sent from the other device: it plays there by itself, and is paused here with its place kept.
+const seek = (p, s) => p.evaluate((s) => { const e = window.__els.find((x) => !x.paused); if (e) e.currentTime = s; }, s);
+const place = (p) => p.evaluate(() => window.__els.find((x) => !x.paused)?.currentTime ?? 0);
+const send = async (p) => {
+  await panel(p).getByRole("button", { name: /^(Play on another device|Playing on )/ }).click();
+  await p.getByRole("menuitem").filter({ hasText: "Plays separately" }).click();
+};
+await seek(b, 100); await sleep(1200);
+await panel(b).getByRole("button", { name: /^(Play on another device|Playing on )/ }).click();
+check(await b.getByRole("menuitem").filter({ hasText: "Plays separately" }).count() === 1, "the other device's list names it");
+await b.keyboard.press("Escape"); await sleep(300);
+await send(b); await sleep(2500);
+check(await sounds(a) && /Bravo/.test(await shown(a)) && await place(a) > 100, `sent: it plays there from the same place (${(await place(a)).toFixed(0)} s)`);
+check(!(await sounds(b)) && /Bravo/.test(await shown(b)), "and is paused here, still on the track");
+await panel(b).getByRole("button", { name: "Play", exact: true }).click(); await sleep(1500);
+check(await sounds(a) && await sounds(b) && await place(b) > 100, "Play here goes on from the kept place, and the other plays on");
+await a.context().setOffline(true); await a.evaluate(() => { window.__els.forEach((e) => e.pause()); });
+await tap(b, "Alpha"); await sleep(1500); await send(b); await sleep(10500);
+check(await sounds(b), "a device that does not start: the music stays here");
+await a.context().setOffline(false); await a.reload(); await sleep(2500);
+await tap(a, "Charlie"); await sleep(1500);
 check(!(await flip(a)), "switched off while playing");
 await sleep(1500);
 check(await sounds(a) && !(await sounds(b)), "it takes the shared player over");

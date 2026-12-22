@@ -58,6 +58,7 @@ function onDown(e: KeyboardEvent) {
   const at = current(), dir = DIRS[e.key];
   if (e.key === "Escape") {
     if (held) { hold(null); swallow(e); }
+    else if (e.isTrusted && topDialog() && document.querySelector("[role=tooltip]")) escAgain(topDialog());
     else if (!TV && !openList() && !topDialog()) { active()?.blur(); setKeys(false); }
     return;
   }
@@ -95,6 +96,13 @@ function firstItem(tries: number) {
   if (tries) setTimeout(() => firstItem(tries - 1), 40);
 }
 
+/** The selected button's tooltip takes the first Esc: the dialog it is in gets one too, unless it closed. */
+function escAgain(was: HTMLElement | null) {
+  setTimeout(() => {
+    if (topDialog() === was) (active() ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  }, 50);
+}
+
 function onUp(e: KeyboardEvent) {
   if (e.key !== "Enter" || !press) return;
   const { el, timer, done } = press;
@@ -123,12 +131,22 @@ export function keysBack(): boolean {
   return true;
 }
 
-/** The remote's Menu key: the full player from anywhere, and back. */
+/** The remote's Menu key: the full player from anywhere; again closes it and selects the bar at the bottom. */
 function menuKey(): boolean {
   const { track, expanded, patch } = usePlayer.getState();
   if (!track || (topDialog() && !expanded)) return false;
+  toBar = expanded;
   patch({ expanded: !expanded });
   return true;
+}
+
+let toBar = false;
+/** The full player has closed: after the Menu key the selection goes to the bar (true), else back to where it was. */
+export function selectBar(): boolean {
+  const to = toBar && keysOn() ? entry("dock") : null;
+  toBar = false;
+  if (to) select(to);
+  return !!to;
 }
 
 export function startKeys(): () => void {

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { AmbientBackdrop, Button, Drawer, DrawerContent, DrawerTitle, Tooltip } from "my-you-eye";
+import { selectBar } from "@/app/keys/start";
 import { usePlayer } from "@/stores/playerStore";
 import { useBackToClose } from "@/util/useBackToClose";
 import { NowPlayingCover, NowPlayingInfo } from "./NowPlayingBody";
@@ -35,6 +36,7 @@ export function FullPlayer() {
           (e.currentTarget as HTMLElement).focus();
         }}
         onCloseAutoFocus={(e) => {
+          if (selectBar()) return e.preventDefault();
           if (!from.current?.isConnected) return;
           e.preventDefault();
           from.current.focus();

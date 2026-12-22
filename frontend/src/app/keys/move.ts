@@ -30,7 +30,8 @@ const sectionHere = () => [...document.querySelectorAll<HTMLElement>("#app-main 
 export function entry(a: Area): HTMLElement | null {
   const stops = stopsIn(a), was = seen.get(keyFor(a));
   const lines = linesOnly(stops);
-  if (was && a !== "dialog") {
+  // The player's bar starts on Play / Pause every time, never on its × again.
+  if (was && a !== "dialog" && a !== "dock") {
     if (stops.includes(was.el)) return was.el;
     const same = stops.find((s) => nameOf(s) === was.name);
     if (same) return same;

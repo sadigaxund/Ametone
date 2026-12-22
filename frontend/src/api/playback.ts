@@ -1,5 +1,5 @@
 import { serverFetch } from "./server";
-import { apiGet } from "./client";
+import { apiGet, apiPost } from "./client";
 
 /** Shared playback across devices; the server's view, as every device sees it. */
 export interface SharedDevice { id: string; name: string; kind: string; online: boolean }
@@ -31,6 +31,14 @@ export interface SharedState {
   /** Nothing has played for an hour: a device that opens keeps its own last track. */
   stale?: boolean;
   devices: SharedDevice[];
+  /** Devices with their own player (Play Separately) that take music sent to them; an older server names none. */
+  apart?: Omit<SharedDevice, "online">[];
+}
+
+/** Music sent to a device with its own player. */
+export interface SentMusic extends Pick<SharedState, "track_id" | "position" | "pos" | "order" | "queue" | "shuffle" | "repeat" | "label"> {
+  id: string;
+  list: string[];
 }
 
 export const getSharedList = () => apiGet<{ list_version: number; list: string[] }>("/playback/list");
@@ -43,6 +51,10 @@ export function isSharedState(x: unknown): x is SharedState {
 
 const ANSWER_MS = 5000;
 const silence = () => new Promise<never>((_, no) => setTimeout(() => no(new Error("no answer")), ANSWER_MS));
+
+/** Send music to a device with its own player; false when it did not start there (the server waits for it, 9 s). */
+export const sendMusic = (body: object) => apiPost<{ ok: boolean }>("/playback/send", body).then((r) => r.ok, () => false);
+export const musicReceived = (body: { id: string; ok: boolean }) => apiPost("/playback/received", body).catch(() => {});
 
 /** POST that also returns the 409 body (the current state) instead of throwing. No state: the server gave no answer. */
 export async function postShared(path: "report" | "take" | "started" | "cancel" | "transfer" | "close", body: object): Promise<{ ok: boolean; state: SharedState | null }> {

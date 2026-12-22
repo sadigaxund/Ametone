@@ -2,6 +2,7 @@ import { Globe, Monitor, Smartphone, Speaker } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, Tooltip } from "my-you-eye";
 import { postShared, type SharedDevice } from "@/api";
 import { control } from "./handover";
+import { sendTo } from "./send";
 import { me, sharedPlaying, useShared } from "./shared";
 
 const ICON = { desktop: Monitor, phone: Smartphone, browser: Globe } as const;
@@ -54,6 +55,15 @@ export function DevicesMenu() {
             </DropdownMenuItem>
           );
         })}
+        {(state.apart ?? []).map((d) => (
+          <DropdownMenuItem
+            key={d.id} onSelect={() => void sendTo(d.id)} description="Plays separately"
+            media={<span className="grid size-full place-items-center rounded-ui-sm bg-secondary text-muted"><DeviceIcon kind={d.kind} className="size-4" /></span>}
+            trailing={<i aria-hidden className="block size-2 shrink-0 rounded-full bg-success" />}
+          >
+            <span className="font-medium">{d.name}</span>
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -101,7 +101,8 @@
    "query:alone": false,
    "query:device": true,
    "query:kind": false,
-   "query:name": false
+   "query:name": false,
+   "query:takes": false
   },
   "GET /playback/list": {},
   "GET /playlists": {
@@ -293,7 +294,9 @@
   "POST /opened-file": {},
   "POST /playback/cancel": {},
   "POST /playback/close": {},
+  "POST /playback/received": {},
   "POST /playback/report": {},
+  "POST /playback/send": {},
   "POST /playback/started": {},
   "POST /playback/take": {},
   "POST /playback/transfer": {},

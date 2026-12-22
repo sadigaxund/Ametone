@@ -2,6 +2,7 @@
 the others show it and take over on a control. `version` refuses a take based on an older state (409)."""
 import asyncio
 import json
+import secrets
 import time
 from typing import Callable, Optional
 
@@ -9,6 +10,7 @@ HANDOVER_S = 8.0      # an incoming device that does not start within this keeps
 GONE_S = 20.0         # a device without a stream for this long is gone
 SILENT_S = 45.0       # the active device, playing, without reports for this long (it reports every 15 s) is not answering
 STALE_S = 3600.0      # nothing played for this long: a device that opens shows its own last track (`stale`)
+SEND_S = 9.0          # a device that was sent music must play within this
 PING_S = 15.0
 PING = "event: ping\ndata: {}\n\n"  # an event, so the page hears that the connection is alive
 
@@ -26,7 +28,8 @@ class Room:
         self.list: list = []
         self.devices: dict = {}
         self.streams: set = set()  # asyncio.Queue per open events stream
-        self.alone: set = set()    # the same for devices with their own player: they hear only what `tell` sends
+        self.alone: dict = {}      # the same for devices with their own player (queue -> {id, name, kind, takes}): they hear only what `tell` and `send` send
+        self.sending: dict = {}    # music on its way to such a device: id -> Future
         self.last_online: Optional[tuple] = None
 
 
@@ -60,7 +63,9 @@ def snapshot(r: Room) -> dict:
     devices = [{"id": k, "name": d["name"], "kind": d["kind"], "online": _online(r, k)} for k, d in r.devices.items()]
     s = r.state
     stale = bool(s["track_id"]) and not s["playing"] and _now() - (s["played_at"] or s["at"]) > STALE_S
-    return {**s, "now": _now(), "devices": devices, "stale": stale}
+    # Devices with their own player that take music sent to them; the newest stream of each.
+    apart = {d["id"]: {"id": d["id"], "name": d["name"], "kind": d["kind"]} for d in r.alone.values() if d["takes"]}
+    return {**s, "now": _now(), "devices": devices, "stale": stale, "apart": list(apart.values())}
 
 
 def _broadcast(r: Room) -> None:
@@ -240,11 +245,43 @@ async def _watchdog() -> None:
             _tick(r)
 
 
-async def events_alone(r: Room, device: str, disconnected):
+async def send(r: Room, device: str, target: str, data: dict) -> bool:
+    """Give a device with its own player what plays here: track, position, list, queue. `data` is the sender's own player;
+    without it the shared one is sent. Once the target plays, the shared player is paused. False: it did not start."""
+    q = next((q for q, d in reversed(list(r.alone.items())) if d["id"] == target and d["takes"]), None)
+    s = r.state
+    pos = s["position"] + (_now() - s["at"] if s["playing"] else 0)
+    music = {**{k: s[k] for k in STATE_KEYS}, "position": pos, "list": r.list, **{k: data[k] for k in (*STATE_KEYS, "list") if k in data}}
+    if q is None or not music["track_id"]:
+        return False
+    key = secrets.token_hex(8)
+    done = r.sending[key] = asyncio.get_running_loop().create_future()
+    q.put_nowait(("music", json.dumps({**music, "id": key})))
+    try:
+        ok = await asyncio.wait_for(done, timeout=SEND_S)
+    except asyncio.TimeoutError:
+        ok = False
+    finally:
+        r.sending.pop(key, None)
+    if ok and s["active"]:
+        for x in list(r.streams):
+            x.put_nowait(("pause", json.dumps({"device": s["active"]})))
+    return ok
+
+
+def received(r: Room, key: str, ok: bool) -> None:
+    """The device the music was sent to plays it, or could not."""
+    f = r.sending.get(key)
+    if f and not f.done():
+        f.set_result(ok)
+
+
+async def events_alone(r: Room, device: str, disconnected, name: str = "", kind: str = "", takes: bool = False):
     """The stream of a device with its own player: no playback state, only the library's news and the ping."""
     leave(r, device)
     q: asyncio.Queue = asyncio.Queue()
-    r.alone.add(q)
+    r.alone[q] = {"id": device, "name": (name or "Device")[:60], "kind": (kind or "browser")[:20], "takes": takes}
+    _broadcast(r)  # the others can send it music now
     try:
         yield PING
         while True:
@@ -256,7 +293,8 @@ async def events_alone(r: Room, device: str, disconnected):
                     break
                 yield PING
     finally:
-        r.alone.discard(q)
+        r.alone.pop(q, None)
+        _broadcast(r)
 
 
 async def events(r: Room, device: str, name: str, kind: str, disconnected):

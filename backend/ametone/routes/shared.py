@@ -19,11 +19,12 @@ def _refused(r: playback.Room) -> JSONResponse:
 
 @router.get("/playback/events")
 async def playback_events(request: Request, device: str = Query(...), name: str = Query(""), kind: str = Query(""),
-                          alone: bool = Query(False)):
+                          alone: bool = Query(False), takes: bool = Query(False)):
     """Shared playback: the state on connect, then every change (server-sent events), with a ping every 15 s.
-    `alone`: a device with its own player, which hears only the library's news."""
+    `alone`: a device with its own player, which hears only the library's news;
+    `takes`: and the music others send it."""
     _require_library()
-    stream = playback.events_alone(_room(), device, request.is_disconnected) if alone else playback.events(_room(), device, name, kind, request.is_disconnected)
+    stream = playback.events_alone(_room(), device, request.is_disconnected, name, kind, takes) if alone else playback.events(_room(), device, name, kind, request.is_disconnected)
     return StreamingResponse(stream, media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
@@ -77,6 +78,21 @@ async def playback_transfer(payload: dict = Body(...)):
         return playback.transfer(r, str(payload.get("device") or ""), str(payload.get("target") or ""), int(payload.get("version", -1)))
     except playback.Refused:
         return _refused(r)
+
+
+@router.post("/playback/send")
+async def playback_send(payload: dict = Body(...)):
+    """Send what plays to a device with its own player (`target`), which goes on by itself; here it is paused."""
+    _require_library()
+    return {"ok": await playback.send(_room(), str(payload.get("device") or ""), str(payload.get("target") or ""), payload)}
+
+
+@router.post("/playback/received")
+async def playback_received(payload: dict = Body(...)):
+    """The answer of the device the music was sent to: it plays (`ok`) or could not."""
+    _require_library()
+    playback.received(_room(), str(payload.get("id") or ""), bool(payload.get("ok")))
+    return {"ok": True}
 
 
 @router.post("/playback/close")

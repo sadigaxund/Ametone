@@ -7,7 +7,7 @@ import { InfoLabel } from "./InfoLabel";
 
 const OPTIONS = CROSSFADE_CHOICES.map((s) => ({ value: String(s), label: s ? `${s} s` : "Off" }));
 
-const SEPARATE = "Gives this device its own player. Use it when several people share one account, for example on a TV at home or in a car: each plays their own music and nobody gets cut off. Playlists and Favorites stay shared, and listening still counts in your stats.";
+const SEPARATE = "Gives this device its own player. Use it when several people share one account, for example on a TV at home or in a car: each plays their own music and nobody gets cut off. Playlists and Favorites stay shared, and listening still counts in your stats. Your other devices can send it music from their Play On list.";
 
 /** Settings › Playback: Crossfade as chips, full width under the label on a phone, and Play Separately. */
 export function PlaybackSection() {
