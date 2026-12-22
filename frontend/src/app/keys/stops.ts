@@ -36,7 +36,9 @@ function usable(el: HTMLElement): boolean {
 export function stopsIn(area: Area): HTMLElement[] {
   const roots: ParentNode[] = area === "dialog" ? [topDialog()].filter((x) => !!x) : area === "main" ? [document] : [...document.querySelectorAll(AREA[area])];
   const out = roots.flatMap((r) => [...r.querySelectorAll<HTMLElement>(FOCUSABLE)]).filter(usable);
-  return area === "main" ? out.filter((el) => el.closest("#app-main, [data-keys-main]") && areaOf(el) === "main") : out;
+  // Sign-in and the first start have no `#app-main`: there the page is everything.
+  const page = document.getElementById("app-main");
+  return area === "main" ? out.filter((el) => (!page || page.contains(el)) && areaOf(el) === "main") : out;
 }
 
 /** A row counts once: its main button, not the ones after it. */

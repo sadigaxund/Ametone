@@ -139,13 +139,13 @@ export function startKeys(): () => void {
   // Reached with Tab, a slider answers the arrows at once, as sliders do on a computer.
   const afterTab = (e: KeyboardEvent) => { const el = active(); if (e.key === "Tab" && el?.matches("[role=slider]")) hold(el); };
   const onPointer = (e: PointerEvent) => { if (!TV && e.isTrusted) { hold(null); setKeys(false); } };
-  const onHash = () => { waitUntil = Date.now() + 3000; };
+  const onHash = () => { waitUntil = Date.now() + 800; };
   // Something is always selected: what was selected may have gone from the page.
   const tick = setInterval(() => {
     if (!keysOn() || !document.hasFocus() || openList()) return;
     if (early && !topDialog() && toResults()) early = false;
     if (current()) return;
-    const loading = !topDialog() && /^(#?\/?|#\/library.*)$/.test(location.hash) && !document.querySelector("#app-main [data-pick-index]");
+    const loading = !topDialog() && !!document.getElementById("app-main") && /^(#?\/?|#\/library.*)$/.test(location.hash) && !document.querySelector("#app-main [data-pick-index]");
     if (loading && Date.now() < waitUntil) return;
     early = loading;
     settle();

@@ -149,6 +149,17 @@ async function walk(p, hash, name) {
   check(!(await has()), "a mouse click ends it");
   await p.context().close();
 }
+{
+  // Signed out: the sign-in screen, which has no page of its own around it.
+  const ctx = await newContext(browser, { serviceWorkers: "block", viewport: { width: 960, height: 540 } });
+  await ctx.addInitScript(() => { window.ametoneTv = true; });
+  const p = await ctx.newPage();
+  await p.route("**/config", async (r) => { const res = await r.fetch(); const c = await res.json(); await r.fulfill({ json: { ...c, auth: { enabled: true, user: null } } }); });
+  await p.goto(`${base}/#/library`); await sleep(2500);
+  check(await p.evaluate(() => !!document.querySelector("[data-key-at]")), "sign-in: something is selected");
+  await walk(p, "/library", "Sign-in");
+  await ctx.close();
+}
 await Promise.all([["/library", "Library"], ["/library/favorites", "Favorites"], ["/stats", "Stats"], ["/settings", "Settings"], ["/import", "Import"]].map(async ([hash, name]) => {
   const p = await open(true, 960, 540);
   await walk(p, hash, name);
