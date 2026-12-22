@@ -82,14 +82,23 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
   - Without the file pickers: Choose Files in Import and the backup's Export and Import, each by its own check.
   - The native calls catch a missing picker too and answer with an error (`AmetoneLibraryPlugin.java`: `pickFolder`, `saveFile`, `pickAudio`).
   - To check: a device without pickers (nothing crashes, nothing moves) and a phone (unchanged).
-- [ ] **Arrow keys move the selection, on a TV and on a computer.** Drawings of how the selection moves (Library, a list, the player, a menu) go to the owner first. One shared piece over the same screens, no separate TV screen:
-  - Areas (top bar, sidebar, list, player, open menu or dialog): arrows stay inside one until its edge, then go to the next. Each area remembers its last selection.
-  - A track row is one stop: OK or Enter plays, holding OK opens its menu. Something is always selected, the page follows, and closing a menu returns to where it was.
-  - TV: on from the start (the Android app tells the page it runs on a TV). Computer: on after Tab, off with Esc or a mouse click; until then the arrows seek and scroll as today (`app/shortcuts.ts`). Phone: touch stays as it is.
-  - Search: Down from the field (or closing the keyboard) goes to the first result. The island never catches the selection on the way down a list; it is reached past the list's end or by its own key.
-  - The song moves only when asked: on a TV Left and Right never seek by themselves (`app/shortcuts.ts`), and the seek bar is passed over like any stop until OK is pressed on it.
+- [ ] **Arrow keys move the selection, on a TV and on a computer.** One shared piece over the same screens, no separate TV screen:
+  - Look: a white outline, 3 px, with a thin dark gap outside it, the same for everything that can be selected. Blue stays for state (the playing track, the open tab).
+  - The outline goes round the whole row. Today it is drawn on the row's main button, which ends before the heart and ⋮ (`data-row-main`, 610 of 668 px), in track rows and in the sidebar's entries: fixed for every row built that way, also with Tab today. If the library's MediaRow should do it itself, note it in the library notes.
+  - Areas (top bar, sidebar, list, player, open menu or dialog): arrows stay inside one until its edge, then go to the next. Each area remembers its last selection. Something is always selected.
+  - A track row is one stop: OK or Enter plays. Right goes to the heart, then to ⋮; Up and Down from there go back to the tracks. Holding OK opens the menu too, and closing it returns to the track.
+  - The page scrolls so the selected row is never under the player.
+  - Search: Down from the field (or closing the keyboard) goes to the first result. The player is reached after the last one.
+  - The remote's Menu key opens the full player from anywhere, with Play / Pause selected. To check first: that Fire TV hands the key to the app; if not, back to the owner.
+  - The song moves only when asked: on a TV Left and Right never seek by themselves (`app/shortcuts.ts`). The seek bar is passed over until OK takes hold of it: then Left and Right move 5 s, OK or Back lets go.
+  - TV: on from the start (the Android app tells the page it runs on a TV). Computer: on after Tab, off with Esc or a mouse click; until then the arrows seek and scroll as today. Phone: touch stays as it is.
   - First the top bar, sidebar, lists, menus and player. Import's editor last or not at all.
-  - Guards: every main screen walked with arrow keys, nothing out of reach and no lost selection; on a computer the arrows seek and scroll before Tab.
+  - Guards: every main screen walked with arrow keys, nothing out of reach, no lost selection, the outline as wide as its row; on a computer the arrows seek and scroll before Tab.
+  - Docs in the same commit: the rules in `docs/spec/` (navigation, visual language, player), the map in `AGENTS.md`, and the guide: a short "On a TV" part in `android-with-server.md` (install, connect with a code, the remote's keys, effects off on a small stick, the phone or a browser as the remote with the same account), one line in `android.md` pointing to it, and the keys for a computer in `desktop.md` and `web-client.md`. No page of its own.
+- [ ] **Effects do not close the app on a device with little memory.** On a TV stick with 1 GB, Fog and Rain with a library open left 26 to 49 MB free and Fire OS closed the app 7 s after each start; with both off 258 MB stayed free.
+  - Such a device starts with Background None and Rain off for every new account; every look can still be chosen.
+  - Closed right after starting: the next start is without effects, once, so Settings can be reached.
+  - Why the rain takes about 75 MB of graphics memory, and Fog 14 frames a second there: measured, then made lighter.
 - [x] **Each list keeps its own search and filters.** A search or filter set in one list follows into the next (`stores/libraryUi.ts` holds one of each), so a full playlist can say "No tracks match". To build: search, filters, Only Favorites, Only kept offline and Only missing files are kept per list, as its sort is (LIB-67, `stores/listSorts.ts`), in memory only. Phone and computer the same. With it: LIB-67 or a rule beside it, the guide, a guard.
 - [x] **The greyed Ambience mixes are readable.** While Background Sound is off the mixes are drawn at 60 % (`AmbienceSection.tsx`), their descriptions about 3.9 to 1 and the badges about 3 to 1, although a press starts them. To build: at least 4.5 to 1 for both, in every look and surface, phone and computer.
 - [x] **Hot Copies once in Server Storage.** With the cache on the library's drive the section shows a "0 MB of 0 MB" meter and a row that says Off, both named Hot Copies (`ServerStorageSection.tsx`). To build: no meter there, only the row.
