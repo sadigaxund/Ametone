@@ -99,6 +99,8 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 - [x] **Settings › Plugins: a shorter line under the title.** Add Plugin's (i) already explains what a plugin is and where it comes from, so the section's line ("Plugins run on the server. A source plugin adds links and search to Import. Checked for updates when the server starts.") becomes one short sentence. Proposed: "Add sources for Import." with "Checked for updates when the server starts." kept only while that is on. To confirm the words with the owner.
 
+- [ ] **Add To: a list that already holds the track.** Today its row is greyed with "Already in it" at its end (`holding.ts`, `trackMenuModel.tsx`, `RowMenu.tsx`, `AddToSheet.tsx`), which takes much room. Options: B a tick in the accent at the row's end, the row greyed, "Already in it" kept as its name for screen readers (recommended); C a tick in place of the list icon. Phone and computer the same. To settle with the owner.
+
 The Android app on Google Play, without ads. Start on the owner's word.
 
 - [ ] **App bundle:** the release script in ametone-android also makes a signed `.aab`, with the existing signing key. The APK stays as it is.
