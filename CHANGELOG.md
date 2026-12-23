@@ -9,6 +9,11 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.22] - 2026-12-23
+
+### Upgrading
+- Update the server and restart it, then the Android app and the desktop app on every device: controlling one device from another needs all of them.
+
 ### Added
 - A phone or a browser is the remote for a TV or another Standalone device: pick it in Play On once, and every track and every control goes there until you press Disconnect.
 - Performance Mode, at the top of Settings › Display, for slow devices: no background, rain, blur or animations. `--performance` starts the desktop app with it.
