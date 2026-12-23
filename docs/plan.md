@@ -171,8 +171,9 @@ The Android app on Google Play, without ads. Start on the owner's word.
 
 ## Edit from the player, and pictures on the device
 
-- [ ] **A pencil in the player**, in the full player (phone and computer) and in the computer's player beside the library, not in the small ones. It opens the playing track in the editor, as Edit in its menu. Waits for the pick: beside the sleep timer, or beside the heart. Only for those who may edit; greyed for a track that cannot be edited (someone's link, an opened file).
-- [ ] **Pictures of kept tracks**, waiting for the owner's word: count them in Storage & Offline, and keep the lists' small picture too, so lists have pictures without the server.
+- [ ] **A ⋮ in the player**, left of the sleep timer, in the full player (phone and computer) and in the computer's player beside the library, not in the small ones. It opens the track's usual menu: the sheet on a phone, the menu on a computer (Edit, Add to…, Share and the rest, by role). No pencil: one tap must not leave the player. For a track of someone's link and an opened file only what applies to it.
+- [ ] **Count the pictures of kept tracks** in Storage & Offline, with the tracks they belong to.
+- [ ] **Keep the lists' small picture** (96 px) of kept tracks too, so lists have pictures without the server.
 
 ## Later
 
