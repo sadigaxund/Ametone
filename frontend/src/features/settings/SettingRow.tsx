@@ -81,7 +81,7 @@ export function SettingRow({ settingKey, onSaved, label: labelOverride, help: he
             aria-label={`${s.label} in ${s.unit}`}
             value={draft ?? String(s.value)}
             disabled={s.locked}
-            trailing={<span className="translate-y-px text-xs text-muted">{s.unit}</span>}
+            trailing={<span className="text-xs text-muted">{s.unit}</span>}
             onChange={(e) => setDraft(e.target.value.replace(/[^0-9.,]/g, "").replace(",", "."))}
             onBlur={commit}
             onKeyDown={(e) => {

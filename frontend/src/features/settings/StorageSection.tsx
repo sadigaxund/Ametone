@@ -128,7 +128,7 @@ function BudgetInput({ value, onChange }: { value: OfflinePrefs["budgetGb"]; onC
   const field = (
     <Input
       size="sm" type="number" inputMode="decimal" min={0} step={1} aria-label="Offline budget in GB"
-      value={draft ?? String(value)} trailing={<span className="translate-y-px text-xs text-muted">GB</span>}
+      value={draft ?? String(value)} trailing={<span className="text-xs text-muted">GB</span>}
       onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()}
     />
   );

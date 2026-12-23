@@ -37,7 +37,7 @@ export function EffectsPanel() {
           {/* Five equal tabs across the full width; scrolling stays as the fallback for a very narrow card. */}
           <TabsList aria-label="Effect groups" fullWidth scrollable>
             {FX_GROUPS.map((g) => (
-              <TabsTrigger key={g} value={g} className="py-2" trailing={<GroupMark group={g} name={TITLES[g]} />}>
+              <TabsTrigger key={g} value={g} trailing={<GroupMark group={g} name={TITLES[g]} />}>
                 {TITLES[g]}
               </TabsTrigger>
             ))}

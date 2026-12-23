@@ -138,8 +138,7 @@ body, .text-wrap-prose { text-wrap-style: balance; }
 /* Toasts leave room for the pill under the top bar, which sits in their place. */
 :root:has([data-top-pill]) { --toast-shift: 2.75rem; }
 
-/* The label of a 40 px button in the middle, and an effect pill's text half a pixel up. */
-[data-pill] .text-trim-cap { --text-trim-lift: 0.5px; }
+/* The label of a 40 px button, in the middle. */
 button.h-10 .text-trim-cap { --text-trim-lift: 0.015em; }
 
 /* A searched list's count, left of the field's ×, which keeps its place and leaves the count its room. */
