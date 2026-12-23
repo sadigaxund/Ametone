@@ -1,7 +1,7 @@
 // Where an arrow goes from here: the nearest stop that way inside the area, else the neighbouring area.
 import { pageScroller } from "../pageScroll";
 import { boxOf, mark } from "./mode";
-import { areaOf, linesOnly, nameOf, rowOf, rowStops, stopsIn, topDialog, type Area } from "./stops";
+import { areaOf, linesOnly, nameOf, rowAt, rowOf, rowStops, stillThere, stopsIn, topDialog, type Area } from "./stops";
 import { hushKeyboard } from "./typing";
 
 export type Dir = "up" | "down" | "left" | "right";
@@ -28,15 +28,15 @@ const sectionHere = () => [...document.querySelectorAll<HTMLElement>("#app-main 
 
 /** What an area selects when it is entered: its last stop, the same one drawn anew, else its natural first. */
 export function entry(a: Area): HTMLElement | null {
-  const stops = stopsIn(a), was = seen.get(keyFor(a));
-  const lines = linesOnly(stops);
+  const was = seen.get(keyFor(a));
+  if (was && a !== "dialog" && a !== "dock" && stillThere(was.el, a)) return was.el;
+  const stops = stopsIn(a), lines = linesOnly(stops);
   // The player's bar starts on Play / Pause every time, never on its × again.
   if (was && a !== "dialog" && a !== "dock") {
-    if (stops.includes(was.el)) return was.el;
     const same = stops.find((s) => nameOf(s) === was.name);
     if (same) return same;
-    const rows = lines.filter((s) => s.closest("[data-pick-index]"));
-    if (was.index !== null && rows.length) return rows[Math.min(Number(was.index), rows.length - 1)]!;
+    const row = was.index === null ? null : rowAt(Number(was.index));
+    if (row) return row;
   }
   const here = a === "main" ? sectionHere() : undefined, inHere = here && lines.find((s) => here.contains(s));
   if (inHere) {
@@ -44,7 +44,7 @@ export function entry(a: Area): HTMLElement | null {
     return inHere;
   }
   return stops.find((s) => s.matches("[data-keys-first]")) ?? lines.find((s) => s.matches("[aria-current], [aria-current] *"))
-    ?? (a === "main" ? lines.find((s) => s.matches("[data-pick-index] [data-row-main]")) : undefined) ?? lines[0] ?? null;
+    ?? (a === "main" ? rowAt(0) : null) ?? lines[0] ?? null;
 }
 
 export function select(el: HTMLElement) {

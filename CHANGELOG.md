@@ -9,6 +9,13 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Changed
+- Android app on a device with little memory: the bars in the logo and on the playing track's cover stand still, which keeps the remote quick while music plays.
+
+### Fixed
+- Moving with a remote or the arrow keys is quick in a large library. Each press took longer the more tracks there were, many seconds on a TV.
+- A remote no longer stops working when the app misses that OK was let go.
+
 ## [2026.12.21] - 2026-12-23
 
 ### Upgrading

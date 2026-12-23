@@ -2,7 +2,7 @@
 import { usePlayer } from "@/stores/playerStore";
 import { keysOn, mark, setKeys, TV } from "./mode";
 import { entry, go, leavePlace, remember, select, type Dir } from "./move";
-import { stopsIn, topDialog } from "./stops";
+import { rowAt, topDialog } from "./stops";
 import { startTyping, TEXT } from "./typing";
 
 const DIRS: Record<string, Dir> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
@@ -48,7 +48,8 @@ function inText(el: HTMLElement, dir: Dir): boolean {
 function onDown(e: KeyboardEvent) {
   early = false;
   if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (press) return swallow(e); // OK is still down: its repeats press nothing
+  if (press && e.key === "Enter" && e.repeat) return swallow(e); // OK is still down: its repeats press nothing
+  if (press) letGo(); // another key, or OK anew: its release never came
   if (e.key === "Tab") {
     hold(null);
     setKeys(true);
@@ -88,6 +89,11 @@ function onDown(e: KeyboardEvent) {
   }, HOLD_MS) };
 }
 
+function letGo() {
+  clearTimeout(press?.timer);
+  press = null;
+}
+
 /** A menu opened with OK, or by holding it, starts on its first item. */
 function firstItem(tries: number) {
   const list = openList(), at = active();
@@ -105,9 +111,8 @@ function escAgain(was: HTMLElement | null) {
 
 function onUp(e: KeyboardEvent) {
   if (e.key !== "Enter" || !press) return;
-  const { el, timer, done } = press;
-  clearTimeout(timer);
-  press = null;
+  const { el, done } = press;
+  letGo();
   swallow(e);
   if (done || !el.isConnected) return;
   leavePlace(el);
@@ -116,7 +121,7 @@ function onUp(e: KeyboardEvent) {
 
 /** From the search field to the first track found. */
 function toResults() {
-  const first = stopsIn("main").find((s) => s.matches("[data-pick-index] [data-row-main]"));
+  const first = rowAt(0);
   if (first) select(first);
   return !!first;
 }

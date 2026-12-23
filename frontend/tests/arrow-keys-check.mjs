@@ -197,6 +197,44 @@ async function walk(p, hash, name) {
   check((await press(p, "ArrowDown")).index === 0, "the open tab pressed: Down starts at the first track");
   await p.context().close();
 }
+{
+  // OK whose release never came: the next key works (a remote was dead for good).
+  const p = await open(true, 960, 540);
+  await press(p, "ArrowDown", "ArrowDown");
+  const was = (await at(p)).index;
+  await p.keyboard.down("Enter"); await sleep(100);
+  await p.evaluate(() => window.addEventListener("keyup", (e) => e.stopImmediatePropagation(), { capture: true, once: true }));
+  check((await press(p, "ArrowDown")).index === was + 1, "OK never released: the arrows still work");
+  await p.keyboard.up("Enter");
+  await p.context().close();
+}
+{
+  // A large library: a press looks only at the tracks near the screen (480 tracks took 1.5 s a press, 12 s on a TV).
+  const p = await open(true, 960, 540);
+  await p.route(/\/library(\?.*)?$/, async (r) => {
+    const a = await r.fetch(), j = await a.json();
+    if (j.items) j.items = Array.from({ length: 15 }, (_, k) => j.items.map((t) => (k ? { ...t, id: t.id + k * 10000, track_id: `${t.track_id}x${k}`, youtube_id: `${t.youtube_id}x${k}` } : t))).flat();
+    await r.fulfill({ json: j });
+  });
+  await p.reload();
+  await p.waitForSelector("[data-pick-index='479']", { state: "attached" }); await sleep(900);
+  const ms = await p.evaluate(async () => {
+    const all = [];
+    for (let i = 0; i < 8; i++) {
+      const t = performance.now();
+      for (const type of ["keydown", "keyup"]) document.activeElement.dispatchEvent(new KeyboardEvent(type, { key: "ArrowDown", bubbles: true, cancelable: true }));
+      all.push(performance.now() - t);
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    return all.sort((a, b) => a - b)[4];
+  });
+  check(ms < 100, `480 tracks: a press takes ${ms.toFixed(0)} ms`);
+  await p.evaluate(() => document.querySelector("[data-pick-index='470'] [data-row-main]").focus());
+  check((await press(p, "ArrowDown", "ArrowDown")).index === 472, "far down a long list: Down goes on row by row");
+  await press(p, "ArrowLeft");
+  check((await press(p, "ArrowRight")).index === 472, "and coming back finds the same row");
+  await p.context().close();
+}
 await Promise.all([["/library", "Library"], ["/library/favorites", "Favorites"], ["/stats", "Stats"], ["/settings", "Settings"], ["/import", "Import"]].map(async ([hash, name]) => {
   const p = await open(true, 960, 540);
   await walk(p, hash, name);

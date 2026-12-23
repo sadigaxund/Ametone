@@ -2,6 +2,8 @@
 /** Told by the app before the page's scripts run (AmetoneDisplayPlugin): the effects start off, each can be turned on. */
 export const LOW_MEMORY = !!(window as { ametoneLowMemory?: boolean }).ametoneLowMemory;
 
+if (LOW_MEMORY) document.documentElement.dataset.lowMemory = "";
+
 /** Once per device: effects saved before it was known to be too small go off, for every account here (accountPrefs.ts). */
 function effectsOffOnce() {
   if (localStorage.getItem("ametone.lowMemory")) return;

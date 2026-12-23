@@ -8,6 +8,7 @@ import { hasLive, pauseLive, resumeLive, useLive } from "@/features/backdrop/liv
 import { togglePlay } from "@/features/player";
 import { usePlayer } from "@/stores/playerStore";
 import { Logo } from "./Logo";
+import { LOW_MEMORY } from "./lowMemory";
 
 /** What the logo's tap paused, until the next tap (or until something plays again by other means). */
 const usePaused = create<{ paused: { music: boolean; preview: boolean } | null }>(() => ({ paused: null }));
@@ -16,9 +17,11 @@ type Mode = "music" | "ambient" | "dots" | "still";
 const X = [21.25, 29.25, 37.25];
 const STILL = [14, 24, 14];
 const reduce = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+/** The bars stand still: asked for, or a small device, where they would slow every key press. */
+const calm = () => LOW_MEMORY || !!reduce?.matches;
 
 function target(mode: Mode, i: number, t: number): number {
-  if (reduce?.matches) return mode === "dots" ? 5.5 : STILL[i]!;
+  if (calm()) return mode === "dots" ? 5.5 : STILL[i]!;
   if (mode === "music") {
     const b = band3(1), j = [music.jolt.low * 0.5, music.jolt.mid * 0.4, music.jolt.high * 0.4];
     return 7 + 19 * Math.min(1, b[i]! + j[i]!);
@@ -52,10 +55,10 @@ export function NowPlayingLogo({ home, homeLabel = "Ametone, go to the Library",
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       t += dt;
-      if (mode === "music") stepMusic();
+      if (mode === "music" && !calm()) stepMusic();
       let settled = true;
       heights.current.forEach((h, i) => {
-        const to = target(mode, i, t), next = reduce?.matches ? to : h + (to - h) * Math.min(1, dt * 14);
+        const to = target(mode, i, t), next = calm() ? to : h + (to - h) * Math.min(1, dt * 14);
         if (Math.abs(to - next) > 0.05) settled = false;
         heights.current[i] = next;
         const r = bars.current[i];
@@ -65,7 +68,7 @@ export function NowPlayingLogo({ home, homeLabel = "Ametone, go to the Library",
         }
       });
       // Runs while it moves: music and Background Sound always, the rest until the bars reach their shape.
-      if (mode === "music" || mode === "ambient" || !settled) raf = requestAnimationFrame(tick);
+      if ((!calm() && (mode === "music" || mode === "ambient")) || !settled) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);

@@ -32,4 +32,17 @@ const fog = JSON.stringify({ look: "fog" });
   check((await p.evaluate(() => JSON.parse(localStorage["ametone.backdrop"]).look)) === "fog", "the chosen look stays saved");
   check((await start()) > 0, "and only once");
 }
+{
+  const { p } = await page(true, {});
+  await p.goto(`${base}/#/library`); await p.waitForSelector("[data-pick-index]"); await sleep(600);
+  await p.locator("[data-pick-index] [data-row-main]").first().click(); await sleep(1500);
+  const moved = await p.evaluate(async () => {
+    const shape = () => [...document.querySelectorAll("header svg rect")].map((r) => r.getAttribute("height")).join();
+    const seen = new Set();
+    for (let i = 0; i < 10; i++) { seen.add(shape()); await new Promise((r) => setTimeout(r, 80)); }
+    return { shapes: seen.size, bars: [...document.getAnimations()].filter((a) => a.animationName === "eq-bar").map((a) => a.playState) };
+  });
+  check(moved.shapes === 1, "the logo's bars stand still while a track plays");
+  check(moved.bars.length === 3 && moved.bars.every((s) => s === "paused"), "so do the ones on its cover, and they stay visible");
+}
 finish(() => browser.close());
