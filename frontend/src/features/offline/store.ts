@@ -26,6 +26,8 @@ export interface TrackStatus {
 interface OfflineState {
   /** OPFS works here (HTTPS or localhost, a modern browser). */
   supported: boolean;
+  /** This start has looked at what is stored: until then nothing is called missing. */
+  known: boolean;
   byTrack: Record<number, TrackStatus>;
   usage: { kept: number; auto: number };
   /** Per kept item ("kind:key"): tracks stored, total, still waiting for space. */
@@ -39,6 +41,7 @@ interface OfflineState {
 
 export const useOffline = create<OfflineState>((set) => ({
   supported: typeof navigator !== "undefined" && !!navigator.storage?.getDirectory,
+  known: typeof navigator === "undefined" || !navigator.storage?.getDirectory,
   byTrack: {},
   usage: { kept: 0, auto: 0 },
   kept: {},

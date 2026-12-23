@@ -9,6 +9,7 @@ import { usePlayer } from "@/stores/playerStore";
 import { trackKey } from "@/features/library/filter";
 import { keptKey, makePlan, type Plan } from "./plan";
 import { useOfflinePrefs } from "./prefs";
+import { filesOf, networkAllows, tracksHere } from "./here";
 import { filesHere } from "./keep";
 import { fileBase, otherQuality } from "./names";
 import { backgroundBatch, stopBatch } from "./background";
@@ -25,6 +26,7 @@ let plan: Plan | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let running = false;
 let again = false;
+let shown = false; // this start has shown what is on the device
 let lastSizes: { sizes: Record<string, number>; compact?: Record<string, number> } | null = null;
 let round = false; // the 10-minute round asks for sizes again
 /** Copies being fetched again in a newer version of a track already stored (no drop sound when they arrive). */
@@ -85,13 +87,6 @@ export function scheduleSync(delay: number) {
   timer = setTimeout(() => void sync(), delay);
 }
 
-/** On mobile data with "Wi-Fi Only", nothing downloads (only Android tells the two apart). */
-function networkAllows(): boolean {
-  if (useOfflinePrefs.getState().downloadOn === "any") return true;
-  const type = (navigator as unknown as { connection?: { type?: string } }).connection?.type;
-  return type !== "cellular";
-}
-
 async function sync() {
   if (running) {
     again = true;
@@ -107,10 +102,9 @@ async function sync() {
     // The library the page holds (kept up to date in place, VIS-25); only without one is it asked for. Sizes are asked
     // again only when tracks without a known size appear, or at the 10-minute round.
     const held = queryClient.getQueryData<{ items: LibraryItem[] }>(["library"]);
-    const { items } = held ?? (await listLibrary());
-    const known = lastSizes;
+    const { items } = held ?? (await listLibrary()), known = lastSizes;
     const need = round || !known || items.some((t) => !t.unresolved && !t.missing && known.sizes[String(t.id)] === undefined);
-    const { sizes, compact: compactSizes } = need ? (lastSizes = await getLibrarySizes()) : known;
+    const served = need ? await getLibrarySizes().then((s) => (lastSizes = s), () => known) : known;
     round = false;
     // Without Compact copies on the server, everything is kept in the original quality.
     const chosen = useOfflinePrefs.getState();
@@ -131,9 +125,19 @@ async function sync() {
         }
       }
     }
+    const stored = await listStored();
+    const here = tracksHere(items, stored, prefs.offlineQuality);
+    const sizes = { ...here.sizes, ...served?.sizes }, compactSizes = served?.compact;
+    const aheadQuality = config.compact && chosen.streamingQuality === "compact" ? "compact" as const : "original" as const;
+    const planFor = (autoOrder: number[]) => makePlan({ items, playlists, sizes, compactSizes, autoOrder, prefs, onPhone: APP_BUILD ? (it) => !!linkedFile(it.track_id || it.youtube_id) : undefined, ahead: aheadIds(), aheadQuality });
+    // What this device has is shown from its own files; the server is asked only for what else belongs here.
+    const showHere = () => publish(filesOf(plan = planFor(here.ids), stored));
+    if (!shown) showHere();
+    shown = true;
     // The server's order in this page's ids, which can come from an older list. While the two do not agree (`behind`)
     // nothing is deleted; the fresh list runs the sync again.
-    const wants = prefs.autoCopies && prefs.budgetGb > 0 ? (await getCachePlan(prefs.budgetGb)).tracks : [];
+    const wants = prefs.autoCopies && prefs.budgetGb > 0 ? await getCachePlan(prefs.budgetGb).then((p) => p.tracks, () => null) : [];
+    if (!wants || !served) return showHere(); // no server: nothing is fetched or deleted
     const idOf = new Map(items.map((it) => [trackKey(it), it.id]));
     const ids = new Set(idOf.values());
     const autoOrder: number[] = [];
@@ -144,13 +148,11 @@ async function sync() {
       if (id !== t.id || sizes[String(id)] === undefined) behind = true;
       autoOrder.push(id);
     }
-    const aheadQuality = config.compact && chosen.streamingQuality === "compact" ? "compact" as const : "original" as const;
-    plan = makePlan({ items, playlists, sizes, compactSizes, autoOrder, prefs, onPhone: APP_BUILD ? (it) => !!linkedFile(it.track_id || it.youtube_id) : undefined, ahead: aheadIds(), aheadQuality });
+    plan = planFor(autoOrder);
     useOffline.getState().patch({ sizes });
 
     const wanted = new Map(plan.entries.map((e) => [e.base, e]));
-    const stored = await listStored();
-    // A track that had a copy of another version (re-saved, or a demo restart) is fetched again quietly.
+    // A copy of another version of the track is replaced quietly.
     const hadCopy = new Set(stored.filter((f) => f.complete).map((f) => f.base.split("_")[0]));
     for (const e of plan.entries) if (hadCopy.has(e.base.split("_")[0]) && !stored.some((f) => f.base === e.base)) refreshes.add(e.base);
     // A track whose file is not found on the server keeps its copy here: it may be the only one left.
@@ -164,7 +166,7 @@ async function sync() {
       if (f.complete && behind) continue;
       await removeStored(f.base);
     }
-    const have = new Map(stored.filter((f) => wanted.has(f.base)).map((f) => [f.base, f]));
+    const have = filesOf(plan, stored);
 
     const todo = plan.entries
       .filter((e) => !have.get(e.base)?.complete && !e.item.missing)
@@ -176,13 +178,14 @@ async function sync() {
     send({ type: "queue", jobs: allowed ? jobs : [] });
     if (viaBrowser.size) scheduleSync(30_000); // watch the browser's batch: a stalled one comes back to the worker
     publish(have);
-    const here = plan.entries.filter((e) => e.origin !== "ahead" && have.get(e.base)?.complete).map((e) => e.item);
-    void reconcileAnalyses(here);
-    void reconcilePictures(here);
+    const complete = plan.entries.filter((e) => e.origin !== "ahead" && have.get(e.base)?.complete).map((e) => e.item);
+    void reconcileAnalyses(complete);
+    void reconcilePictures(complete);
   } catch {
     /* offline or server down: keep what is stored, try again later */
   } finally {
     running = false;
+    useOffline.getState().patch({ known: true });
     if (again) {
       again = false;
       scheduleSync(0);
@@ -212,7 +215,7 @@ function publish(have: Map<string, { have: number; complete: boolean }>) {
   for (const [key, st] of Object.entries(plan.keptStats)) {
     kept[key] = { stored: st.ids.filter((id) => byTrack[id]?.state === "stored").length, total: st.ids.length, waiting: st.waiting, bytes: st.bytes, ids: st.ids };
   }
-  useOffline.getState().patch({ byTrack, usage, kept, missingBytes: plan.missingBytes });
+  useOffline.getState().patch({ known: true, byTrack, usage, kept, missingBytes: plan.missingBytes });
 }
 
 function onWorker(m: FromWorker) {
