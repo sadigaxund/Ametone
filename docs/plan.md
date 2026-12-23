@@ -171,7 +171,7 @@ The Android app on Google Play, without ads. Start on the owner's word.
 
 ## Edit from the player, and pictures on the device
 
-- [ ] **A ⋮ in the player**, left of the sleep timer, in the full player (phone and computer) and in the computer's player beside the library, not in the small ones. It opens the track's usual menu: the sheet on a phone, the menu on a computer (Edit, Add to…, Share and the rest, by role). No pencil: one tap must not leave the player. For a track of someone's link and an opened file only what applies to it.
+- [ ] **A ⋮ in the player**, left of the sleep timer, in the full player (phone and computer) and in the computer's player beside the library, not in the small ones. It opens a short menu of its own about the playing track: a sheet on a phone, a menu on a computer. Not in it: Favorite (the heart is there), Share, Play Next, Add to Queue, Select. Proposed: Add To, Keep Offline, Go to Album, Edit; Save File, Move to Unresolved and Delete stay in the lists' menu. No pencil: one tap must not leave the player. For a track of someone's link and an opened file only what applies to it.
 - [ ] **Count the pictures of kept tracks** in Storage & Offline, with the tracks they belong to.
 - [ ] **Keep the lists' small picture** (96 px) of kept tracks too, so lists have pictures without the server.
 
