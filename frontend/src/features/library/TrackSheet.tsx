@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import { Heart, ListEnd, ListPlus, ListStart, Music, SquareCheck } from "lucide-react";
 import { Button, Drawer, DrawerContent, DrawerHeader, DrawerTitle, Image, Separator } from "my-you-eye";
-import { artistText, trackCoverUrl, type LibraryItem } from "@/api";
+import { listCover } from "@/features/offline/pictureStore";
+import { artistText, type LibraryItem } from "@/api";
 import { enqueue, playNext } from "@/features/player";
 import { useBackToClose } from "@/util/useBackToClose";
 import { MissingNote } from "./Missing";
@@ -18,6 +19,8 @@ interface Sheet {
   danger: MenuAction | null;
   /** Its file is not found: that is said instead of the big buttons. */
   missing: boolean;
+  /** Only `rest`, without the big buttons (the player's menu). */
+  plain?: boolean;
 }
 
 const useSheet = create<{ open: boolean; s: Sheet | null; from: HTMLElement | null }>(() => ({ open: false, s: null, from: null }));
@@ -63,7 +66,7 @@ export function TrackSheet() {
             <DrawerHeader divider={false}>
               <div className="flex min-w-0 items-center gap-3">
                 {/* No cover, or one that fails: the note, as in the rows and the player. */}
-                <Image src={trackCoverUrl(s.item, 96)} alt="" aspect="square" radius="md" fallback={<Music aria-hidden className="size-1/3" />} className="size-12 shrink-0" />
+                <Image src={listCover(s.item)} alt="" aspect="square" radius="md" fallback={<Music aria-hidden className="size-1/3" />} className="size-12 shrink-0" />
                 <div className="min-w-0">
                   <DrawerTitle className="truncate">{s.name}</DrawerTitle>
                   <p className="m-0 truncate text-sm text-muted">{artistText(s.item) || "No Artist"}</p>
@@ -71,7 +74,7 @@ export function TrackSheet() {
               </div>
             </DrawerHeader>
             <div className="flex max-h-[65dvh] min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-3 pb-4">
-              {s.missing ? <div className="px-1"><MissingNote item={s.item} /></div> : <div className="flex gap-2">
+              {s.missing ? <div className="px-1"><MissingNote item={s.item} /></div> : !s.plain && <div className="flex gap-2">
                 {big("Next", "Play Next", <ListStart aria-hidden />, () => playNext(s.item))}
                 {big("Queue", "Add to Queue", <ListEnd aria-hidden />, () => enqueue(s.item))}
                 {!s.item.unresolved && big(s.item.favorite ? "Unfavorite" : "Favorite", s.item.favorite ? "Unfavorite" : "Favorite", <Heart aria-hidden className={s.item.favorite ? "fill-current" : undefined} />, () => void toggleFav(s.item))}

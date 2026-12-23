@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { isPhoneLibrary } from "@/api/server";
 import { useCanEdit } from "@/app/configStore";
 import { linkMatches } from "@/api/local/links";
@@ -13,7 +14,7 @@ import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { BarButton, ListHeader } from "./ListHeader";
 import { useCrumbs } from "./crumbs";
-import { useListStats } from "./listMeta";
+import { fmtSize, useListStats } from "./listMeta";
 import { usePhoneFolders } from "./phoneFolders";
 
 /** Read one phone folder again (new, changed and removed files), then refresh every list. */
@@ -43,7 +44,11 @@ export function FolderHeader({ id, tracks, all }: { id: string; tracks: LibraryI
   }, [server, serverItems]);
   const up = server ? all.filter((t) => onServer(t.track_id)).length : 0;
   const [sending, setSending] = useState(false);
-  const shownStats = server ? [...stats.slice(0, 2), { label: "On the Server", value: `${up} / ${all.length}` }] : stats;
+  // The files' own sizes, as Settings counts them; the server's list of sizes knows nothing of them.
+  const { data: sizes } = useQuery({ queryKey: ["phone-folders", "sizes"], queryFn: async () => new Map((await phoneDoc()).tracks.map((t) => [t.id, t.size])) });
+  const bytes = all.reduce((sum, t) => sum + (sizes?.get(Math.abs(t.id)) ?? 0), 0);
+  const size = { label: "Size", value: bytes ? fmtSize(bytes) : "" };
+  const shownStats = server ? [...stats.slice(0, 2), { label: "On the Server", value: `${up} / ${all.length}` }, size] : stats.map((s) => (s.label === "Size" ? size : s));
   return (
     <ListHeader
       crumbs={[library]} kind="Built-in" info="The music files in this phone's folder, played straight from it." title="Music Folder" sub={folder?.name} stats={shownStats} cover={null}

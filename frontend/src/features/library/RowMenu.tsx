@@ -99,7 +99,7 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, at, onOpenC
 }
 
 /** The submenu's entries, mounted when it opens: the playlists that hold the track say so, like the Shared lists. */
-function AddToEntries({ addTo }: { addTo: AddToModel }) {
+export function AddToEntries({ addTo }: { addTo: AddToModel }) {
   const held = useHolding(addTo.holdKey, true);
   const entry = (e: AddToEntry, icon?: ReactNode) => (
     <DropdownMenuItem key={e.key} disabled={!!e.note} onSelect={e.onSelect}>

@@ -30,6 +30,12 @@ export function useIsKept(kind: KeptItem["kind"], key: string): boolean {
   return useOfflinePrefs((s) => s.kept.some((k) => sameKept(k, { kind, key })));
 }
 
+/** The kept list, album, artist or Favorites that keeps this track (the first one), or undefined. */
+export function useKeptWith(id: number): string | undefined {
+  const items = useOfflinePrefs((s) => s.kept);
+  return useOffline((s) => items.find((k) => k.kind !== "track" && s.kept[keptKey(k)]?.ids.includes(id))?.name);
+}
+
 /** Per kept item: tracks stored / total, still waiting, bytes it needs. */
 export const useKeptProgress = (kind: KeptItem["kind"], key: string) => useOffline((s) => s.kept[keptKey({ kind, key })]);
 

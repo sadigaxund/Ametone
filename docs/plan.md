@@ -75,8 +75,8 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 
 ### Agreed, not started
 
-- [ ] **The Music Folder row says how much space it takes.** In Settings › Library of the Android app: "1,204 tracks · 8.1 GB", without the folder's name in front (the list's own header shows it). The sizes are known already (`size` of each track in `api/local/db.ts`). A folder that can no longer be read keeps its name in the message (`PhoneLibrarySection.tsx`, PHN-15).
-- [ ] **The Music Folder list shows its Size beside a server too**, like every other list: Tracks, Length, On the Server, Size (`shownStats` in `FolderHeader.tsx` leaves it out). The sizes come from the phone's own tracks, not from the server's list of sizes. To check: the same number as in the Settings row, with and without a server.
+- [x] **The Music Folder row says how much space it takes.** In Settings › Library of the Android app: "1,204 tracks · 8.1 GB", without the folder's name in front (the list's own header shows it). The sizes are known already (`size` of each track in `api/local/db.ts`). A folder that can no longer be read keeps its name in the message (`PhoneLibrarySection.tsx`, PHN-15).
+- [x] **The Music Folder list shows its Size beside a server too**, like every other list: Tracks, Length, On the Server, Size (`shownStats` in `FolderHeader.tsx` leaves it out). The sizes come from the phone's own tracks, not from the server's list of sizes. To check: the same number as in the Settings row, with and without a server.
 - [x] **No system picker, no crash: what needs it is disabled, never hidden.** Fire OS has no folder picker, and Choose Music Folder crashes the Android app there. The app asks Android which pickers exist (folder, open file, save file) and tells the page once at start.
   - Without the folder picker: Choose Music Folder (empty Library, Settings › Library, the folder banner) and saving tracks to the phone (`saveToFolder.ts`, `keepProcessed.ts`) are greyed in place, with the reason in reach.
   - Without the file pickers: Choose Files in Import and the backup's Export and Import, each by its own check.
@@ -171,10 +171,10 @@ The Android app on Google Play, without ads. Start on the owner's word.
 
 ## Edit from the player, and pictures on the device
 
-- [ ] **A ⋮ in the player**, left of the sleep timer, in the full player (phone and computer) and in the computer's player beside the library, not in the small ones. It opens a short menu of its own about the playing track: a sheet on a phone, a menu on a computer. Not in it: Favorite (the heart is there), Share, Play Next, Add to Queue, Select. In it: Add To, Keep Offline, Go to Album (greyed without an album), Edit (only for those who may); Save File, Move to Unresolved and Delete stay in the lists' menu. No pencil: one tap must not leave the player. For a track of someone's link and an opened file the ⋮ is greyed.
-- [ ] **What Keep Offline says**, in the player's menu and the lists': Keep Offline while the track is not here or only an automatic copy; Don't Keep when the track itself is kept; "Kept with <list>", greyed, when only a kept list, album, artist or Favorites keeps it. No exceptions from a kept list. The guide says it in a sentence.
-- [ ] **Count the pictures of kept tracks** in Storage & Offline, with the tracks they belong to.
-- [ ] **Keep the lists' small picture** (96 px) of kept tracks too, so lists have pictures without the server.
+- [x] **A ⋮ in the player**, left of the sleep timer, in the full player (phone and computer) and in the computer's player beside the library, not in the small ones. It opens a short menu of its own about the playing track: a sheet on a phone, a menu on a computer. Not in it: Favorite (the heart is there), Share, Play Next, Add to Queue, Select. In it: Add To, Keep Offline, Go to Album (greyed without an album), Edit (only for those who may); Save File, Move to Unresolved and Delete stay in the lists' menu. No pencil: one tap must not leave the player. For a track of someone's link and an opened file the ⋮ is greyed.
+- [x] **What Keep Offline says**, in the player's menu and the lists': Keep Offline while the track is not here or only an automatic copy; Don't Keep when the track itself is kept; "Kept with <list>", greyed, when only a kept list, album, artist or Favorites keeps it. No exceptions from a kept list. The guide says it in a sentence.
+- [x] **Count the pictures of kept tracks** in Storage & Offline, with the tracks they belong to.
+- [x] **Keep the lists' small picture** (96 px) of kept tracks too, so lists have pictures without the server.
 
 ## Later
 

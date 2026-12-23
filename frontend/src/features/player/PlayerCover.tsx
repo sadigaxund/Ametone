@@ -5,10 +5,10 @@ import { Music } from "lucide-react";
 import { Image } from "my-you-eye";
 import { trackCoverUrl, type LibraryItem } from "@/api";
 import { SERVER_BACK_EVENT } from "@/api/away";
-import { storedPicture } from "@/features/offline/pictureStore";
+import { listCover, storedPicture } from "@/features/offline/pictureStore";
 
 /** The address of the lists' picture, also for the blurred backdrops. */
-export const smallCover = (t: LibraryItem) => trackCoverUrl(t, 96);
+export const smallCover = listCover;
 
 /** Fills the size `className` gives it. */
 export function PlayerCover({ track, radius, icon = "size-1/3", className }: { track: LibraryItem; radius: "none" | "sm" | "md" | "lg"; icon?: string; className: string }) {

@@ -1,6 +1,7 @@
+import { listCover } from "@/features/offline/pictureStore";
 import { ListStart, X } from "lucide-react";
 import { Button, Tooltip, MediaRow } from "my-you-eye";
-import { trackCoverUrl, trackTitle } from "@/api";
+import { trackTitle } from "@/api";
 import { usePlayer, type QueueEntry } from "@/stores/playerStore";
 import { RowContextMenu, RowMore } from "@/features/library/select/RowContextMenu";
 import { clearQueue, playFromQueue, removeFromQueue } from "./playback";
@@ -56,7 +57,7 @@ function QueueRowView({ e, index }: { e: QueueEntry; index: number }) {
           className="min-w-0 flex-1"
           title={trackTitle(e.track)}
           subtitle={e.track.artists.join(", ")}
-          cover={trackCoverUrl(e.track, 96)}
+          cover={listCover(e.track)}
           hint="Play now"
           onSelect={() => playFromQueue(index)}
           actions={<RowMore name={trackTitle(e.track)} actions={actions} />}

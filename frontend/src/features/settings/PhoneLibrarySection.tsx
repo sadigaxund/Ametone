@@ -11,6 +11,7 @@ import { exportBackup, importBackup } from "@/api/local/backup";
 import { confirm } from "@/app/confirm";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
+import { fmtSize } from "@/features/library/listMeta";
 import { Desc } from "./Desc";
 import { PublicAddressRow } from "./PublicAddressRow";
 import { ServerRow } from "./ServerRow";
@@ -34,7 +35,8 @@ export function PhoneLibrarySection() {
     queryFn: async () => {
       const d = await phoneDoc();
       const f = d.folders[d.folders.length - 1] ?? null;
-      return { folder: f, count: f ? d.tracks.filter((t) => t.folder === f.uri).length : 0, lost: !!(await lostMusicFolder()) };
+      const mine = f ? d.tracks.filter((t) => t.folder === f.uri) : [];
+      return { folder: f, count: mine.length, bytes: mine.reduce((sum, t) => sum + (t.size || 0), 0), lost: !!(await lostMusicFolder()) };
     },
   });
   const folder = data?.folder ?? null;
@@ -51,7 +53,7 @@ export function PhoneLibrarySection() {
   };
 
   const music = (
-      <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{!has.folder ? `${NO_FOLDER_PICKER} ${phone ? "Connect to a server to play your music." : "Your music comes from the server."}` : folder ? (data?.lost ? `${folder.name} · The app can no longer read it. Choose the folder again.` : `${folder.name} · ${data?.count ?? 0} tracks`) : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
+      <SettingsRow label="Music Folder" controlWidth="auto" description={<Desc>{!has.folder ? `${NO_FOLDER_PICKER} ${phone ? "Connect to a server to play your music." : "Your music comes from the server."}` : folder ? (data?.lost ? `${folder.name} · The app can no longer read it. Choose the folder again.` : `${(data?.count ?? 0).toLocaleString()} track${data?.count === 1 ? "" : "s"}${data?.bytes ? ` · ${fmtSize(data.bytes)}` : ""}`) : "Your music on this phone, and where imports go. Files stay where they are."}</Desc>}>
         <Button variant="secondary" size="sm" loading={busy === "add"} disabled={!!busy || !has.folder}
           onClick={() => void (folder
             ? confirm({ title: "Use another folder?", description: "The app reads the new folder instead. Files stay on the phone. Plays and edits of this folder's tracks go, unless you choose the same folder again.", confirmLabel: "Choose Folder" })

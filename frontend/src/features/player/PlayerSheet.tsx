@@ -50,7 +50,7 @@ export function PlayerSheet() {
             <div className="relative -mt-6 flex min-h-0 shrink flex-col overflow-y-auto overscroll-contain px-5 pb-5">
               <div className="flex flex-col gap-5">
                 <NowPlayingInfo track={track} large onLeave={close} />
-                <NowPlayingControls />
+                <NowPlayingControls onLeave={close} />
               </div>
             </div>
           </AmbientBackdrop>

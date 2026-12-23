@@ -52,12 +52,12 @@ export function NowPlayingInfo({ track, large, onLeave }: { track: LibraryItem; 
 }
 
 /** Seek bar, the row of five and the queue. */
-export function NowPlayingControls() {
+export function NowPlayingControls({ onLeave }: { onLeave?: () => void }) {
   const showQueue = usePlayer((s) => s.showQueue);
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <SeekBar />
-      <Transport />
+      <Transport onLeave={onLeave} />
       {showQueue && <QueuePanel />}
     </div>
   );

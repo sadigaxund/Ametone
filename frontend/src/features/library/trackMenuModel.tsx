@@ -8,7 +8,7 @@ import { trackTitle, createPlaylist, editShare, type LibraryItem, type PlaylistS
 import { onServer, serverCopy, uploadPhone } from "./uploadPhone";
 import { useRoute } from "@/app/router";
 import { useCanEdit } from "@/app/configStore";
-import { toggleKeep, useIsKept, useKeepAvailable } from "@/features/offline/keep";
+import { toggleKeep, useIsKept, useKeepAvailable, useKeptWith } from "@/features/offline/keep";
 import { trackKey } from "./filter";
 import { moveToUnresolved, resolve, review, useCanSetAside } from "./unresolvedActions";
 import { lookAgain, removeMissing } from "./missingActions";
@@ -40,6 +40,8 @@ export interface AddToModel {
   holdKey?: string;
 }
 
+const short = (name: string) => (name.length > 22 ? `${name.slice(0, 21).trimEnd()}…` : name);
+
 /** What a track's menu offers, in one place: the dropdown (computers) and the sheet (phones, LIB-52) both read it. */
 export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary[], inPlaylistId: string | null) {
   const { go } = useRoute();
@@ -48,6 +50,7 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
   const canSetAside = useCanSetAside() && canEdit;
   const canKeep = useKeepAvailable();
   const kept = useIsKept("track", trackKey(item));
+  const keptWith = useKeptWith(item.id);
   const canShare = useShareAvailable();
   const shared = useShareLinks();
   const run = useLinkAction();
@@ -81,7 +84,7 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
   if (item.missing) {
     const look: MenuAction = { label: "Look Again", icon: <Search aria-hidden />, onSelect: () => void lookAgain(item) };
     return {
-      name, addTo: null, missing: true,
+      name, addTo: null, missing: true, keep: null,
       rest: canEdit || item.id < 0 ? [look] : [],
       danger: canEdit || item.id < 0 ? { label: "Remove", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => void removeMissing(item) } : null,
     };
@@ -95,7 +98,11 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
   );
   else if (canEdit || phoneRow) rest.push({ label: "Edit", icon: <Pencil aria-hidden />, onSelect: () => go(paths.edit(item.id)) });
   if (phoneRow && canEdit) rest.push({ label: uploaded ? "On the Server" : "Upload to Server", icon: <CloudUpload aria-hidden />, disabled: uploaded, onSelect: () => void uploadPhone([-item.id]) });
-  if (canKeep && !phoneRow && !item.unresolved) rest.push({ label: kept ? "Don't Keep" : "Keep Offline", icon: <ArrowDownToLine aria-hidden />, onSelect: () => void toggleKeep({ kind: "track", key, name }) });
+  const keep: MenuAction | null = canKeep && !phoneRow && !item.unresolved ? {
+    label: kept ? "Don't Keep" : keptWith ? `Kept with ${short(keptWith)}` : "Keep Offline", disabled: !kept && !!keptWith,
+    icon: <ArrowDownToLine aria-hidden />, onSelect: () => void toggleKeep({ kind: "track", key, name }),
+  } : null;
+  if (keep) rest.push(keep);
   if (!phoneRow) rest.push({ label: "Save File", icon: <FileDown aria-hidden />, onSelect: () => downloadItem(item), endsGroup: true });
   if (!phoneRow && canSaveToFolder()) rest.push({ label: inFolder ? "In Music Folder" : "Save to Music Folder", icon: <FolderDown aria-hidden />, disabled: inFolder || noFolder, onSelect: () => void saveToFolder([item], `"${name}"`) });
   if (canSetAside && !phoneRow && !item.unresolved) rest.push({ label: "Move to Unresolved", icon: <TriangleAlert aria-hidden />, onSelect: () => void moveToUnresolved([item]) });
@@ -103,5 +110,5 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
   if (phoneRow) danger = { label: "Delete from Phone", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => void deleteItem(item) };
   else if (inPlaylistId) danger = { label: "Remove", icon: <ListMinus aria-hidden />, destructive: true, onSelect: () => void removeItemFromPlaylist(inPlaylistId, item) };
   else if (canEdit) danger = { label: "Delete", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => void deleteItem(item) };
-  return { name, addTo, rest, danger, missing: false };
+  return { name, addTo, rest, danger, keep, missing: false };
 }

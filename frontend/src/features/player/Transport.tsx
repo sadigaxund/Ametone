@@ -7,6 +7,7 @@ import { useCanEdit } from "@/app/configStore";
 import { usePlayer } from "@/stores/playerStore";
 import { DevicesMenu } from "./DevicesMenu";
 import { importOpenedFile } from "./openedFile";
+import { PlayerMenu } from "./PlayerMenu";
 import { SleepMenu } from "./SleepMenu";
 import { RepeatButton, ShuffleButton } from "./ModeButtons";
 import { previousOrRestart, step, toggleFavorite, togglePlay } from "./playback";
@@ -100,8 +101,8 @@ export function ImportFileButton({ track }: { track: LibraryItem }) {
 }
 
 /** Now Playing controls: shuffle, previous, play, next, repeat; sleep and "Up next" under them. `queue`: the full
- *  player's own Up Next panel; without it the button shows the queue under the controls. */
-export function Transport({ queue }: { queue?: { open: boolean; toggle: () => void } }) {
+ *  player's own Up Next panel; without it the button shows the queue under the controls. `onLeave` closes a player that covers the page. */
+export function Transport({ queue, onLeave }: { queue?: { open: boolean; toggle: () => void }; onLeave?: () => void }) {
   const hasQueue = usePlayer((s) => s.queue.length > 0);
   const showQueue = usePlayer((s) => s.showQueue);
   const shown = queue ? queue.open : hasQueue && showQueue;
@@ -116,7 +117,10 @@ export function Transport({ queue }: { queue?: { open: boolean; toggle: () => vo
         <RepeatButton />
       </div>
       <div className="flex items-center justify-between">
-        <SleepMenu />
+        <span className="flex items-center gap-1">
+          <PlayerMenu onLeave={onLeave} />
+          <SleepMenu />
+        </span>
         <span className="flex items-center gap-1">
           <DevicesMenu />
           <Tooltip content={queueLabel}>

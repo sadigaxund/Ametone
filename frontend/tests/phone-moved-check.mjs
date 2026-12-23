@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
-import { loadPlaywright, reporter, sleep } from "./guard-lib.mjs";
+import { loadPlaywright, reporter, sleep, startBackend, tone } from "./guard-lib.mjs";
 
 const dir = process.argv[2];
 if (!dir || !fs.existsSync(path.join(dir, "index.html"))) { console.error("usage: node phone-moved-check.mjs <app build>"); process.exit(2); }
@@ -20,6 +20,7 @@ const site = http.createServer((q, r) => {
 await new Promise((r) => site.listen(0, "127.0.0.1", r));
 const browser = await chromium.launch({ args: ["--mute-audio"] });
 const file = (rel, title, size, modified, more = {}) => ({ uri: `content://f/${rel}`, rel, name: rel.split("/").pop(), title, artist: "Tester", album: "", size, modified, duration: 180, ...more });
+let be;
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await ctx.addInitScript(() => {
@@ -65,6 +66,8 @@ try {
   }))).find((x) => x && Array.isArray(x.tracks));
   const until = async (fn, ms = 8000) => { for (let t = 0; t < ms; t += 250) { if (await fn()) return true; await sleep(250); } return false; };
   check(await until(async () => (await doc())?.tracks.length === 5), "five tracks in the phone's library");
+  await p.goto(`http://127.0.0.1:${site.address().port}/#/settings`);
+  check(await until(() => p.getByText("5 tracks · 1 MB", { exact: true }).isVisible()), "Settings says how many tracks and how much space");
   const first = Object.fromEntries((await doc()).tracks.map((t) => [t.tags.title, t]));
 
   await p.goto(`http://127.0.0.1:${site.address().port}/#/library`);
@@ -115,10 +118,34 @@ try {
   await row("Some Band - Live (1999)").click();
   await p.getByRole("button", { name: "Resolve", exact: true }).click();
   check(await until(async () => !(await named()).aside && await row("Some Band - Live (1999)").count() === 0), "Resolve takes it back");
+  // The Music Folder's Size card, without and beside a server, is what Settings says.
+  const card = () => p.evaluate(() => [...document.querySelectorAll("header[data-pane=header] *")].filter((e) => !e.children.length).map((e) => e.textContent.trim()).join("|"));
+  await put([file("Rock/a.mp3", "Moves", 30 * 1024 ** 2, t0 + 1), file("e.mp3", "Stays", 12 * 1024 ** 2, t0 + 2)]);
+  await p.evaluate(() => { location.hash = "#/settings"; });
+  await p.getByRole("button", { name: "Rescan" }).click();
+  check(await until(() => p.getByText("6 tracks · 42 MB", { exact: true }).isVisible()), "Settings counts the folder's space");
+  const hash = (s) => {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+    return (h >>> 0).toString(36).padStart(7, "0");
+  };
+  const key = hash((await doc()).folders[0].uri);
+  be = await startBackend("folder-size");
+  const mp3 = path.join(be.dir, "s.mp3");
+  tone(mp3, 5);
+  await be.upload({ id: "srv1", title: "On Server", audio: mp3 });
+  for (const server of [false, true]) {
+    if (server) await p.evaluate((base) => localStorage.setItem("ametone.server", JSON.stringify({ base, token: "", mediaKey: "" })), be.base);
+    await p.goto(`http://127.0.0.1:${site.address().port}/#/library/folder/${key}`);
+    await p.reload();
+    const want = server ? /On the Server\|0 \/ 6\|Size\|42 MB/ : /Length\|[^|]+\|Size\|42 MB/;
+    check(await until(async () => want.test(await card())), `the Music Folder's list ${server ? "beside a server" : "without a server"} has the same size (${await card()})`);
+  }
   check(errors.length === 0, `no page errors ${errors.join(" ").slice(0, 200)}`);
 } catch (e) {
   check(false, String(e).slice(0, 600));
 } finally {
+  await be?.stop();
   await browser.close();
   site.close();
 }

@@ -90,7 +90,7 @@ const kept = () => p.evaluate(() => new Promise((ok) => {
   r.onerror = () => ok(0);
   r.onsuccess = () => { const q = r.result.transaction("p").objectStore("p").count(); q.onsuccess = () => { r.result.close(); ok(q.result); }; };
 }));
-check(await until(async () => (await kept()) === 3, 40000), "every track kept on the device has its picture", await kept());
+check(await until(async () => (await kept()) === 6, 40000), "every track kept on the device has its picture, large and small", await kept());
 const full = (u) => /\/covers\/|\/cover\b/.test(u.pathname) && !u.searchParams.has("s");
 await ctx.route((u) => full(u), (r) => r.abort());
 await p.getByText("Charlie", { exact: true }).first().click();
@@ -98,7 +98,7 @@ const whole = p.locator("[data-whole-cover]").first();
 check(await until(async () => (await whole.count()) && (await whole.getAttribute("src")).startsWith("blob:") && await whole.evaluate((i) => i.naturalWidth >= 600)), "the player shows the kept picture when the server does not give it");
 await p.evaluate(() => new Promise((ok) => { const r = indexedDB.open("ametone-offline-pictures"); r.onsuccess = () => { const t = r.result.transaction("p", "readwrite"); t.objectStore("p").clear(); t.oncomplete = () => { r.result.close(); ok(); }; }; }));
 await p.getByText("Alpha", { exact: true }).first().click();
-check(await until(async () => p.evaluate(() => { const i = document.querySelector("[data-np-panel] img"); return !!i && /s=96/.test(i.src) && i.naturalWidth > 0; })), "without one, the list's small picture instead of a note");
+check(await until(async () => p.evaluate(() => { const i = document.querySelector("[data-np-panel] img"); return !!i && /s=96|^blob:/.test(i.src) && i.naturalWidth > 0 && i.naturalWidth <= 96; })), "without one, the list's small picture instead of a note");
 
 await browser.close();
 finish(srv.stop);

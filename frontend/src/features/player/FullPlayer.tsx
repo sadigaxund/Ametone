@@ -73,7 +73,7 @@ export function FullPlayer() {
                 <NowPlayingInfo track={track} large onLeave={close} />
                 <div className="flex min-w-0 flex-col gap-4">
                   <SeekBar />
-                  <Transport queue={{ open: queueOpen, toggle: () => setQueueOpen((v) => !v) }} />
+                  <Transport onLeave={close} queue={{ open: queueOpen, toggle: () => setQueueOpen((v) => !v) }} />
                 </div>
               </div>
             </div>

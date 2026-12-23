@@ -14,8 +14,9 @@ import { filesHere } from "./keep";
 import { fileBase, otherQuality } from "./names";
 import { backgroundBatch, stopBatch } from "./background";
 import { keepAnalysis, reconcileAnalyses } from "./analysisStore";
-import { reconcilePictures } from "./pictureStore";
-import { listStored, removeStored, useOffline, type TrackStatus } from "./store";
+import { loadListCovers, reconcilePictures } from "./pictureStore";
+import { countPictures, publish } from "./publish";
+import { listStored, removeStored, useOffline } from "./store";
 import type { FromWorker, Job, ToWorker } from "./worker";
 
 /** After a track starts, downloads wait this long so the player fills its buffer first. */
@@ -37,6 +38,7 @@ const send = (m: ToWorker) => worker?.postMessage(m);
 /** Start the offline engine. Downloads run only while the app is open and give way to playback. */
 export function startOffline() {
   if (worker || !useOffline.getState().supported) return;
+  void loadListCovers();
   void navigator.storage.persist?.().catch(() => false);
   worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
   worker.onmessage = (e: MessageEvent<FromWorker>) => onWorker(e.data);
@@ -131,7 +133,7 @@ async function sync() {
     const aheadQuality = config.compact && chosen.streamingQuality === "compact" ? "compact" as const : "original" as const;
     const planFor = (autoOrder: number[]) => makePlan({ items, playlists, sizes, compactSizes, autoOrder, prefs, onPhone: APP_BUILD ? (it) => !!linkedFile(it.track_id || it.youtube_id) : undefined, ahead: aheadIds(), aheadQuality });
     // What this device has is shown from its own files; the server is asked only for what else belongs here.
-    const showHere = () => publish(filesOf(plan = planFor(here.ids), stored));
+    const showHere = () => { publish(plan = planFor(here.ids), filesOf(plan, stored)); void countPictures(plan); };
     if (!shown) showHere();
     shown = true;
     // The server's order in this page's ids, which can come from an older list. While the two do not agree (`behind`)
@@ -177,10 +179,11 @@ async function sync() {
     const jobs = todo.map((t) => t.job).filter((j) => !viaBrowser.has(new URL(j.url, location.origin).href));
     send({ type: "queue", jobs: allowed ? jobs : [] });
     if (viaBrowser.size) scheduleSync(30_000); // watch the browser's batch: a stalled one comes back to the worker
-    publish(have);
+    publish(plan, have);
     const complete = plan.entries.filter((e) => e.origin !== "ahead" && have.get(e.base)?.complete).map((e) => e.item);
     void reconcileAnalyses(complete);
-    void reconcilePictures(complete);
+    const now = plan;
+    void reconcilePictures(complete).then(() => countPictures(now));
   } catch {
     /* offline or server down: keep what is stored, try again later */
   } finally {
@@ -191,31 +194,6 @@ async function sync() {
       scheduleSync(0);
     }
   }
-}
-
-/** Rebuild the per-track and per-item status from the plan and what is on disk. */
-function publish(have: Map<string, { have: number; complete: boolean }>) {
-  if (!plan) return;
-  const byTrack: Record<number, TrackStatus> = {};
-  aheadReady.clear();
-  const usage = { kept: 0, auto: 0 };
-  for (const e of plan.entries) {
-    if (e.origin === "ahead") { // play-ahead copies are the player's, not shown as kept
-      if (have.get(e.base)?.complete) aheadReady.add(e.item.id);
-      continue;
-    }
-    const f = have.get(e.base);
-    const complete = !!f?.complete;
-    byTrack[e.item.id] = { state: complete ? "stored" : "downloading", origin: e.origin, progress: e.size ? Math.min(1, (f?.have ?? 0) / e.size) : 0 };
-    if (complete) usage[e.origin] += e.size;
-  }
-  for (const id of plan.local) byTrack[id] = { state: "stored", origin: "folder", progress: 1 };
-  for (const id of plan.waiting) byTrack[id] ??= { state: "waiting", origin: "kept", progress: 0 };
-  const kept: Record<string, { stored: number; total: number; waiting: number; bytes: number; ids: number[] }> = {};
-  for (const [key, st] of Object.entries(plan.keptStats)) {
-    kept[key] = { stored: st.ids.filter((id) => byTrack[id]?.state === "stored").length, total: st.ids.length, waiting: st.waiting, bytes: st.bytes, ids: st.ids };
-  }
-  useOffline.getState().patch({ known: true, byTrack, usage, kept, missingBytes: plan.missingBytes });
 }
 
 function onWorker(m: FromWorker) {

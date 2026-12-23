@@ -3,13 +3,14 @@ import type { SelectionContext, SelectionKind } from "@/stores/selection";
 import { ListChecks } from "lucide-react";
 import { HeartIcon } from "@/features/player/Transport";
 import { Button, Tooltip, MediaRow } from "my-you-eye";
-import { trackCoverUrl, artistText, rowTitle, trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
+import { artistText, rowTitle, trackTitle, type LibraryItem, type PlaylistSummary } from "@/api";
 import { navigate } from "@/app/router";
 import { useCanEdit, useFolderAway } from "@/app/configStore";
 import { playRow, usePlayer } from "@/features/player";
 import { onOthersToo, useControlling } from "@/features/player/controlState";
 import { OfflineMark } from "@/features/offline/OfflineMark";
 import { useTrackOffline } from "@/features/offline/useTrackOffline";
+import { useListCover } from "@/features/offline/pictureStore";
 import { useOffline } from "@/features/offline/store";
 import { useUnreachable } from "@/api/away";
 import { APP_BUILD } from "@/app/appBuild";
@@ -50,6 +51,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   // "No Artist".
   const subtitle = [artistText(item), item.genres.join(", ")].filter(Boolean).join("  ·  ");
   const offline = useTrackOffline(item);
+  const cover = useListCover(item);
   // Server away: only tracks kept on this device can play.
   const folderAway = useFolderAway(); // the server is there, its music folder is not (LIB-63)
   const serverAway = useUnreachable(); // away, or opened from memory and the server not answered yet (0.8 s)
@@ -77,7 +79,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
         // Only when there is a mark: MediaRow keeps a slot and its gap for anything passed, even a component that
         // draws nothing, and every unmarked row then started with a blank (2026.12.2).
         subtitleLeading={subtitle && offline.mark ? <OfflineMark kind={offline.mark} /> : undefined}
-        cover={trackCoverUrl(item, 96)}
+        cover={cover}
         meta={lost ? undefined : fmtDuration(item.duration)}
         active={!selecting && current}
         playing={playing ? true : current ? "paused" : false}
