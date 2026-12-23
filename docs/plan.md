@@ -169,6 +169,11 @@ The Android app on Google Play, without ads. Start on the owner's word.
   - Which song wins when the device is picked: music playing here moves there; paused here while the device plays, the device keeps its song and is controlled; paused on both, this player's song goes there and plays.
   - Closing the player on the controlling device closes it on the controlled one too. Disconnecting leaves the music there playing.
 
+## Edit from the player, and pictures on the device
+
+- [ ] **A pencil in the player**, in the full player (phone and computer) and in the computer's player beside the library, not in the small ones. It opens the playing track in the editor, as Edit in its menu. Waits for the pick: beside the sleep timer, or beside the heart. Only for those who may edit; greyed for a track that cannot be edited (someone's link, an opened file).
+- [ ] **Pictures of kept tracks**, waiting for the owner's word: count them in Storage & Offline, and keep the lists' small picture too, so lists have pictures without the server.
+
 ## Later
 
 Ideas kept for later. Not started until the owner says so.
