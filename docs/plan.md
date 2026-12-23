@@ -157,6 +157,13 @@ The Android app on Google Play, without ads. Start on the owner's word.
 - [ ] **Test server for reviewers:** openly licensed music and only the Internet Archive plugin.
 - [ ] **Closed test:** at least 12 testers for 14 days in a row, then the request for the public release. The guide's Google Play link is checked when the page is live. A trademark check on "Ametone" before that.
 
+## Performance Mode, Standalone and the phone as a remote
+
+- [ ] **Performance Mode**, in Settings › Display, this device only. Waits for the pick of its place: on the title's line, a row of its own, or a row with Auto / On / Off. On: no Background, Rain or Ripples, Surfaces solid, no blur, no moving bars, no gliding or fading. What it overrides is greyed in place and comes back when it is off; Interface Size and Colour stay usable. On from the start on a device with little memory, instead of the separate rules of VIS-42. `--performance` starts the desktop app with it.
+  - The track list draws only the rows near the screen while it is on. To try in a test copy on the TV first, with numbers.
+- [ ] **Standalone** is the new name of Play Separately, everywhere: the switch, "Plays separately" in Play On, the guide, the spec.
+- [ ] **The phone as a remote for a Standalone device.** Under discussion: picking the device in Play On keeps the phone connected to it, and every control and every track pressed goes there, until This Device is picked.
+
 ## Later
 
 Ideas kept for later. Not started until the owner says so.
