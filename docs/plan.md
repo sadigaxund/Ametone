@@ -159,10 +159,10 @@ The Android app on Google Play, without ads. Start on the owner's word.
 
 ## Performance Mode, Standalone and the phone as a remote
 
-- [ ] **Performance Mode**, in Settings › Display, this device only. Waits for the pick of its place: on the title's line, a row of its own, or a row with Auto / On / Off. On: no Background, Rain or Ripples, Surfaces solid, no blur, no moving bars, no gliding or fading. What it overrides is greyed in place and comes back when it is off; Interface Size and Colour stay usable. On from the start on a device with little memory, instead of the separate rules of VIS-42. `--performance` starts the desktop app with it.
-  - The track list draws only the rows near the screen while it is on. To try in a test copy on the TV first, with numbers.
+- [ ] **Performance Mode**, in Settings › Display, this device only. A row of its own, first in Display, with a switch and a short description. No automatic mode: only the user turns it on or off. On: no Background, Rain or Ripples, Surfaces solid, no blur, no moving bars, no gliding or fading. What it overrides is greyed in place and comes back when it is off; Interface Size and Colour stay usable. Open: whether a device with little memory has it on at its very first start, instead of the separate rules of VIS-42. `--performance` starts the desktop app with it.
+  - Not with it: `content-visibility: auto` on the rows. Measured on the TV with 480 tracks: Down 0.18 s instead of 0.23 s, but Left to the sidebar 4.9 s instead of 0.5 to 0.8 s.
 - [ ] **Standalone** is the new name of Play Separately, everywhere: the switch, "Plays separately" in Play On, the guide, the spec.
-- [ ] **The phone as a remote for a Standalone device.** Under discussion: picking the device in Play On keeps the phone connected to it, and every control and every track pressed goes there, until This Device is picked.
+- [ ] **The phone as a remote for a Standalone device.** Under discussion: picking the device in Play On keeps the phone connected to it, and every control and every track pressed goes there, until Disconnect or This Device. It also ends when that device is off or closed, and after an hour without music there. Waits for the pick: a strip on the player with Disconnect, or a line in it.
 
 ## Later
 
