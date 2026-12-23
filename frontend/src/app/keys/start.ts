@@ -59,7 +59,6 @@ function onDown(e: KeyboardEvent) {
   const at = current(), dir = DIRS[e.key];
   if (e.key === "Escape") {
     if (held) { hold(null); swallow(e); }
-    else if (e.isTrusted && topDialog() && document.querySelector("[role=tooltip]")) escAgain(topDialog());
     else if (!TV && !openList() && !topDialog()) { active()?.blur(); setKeys(false); }
     return;
   }
@@ -100,13 +99,6 @@ function firstItem(tries: number) {
   if (list && at?.matches("[role^=menuitem]")) return;
   list?.querySelector<HTMLElement>("[role=menuitem]:not([data-disabled])")?.focus();
   if (tries) setTimeout(() => firstItem(tries - 1), 40);
-}
-
-/** The selected button's tooltip takes the first Esc: the dialog it is in gets one too, unless it closed. */
-function escAgain(was: HTMLElement | null) {
-  setTimeout(() => {
-    if (topDialog() === was) (active() ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-  }, 50);
 }
 
 function onUp(e: KeyboardEvent) {

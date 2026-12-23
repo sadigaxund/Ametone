@@ -19,7 +19,7 @@ export function SurfaceRows() {
         <SegmentedControl<Surface> fullWidth size="sm" aria-label="Surfaces" options={OPTIONS} value={surface} onValueChange={(s) => setSurface({ surface: s })} />
       </SettingsRow>
       {surface !== "solid" && (
-        <SettingsRow controlSize="wide" label="Glass Darkness" description={<Desc>It is always dark enough to read.</Desc>}>
+        <SettingsRow label="Glass Darkness" description={<Desc>It is always dark enough to read.</Desc>}>
           <Slider size="sm" aria-label="Glass darkness" min={0} max={1} step={0.05} value={dark} formatValue={(v) => `${Math.round(v * 100)}%`} onValueChange={(d) => setSurface({ dark: d })} />
         </SettingsRow>
       )}

@@ -31,7 +31,7 @@
         # vite.config.ts reads ../pyproject.toml, which is not in this source.
         AMETONE_VERSION = (builtins.fromTOML (builtins.readFile ./pyproject.toml)).project.version;
         src = "${src}/frontend";
-        npmDepsHash = "sha256-WIwuobx+5+/za6bwxpRgK/4fO4yHc8DobeVwVw/OMFc=";
+        npmDepsHash = "sha256-pVVEsPCIcZOtqhHYhu6ePuL5mqvj/AFo/HuvYBpA1OM=";
         installPhase = "cp -r dist $out";
       };
 

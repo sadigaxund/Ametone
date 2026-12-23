@@ -19,7 +19,7 @@ export function FilterChips({ count, quiet = false, phone = false, missing = fal
             <Badge variant="neutral" tone="soft" className="min-w-0 max-w-full gap-1 pr-1">
               <span className="min-w-0 truncate" title={describeRule(f)}>{describeRule(f)}</span>
               <Button
-                type="button" variant="ghost" size="xs" className="size-4 min-h-0 shrink-0 p-0"
+                type="button" variant="ghost" size="icon-xs" className="size-4 min-h-0 shrink-0 p-0"
                 aria-label={`Remove the filter ${describeRule(f)}`} onClick={() => remove(i)}
               >
                 <X aria-hidden className="size-3" />
@@ -32,7 +32,7 @@ export function FilterChips({ count, quiet = false, phone = false, missing = fal
             <Badge variant="neutral" tone="soft" className="min-w-0 max-w-full gap-1 pr-1">
               <span className="min-w-0 truncate">Not on the server</span>
               <Button
-                type="button" variant="ghost" size="xs" className="size-4 min-h-0 shrink-0 p-0"
+                type="button" variant="ghost" size="icon-xs" className="size-4 min-h-0 shrink-0 p-0"
                 aria-label="Remove the not on the server filter" onClick={() => ui.patchList({ notOnServer: false })}
               >
                 <X aria-hidden className="size-3" />
@@ -45,7 +45,7 @@ export function FilterChips({ count, quiet = false, phone = false, missing = fal
             <Badge variant="neutral" tone="soft" className="min-w-0 max-w-full gap-1 pr-1">
               <span className="min-w-0 truncate">Kept offline</span>
               <Button
-                type="button" variant="ghost" size="xs" className="size-4 min-h-0 shrink-0 p-0"
+                type="button" variant="ghost" size="icon-xs" className="size-4 min-h-0 shrink-0 p-0"
                 aria-label="Remove the kept offline filter" onClick={() => ui.patchList({ offlineOnly: false })}
               >
                 <X aria-hidden className="size-3" />
@@ -58,7 +58,7 @@ export function FilterChips({ count, quiet = false, phone = false, missing = fal
             <Badge variant="neutral" tone="soft" className="min-w-0 max-w-full gap-1 pr-1">
               <span className="min-w-0 truncate">Missing files</span>
               <Button
-                type="button" variant="ghost" size="xs" className="size-4 min-h-0 shrink-0 p-0"
+                type="button" variant="ghost" size="icon-xs" className="size-4 min-h-0 shrink-0 p-0"
                 aria-label="Remove the missing files filter" onClick={() => ui.patchList({ missingOnly: false })}
               >
                 <X aria-hidden className="size-3" />

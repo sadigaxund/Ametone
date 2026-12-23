@@ -116,7 +116,7 @@ export function PlaylistForm({ open, onOpenChange, playlist, items, onSaved }: P
               {coverSrc && (
                 <Tooltip content="Remove cover">
                   <Button
-                    type="button" variant="secondary" shape="round" size="xs" aria-label="Remove cover image"
+                    type="button" variant="secondary" shape="round" size="icon-xs" aria-label="Remove cover image"
                     className="absolute -right-1.5 -top-1.5" onClick={() => setCover(null)}
                   >
                     <X aria-hidden />

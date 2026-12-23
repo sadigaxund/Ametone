@@ -81,7 +81,7 @@ async function size([label, width, height, k]) {
   const p = await ctx.newPage();
   const go = async (h) => { await p.goto(`${srv.base}/#/${h}`); await sleep(900); };
   const fields = [], icons = [], read = async () => {
-    for (const f of await p.locator("input.py-2:not([type=checkbox],[type=radio],[type=range],[type=file])").all()) {
+    for (const f of await p.locator("input.px-3:not([type=checkbox],[type=radio],[type=range],[type=file])").all()) {
       if (!(await f.isVisible())) continue;
       await f.evaluate((e) => e.scrollIntoView({ block: "center" }));
       await sleep(60);

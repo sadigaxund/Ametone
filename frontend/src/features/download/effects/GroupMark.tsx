@@ -18,7 +18,7 @@ export function GroupMark({ group, name }: { group: FxGroup; name: string }) {
   return (
     <Tooltip content={label}>
       <Button
-        type="button" size="xs" variant="ghost" shape="round" aria-label={label} aria-pressed={on}
+        type="button" size="icon-xs" variant="ghost" shape="round" aria-label={label} aria-pressed={on}
         onClick={() => setGroup(group, !on)}
       >
         {on ? <CircleCheck aria-hidden className="text-primary" /> : <Circle aria-hidden className="text-muted" />}

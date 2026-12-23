@@ -29,7 +29,7 @@ export function AccentRows() {
         <SegmentedControl<Colour> fullWidth size="sm" aria-label="Colour" options={options} value={accent} onValueChange={(a) => setBackdrop({ accent: a })} />
       </SettingsRow>
       {accent === "custom" && (
-        <SettingsRow controlSize="wide" label="Hue" description={<Desc>Around the colour wheel.</Desc>}>
+        <SettingsRow label="Hue" description={<Desc>Around the colour wheel.</Desc>}>
           <Slider size="sm" aria-label="Hue" min={0} max={359} step={1} value={hue} formatValue={(v) => `${Math.round(v)}°`} onValueChange={(accentHue) => setBackdrop({ accentHue })} />
         </SettingsRow>
       )}
