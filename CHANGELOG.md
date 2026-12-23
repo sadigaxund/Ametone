@@ -9,9 +9,25 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.23] - 2026-12-23
+
+### Upgrading
+- Update the server and restart it, then the Android app, also on a TV: the playback fixes are in the app. Controlling one device from another needs a server of 2026.12.22 or newer.
+
+### Added
+- A ⋮ in the player, left of the sleep timer: Add To, Keep Offline, Go to Album and Edit for the playing track.
+- Lists show the pictures of tracks kept on this device also without the server.
+- Android app: the Music Folder in Settings › Library says how much space it takes, and its list has a Size card beside a server too.
+
+### Changed
+- A track that is on this device because its playlist, album, artist or Favorites is kept says so in its menu ("Kept with …").
+- Storage & Offline counts the pictures of the kept tracks too.
+
 ### Fixed
 - Android app: Play on the headphones or the lock screen has sound again after a pause of several minutes. It showed as playing, silent, until the app was opened.
 - Android app with Standalone on, such as a TV: it still answers the device that controls it after a pause of several minutes in the background.
+- Starting without the server: the tracks kept on this device show and play at once. With Automatic Copies on they were greyed as if they were not there.
+- The player's picture is sharp from the start for tracks kept on this device.
 
 ## [2026.12.22] - 2026-12-23
 
