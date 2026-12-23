@@ -257,7 +257,7 @@ async function openWindow() {
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 360, minHeight: 400, backgroundColor: "#111318", title: "Ametone", show: false,
     icon: fs.existsSync(ICON) ? ICON : undefined,
-    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true },
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, additionalArguments: process.argv.includes("--performance") ? ["--ametone-performance"] : [] },
   });
   win.setMenuBarVisibility(false);
   win.once("ready-to-show", () => win.show());

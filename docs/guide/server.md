@@ -144,7 +144,26 @@ when the list ends, and after an hour without playing.
 
 Press the tab of the page you are on to go back to its top.
 
+## One Device as the Remote
+
+A phone or a browser can control a device that has Settings › Playback › **Standalone** on, for example a TV. Both are
+signed in to the same account.
+
+1. Open the full player and press the speaker button, **Play On**.
+2. Pick the device. Music that is playing moves there. If yours is paused and the device is playing, it keeps its song.
+3. Now every track you press and every control goes to that device. The player says "Controlling" and its name.
+
+Press **Disconnect**, or the × beside the name, to stop: that device plays on, and yours has its own song back, paused.
+Closing the player closes it on both. The connection also ends when the player closes on the device, after an hour
+without music, and when it is turned off.
+
+Tracks that are only on your phone are greyed meanwhile, because the other device cannot reach them.
+
 ## Look
+
+On a slow device turn on **Performance Mode**, at the top of Settings › Display. It turns off the background, the rain,
+blur and animations. Your choices are greyed and come back when you turn it off.
+
 
 Settings › Display holds how the app looks on this device: the background (or your own picture), the colour, the rain,
 and **Surfaces**, how the bars, menus, cards, player and buttons look. **Solid** is plain. **Frosted**, the default, blurs what is behind,

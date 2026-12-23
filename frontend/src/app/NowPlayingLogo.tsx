@@ -8,7 +8,7 @@ import { hasLive, pauseLive, resumeLive, useLive } from "@/features/backdrop/liv
 import { togglePlay } from "@/features/player";
 import { usePlayer } from "@/stores/playerStore";
 import { Logo } from "./Logo";
-import { LOW_MEMORY } from "./lowMemory";
+import { calm } from "./performance";
 
 /** What the logo's tap paused, until the next tap (or until something plays again by other means). */
 const usePaused = create<{ paused: { music: boolean; preview: boolean } | null }>(() => ({ paused: null }));
@@ -16,10 +16,6 @@ const usePaused = create<{ paused: { music: boolean; preview: boolean } | null }
 type Mode = "music" | "ambient" | "dots" | "still";
 const X = [21.25, 29.25, 37.25];
 const STILL = [14, 24, 14];
-const reduce = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-/** The bars stand still: asked for, or a small device, where they would slow every key press. */
-const calm = () => LOW_MEMORY || !!reduce?.matches;
-
 function target(mode: Mode, i: number, t: number): number {
   if (calm()) return mode === "dots" ? 5.5 : STILL[i]!;
   if (mode === "music") {

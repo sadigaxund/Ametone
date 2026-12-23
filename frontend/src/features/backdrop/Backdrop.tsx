@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { usePerformance } from "@/app/performance";
 import { ripplesOn, useRain } from "@/app/rain";
 import { startIdle, useIdle } from "@/util/idle";
 import { useBackdrop } from "./prefs";
@@ -37,8 +38,10 @@ const useMotion = () =>
 /** The look behind the page (Fog, Aurora, Fireflies, Beams, Waves, Bars or your image), with rain and ripples, in one
  *  fixed layer. It rests while the page is hidden or idle, and is still under "reduce motion". */
 export function Backdrop() {
-  const prefs = useBackdrop();
-  const rain = useRain();
+  const chosen = useBackdrop(), rainChosen = useRain();
+  const plain = usePerformance((s) => s.on);
+  const prefs = useMemo(() => (plain ? { ...chosen, look: "none" as const } : chosen), [plain, chosen]);
+  const rain = plain ? "off" : rainChosen;
   const motion = useMotion();
   const awake = useIdle((s) => s.awake);
   const root = useRef<HTMLDivElement>(null);

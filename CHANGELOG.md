@@ -9,12 +9,18 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Added
+- A phone or a browser is the remote for a TV or another Standalone device: pick it in Play On once, and every track and every control goes there until you press Disconnect.
+- Performance Mode, at the top of Settings › Display, for slow devices: no background, rain, blur or animations. `--performance` starts the desktop app with it.
+
 ### Changed
-- Android app on a device with little memory: the bars in the logo and on the playing track's cover stand still, which keeps the remote quick while music plays.
+- Play Separately in Settings › Playback is now called Standalone.
+- Picking a Standalone device that is playing no longer replaces its music when yours is paused.
 
 ### Fixed
 - Moving with a remote or the arrow keys is quick in a large library. Each press took longer the more tracks there were, many seconds on a TV.
 - A remote no longer stops working when the app misses that OK was let go.
+- A list sent to another device keeps its shuffled order when that device lacks some of its tracks.
 
 ## [2026.12.21] - 2026-12-23
 

@@ -1,11 +1,13 @@
 // The connection for shared playback: opened, watched and opened again until the server is back (PLY-44).
 import { useAway } from "@/api/away";
 import { isPhoneLibrary, mediaUrl } from "@/api/server";
-import type { SentMusic, SharedState } from "@/api";
+import type { ControlledState, SentMusic, SharedState } from "@/api";
 import { deviceKind, deviceName } from "./device";
 import { soundsHere } from "./engine";
 import { notePress } from "./press";
 import { playsSeparately, useSeparate } from "./separate";
+import { onControl, startControlled } from "./controlled";
+import { onControlled, startControlling } from "./controlling";
 import { receiveMusic } from "./send";
 import { beginStream, freeze, me, onLibrary, onState, stopHere, useShared } from "./shared";
 
@@ -39,6 +41,8 @@ export function startShared() {
   open();
   if (watching) return;
   watching = true;
+  startControlling();
+  startControlled();
   setInterval(watch, WATCH_MS);
   useAway.subscribe((s, prev) => {
     if (s.away && !prev.away) drop();
@@ -57,7 +61,7 @@ function open() {
   if (es || sharingOff()) return;
   const q = new URLSearchParams({ device: me, name: deviceName(), kind: deviceKind() });
   const alone = playsSeparately();
-  if (alone) { q.set("alone", "1"); q.set("takes", "1"); }
+  if (alone) { q.set("alone", "1"); q.set("takes", "1"); q.set("controls", "1"); }
   const mine = new EventSource(mediaUrl(`/playback/events?${q}`));
   es = mine;
   heard = Date.now();
@@ -78,6 +82,8 @@ function open() {
   });
   on("library", (text) => onLibrary(JSON.parse(text) as { lost?: number; away?: boolean }));
   on("music", (text) => void receiveMusic(JSON.parse(text) as SentMusic));
+  on("control", (text) => onControl(JSON.parse(text) as Parameters<typeof onControl>[0]));
+  on("controlled", (text) => onControlled(JSON.parse(text) as ControlledState));
   on("pause", (text) => { if ((JSON.parse(text) as { device: string }).device === me) void stopHere(); });
   on("ping", () => { pings = true; });
   mine.onerror = () => { if (mine === es) down(); };

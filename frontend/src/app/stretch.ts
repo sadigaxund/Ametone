@@ -1,6 +1,7 @@
 // The stretch at a page's end in the Android app (PHN-38). Android's own pulls the whole picture, the background and the
 // top bar too; here only the page's content gives way and springs back.
 import { APP_BUILD } from "./appBuild";
+import { calm } from "./performance";
 import { pageScroller } from "./pageScroll";
 
 /** The most the content stretches, and how far the finger goes to get near it. */
@@ -25,7 +26,6 @@ function itsOwn(from: Element, main: HTMLElement): boolean {
 export function startStretch(): () => void {
   if (!(APP_BUILD || localStorage.getItem("ametone.stretch") === "on") || !matchMedia("(pointer: coarse)").matches) return () => undefined;
   document.documentElement.dataset.stretch = ""; // app.css: Android's own off
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   let main: HTMLElement | null = null, x0 = 0, y0 = 0, from = 0, edge: Edge | null = null, frame = 0;
   let last = 0, lastAt = 0, speed = 0, held = false, grip = false; // grip: this touch pulls at an end
   // A critically damped spring: touch reports come seldom while a page scrolls, the picture moves on every frame.
@@ -79,7 +79,7 @@ export function startStretch(): () => void {
   const down = (e: TouchEvent) => {
     grip = false;
     const t = e.touches[0]!, el = document.getElementById("app-main");
-    held = !!el && e.touches.length === 1 && !calm.matches && !itsOwn(e.target as Element, el);
+    held = !!el && e.touches.length === 1 && !calm() && !itsOwn(e.target as Element, el);
     main = el;
     x0 = t.clientX;
     y0 = t.clientY;
@@ -113,7 +113,7 @@ export function startStretch(): () => void {
     last = y;
     lastAt = now;
     const at = ends();
-    if (held || edge || calm.matches || Math.abs(speed) < 0.8 || !(speed > 0 ? at.bottom : at.top)) return;
+    if (held || edge || calm() || Math.abs(speed) < 0.8 || !(speed > 0 ? at.bottom : at.top)) return;
     main = document.getElementById("app-main");
     if (!main) return;
     start(speed > 0 ? "bottom" : "top", 0);

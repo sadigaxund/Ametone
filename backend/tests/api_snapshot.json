@@ -99,6 +99,7 @@
   "GET /pins": {},
   "GET /playback/events": {
    "query:alone": false,
+   "query:controls": false,
    "query:device": true,
    "query:kind": false,
    "query:name": false,
@@ -294,6 +295,8 @@
   "POST /opened-file": {},
   "POST /playback/cancel": {},
   "POST /playback/close": {},
+  "POST /playback/control": {},
+  "POST /playback/controlled": {},
   "POST /playback/received": {},
   "POST /playback/report": {},
   "POST /playback/send": {},

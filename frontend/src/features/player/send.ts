@@ -1,26 +1,30 @@
-// Music sent to a device with its own player (Play Separately, PLY-46): it goes on there by itself, and is paused here.
+// Music sent to a device with its own player (Standalone, PLY-46): it goes on there by itself, and is paused here.
 import { musicReceived, sendMusic, type SentMusic } from "@/api";
 import { toastError } from "@/app/toast";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { getAudio, loadTrack } from "./engine";
 import { snapshot } from "./handover";
 import { notePress } from "./press";
-import { keyOf, libraryItems, listOf, me, remoteActive } from "./shared";
+import { findTrack, keyOf, listOf, me, remoteActive } from "./shared";
 
 const START_MS = 7000;
 
-/** Send what this player shows. The server pauses the shared player once the other device plays. */
-export async function sendTo(target: string) {
+/** Send what this player shows; true once it plays there. The server then pauses the shared player. `quiet`: a device that
+ *  plays already keeps its own music. */
+export async function sendTo(target: string, quiet: boolean): Promise<boolean> {
   // Another device's music is on the server already; one's own may be newer there or unknown to it.
   const { track } = usePlayer.getState();
   const own = snapshot(true), alone = { list: [keyOf(track)], order: [0], pos: 0, queue: [] }; // the list is unknown after a start
   const mine = remoteActive() ? {} : { ...("list" in own ? {} : alone), ...own, position: usePlayerTime.getState().currentTime };
-  if (!(await sendMusic({ ...mine, device: me, target }))) toastError("Could not play there");
+  const ok = await sendMusic({ ...mine, device: me, target, quiet });
+  if (!ok) toastError("Could not play there");
+  return ok;
 }
 
 /** Music arrived for this device: it replaces what was here, and plays. */
 export async function receiveMusic(m: SentMusic) {
-  const track = libraryItems().find((t) => keyOf(t) === m.track_id);
+  if (m.quiet && usePlayer.getState().playing) return void musicReceived({ id: m.id, ok: true });
+  const track = m.track_id ? await findTrack(m.track_id) : undefined;
   if (!track) return void musicReceived({ id: m.id, ok: false });
   notePress();
   usePlayer.getState().patch({ ...listOf(m, m.list), track });

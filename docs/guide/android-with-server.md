@@ -25,10 +25,10 @@ your library as last seen at once and checks the server behind it.
 player button works on the phone alone, and Play goes on from the position on screen. If two devices played meanwhile,
 the one where you pressed Play last goes on when the server is back.
 
-**Several people on one account:** turn on Settings › Playback › **Play Separately** on a device that should have its
+**Several people on one account:** turn on Settings › Playback › **Standalone** on a device that should have its
 own player, for example a TV at home or a car. It then plays its own music, and neither stops nor is stopped by your
-other devices. Playlists and Favorites stay shared, and its listening still counts in your stats. To send music to it,
-pick it in another device's Play On list: it plays there on its own, and that device is paused where it was.
+other devices. Playlists and Favorites stay shared, and its listening still counts in your stats. To control it
+from another device, see [One Device as the Remote](server.md#one-device-as-the-remote).
 
 ## On a TV
 
@@ -49,9 +49,9 @@ The app runs on Android TV and Fire TV, best with a server, since a TV may have 
 result. **Seek bar:** press OK on it, move with Left and Right, press OK again.
 
 A small stick has little memory, so the background and rain start off there. Settings › Display turns them on. If
-Ametone closes right after it opens, open it again: that one time it starts without them.
+it is still slow, turn on **Performance Mode** at the top of Display: no blur and no animations either. If Ametone closes right after it opens, open it again: that one time it starts without them.
 
-Your phone or a browser signed in to the same account also works as the remote: play there and pick the TV in the
-player's Play On list. With Play Separately on, the TV then plays on its own and your phone is paused.
+Your phone or a browser signed in to the same account also works as the remote: turn on Settings › Playback ›
+**Standalone** on the TV, then pick the TV in the phone's Play On list. See [One Device as the Remote](server.md#one-device-as-the-remote).
 
 The server needs HTTPS to be reached from outside your home: [Reaching the Server From Outside](cloudflare.md).

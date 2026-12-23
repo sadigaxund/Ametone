@@ -31,15 +31,49 @@ export interface SharedState {
   /** Nothing has played for an hour: a device that opens keeps its own last track. */
   stale?: boolean;
   devices: SharedDevice[];
-  /** Devices with their own player (Play Separately) that take music sent to them; an older server names none. */
-  apart?: Omit<SharedDevice, "online">[];
+  /** Devices with their own player (Standalone) that take music sent to them; an older server names none. */
+  apart?: ApartDevice[];
 }
+
+/** `controls`: it can be controlled from here (an older app only takes music). */
+export interface ApartDevice extends Omit<SharedDevice, "online"> { controls?: boolean }
 
 /** Music sent to a device with its own player. */
 export interface SentMusic extends Pick<SharedState, "track_id" | "position" | "pos" | "order" | "queue" | "shuffle" | "repeat" | "label"> {
   id: string;
   list: string[];
+  /** Playing already, the device goes on with its own music. */
+  quiet?: boolean;
 }
+
+/** A press for a controlled device. */
+export type Press =
+  | { do: "hello" | "connect" | "leave" | "previous" | "close" }
+  | { do: "play"; list: string[]; index: number; label: string; shuffle?: boolean }
+  | { do: "toggle"; playing: boolean }
+  | { do: "step"; delta: 1 | -1 }
+  | { do: "seek"; position: number }
+  | { do: "shuffle"; on: boolean }
+  | { do: "repeat"; repeat: SharedState["repeat"] }
+  | { do: "queue"; queue: string[] }
+  | { do: "playQueued"; index: number }
+  | { do: "sleep"; sleep: "off" | number | "eot" };
+
+/** What a controlled device plays. `list` only when it changed, `idle`: ms since it last played, `ack`: the last press done, by device. */
+export interface ControlledState extends Pick<SharedState, "track_id" | "position" | "duration" | "playing" | "pos" | "order" | "queue" | "shuffle" | "repeat" | "label"> {
+  device: string;
+  loading: boolean;
+  list?: string[];
+  sleep: "off" | number | "eot";
+  sleepLeft: number;
+  idle: number;
+  ack: Record<string, number>;
+}
+
+/** Hand a press to a controlled device; false when it is not there. */
+export const pressThere = (body: Press & { device: string; target: string; seq: number }) => apiPost<{ ok: boolean }>("/playback/control", body).then((r) => r.ok, () => false);
+/** Say what this device plays to those controlling it; how many they are (null: no answer). */
+export const tellControllers = (body: ControlledState) => apiPost<{ watched: number }>("/playback/controlled", body).then((r) => r.watched, () => null);
 
 export const getSharedList = () => apiGet<{ list_version: number; list: string[] }>("/playback/list");
 

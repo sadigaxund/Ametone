@@ -1,3 +1,4 @@
+import { calm } from "@/app/performance";
 import { keysOn } from "@/app/keys/mode";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AudioLines, Blend, HardDriveDownload, Library, Monitor, Puzzle, Server, UserRound } from "lucide-react";
@@ -80,7 +81,7 @@ function SettingsPage() {
   const [current, pick] = useSectionInView(entries.map((e) => e.id));
   const go = (id: string) => {
     pick(id); // the clicked section stays marked while the page scrolls (and when it cannot scroll that far)
-    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: keysOn() ? "instant" : "smooth", block: "start" });
+    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: keysOn() || calm() ? "instant" : "smooth", block: "start" });
   };
   const nav = (
     <NavList aria-label="Settings sections" orientation="vertical">

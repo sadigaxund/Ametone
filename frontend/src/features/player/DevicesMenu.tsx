@@ -2,7 +2,10 @@ import { Globe, Monitor, Smartphone, Speaker } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, Tooltip } from "my-you-eye";
 import { postShared, type SharedDevice } from "@/api";
 import { control } from "./handover";
-import { sendTo } from "./send";
+import { usePlayer } from "@/stores/playerStore";
+import { ControlLine } from "./ControlLine";
+import { onOthersToo, useControlling } from "./controlState";
+import { controlDevice, endControl } from "./controlling";
 import { me, sharedPlaying, useShared } from "./shared";
 
 const ICON = { desktop: Monitor, phone: Smartphone, browser: Globe } as const;
@@ -17,11 +20,17 @@ export function DeviceIcon({ kind, className }: { kind: string; className?: stri
 /** D1: the speaker button beside Sleep and Up Next; pink while another device plays. Its list moves the music. */
 export function DevicesMenu() {
   const { state, connected } = useShared();
+  const target = useControlling((s) => s.device);
+  const onlyHere = usePlayer((s) => !!s.track && !onOthersToo(s.track));
   if (!connected || !state) return null;
-  const elsewhere = !!state.active && state.active !== me;
-  const activeName = state.devices.find((d) => d.id === state.active)?.name;
+  const elsewhere = target ? true : !!state.active && state.active !== me;
+  const activeName = target?.name ?? state.devices.find((d) => d.id === state.active)?.name;
   const label = elsewhere && activeName ? `Playing on ${activeName}` : "Play on another device";
   const choose = (d: SharedDevice) => {
+    if (target) {
+      endControl();
+      if (d.id === me) return;
+    }
     if (d.id === state.active) return;
     if (d.id === me) control(() => {}, sharedPlaying(state)); // the music comes here, as it was (playing or paused)
     else void postShared("transfer", { device: me, target: d.id, version: state.version });
@@ -41,7 +50,7 @@ export function DevicesMenu() {
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel>Play On</DropdownMenuLabel>
         {devices.map((d) => {
-          const playing = d.id === state.active;
+          const playing = !target && d.id === state.active;
           const kind = KIND[d.kind as keyof typeof KIND] ?? "Browser";
           return (
             <DropdownMenuItem
@@ -55,15 +64,19 @@ export function DevicesMenu() {
             </DropdownMenuItem>
           );
         })}
-        {(state.apart ?? []).map((d) => (
-          <DropdownMenuItem
-            key={d.id} onSelect={() => void sendTo(d.id)} description="Plays separately"
-            media={<span className="grid size-full place-items-center rounded-ui-sm bg-secondary text-muted"><DeviceIcon kind={d.kind} className="size-4" /></span>}
-            trailing={<i aria-hidden className="block size-2 shrink-0 rounded-full bg-success" />}
-          >
-            <span className="font-medium">{d.name}</span>
-          </DropdownMenuItem>
-        ))}
+        {(state.apart ?? []).map((d) => {
+          const on = d.id === target?.id;
+          return (
+            <DropdownMenuItem
+              key={d.id} disabled={onlyHere} onSelect={() => void (on || controlDevice(d))}
+              description={<span className={on ? "text-primary" : undefined}>{onlyHere ? "This track is only on this device" : on ? "Controlling" : "Standalone"}</span>}
+              media={<span className={`grid size-full place-items-center rounded-ui-sm ${on ? "bg-primary-soft text-primary" : "bg-secondary text-muted"}`}><DeviceIcon kind={d.kind} className="size-4" /></span>}
+              trailing={on ? <Bars /> : <i aria-hidden className="block size-2 shrink-0 rounded-full bg-success" />}
+            >
+              <span className="font-medium">{d.name}</span>
+            </DropdownMenuItem>
+          );
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -82,6 +95,8 @@ function Bars() {
  *  the line keeps its height when empty, so the controls below never move when it comes and goes. */
 export function PlayingElsewhere() {
   const state = useShared((s) => (s.connected ? s.state : null));
+  const target = useControlling((s) => s.device);
+  if (target) return <ControlLine className="col-span-2 h-4" />;
   if (!state) return null;
   const d = state.active && state.active !== me ? state.devices.find((x) => x.id === state.active) : undefined;
   return (

@@ -1,0 +1,13 @@
+/* Performance Mode (app/performance.ts): nothing blurs, glides or moves by itself. Only a loading spinner turns. */
+html[data-performance] *, html[data-performance] *::before, html[data-performance] *::after {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  transition-duration: 1ms !important; transition-delay: 0s !important;
+}
+html[data-performance] :not(.animate-spin, .animate-spin *), html[data-performance] *::before, html[data-performance] *::after {
+  animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+}
+/* The bars on the playing track's cover stand at different heights. */
+html[data-performance] .animate-eq-bar { animation: none !important; }
+html[data-performance] .animate-eq-bar:nth-child(odd) { transform: scaleY(0.55); }
+/* The player's blurred cover: its plain ground is left. */
+html[data-performance] .absolute.-inset-7.bg-cover { display: none; }

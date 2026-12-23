@@ -1,4 +1,4 @@
-// Play Separately (Settings › Playback, PLY-46): this device has a player of its own; this device only.
+// Standalone (Settings › Playback, PLY-46): this device has a player of its own; this device only.
 import { create } from "zustand";
 import { hasFeature } from "@/api/compat";
 import type { AppConfig } from "@/api/config";

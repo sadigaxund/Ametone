@@ -3,6 +3,8 @@
 const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 contextBridge.exposeInMainWorld("ametoneDesktop", {
+  /** Started with --performance: Performance Mode is on for this start. */
+  performance: process.argv.includes("--ametone-performance"),
   /** { libraryDir: string | null }: null means an Ametone server (or no library yet). */
   getLibrary: () => ipcRenderer.invoke("library:get"),
   /** Opens a folder picker; resolves to the path or null. */

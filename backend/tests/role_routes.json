@@ -109,6 +109,8 @@
  "POST /opened-file": "editor",
  "POST /playback/cancel": "listener",
  "POST /playback/close": "listener",
+ "POST /playback/control": "listener",
+ "POST /playback/controlled": "listener",
  "POST /playback/received": "listener",
  "POST /playback/report": "listener",
  "POST /playback/send": "listener",

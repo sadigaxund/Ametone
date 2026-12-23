@@ -1,3 +1,4 @@
+import { calm } from "@/app/performance";
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
 /** Children glide to their new places when their container changes layout: call `capture()` just before the change. Matched
@@ -8,7 +9,7 @@ export function useFlip(ref: RefObject<HTMLElement | null>, dep: unknown) {
     const el = ref.current;
     const old = before.current;
     before.current = null;
-    if (!el || !old || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || !old || calm()) return;
     const css = getComputedStyle(document.documentElement);
     // The build may write the token in seconds (".22s") or milliseconds: read either.
     const raw = css.getPropertyValue("--duration-glide").trim();

@@ -5,6 +5,8 @@ import { saveModes, usePlayer, type PlayerState } from "@/stores/playerStore";
 import { HISTORY_MAX, identityOrder, placeIn, shuffledOrder, startOrder } from "./order";
 import { audioPosition, borrowed, dropLoad, getAudio, loadTrack, seekAudio, setBorrowed } from "./engine";
 import { control, handoverBusy } from "./handover";
+import { controlling } from "./controlState";
+import { drive, endControl, playThere } from "./controlling";
 import { audibleIntent, softPause, softPlay } from "./fade";
 import { applyRepeat, applyShuffle, modesOff, noteUsed } from "./modes";
 import { notePress } from "./press";
@@ -36,7 +38,7 @@ const currentIndex = () => {
 /** Start a list at `startIndex`; previous and next follow the play order (the list's, or a shuffle fixed for this pass).
  *  `shuffle` switches Shuffle on or off for this start. */
 export function playList(tracks: LibraryItem[], startIndex = 0, contextLabel = "", opts: { shuffle?: boolean } = {}) {
-  control(() => playListHere(tracks, startIndex, contextLabel, opts), true);
+  control(() => playListHere(tracks, startIndex, contextLabel, opts), true, () => playThere(tracks, startIndex, contextLabel, opts.shuffle));
 }
 
 /** Its file is not found and this device has no copy: a list goes on without it (LIB-62). */
@@ -67,6 +69,7 @@ export function playRow(tracks: LibraryItem[], index: number, contextLabel = "")
 
 /** Transport play/pause. With nothing loaded it starts the current list at its first track. */
 export function togglePlay() {
+  if (controlling()) return drive({ do: "toggle", playing: !state().playing });
   // Another device's player is shown: this press moves the focus here, playing or paused as the opposite of now.
   if ((needsTakeover() || borrowed()) && !handoverBusy()) return control(() => {}, !state().playing);
   control(togglePlayHere); // now, or right after a takeover that is still running
@@ -89,6 +92,7 @@ function togglePlayHere() {
 
 /** Close the player: the sound stops, and the track, its list, the queue and the history are cleared. */
 export function closePlayer() {
+  endControl(true); // the controlled device closes too
   closeHere();
   // Every device closes too, and none brings the track back on its next start (the server's room keeps `closed`).
   if (useShared.getState().connected) void postShared("close", { device: me });
@@ -131,7 +135,7 @@ export function hasNextAuto(): boolean {
 export function step(delta: 1 | -1, auto = false) {
   // The end of a track only happens where the sound is; a press elsewhere takes over first.
   if (auto) stepHere(delta, true);
-  else control(() => stepHere(delta, false), true);
+  else control(() => stepHere(delta, false), true, () => drive({ do: "step", delta }));
 }
 
 function stepHere(delta: 1 | -1, auto: boolean, left = state().list.length + state().queue.length) {
@@ -199,12 +203,12 @@ export function previousOrRestart() {
   control(() => {
     if (audioPosition() > 3) seekAudio(0);
     else stepHere(-1, false);
-  }, true);
+  }, true, () => drive({ do: "previous" }));
 }
 
 /** Shuffle on: the rest of the list is shuffled after the current track. Off: back to the list's own order. */
 export function setShuffle(on: boolean) {
-  control(() => setShuffleHere(on));
+  control(() => setShuffleHere(on), undefined, () => drive({ do: "shuffle", on }));
 }
 function setShuffleHere(on: boolean) {
   noteUsed();
@@ -213,10 +217,11 @@ function setShuffleHere(on: boolean) {
 
 /** Repeat: off, then the whole list, then the current track. */
 export function cycleRepeat() {
-  control(cycleRepeatHere);
+  control(cycleRepeatHere, undefined, () => drive({ do: "repeat", repeat: nextRepeat() }));
 }
+const nextRepeat = () => ({ off: "all", all: "one", one: "off" } as const)[state().repeat];
 function cycleRepeatHere() {
-  const next = ({ off: "all", all: "one", one: "off" } as const)[state().repeat];
+  const next = nextRepeat();
   noteUsed();
   applyRepeat(next);
 }
@@ -225,7 +230,7 @@ function cycleRepeatHere() {
 export const seek = (seconds: number) => control(() => {
   if (borrowed()) usePlayerTime.setState({ currentTime: Math.max(0, seconds) });
   else seekAudio(seconds);
-});
+}, undefined, () => drive({ do: "seek", position: Math.max(0, seconds) }));
 
 export { clearQueue, enqueue, playFromQueue, playNext, removeFromQueue } from "./queue";
 

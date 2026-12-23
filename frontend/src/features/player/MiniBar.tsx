@@ -1,4 +1,5 @@
 import { Button, AmbientBackdrop, Tooltip } from "my-you-eye";
+import { ControlLine, DisconnectButton } from "./ControlLine";
 import { TitleMarquee } from "./TitleMarquee";
 import { X } from "lucide-react";
 import { artistText, trackTitle } from "@/api";
@@ -57,6 +58,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
           <TitleMarquee className="text-xs text-fg/80">{artistText(track)}</TitleMarquee>
         </div>
         {hit}
+        <DisconnectButton />
         <span data-no-swipe className="relative shrink-0">
           <PlayPauseButton bare />
         </span>
@@ -82,6 +84,7 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
           </div>
           {hit}
         </div>
+        <ControlLine className="relative mr-2 max-w-64 rounded-full bg-primary-soft px-3 py-2" />
         <div className="relative flex shrink-0 items-center gap-2">
           <StepButtons>
             <PlayPauseButton size="icon-sm" />

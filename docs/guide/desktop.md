@@ -78,6 +78,9 @@ offline copies (for example a second library, or a copy built from the source be
 share a folder run one at a time: starting a second brings the first forward. `desktop.json` there names the library folder, or
 `null` for a server; edit it only while the app is closed. `backend.log`, `backend-start.log` (what the server printed while starting, and its last output if it ever stops by itself) and `renderer.log` hold what went wrong. Each rotates at 10 MB and keeps 3 old files (`AMETONE_LOG_MAX_MB`, `AMETONE_LOG_KEEP`).
 
+On a slow computer, `--performance` starts it with Performance Mode on (Settings › Display): no background, blur or
+animations.
+
 The library itself is the folder you chose: back it up like a server's ([Backup and Restore](backup-and-restore.md)).
 
 Keys, and moving with the arrows after Tab: [Keyboard](server.md#keyboard).

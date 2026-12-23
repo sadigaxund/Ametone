@@ -7,6 +7,7 @@ import { trackCoverUrl, artistText, rowTitle, trackTitle, type LibraryItem, type
 import { navigate } from "@/app/router";
 import { useCanEdit, useFolderAway } from "@/app/configStore";
 import { playRow, usePlayer } from "@/features/player";
+import { onOthersToo, useControlling } from "@/features/player/controlState";
 import { OfflineMark } from "@/features/offline/OfflineMark";
 import { useTrackOffline } from "@/features/offline/useTrackOffline";
 import { useOffline } from "@/features/offline/store";
@@ -55,6 +56,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   const kept = useOffline((st) => st.byTrack[item.id]?.state === "stored");
   // A track uploaded from this phone plays from its file; phone tracks (negative ids) are local.
   const unavailable = (serverAway || folderAway) && !kept && item.id > 0 && !(APP_BUILD && linkedFile(item.track_id || item.youtube_id));
+  const onlyHere = useControlling((s) => !!s.device) && !onOthersToo(item); // the controlled device cannot play it
   const lost = !!item.missing && !kept; // its file is not found (LIB-62); a copy on this device still plays
   // Select in the row's menu starts selecting; on a computer also Ctrl-click or Shift-click.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -67,7 +69,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
       <span className="relative flex min-w-0 flex-1">
       <MediaRow
         {...(bare ? {} : pickProps)}
-        disabled={unavailable || lost}
+        disabled={unavailable || lost || onlyHere}
         className="min-w-0 flex-1"
         title={trackTitle(item)}
         titleSuffix={item.subtitle || undefined}

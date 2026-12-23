@@ -12,6 +12,7 @@ import { toastFail } from "@/app/toastFail";
 import { openPhoneFile } from "@/features/download/phone/phoneImport";
 import { usePlayer } from "@/stores/playerStore";
 import { importDesktopFile, readDesktopFile } from "./openedDesktop";
+import { endControl } from "./controlling";
 import { playList } from "./playback";
 
 /** The address Android handed over (the desktop app keeps its own: "desktop"), until the player is there (PlayerChrome). `any`: the app was opened with a file. */
@@ -61,6 +62,7 @@ export async function playOpenedFile(uri: string) {
   try {
     const track = desktop ? await readDesktopFile((at, name) => asTrack({ uri: at, name } as ScannedFile)) : await phoneTrack(uri);
     if (/^#\/(settings|stats)/.test(window.location.hash)) navigate("library");
+    endControl(); // a file of this device plays here
     playList([track], 0, "");
     showPlayer(track.id);
   } catch (e) {

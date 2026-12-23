@@ -1,7 +1,7 @@
 """Shared playback across devices (playback.py): events stream and the handover."""
 from fastapi import APIRouter, Body, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
-from .. import accounts, playback
+from .. import accounts, playback, playback_control
 from ..store import _require_library
 
 router = APIRouter()
@@ -19,12 +19,12 @@ def _refused(r: playback.Room) -> JSONResponse:
 
 @router.get("/playback/events")
 async def playback_events(request: Request, device: str = Query(...), name: str = Query(""), kind: str = Query(""),
-                          alone: bool = Query(False), takes: bool = Query(False)):
+                          alone: bool = Query(False), takes: bool = Query(False), controls: bool = Query(False)):
     """Shared playback: the state on connect, then every change (server-sent events), with a ping every 15 s.
     `alone`: a device with its own player, which hears only the library's news;
-    `takes`: and the music others send it."""
+    `takes`: and the music others send it, `controls`: and their presses."""
     _require_library()
-    stream = playback.events_alone(_room(), device, request.is_disconnected, name, kind, takes) if alone else playback.events(_room(), device, name, kind, request.is_disconnected)
+    stream = playback.events_alone(_room(), device, request.is_disconnected, name, kind, takes, controls) if alone else playback.events(_room(), device, name, kind, request.is_disconnected)
     return StreamingResponse(stream, media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
@@ -85,6 +85,20 @@ async def playback_send(payload: dict = Body(...)):
     """Send what plays to a device with its own player (`target`), which goes on by itself; here it is paused."""
     _require_library()
     return {"ok": await playback.send(_room(), str(payload.get("device") or ""), str(payload.get("target") or ""), payload)}
+
+
+@router.post("/playback/control")
+async def playback_control_press(payload: dict = Body(...)):
+    """A press for a device with its own player (`target`) from the one controlling it: `do` and what belongs to it."""
+    _require_library()
+    return {"ok": playback_control.press(_room(), str(payload.get("device") or ""), str(payload.get("target") or ""), payload)}
+
+
+@router.post("/playback/controlled")
+async def playback_controlled(payload: dict = Body(...)):
+    """What a controlled device plays, for those controlling it. `watched`: how many are there."""
+    _require_library()
+    return {"watched": playback_control.state(_room(), str(payload.get("device") or ""), payload)}
 
 
 @router.post("/playback/received")

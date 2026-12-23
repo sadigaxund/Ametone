@@ -4,7 +4,8 @@ import { trackCoverUrl, artistText, trackTitle, type LibraryItem } from "@/api";
 import { getMediaOwner, setMediaOwner } from "@/util/mediaOwner";
 import { usePlayer } from "@/stores/playerStore";
 import { getAudio, seekAudio } from "./engine";
-import { previousOrRestart, step } from "./playback";
+import { previousOrRestart, seek, step, togglePlay } from "./playback";
+import { controlling } from "./controlState";
 import { softPause, softPlay } from "./fade";
 import { notePress } from "./press";
 import { bindNative, nativeUpdate } from "./nativePlayback";
@@ -48,15 +49,18 @@ export function updatePosition() {
 
 export function bindHandlers() {
   const el = () => getAudio(); // asked at each press: a crossfade swaps the element
-  const play = () => { notePress(); softPlay(el()); };
+  // The headset and the lock screen too press where the music is, also on a device controlled from here.
+  const play = () => { if (controlling()) return togglePlay(); notePress(); softPlay(el()); };
+  const pause = () => (controlling() ? togglePlay() : softPause(el()));
+  const goTo = (t: number) => (controlling() ? seek(t) : seekAudio(t));
   bindNative({
     play,
-    pause: () => softPause(el()),
-    stop: () => softPause(el()),
+    pause,
+    stop: pause,
     previous: previousOrRestart,
     next: () => step(1),
     seekto: (t) => {
-      if (t != null) seekAudio(t);
+      if (t != null) goTo(t);
       updatePosition();
     },
   });
@@ -70,12 +74,12 @@ export function bindHandlers() {
     }
   };
   set("play", play);
-  set("pause", () => softPause(el()));
+  set("pause", pause);
   set("previoustrack", previousOrRestart);
   set("nexttrack", () => step(1));
   set("seekto", (d) => {
     if (d.seekTime != null) {
-      seekAudio(d.seekTime);
+      goTo(d.seekTime);
       updatePosition();
     }
   });

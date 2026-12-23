@@ -1,5 +1,6 @@
 // Puts the chosen Surfaces look on the page: the attributes and opacities glass.css draws with. Mounted once.
 import { useEffect } from "react";
+import { usePerformance } from "@/app/performance";
 import { useColour } from "@/features/backdrop/accent";
 import { useBackdrop } from "@/features/backdrop/prefs";
 import { useReadFloor } from "@/features/backdrop/readability";
@@ -16,7 +17,8 @@ const COVER_BRIGHT = 0.9;
 
 export function useSurfaceLook() {
   const { surface, dark } = useSurface();
-  const look = drawn(surface);
+  const plain = usePerformance((s) => s.on);
+  const look = plain ? "solid" : drawn(surface);
   const picture = useBackdrop((s) => s.look === "image");
   const bright = useReadFloor((s) => s.bright);
   const hue = useColour((s) => (look === "tint" ? s.hue : 0));

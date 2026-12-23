@@ -3,7 +3,7 @@ import { useConfig } from "@/app/configStore";
 // Shared playback across devices: follow the server's state, show another device's
 // playback in this player (no sound here), and stop when another device takes over. Handover and reports: handover.ts.
 import { create } from "zustand";
-import { getSharedList, isSharedState, postShared, type LibraryItem, type SharedState } from "@/api";
+import { getSharedList, isSharedState, listLibrary, postShared, type LibraryItem, type SharedState } from "@/api";
 import { queryClient } from "@/app/queryClient";
 import { usePlayer, usePlayerTime, type QueueEntry } from "@/stores/playerStore";
 import { deviceId } from "./device";
@@ -11,7 +11,9 @@ import { getAudio, setBorrowed, borrowed, soundsHere } from "./engine";
 import { fadeTo } from "./fade";
 import { withoutList } from "./keepList";
 import { lapseModes, noteUsed } from "./modes";
+import { orderWithout } from "./order";
 import { pressedAt } from "./press";
+import { controlling, deviceListed } from "./controlState";
 
 interface Shared {
   state: SharedState | null;
@@ -23,8 +25,7 @@ export const useShared = create<Shared>(() => ({ state: null, connected: false, 
 export const me = deviceId();
 
 let listVersion = -1;
-let sharedList: string[] = [];
-let offset = 0; // server clock minus this clock (s)
+let sharedList: string[] = [], offset = 0; // server clock minus this clock (s)
 let ticker: ReturnType<typeof setInterval> | null = null;
 let lastAsk = 0;
 const askHandlers: ((s: SharedState) => void)[] = [];
@@ -88,7 +89,7 @@ export const pressedHere = () => (pressedAt() ? pressedAt() / 1000 + offset : 0)
 /** This device, playing since it was apart, goes on: nobody else plays, or Play was pressed here last. An older server
  *  does not say when, so only a track started meanwhile goes on. */
 const goesOn = (s: SharedState) => !s.active || (s.pressed === undefined ? !mine : pressedHere() > s.pressed);
-/** Playing as far as this device can tell: a device that stopped answering is shown paused where it last was. */
+/** A device that stopped answering is shown paused where it last was. */
 export const sharedPlaying = (s: SharedState) => s.playing && !!s.devices.find((d) => d.id === s.active)?.online;
 export const sharedPosition = (s: SharedState) => Math.max(0, s.position + (sharedPlaying(s) ? serverNow() - s.at : 0));
 export const sharedListIds = () => sharedList;
@@ -117,6 +118,12 @@ export async function onState(s: SharedState) {
   newest = s.now;
   offset = s.now - Date.now() / 1000;
   useShared.setState({ state: s, failed: false });
+  deviceListed(s.apart ?? []);
+  if (controlling()) { // the player shows the controlled device; what happens here counts again afterwards
+    first = false;
+    joined = true;
+    return;
+  }
   if (s.list_version !== listVersion) {
     try {
       const l = await getSharedList();
@@ -174,6 +181,11 @@ const lostActive = () => void stopHere();
 
 /** The fade out runs: this sound is ending, not one started here. */
 let leaving = false;
+/** Before another device is controlled: this one's sound ends, and the others hear that it is paused here. */
+export async function settleHere() {
+  await stopHere();
+  if (useShared.getState().state?.active === me) await postShared("report", { device: me, playing: false, position: getAudio().currentTime || 0 });
+}
 export async function stopHere() {
   const el = getAudio();
   if (el.paused) return;
@@ -193,16 +205,25 @@ export function libraryItems(): LibraryItem[] {
 
 export const keyOf = (t: LibraryItem | null) => t && (t.track_id || t.youtube_id);
 
+/** Tracks by id; the library is asked again when `wanted` is one this page has not seen yet. */
+export async function findTracks(ids: string[], wanted?: string): Promise<LibraryItem[]> {
+  if (wanted && !libraryItems().some((t) => keyOf(t) === wanted)) {
+    await queryClient.fetchQuery({ queryKey: ["library"], queryFn: () => listLibrary(queryClient.getQueryData(["library"])), staleTime: 0 }).catch(() => {});
+  }
+  const byKey = new Map(libraryItems().map((t) => [keyOf(t), t]));
+  return ids.flatMap((k) => byKey.get(k) ?? []);
+}
+export const findTrack = async (id: string) => (await findTracks([id], id))[0];
+
 let qid = 1e6;
 /** A list of ids (the server's own unless given) in this player's form: order, queue and modes with it. */
 export function listOf(s: Pick<SharedState, "track_id" | "queue" | "order" | "pos" | "shuffle" | "repeat" | "label">, ids = sharedList) {
   const byKey = new Map(libraryItems().map((it) => [it.track_id || it.youtube_id, it]));
   const list = ids.flatMap((k) => byKey.get(k) ?? []);
-  const whole = list.length === ids.length;
   const queue: QueueEntry[] = s.queue.flatMap((k) => { const t = byKey.get(k); return t ? [{ qid: ++qid, track: t }] : []; });
   return {
     list, queue, historyPos: [], shuffle: s.shuffle, repeat: s.repeat, contextLabel: s.label,
-    order: whole ? s.order : list.map((_, i) => i), pos: whole ? s.pos : Math.max(0, list.findIndex((t) => keyOf(t) === s.track_id)),
+    ...orderWithout(s.order, s.pos, ids.map((k) => byKey.has(k))), // tracks this device lacks are left out
   };
 }
 

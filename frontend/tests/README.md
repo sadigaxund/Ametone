@@ -9,6 +9,8 @@ Scripts marked "own backend" start a backend on a free port with a throwaway lib
 - `ply-15-close-at-end.mjs`: PLY-15, the player closes when the list runs out (last 2 s track played to its end). Own backend.
 - `handover-late-check.mjs [baseUrl]`: PLY-45, two devices with messages that come late, slow tracks or a lost connection (its own proxy): one tap gives sound and the player, the other device is silent, takeover and close still work. Needs `--demo`, Chromium, muted.
 - `player-away-check.mjs`: PLY-44 and PLY-45, two devices on one server that is stopped, restarted, cut off or silent: every control works, one press goes on at the position on screen, the last press wins. `RELAY=1`: the second device is the desktop app's backend on that server. Own backends. About 3 minutes, Chromium, `BROWSER=firefox`.
+- `remote-control-check.mjs`: PLY-59, a phone controls a Standalone device: connecting, every control, restart, every way it ends.
+- `performance-check.mjs <demo url>`: SET-51, what Performance Mode turns off, greys and brings back.
 - `play-separately-check.mjs`: PLY-46, the switch on and off while playing: own player, in no device list, nobody stopped, then back in the shared player. Own backend, Chromium.
 - `deleted-edit-check.mjs`: NAV-6, a track moved to the Trash here or on another device leaves the editor without a question. Own backend, Chromium.
 - `link-list-check.mjs`: IMP-68, a link to several tracks through a stand-in plugin: whole, in part, private, empty, and one that names a track. Own backend, Chromium.

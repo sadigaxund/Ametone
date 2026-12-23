@@ -12,6 +12,7 @@ import { playOpenedFile, useOpenedFile } from "./openedFile";
 import { startKeepingList } from "./keepList";
 import { startModes } from "./modes";
 import { restoreResume } from "./restore";
+import { controlReady } from "./controlling";
 import { MiniBar } from "./MiniBar";
 import { NowPlayingPanel } from "./NowPlayingPanel";
 import { PlayerSheet } from "./PlayerSheet";
@@ -43,7 +44,7 @@ export function PlayerChrome() {
     startShared();
     startReports();
     startKeepingList();
-    void restoreResume();
+    void restoreResume().finally(controlReady);
   }, [serverSave]);
   const opened = useOpenedFile((s) => s.uri);
   useEffect(() => {

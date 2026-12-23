@@ -14,6 +14,9 @@ function lastUsed(): number {
   }
 }
 
+/** How long ago that was. */
+export const idleMs = () => (lastUsed() ? Date.now() - lastUsed() : 0);
+
 /** Something played, or a mode was chosen, at `at` (ms): the hour counts from the latest. */
 export function noteUsed(at = Date.now()) {
   if (at <= lastUsed()) return;

@@ -6,6 +6,8 @@ import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { audioPosition, borrowed, dropLoad, getAudio, loadTrack, onAudio, playLoaded, soundsHere } from "./engine";
 import { fadeTo } from "./fade";
 import { withoutList } from "./keepList";
+import { controlling } from "./controlState";
+import { forgetControlled } from "./controlling";
 import { lapseModes } from "./modes";
 import { clearPress, notePress } from "./press";
 import { readResume } from "./resume";
@@ -23,8 +25,11 @@ let lastListSig = "";
 export const handoverBusy = () => busy;
 
 /** Run a player control here: directly when this device plays or the server is away, else after a handover.
- *  `resume`: whether the sound should run after the control (default: as it was on the other device). */
-export function control(action: () => void, resume?: boolean) {
+ *  `resume`: whether the sound should run after the control (default: as it was on the other device). `there`: what is done
+ *  instead while this device controls another one. */
+export function control(action: () => void, resume?: boolean, there?: () => void) {
+  if (controlling()) return there?.();
+  forgetControlled();
   lapseModes();
   if (resume) notePress();
   if (busy) {
@@ -178,7 +183,7 @@ let pending: ReturnType<typeof setTimeout> | null = null;
 /** Report soon (changes come in bursts: a new track sets several fields at once). */
 export function reportSoon(delay = 250) {
   const { state, connected } = useShared.getState();
-  if (!connected || state?.active !== me || busy) return;
+  if (!connected || state?.active !== me || busy || controlling()) return;
   if (pending) clearTimeout(pending);
   pending = setTimeout(() => {
     pending = null;

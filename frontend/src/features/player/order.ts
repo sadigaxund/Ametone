@@ -34,3 +34,11 @@ export const placeIn = (order: number[], pos: number, cur: number, n: number) =>
 
 /** Keep history bounded: enough to walk back a long session, small enough to hold in memory. */
 export const HISTORY_MAX = 200;
+
+/** The order and the place in it once the tracks with `keep` false are out of the list. */
+export function orderWithout(order: number[], pos: number, keep: boolean[]): { order: number[]; pos: number } {
+  let n = 0;
+  const moved = keep.map((k) => (k ? n++ : -1));
+  const still = (part: number[]) => part.flatMap((i) => (keep[i] ? [moved[i]!] : []));
+  return { order: still(order), pos: Math.max(0, still(order.slice(0, pos + 1)).length - 1) };
+}

@@ -8,6 +8,8 @@ export interface HandedFile {
 }
 
 export interface DesktopBridge {
+  /** Started with --performance. */
+  performance?: boolean;
   /** libraryDir: a music folder on this computer, or null (an Ametone server, or nothing set up yet). */
   getLibrary(): Promise<{ libraryDir: string | null }>;
   chooseFolder(): Promise<string | null>;
