@@ -16,6 +16,8 @@ type Action = { action: "play" | "pause" | "next" | "previous" | "seekto" | "sto
 interface Plugin {
   update(state: NativeState): Promise<void>;
   stop(): Promise<void>;
+  /** Older apps lack it. */
+  setReachable?(o: { on: boolean }): Promise<void>;
   addListener(event: "action", cb: (a: Action) => void): Promise<unknown>;
 }
 
@@ -68,6 +70,9 @@ function send(p: Plugin) {
   sentAt = performance.now();
   void p.update(state).catch(() => {});
 }
+
+/** A Standalone device can be controlled from another one: the app keeps its page awake in the background. */
+export const nativeReachable = (on: boolean) => void plugin()?.setReachable?.({ on }).catch(() => {});
 
 export function nativeStop() {
   sent = null;

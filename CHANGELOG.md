@@ -11,6 +11,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ### Fixed
 - Android app: Play on the headphones or the lock screen has sound again after a pause of several minutes. It showed as playing, silent, until the app was opened.
+- Android app with Standalone on, such as a TV: it still answers the device that controls it after a pause of several minutes in the background.
 
 ## [2026.12.22] - 2026-12-23
 

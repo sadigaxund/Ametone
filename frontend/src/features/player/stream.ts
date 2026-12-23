@@ -4,6 +4,7 @@ import { isPhoneLibrary, mediaUrl } from "@/api/server";
 import type { ControlledState, SentMusic, SharedState } from "@/api";
 import { deviceKind, deviceName } from "./device";
 import { soundsHere } from "./engine";
+import { nativeReachable } from "./nativePlayback";
 import { notePress } from "./press";
 import { playsSeparately, useSeparate } from "./separate";
 import { onControl, startControlled } from "./controlled";
@@ -61,6 +62,7 @@ function open() {
   if (es || sharingOff()) return;
   const q = new URLSearchParams({ device: me, name: deviceName(), kind: deviceKind() });
   const alone = playsSeparately();
+  nativeReachable(alone);
   if (alone) { q.set("alone", "1"); q.set("takes", "1"); q.set("controls", "1"); }
   const mine = new EventSource(mediaUrl(`/playback/events?${q}`));
   es = mine;
