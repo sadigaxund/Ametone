@@ -1,10 +1,10 @@
 import type { LibraryItem } from "@/api";
 import { fileBase } from "./names";
-import { trackKey } from "@/features/library/filter";
 import { trackPart, type Here } from "./here";
 import { pictureBytes } from "./pictureStore";
 import type { Plan } from "./plan";
 import { useOffline, type StoredFile, type TrackStatus, type Why } from "./store";
+import { trackKey } from "@/util/trackKey";
 
 const keptItems = (plan: Plan, items: LibraryItem[]) => {
   const ids = new Set(Object.values(plan.keptStats).flatMap((s) => s.ids));

@@ -1,8 +1,8 @@
 import { audioVersion, type LibraryItem } from "@/api";
-import { trackKey } from "@/features/library/filter";
 import { fileBase, type Quality } from "./names";
 import { useOfflinePrefs } from "./prefs";
 import type { StoredFile } from "./store";
+import { trackKey } from "@/util/trackKey";
 
 /** The whole copies of each track on this device, by quality, told from the files alone. */
 export type Here = Map<number, Partial<Record<Quality, number>>>;

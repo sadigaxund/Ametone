@@ -4,7 +4,6 @@ import { Music, Trash2, Upload, User } from "lucide-react";
 import { DropdownMenuItem } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { useCanEdit } from "@/app/configStore";
-import { trackKey } from "../filter";
 import { useShareAvailable } from "@/features/share/available";
 import type { KeptItem } from "@/features/offline/prefs";
 import { ListHeader } from "../ListHeader";
@@ -12,6 +11,7 @@ import { useListStats } from "../listMeta";
 import { togglePin, useIsPinned } from "../pins";
 import { useCrumbs } from "../crumbs";
 import { useFacetCoverEdit } from "./useFacetCoverEdit";
+import { trackKey } from "@/util/trackKey";
 
 interface Props {
   field: string;

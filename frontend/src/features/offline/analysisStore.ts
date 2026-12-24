@@ -2,8 +2,8 @@
 // server. It goes when the copy goes.
 import type { LibraryItem } from "@/api";
 import { serverFetch } from "@/api/server";
-import { trackKey } from "@/features/library/filter";
 import { idbStore } from "@/util/idb";
+import { trackKey } from "@/util/trackKey";
 
 interface Row {
   v: string;

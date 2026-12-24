@@ -7,6 +7,7 @@ import { paths } from "@/features/library/route";
 import { playList } from "@/features/player";
 import { Box, fmtListen, MonthBars, SectionHead } from "@/features/stats/parts";
 import { shortCount } from "@/util/count";
+import { trackKey } from "@/util/trackKey";
 
 const DAY = 86_400_000;
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -33,7 +34,7 @@ function bars(daily: Record<string, number>, range: StatsRange): { label: string
 export function SharedSummary({ range, items }: { range: StatsRange; items: LibraryItem[] }) {
   const { data } = useQuery({ queryKey: [...sharesKey, "summary"], queryFn: getShareSummary });
   if (!data || (!data.total && !data.opens)) return null;
-  const byKey = new Map(items.map((it) => [it.track_id || it.youtube_id, it]));
+  const byKey = new Map(items.map((it) => [trackKey(it), it]));
   const tracks = data.top_tracks.flatMap((t) => (byKey.get(t.key) ? [{ ...t, it: byKey.get(t.key)! }] : []));
   const chart = bars(data.daily, range);
   const cards: [string, string, boolean?][] = [

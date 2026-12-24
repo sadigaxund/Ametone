@@ -6,6 +6,7 @@ import { toastError, toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { clearSelection, useSelection } from "@/stores/selection";
 import { forgetNow, restoreNow } from "../trashNow";
+import { trackKey } from "@/util/trackKey";
 
 const n = (k: number) => `${k} track${k === 1 ? "" : "s"}`;
 
@@ -38,7 +39,7 @@ export async function selDeleteForever() {
 export async function selRemoveFromShare(token: string) {
   const list = useSelection.getState().items as LibraryItem[];
   try {
-    await editShare(token, { remove: list.map((t) => t.track_id || t.youtube_id) });
+    await editShare(token, { remove: list.map(trackKey) });
     await queryClient.invalidateQueries({ queryKey: sharesKey });
     toastInfo(`Removed ${n(list.length)} from the Shared list`);
   } catch (e) {

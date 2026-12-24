@@ -9,6 +9,7 @@ import { borrowed, setBorrowed } from "./engine";
 import { sendTo } from "./send";
 import { findTrack, freeze, listOf, me, onState, settleHere, useShared } from "./shared";
 import { setSleep } from "./sleep";
+import { trackKey } from "@/util/trackKey";
 
 const FORGET_MS = 20_000; // at a start: how long the device controlled before is looked for
 const SILENT_MS = 45_000; // it plays and says nothing (it reports every 15 s)
@@ -92,8 +93,6 @@ function show(p: Press) {
   else if (p.do === "step") patch({ loading: true });
 }
 
-const keyOf = (t: LibraryItem) => t.track_id || t.youtube_id;
-
 /** Play a list there, without the tracks that are only on this device. */
 export function playThere(tracks: LibraryItem[], index: number, label: string, shuffle?: boolean) {
   const track = tracks[index];
@@ -102,14 +101,14 @@ export function playThere(tracks: LibraryItem[], index: number, label: string, s
   const list = tracks.filter(onOthersToo);
   usePlayer.getState().patch({ track, playing: true, loading: true, contextLabel: label });
   usePlayerTime.setState({ currentTime: 0, duration: track.duration || 0 });
-  drive({ do: "play", list: list.map(keyOf), index: list.indexOf(track), label, ...(shuffle === undefined ? {} : { shuffle }) });
+  drive({ do: "play", list: list.map(trackKey), index: list.indexOf(track), label, ...(shuffle === undefined ? {} : { shuffle }) });
 }
 
 export function queueThere(tracks: LibraryItem[]) {
   const there = tracks.filter(onOthersToo);
   if (there.length < tracks.length) toastInfo("This track is only on this device");
   usePlayer.getState().patch({ queue: there.map((track, i) => ({ qid: -1 - i, track })) });
-  drive({ do: "queue", queue: there.map(keyOf) });
+  drive({ do: "queue", queue: there.map(trackKey) });
 }
 
 /** What plays there. */

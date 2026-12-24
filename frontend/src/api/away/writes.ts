@@ -5,6 +5,7 @@ import type { PlaylistDetail, PlaylistSummary } from "../playlists";
 import { amend, enqueue, newId, queued, recallData, type Op } from "./store";
 import { who } from "./who";
 import { moreChangeOf } from "./writesMore";
+import { trackKey } from "@/util/trackKey";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 export const AWAY_DETAIL = "The server is away: this needs it. Your other changes wait and are sent when it answers.";
@@ -52,7 +53,7 @@ export async function changeOf(method: string, path: string, body: unknown, all 
   let m: RegExpMatchArray | null;
   const tidOf = async (id: number) => {
     const it = (await items()).find((x) => x.id === id);
-    return it ? it.track_id || it.youtube_id : undefined;
+    return it ? trackKey(it) : undefined;
   };
   if (method === "PATCH" && (m = p.match(FAV))) {
     const id = Number(m[1]), favorite = !!(body as { favorite?: boolean }).favorite, tid = await tidOf(id);
@@ -89,7 +90,7 @@ export async function changeOf(method: string, path: string, body: unknown, all 
       custom_tags: Object.entries(it.custom_fields ?? {}).map(([key, value]) => ({ key, value: Array.isArray(value) ? value.join("; ") : value })),
     };
     return {
-      op: { ...made, tid: it.track_id || it.youtube_id, body: { ...edit, base } },
+      op: { ...made, tid: trackKey(it), body: { ...edit, base } },
       apply: async (answer) => {
         const tags = edit.custom_tags as { key: string; value: string }[] | undefined;
         let out: LibraryItem | undefined;

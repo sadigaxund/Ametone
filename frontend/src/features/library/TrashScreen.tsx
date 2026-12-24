@@ -13,8 +13,8 @@ import type { TrashRow } from "./select/otherActions";
 import { useRowSelect } from "./select/useRowSelect";
 import { BarButton, ListHeader } from "./ListHeader";
 import { useCrumbs } from "./crumbs";
-import { fmtSize } from "./listMeta";
 import { forgetNow, restoreNow } from "./trashNow";
+import { fmtSize } from "@/util/format";
 
 const daysLeft = (n: number) => (n <= 0 ? "Goes today" : n === 1 ? "1 day left" : `${n} days left`);
 

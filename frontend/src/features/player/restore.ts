@@ -3,12 +3,12 @@ import { phoneDoc } from "@/api/local/db";
 import { asItem } from "@/api/local/library";
 import { isPhoneLibrary } from "@/api/server";
 import { APP_BUILD } from "@/app/appBuild";
-import { trackKey } from "@/features/library/filter";
 import { usePlayer } from "@/stores/playerStore";
 import { loadTrack } from "./engine";
 import { cameBackAlone, keptList } from "./keepList";
 import { lapseModes } from "./modes";
 import { clearResume, readResume } from "./resume";
+import { trackKey } from "@/util/trackKey";
 
 /** Every track this device can play: the library's, and in the app beside a server also the Music Folder's. */
 async function tracks(): Promise<LibraryItem[]> {

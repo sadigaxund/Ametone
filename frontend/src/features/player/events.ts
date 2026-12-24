@@ -19,6 +19,7 @@ import { retryWhilePlaying } from "@/app/retry";
 import { setFileHold } from "@/api/local/fileHold";
 import { audibleIntent } from "./fade";
 import { cutTail } from "./crossfade";
+import { trackKey } from "@/util/trackKey";
 
 const RESUME_SAVE_MS = 3000;
 const STAT_MAX_SECONDS = 30;
@@ -143,7 +144,7 @@ export function initPlayer() {
     if (id == null || !cur || cur.file) return;
     if (Date.now() - lastResumeSave > RESUME_SAVE_MS) {
       lastResumeSave = Date.now();
-      saveResume(id, cur.track_id || cur.youtube_id, el.currentTime);
+      saveResume(id, trackKey(cur), el.currentTime);
     }
     // Count a play past 30 s (or half of a short track), not on the first instant.
     if (getArmedStatId() === id && el.currentTime > Math.min(STAT_MAX_SECONDS, el.duration * 0.5)) countPlay(id);

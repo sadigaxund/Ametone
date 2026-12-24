@@ -3,12 +3,13 @@
 import { create } from "zustand";
 import { trackCoverUrl, type LibraryItem } from "@/api";
 import { idbStore } from "@/util/idb";
+import { trackKey } from "@/util/trackKey";
 
 const SIZE = 600; // px: large enough for the player, small enough to keep beside every track
 const LIST_SIZE = 96; // px, as the lists ask for it
 const run = idbStore("ametone-offline-pictures", "p");
 
-export const pictureKey = (t: LibraryItem) => t.cover_hash || `${t.track_id || t.youtube_id}@${t.updated_at || ""}`;
+export const pictureKey = (t: LibraryItem) => t.cover_hash || `${trackKey(t)}@${t.updated_at || ""}`;
 /** The small picture of a key is stored under this name. */
 const small = (key: string) => `s:${key}`;
 

@@ -11,8 +11,9 @@ import { lapseModes } from "./modes";
 import { clearPress, notePress } from "./press";
 import { readResume } from "./resume";
 import { freeze, me, needsTakeover, noteState, onState, setTaking, stopHere, sharedPlaying, sharedPosition, useShared } from "./shared";
-import { key, snapshot } from "./snapshot";
+import { snapshot } from "./snapshot";
 import { drop } from "./stream";
+import { trackKey } from "@/util/trackKey";
 
 const START_MS = 8000;
 /** The server says within this time whether the player may be taken; else the track plays here at once. */
@@ -193,7 +194,7 @@ async function playAhead(s: SharedState, action: () => void, resume: boolean | u
 
 /** Where the track goes on: where the other device is in it, else the position on screen, else the saved one. */
 function placeOf(track: LibraryItem, s: SharedState): number {
-  if (s.active && s.track_id === key(track)) return sharedPosition(s);
+  if (s.active && s.track_id === trackKey(track)) return sharedPosition(s);
   const saved = readResume();
-  return usePlayerTime.getState().currentTime || (saved?.key === key(track) ? saved.t : 0);
+  return usePlayerTime.getState().currentTime || (saved?.key === trackKey(track) ? saved.t : 0);
 }

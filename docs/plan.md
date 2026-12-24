@@ -239,11 +239,11 @@ The Android app on Google Play, without ads. Start on the owner's word.
   - Once Android ends or freezes the app, the device shows as gone by the rule for signs of life above.
   - A request that got no answer in time is over: a device that wakes later does not start it.
   - Guard: Play On, sent music and a press to a sleeping phone, Standalone and not; a request that is over starts nothing.
-- [ ] **Clean-up of the code, nothing visible changes** (each with the guards of what it touches):
+- [x] **Clean-up of the code, nothing visible changes** (each with the guards of what it touches):
   - one size formatter for `offline/keep.ts`, `library/listMeta.ts`, `library/saveToFolder.ts`; one of `fmtDur` and `fmtDuration`; one helper that opens an IndexedDB store (`pictureStore.ts`, `analysisStore.ts`); `trackKey` in place of its copies
   - unused: `useCurrentTrackId`, `useIsPlaying`, the re-export of `keptKey`
   - comments that say something wrong: `engine.ts` (one audio element), `handover.ts` (every 5 s), `keep.ts` (over the wrong function)
-- [ ] **Less wasted work, measured before and after:** `reconcileAnalyses` loads every stored analysis at each sync only to see that it exists; the pictures' total loads every picture; each row builds its menu while it is closed. Kept only where the numbers show a gain.
+- [x] **Less wasted work, measured before and after:** `reconcileAnalyses` loads every stored analysis at each sync only to see that it exists; the pictures' total loads every picture; each row builds its menu while it is closed. Kept only where the numbers show a gain. Rows keep building their menu: opening a list of 600 tracks takes the same 105 ms of script either way.
 
 ## Later
 

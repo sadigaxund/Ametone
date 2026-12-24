@@ -1,5 +1,5 @@
-// The single global library <audio> element. Plain TS, no React:
-// it keeps playing across view switches because nothing here is tied to a component.
+// The player's two <audio> elements (a crossfade swaps them; `getAudio()` is the one playing now). Not tied to any
+// component, so the music plays on across view switches.
 import { audioUrl, type LibraryItem } from "@/api";
 import { setSource } from "./output";
 import { streamCompact } from "@/features/offline/streaming";

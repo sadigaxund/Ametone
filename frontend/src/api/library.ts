@@ -10,6 +10,7 @@ import { fileSrc } from "./local/native";
 import { phoneFetch } from "./local";
 import { importForm } from "./uploads";
 import { apiDelete, apiGet, apiPatch, apiPost, enc } from "./client";
+import { trackKey } from "@/util/trackKey";
 
 export interface CustomTag {
   key: string;
@@ -233,11 +234,11 @@ export const audioUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "audio_at" 
   if (it.file) return fileSrc(it.file.uri);
   if (it.share) return linkAudioUrl(it.share, it.updated_at || ""); // someone else's link
   // A track uploaded from this phone plays from the phone's file.
-  const own = APP_BUILD ? linkedFile(it.track_id || it.youtube_id) : undefined;
+  const own = APP_BUILD ? linkedFile(trackKey(it)) : undefined;
   if (own) return fileSrc(own.uri);
   // Guests keep updated_at: their audio is cached for a year at the edge, and a re-tagged file under the same address
   // could mix two versions' byte ranges there. Everyone else: the audio version, so a tag edit keeps offline copies.
-  return mediaUrl(`${GUEST ? guestPath(`/api/audio/${it.id}`) : `/library/${it.id}/audio`}?v=${enc(GUEST ? it.updated_at || "" : audioVersion(it))}&t=${enc(it.track_id || it.youtube_id || "")}`);
+  return mediaUrl(`${GUEST ? guestPath(`/api/audio/${it.id}`) : `/library/${it.id}/audio`}?v=${enc(GUEST ? it.updated_at || "" : audioVersion(it))}&t=${enc(trackKey(it) || "")}`);
 };
 
 /** What a row, the player and the lock screen show for a tag the file does not have: display only,

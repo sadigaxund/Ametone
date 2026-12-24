@@ -1,8 +1,9 @@
 import { audioVersion, type LibraryItem, type PlaylistDetail } from "@/api";
 import { itemsForFacet } from "@/features/library/browse/facets";
-import { dynamicTracks, trackKey } from "@/features/library/filter";
+import { dynamicTracks } from "@/features/library/filter";
 import { fileBase, type Quality } from "./names";
 import type { KeptItem, OfflinePrefs } from "./prefs";
+import { trackKey } from "@/util/trackKey";
 
 export interface PlanEntry {
   item: LibraryItem;

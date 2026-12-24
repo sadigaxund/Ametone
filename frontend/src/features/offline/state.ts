@@ -11,6 +11,7 @@ import { makePlan, type Plan } from "./plan";
 import { useOfflinePrefs } from "./prefs";
 import { publish } from "./publish";
 import type { StoredFile } from "./store";
+import { trackKey } from "@/util/trackKey";
 
 export const facts = {
   items: [] as LibraryItem[],
@@ -48,7 +49,7 @@ export function replan(): Plan {
   for (const k of prefs.kept) if (k.kind === "playlist") playlists[k.key] = knownPlaylist(k.key) ?? playlists[k.key]!;
   plan = makePlan({
     items, playlists, sizes, compactSizes, prefs, autoOrder: facts.autoOrder ?? [...here.keys()],
-    onPhone: APP_BUILD ? (it) => !!linkedFile(it.track_id || it.youtube_id) : undefined,
+    onPhone: APP_BUILD ? (it) => !!linkedFile(trackKey(it)) : undefined,
     ahead: aheadIds(), aheadQuality: facts.compact && chosen.streamingQuality === "compact" ? "compact" : "original",
   });
   if (facts.stored && items.length) {

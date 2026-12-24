@@ -11,12 +11,13 @@ import { RowContextMenu, RowMore } from "@/features/library/select/RowContextMen
 import { enqueue, playNext, playRow, usePlayer } from "@/features/player";
 import { BarButton, ListHeader, type Stat } from "@/features/library/ListHeader";
 import { fmtTotal } from "@/features/library/listMeta";
-import { fmtDuration } from "@/features/library/filter";
 import { fmtListen } from "@/features/stats/parts";
 import { EXTEND, useSharedActions } from "./actions";
 import { useCrumbs } from "@/features/library/crumbs";
 import { followText } from "./follow";
 import { editShare, timeLeft, useLinkAction, useShareLinks } from "./links";
+import { fmtDuration } from "@/util/format";
+import { trackKey } from "@/util/trackKey";
 
 const sum = (o: Record<string, number>) => Object.values(o).reduce((a, n) => a + n, 0);
 
@@ -43,11 +44,11 @@ export function SharedLinkView({ token, items, manualPlaylists }: { token: strin
   const run = useLinkAction();
   const { library } = useCrumbs();
   const tracks = useMemo(() => {
-    const byId = new Map(items.map((it) => [it.track_id || it.youtube_id, it]));
+    const byId = new Map(items.map((it) => [trackKey(it), it]));
     // On a Shared list a heart means a guest's heart: `favorite` here is "hearted by a guest", so
     // the toolbar's heart shows those tracks, the ones whose rows carry a heart count.
     return (s?.track_ids ?? []).map((id) => byId.get(id)).filter((x): x is LibraryItem => !!x)
-      .map((it) => ({ ...it, favorite: (s?.hearts[it.track_id || it.youtube_id] ?? 0) > 0 }));
+      .map((it) => ({ ...it, favorite: (s?.hearts[trackKey(it)] ?? 0) > 0 }));
   }, [items, s?.track_ids, s?.hearts]);
   const v = useVisible({ type: "all" }, tracks, { ordered: true });
   // Rows and the player get the real tracks back (their own Favorite), in the order and selection the toolbar made.
@@ -55,7 +56,7 @@ export function SharedLinkView({ token, items, manualPlaylists }: { token: strin
   const shown = useMemo(() => v.visible.map((it) => real.get(it.id) ?? it), [v.visible, real]);
   if (!s || !a) return <EmptyState className="flex-1" title="No such Shared list" description="It may have been removed." />;
   const follows = s.follow ? followText(s) : undefined;
-  const remove = (it: LibraryItem) => void run(() => editShare(s.token, { remove: [it.track_id || it.youtube_id] }));
+  const remove = (it: LibraryItem) => void run(() => editShare(s.token, { remove: [trackKey(it)] }));
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <ListHeader
@@ -103,7 +104,7 @@ interface RowProps { it: LibraryItem; list: LibraryItem[]; index: number; s: Sha
 function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) {
   const current = usePlayer((p) => p.track?.id === it.id);
   const playing = usePlayer((p) => p.track?.id === it.id && p.playing);
-  const id = it.track_id || it.youtube_id;
+  const id = trackKey(it);
   const plays = s.plays[id] ?? 0;
   const hearts = s.hearts[id] ?? 0;
   // Selecting several: the bar's ⋮ has Remove.

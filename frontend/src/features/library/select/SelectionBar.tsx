@@ -6,7 +6,6 @@ import { useSelection } from "@/stores/selection";
 import { openAddTo } from "../AddToSheet";
 import { editShare } from "@/api";
 import { useLinkAction, useShareLinks } from "@/features/share/links";
-import { trackKey } from "../filter";
 import {
   selAddToPlaylist, selEnqueue, selFavorite, selKeepOffline, selNewPlaylist, selPlayNext, selRemoveFromPlaylist, selTrash,
 } from "./selectActions";
@@ -15,6 +14,7 @@ import { selRemoveFromShare } from "./otherActions";
 import { ActionsBar } from "./ActionsBar";
 import { TrashSelectionBar } from "./OtherBars";
 import { ImportSelectionBar } from "./PhoneBar";
+import { trackKey } from "@/util/trackKey";
 
 /** The top bar while rows are selected: bar B for every list (ActionsBar.tsx); each kind brings its own actions. */
 export function SelectionBar() {

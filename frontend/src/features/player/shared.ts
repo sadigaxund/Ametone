@@ -15,6 +15,7 @@ import { lapseModes, noteUsed } from "./modes";
 import { orderWithout } from "./order";
 import { pressedAt } from "./press";
 import { controlling, deviceListed } from "./controlState";
+import { trackKey } from "@/util/trackKey";
 
 interface Shared {
   state: SharedState | null;
@@ -201,7 +202,7 @@ export function libraryItems(): LibraryItem[] {
   return queryClient.getQueryData<{ items: LibraryItem[] }>(["library"])?.items ?? [];
 }
 
-export const keyOf = (t: LibraryItem | null) => t && (t.track_id || t.youtube_id);
+export const keyOf = (t: LibraryItem | null) => t && trackKey(t);
 
 /** Tracks by id; the library is asked again when `wanted` is one this page has not seen yet. */
 export async function findTracks(ids: string[], wanted?: string): Promise<LibraryItem[]> {
@@ -216,7 +217,7 @@ export const findTrack = async (id: string) => (await findTracks([id], id))[0];
 let qid = 1e6;
 /** A list of ids (the server's own unless given) in this player's form: order, queue and modes with it. */
 export function listOf(s: Pick<SharedState, "track_id" | "queue" | "order" | "pos" | "shuffle" | "repeat" | "label">, ids = sharedList) {
-  const byKey = new Map(libraryItems().map((it) => [it.track_id || it.youtube_id, it]));
+  const byKey = new Map(libraryItems().map((it) => [trackKey(it), it]));
   const list = ids.flatMap((k) => byKey.get(k) ?? []);
   const queue: QueueEntry[] = s.queue.flatMap((k) => { const t = byKey.get(k); return t ? [{ qid: ++qid, track: t }] : []; });
   return {

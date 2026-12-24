@@ -12,11 +12,12 @@ import { HeartIcon } from "@/features/player/Transport";
 import { shortCount } from "@/util/count";
 import { linksInPage } from "@/app/openLinks";
 import { asLinkTrack, guestFetch, guestUrl, linkCoverUrl, shareAddress, type GuestLink } from "./link";
-import { heartKey, heartLinkList, heartsOf, takeHearts, useLinkHearts } from "./linkHearts";
+import { heartLinkList, heartsOf, takeHearts, useLinkHearts } from "./linkHearts";
 import { isOwnLink } from "./ownLink";
 import { FOLLOW_GUEST } from "@/features/share/follow";
 import { LinkRow } from "./LinkRow";
 import { isEnded, noteLink, removeLink, saveLink, useSaved } from "./sharedWithMe";
+import { trackKey } from "@/util/trackKey";
 
 export interface LinkInfo {
   title: string;
@@ -99,7 +100,7 @@ export function LinkView({ link: given }: { link: GuestLink }) {
 
   const info = load.state === "ok" ? load.info : null;
   const items = useMemo(
-    () => (info?.items ?? []).map((x) => { const t = asLinkTrack(link, asItem(x)); return { ...t, favorite: !!hearts.mine[heartKey(t)] }; }),
+    () => (info?.items ?? []).map((x) => { const t = asLinkTrack(link, asItem(x)); return { ...t, favorite: !!hearts.mine[trackKey(t)] }; }),
     [info, link, hearts.mine],
   );
   const v = useVisible({ type: "all" }, items, { ordered: true });

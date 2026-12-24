@@ -1,16 +1,13 @@
 import { useOffline } from "@/features/offline/store";
 import type { LibraryItem } from "@/api";
 import type { Stat } from "./ListHeader";
+import { fmtSize } from "@/util/format";
 
 /** "18 h 40 min", "42 min". */
 export function fmtTotal(seconds: number): string {
   const m = Math.round(seconds / 60);
   if (m < 60) return `${m} min`;
   return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
-}
-
-export function fmtSize(bytes: number): string {
-  return bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`;
 }
 
 /** Stat cards of a list header: Tracks, Length, and Size, Plays, Listened when known. */

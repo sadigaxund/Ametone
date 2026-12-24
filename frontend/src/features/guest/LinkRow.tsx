@@ -1,16 +1,17 @@
 import { MoreVertical } from "lucide-react";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, MediaRow } from "my-you-eye";
 import { trackCoverUrl, artistText, trackTitle, type LibraryItem } from "@/api";
-import { fmtDuration } from "@/features/library/filter";
 import { HeartIcon } from "@/features/player/Transport";
 import { enqueue, playList, playNext, usePlayer } from "@/features/player";
 import { shortCount } from "@/util/count";
-import { heartKey, heartLinkTrack } from "./linkHearts";
+import { heartLinkTrack } from "./linkHearts";
+import { fmtDuration } from "@/util/format";
+import { trackKey } from "@/util/trackKey";
 
 /** One track of someone else's link (LinkView): plays from here, its heart counts on the link (as on the web page). */
 export function LinkRow({ t, list, index, title, showHearts, counts }: { t: LibraryItem; list: LibraryItem[]; index: number; title: string; showHearts: boolean; counts: Record<string, number> }) {
   const active = usePlayer((s) => s.track?.id === t.id);
-  const count = counts[heartKey(t)] ?? 0;
+  const count = counts[trackKey(t)] ?? 0;
   const mine = t.favorite;
   return (
     <li className="min-w-0">

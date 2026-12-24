@@ -1,11 +1,21 @@
 // What is on this device: deleted only when confirmed (LIB-71), never greyed (PHN-35), marked as it is (LIB-32), within the
 // budget (SET-16), and it arrives as soon as the server answers.
 // Usage: AMETONE_PYTHON=<python> node frontend/tests/offline-truth-check.mjs <client build> [delete|here|marks|sizes|pictures|cover|bar]
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import path from "node:path";
 import { faultyProxy, loadPlaywright, reporter, serveDir, sleep, startBackend, until } from "./guard-lib.mjs";
 
 const [dir, only] = process.argv.slice(2);
+// Every part changes the library: without a name each runs in a process and on a server of its own, two at a time.
+if (!only) {
+  const left = ["delete", "here", "marks", "sizes", "pictures", "cover", "bar"];
+  let bad = 0;
+  const next = async () => {
+    for (let part; (part = left.shift());) bad += (await new Promise((r) => spawn(process.execPath, [process.argv[1], dir, part], { stdio: "inherit" }).on("exit", r))) ? 1 : 0;
+  };
+  await Promise.all([next(), next()]);
+  process.exit(bad ? 1 : 0);
+}
 const { chromium } = await loadPlaywright();
 const { check, finish } = reporter();
 const site = await serveDir(dir), srv = await startBackend(`offline-${only ?? "all"}`), net = await faultyProxy(srv.base);
@@ -56,26 +66,6 @@ const isList = (u) => u.pathname === `/playlists/${list.id}`;
 const go = async (p, hash) => { await p.evaluate((h) => { location.hash = h; }, hash); await sleep(900); };
 
 const cases = {
-  async delete() {
-    const p = await open({ kept: KEPT });
-    check(await stored(p, 3), "a kept playlist is stored");
-    net.fault = (u) => (isList(u) ? 500 : 0);
-    await p.reload();
-    await sleep(7000);
-    check((await files(p)).n === 3, "the playlist answered with an error: nothing is deleted");
-    net.fault = (u) => (isList(u) ? 404 : 0);
-    await p.reload();
-    await sleep(7000);
-    check((await files(p)).n === 3 && (await keptNow(p)) === 1, "not found, while the list of playlists still has it: nothing is deleted, it stays kept");
-    net.fault = () => 0;
-    const one = (await srv.items()).find((t) => t.title === "Bravo");
-    await srv.api("DELETE", `/playlists/${list.id}/tracks/${encodeURIComponent(one.track_id)}`).catch(() => srv.api("PATCH", `/playlists/${list.id}`, { track_ids: [] }));
-    await p.reload();
-    check(await until(async () => (await files(p)).n < 3, 12000), "a track taken out of the playlist goes");
-    await srv.api("DELETE", `/playlists/${list.id}`);
-    await p.reload();
-    check((await stored(p, 0, 12000)) && (await keptNow(p)) === 0, "a playlist that was deleted goes, and is forgotten");
-  },
   async here() {
     for (const [what, o] of [["the quality changed", { offlineQuality: "compact" }], ["a budget that is too small", { budgetGb: 0.0001 }], ["nothing kept any more", { kept: [] }]]) {
       const p = await open({ kept: KEPT });
@@ -124,9 +114,9 @@ const cases = {
   },
   async sizes() {
     const t0 = Date.now();
-    const p = await open({ kept: KEPT });
+    const p = await open({ kept: [] }); // kept only once the sizes are refused, so nothing is on its way before
     net.fault = (u) => (u.pathname === "/library/sizes" ? 500 : 0);
-    await p.evaluate(async () => { const r = await navigator.storage.getDirectory(); await r.removeEntry("tracks", { recursive: true }).catch(() => {}); });
+    await setPrefs(p, { kept: KEPT });
     await p.reload();
     await sleep(Math.max(0, 9000 - (Date.now() - t0)));
     check((await files(p)).n === 0, "nothing downloads while the sizes are not known");
@@ -224,6 +214,26 @@ const cases = {
       check(full.filled && !room.filled, `${who}: a full budget fills the bar to its end`);
       check(full.alerts === 0 && !/Full/.test(full.text), `${who}: no box (${full.text})`);
     }
+  },
+  async delete() {
+    const p = await open({ kept: KEPT });
+    check(await stored(p, 3), "a kept playlist is stored");
+    net.fault = (u) => (isList(u) ? 500 : 0);
+    await p.reload();
+    await sleep(7000);
+    check((await files(p)).n === 3, "the playlist answered with an error: nothing is deleted");
+    net.fault = (u) => (isList(u) ? 404 : 0);
+    await p.reload();
+    await sleep(7000);
+    check((await files(p)).n === 3 && (await keptNow(p)) === 1, "not found, while the list of playlists still has it: nothing is deleted, it stays kept");
+    net.fault = () => 0;
+    const one = (await srv.items()).find((t) => t.title === "Bravo");
+    await srv.api("DELETE", `/playlists/${list.id}/tracks/${encodeURIComponent(one.track_id)}`).catch(() => srv.api("PATCH", `/playlists/${list.id}`, { track_ids: [] }));
+    await p.reload();
+    check(await until(async () => (await files(p)).n < 3, 12000), "a track taken out of the playlist goes");
+    await srv.api("DELETE", `/playlists/${list.id}`);
+    await p.reload();
+    check((await stored(p, 0, 12000)) && (await keptNow(p)) === 0, "a playlist that was deleted goes, and is forgotten");
   },
 };
 for (const [name, run] of Object.entries(cases)) if (!only || only === name) await run();

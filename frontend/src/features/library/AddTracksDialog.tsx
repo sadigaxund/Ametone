@@ -4,7 +4,7 @@ import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogH
 import { trackCoverUrl, artistText, trackTitle, type LibraryItem } from "@/api";
 import { toastFail } from "@/app/toastFail";
 import { useLibrary } from "./data";
-import { trackKey } from "./filter";
+import { trackKey } from "@/util/trackKey";
 
 const addLabel = (n: number) => (n ? `Add ${n} Track${n === 1 ? "" : "s"}` : "Add Tracks");
 

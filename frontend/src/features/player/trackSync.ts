@@ -5,8 +5,8 @@ import { setFavorite, type LibraryItem } from "@/api";
 import { toastError } from "@/app/toast";
 import { queryClient } from "@/app/queryClient";
 import { usePlayer } from "@/stores/playerStore";
-import { trackKey } from "@/features/library/filter";
 import { followStat } from "./engine";
+import { trackKey } from "@/util/trackKey";
 
 const state = () => usePlayer.getState();
 const patch = (p: Parameters<ReturnType<typeof state>["patch"]>[0]) => state().patch(p);

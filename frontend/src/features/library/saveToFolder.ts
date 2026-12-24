@@ -12,14 +12,15 @@ import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
 import { playDoneSound } from "@/features/ambient/done";
 import { scheduleSync } from "@/features/offline/sync";
+import { fmtSize } from "@/util/format";
+import { trackKey } from "@/util/trackKey";
 
 /** Save to Music Folder is offered: the Android app, on a server. */
 export const canSaveToFolder = () => APP_BUILD && !isPhoneLibrary() && !!phonePlugin();
 
 /** Server tracks of `items` not in the Music Folder yet. */
-export const notInFolder = (items: LibraryItem[]) => items.filter((it) => it.id > 0 && !linkedFile(it.track_id || it.youtube_id));
+export const notInFolder = (items: LibraryItem[]) => items.filter((it) => it.id > 0 && !linkedFile(trackKey(it)));
 
-const fmt = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1024 ** 2))} MB`);
 
 let running = false;
 
@@ -43,7 +44,7 @@ export async function saveToFolder(items: LibraryItem[], what: string) {
   const n = todo.length;
   const ok = await confirm({
     title: `Save ${what} to your Music Folder?`,
-    description: `${n} track${n === 1 ? "" : "s"}${bytes ? `, ${fmt(bytes)}` : ""}, into "${folder.name}". They become files on this phone and play from there. Tracks already in the folder are skipped.`,
+    description: `${n} track${n === 1 ? "" : "s"}${bytes ? `, ${fmtSize(bytes)}` : ""}, into "${folder.name}". They become files on this phone and play from there. Tracks already in the folder are skipped.`,
     confirmLabel: "Save",
   });
   if (!ok) return;
@@ -63,7 +64,7 @@ export async function saveToFolder(items: LibraryItem[], what: string) {
         const d = await phoneDoc();
         const t = trackFrom(d, folder, file);
         d.tracks.push(t);
-        link(d, it.track_id || it.youtube_id, t);
+        link(d, trackKey(it), t);
         saveSoon();
         saved++;
       } catch (e) {

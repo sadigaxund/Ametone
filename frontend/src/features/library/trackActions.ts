@@ -6,8 +6,8 @@ import { queryClient } from "@/app/queryClient";
 import { toastError, toastInfo } from "@/app/toast";
 import { toggleFavorite } from "@/features/player";
 import { libraryKey, playlistKey, playlistsKey } from "./data";
-import { trackKey } from "./filter";
 import { trashNow } from "./trashNow";
+import { trackKey } from "@/util/trackKey";
 
 /** Favorite from a row: at once in the list and the player (`toggleFavorite`, which also flips back on a refusal). */
 export async function toggleFav(item: LibraryItem) {

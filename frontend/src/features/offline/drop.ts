@@ -1,9 +1,9 @@
 import type { LibraryItem } from "@/api";
-import { trackKey } from "@/features/library/filter";
 import { trackPart } from "./here";
 import { fileBase, otherQuality } from "./names";
 import type { Plan } from "./plan";
 import { removeStored, type StoredFile } from "./store";
+import { trackKey } from "@/util/trackKey";
 
 /** Delete what does not belong on this device any more. A whole copy goes only when `sure`: the user's choice or the
  *  server's own answers say so, and none is missing or disagrees. */

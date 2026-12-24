@@ -5,9 +5,10 @@ import { playlistCoverUrl, type LibraryItem, type PlaylistSummary } from "@/api"
 import { AddTracksDialog } from "@/features/library/AddTracksDialog";
 import { BROWSE_FIELDS, customKeys, facetsFor, isNone, itemsForFacet, kindLabel } from "@/features/library/browse/facets";
 import { useFacetCovers } from "@/features/library/browse/useFacetCovers";
-import { dynamicTracks, trackKey } from "@/features/library/filter";
+import { dynamicTracks } from "@/features/library/filter";
 import { openShare, type ShareTarget } from "./ShareDialog";
 import { useChooser } from "./chooserStore";
+import { trackKey } from "@/util/trackKey";
 
 interface Row {
   key: string;

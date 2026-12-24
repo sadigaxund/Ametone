@@ -3,9 +3,9 @@ import { Search } from "lucide-react";
 import { Checkbox, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, SegmentedControl, Button } from "my-you-eye";
 import { trackTitle } from "@/api";
 import { useLibrary, usePlaylists } from "@/features/library/data";
-import { trackKey } from "@/features/library/filter";
 import { sameKept, useOfflinePrefs, type KeptItem } from "@/features/offline/prefs";
 import { toggleKeep } from "@/features/offline/keep";
+import { trackKey } from "@/util/trackKey";
 
 type Kind = "playlist" | "album" | "artist" | "track";
 const KINDS = [

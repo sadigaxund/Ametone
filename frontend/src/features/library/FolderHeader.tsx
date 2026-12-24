@@ -14,8 +14,9 @@ import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { BarButton, ListHeader } from "./ListHeader";
 import { useCrumbs } from "./crumbs";
-import { fmtSize, useListStats } from "./listMeta";
+import { useListStats } from "./listMeta";
 import { usePhoneFolders } from "./phoneFolders";
+import { fmtSize } from "@/util/format";
 
 /** Read one phone folder again (new, changed and removed files), then refresh every list. */
 async function rescan(key: string) {

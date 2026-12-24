@@ -7,11 +7,6 @@ export { usePlayer, type QueueEntry, type SleepMode } from "@/stores/playerStore
 import * as playback from "./playback";
 import { usePlayer } from "@/stores/playerStore";
 
-/** Id of the loaded track (null when nothing is loaded). */
-export const useCurrentTrackId = () => usePlayer((s) => s.track?.id ?? null);
-/** True while the library audio is playing (not paused). */
-export const useIsPlaying = () => usePlayer((s) => s.playing);
-
 // Dev/test only: lets browser tests start playback before the Library view exists.
 if (import.meta.env.DEV || import.meta.env.VITE_KIT) {
   // Test handle.

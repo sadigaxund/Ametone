@@ -4,7 +4,6 @@ import { answersLive, useAway } from "@/api/away";
 import { queryClient } from "@/app/queryClient";
 import { retrying } from "@/app/retry";
 import { playDoneSound } from "@/features/ambient/done";
-import { trackKey } from "@/features/library/filter";
 import { usePlayer } from "@/stores/playerStore";
 import { aheadKey } from "./ahead";
 import { keepAnalysis, reconcileAnalyses } from "./analysisStore";
@@ -19,6 +18,7 @@ import { useOfflinePrefs } from "./prefs";
 import { facts, plan, replan, soon } from "./state";
 import { listStored, removeStored, useOffline } from "./store";
 import type { FromWorker, Job, ToWorker } from "./worker";
+import { trackKey } from "@/util/trackKey";
 
 /** After a track starts, downloads wait this long so the player fills its buffer first. */
 const PLAYBACK_GRACE_MS = 15000;

@@ -1,5 +1,4 @@
 import { useLinkEnd, watchLinkEnd } from "./ending";
-import { fmtDuration } from "@/features/library/filter";
 import { useEffect, useMemo, useState } from "react";
 import { Clock, Heart, MoreVertical, Music } from "lucide-react";
 import { Alert, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Spinner } from "my-you-eye";
@@ -10,11 +9,13 @@ import { HeartIcon } from "@/features/player/Transport";
 import { enqueue, playList, playNext, usePlayer } from "@/features/player";
 import { fmtTotal } from "@/features/library/listMeta";
 import { applyShareBackground } from "./background";
-import { heartKey, guestHeart, guestHeartList, serverHearts, shortCount, useGuestHearts } from "./hearts";
+import { guestHeart, guestHeartList, serverHearts, shortCount, useGuestHearts } from "./hearts";
 import { FOLLOW_GUEST } from "@/features/share/follow";
 import { BarButton, ListHeader } from "@/features/library/ListHeader";
 import { LibraryToolbar } from "@/features/library/LibraryToolbar";
 import { useVisible } from "@/features/library/useVisible";
+import { fmtDuration } from "@/util/format";
+import { trackKey } from "@/util/trackKey";
 
 interface ShareInfo {
   title: string;
@@ -73,7 +74,7 @@ export function GuestView() {
   }, []);
 
   // `favorite` is this guest's heart, so the toolbar's heart shows the tracks they hearted.
-  const items = useMemo(() => (info?.items ?? []).map((x) => asItem({ ...x, favorite: !!mine[heartKey(asItem(x))] })), [info, mine]);
+  const items = useMemo(() => (info?.items ?? []).map((x) => asItem({ ...x, favorite: !!mine[trackKey(asItem(x))] })), [info, mine]);
   const v = useVisible({ type: "all" }, items, { ordered: true });
 
   if (failed || gone) return <EmptyState title="This link has ended." description="Ask whoever shared it for a new one." />;
@@ -113,7 +114,7 @@ export function GuestView() {
       )}
       {items.length > 1 && <LibraryToolbar items={items} v={v} playlistOrder orderLabel="Shared Order" guest />}
       <ul aria-label="Tracks" className="m-0 flex list-none flex-col gap-1 p-0">
-        {v.visible.map((t, i) => <GuestRow key={heartKey(t)} t={t} list={v.visible} index={i} info={info} />)}
+        {v.visible.map((t, i) => <GuestRow key={trackKey(t)} t={t} list={v.visible} index={i} info={info} />)}
       </ul>
       {items.length > 0 && v.visible.length === 0 && <EmptyState title="No matching tracks" description="Clear the search or filters to see them all." />}
     </div>
@@ -121,8 +122,8 @@ export function GuestView() {
 }
 
 function GuestRow({ t, list, index, info }: { t: LibraryItem; list: LibraryItem[]; index: number; info: ShareInfo }) {
-  const mine = useGuestHearts((s) => !!s.mine[heartKey(t)]);
-  const count = useGuestHearts((s) => s.counts[heartKey(t)] ?? 0);
+  const mine = useGuestHearts((s) => !!s.mine[trackKey(t)]);
+  const count = useGuestHearts((s) => s.counts[trackKey(t)] ?? 0);
   const active = usePlayer((s) => s.track?.id === t.id);
   return (
     <li className="min-w-0">

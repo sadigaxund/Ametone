@@ -5,9 +5,9 @@ import { toastError, toastInfo } from "@/app/toast";
 import { useOfflinePrefs } from "@/features/offline/prefs";
 import { enqueue, playNext, toggleFavorite } from "@/features/player";
 import { clearSelection, useSelection } from "@/stores/selection";
-import { trackKey } from "../filter";
 import { addItemToPlaylist, rememberNewPlaylist, removeItemFromPlaylist } from "../trackActions";
 import { trashNow } from "../trashNow";
+import { trackKey } from "@/util/trackKey";
 
 /** Library lists, Unresolved and Shared lists hold tracks (the Trash and Up Next have their own, otherActions.ts). */
 const picked = () => useSelection.getState().items as LibraryItem[];

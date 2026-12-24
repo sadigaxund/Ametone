@@ -145,14 +145,6 @@ export function applySort(items: LibraryItem[], field: string, dir: 1 | -1): Lib
   });
 }
 
-export const trackKey = (it: Pick<LibraryItem, "track_id" | "youtube_id">) => it.track_id || it.youtube_id;
-
-export function fmtDuration(seconds: number | null | undefined): string {
-  if (!seconds && seconds !== 0) return "";
-  const s = Math.round(seconds);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-
 /** Row tooltip: "Added YYYY-MM-DD · N plays · Last played YYYY-MM-DD". */
 export function statsTooltip(it: LibraryItem): string {
   const bits: string[] = [];

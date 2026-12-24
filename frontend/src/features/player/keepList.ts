@@ -1,10 +1,10 @@
 // The list around the resume track, kept on this device: the next start has it, its order, Up Next and the modes again.
 import { GUEST } from "@/app/guest";
 import type { LibraryItem } from "@/api";
-import { trackKey } from "@/features/library/filter";
 import { usePlayer, type PlayerState, type RepeatMode } from "@/stores/playerStore";
 import { borrowed } from "./engine";
 import { identityOrder } from "./order";
+import { trackKey } from "@/util/trackKey";
 
 const KEY = GUEST ? `ametone_resume.list.${GUEST}` : "ametone_resume.list";
 const SAVE_MS = 250;

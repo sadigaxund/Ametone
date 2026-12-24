@@ -4,6 +4,7 @@ import { create } from "zustand";
 import type { LibraryItem } from "@/api";
 import { updateTrack } from "@/features/player/playback";
 import { guestFetch, linkKey, shareOf, type GuestLink } from "./link";
+import { trackKey } from "@/util/trackKey";
 
 export interface LinkHearts {
   mine: Record<string, boolean>;
@@ -16,7 +17,6 @@ const EMPTY: LinkHearts = { mine: {}, counts: {}, list: null };
 
 export const useLinkHearts = create<Record<string, LinkHearts>>(() => ({}));
 
-export const heartKey = (t: Pick<LibraryItem, "track_id" | "youtube_id">) => t.track_id || t.youtube_id;
 export const heartsOf = (s: Record<string, LinkHearts>, l: GuestLink) => s[linkKey(l)] ?? EMPTY;
 
 type Answer = { hearts: Record<string, number>; mine?: Record<string, boolean>; list?: LinkHearts["list"] };
@@ -52,7 +52,7 @@ export function heartLinkTrack(track: LibraryItem) {
   const l = shareOf(track.share);
   const k = linkKey(l);
   const cur = useLinkHearts.getState()[k] ?? EMPTY;
-  const id = heartKey(track);
+  const id = trackKey(track);
   const on = !cur.mine[id];
   useLinkHearts.setState({ [k]: { ...cur, mine: { ...cur.mine, [id]: on } } });
   updateTrack(track.id, (t) => ({ ...t, favorite: on }));

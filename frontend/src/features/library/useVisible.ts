@@ -6,8 +6,9 @@ import { useStatsList } from "@/features/stats/statsList";
 import { useListUi } from "@/stores/libraryUi";
 import { useListSort } from "@/stores/listSorts";
 import { usePlaylistDetail } from "./data";
-import { applyFilters, applySort, DEFAULT_SORT, dynamicTracks, PLAYLIST_ORDER, trackKey } from "./filter";
+import { applyFilters, applySort, DEFAULT_SORT, dynamicTracks, PLAYLIST_ORDER } from "./filter";
 import type { ListSource } from "./route";
+import { trackKey } from "@/util/trackKey";
 
 export interface Visible {
   /** Filtered + sorted tracks: the list on screen and the player's prev/next scope. */

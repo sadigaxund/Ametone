@@ -6,6 +6,7 @@ import type { LibraryItem } from "@/api";
 import { serverFetch } from "@/api/server";
 import { GUEST, guestPath } from "@/app/guest";
 import { updateTrack } from "@/features/player/playback";
+import { trackKey } from "@/util/trackKey";
 
 const KEY = `ametone.guest-hearts.${GUEST ?? ""}`;
 
@@ -25,8 +26,6 @@ function read(): Record<string, boolean> {
 }
 
 export const useGuestHearts = create<Hearts>(() => ({ mine: read(), counts: {}, list: null }));
-
-export const heartKey = (t: Pick<LibraryItem, "track_id" | "youtube_id">) => t.track_id || t.youtube_id;
 
 /** The server's totals, and this browser's hearts as the server knows them (older servers send no `mine`). */
 export function serverHearts(d: { hearts: Record<string, number>; mine?: Record<string, boolean>; list?: Hearts["list"] }) {
@@ -59,7 +58,7 @@ export async function guestHeartList() {
 }
 
 export async function guestHeart(track: LibraryItem) {
-  const id = heartKey(track);
+  const id = trackKey(track);
   const on = !useGuestHearts.getState().mine[id];
   const mine = { ...useGuestHearts.getState().mine, [id]: on };
   useGuestHearts.setState({ mine });

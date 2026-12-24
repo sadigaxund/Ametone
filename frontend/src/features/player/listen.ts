@@ -7,6 +7,7 @@ import { guestFetch, shareOf, type GuestLink } from "@/features/guest/link";
 // finished or was skipped, where it played from and the time to first sound. The server keeps only running totals.
 import type { LibraryItem } from "@/api";
 import { isHere } from "@/features/offline/useStoredIds";
+import { trackKey } from "@/util/trackKey";
 
 interface Listen {
   trackId: string;
@@ -33,7 +34,7 @@ export function beginListen(track: LibraryItem, compact: boolean, autoplay = tru
   if (track.file) return; // an opened file is in no stats
   const stored = isHere(track.id);
   cur = {
-    trackId: track.track_id || track.youtube_id, seconds: 0, played: false, finished: false,
+    trackId: trackKey(track), seconds: 0, played: false, finished: false,
     source: stored ? "device" : compact ? "compact" : "server",
     started: autoplay ? performance.now() : null, ttfs: null, last: null, duration: 0, position: 0,
     link: track.share ? shareOf(track.share) : undefined,

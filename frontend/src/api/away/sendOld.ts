@@ -6,6 +6,7 @@ import { SIGNED_OUT_EVENT } from "../server";
 import { nobody, send, type Outcome } from "./send";
 import { dequeue, type Op } from "./store";
 import { PL } from "./writes";
+import { trackKey } from "@/util/trackKey";
 
 export async function sendOld(ops: Op[], sent: { late: number; refused: number }): Promise<Outcome> {
   let ids: Map<string, number> | null = null;
@@ -29,7 +30,7 @@ export async function sendOld(ops: Op[], sent: { late: number; refused: number }
       if (!ids) {
         const r = await ask("GET", "/library");
         if (typeof r === "string") return r;
-        ids = new Map(((await r.json()) as { items: LibraryItem[] }).items.map((it) => [it.track_id || it.youtube_id, it.id]));
+        ids = new Map(((await r.json()) as { items: LibraryItem[] }).items.map((it) => [trackKey(it), it.id]));
       }
       if (op.tids) body = { ...(body as object), ids: op.tids.map((t) => ids!.get(t)).filter((x) => x !== undefined) };
       const id = op.tid ? ids.get(op.tid) : 0;

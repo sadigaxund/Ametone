@@ -5,6 +5,7 @@ import type { PlaylistDetail, PlaylistSummary } from "../playlists";
 import type { ShareLink } from "../shares";
 import { amend, recallData, remember } from "./store";
 import type { Change } from "./writes";
+import { trackKey } from "@/util/trackKey";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 type Made = { id: string; at: string; method: string; path: string };
@@ -18,7 +19,6 @@ const RESTORE = /^\/library\/trash\/([^/]+)\/restore$/;
 const SHARE_SERVER = ["extend", "end", "slug", "bg"];
 
 const items = async () => (await recallData<{ items: LibraryItem[] }>("/library"))?.items ?? [];
-const tidOf = (it: LibraryItem) => it.track_id || it.youtube_id;
 const lists = (fn: (l: PlaylistSummary[]) => PlaylistSummary[]) => amend<{ items: PlaylistSummary[] }>("/playlists", (d) => ({ ...d, items: fn(d.items) }));
 const rows = (fn: (l: LibraryItem[]) => LibraryItem[]) => amend<{ items: LibraryItem[] }>("/library", (d) => ({ ...d, items: fn(d.items) }));
 /** Make a list's own Change: the op as kept, and how it shows. */
@@ -99,10 +99,10 @@ export async function moreChangeOf(made: Made, body: unknown): Promise<Change | 
   if (method === "DELETE" && (m = p.match(LIB))) {
     const it = (await items()).find((x) => x.id === Number(m![1]));
     if (!it) return null;
-    const tid = tidOf(it);
+    const tid = trackKey(it);
     return change(made, body, async (answer) => {
       await remember(`#trashed/${tid}`, JSON.stringify(it)); // for Restore while still away
-      await rows((l) => l.filter((x) => tidOf(x) !== tid));
+      await rows((l) => l.filter((x) => trackKey(x) !== tid));
       return json(answer ?? { deleted: true, trashed: { track_id: tid } });
     }, { tid });
   }
@@ -110,16 +110,16 @@ export async function moreChangeOf(made: Made, body: unknown): Promise<Change | 
     const tid = decodeURIComponent(m[1]!);
     return change(made, body, async (answer) => {
       const it = (answer as { item?: LibraryItem } | undefined)?.item ?? (await recallData<LibraryItem>(`#trashed/${tid}`));
-      if (it) await rows((l) => [...l.filter((x) => tidOf(x) !== tid), it]);
+      if (it) await rows((l) => [...l.filter((x) => trackKey(x) !== tid), it]);
       return json(answer ?? { restored: true, item: it ?? null });
     });
   }
   if (method === "POST" && (p === "/library/set-aside" || p === "/library/resolve")) {
     const ids = ((b.ids as number[] | undefined) ?? []).map(Number), all = await items();
-    const tids = all.filter((x) => ids.includes(x.id)).map(tidOf);
+    const tids = all.filter((x) => ids.includes(x.id)).map(trackKey);
     const aside = p === "/library/set-aside";
     return change(made, body, async (answer) => {
-      await rows((l) => l.map((x) => (tids.includes(tidOf(x)) ? { ...x, unresolved: aside } : x)));
+      await rows((l) => l.map((x) => (tids.includes(trackKey(x)) ? { ...x, unresolved: aside } : x)));
       return json(answer ?? (aside ? { ids } : { resolved: ids.length, ids }));
     }, { tids });
   }

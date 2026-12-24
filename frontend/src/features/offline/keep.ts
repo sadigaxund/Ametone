@@ -6,11 +6,11 @@ import { useOffline, type Why } from "./store";
 import { isPhoneLibrary } from "@/api/server";
 import { desktop } from "@/app/desktop";
 import { useConfig } from "@/app/configStore";
+import { fmtSize } from "@/util/format";
 
 /** Removing a kept item asks first when it frees at least this much. */
 const ASK_FROM_BYTES = 500 * 1024 ** 2;
 
-const fmtGb = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1024 ** 2))} MB`);
 
 /** The music is on this device already (the phone's own library, or the desktop app playing a folder): nothing is kept or
  *  copied, and rows carry no mark. */
@@ -74,7 +74,7 @@ export async function toggleKeep(item: KeptItem): Promise<void> {
   if (bytes >= ASK_FROM_BYTES) {
     const ok = await confirm({
       title: `Stop keeping "${item.name}" offline?`,
-      description: `Frees up to ${fmtGb(bytes)} on this device. Tracks that are also kept another way stay.`,
+      description: `Frees up to ${fmtSize(bytes)} on this device. Tracks that are also kept another way stay.`,
       confirmLabel: "Stop keeping",
       destructive: true,
     });

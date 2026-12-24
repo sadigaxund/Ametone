@@ -12,9 +12,10 @@ import { StatsHeader } from "./StatsHeader";
 import { FolderHeader } from "./FolderHeader";
 import { useCrumbs } from "./crumbs";
 import { useShareAvailable } from "@/features/share/available";
-import { fmtSize, useListStats } from "./listMeta";
+import { useListStats } from "./listMeta";
 import { removePlaylist } from "./playlistActions";
 import { paths, type ListSource } from "./route";
+import { fmtSize } from "@/util/format";
 
 interface Props {
   source: ListSource;

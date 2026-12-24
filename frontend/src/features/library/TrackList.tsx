@@ -15,9 +15,9 @@ import { toastFail } from "@/app/toastFail";
 import { useRoute } from "@/app/router";
 import { useListUi } from "@/stores/libraryUi";
 import { playlistKey } from "./data";
-import { trackKey } from "./filter";
 import { TrackRow } from "./TrackRow";
 import type { Visible } from "./useVisible";
+import { trackKey } from "@/util/trackKey";
 
 export function TrackListSkeleton() {
   return (

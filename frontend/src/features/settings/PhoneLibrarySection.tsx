@@ -11,10 +11,10 @@ import { exportBackup, importBackup } from "@/api/local/backup";
 import { confirm } from "@/app/confirm";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
-import { fmtSize } from "@/features/library/listMeta";
 import { Desc } from "./Desc";
 import { PublicAddressRow } from "./PublicAddressRow";
 import { ServerRow } from "./ServerRow";
+import { fmtSize } from "@/util/format";
 
 /** Refresh every list after the phone library changed. */
 function useRefresh() {

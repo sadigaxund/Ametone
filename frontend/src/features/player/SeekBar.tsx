@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { SeekBar as Bar } from "my-you-eye";
 import { usePlayerTime } from "@/stores/playerStore";
 import { seek } from "./playback";
-import { fmtDur } from "./format";
+import { fmtDuration } from "@/util/format";
 
 /** Seek bar with elapsed and total time. Scrubbing moves only the playhead; the seek happens on release, and the playhead
  *  holds there until playback reports the new position. */
@@ -25,7 +25,7 @@ export function SeekBar() {
     <div className="flex min-w-0 flex-col gap-1 [--color-slider-track:var(--color-secondary)]">
       <Bar
         aria-label="Seek" min={0} max={duration || 0} step={1} keyStep={5} pageStep={30} value={value} disabled={!duration}
-        formatValue={(v) => `${fmtDur(v) || "0:00"}`}
+        formatValue={(v) => `${fmtDuration(v) || "0:00"}`}
         onValueChange={setDrag}
         onValueCommit={(v) => {
           setDrag(null);
@@ -34,8 +34,8 @@ export function SeekBar() {
         }}
       />
       <div className="flex justify-between text-xs tabular-nums text-muted">
-        <span>{fmtDur(value) || "0:00"}</span>
-        <span>{fmtDur(duration) || "0:00"}</span>
+        <span>{fmtDuration(value) || "0:00"}</span>
+        <span>{fmtDuration(duration) || "0:00"}</span>
       </div>
     </div>
   );
