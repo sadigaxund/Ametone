@@ -9,6 +9,8 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.24] - 2026-12-25
+
 ### Upgrading
 - Update the server and restart it: which devices are there is told by the server.
 

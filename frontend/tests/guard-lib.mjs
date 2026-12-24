@@ -49,7 +49,7 @@ export async function startBackend(label, extra = {}) {
   delete env.AMETONE_PLUGINS; // no plugins from the shell
   Object.assign(env, extra); // undefined leaves one out
   const run = () => spawn(process.env.AMETONE_PYTHON || "python3",
-    ["-m", "uvicorn", "ametone.app:app", "--app-dir", path.join(REPO, "backend"), "--host", "127.0.0.1", "--port", String(port)],
+    ["-m", "uvicorn", "ametone.app:app", "--app-dir", path.join(REPO, "backend"), "--host", "127.0.0.1", "--port", String(port), "--timeout-keep-alive", "60"],
     { env, stdio: ["ignore", fs.openSync(path.join(dir, "server.log"), "a"), fs.openSync(path.join(dir, "server.log"), "a")] });
   let child = run();
   const base = `http://127.0.0.1:${port}`;

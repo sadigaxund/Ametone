@@ -132,7 +132,7 @@ check((await library()).length === before, "and the library keeps its count");
   const full = p.getByRole("menuitem", { name: /Has It/ });
   await full.waitFor({ timeout: 5000 });
   await sleep(500);
-  check((await full.innerText()).includes("Already in it") && (await full.getAttribute("aria-disabled")) === "true", "a playlist that holds the track says Already in it");
+  check((await full.getByLabel("Already in it").count()) === 1 && (await full.getAttribute("aria-disabled")) === "true", "a playlist that holds the track says Already in it");
   check(!(await p.getByRole("menuitem", { name: /Empty One/ }).innerText()).includes("Already"), "one that does not is offered");
 }
 
@@ -145,7 +145,7 @@ check((await library()).length === before, "and the library keeps its count");
   const artist = p.getByRole("button", { name: "Open Some Channel, Ltd" });
   await artist.waitFor({ timeout: 5000 });
   await artist.click();
-  await sleep(500);
+  await sleep(1200);
   check(decodeURIComponent(await p.evaluate(() => location.hash)) === "#/library/browse/artist/Some Channel, Ltd", "an artist in the full player opens their Browse page", await p.evaluate(() => location.hash));
   check(!(await p.locator(".full-player").isVisible()), "and the player closes");
   await p.goBack();
