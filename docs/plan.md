@@ -223,6 +223,11 @@ The Android app on Google Play, without ads. Start on the owner's word.
   - Guard: a picture that fails for 3 s as a track starts is sharp within 2 s of the next try; one of three pictures always failing leaves the other two stored; no address opens after Clear.
 - [ ] **Downloads go on as soon as the server answers.** A server busy for some seconds at the start leaves kept tracks at "0 of 3" for up to 10 minutes: the sizes are asked for at a sync and then only at the 10-minute round (`need` and `round` in `sync.ts`). To build: ask again by the shared schedule. Guard: sizes failing for the first 9 s, everything is stored within 15 s after.
 
+- [ ] **A menu entry that cannot work is greyed, in its place.** Phone and computer.
+  - **Edit** in the player's menu, for a track whose file the server cannot find (`track.missing`, ignored by `PlayerMenu.tsx`; the list's menu knows it): greyed until the file is found. The track still plays from this device's copy.
+  - **Go to Album** for a phone track beside a server, when the server's library has no such album: greyed. With the album there it opens as now; Edit and Upload and Add To stay.
+  - Guard: both entries in the player's menu, phone and computer, with and without the file or the album.
+
 ## Later
 
 Ideas kept for later. Not started until the owner says so.
