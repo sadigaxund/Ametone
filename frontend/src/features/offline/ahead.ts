@@ -5,8 +5,6 @@ import { usePlayer } from "@/stores/playerStore";
 
 export const AHEAD = 2;
 
-/** Play-ahead copies complete on this device (the Android app plays stored copies only from what is known complete). */
-export const aheadReady = new Set<number>();
 export const BEHIND = 2;
 
 /** Library ids (server tracks only) to keep ahead and behind the playing track, nearest first. */

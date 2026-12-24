@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Input, SegmentedControl, SettingsRow, SettingsSection, Switch } from "my-you-eye";
+import { Button, Input, SegmentedControl, SettingsRow, SettingsSection, Switch } from "my-you-eye";
 import { confirm } from "@/app/confirm";
 import { useConfig } from "@/app/configStore";
 import { phonePlugin } from "@/api/local/native";
 import { toastInfo } from "@/app/toast";
 import { useFilesHere, useKeepAvailable } from "@/features/offline/keep";
-import { keptKey } from "@/features/offline/plan";
 import { useOfflinePrefs, type OfflinePrefs } from "@/features/offline/prefs";
 import { useOffline } from "@/features/offline/store";
 import { clearDeviceCache } from "./deviceCache";
@@ -37,7 +36,6 @@ export function StorageSection() {
   const prefs = useOfflinePrefs();
   const usage = useOffline((s) => s.usage);
   const missing = useOffline((s) => s.missingBytes);
-  const keptStats = useOffline((s) => s.kept);
   const compact = !!useConfig((s) => s.config?.compact);
   // An older app has no freeSpace: its call fails, and no number shows.
   const phoneFree = useQuery({
@@ -64,7 +62,6 @@ export function StorageSection() {
     );
   }
   const used = usage.kept + usage.auto;
-  const waitingItem = prefs.kept.find((k) => keptStats[keptKey(k)]?.waiting);
 
   const removeAll = async () => {
     const ok = await confirm({
@@ -84,12 +81,7 @@ export function StorageSection() {
       actions={<Button variant="secondary" size="sm" disabled={used === 0} onClick={() => void removeAll()}>Clear</Button>}
     >
       <div className="flex min-w-0 flex-col">
-        <OfflineMeter kept={usage.kept} auto={usage.auto} budget={prefs.budgetGb * 1024 ** 3} phoneFree={phoneFree.data ?? null} />
-        {missing > 0 && waitingItem && (
-          <Alert variant="warning" size="sm" className="mb-2">
-            {waitingItem.name} needs {fmtBytes(missing)} more. Raise the budget{compact ? ", switch Offline Quality to Compact" : ""}, or keep fewer items.
-          </Alert>
-        )}
+        <OfflineMeter kept={usage.kept} auto={usage.auto} waiting={missing} budget={prefs.budgetGb * 1024 ** 3} phoneFree={phoneFree.data ?? null} />
       </div>
       <SettingsRow label="Offline Budget" controlWidth="auto" description={<Desc>Kept items first, then automatic copies.</Desc>}>
         <BudgetInput value={prefs.budgetGb} onChange={(budgetGb) => prefs.set({ budgetGb })} />

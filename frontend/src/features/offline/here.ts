@@ -1,28 +1,27 @@
 import { audioVersion, type LibraryItem } from "@/api";
 import { trackKey } from "@/features/library/filter";
 import { fileBase, type Quality } from "./names";
-import type { Plan } from "./plan";
 import { useOfflinePrefs } from "./prefs";
 import type { StoredFile } from "./store";
 
-/** The tracks with a complete copy on this device, told from its files alone, and how large they are. */
-export function tracksHere(items: LibraryItem[], stored: StoredFile[], quality: Quality): { ids: number[]; sizes: Record<string, number> } {
+/** The whole copies of each track on this device, by quality, told from the files alone. */
+export type Here = Map<number, Partial<Record<Quality, number>>>;
+
+export function filesPerTrack(items: LibraryItem[], stored: StoredFile[]): Here {
   const have = new Map(stored.filter((f) => f.complete).map((f) => [f.base, f.have]));
-  const ids: number[] = [], sizes: Record<string, number> = {};
+  const out: Here = new Map();
+  if (!have.size) return out;
   for (const it of items) {
-    const size = have.get(fileBase(trackKey(it), audioVersion(it), quality));
-    if (size === undefined) continue;
-    ids.push(it.id);
-    sizes[String(it.id)] = size;
+    if (it.id <= 0) continue;
+    const base = fileBase(trackKey(it), audioVersion(it), "original");
+    const original = have.get(base), compact = have.get(base.replace(/original$/, "compact"));
+    if (original !== undefined || compact !== undefined) out.set(it.id, { original, compact });
   }
-  return { ids, sizes };
+  return out;
 }
 
-/** The plan's files that are on disk, whole or in part. */
-export const filesOf = (p: Plan, stored: StoredFile[]) => {
-  const bases = new Set(p.entries.map((e) => e.base));
-  return new Map(stored.filter((f) => bases.has(f.base)).map((f) => [f.base, f]));
-};
+/** The part of a file's name that names its track, whatever its version and quality. */
+export const trackPart = (base: string) => base.split("_")[0]!;
 
 /** On mobile data with "Wi-Fi Only", nothing downloads (only Android tells the two apart). */
 export function networkAllows(): boolean {

@@ -82,6 +82,8 @@ const noteAndSend = (r: Response) => void note(r).then((ok) => { if (ok) void se
 // Opening from memory: a known server's remembered lists show at once while one check asks it; no answer within 3 s is
 // away. A server never seen is asked first, for at most 3 s.
 let fresh = false; // the server has answered since this page started
+/** Do answers come from the server itself now, not from what this device remembers? */
+export const answersLive = () => !useAway.getState().away && (!REMOTE_PAGE || fresh);
 let freshUntaken = false; // that answer came after opening from memory, and the lists have not reloaded for it yet
 let checking: Promise<boolean> | null = null;
 /** Fired when the server answers after the app opened from memory: lists and the config load again in place. */

@@ -16,10 +16,10 @@ export interface PlanEntry {
 export interface Plan {
   /** What should be on this device, in download order (kept first). */
   entries: PlanEntry[];
-  /** Kept tracks that do not fit the budget: they keep streaming. */
-  waiting: Set<number>;
-  /** Per kept item ("kind:key"): its tracks, how many wait, and the bytes they need. */
-  keptStats: Record<string, { ids: number[]; waiting: number; bytes: number }>;
+  /** Kept tracks that cannot come now: no room in the budget, or the server has not said how large they are. */
+  waiting: Map<number, "space" | "server">;
+  /** Per kept item ("kind:key"): its tracks and the bytes they need. */
+  keptStats: Record<string, { ids: number[]; bytes: number }>;
   /** Bytes the kept items need beyond the budget. */
   missingBytes: number;
   /** Tracks already on this device as the phone's own files (uploaded from it): never downloaded. */
@@ -56,9 +56,10 @@ export function resolveKept(k: KeptItem, items: LibraryItem[], playlists: Record
 export function makePlan(input: {
   items: LibraryItem[];
   playlists: Record<string, PlaylistDetail>;
-  sizes: Record<string, number>;
+  /** Bytes per track id; one that is not known yet is not downloaded. */
+  sizes: Record<string, number | undefined>;
   /** Sizes of Compact copies already made; others are estimated from the duration (160 kbps). */
-  compactSizes?: Record<string, number>;
+  compactSizes?: Record<string, number | undefined>;
   autoOrder: number[];
   prefs: OfflinePrefs;
   /** Is this track on the phone as its own file? */
@@ -69,12 +70,12 @@ export function makePlan(input: {
 }): Plan {
   const { items, playlists, sizes, compactSizes = {}, autoOrder, prefs, onPhone, ahead = [], aheadQuality = "original" } = input;
   const sizeOf = (it: LibraryItem, q: Quality) =>
-    q === "compact" ? (compactSizes[it.id] ?? Math.round((it.duration || 0) * 20000)) : sizes[it.id];
+    q === "compact" ? (compactSizes[it.id] ?? (Math.round((it.duration || 0) * 20000) || undefined)) : sizes[it.id];
   const budget = Math.max(0, prefs.budgetGb) * 1024 ** 3;
   const byId = new Map(items.map((it) => [it.id, it]));
   const entries: PlanEntry[] = [];
   const taken = new Set<number>();
-  const waiting = new Set<number>();
+  const waiting: Plan["waiting"] = new Map();
   const keptStats: Plan["keptStats"] = {};
   let used = 0;
   let missing = 0;
@@ -83,18 +84,21 @@ export function makePlan(input: {
   for (const k of prefs.kept) {
     // One quality for everything kept (a per-item choice from older versions is ignored).
     const quality = prefs.offlineQuality;
-    const stat = { ids: [] as number[], waiting: 0, bytes: 0 };
+    const stat = { ids: [] as number[], bytes: 0 };
     keptStats[keptKey(k)] = stat;
     for (const it of resolveKept(k, items, playlists)) {
       stat.ids.push(it.id);
       if (local.has(it.id)) continue;
-      const size = sizeOf(it, quality) ?? 0;
-      stat.bytes += size;
-      if (taken.has(it.id)) continue;
-      if (waiting.has(it.id) || used + size > budget) {
-        if (!waiting.has(it.id)) missing += size;
-        waiting.add(it.id);
-        stat.waiting++;
+      const size = sizeOf(it, quality);
+      stat.bytes += size ?? 0;
+      if (taken.has(it.id) || waiting.has(it.id)) continue;
+      if (size === undefined) {
+        waiting.set(it.id, "server");
+        continue;
+      }
+      if (used + size > budget) {
+        missing += size;
+        waiting.set(it.id, "space");
         continue;
       }
       taken.add(it.id);

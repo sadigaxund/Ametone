@@ -12,10 +12,13 @@ export interface StoredFile {
 }
 
 export type TrackState = "stored" | "downloading" | "waiting";
+/** What a waiting track waits for. */
+export type Why = "space" | "wifi" | "server";
 
 /** Offline state of one track, for the S3 mark and the list headers. */
 export interface TrackStatus {
   state: TrackState;
+  why?: Why;
   /** "kept": you chose it (pink); "auto": an automatic copy (grey). */
   /** folder: a file in the Music Folder on this phone (linked to the server track): plays from it, never copied. */
   origin: "kept" | "auto" | "folder";
@@ -28,9 +31,12 @@ interface OfflineState {
   supported: boolean;
   /** This start has looked at what is stored: until then nothing is called missing. */
   known: boolean;
+  /** Tracks whole on this device, told from its files alone: they always play and are never greyed. */
+  here: Set<number>;
+  /** The marks. */
   byTrack: Record<number, TrackStatus>;
   usage: { kept: number; auto: number };
-  /** Per kept item ("kind:key"): tracks stored, total, still waiting for space. */
+  /** Per kept item ("kind:key"): tracks stored, total, still waiting. */
   kept: Record<string, { stored: number; total: number; waiting: number; bytes: number; ids: number[] }>;
   /** Bytes the kept items need beyond the budget (0 when everything fits). */
   missingBytes: number;
@@ -42,6 +48,7 @@ interface OfflineState {
 export const useOffline = create<OfflineState>((set) => ({
   supported: typeof navigator !== "undefined" && !!navigator.storage?.getDirectory,
   known: typeof navigator === "undefined" || !navigator.storage?.getDirectory,
+  here: new Set(),
   byTrack: {},
   usage: { kept: 0, auto: 0 },
   kept: {},

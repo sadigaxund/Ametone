@@ -178,14 +178,14 @@ The Android app on Google Play, without ads. Start on the owner's word.
 
 ## Fixes from the code review
 
-- [ ] **An offline copy is deleted only after an explicit "this is gone", never because an answer is missing.** Today a kept playlist the server fails to answer for counts as empty and its copies are deleted (`sync()` in `features/offline/sync.ts`, `resolveKept` in `plan.ts`), and one 404, from whatever answered, makes the app forget the kept playlist.
+- [x] **An offline copy is deleted only after an explicit "this is gone", never because an answer is missing.** Today a kept playlist the server fails to answer for counts as empty and its copies are deleted (`sync()` in `features/offline/sync.ts`, `resolveKept` in `plan.ts`), and one 404, from whatever answered, makes the app forget the kept playlist.
   - A finished copy goes only when it is no longer kept on this device by the user's own choice (Don't Keep, Clear, a smaller budget, Automatic Copies off), or when the server confirms it.
   - The server confirms a deleted playlist with two answers that agree: the playlist itself is not found, and the full list of playlists, answered by the same server (`server_id`), does not have it. A track left a playlist when the playlist's own answer no longer has it.
   - Any error, no answer, or two answers that do not agree: nothing finished is deleted and nothing is forgotten in that round, and it is asked again later.
   - Automatic copies: nothing finished is deleted while the server's lists of tracks and sizes do not agree (the `behind` check tests the server's own sizes, not this device's).
   - Guard: a kept playlist answered with 500, with a 404 while the list still has it, and really deleted. Copies stay in the first two and go in the third.
 
-- [ ] **A track whose file is on this device is never greyed out and always plays**, whatever the settings, the budget or the server say. Greyed only when it really cannot play: no file here and no way to get it.
+- [x] **A track whose file is on this device is never greyed out and always plays**, whatever the settings, the budget or the server say. Greyed only when it really cannot play: no file here and no way to get it.
   - Today "is it here" is read from what the plan wants (`byTrack` from `publish.ts`), not from the files: after a change of Offline Quality the other quality counts as missing, and without the server the budget can push stored tracks out (`tracksHere` in `here.ts`, `makePlan` in `plan.ts`).
   - To build: one answer for "is it here" from the files alone, in either quality, used wherever a track shows or is chosen (`TrackRow.tsx`, `playback.ts` `gone`, `listen.ts`, `useStoredIds.ts`, the marks, the kept lists' counts). The plan only decides what to download or remove.
   - Storage & Offline counts every stored file, also one waiting to be replaced.
@@ -209,27 +209,27 @@ The Android app on Google Play, without ads. Start on the owner's word.
   - A change of the server (restart). PLY-57 is updated with it.
   - Guard: closed tab, page left, web client closed, killed process, dropouts of 1, 3, 8 and 15 s (never Not Answering), behind a proxy too; the Android app swiped away and ended by the system, on Waydroid.
 
-- [ ] **The offline marks say what is true now, at once.**
+- [x] **The offline marks say what is true now, at once.**
   - "Downloading" and the pulse only while downloads can run. On mobile data with Wi-Fi Only every kept track pulses "Downloading for offline (0%)" today (`publish.ts` calls everything not stored "downloading"). Else the waiting mark there is: the amber arrow, still, with the reason: "Waiting for space", "Waiting for Wi-Fi", "Waiting for the server". The same on a list's Keep Offline button.
   - Settings › Storage & Offline says it in one line, for phones, which have no hover: "3 tracks wait for Wi-Fi".
   - A press on Keep Offline or Don't Keep changes the mark at once, from this device alone. Today it follows the next sync, which asks the server first: 0.3 s with a working server, still the old mark after 9 s with a silent one. The same after a change of a kept list, of Favorites (3 s today) or of the settings.
   - LIB-32 is updated with it.
   - Guard: marks on mobile data with Wi-Fi Only and with Any Network, on Wi-Fi, and with the server silent and gone; a mark follows a press within 0.1 s in each.
 
-- [ ] **Pictures arrive in the end, whatever failed on the way.** All reproduced in a test library.
+- [x] **Pictures arrive in the end, whatever failed on the way.** All reproduced in a test library.
   - **The player's picture stays blurry** after one failed request: the full picture is asked for once per track, again only after Library Away (`onError` and `SERVER_BACK_EVENT` in `PlayerCover.tsx`); pictures cut for 3 s as a track starts leave the 96 px one until the player is closed and opened. To build: ask again by the shared schedule (1, 2, 5, 10 s, then every 10 s while the player is on screen), and show this device's own copy as soon as it is stored, also when that happens while the track plays.
   - **One picture the server cannot give stops all the others from being stored** (`reconcilePictures` in `pictureStore.ts` returns at the first answer that is neither OK nor 404): skip it, store the rest, ask for it again at the next sync.
   - **A removed small picture stays in memory** until a restart (`setSmall` and `clearPictures` never revoke the address): revoke it when it goes.
   - Guard: a picture that fails for 3 s as a track starts is sharp within 2 s of the next try; one of three pictures always failing leaves the other two stored; no address opens after Clear.
-- [ ] **Downloads go on as soon as the server answers.** A server busy for some seconds at the start leaves kept tracks at "0 of 3" for up to 10 minutes: the sizes are asked for at a sync and then only at the 10-minute round (`need` and `round` in `sync.ts`). To build: ask again by the shared schedule. Guard: sizes failing for the first 9 s, everything is stored within 15 s after.
+- [x] **Downloads go on as soon as the server answers.** A server busy for some seconds at the start leaves kept tracks at "0 of 3" for up to 10 minutes: the sizes are asked for at a sync and then only at the 10-minute round (`need` and `round` in `sync.ts`). To build: ask again by the shared schedule. Guard: sizes failing for the first 9 s, everything is stored within 15 s after.
 
-- [ ] **A menu entry that cannot work is greyed, in its place.** Phone and computer.
+- [x] **A menu entry that cannot work is greyed, in its place.** Phone and computer.
   - **Edit** in the player's menu, for a track whose file the server cannot find (`track.missing`, ignored by `PlayerMenu.tsx`; the list's menu knows it): greyed until the file is found. The track still plays from this device's copy.
   - **Go to Album** for a phone track beside a server, when the server's library has no such album: greyed. With the album there it opens as now; Edit and Upload and Add To stay.
   - Guard: both entries in the player's menu, phone and computer, with and without the file or the album.
 
-- [ ] **Kept music never goes over the budget.** A new track whose size the server did not say counts as 0 and is downloaded (`makePlan` in `plan.ts`): 9.6 MB stored with a budget of 2 MB. To build: a track of unknown size is not downloaded; it waits, and its size is asked for by the shared schedule. Guard: a full budget and a new track while the sizes fail; nothing more is stored.
-- [ ] **A full budget shows in the bar, not in a box** (Settings › Storage & Offline, phone and computer the same).
+- [x] **Kept music never goes over the budget.** A new track whose size the server did not say counts as 0 and is downloaded (`makePlan` in `plan.ts`): 9.6 MB stored with a budget of 2 MB. To build: a track of unknown size is not downloaded; it waits, and its size is asked for by the shared schedule. Guard: a full budget and a new track while the sizes fail; nothing more is stored.
+- [x] **A full budget shows in the bar, not in a box** (Settings › Storage & Offline, phone and computer the same).
   - While tracks wait for space the bar is filled to the end: Kept and Automatic keep their colours, the rest is the warning colour, and the "1.93 GB of 2.00 GB" above it takes the warning colour too. No warning box and no "Full".
   - The numbers under the bar stand in two even columns, name left and value right: Kept, Automatic, Budget Left, Waiting. All four are always there; Waiting is muted with "0 MB" while nothing waits. Nothing comes or goes with the state.
   - Guard: the same elements at the same places with and without waiting tracks, phone and computer.

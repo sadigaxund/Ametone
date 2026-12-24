@@ -1,6 +1,7 @@
 /** Download worker for offline tracks: 1 MB Range requests written into OPFS, resumed from what is on disk. `hold` (a
  *  track is loading) aborts the current request, so playback gets the whole link. */
 import { OFFLINE_DIR } from "./names";
+import { STEPS } from "@/app/retry";
 
 export interface Job {
   base: string;
@@ -29,6 +30,7 @@ const CHUNK = 1 << 20;
 const post = (m: FromWorker) => (self as unknown as Worker).postMessage(m);
 
 let queue: Job[] = [];
+let missed = 0; // failures in a row: the pause grows like everywhere (app/retry.ts)
 let hold = false;
 let running = false;
 let abort: AbortController | null = null;
@@ -67,12 +69,14 @@ async function run() {
       }
       const job = queue[0]!;
       try {
-        if (await fetchJob(job)) queue = queue.filter((j) => j.base !== job.base);
+        const whole = await fetchJob(job);
+        missed = 0;
+        if (whole) queue = queue.filter((j) => j.base !== job.base);
       } catch (err) {
         if ((err as Error).name === "AbortError") continue;
         post({ type: "error", base: job.base, message: String((err as Error).message || err) });
         queue = [...queue.filter((j) => j.base !== job.base), job]; // try the others first
-        await sleep(15000);
+        await sleep(STEPS[Math.min(missed++, STEPS.length - 1)]!);
       }
     }
     post({ type: "idle" });

@@ -11,7 +11,8 @@ import { openShare, type ShareTarget } from "@/features/share/ShareDialog";
 import { AmbientBackdrop, Button, ButtonGroup, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ScrollArea, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { playList, playShuffled } from "@/features/player";
-import { toggleKeep, useIsKept, useKeepAvailable, useKeptFraction, useKeptProgress } from "@/features/offline/keep";
+import { toggleKeep, useIsKept, useKeepAvailable, useKeptFraction, useKeptProgress, useKeptWhy } from "@/features/offline/keep";
+import { WAITING } from "@/features/offline/useTrackOffline";
 import type { KeptItem } from "@/features/offline/prefs";
 
 /** One step of the header's breadcrumb; with `onClick` it is a link. */
@@ -213,13 +214,14 @@ function KeepSegment({ item }: { item: KeptItem }) {
   const kept = useIsKept(item.kind, item.key);
   const p = useKeptProgress(item.kind, item.key);
   const fraction = useKeptFraction(item.kind, item.key);
+  const why = useKeptWhy(item.kind, item.key);
   if (!available) return null;
   const done = kept && !!p && p.total > 0 && p.stored >= p.total;
   const pct = kept ? Math.min(99, Math.floor(fraction * 100)) : 0;
-  const label = !kept ? "Keep offline" : done ? "Kept offline. Click to stop keeping it" : `Downloading for offline (${pct}%)`;
+  const label = !kept ? "Keep offline" : done ? "Kept offline. Click to stop keeping it" : why ? WAITING[why] : `Downloading for offline (${pct}%)`;
   return (
     <BarButton label={label} pressed={kept} onClick={() => void toggleKeep(item)}>
-      <ArrowDownToLine aria-hidden className={kept ? `text-primary ${done ? "" : "offline-pulse"}` : undefined} />
+      <ArrowDownToLine aria-hidden className={!kept ? undefined : done ? "text-primary" : why ? "text-warning" : "text-primary offline-pulse"} />
     </BarButton>
   );
 }

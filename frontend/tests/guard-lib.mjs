@@ -2,6 +2,7 @@
 // Needs ffmpeg, a built UI and a Python with the backend's packages (AMETONE_PYTHON).
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -111,4 +112,42 @@ export function desktopEnv(extra = {}) {
   const env = { ...process.env, XDG_SESSION_TYPE: "x11", ELECTRON_OZONE_PLATFORM_HINT: "x11", XDG_RUNTIME_DIR: runtime, AMETONE_NO_DEFAULT_PLUGINS: "1", ...extra };
   for (const k of ["WAYLAND_DISPLAY", "WAYLAND_SOCKET", "SAVE_DIRECTORY", "REMOTE_URLS"]) delete env[k];
   return env;
+}
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2" };
+const listen = (srv) => new Promise((r) => srv.listen(0, "127.0.0.1", () => r(`http://127.0.0.1:${srv.address().port}`)));
+
+/** Serve a built page (the client or app build) on its own address. */
+export function serveDir(dir) {
+  return listen(http.createServer((q, r) => {
+    const p = decodeURIComponent(q.url.split("?")[0]), f = path.join(dir, p === "/" ? "index.html" : p);
+    if (!fs.existsSync(f)) return r.writeHead(404).end();
+    r.writeHead(200, { "content-type": TYPES[path.extname(f)] ?? "application/octet-stream" });
+    fs.createReadStream(f).pipe(r);
+  }));
+}
+
+/** A proxy before a server that can fail: `net.fault(url, method)` answers "cut", "silent", a status, or nothing (it passes).
+ *  `net.cut()` drops the open connections. */
+export async function faultyProxy(base) {
+  const to = new URL(base), net = { fault: () => 0 };
+  const srv = http.createServer((q, r) => {
+    const h = net.fault(new URL(q.url, "http://x"), q.method);
+    if (h === "cut") return q.socket.destroy();
+    if (h === "silent") return;
+    if (h) return q.resume(), r.writeHead(h, { "access-control-allow-origin": "*", "content-type": "application/json" }).end('{"detail":"no"}');
+    const up = http.request({ host: to.hostname, port: to.port, path: q.url, method: q.method, headers: { ...q.headers, host: to.host } }, (a) => { r.writeHead(a.statusCode, a.headers); a.pipe(r); });
+    up.on("error", () => r.destroy());
+    r.on("close", () => up.destroy());
+    q.pipe(up);
+  });
+  net.base = await listen(srv);
+  net.cut = () => srv.closeAllConnections();
+  return net;
+}
+
+/** Wait until `fn` is true, at most `ms`; answers whether it was. */
+export async function until(fn, ms = 15000, every = 100) {
+  for (const t0 = Date.now(); Date.now() - t0 < ms;) { if (await fn()) return true; await sleep(every); }
+  return false;
 }

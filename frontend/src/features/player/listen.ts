@@ -6,7 +6,7 @@ import { guestFetch, shareOf, type GuestLink } from "@/features/guest/link";
 // Listening stats (Stats tab): one report per listen with the seconds actually heard, whether it counted as a play,
 // finished or was skipped, where it played from and the time to first sound. The server keeps only running totals.
 import type { LibraryItem } from "@/api";
-import { useOffline } from "@/features/offline/store";
+import { isHere } from "@/features/offline/useStoredIds";
 
 interface Listen {
   trackId: string;
@@ -31,7 +31,7 @@ let cur: Listen | null = null;
 export function beginListen(track: LibraryItem, compact: boolean, autoplay = true) {
   endListen();
   if (track.file) return; // an opened file is in no stats
-  const stored = useOffline.getState().byTrack[track.id]?.state === "stored";
+  const stored = isHere(track.id);
   cur = {
     trackId: track.track_id || track.youtube_id, seconds: 0, played: false, finished: false,
     source: stored ? "device" : compact ? "compact" : "server",

@@ -2,7 +2,7 @@ import { toastInfo } from "@/app/toast";
 import { confirm } from "@/app/confirm";
 import { keptKey } from "./plan";
 import { sameKept, useOfflinePrefs, type KeptItem } from "./prefs";
-import { useOffline } from "./store";
+import { useOffline, type Why } from "./store";
 import { isPhoneLibrary } from "@/api/server";
 import { desktop } from "@/app/desktop";
 import { useConfig } from "@/app/configStore";
@@ -12,14 +12,14 @@ const ASK_FROM_BYTES = 500 * 1024 ** 2;
 
 const fmtGb = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1024 ** 2))} MB`);
 
-/** Keep Offline is offered where the page can store files (browsers on HTTPS or localhost, and the desktop app). */
 /** The music is on this device already (the phone's own library, or the desktop app playing a folder): nothing is kept or
  *  copied, and rows carry no mark. */
 export const filesHere = (mode: string | undefined) => isPhoneLibrary() || mode === "phone" || (!!desktop && mode === "local");
 
 export const useFilesHere = () => filesHere(useConfig((s) => s.config?.library?.mode));
 
-/** The Android app runs the engine too (main.tsx) and plays stored copies itself (appCopy.ts, no service worker). */
+/** Keep Offline is offered where the page can store files: browsers on HTTPS or localhost, the desktop app, the Android
+ *  app (which plays its copies itself, appCopy.ts). */
 export const useKeepAvailable = () => {
   const supported = useOffline((s) => s.supported);
   const here = useFilesHere();
@@ -38,6 +38,13 @@ export function useKeptWith(id: number): string | undefined {
 
 /** Per kept item: tracks stored / total, still waiting, bytes it needs. */
 export const useKeptProgress = (kind: KeptItem["kind"], key: string) => useOffline((s) => s.kept[keptKey({ kind, key })]);
+
+/** What a kept item waits for: only when nothing of it is downloading now. */
+export const useKeptWhy = (kind: KeptItem["kind"], key: string): Why | null =>
+  useOffline((s) => {
+    const all = (s.kept[keptKey({ kind, key })]?.ids ?? []).map((id) => s.byTrack[id]);
+    return all.some((t) => t?.state === "downloading") ? null : (all.find((t) => t?.state === "waiting")?.why ?? null);
+  });
 
 /** 0..1 of a kept item downloaded, by bytes (a one-track list moves as its track downloads, not 0% then done). */
 export const useKeptFraction = (kind: KeptItem["kind"], key: string) =>

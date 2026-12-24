@@ -55,7 +55,7 @@ export const TrackRow = memo(function TrackRow({ item, list, index, contextLabel
   // Server away: only tracks kept on this device can play.
   const folderAway = useFolderAway(); // the server is there, its music folder is not (LIB-63)
   const serverAway = useUnreachable(); // away, or opened from memory and the server not answered yet (0.8 s)
-  const kept = useOffline((st) => !st.known || st.byTrack[item.id]?.state === "stored");
+  const kept = useOffline((st) => !st.known || st.here.has(item.id));
   // A track uploaded from this phone plays from its file; phone tracks (negative ids) are local.
   const unavailable = (serverAway || folderAway) && !kept && item.id > 0 && !(APP_BUILD && linkedFile(item.track_id || item.youtube_id));
   const onlyHere = useControlling((s) => !!s.device) && !onOthersToo(item); // the controlled device cannot play it

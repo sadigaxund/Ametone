@@ -1,6 +1,7 @@
 // PLY-60, LIB-31: the ⋮ in the player: what it holds, where it leads and back, and what Keep Offline says.
 // Usage: AMETONE_PYTHON=<python> node frontend/tests/player-menu-check.mjs [phone|computer] [folder for screenshots]   (ffmpeg, a fresh build)
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { loadPlaywright, newContext, reporter, sleep, startBackend } from "./guard-lib.mjs";
 
@@ -113,6 +114,20 @@ for (const phone of [true, false].filter((x) => !only || only === (x ? "phone" :
     await row("Alpha").waitFor();
     check(await until(() => p.evaluate(() => { const r = [...document.querySelectorAll("[data-pick-index]")].find((e) => /Alpha/.test(e.textContent)), i = r?.querySelector("img"); return !!i && i.src.startsWith("blob:") && i.naturalWidth > 0; })), "a kept track's row has its picture without the server's");
   }
+  // Its file is not found on the server: it plays from this device, and Edit is greyed in its place.
+  const f = path.join(srv.dir, "music", idOf("Alpha").rel_path), missing = async () => !!(await srv.items()).find((x) => x.title === "Alpha")?.missing;
+  fs.renameSync(f, `${f}.away`);
+  await until(missing, 20000);
+  await p.goto(`${srv.base}/#/library/all`);
+  await p.reload();
+  await row("Alpha").click();
+  await sleep(1200);
+  if (phone) await full();
+  await open();
+  got = await entries();
+  check(want(got, ["Go to Album", "Edit (off)"]), `${name}: its file is not found, ${got.join(", ")}`);
+  fs.renameSync(`${f}.away`, f);
+  await until(async () => !(await missing()), 20000);
   await ctx.close();
 }
 await browser.close();

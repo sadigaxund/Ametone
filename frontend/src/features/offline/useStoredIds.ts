@@ -1,13 +1,6 @@
-import { useMemo } from "react";
 import { useOffline } from "./store";
 
-/** Ids of tracks fully stored on this device. Re-renders only when that set changes, not on download progress. */
-export function useStoredIds(): Set<number> {
-  const key = useOffline((s) =>
-    Object.entries(s.byTrack)
-      .filter(([, t]) => t.state === "stored")
-      .map(([id]) => id)
-      .join(","),
-  );
-  return useMemo(() => new Set(key ? key.split(",").map(Number) : []), [key]);
-}
+/** Ids of the tracks whole on this device. The set changes only when they do, not with a download's progress. */
+export const useStoredIds = (): Set<number> => useOffline((s) => s.here);
+/** Does this track play from this device? Told from the files alone. */
+export const isHere = (id: number) => useOffline.getState().here.has(id);

@@ -1,5 +1,5 @@
 // Player actions (the public surface for the Library view). State lives in `usePlayer`.
-import { useOffline } from "@/features/offline/store";
+import { isHere } from "@/features/offline/useStoredIds";
 import type { LibraryItem } from "@/api";
 import { saveModes, usePlayer, type PlayerState } from "@/stores/playerStore";
 import { HISTORY_MAX, identityOrder, placeIn, shuffledOrder, startOrder } from "./order";
@@ -42,7 +42,7 @@ export function playList(tracks: LibraryItem[], startIndex = 0, contextLabel = "
 }
 
 /** Its file is not found and this device has no copy: a list goes on without it (LIB-62). */
-const gone = (t: LibraryItem) => !!t.missing && useOffline.getState().byTrack[t.id]?.state !== "stored";
+const gone = (t: LibraryItem) => !!t.missing && !isHere(t.id);
 
 function playListHere(all: LibraryItem[], from: number, contextLabel: string, opts: { shuffle?: boolean }) {
   const shuffle = opts.shuffle ?? state().shuffle;

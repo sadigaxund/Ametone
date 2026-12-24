@@ -9,6 +9,18 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Changed
+- Storage & Offline: a full budget shows in the bar, which turns orange at its end, and in a Waiting number beside the others. The box with the warning is gone.
+- The offline marks say what a track waits for (space, Wi-Fi or the server) and change at once when you press Keep Offline.
+
+### Fixed
+- Offline copies are never deleted because the server failed to answer.
+- A track that is on this device is never greyed out, also after a change of Offline Quality or the budget.
+- Kept music no longer goes over the budget when the size of a new track is not known.
+- Downloads go on within seconds after a server that was busy, not after up to 10 minutes.
+- One picture the server cannot give no longer keeps the other kept tracks from having theirs, and a blurry picture in the player gets sharp by itself.
+- The player's menu greys Edit when the track's file is not found, and Go to Album when the server does not have the album.
+
 ## [2026.12.23] - 2026-12-23
 
 ### Upgrading

@@ -4,16 +4,28 @@ import { Button, Tooltip } from "my-you-eye";
 import { keptKey } from "@/features/offline/plan";
 import { useOfflinePrefs, type KeptItem } from "@/features/offline/prefs";
 import { toggleKeep } from "@/features/offline/keep";
-import { useOffline } from "@/features/offline/store";
-import { fmtBytes } from "./format";
+import { useOffline, type TrackStatus } from "@/features/offline/store";
+import { fmtBytes, plural } from "./format";
 import { KeptPicker } from "./KeptPicker";
 
 const ICON: Record<KeptItem["kind"], typeof Music> = { track: Music, playlist: ListMusic, album: Disc3, artist: User, favorites: Heart, group: Tag };
+
+/** One line on what the kept tracks do now: what they wait for, else how many are still coming. */
+function keptLine(all: TrackStatus[]): string {
+  const mine = all.filter((t) => t.origin === "kept");
+  for (const [why, what] of [["wifi", "Wi-Fi"], ["server", "the server"], ["space", "space"]] as const) {
+    const n = mine.filter((t) => t.state === "waiting" && t.why === why).length;
+    if (n) return `${n === 1 ? "1 track waits" : `${n} tracks wait`} for ${what}`;
+  }
+  const n = mine.filter((t) => t.state === "downloading").length;
+  return n ? `Downloading ${plural(n, "track")}` : "Everything kept is on this device";
+}
 
 /** Everything kept on this device: progress and unmark. Quality is one setting for all (Offline Quality). */
 export function KeptList() {
   const kept = useOfflinePrefs((s) => s.kept);
   const stats = useOffline((s) => s.kept);
+  const now = useOffline((s) => keptLine(Object.values(s.byTrack)));
   const [picking, setPicking] = useState(false);
   return (
     <div className="flex min-w-0 flex-col py-2">
@@ -23,11 +35,10 @@ export function KeptList() {
           <Plus aria-hidden /> Add
         </Button>
       </div>
-      {kept.length === 0 && (
-        <p className="m-0 flex items-center gap-2 py-2 text-xs text-muted">
-          <ArrowDownToLine aria-hidden className="size-4" /> Nothing kept yet. Add items here, or choose "Keep offline" in a menu.
-        </p>
-      )}
+      {/* Always here, so nothing under it moves. */}
+      <p className="m-0 flex items-center gap-2 pb-2 text-xs text-muted">
+        <ArrowDownToLine aria-hidden className="size-4 shrink-0" /> {kept.length ? now : 'Nothing kept yet. Add items here, or choose "Keep offline" in a menu.'}
+      </p>
       {kept.map((k) => {
         const Icon = ICON[k.kind];
         const st = stats[keptKey(k)];

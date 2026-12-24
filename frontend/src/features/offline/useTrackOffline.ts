@@ -3,18 +3,19 @@ import { linkedFile } from "@/api/local/links";
 import { APP_BUILD } from "@/app/appBuild";
 import { onServer } from "@/features/library/uploadPhone";
 import { useKeepAvailable } from "./keep";
-import { useOffline, type TrackStatus } from "./store";
+import { useOffline, type TrackStatus, type Why } from "./store";
 
 const LABEL: Record<string, string> = {
   kept: "Kept offline",
   auto: "Kept offline automatically",
-  waiting: "Waiting for space",
   downloading: "Downloading for offline",
   stream: "Streams from the server",
   folder: "In your Music Folder",
   phone: "Only in your Music Folder, not on the server",
   both: "In your Music Folder and on the server",
 };
+
+export const WAITING: Record<Why, string> = { space: "Waiting for space", wifi: "Waiting for Wi-Fi", server: "Waiting for the server" };
 
 /** The mark: kept / auto when stored, else the in-between state. */
 const markOf = (s: TrackStatus) => (s.state === "stored" ? s.origin : s.state);
@@ -37,6 +38,6 @@ export function useTrackOffline(item: { id: number; track_id?: string | null }):
   const mark = markOf(s);
   return {
     mark,
-    label: mark === "downloading" ? `${LABEL[mark]} (${Math.round(s.progress * 100)}%)` : LABEL[mark]!,
+    label: mark === "downloading" ? `${LABEL[mark]} (${Math.round(s.progress * 100)}%)` : mark === "waiting" ? WAITING[s.why ?? "server"] : LABEL[mark]!,
   };
 }

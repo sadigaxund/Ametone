@@ -6,7 +6,8 @@ import { useCanEdit } from "@/app/configStore";
 import { GUEST } from "@/app/guest";
 import { useRoute } from "@/app/router";
 import { openAddTo } from "@/features/library/AddToSheet";
-import { usePlaylists } from "@/features/library/data";
+import { useLibrary, usePlaylists } from "@/features/library/data";
+import { isPhoneLibrary } from "@/api/server";
 import { paths } from "@/features/library/route";
 import { AddToEntries } from "@/features/library/RowMenu";
 import { openTrackSheet } from "@/features/library/TrackSheet";
@@ -34,14 +35,17 @@ function Menu({ track, onLeave }: { track: LibraryItem; onLeave?: () => void }) 
   const { manual } = usePlaylists();
   const { name, addTo, keep } = useTrackMenu(track, manual, null);
   const album = track.albums?.[0] || track.album;
+  // A Music Folder file beside a server: its album page is the server's, when the server has that album.
+  const { items } = useLibrary();
+  const albumThere = !!album && (track.id > 0 || isPhoneLibrary() || items.some((t) => t.id > 0 && (t.albums?.length ? t.albums : [t.album]).includes(album)));
   const leaveTo = (path: string) => () => {
     go(path);
     onLeave?.();
   };
   const rest: MenuAction[] = [
     ...(keep ? [keep] : []),
-    { label: "Go to Album", icon: <Disc3 aria-hidden />, disabled: !album, onSelect: leaveTo(paths.facet("album", album ?? "")) },
-    ...(canEdit || track.id < 0 ? [{ label: "Edit", icon: <Pencil aria-hidden />, onSelect: leaveTo(paths.edit(track.id)) }] : []),
+    { label: "Go to Album", icon: <Disc3 aria-hidden />, disabled: !albumThere, onSelect: leaveTo(paths.facet("album", album ?? "")) },
+    ...(canEdit || track.id < 0 ? [{ label: "Edit", icon: <Pencil aria-hidden />, disabled: !!track.missing, onSelect: leaveTo(paths.edit(track.id)) }] : []),
   ];
   // After the sheet's own Back entry is gone, or its Back would close this one too.
   const add: MenuAction[] = addTo ? [{ label: addTo.label, icon: <ListPlus aria-hidden />, onSelect: () => void setTimeout(() => openAddTo(addTo), 200) }] : [];
