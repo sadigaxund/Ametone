@@ -216,6 +216,13 @@ The Android app on Google Play, without ads. Start on the owner's word.
   - LIB-32 is updated with it.
   - Guard: marks on mobile data with Wi-Fi Only and with Any Network, on Wi-Fi, and with the server silent and gone; a mark follows a press within 0.1 s in each.
 
+- [ ] **Pictures arrive in the end, whatever failed on the way.** All reproduced in a test library.
+  - **The player's picture stays blurry** after one failed request: the full picture is asked for once per track, again only after Library Away (`onError` and `SERVER_BACK_EVENT` in `PlayerCover.tsx`); pictures cut for 3 s as a track starts leave the 96 px one until the player is closed and opened. To build: ask again by the shared schedule (1, 2, 5, 10 s, then every 10 s while the player is on screen), and show this device's own copy as soon as it is stored, also when that happens while the track plays.
+  - **One picture the server cannot give stops all the others from being stored** (`reconcilePictures` in `pictureStore.ts` returns at the first answer that is neither OK nor 404): skip it, store the rest, ask for it again at the next sync.
+  - **A removed small picture stays in memory** until a restart (`setSmall` and `clearPictures` never revoke the address): revoke it when it goes.
+  - Guard: a picture that fails for 3 s as a track starts is sharp within 2 s of the next try; one of three pictures always failing leaves the other two stored; no address opens after Clear.
+- [ ] **Downloads go on as soon as the server answers.** A server busy for some seconds at the start leaves kept tracks at "0 of 3" for up to 10 minutes: the sizes are asked for at a sync and then only at the 10-minute round (`need` and `round` in `sync.ts`). To build: ask again by the shared schedule. Guard: sizes failing for the first 9 s, everything is stored within 15 s after.
+
 ## Later
 
 Ideas kept for later. Not started until the owner says so.
