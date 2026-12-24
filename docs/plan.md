@@ -185,6 +185,15 @@ The Android app on Google Play, without ads. Start on the owner's word.
   - Automatic copies: nothing finished is deleted while the server's lists of tracks and sizes do not agree (the `behind` check tests the server's own sizes, not this device's).
   - Guard: a kept playlist answered with 500, with a 404 while the list still has it, and really deleted. Copies stay in the first two and go in the third.
 
+- [ ] **A track whose file is on this device is never greyed out and always plays**, whatever the settings, the budget or the server say. Greyed only when it really cannot play: no file here and no way to get it.
+  - Today "is it here" is read from what the plan wants (`byTrack` from `publish.ts`), not from the files: after a change of Offline Quality the other quality counts as missing, and without the server the budget can push stored tracks out (`tracksHere` in `here.ts`, `makePlan` in `plan.ts`).
+  - To build: one answer for "is it here" from the files alone, in either quality, used wherever a track shows or is chosen (`TrackRow.tsx`, `playback.ts` `gone`, `listen.ts`, `useStoredIds.ts`, the marks, the kept lists' counts). The plan only decides what to download or remove.
+  - Storage & Offline counts every stored file, also one waiting to be replaced.
+  - Guard: server away with the quality changed, the budget full, Automatic Copies off, a kept list half downloaded; every row with a file plays.
+- [ ] **A track stored here plays at once when the server is slow or silent.** After another device played last, a press first asks the server to take the player over and waits up to 5 s for its answer (`takeOver` in `handover.ts`, `postShared`, PLY-52); measured 5.0 s of silence with a silent server, 0.07 s with a working one.
+  - To build: a stored track waits at most 0.3 s for that answer, then plays here, and the takeover goes on behind it. When the server answers later, the other device stops; without an answer the last Play pressed wins, as today (PLY-52).
+  - Guard: time from the press to the sound, stored track, with the server working, silent and gone, with and without another device playing: at most 0.5 s. `offline-start-check.mjs` allows 6 s today: the same limit there.
+
 ## Later
 
 Ideas kept for later. Not started until the owner says so.
