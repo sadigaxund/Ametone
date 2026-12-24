@@ -13,6 +13,8 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Update the server and restart it: which devices are there is told by the server.
 
 ### Changed
+- Surfaces: with Tinted, the page behind the panels takes a little of the colour too, in every view. Your own background picture stays as it is.
+- The phone's full-screen player has no line around it any more.
 - Storage & Offline: a full budget shows in the bar, which turns orange at its end, and in a Waiting number beside the others. The box with the warning is gone.
 - The offline marks say what a track waits for (space, Wi-Fi or the server) and change at once when you press Keep Offline.
 

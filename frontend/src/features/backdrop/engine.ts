@@ -22,7 +22,6 @@ export interface EngineConfig {
   motion: boolean;
   awake: boolean;
   phone: boolean;
-  bg: Rgb;
 }
 
 const css = (c: Rgb) => `rgb(${c.map(Math.round).join(" ")})`;
@@ -43,6 +42,9 @@ function makeDrawer(p: BackdropPrefs, bars: { mirrored: boolean; height: number 
 export class BackdropEngine {
   private prefs: BackdropPrefs | null = null;
   private col: { now: Rgb[]; target: Rgb[] } | null = null;
+  private bg: Rgb = [21, 23, 28];
+  /** Draws once more, while no loop runs. */
+  private still: (() => void) | null = null;
   private size = { w: 1, h: 1, dpr: 1, low: false };
   private focused = true;
   /** Shown on screen. Hidden (screen off, app in the background), nothing is drawn at all: frames the screen does
@@ -66,12 +68,17 @@ export class BackdropEngine {
   setVisible(v: boolean) {
     if (v === this.visible) return;
     this.visible = v;
+    if (v) this.still?.();
     if (v) this.resumeLoop?.();
     else this.pauseLoop?.();
   }
   setPalette(target: Rgb[]) {
     this.col ??= { now: target.map((c) => [...c] as Rgb), target };
     this.col.target = target;
+  }
+  setGround(bg: Rgb) {
+    this.bg = bg;
+    if (this.visible) this.still?.();
   }
   resize(w: number, h: number, dpr: number, low: boolean) {
     this.size = { w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)), dpr, low };
@@ -80,7 +87,7 @@ export class BackdropEngine {
   stop() {
     this.stopLoop?.();
     this.stopLoop = null;
-    this.resizeNow = null;
+    this.resizeNow = this.still = null;
     this.pauseLoop = this.resumeLoop = null;
   }
 
@@ -107,7 +114,6 @@ export class BackdropEngine {
     const wcv = this.surfaces.weather;
     const weather = wcv && motion && (rain.streaks || rain.rings) ? new Weather(wcv) : null;
     weather?.setRain(rain.streaks);
-    const bg = c.bg;
     // The sky is drawn per pixel: half size on phones and when frames come late (stretched smoothly, it is soft).
     let skyScale = c.phone ? 0.5 : 1;
     const resize = () => {
@@ -125,7 +131,7 @@ export class BackdropEngine {
     };
     this.resizeNow = resize;
     const frame = (dt: number) => {
-      const p = this.prefs!;
+      const p = this.prefs!, bg = this.bg;
       bars.mirrored = p.barsMirrored;
       bars.height = p.barsHeight;
       ridge.truth = p.ridgeTrue;
@@ -159,6 +165,7 @@ export class BackdropEngine {
     });
     if (!(c.awake && (motion || c.prefs.accent === "cover" || c.prefs.accent === "rgb"))) {
       this.stopLoop = offHit;
+      this.still = () => frame(0);
       return;
     }
     // Pacing: the browser's own rate from consecutive frames; late frames for 3 s halve the share.

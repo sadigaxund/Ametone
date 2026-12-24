@@ -184,7 +184,37 @@ async function tinted() {
     seen.push(await hues());
   }
   check(seen.every(([glass, accent]) => Math.abs(glass - accent) < 2) && Math.abs(seen[0][0] - seen[1][0]) > 0.1, `Tinted: the glass has the chosen colour (${seen.map((h) => h.map(Math.round).join("/")).join(", ")})`);
+  // The page's ground has a little of it, also where a moving background paints it; your own picture keeps the theme's.
+  const ground = async (look, surface) => {
+    await t.p.evaluate(([look, surface]) => {
+      localStorage.setItem("ametone.surface", JSON.stringify({ surface, dark: 0 }));
+      localStorage.setItem("ametone.backdrop", JSON.stringify({ look, accent: "custom", accentHue: 20 }));
+      localStorage.setItem("ametone.rain", "off");
+    }, [look, surface]);
+    await go(t.p);
+    const png = (await t.p.screenshot({ clip: { x: 2, y: 420, width: 8, height: 8 } })).toString("base64");
+    return t.p.evaluate(async (png) => {
+      const i = new Image(); i.src = `data:image/png;base64,${png}`; await i.decode();
+      const g = document.createElement("canvas").getContext("2d"); g.drawImage(i, 0, 0);
+      const [r, , b] = g.getImageData(4, 4, 1, 1).data;
+      return { red: r - b, own: document.documentElement.style.getPropertyValue("--color-bg") };
+    }, png);
+  };
+  const [none, bars, frosted, picture] = [await ground("none", "tint"), await ground("bars", "tint"), await ground("bars", "frosted"), await ground("image", "tint")];
+  check(none.red > 6 && bars.red > 6 && frosted.red < 0, `Tinted: the page takes a little of the colour, with and without a moving background (${none.red}, ${bars.red}, Frosted ${frosted.red})`);
+  check(!picture.own, "Tinted over your own picture: the page's ground stays");
   await t.ctx.close();
+  // No line around the full-screen player; the fields keep theirs.
+  for (const phone of [true, false]) {
+    const q = await open(phone);
+    await go(q.p);
+    await q.p.getByRole("button", { name: "Open player" }).first().click();
+    const sheet = q.p.locator("[role=dialog][data-player]");
+    await sheet.waitFor();
+    check((await sheet.evaluate((e) => getComputedStyle(e).borderWidth)) === "0px", `${phone ? "phone" : "computer"}: no line around the full-screen player`);
+    if (phone) check((await q.p.locator("#app-main input[type=search]").first().evaluate((e) => getComputedStyle(e).borderTopWidth)) === "1px", "  a field keeps its own");
+    await q.ctx.close();
+  }
 }
 // A pane draws its glass on a layer: a filter of its own would hide the page from it. Only strips at the rim bend.
 async function layers() {

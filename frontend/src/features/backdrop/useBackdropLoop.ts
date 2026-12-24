@@ -10,6 +10,7 @@ import { rainColours, toRgb } from "./colours";
 import { useColour } from "./accent";
 import { BackdropEngine, type Surfaces } from "./engine";
 import { onLiveFrame } from "./live";
+import { useGround } from "@/features/surface/ground";
 import { loadAnalysis, stepMusic } from "./music";
 import type { ToWorker } from "./backdropWorker";
 import type { BackdropPrefs } from "./prefs";
@@ -63,6 +64,7 @@ function post(m: ToWorker, transfer: Transferable[] = []) {
   const e = page();
   if (m.type === "prefs") e.setPrefs(m.prefs);
   else if (m.type === "palette") e.setPalette(m.colours);
+  else if (m.type === "ground") e.setGround(m.bg);
   else if (m.type === "size") e.resize(m.w, m.h, m.dpr, m.low);
   else if (m.type === "focus") e.setFocus(m.focused);
   else if (m.type === "visible") e.setVisible(m.visible);
@@ -134,6 +136,7 @@ function bridgeMusic(spectrumWanted: () => boolean) {
 export function useBackdropLoop(refs: Refs, prefs: BackdropPrefs, rain: { streaks: number; rings: number }, motion: boolean) {
   const awake = useIdle((s) => s.awake);
   const palette = useColour((s) => s.palette);
+  const ground = useGround();
   const live = useRef(prefs);
   const music = useRef<ReturnType<typeof bridgeMusic> | null>(null);
   // Settings apply at the next frame, without restarting the loop.
@@ -143,6 +146,7 @@ export function useBackdropLoop(refs: Refs, prefs: BackdropPrefs, rain: { streak
     music.current?.analysis(); // a look that reads the spectrum may have come
   }, [prefs]);
   useEffect(() => post({ type: "palette", colours: palette ?? rainColours() }), [palette]);
+  useEffect(() => post({ type: "ground", bg: toRgb(ground ?? (getComputedStyle(document.documentElement).getPropertyValue("--bg-plain").trim() || "#15171c")) }), [ground]);
   useEffect(() => {
     const size = () => post({ type: "size", w: innerWidth, h: innerHeight, dpr: LOW_MEMORY ? 1 : devicePixelRatio || 1, low: LOW_MEMORY });
     const focus = () => post({ type: "focus", focused: document.hasFocus() });
@@ -179,8 +183,7 @@ export function useBackdropLoop(refs: Refs, prefs: BackdropPrefs, rain: { streak
   useEffect(
     () => {
       if (!refs.root.current) return;
-      const bg = toRgb(getComputedStyle(document.documentElement).getPropertyValue("--color-bg").trim() || "#15171c");
-      const config = { prefs: live.current, rain, motion, awake, phone: isPhoneUi(), bg };
+      const config = { prefs: live.current, rain, motion, awake, phone: isPhoneUi() };
       if (offThread) {
         post({ type: "start", config, ids: { pattern: hand(refs.pattern.current), sky: hand(refs.sky.current), weather: hand(refs.weather.current) } });
       } else {

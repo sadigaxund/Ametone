@@ -10,6 +10,8 @@ export type ToWorker =
   | { type: "start"; config: EngineConfig; ids: { pattern: number | null; sky: number | null; weather: number | null } }
   | { type: "prefs"; prefs: BackdropPrefs }
   | { type: "palette"; colours: Rgb[] }
+  /** The page's ground colour, drawn under the looks. */
+  | { type: "ground"; bg: Rgb }
   | { type: "size"; w: number; h: number; dpr: number; low: boolean }
   | { type: "focus"; focused: boolean }
   /** On screen or not (screen off, app in the background): hidden, nothing is drawn. */
@@ -51,6 +53,9 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       break;
     case "palette":
       engine.setPalette(m.colours);
+      break;
+    case "ground":
+      engine.setGround(m.bg);
       break;
     case "size":
       engine.resize(m.w, m.h, m.dpr, m.low);

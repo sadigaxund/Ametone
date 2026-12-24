@@ -248,8 +248,8 @@ The Android app on Google Play, without ads. Start on the owner's word.
 
 ## Look of the player and of Tinted
 
-- [ ] **No outline on the phone's full-screen player.** The sheet draws a 1 px line in the border colour along its top and sides (`rounded-t-ui-lg border border-b-0` of the library's drawer, `PlayerSheet.tsx`). It goes on this sheet only, in every surface: the rounded corners stay, other sheets and the fields keep their borders. The computer's full player has no line. Guard: no border on the open sheet, a field's border unchanged.
-- [ ] **Tinted colours the page's ground too.** To pick from mocks: how strong. The page's grey (`--color-bg`) and the moving background, which paints the same grey itself (`bg` in `useBackdropLoop.ts`), take a touch of the hue of Display › Colour, as dark as today, in every view. Your own background picture stays as it is.
+- [x] **No outline on the phone's full-screen player.** The sheet draws a 1 px line in the border colour along its top and sides (`rounded-t-ui-lg border border-b-0` of the library's drawer, `PlayerSheet.tsx`). It goes on this sheet only, in every surface: the rounded corners stay, other sheets and the fields keep their borders. The computer's full player has no line. Guard: no border on the open sheet, a field's border unchanged.
+- [x] **Tinted colours the page's ground too, faintly** (`oklch(0.177 0.02 <hue>)`). The page's grey (`--color-bg`) and the moving background, which paints the same grey itself (`bg` in `useBackdropLoop.ts`), take a touch of the hue of Display › Colour, as dark as today, in every view. Your own background picture stays as it is.
 
 ## Later
 

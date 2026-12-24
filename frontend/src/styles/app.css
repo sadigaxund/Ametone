@@ -86,6 +86,8 @@ html[data-stretch], html[data-stretch] body, html[data-stretch] #app-main { over
 
 /* The full-window player (features/player/FullPlayer.tsx): the page steps aside, so only the fog stays behind it.
    Up Next slides in from the right. */
+/* The phone's full-screen player has no line around it (my-you-eye's drawer draws one on every sheet). */
+[role="dialog"][data-player] { border-width: 0; }
 .full-player-queue { transform: translateX(100%); transition: transform var(--duration-slow) var(--ease-standard); }
 .full-player-queue[data-open] { transform: none; }
 @media (prefers-reduced-motion: reduce) { .full-player-queue { transition: none; } }

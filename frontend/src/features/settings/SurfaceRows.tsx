@@ -4,7 +4,7 @@ import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
 
 const INFO =
-  "How the bars, menus, buttons and the player look.\n• Solid: plain.\n• Frosted: blurs what is behind.\n• Clear: thick glass that bends what is behind. Only on computers, in Chrome or the desktop app.\n• Tinted: glass in the Colour chosen above.";
+  "How the bars, menus, buttons and the player look.\n• Solid: plain.\n• Frosted: blurs what is behind.\n• Clear: thick glass that bends what is behind. Only on computers, in Chrome or the desktop app.\n• Tinted: glass in the Colour chosen above, and the page takes a little of it.";
 const OPTIONS = [
   { value: "solid", label: "Solid" }, { value: "frosted", label: "Frosted" },
   { value: "clear", label: "Clear", disabled: !canBend }, { value: "tint", label: "Tinted" },

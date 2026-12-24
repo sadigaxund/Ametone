@@ -5,6 +5,7 @@ import { useColour } from "@/features/backdrop/accent";
 import { useBackdrop } from "@/features/backdrop/prefs";
 import { useReadFloor } from "@/features/backdrop/readability";
 import { bendPanes } from "./bend";
+import { useGround } from "./ground";
 import { canBend, drawn, useSurface } from "./prefs";
 import { pressButtons } from "./press";
 import { darker, opacityFor } from "./shade";
@@ -42,4 +43,10 @@ export function useSurfaceLook() {
     s.setProperty("--glass-hue", hue.toFixed(1));
     return () => ["--glass-page", "--glass-over", "--glass-hue"].forEach((v) => s.removeProperty(v));
   }, [look, dark, picture, bright, hue]);
+  const ground = useGround();
+  useEffect(() => {
+    if (!ground) return;
+    document.documentElement.style.setProperty("--color-bg", ground);
+    return () => void document.documentElement.style.removeProperty("--color-bg");
+  }, [ground]);
 }
