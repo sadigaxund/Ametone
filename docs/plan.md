@@ -246,6 +246,11 @@ The Android app on Google Play, without ads. Start on the owner's word.
   - comments that say something wrong: `engine.ts` (one audio element), `handover.ts` (every 5 s), `keep.ts` (over the wrong function)
 - [x] **Less wasted work, measured before and after:** `reconcileAnalyses` loads every stored analysis at each sync only to see that it exists; the pictures' total loads every picture; each row builds its menu while it is closed. Kept only where the numbers show a gain. Rows keep building their menu: opening a list of 600 tracks takes the same 105 ms of script either way.
 
+## Look of the player and of Tinted
+
+- [ ] **No outline on the phone's full-screen player.** The sheet draws a 1 px line in the border colour along its top and sides (`rounded-t-ui-lg border border-b-0` of the library's drawer, `PlayerSheet.tsx`). It goes on this sheet only, in every surface: the rounded corners stay, other sheets and the fields keep their borders. The computer's full player has no line. Guard: no border on the open sheet, a field's border unchanged.
+- [ ] **Tinted colours the page's ground too.** To pick from mocks: how strong. The page's grey (`--color-bg`) and the moving background, which paints the same grey itself (`bg` in `useBackdropLoop.ts`), take a touch of the hue of Display › Colour, as dark as today, in every view. Your own background picture stays as it is.
+
 ## Later
 
 Ideas kept for later. Not started until the owner says so.
