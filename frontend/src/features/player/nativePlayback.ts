@@ -17,7 +17,9 @@ interface Plugin {
   update(state: NativeState): Promise<void>;
   stop(): Promise<void>;
   /** Older apps lack it. */
-  setReachable?(o: { on: boolean }): Promise<void>;
+  listen?(o: { url: string; device: string }): Promise<void>;
+  addListener(event: "heard", cb: (m: { event: string; data: string }) => void): Promise<unknown>;
+  addListener(event: "rest" | "back", cb: () => void): Promise<unknown>;
   addListener(event: "action", cb: (a: Action) => void): Promise<unknown>;
 }
 
@@ -71,8 +73,17 @@ function send(p: Plugin) {
   void p.update(state).catch(() => {});
 }
 
-/** A Standalone device can be controlled from another one: the app keeps its page awake in the background. */
-export const nativeReachable = (on: boolean) => void plugin()?.setReachable?.({ on }).catch(() => {});
+/** Where the page hears the other devices (empty: nowhere). Paused in the background, the app listens there itself. */
+export const nativeListen = (url: string, device: string) => void plugin()?.listen?.({ url, device }).catch(() => {});
+
+/** `heard`: what the app heard for this device while the page slept. `rest`: off screen and nothing plays or is held, so
+ *  Android is about to cut the network. `back`: on screen again, or Play was pressed outside the page. */
+export function bindEar(heard: (event: string, data: string) => void, rest: () => void, back: () => void) {
+  const p = plugin();
+  void p?.addListener("heard", (m) => heard(m.event, m.data));
+  void p?.addListener("rest", rest);
+  void p?.addListener("back", back);
+}
 
 export function nativeStop() {
   sent = null;

@@ -4,7 +4,7 @@ import { isPhoneLibrary, mediaUrl } from "@/api/server";
 import type { ControlledState, SentMusic, SharedState } from "@/api";
 import { deviceKind, deviceName } from "./device";
 import { soundsHere } from "./engine";
-import { nativeReachable } from "./nativePlayback";
+import { bindEar, nativeListen } from "./nativePlayback";
 import { notePress } from "./press";
 import { playsSeparately, useSeparate } from "./separate";
 import { onControl, startControlled } from "./controlled";
@@ -23,6 +23,10 @@ const CONNECT_MS = 8000;
 const FREEZE_MS = 3000;
 
 let es: EventSource | null = null;
+/** What is done with each kind of message, also with one the app heard for the page. */
+const handlers: Record<string, (text: string) => void> = {};
+/** The app is in the background and nothing keeps it reachable: not connected until it is opened. */
+let resting = false;
 let heard = 0;
 /** This server sends pings the page can hear, so silence means something. */
 let pings = false;
@@ -43,12 +47,19 @@ function sharingOff(): boolean {
 
 /** Connect (library mode only), and stay connected. */
 export function startShared() {
-  if (typeof EventSource === "undefined" || sharingOff()) return;
+  if (typeof EventSource === "undefined" || sharingOff()) return nativeListen("", "");
   open();
   if (watching) return;
   watching = true;
   startControlling();
   startControlled();
+  bindEar((event, data) => handlers[event]?.(data), () => {
+    resting = true;
+    drop();
+  }, () => {
+    resting = false;
+    if (!useAway.getState().away) open();
+  });
   setInterval(watch, WATCH_MS);
   useAway.subscribe((s, prev) => {
     if (s.away && !prev.away) drop();
@@ -63,22 +74,23 @@ export function startShared() {
 }
 
 function open() {
-  if (es || sharingOff()) return;
+  if (es || resting || sharingOff()) return;
   const q = new URLSearchParams({ device: me, name: deviceName(), kind: deviceKind() });
   const alone = playsSeparately();
-  nativeReachable(alone);
   if (alone) { q.set("alone", "1"); q.set("takes", "1"); q.set("controls", "1"); }
-  const mine = new EventSource(mediaUrl(`/playback/events?${q}`));
+  const url = mediaUrl(`/playback/events?${q}`);
+  nativeListen(url, me);
+  const mine = new EventSource(url);
   es = mine;
   heard = Date.now();
   pings = false;
   beginAge();
-  const on = (type: string, fn: (text: string) => void) => mine.addEventListener(type, (e) => {
+  const on = (type: string, fn: (text: string) => void) => (handlers[type] = fn, mine.addEventListener(type, (e) => {
     if (mine !== es) return;
     heard = Date.now();
     if (broke) { broke = false; retry.ok(); serverAnswers(); }
     fn((e as MessageEvent<string>).data);
-  });
+  }));
   on("state", (text) => {
     if (alone) return;
     const s = JSON.parse(text) as SharedState;
@@ -138,7 +150,7 @@ function reopen() {
 }
 
 function watch() {
-  if (useAway.getState().away || retry.waiting) return; // opened when the server is back, or by the schedule
+  if (useAway.getState().away || resting || retry.waiting) return; // opened when the server is back, or by the schedule
   const silent = Date.now() - heard;
   if (!es) lost();
   else if (es.readyState === EventSource.CONNECTING ? silent > CONNECT_MS : pings && silent > SILENT_MS) lost();

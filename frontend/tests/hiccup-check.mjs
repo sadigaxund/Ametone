@@ -1,6 +1,6 @@
 // PHN-34, PLY-52, PLY-57, PLY-59, PLY-62: a cut or silent connection of 1 to 25 s while browsing, streaming, controlling and
 // taking over, and how a device that is left shows on the others.
-// Usage: VITE_CLIENT=1 npx vite build --outDir <dir> --emptyOutDir; AMETONE_PYTHON=<python> node frontend/tests/hiccup-check.mjs <dir> [stream|press|control|left]
+// Usage: VITE_CLIENT=1 npx vite build --outDir <dir> --emptyOutDir; AMETONE_PYTHON=<python> node frontend/tests/hiccup-check.mjs <dir> [stream|press|control|late|left]
 import http from "node:http";
 import path from "node:path";
 import { faultyProxy, loadPlaywright, reporter, serveDir, sleep, startBackend, tone, until } from "./guard-lib.mjs";
@@ -143,6 +143,36 @@ await part("control", async () => {
   check(!(await on()) && (await sounds(ph)), "something was played here meanwhile: this device keeps its own");
   await ph.context().close();
   await tv.context().close();
+});
+
+await part("late", async () => {
+  const track = (await srv.items())[0], key = track.track_id;
+  const post = (path, body) => fetch(`${srv.base}/playback/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ device: "pc", ...body }) }).then((r) => r.json());
+  for (const alone of [false, true]) {
+    let id = "";
+    const p = await device({ alone });
+    p.on("request", (r) => { id = new URL(r.url()).searchParams.get("device") ?? id; });
+    await p.reload();
+    await until(() => id, 5000);
+    await sleep(2000);
+    const ask = async () => {
+      if (alone) return void post("send", { target: id, track_id: key, position: 0, list: [key], order: [0], pos: 0, queue: [], shuffle: false, repeat: "off", label: "" });
+      let s = await post("take", { version: (await post("close", {})).version });
+      if (s.incoming) s = await post("started", {});
+      s = await post("report", { track_id: key, list: [key], playing: true, position: 0 });
+      await post("transfer", { target: id, version: s.version });
+    };
+    p.net.hold = true;
+    await ask();
+    await sleep(12000);
+    p.net.hold = false;
+    p.net.held.splice(0).forEach((pass) => pass());
+    await sleep(3000);
+    check(!(await sounds(p)), `${alone ? "music sent" : "Play On"}, heard 12 s late: it starts nothing`);
+    await ask();
+    check(await until(() => sounds(p), 8000), "  and in time it plays");
+    await p.context().close();
+  }
 });
 
 await part("left", async () => {

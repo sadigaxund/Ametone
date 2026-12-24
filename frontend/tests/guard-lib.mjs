@@ -128,9 +128,10 @@ export function serveDir(dir) {
 }
 
 /** A proxy before a server that can fail: `net.fault(url, method)` answers "cut", "silent", "late" (once, 2 s), a status, or nothing (it passes).
- *  `net.cut()` drops the open connections, `net.mute` lets nothing more through the open ones. */
+ *  `net.cut()` drops the open connections, `net.mute` lets nothing more through the open ones,
+ *  `net.hold` keeps the playback events in `net.held` (functions that pass it on), as for a page that slept. */
 export async function faultyProxy(base) {
-  const to = new URL(base), net = { fault: () => 0, mute: false };
+  const to = new URL(base), net = { fault: () => 0, mute: false, hold: false, held: [] };
   const srv = http.createServer((q, r) => {
     const h = net.fault(new URL(q.url, "http://x"), q.method);
     if (h === "cut") return q.socket.destroy();
@@ -139,7 +140,7 @@ export async function faultyProxy(base) {
     if (h) return q.resume(), r.writeHead(h, { "access-control-allow-origin": "*", "content-type": "application/json" }).end('{"detail":"no"}');
     const up = http.request({ host: to.hostname, port: to.port, path: q.url, method: q.method, headers: { ...q.headers, host: to.host } }, (a) => {
       r.writeHead(a.statusCode, a.headers);
-      a.on("data", (d) => net.mute || r.write(d) || (a.pause(), r.once("drain", () => a.resume())));
+      a.on("data", (d) => net.hold && q.url.startsWith("/playback/events") ? net.held.push(() => r.write(d)) : net.mute || r.write(d) || (a.pause(), r.once("drain", () => a.resume())));
       a.on("end", () => net.mute || r.end());
     });
     up.on("error", () => r.destroy());

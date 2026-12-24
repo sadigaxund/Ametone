@@ -61,7 +61,7 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
       const r = await limited(real);
       if (r.ok) {
         noteAnswer();
-        void r.clone().text().then((t) => remember(path, t));
+        void r.clone().text().then((t) => remember(path, t)).catch(() => {}); // broken off half-way
         noteAndSend(r);
       }
       return r;
@@ -102,7 +102,7 @@ export async function remoteFetch(method: string, path: string, init: RequestIni
       noteFromMemory();
       return r;
     }
-    if (m === "GET" && r.ok && KEEP.test(path) && (r.headers.get("content-type") ?? "").includes("json")) void r.clone().text().then((t) => keep(path, t));
+    if (m === "GET" && r.ok && KEEP.test(path) && (r.headers.get("content-type") ?? "").includes("json")) void r.clone().text().then((t) => keep(path, t)).catch(() => {});
     if (DOWN.has(r.status) && (await recall("/config"))) {
       const server = await ask();
       if (server === "there") return (await remembered(m, path)) ?? r;

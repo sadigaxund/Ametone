@@ -158,6 +158,9 @@ Closing the player closes it on both. The connection also ends when the player c
 without music, and when the device is off or out of reach for about 20 seconds. Then it comes back with the device by
 itself, unless you played something else meanwhile.
 
+An Android device in the background can be picked while it plays and up to 30 minutes after a pause. Later it is not in
+the list: open the app on it first.
+
 Tracks that are only on your phone are greyed meanwhile, because the other device cannot reach them.
 
 ## Look

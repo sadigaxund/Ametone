@@ -22,6 +22,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Closing the app's page or tab while it plays shows on the other devices at once, not after up to 45 seconds. A device that vanished is forgotten after an hour.
 - Controlling a Standalone device survives breaks of up to about 20 seconds, and goes on by itself when the device is back.
 - A device that was asleep when music was sent to it does not start it later.
+- Android app: Play On, sent music and presses reach a paused phone in the background, up to 30 minutes after the pause. After that it is gone from Play On instead of being listed and not answering.
 - Offline copies are never deleted because the server failed to answer.
 - A track that is on this device is never greyed out, also after a change of Offline Quality or the budget.
 - Kept music no longer goes over the budget when the size of a new track is not known.
