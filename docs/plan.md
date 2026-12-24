@@ -176,6 +176,15 @@ The Android app on Google Play, without ads. Start on the owner's word.
 - [x] **Count the pictures of kept tracks** in Storage & Offline, with the tracks they belong to.
 - [x] **Keep the lists' small picture** (96 px) of kept tracks too, so lists have pictures without the server.
 
+## Fixes from the code review
+
+- [ ] **An offline copy is deleted only after an explicit "this is gone", never because an answer is missing.** Today a kept playlist the server fails to answer for counts as empty and its copies are deleted (`sync()` in `features/offline/sync.ts`, `resolveKept` in `plan.ts`), and one 404, from whatever answered, makes the app forget the kept playlist.
+  - A finished copy goes only when it is no longer kept on this device by the user's own choice (Don't Keep, Clear, a smaller budget, Automatic Copies off), or when the server confirms it.
+  - The server confirms a deleted playlist with two answers that agree: the playlist itself is not found, and the full list of playlists, answered by the same server (`server_id`), does not have it. A track left a playlist when the playlist's own answer no longer has it.
+  - Any error, no answer, or two answers that do not agree: nothing finished is deleted and nothing is forgotten in that round, and it is asked again later.
+  - Automatic copies: nothing finished is deleted while the server's lists of tracks and sizes do not agree (the `behind` check tests the server's own sizes, not this device's).
+  - Guard: a kept playlist answered with 500, with a 404 while the list still has it, and really deleted. Copies stay in the first two and go in the third.
+
 ## Later
 
 Ideas kept for later. Not started until the owner says so.
