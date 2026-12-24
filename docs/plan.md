@@ -209,6 +209,13 @@ The Android app on Google Play, without ads. Start on the owner's word.
   - A change of the server (restart). PLY-57 is updated with it.
   - Guard: closed tab, page left, web client closed, killed process, dropouts of 1, 3, 8 and 15 s (never Not Answering), behind a proxy too; the Android app swiped away and ended by the system, on Waydroid.
 
+- [ ] **The offline marks say what is true now, at once.**
+  - "Downloading" and the pulse only while downloads can run. On mobile data with Wi-Fi Only every kept track pulses "Downloading for offline (0%)" today (`publish.ts` calls everything not stored "downloading"). Else the waiting mark there is: the amber arrow, still, with the reason: "Waiting for space", "Waiting for Wi-Fi", "Waiting for the server". The same on a list's Keep Offline button.
+  - Settings › Storage & Offline says it in one line, for phones, which have no hover: "3 tracks wait for Wi-Fi".
+  - A press on Keep Offline or Don't Keep changes the mark at once, from this device alone. Today it follows the next sync, which asks the server first: 0.3 s with a working server, still the old mark after 9 s with a silent one. The same after a change of a kept list, of Favorites (3 s today) or of the settings.
+  - LIB-32 is updated with it.
+  - Guard: marks on mobile data with Wi-Fi Only and with Any Network, on Wi-Fi, and with the server silent and gone; a mark follows a press within 0.1 s in each.
+
 ## Later
 
 Ideas kept for later. Not started until the owner says so.
