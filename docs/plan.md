@@ -228,6 +228,23 @@ The Android app on Google Play, without ads. Start on the owner's word.
   - **Go to Album** for a phone track beside a server, when the server's library has no such album: greyed. With the album there it opens as now; Edit and Upload and Add To stay.
   - Guard: both entries in the player's menu, phone and computer, with and without the file or the album.
 
+- [ ] **Kept music never goes over the budget.** A new track whose size the server did not say counts as 0 and is downloaded (`makePlan` in `plan.ts`): 9.6 MB stored with a budget of 2 MB. To build: a track of unknown size is not downloaded; it waits, and its size is asked for by the shared schedule. Guard: a full budget and a new track while the sizes fail; nothing more is stored.
+- [ ] **A full budget shows in the bar, not in a box** (Settings › Storage & Offline, phone and computer the same).
+  - While tracks wait for space the bar is filled to the end: Kept and Automatic keep their colours, the rest is the warning colour, and the "1.93 GB of 2.00 GB" above it takes the warning colour too. No warning box and no "Full".
+  - The numbers under the bar stand in two even columns, name left and value right: Kept, Automatic, Budget Left, Waiting. All four are always there; Waiting is muted with "0 MB" while nothing waits. Nothing comes or goes with the state.
+  - Guard: the same elements at the same places with and without waiting tracks, phone and computer.
+- [ ] **The Android app hears the server while its page sleeps, in every mode.** The WebView freezes a page that is hidden and silent for some minutes. Today only a Standalone device is woken, for a second every minute, also while it plays and after a change to the phone's own library (`setReachable`, `nudge`). A sleeping device that is not Standalone stays listed, does not answer Play On, and takes the music over when it wakes later.
+  - To measure first, on a real phone: when the page and the app fall asleep, and what listening costs.
+  - To build: the native part, which the WebView does not freeze, holds a connection to the server while a server is used, the page is hidden and nothing plays here, Standalone or not; it wakes the page only when something is for this device (a transfer, music sent to it, a press). Never with the phone's own library. The wake-up every minute goes.
+  - Once Android ends or freezes the app, the device shows as gone by the rule for signs of life above.
+  - A request that got no answer in time is over: a device that wakes later does not start it.
+  - Guard: Play On, sent music and a press to a sleeping phone, Standalone and not; a request that is over starts nothing.
+- [ ] **Clean-up of the code, nothing visible changes** (each with the guards of what it touches):
+  - one size formatter for `offline/keep.ts`, `library/listMeta.ts`, `library/saveToFolder.ts`; one of `fmtDur` and `fmtDuration`; one helper that opens an IndexedDB store (`pictureStore.ts`, `analysisStore.ts`); `trackKey` in place of its copies
+  - unused: `useCurrentTrackId`, `useIsPlaying`, the re-export of `keptKey`
+  - comments that say something wrong: `engine.ts` (one audio element), `handover.ts` (every 5 s), `keep.ts` (over the wrong function)
+- [ ] **Less wasted work, measured before and after:** `reconcileAnalyses` loads every stored analysis at each sync only to see that it exists; the pictures' total loads every picture; each row builds its menu while it is closed. Kept only where the numbers show a gain.
+
 ## Later
 
 Ideas kept for later. Not started until the owner says so.
