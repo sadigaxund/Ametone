@@ -97,6 +97,18 @@ export function playLoaded() {
 /** This device makes the sound, or is about to. */
 export const soundsHere = () => opening || (els.length > 0 && !getAudio().paused);
 
+/** The playing track broke off: its place is kept until it is loaded again. */
+export const holdPlace = () => void (startAt = audioPosition());
+/** Load it again from `src` at that place; it plays on unless it was paused meanwhile. */
+export function loadAgain(src: string) {
+  const el = getAudio();
+  holdPlace();
+  opening = !el.paused;
+  start(el, src);
+}
+/** Changes with every load: whether the track that failed is still the one wanted. */
+export const loadNumber = () => loads;
+
 /** The player closed: a load still on its way starts nothing. */
 export const dropLoad = () => {
   loads++;

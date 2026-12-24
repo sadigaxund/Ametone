@@ -29,5 +29,27 @@ clock[0] += 120
 check("paused for longer: stale", playback.snapshot(r)["stale"])
 playback._apply(r, {"playing": True, "position": 600})
 check("playing again: not stale", not playback.snapshot(r)["stale"])
+# The device vanished while it played: no stop message, no reports.
+d = playback._seen(r, "phone", "Phone")
+d["reported"] = clock[0]
+r.state["active"] = "phone"
+playback._apply(r, {"playing": True, "position": 100})
+clock[0] += playback.GONE_S + 1
+check("vanished: not answering after its tries to come back", not playback._online(r, "phone"))
+playback._tick(r)
+check("but still listed", "phone" in r.devices and r.state["active"] == "phone")
+clock[0] += playback.STALE_S
+check("an hour later its music is stale", playback.snapshot(r)["stale"])
+playback._tick(r)
+check("and the device is forgotten, its music stands still", "phone" not in r.devices and r.state["active"] is None and not r.state["playing"] and r.state["position"] == 100)
+# Connected, but no report while it should play: three missed ones.
+d = playback._seen(r, "tv", "TV")
+d.update(streams=1, reported=clock[0])
+r.state["active"] = "tv"
+playback._apply(r, {"playing": True, "position": 5})
+clock[0] += 44
+check("two missed reports: still there", playback._online(r, "tv"))
+clock[0] += 2
+check("three: not answering", not playback._online(r, "tv"))
 print(f"{sum(results)}/{len(results)} passed")
 sys.exit(0 if all(results) else 1)

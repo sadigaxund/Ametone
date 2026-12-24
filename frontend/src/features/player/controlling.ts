@@ -1,6 +1,7 @@
 // This device controls another one that has its own player (Standalone, PLY-59): presses go there, and this player shows
 // what plays there. Its own music waits, paused, until the connection ends. The other side: controlled.ts.
 import { pressThere, type ApartDevice, type ControlledState, type LibraryItem, type Press } from "@/api";
+import { GIVE_UP_AFTER, retrying } from "@/app/retry";
 import { toastInfo } from "@/app/toast";
 import { usePlayer, usePlayerTime, type PlayerState } from "@/stores/playerStore";
 import { controlling, lastControlled, onDevices, onOthersToo, setControlling } from "./controlState";
@@ -9,7 +10,7 @@ import { sendTo } from "./send";
 import { findTrack, freeze, listOf, me, onState, settleHere, useShared } from "./shared";
 import { setSleep } from "./sleep";
 
-const GONE_MS = 10_000; // not listed for this long, or a press without an answer: it is off
+const FORGET_MS = 20_000; // at a start: how long the device controlled before is looked for
 const SILENT_MS = 45_000; // it plays and says nothing (it reports every 15 s)
 const HOUR_MS = 3600_000;
 const ANSWER_MS = 4000; // until then a state from before the last press is not shown
@@ -18,7 +19,9 @@ const OWN = ["track", "list", "contextLabel", "queue", "order", "pos", "history"
 let own: { player: Partial<PlayerState>; time: { currentTime: number; duration: number }; borrowed: boolean } | null = null;
 let farList: string[] = [];
 let seq = 0, pressedAt = 0, answered = 0, heard = 0;
-let gone: ReturnType<typeof setTimeout> | undefined;
+/** Asks the device again by the shared schedule while it does not answer. */
+const retry = retrying(() => { if (controlling()) drive({ do: "connect" }); });
+let absent = true; // the device looked for was not there since: only then its being listed is news
 let ticker: ReturnType<typeof setInterval> | undefined;
 
 /** Pick a Standalone device in Play On. Music that plays here moves there; paused here, it keeps its own if it plays. */
@@ -38,28 +41,32 @@ function begin(d: ApartDevice) {
   farList = [];
   heard = Date.now();
   answered = seq;
+  absent = false;
   setControlling({ id: d.id, name: d.name, kind: d.kind });
   freeze();
   setBorrowed(true);
   drive({ do: "connect" });
 }
 
-/** Disconnect: that device plays on, and this one has its own player back, paused. `closing`: it closes as well. */
-export function endControl(closing = false) {
-  if (!controlling()) return;
-  drive({ do: closing ? "close" : "leave" });
+/** Disconnect: that device plays on, and this one has its own player back, paused. `closing`: it closes as well.
+ *  `lost`: it does not answer; it is controlled again when it is back, unless something was played here meanwhile. */
+export function endControl(closing = false, lost = false) {
+  const target = controlling();
+  if (!target) return;
+  if (!lost) drive({ do: closing ? "close" : "leave" });
   if (closing) drive({ do: "leave" });
   clearInterval(ticker);
-  clearTimeout(gone);
-  gone = undefined;
-  setControlling(null);
+  retry.ok();
+  setControlling(null, lost);
   if (own) {
     usePlayer.getState().patch({ ...own.player, playing: false, loading: false, sleep: "off", sleepEndsAt: null });
     usePlayerTime.setState(own.time);
     setBorrowed(own.borrowed);
   }
   own = null;
+  waiting = lost ? target.id : null;
   const { state, connected } = useShared.getState();
+  absent = !connected || !state?.apart?.some((d) => d.id === target.id);
   if (state && connected && !closing) void onState(state); // what the others did meanwhile
 }
 
@@ -107,8 +114,10 @@ export function queueThere(tracks: LibraryItem[]) {
 
 /** What plays there. */
 export function onControlled(s: ControlledState) {
+  if (s.device === waiting && !controlling()) back(s.device);
   if (s.device !== controlling()?.id) return;
   heard = Date.now();
+  retry.ok();
   answered = Math.max(answered, s.ack[me] ?? 0);
   if (s.list) farList = s.list;
   if (answered < seq && Date.now() - pressedAt < ANSWER_MS) return;
@@ -130,9 +139,9 @@ export function onControlled(s: ControlledState) {
   });
 }
 
-/** It is off, or its app closed: a short gap is waited out. */
+/** It gave no answer, or is not listed: asked again, and after the last missed try it is off. */
 function missing() {
-  gone ??= setTimeout(() => { gone = undefined; endControl(); }, GONE_MS);
+  if (!retry.waiting && retry.miss() >= GIVE_UP_AFTER) endControl(false, true);
 }
 
 let waiting = lastControlled();
@@ -146,15 +155,21 @@ export const controlReady = () => {
 export const forgetControlled = () => { if (waiting) { waiting = null; setControlling(null); } };
 
 function deviceSeen(apart: ApartDevice[]) {
-  const target = controlling();
+  const target = controlling(), id = target?.id ?? waiting;
+  if (!id) return;
+  const there = apart.some((d) => d.id === id && d.controls), news = there && absent;
+  if (there) absent = !target && !ready;
+  else absent = true;
   if (target) {
-    if (!apart.some((d) => d.id === target.id && d.controls)) return missing();
-    clearTimeout(gone);
-    gone = undefined;
-    return;
-  }
-  const d = waiting && ready && apart.find((x) => x.id === waiting && x.controls);
-  if (!d) return;
+    if (!there) missing();
+    else if (news) retry.now(); // listed again: asked at once
+  } else if (news && ready) back(id);
+}
+
+/** The device controlled before is there again: this player shows it once more. */
+function back(id: string) {
+  const d = useShared.getState().state?.apart?.find((x) => x.id === id && x.controls);
+  if (!d || !ready) return;
   waiting = null;
   begin(d);
 }
@@ -162,18 +177,19 @@ function deviceSeen(apart: ApartDevice[]) {
 /** Once per page. */
 export function startControlling() {
   onDevices(deviceSeen);
-  setTimeout(forgetControlled, GONE_MS * 2);
+  if (waiting) setTimeout(() => { if (!controlling()) forgetControlled(); }, FORGET_MS);
   let wasConnected = true;
   useShared.subscribe(({ connected }) => {
     if (connected === wasConnected) return;
     wasConnected = connected;
+    if (!connected) absent = true;
     if (!controlling()) return;
     if (connected) drive({ do: "connect" });
     else missing();
   });
   setInterval(() => {
-    if (!controlling()) return;
-    if (usePlayer.getState().playing && Date.now() - heard > SILENT_MS) endControl();
-    else if (answered < seq && Date.now() - pressedAt > GONE_MS) endControl();
-  }, 5000);
+    if (!controlling() || retry.waiting) return;
+    const silent = usePlayer.getState().playing && Date.now() - heard > SILENT_MS;
+    if (answered < seq ? Date.now() - pressedAt > ANSWER_MS : silent) missing();
+  }, 1000);
 }

@@ -42,6 +42,8 @@ export interface ApartDevice extends Omit<SharedDevice, "online"> { controls?: b
 export interface SentMusic extends Pick<SharedState, "track_id" | "position" | "pos" | "order" | "queue" | "shuffle" | "repeat" | "label"> {
   id: string;
   list: string[];
+  /** When it was sent (server time); an older server does not say. */
+  now?: number;
   /** Playing already, the device goes on with its own music. */
   quiet?: boolean;
 }
@@ -71,7 +73,7 @@ export interface ControlledState extends Pick<SharedState, "track_id" | "positio
 }
 
 /** Hand a press to a controlled device; false when it is not there. */
-export const pressThere = (body: Press & { device: string; target: string; seq: number }) => apiPost<{ ok: boolean }>("/playback/control", body).then((r) => r.ok, () => false);
+export const pressThere = (body: Press & { device: string; target: string; seq: number }) => Promise.race([silence(3500), apiPost<{ ok: boolean }>("/playback/control", body)]).then((r) => r.ok, () => false);
 /** Say what this device plays to those controlling it; how many they are (null: no answer). */
 export const tellControllers = (body: ControlledState) => apiPost<{ watched: number }>("/playback/controlled", body).then((r) => r.watched, () => null);
 
@@ -84,7 +86,7 @@ export function isSharedState(x: unknown): x is SharedState {
 }
 
 const ANSWER_MS = 5000;
-const silence = () => new Promise<never>((_, no) => setTimeout(() => no(new Error("no answer")), ANSWER_MS));
+const silence = (ms = ANSWER_MS) => new Promise<never>((_, no) => setTimeout(() => no(new Error("no answer")), ms));
 
 /** Send music to a device with its own player; false when it did not start there (the server waits for it, 9 s). */
 export const sendMusic = (body: object) => apiPost<{ ok: boolean }>("/playback/send", body).then((r) => r.ok, () => false);

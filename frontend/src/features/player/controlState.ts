@@ -8,10 +8,11 @@ interface Target { id: string; name: string; kind: string }
 export const useControlling = create<{ device: Target | null }>(() => ({ device: null }));
 export const controlling = () => useControlling.getState().device;
 
-export function setControlling(device: Target | null) {
+/** `keep`: it is looked for again, also after a restart. */
+export function setControlling(device: Target | null, keep = false) {
   try {
     if (device) localStorage.setItem(KEY, device.id);
-    else localStorage.removeItem(KEY);
+    else if (!keep) localStorage.removeItem(KEY);
   } catch {
     /* this visit only */
   }

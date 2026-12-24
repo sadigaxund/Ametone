@@ -70,7 +70,7 @@ for (const how of ["gone", "silent"]) {
   const marks = await p.evaluate(() => [...document.querySelectorAll("[data-pick-index] [data-row-main]")].map((e) => e.getAttribute("title") ?? "").filter((t) => /Kept offline/.test(t)).length);
   check(marks === 3, `they carry the mark of a copy (${marks} of 3)`);
   await p.locator("[data-row-main]").filter({ hasText: "Bravo" }).first().click();
-  check((await until(() => p.evaluate(() => /Pause/.test([...document.querySelectorAll("button")].map((b) => b.getAttribute("aria-label")).join())), 6000)) >= 0, "and one plays");
+  check((await until(() => p.evaluate(() => /Pause/.test([...document.querySelectorAll("button")].map((b) => b.getAttribute("aria-label")).join())), 500)) >= 0, "and one plays within half a second");
   await p.close();
 }
 way = "up";

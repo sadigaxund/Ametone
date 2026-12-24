@@ -80,7 +80,11 @@ try {
   const address = () => p.getByRole("textbox", { name: "Server Address" });
   const change = async (to) => {
     await p.evaluate(() => { location.hash = "#/settings"; });
-    await p.getByRole("button", { name: "Change Server" }).click();
+    const menu = p.getByRole("button", { name: "Server actions" });
+    await menu.scrollIntoViewIfNeeded();
+    await sleep(500); // a menu closes when the page scrolls
+    await menu.click();
+    await p.getByRole("menuitem", { name: "Change Server" }).click();
     await address().fill(to);
     await p.getByRole("button", { name: "Connect", exact: true }).click();
   };

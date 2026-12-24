@@ -6,7 +6,7 @@ import { useIsMobile, useMinWidthRem } from "@/util/useMediaQuery";
 
 const PANEL_MIN_REM = 72;
 import { initPlayer } from "./events";
-import { startReports } from "./handover";
+import { startReports } from "./reports";
 import { startShared } from "./stream";
 import { playOpenedFile, useOpenedFile } from "./openedFile";
 import { startKeepingList } from "./keepList";

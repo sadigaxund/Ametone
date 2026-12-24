@@ -3,7 +3,7 @@ import { musicReceived, sendMusic, type SentMusic } from "@/api";
 import { toastError } from "@/app/toast";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { getAudio, loadTrack } from "./engine";
-import { snapshot } from "./handover";
+import { snapshot } from "./snapshot";
 import { notePress } from "./press";
 import { findTrack, keyOf, listOf, me, remoteActive } from "./shared";
 

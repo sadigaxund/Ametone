@@ -10,13 +10,15 @@ import { playsSeparately, useSeparate } from "./separate";
 import { onControl, startControlled } from "./controlled";
 import { onControlled, startControlling } from "./controlling";
 import { receiveMusic } from "./send";
+import { beginAge, isOver, noteTime } from "./age";
+import { AWAY_AFTER, retrying, serverAnswers } from "@/app/retry";
 import { beginStream, freeze, me, onLibrary, onState, stopHere, useShared } from "./shared";
 
-const WATCH_MS = 5000;
+const WATCH_MS = 1000;
 /** The server is heard at least every 15 s. */
 const SILENT_MS = 40_000;
 /** An attempt to connect that gets no answer is given up after this. */
-const CONNECT_MS = 15_000;
+const CONNECT_MS = 8000;
 /** A short gap changes nothing on screen. */
 const FREEZE_MS = 3000;
 
@@ -25,6 +27,9 @@ let heard = 0;
 /** This server sends pings the page can hear, so silence means something. */
 let pings = false;
 let watching = false;
+/** Opens the connection again by the shared schedule; a short gap is not told to anyone. */
+let broke = false;
+const retry = retrying(() => { if (!useAway.getState().away) open(); }, true);
 let freezing: ReturnType<typeof setTimeout> | undefined;
 
 /** `localStorage["ametone.shared"]="off"`: this device plays on its own (tests of the solo player use it). */
@@ -55,7 +60,6 @@ export function startShared() {
     reopen();
     freeze();
   });
-  window.addEventListener("online", reopen);
 }
 
 function open() {
@@ -68,39 +72,61 @@ function open() {
   es = mine;
   heard = Date.now();
   pings = false;
+  beginAge();
   const on = (type: string, fn: (text: string) => void) => mine.addEventListener(type, (e) => {
     if (mine !== es) return;
     heard = Date.now();
+    if (broke) { broke = false; retry.ok(); serverAnswers(); }
     fn((e as MessageEvent<string>).data);
   });
   on("state", (text) => {
     if (alone) return;
+    const s = JSON.parse(text) as SharedState;
+    noteTime(s.now);
     if (!useShared.getState().connected) {
       clearTimeout(freezing);
       beginStream();
       useShared.setState({ connected: true });
     }
-    void onState(JSON.parse(text) as SharedState);
+    void onState(s);
   });
   on("library", (text) => onLibrary(JSON.parse(text) as { lost?: number; away?: boolean }));
-  on("music", (text) => void receiveMusic(JSON.parse(text) as SentMusic));
-  on("control", (text) => onControl(JSON.parse(text) as Parameters<typeof onControl>[0]));
+  on("music", (text) => {
+    const m = JSON.parse(text) as SentMusic;
+    if (!isOver(m.now)) void receiveMusic(m);
+  });
+  on("control", (text) => {
+    const m = JSON.parse(text) as Parameters<typeof onControl>[0];
+    if (!isOver(m.now) || m.do === "hello" || m.do === "connect" || m.do === "leave") onControl(m);
+  });
   on("controlled", (text) => onControlled(JSON.parse(text) as ControlledState));
   on("pause", (text) => { if ((JSON.parse(text) as { device: string }).device === me) void stopHere(); });
-  on("ping", () => { pings = true; });
-  mine.onerror = () => { if (mine === es) down(); };
+  on("ping", (text) => {
+    pings = true;
+    noteTime((JSON.parse(text) as { now?: number }).now);
+  });
+  mine.onerror = () => { if (mine === es) lost(); };
+}
+
+/** The connection broke: tried again, and only after a few missed tries is this device not connected. */
+function lost() {
+  broke = true;
+  es?.close();
+  es = null;
+  if (retry.miss() >= AWAY_AFTER) down(0);
 }
 
 /** Not connected: the controls work on this device, and another device's player stands still on screen. */
-function down() {
+function down(after = FREEZE_MS) {
   if (!useShared.getState().connected) return;
   useShared.setState({ connected: false });
   clearTimeout(freezing);
-  freezing = setTimeout(freeze, FREEZE_MS);
+  freezing = setTimeout(freeze, after);
 }
 
 /** The server gave no answer: this connection is over, and the watch opens the next one. */
 export function drop() {
+  retry.ok();
   es?.close();
   es = null;
   down();
@@ -112,10 +138,10 @@ function reopen() {
 }
 
 function watch() {
-  if (useAway.getState().away) return; // opened when the server is back
+  if (useAway.getState().away || retry.waiting) return; // opened when the server is back, or by the schedule
   const silent = Date.now() - heard;
-  if (!es || es.readyState === EventSource.CLOSED) reopen();
-  else if (es.readyState === EventSource.CONNECTING ? silent > CONNECT_MS : pings && silent > SILENT_MS) reopen();
+  if (!es) lost();
+  else if (es.readyState === EventSource.CONNECTING ? silent > CONNECT_MS : pings && silent > SILENT_MS) lost();
 }
 
 /** After a rename: reconnect so every device sees the new name. */

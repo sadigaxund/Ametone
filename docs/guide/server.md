@@ -155,7 +155,8 @@ signed in to the same account.
 
 Press **Disconnect**, or the × beside the name, to stop: that device plays on, and yours has its own song back, paused.
 Closing the player closes it on both. The connection also ends when the player closes on the device, after an hour
-without music, and when it is turned off.
+without music, and when the device is off or out of reach for about 20 seconds. Then it comes back with the device by
+itself, unless you played something else meanwhile.
 
 Tracks that are only on your phone are greyed meanwhile, because the other device cannot reach them.
 

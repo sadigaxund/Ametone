@@ -14,7 +14,8 @@ import { hasNextAuto, setSleep, step, updateEverywhere } from "./playback";
 import { endListen, flushListens, listenCounted, listenFinished, listenPlayAsked, listenPlaying, listenTime } from "./listen";
 import { clearResume, saveResume } from "./resume";
 import { restOutput, routeOutput, wakeOutput, setSource } from "./output";
-import { recoverOnce, watchStalls } from "./recover";
+import { recover, watchStalls } from "./recover";
+import { retryWhilePlaying } from "@/app/retry";
 import { setFileHold } from "@/api/local/fileHold";
 import { audibleIntent } from "./fade";
 import { cutTail } from "./crossfade";
@@ -90,9 +91,10 @@ export function initPlayer() {
   };
   onAudio("error", (el) => {
     if (!el.getAttribute("src")) return;
-    if (!recoverOnce(el, "error")) failed();
+    recover("error", failed);
   });
   watchStalls(failed);
+  retryWhilePlaying(() => !getAudio().paused);
   // A phone file being rewritten (new tags or cover): let go of it, then load it again at the same place.
   setFileHold((id) => {
     if (usePlayer.getState().track?.id !== id) return () => {};

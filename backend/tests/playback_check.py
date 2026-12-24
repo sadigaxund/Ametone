@@ -146,7 +146,7 @@ ok = httpx.stream("GET", f"{BASE}/playback/events", params={"device": "check-b",
 with ok as r:
     lines = r.iter_lines()
     first = [next(lines), next(lines)]
-    check("a device on its own gets a ping and no state", first == ["event: ping", "data: {}"], first)
+    check("a device on its own gets a ping and no state", first[0] == "event: ping" and "now" in first[1], first)
     check("it leaves the list, and nobody plays", A.wait(lambda s: s["active"] is None and not s["playing"] and all(d["id"] != "check-b" for d in s["devices"])))
     check("the track it played stays", A.state["track_id"] == "t-2")
     A.post("take", version=A.state["version"]); A.post("started", playing=True, track_id="t-1")

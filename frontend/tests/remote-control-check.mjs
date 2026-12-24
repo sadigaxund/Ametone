@@ -166,7 +166,7 @@ await pick(ph, "Standalone");
 await until(() => on(ph));
 await small(ph);
 await tv.context().close();
-check(await until(async () => !(await on(ph)) && (await shows(ph, "Charlie")), 14000), "its app closed: disconnected by itself");
+check(await until(async () => !(await on(ph)) && (await shows(ph, "Charlie")), 25000), "its app closed: disconnected by itself");
 check(!(await sounds(ph)), "and nothing starts here");
 await browser.close();
 finish(() => srv.stop());

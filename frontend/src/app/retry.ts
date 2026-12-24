@@ -14,7 +14,7 @@ export const retryWhilePlaying = (fn: () => boolean) => void (playing = fn);
 export interface Retry {
   /** No answer: plan the next try. Answers how many tries have been missed since the first failure (0 for that one). */
   miss(): number;
-  /** An answer: the count starts over. */
+  /** An answer, or no longer wanted: the count starts over. */
   ok(): void;
   /** Try now, if one is waiting. */
   now(): void;
@@ -25,9 +25,11 @@ export interface Retry {
 
 const all = new Set<{ wake: () => void }>();
 
-export function retrying(run: () => void): Retry {
+/** `hidden`: also in the background, once a minute (what other devices must find there). */
+export function retrying(run: () => void, hidden = false): Retry {
   let fails = 0, since = 0, timer: ReturnType<typeof setTimeout> | undefined, waiting = false;
-  const resting = () => document.visibilityState === "hidden" && !playing();
+  const quiet = () => document.visibilityState === "hidden" && !playing();
+  const resting = () => !hidden && quiet();
   const fire = () => {
     if (resting()) return; // `wake` goes on
     waiting = false;
@@ -39,7 +41,7 @@ export function retrying(run: () => void): Retry {
       fails++;
       waiting = true;
       clearTimeout(timer);
-      timer = setTimeout(fire, Date.now() - since > LONG_AFTER ? LONG : STEPS[Math.min(fails, STEPS.length) - 1]);
+      timer = setTimeout(fire, Date.now() - since > LONG_AFTER || (quiet() && fails > GIVE_UP_AFTER) ? LONG : STEPS[Math.min(fails, STEPS.length) - 1]);
       return fails - 1;
     },
     ok() {
@@ -56,14 +58,16 @@ export function retrying(run: () => void): Retry {
     },
     get waiting() { return waiting; },
     end() { me.ok(); all.delete(me); },
-    wake() { if (!resting()) me.now(); },
+    wake() { if (!quiet()) me.now(); },
   };
   all.add(me);
   return me;
 }
 
+/** The server answered after a break: whatever waits for its next try goes now. */
+export const serverAnswers = () => all.forEach((r) => r.wake());
 if (typeof window !== "undefined") {
-  const wake = () => all.forEach((r) => r.wake());
+  const wake = serverAnswers;
   window.addEventListener("online", wake);
   document.addEventListener("visibilitychange", wake);
 }

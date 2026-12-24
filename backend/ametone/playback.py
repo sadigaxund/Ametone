@@ -7,12 +7,11 @@ import time
 from typing import Callable, Optional
 
 HANDOVER_S = 8.0      # an incoming device that does not start within this keeps the old one playing
-GONE_S = 20.0         # a device without a stream for this long is gone
+GONE_S = 25.0         # a device without a stream for this long is gone (its page tries again after 1, 3, 8 and 18 s)
 SILENT_S = 45.0       # the active device, playing, without reports for this long (it reports every 15 s) is not answering
 STALE_S = 3600.0      # nothing played for this long: a device that opens shows its own last track (`stale`)
 SEND_S = 9.0          # a device that was sent music must play within this
 PING_S = 15.0
-PING = "event: ping\ndata: {}\n\n"  # an event, so the page hears that the connection is alive
 
 STATE_KEYS = ("track_id", "pos", "order", "queue", "playing", "shuffle", "repeat", "label", "duration", "position")
 
@@ -50,6 +49,11 @@ def _now() -> float:
     return time.time()
 
 
+def _ping() -> str:
+    """An event, so the page hears that the connection is alive; its time tells a page that slept how old a message is."""
+    return f"event: ping\ndata: {json.dumps({'now': _now()})}\n\n"
+
+
 def _online(r: Room, dev_id: Optional[str]) -> bool:
     d = r.devices.get(dev_id or "")
     if not d or d["streams"] <= 0 and _now() - d["seen"] > GONE_S:
@@ -63,7 +67,8 @@ def snapshot(r: Room) -> dict:
     """The state every device sees (without the play list itself)."""
     devices = [{"id": k, "name": d["name"], "kind": d["kind"], "online": _online(r, k)} for k, d in r.devices.items()]
     s = r.state
-    stale = bool(s["track_id"]) and not s["playing"] and _now() - (s["played_at"] or s["at"]) > STALE_S
+    sounding = s["playing"] and _online(r, s["active"])  # one that vanished while playing is not playing
+    stale = bool(s["track_id"]) and not sounding and _now() - (s["played_at"] or s["at"]) > STALE_S
     # Devices with their own player that take music sent to them; the newest stream of each.
     apart = {d["id"]: {"id": d["id"], "name": d["name"], "kind": d["kind"], "controls": d["controls"]} for d in r.alone.values() if d["takes"]}
     return {**s, "now": _now(), "devices": devices, "stale": stale, "apart": list(apart.values())}
@@ -102,7 +107,7 @@ def get_list(r: Room) -> dict:
 
 
 def report(r: Room, device: str, data: dict) -> dict:
-    """The active device says what it plays (every 5 s and on every change)."""
+    """The active device says what it plays (every 15 s and on every change)."""
     _seen(r, device)
     if device != r.state["active"]:
         raise Refused()
@@ -201,6 +206,13 @@ def leave(r: Room, device: str) -> None:
     _broadcast(r)
 
 
+def _let_go(r: Room, device: str) -> None:
+    """The active device gave no sign of life for an hour: it is forgotten, and its music stands still where it last was."""
+    r.devices.pop(device, None)
+    r.state.update(active=None, playing=False)
+    _bump(r)
+
+
 def cancel(r: Room, device: str) -> dict:
     """The incoming device could not play: the old device keeps the music."""
     inc = r.state["incoming"]
@@ -230,6 +242,10 @@ def _tick(r: Room) -> None:
         changed = True
     for k in [k for k, d in r.devices.items() if d["streams"] <= 0 and _now() - d["seen"] > GONE_S * 3 and k != r.state["active"]]:
         r.devices.pop(k, None)
+        changed = True
+    act = r.devices.get(r.state["active"] or "")
+    if act and not _online(r, r.state["active"]) and _now() - act["seen"] > STALE_S:
+        _let_go(r, r.state["active"])
         changed = True
     online = tuple(_online(r, k) for k in r.devices)
     if online != r.last_online:
@@ -262,7 +278,7 @@ async def send(r: Room, device: str, target: str, data: dict) -> bool:
         return False
     key = secrets.token_hex(8)
     done = r.sending[key] = asyncio.get_running_loop().create_future()
-    q.put_nowait(("music", json.dumps({**music, "id": key, "quiet": bool(data.get("quiet"))})))
+    q.put_nowait(("music", json.dumps({**music, "id": key, "quiet": bool(data.get("quiet")), "now": _now()})))
     try:
         ok = await asyncio.wait_for(done, timeout=SEND_S)
     except asyncio.TimeoutError:
@@ -291,7 +307,7 @@ async def events_alone(r: Room, device: str, disconnected, name: str = "", kind:
         q.put_nowait(("control", json.dumps({"do": "hello"})))  # controlled before its connection broke: it says what it plays
     _broadcast(r)  # the others can send it music now
     try:
-        yield PING
+        yield _ping()
         while True:
             try:
                 name, text = await asyncio.wait_for(q.get(), timeout=PING_S)
@@ -299,7 +315,7 @@ async def events_alone(r: Room, device: str, disconnected, name: str = "", kind:
             except asyncio.TimeoutError:
                 if await disconnected():
                     break
-                yield PING
+                yield _ping()
     finally:
         r.alone.pop(q, None)
         _broadcast(r)
@@ -315,7 +331,7 @@ async def events(r: Room, device: str, name: str, kind: str, disconnected):
     _broadcast(r)  # everyone sees the new device
     try:
         yield f"event: state\ndata: {json.dumps(snapshot(r))}\n\n"
-        yield PING
+        yield _ping()
         while True:
             try:
                 msg = await asyncio.wait_for(q.get(), timeout=PING_S)
@@ -324,7 +340,7 @@ async def events(r: Room, device: str, name: str, kind: str, disconnected):
             except asyncio.TimeoutError:
                 if await disconnected():
                     break
-                yield PING
+                yield _ping()
     finally:
         r.streams.pop(q, None)
         d["streams"] -= 1

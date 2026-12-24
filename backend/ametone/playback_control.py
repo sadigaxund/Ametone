@@ -15,7 +15,7 @@ def press(r: Room, device: str, target: str, data: dict) -> bool:
         drivers.discard(device)
     else:
         drivers.add(device)
-    q.put_nowait(("control", json.dumps({**data, "from": device})))
+    q.put_nowait(("control", json.dumps({**data, "from": device, "now": _now()})))
     return True
 
 

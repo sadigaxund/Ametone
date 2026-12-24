@@ -1,11 +1,12 @@
-import { toastError } from "@/app/toast";
-import { useConfig } from "@/app/configStore";
 // Shared playback across devices: follow the server's state, show another device's
-// playback in this player (no sound here), and stop when another device takes over. Handover and reports: handover.ts.
+// playback in this player (no sound here), and stop when another device takes over. Handover: handover.ts, reports: reports.ts.
 import { create } from "zustand";
 import { getSharedList, isSharedState, listLibrary, postShared, type LibraryItem, type SharedState } from "@/api";
+import { useConfig } from "@/app/configStore";
 import { queryClient } from "@/app/queryClient";
+import { toastError } from "@/app/toast";
 import { usePlayer, usePlayerTime, type QueueEntry } from "@/stores/playerStore";
+import { isOver } from "./age";
 import { deviceId } from "./device";
 import { getAudio, setBorrowed, borrowed, soundsHere } from "./engine";
 import { fadeTo } from "./fade";
@@ -83,7 +84,7 @@ export function needsTakeover(): boolean {
   return connected && !!state && state.active !== me;
 }
 
-export const serverNow = () => Date.now() / 1000 + offset;
+const serverNow = () => Date.now() / 1000 + offset;
 /** When Play was last pressed here, on the server's clock; 0 for never. */
 export const pressedHere = () => (pressedAt() ? pressedAt() / 1000 + offset : 0);
 /** This device, playing since it was apart, goes on: nobody else plays, or Play was pressed here last. An older server
@@ -153,7 +154,7 @@ export async function onState(s: SharedState) {
     unownedHandlers.forEach((fn) => fn(s));
     return;
   } else if (s.active && !taking) {
-    if (was || sounding) lostActive();
+    if (was || sounding) void stopHere(); // the track stays loaded for a quick take back
     mine = false;
   } else if (mine) unownedHandlers.forEach((fn) => fn(s)); // a server that restarted: the music plays on
   closedAway = false;
@@ -163,7 +164,7 @@ export async function onState(s: SharedState) {
   lastClosed = s.closed;
   if (s.ask?.device === me && s.ask.since !== lastAsk) {
     lastAsk = s.ask.since;
-    askHandlers.forEach((fn) => fn(s));
+    if (!isOver(s.now)) askHandlers.forEach((fn) => fn(s));
   }
   if (taking) return;
   if (s.active && s.active !== me) mirror(s);
@@ -175,9 +176,6 @@ export function freeze() {
   stopTicker();
   if (borrowed()) usePlayer.getState().patch({ playing: false, loading: false });
 }
-
-/** Another device took over: fade out and stop (the track stays loaded for a quick take back). */
-const lostActive = () => void stopHere();
 
 /** The fade out runs: this sound is ending, not one started here. */
 let leaving = false;

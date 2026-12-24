@@ -15,7 +15,7 @@ let lastList = "";
 let fullNext = true;
 const ack: Record<string, number> = {};
 
-type Message = Press & { from?: string; seq?: number };
+type Message = Press & { from?: string; seq?: number; now?: number };
 
 /** A press from a device that controls this one. */
 export function onControl(m: Message) {

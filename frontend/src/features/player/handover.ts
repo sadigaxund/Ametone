@@ -1,25 +1,27 @@
 // Taking over shared playback: load at the shared position, do the control, report started once the sound runs; the
-// other device then fades out. No start within 8 s cancels it. Also reports while this device plays.
+// other device then fades out. No start within 8 s cancels it. Reports while this device plays: reports.ts.
 import { postShared, type LibraryItem, type SharedState } from "@/api";
 import { toastError } from "@/app/toast";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
-import { audioPosition, borrowed, dropLoad, getAudio, loadTrack, onAudio, playLoaded, soundsHere } from "./engine";
+import { borrowed, dropLoad, getAudio, loadTrack, playLoaded, soundsHere } from "./engine";
 import { fadeTo } from "./fade";
-import { withoutList } from "./keepList";
 import { controlling } from "./controlState";
 import { forgetControlled } from "./controlling";
 import { lapseModes } from "./modes";
 import { clearPress, notePress } from "./press";
 import { readResume } from "./resume";
-import { freeze, me, needsTakeover, noteState, onAsk, onRejoin, onState, onUnowned, pressedHere, setTaking, stopHere, sharedListIds, sharedPlaying, sharedPosition, useShared } from "./shared";
+import { freeze, me, needsTakeover, noteState, onState, setTaking, stopHere, sharedPlaying, sharedPosition, useShared } from "./shared";
+import { key, snapshot } from "./snapshot";
 import { drop } from "./stream";
 
 const START_MS = 8000;
-const REPORT_MS = 15000; // while playing; changes are reported at once (the server waits 45 s, playback.SILENT_S)
+/** The server says within this time whether the player may be taken; else the track plays here at once. */
+const TAKE_MS = 300;
 let busy = false;
 /** Controls pressed while a takeover runs: done here once it succeeds (a pause right after play must not be lost). */
 let queued: [() => void, boolean?][] = [];
-let lastListSig = "";
+/** This device plays already, and the server is still being asked. */
+let ahead = false;
 
 /** A takeover is running (its result decides whether controls act here). */
 export const handoverBusy = () => busy;
@@ -36,7 +38,7 @@ export function control(action: () => void, resume?: boolean, there?: () => void
     queued.push([action, resume]);
     return;
   }
-  if (needsTakeover()) void takeOver(action, resume);
+  if (needsTakeover() && !ahead) void takeOver(action, resume);
   else runHere(action, resume);
 }
 
@@ -59,8 +61,6 @@ function release() {
   later.forEach(([fn, resume]) => control(fn, resume));
 }
 
-const key = (t: { track_id?: string | null; youtube_id: string }) => t.track_id || t.youtube_id;
-
 function once(el: HTMLAudioElement, ev: string, ms: number): Promise<boolean> {
   return new Promise((resolve) => {
     const done = (ok: boolean) => { el.removeEventListener(ev, on); clearTimeout(t); resolve(ok); };
@@ -74,8 +74,8 @@ const loaded = (el: HTMLAudioElement) => !!el.getAttribute("src") && !el.error &
 
 /** This device plays and the server does not know (it restarted, or the stream was away when Play was pressed): say
  *  so, without touching the sound. Refused over and over, another device has the player and this one stops. */
-async function claimAgain(s: SharedState) {
-  if (busy || !usePlayer.getState().track) return;
+export async function claimAgain(s: SharedState) {
+  if (busy || ahead || !usePlayer.getState().track) return;
   busy = true;
   if (!soundsHere()) clearPress(); // paused: one that plays goes first
   setTaking(true);
@@ -96,20 +96,25 @@ async function claimAgain(s: SharedState) {
   }
 }
 
-async function takeOver(action: () => void, resume?: boolean) {
-  let s = useShared.getState().state;
-  if (busy || !s) return;
+/** Ask for the player. An older view (the server restarted, say): once more with the new one, unless another device is
+ *  taking over. */
+async function askFor(s: SharedState) {
+  const r = await postShared("take", { device: me, version: s.version });
+  if (r.ok || !r.state || r.state.incoming) return r;
+  noteState(r.state);
+  return postShared("take", { device: me, version: r.state.version });
+}
+
+export async function takeOver(action: () => void, resume?: boolean) {
+  const s = useShared.getState().state;
+  if (busy || ahead || !s) return;
   busy = true;
   notePress();
   const el = getAudio();
   try {
-    let r = await postShared("take", { device: me, version: s.version });
-    // An older view (the server restarted, say): once more with the new one, unless another device is taking over.
-    if (!r.ok && r.state && !r.state.incoming) {
-      noteState(r.state);
-      s = r.state;
-      r = await postShared("take", { device: me, version: s.version });
-    }
+    const asked = askFor(s);
+    const r = await Promise.race([asked, new Promise<null>((go) => setTimeout(() => go(null), TAKE_MS))]);
+    if (!r) return void playAhead(s, action, resume, asked);
     if (!r.ok) {
       if (r.state) {
         queued = [];
@@ -149,9 +154,41 @@ async function takeOver(action: () => void, resume?: boolean) {
     useShared.setState({ failed: true });
     toastError("Could not play here");
   } finally {
-    setTaking(false);
+    if (!ahead) setTaking(false);
     release();
   }
+}
+
+/** The server takes its time: the track plays here now, and the player is taken over once it answers. Without an answer
+ *  it hears of it when it is back, and the last Play pressed wins. */
+async function playAhead(s: SharedState, action: () => void, resume: boolean | undefined, asked: ReturnType<typeof askFor>) {
+  const { track } = usePlayer.getState(), want = resume ?? sharedPlaying(s);
+  ahead = true;
+  setTaking(true);
+  if (track && (s.active || borrowed() || !loaded(getAudio()))) loadTrack(track, { autoplay: false, startAt: placeOf(track, s) });
+  action();
+  if (want && !soundsHere()) playLoaded();
+  const r = await asked;
+  let last = r.state, claim = false;
+  if (r.ok) {
+    const until = Date.now() + START_MS;
+    while (soundsHere() && getAudio().readyState < 3 && Date.now() < until) await new Promise((go) => setTimeout(go, 50));
+    if (want && soundsHere() && getAudio().readyState < 3) {
+      dropLoad();
+      getAudio().pause();
+      last = (await postShared("cancel", { device: me })).state;
+      toastError("Could not play here");
+    } else {
+      const done = await postShared("started", { device: me, ...snapshot(true) });
+      last = done.state;
+      claim = !done.ok;
+    }
+  } else claim = true;
+  ahead = false;
+  setTaking(false);
+  if (!last) drop();
+  else if (claim && soundsHere()) await claimAgain(last); // another device was quicker: the last Play pressed wins
+  else await onState(last);
 }
 
 /** Where the track goes on: where the other device is in it, else the position on screen, else the saved one. */
@@ -160,72 +197,3 @@ function placeOf(track: LibraryItem, s: SharedState): number {
   const saved = readResume();
   return usePlayerTime.getState().currentTime || (saved?.key === key(track) ? saved.t : 0);
 }
-
-/** What this device plays, for the server. The play list only when it changed (or `full`). */
-export function snapshot(full = false) {
-  const p = usePlayer.getState();
-  const el = getAudio();
-  const ids = p.list.map(key);
-  const sig = `${ids.length}:${ids.join(",")}`;
-  const withList = full || sig !== lastListSig || sharedListIds().join(",") !== ids.join(",");
-  lastListSig = sig;
-  const list = withoutList() ? {} : {
-    pos: p.pos, order: p.order, queue: p.queue.map((e) => key(e.track)), shuffle: p.shuffle, repeat: p.repeat, label: p.contextLabel,
-    ...(withList ? { list: ids } : {}),
-  };
-  return {
-    position: audioPosition() || 0, playing: !el.paused, pressed: pressedHere(), duration: Number.isFinite(el.duration) ? el.duration : 0,
-    track_id: p.track ? key(p.track) : null, ...list,
-  };
-}
-
-let pending: ReturnType<typeof setTimeout> | null = null;
-/** Report soon (changes come in bursts: a new track sets several fields at once). */
-export function reportSoon(delay = 250) {
-  const { state, connected } = useShared.getState();
-  if (!connected || state?.active !== me || busy || controlling()) return;
-  if (pending) clearTimeout(pending);
-  pending = setTimeout(() => {
-    pending = null;
-    if (!useShared.getState().connected) return;
-    void postShared("report", { device: me, ...snapshot() }).then((r) => {
-      if (!r.ok && r.state) void onState(r.state); // another device took over meanwhile
-    });
-  }, delay);
-}
-
-let started = false;
-/** Reports while active (every 5 s and on changes), and answer "play on this device" from another device's list. */
-export function startReports() {
-  if (started) return;
-  started = true;
-  for (const ev of ["play", "pause", "seeked", "loadedmetadata"] as const) onAudio(ev, () => reportSoon());
-  usePlayer.subscribe((s, prev) => {
-    if (s.track?.id !== prev.track?.id || s.pos !== prev.pos || s.order !== prev.order || s.queue !== prev.queue
-      || s.shuffle !== prev.shuffle || s.repeat !== prev.repeat || s.list !== prev.list) reportSoon();
-  });
-  setInterval(() => !getAudio().paused && reportSoon(0), REPORT_MS);
-  onAsk((s) => void takeOver(() => {}, sharedPlaying(s)));
-  onUnowned((s) => void claimAgain(s));
-  onRejoin(() => {
-    if (!usePlayer.getState().track) return;
-    lastListSig = "";
-    reportSoon(0);
-  });
-  // Closing or reloading the playing tab stops its sound: say so at once, or other devices would show it playing
-  // until its missing reports mark it as not answering (45 s).
-  window.addEventListener("pagehide", () => {
-    const { state, connected } = useShared.getState();
-    if (!connected || state?.active !== me) return;
-    const body = JSON.stringify({ device: me, playing: false, position: getAudio().currentTime || 0 });
-    navigator.sendBeacon?.("/playback/report", new Blob([body], { type: "application/json" }));
-  });
-  // Never let a reload drop the list from the server's view: the first report after becoming active sends it.
-  useShared.subscribe((s, prev) => {
-    if (s.state?.active === me && prev.state?.active !== me) lastListSig = "";
-  });
-}
-
-
-// Starts timers and listeners once per page: a hot update would add a second set, so reload instead (dev only).
-if (import.meta.hot) import.meta.hot.dispose(() => location.reload());

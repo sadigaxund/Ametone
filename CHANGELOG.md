@@ -9,11 +9,19 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Upgrading
+- Update the server and restart it: which devices are there is told by the server.
+
 ### Changed
 - Storage & Offline: a full budget shows in the bar, which turns orange at its end, and in a Waiting number beside the others. The box with the warning is gone.
 - The offline marks say what a track waits for (space, Wi-Fi or the server) and change at once when you press Keep Offline.
 
 ### Fixed
+- A break of the connection of a few seconds goes unnoticed: no Library Away, and a track that was streaming or was pressed meanwhile goes on by itself. Before, one failed request was enough.
+- A track that is on this device plays at once when the server is slow or silent, also after another device played last. It could take 5 seconds.
+- Closing the app's page or tab while it plays shows on the other devices at once, not after up to 45 seconds. A device that vanished is forgotten after an hour.
+- Controlling a Standalone device survives breaks of up to about 20 seconds, and goes on by itself when the device is back.
+- A device that was asleep when music was sent to it does not start it later.
 - Offline copies are never deleted because the server failed to answer.
 - A track that is on this device is never greyed out, also after a change of Offline Quality or the budget.
 - Kept music no longer goes over the budget when the size of a new track is not known.
