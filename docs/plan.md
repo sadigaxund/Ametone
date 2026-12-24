@@ -194,9 +194,11 @@ The Android app on Google Play, without ads. Start on the owner's word.
   - To build: a stored track waits at most 0.3 s for that answer, then plays here, and the takeover goes on behind it. When the server answers later, the other device stops; without an answer the last Play pressed wins, as today (PLY-52).
   - Guard: time from the press to the sound, stored track, with the server working, silent and gone, with and without another device playing: at most 0.5 s. `offline-start-check.mjs` allows 6 s today: the same limit there.
 
-- [ ] **A short hiccup does not end the control of a Standalone device.** One failed press starts a 10 s countdown (`missing()` in `controlling.ts`) that only a change of the shared player's device list stops, so control ends although later presses work.
-  - To build: a press that works and any answer of the controlled device (`onControlled`) stop the countdown. A device that is really off is let go after 10 s, as today.
-  - Guard: one press fails and the next works, control stays; the device goes away, control ends after 10 s (`remote-control-check.mjs`).
+- [ ] **A short hiccup of the connection goes unnoticed: one failure is never final.** Measured: a connection cut for 1 s shows Library Away and greys rows for 10 s, and a streamed track pressed meanwhile fails for good. PHN-34 covers only a server that is slow, not a connection that is cut.
+  - **Library Away:** when a request gets no answer and `/config` neither (`ask()` in `api/away/index.ts`), it is asked again for about 3 s before the server counts as away. What was pressed waits meanwhile, stored tracks play at once. Once away, the server is asked after 1, 2 and 5 s, then every 10 s (`goAway`, every 10 s today).
+  - **A streamed track** pressed or playing during a dropout shows as loading, is tried again for up to 15 s and goes on by itself; "Could not play this track" only after that (`recoverOnce` in `recover.ts` tries once, at once).
+  - **Control of a Standalone device:** one failed press starts a 10 s countdown (`missing()` in `controlling.ts`) that only a change of the shared player's device list stops. A press that works and any answer of the controlled device (`onControlled`) stop it. A device that is really off is let go after 10 s, as today.
+  - Guard, one for all: the connection cut and the server silent for 1, 3 and 8 s, while browsing, while a streamed and a stored track are pressed, and while controlling a device. Up to 3 s nothing shows; after 8 s everything is back within 2 s of the connection.
 
 ## Later
 
