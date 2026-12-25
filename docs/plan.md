@@ -279,6 +279,10 @@ The app follows the phone's Font Size (`app/fontScale.ts`) and stays that way; w
 - [x] **Stats' own words are not cut.** At 115 % on 366 px: Time Listened, its value and change, Different Tracks and "of 32 in the library". Shorter words, the same on phone and computer: Listened, Tracks, "of 32", no "more" or "less" beside the arrow; on a phone the number is a little smaller. Only names (tracks, artists, albums) may end in "…".
 - [x] **Guard:** Browse, Stats, Library, Import and Settings at 360 to 412 px and 100, 115 and 130 %: nothing past its card, no label of ours cut, 3 columns in Browse.
 
+## Shared links
+
+- [ ] **Save moves into the left button group** of a list someone shared with you (`features/guest/LinkView.tsx`, today a button with a word beside Play). An icon only, beside the heart: the bookmark, filled once the list is saved, its name in the tooltip. LIB-58 says Save stands beside Play: change it in the same commit.
+
 ## Later
 
 Ideas kept for later. Not started until the owner says so.
