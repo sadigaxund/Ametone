@@ -305,8 +305,7 @@ Agreed, to build:
 - [ ] Stats: More is as large as one part of Week · Month · Year · All, on the same right edge.
 
 - [ ] The header's picture opens Settings › Account (in an app on another server's library the sign-in row in Library) at once; its menu goes. Sign Out is there.
-
-To pick: the heatmaps' room left and right.
+- [ ] The server's messages all go through its log: 15 `print` lines and one `traceback.print_exc` in `render.py`, `tags_mp4.py`, `database.py` and `routes/download.py` skip it, so they have no level and are missing from the desktop app's `backend.log`. Failures as warnings or errors, the three "embedded successfully" lines only with `LOG_LEVEL=DEBUG`. The start banner and the demo's line stay.
 
 Left out, not decided: a line "What are you working on?" with subjects, and rounds as long as a playlist.
 
