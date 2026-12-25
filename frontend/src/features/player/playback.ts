@@ -1,4 +1,5 @@
 // Player actions (the public surface for the Library view). State lives in `usePlayer`.
+import { sessionHolds } from "@/app/sessionGate";
 import { isHere } from "@/features/offline/useStoredIds";
 import type { LibraryItem } from "@/api";
 import { saveModes, usePlayer, type PlayerState } from "@/stores/playerStore";
@@ -70,6 +71,7 @@ export function playRow(tracks: LibraryItem[], index: number, contextLabel = "")
 /** Transport play/pause. With nothing loaded it starts the current list at its first track. */
 export function togglePlay() {
   if (controlling()) return drive({ do: "toggle", playing: !state().playing });
+  if (!state().playing && sessionHolds(togglePlay)) return;
   // Another device's player is shown: this press moves the focus here, playing or paused as the opposite of now.
   if ((needsTakeover() || borrowed()) && !handoverBusy()) return control(() => {}, !state().playing);
   control(togglePlayHere); // now, or right after a takeover that is still running

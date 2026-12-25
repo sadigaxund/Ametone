@@ -1,5 +1,6 @@
 // Music sent to a device with its own player (Standalone, PLY-46): it goes on there by itself, and is paused here.
 import { musicReceived, sendMusic, type SentMusic } from "@/api";
+import { sessionRuns } from "@/app/sessionGate";
 import { toastError } from "@/app/toast";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { getAudio, loadTrack } from "./engine";
@@ -21,10 +22,10 @@ export async function sendTo(target: string, quiet: boolean): Promise<boolean> {
   return ok;
 }
 
-/** Music arrived for this device: it replaces what was here, and plays. */
+/** Music arrived for this device: it replaces what was here, and plays. Not during a Study session. */
 export async function receiveMusic(m: SentMusic) {
   if (m.quiet && usePlayer.getState().playing) return void musicReceived({ id: m.id, ok: true });
-  const track = m.track_id ? await findTrack(m.track_id) : undefined;
+  const track = m.track_id && !sessionRuns() ? await findTrack(m.track_id) : undefined;
   if (!track) return void musicReceived({ id: m.id, ok: false });
   notePress();
   usePlayer.getState().patch({ ...listOf(m, m.list), track });

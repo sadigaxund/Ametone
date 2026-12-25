@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Image as ImageIcon, ImagePlus } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "my-you-eye";
 import { toastFail } from "@/app/toastFail";
+import { PlayerButton } from "@/features/player/PlayerFrame";
 import { loadOwnPicture, setOwnPicture, useOwnPicture } from "./ownPicture";
 import { PICTURES } from "./pictures";
 import { setStudyPrefs, useStudyPrefs } from "./prefs";
@@ -22,7 +23,7 @@ function PictureCard({ name, small, on, onPick }: { name: string; small: string 
   );
 }
 
-/** The small button in the picture's corner: the five pictures and your own. */
+/** The footer's picture button: the five pictures and your own. */
 export function PicturePanel() {
   const id = useStudyPrefs((s) => s.picture), own = useOwnPicture((s) => s.url);
   const input = useRef<HTMLInputElement>(null);
@@ -39,9 +40,9 @@ export function PicturePanel() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" aria-label="Choose Picture" title="Choose Picture" className="study-btn absolute bottom-4 right-4"><ImageIcon aria-hidden /></button>
+        <PlayerButton label="Choose Picture"><ImageIcon aria-hidden /></PlayerButton>
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="w-96 max-w-[calc(100vw-2rem)]">
+      <PopoverContent side="top" align="start" className="w-96 max-w-[calc(100vw-2rem)]">
         <div role="group" aria-label="Picture" className="grid grid-cols-3 gap-2.5">
           {PICTURES.map((p) => <PictureCard key={p.id} name={p.name} small={p.small} on={id === p.id} onPick={() => setStudyPrefs({ picture: p.id })} />)}
           <PictureCard name="Your Own" small={own} on={id === "own"} onPick={pickOwn} />

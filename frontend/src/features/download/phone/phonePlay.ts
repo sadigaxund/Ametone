@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { audioUrl } from "@/api";
 import { fileSrc } from "@/api/local/native";
+import { sessionHolds } from "@/app/sessionGate";
 import { pauseAudio } from "@/features/player/engine";
 import { useMeta } from "@/stores/downloadMeta";
 import { useEditTrack } from "@/stores/editTrack";
@@ -23,13 +24,14 @@ export function stopPhonePlay() {
 }
 
 export function togglePhonePlay() {
+  if ((!el || el.paused) && sessionHolds(togglePhonePlay)) return;
   const ed = useEditTrack.getState().editing, file = usePhoneImport.getState().file;
   if (!el) {
     const src = ed?.phone ? audioUrl(ed.detail) : file && fileSrc(file.uri);
     if (!src) return;
     const mine = (el = new Audio(src));
     // The logo and the backdrop follow it; its own play / pause events keep the button true.
-    meter = meterElement(mine, () => void mine.play());
+    meter = meterElement(mine, () => { if (mine.paused) togglePhonePlay(); });
     mine.onplay = () => { usePhonePlay.setState({ playing: true }); pauseAudio(); }; // one player audible at a time
     mine.onpause = mine.onended = () => usePhonePlay.setState({ playing: false });
   }

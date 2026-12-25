@@ -8,6 +8,7 @@ import { useCanEdit } from "@/app/configStore";
 import { usePlayer } from "@/stores/playerStore";
 import { DevicesMenu } from "./DevicesMenu";
 import { importOpenedFile } from "./openedFile";
+import { PlayerButton, PlayerFoot, PlayerRow } from "./PlayerFrame";
 import { PlayerMenu } from "./PlayerMenu";
 import { SleepMenu } from "./SleepMenu";
 import { RepeatButton, ShuffleButton } from "./ModeButtons";
@@ -55,17 +56,9 @@ export function PlayPauseButton({ size = "lg", round, bare }: { size?: "lg" | "i
 export function StepButtons({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <Tooltip content="Previous">
-        <Button type="button" variant="ghost-soft" shape="round" size="icon-sm" aria-label="Previous" onClick={previousOrRestart}>
-          <SkipBack aria-hidden />
-        </Button>
-      </Tooltip>
+      <PlayerButton label="Previous" onClick={previousOrRestart}><SkipBack aria-hidden /></PlayerButton>
       {children}
-      <Tooltip content="Next">
-        <Button type="button" variant="ghost-soft" shape="round" size="icon-sm" aria-label="Next" onClick={() => step(1)}>
-          <SkipForward aria-hidden />
-        </Button>
-      </Tooltip>
+      <PlayerButton label="Next" onClick={() => step(1)}><SkipForward aria-hidden /></PlayerButton>
     </>
   );
 }
@@ -101,40 +94,44 @@ export function ImportFileButton({ track }: { track: LibraryItem }) {
   );
 }
 
-/** Now Playing controls: shuffle, previous, play, next, repeat; sleep and "Up next" under them. `queue`: the full
- *  player's own Up Next panel; without it the button shows the queue under the controls. `onLeave` closes a player that covers the page. */
-export function Transport({ queue, onLeave }: { queue?: { open: boolean; toggle: () => void }; onLeave?: () => void }) {
+/** Shuffle, previous, play, next, repeat. */
+export const TransportRow = () => (
+  <>
+    <ShuffleButton />
+    <StepButtons><PlayPauseButton round /></StepButtons>
+    <RepeatButton />
+  </>
+);
+
+/** The footer's left group. `onLeave` closes a player that covers the page. */
+export const TransportLeft = ({ onLeave }: { onLeave?: () => void }) => <><PlayerMenu onLeave={onLeave} /><SleepMenu /></>;
+
+/** The footer's right group. `queue`: the full player's own Up Next panel; without it the button shows the queue under the
+ *  controls. */
+export function TransportRight({ queue }: { queue?: { open: boolean; toggle: () => void } }) {
   const hasQueue = usePlayer((s) => s.queue.length > 0);
   const showQueue = usePlayer((s) => s.showQueue);
   const shown = queue ? queue.open : hasQueue && showQueue;
-  const queueLabel = queue ? (queue.open ? "Hide up next" : "Show up next") : !hasQueue ? "Queue is empty" : showQueue ? "Hide up next" : "Show up next";
+  const label = !queue && !hasQueue ? "Queue is empty" : shown ? "Hide up next" : "Show up next";
+  return (
+    <>
+      <DevicesMenu />
+      <PlayerButton
+        label={label} disabled={!queue && !hasQueue} aria-pressed={shown} data-queue-toggle="" indicator={hasQueue}
+        onClick={() => (queue ? queue.toggle() : usePlayer.getState().patch({ showQueue: !showQueue }))}
+      >
+        <ListMusic aria-hidden />
+      </PlayerButton>
+    </>
+  );
+}
+
+/** The row and the footer of the small players. */
+export function Transport({ onLeave }: { onLeave?: () => void }) {
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-center justify-between">
-        <ShuffleButton />
-        <StepButtons>
-          <PlayPauseButton round />
-        </StepButtons>
-        <RepeatButton />
-      </div>
-      <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1">
-          <PlayerMenu onLeave={onLeave} />
-          <SleepMenu />
-        </span>
-        <span className="flex items-center gap-1">
-          <DevicesMenu />
-          <Tooltip content={queueLabel}>
-          <Button
-            size="icon-sm" variant="ghost-soft" shape="round" disabled={!queue && !hasQueue} aria-pressed={shown} aria-label={queueLabel}
-            data-queue-toggle="" indicator={hasQueue}
-            onClick={() => (queue ? queue.toggle() : usePlayer.getState().patch({ showQueue: !showQueue }))}
-          >
-            <ListMusic aria-hidden />
-          </Button>
-          </Tooltip>
-        </span>
-      </div>
+      <PlayerRow><TransportRow /></PlayerRow>
+      <PlayerFoot left={<TransportLeft onLeave={onLeave} />} right={<TransportRight />} />
     </div>
   );
 }

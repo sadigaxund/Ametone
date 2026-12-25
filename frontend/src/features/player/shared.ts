@@ -1,7 +1,7 @@
 // Shared playback across devices: follow the server's state, show another device's
 // playback in this player (no sound here), and stop when another device takes over. Handover: handover.ts, reports: reports.ts.
 import { create } from "zustand";
-import { getSharedList, isSharedState, listLibrary, postShared, type LibraryItem, type SharedState } from "@/api";
+import { getSharedList, isSharedState, postShared, type SharedState } from "@/api";
 import { useConfig } from "@/app/configStore";
 import { queryClient } from "@/app/queryClient";
 import { toastError } from "@/app/toast";
@@ -14,6 +14,7 @@ import { withoutList } from "./keepList";
 import { lapseModes, noteUsed } from "./modes";
 import { orderWithout } from "./order";
 import { pressedAt } from "./press";
+import { findTrack, keyOf, libraryItems } from "./tracks";
 import { controlling, deviceListed } from "./controlState";
 import { trackKey } from "@/util/trackKey";
 
@@ -24,6 +25,7 @@ interface Shared {
   failed: boolean;
 }
 export const useShared = create<Shared>(() => ({ state: null, connected: false, failed: false }));
+export { findTrack, findTracks, keyOf, libraryItems } from "./tracks";
 export const me = deviceId();
 
 let listVersion = -1;
@@ -109,6 +111,7 @@ export function noteState(s: SharedState | null) {
   useShared.setState({ state: s });
 }
 
+let lookedUp: string | null = null;
 export async function onState(s: SharedState) {
   if (!isSharedState(s)) return; // never let a stray body replace the state (it blanked the app)
   if (late(s)) return;
@@ -135,6 +138,12 @@ export async function onState(s: SharedState) {
       /* next state retries */
     }
     if (late(s)) return; // a newer state came while the list loaded
+  }
+  // A page opened on another tab than the Library does not have its tracks yet.
+  if (s.track_id && s.active !== me && s.track_id !== lookedUp && !soundsHere() && !libraryItems().some((t) => keyOf(t) === s.track_id)) {
+    lookedUp = s.track_id;
+    await findTrack(s.track_id);
+    if (late(s)) return;
   }
   const sounding = !taking && !leaving && soundsHere();
   const was = mine;
@@ -197,22 +206,6 @@ export async function stopHere() {
     el.volume = 1;
   }
 }
-
-export function libraryItems(): LibraryItem[] {
-  return queryClient.getQueryData<{ items: LibraryItem[] }>(["library"])?.items ?? [];
-}
-
-export const keyOf = (t: LibraryItem | null) => t && trackKey(t);
-
-/** Tracks by id; the library is asked again when `wanted` is one this page has not seen yet. */
-export async function findTracks(ids: string[], wanted?: string): Promise<LibraryItem[]> {
-  if (wanted && !libraryItems().some((t) => keyOf(t) === wanted)) {
-    await queryClient.fetchQuery({ queryKey: ["library"], queryFn: () => listLibrary(queryClient.getQueryData(["library"])), staleTime: 0 }).catch(() => {});
-  }
-  const byKey = new Map(libraryItems().map((t) => [keyOf(t), t]));
-  return ids.flatMap((k) => byKey.get(k) ?? []);
-}
-export const findTrack = async (id: string) => (await findTracks([id], id))[0];
 
 let qid = 1e6;
 /** A list of ids (the server's own unless given) in this player's form: order, queue and modes with it. */

@@ -1,6 +1,7 @@
 // Glue between the one-clock preview player and the stores: play/pause, seek, range, effect switches,
 // and silence offsets.
 import { getSilenceInfo } from "@/api";
+import { sessionHolds } from "@/app/sessionGate";
 import { toastError } from "@/app/toast";
 import { useEffects } from "@/stores/downloadEffects";
 import { useSource } from "@/stores/downloadSource";
@@ -173,7 +174,7 @@ function dropStart() {
 /** Click on the play button: play, pause, or stop waiting for a play that still loads. */
 export function togglePreview() {
   if (starting || (player && !player.paused)) return pausePreview();
-  startPreview();
+  if (!sessionHolds(startPreview)) startPreview();
 }
 
 function startPreview() {

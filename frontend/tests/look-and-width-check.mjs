@@ -43,14 +43,24 @@ async function widths() {
       }
     }
     check(seen.every((s) => s.every(Boolean)), `${w} px${signed ? ", signed in" : ""}: tabs in the middle on every page, clear of the logo`);
-    if (signed) check(await p.getByRole("button", { name: "Account: Tester" }).isVisible(), "  the account's picture is at the right");
+    if (signed) check(await p.getByRole("button", { name: /^Account/ }).count() === 0, "  no account picture in the header");
     await p.context().close();
   }
-  const p = await page(390, 844, { phone: true });
-  await p.goto(`${srv.base}/#/library/all`);
-  const n = await box(p.getByRole("navigation", { name: "Main" }));
-  check(390 - n.r < 16, "phone: the tabs stay at the right end");
-  await p.context().close();
+  for (const w of [320, 360, 384, 430]) {
+    const p = await page(w, 844, { phone: true }), at = [];
+    for (const view of ["library/all", "study", "settings"]) {
+      await p.goto(`${srv.base}/#/${view}`);
+      await p.getByRole("navigation", { name: "Main" }).waitFor();
+      await sleep(400);
+      at.push(await p.evaluate(() => [...document.querySelectorAll("[data-topbar] [data-nav-list-item]")].map((t) => {
+        const l = t.querySelector("[data-label]").getBoundingClientRect(), i = t.querySelector("svg").getBoundingClientRect(), b = t.getBoundingClientRect();
+        return { x: Math.round(b.x), whole: l.width > 20 && l.x >= b.x - 0.5 && l.right <= b.right + 0.5 && b.right <= innerWidth, under: l.top >= i.bottom, mid: Math.abs((l.x + l.right) / 2 - (i.x + i.right) / 2) < 1 };
+      })));
+    }
+    check(at.flat().every((t) => t.whole && t.under && t.mid), `phone ${w} px: all five names whole, under their icons`);
+    check(at.every((a) => a.map((t) => t.x).join() === at[0].map((t) => t.x).join()), "  and no tab moves between the pages");
+    await p.context().close();
+  }
 }
 
 async function tags() {

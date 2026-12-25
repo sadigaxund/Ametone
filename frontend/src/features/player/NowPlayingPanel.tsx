@@ -19,7 +19,7 @@ export function NowPlayingPanel({ onOpen }: { onOpen?: () => void }) {
               {/* See-through hit area, as on the bar (a library Button's hover would paint over the cover). */}
               <button
                 type="button"
-                aria-label="Open player"
+                aria-label="Open Player"
                 className="absolute inset-0 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                 onClick={onOpen}
               />

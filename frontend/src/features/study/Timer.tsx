@@ -1,42 +1,48 @@
-import type { ReactNode } from "react";
-import { BookOpen, Coffee, Minus, Plus, Square } from "lucide-react";
-import { Tooltip } from "my-you-eye";
+import { BookOpen, Coffee, Maximize2, Minimize2, SkipBack, SkipForward, Square } from "lucide-react";
+import { PlayerButton, PlayerFrame } from "@/features/player/PlayerFrame";
 import { RoundPlay } from "@/features/player/RoundPlay";
-import { LIMITS, stepPref, useStudyPrefs } from "./prefs";
+import { TitleMarquee } from "@/features/player/TitleMarquee";
+import { clock } from "./clock";
+import { Lengths } from "./Lengths";
+import { PicturePanel } from "./PicturePanel";
+import { useStudyPrefs } from "./prefs";
 import { Rounds } from "./Rounds";
-import { leftOf, roundsOf, skipPhase, stopSession, useStudy } from "./session";
+import { leftOf, roundsOf, setFull, skipPhase, stopSession, useStudy } from "./session";
+import { stepSound } from "./sound";
 import { begin, toggleTimer } from "./study";
+import { useSoundText } from "./useSoundText";
 
-const clock = (ms: number) => {
-  const s = Math.ceil(ms / 1000);
-  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-};
-
-/** The time in the middle of the picture; along the bottom `children` (the big view's sound), the rounds and the buttons. */
-export function Timer({ children }: { children?: ReactNode }) {
+/** Study in the players' layout: the time, the sound's name, the rounds and the buttons. `full`: the big view. */
+export function Timer({ full = false }: { full?: boolean }) {
   const { s, now } = useStudy();
   const focus = useStudyPrefs((p) => p.focus), rounds = roundsOf(s, useStudyPrefs((p) => p.rounds));
-  const [min, max] = LIMITS.focus;
-  const last = !!s && s.phase === "focus" && s.round + 1 >= rounds;
-  const next = s?.phase === "break" ? "Start Next Round" : "Go to Break";
+  const { title, sub, none } = useSoundText();
+  const pause = s?.phase === "break", last = !!s && !pause && s.round + 1 >= rounds;
+  const size = full ? "Leave Full Screen" : "Full Screen";
   return (
-    <div className="study-timer">
-      <div className="study-time">
-        {!s && <button type="button" className="study-btn" aria-label="Fewer Minutes" disabled={focus <= min} onClick={() => stepPref("focus", -1)}><Minus aria-hidden /></button>}
-        <span role="timer" aria-label={s?.phase === "break" ? "Break time left" : "Focus time left"}>{clock(s ? leftOf(s, now) : focus * 60_000)}</span>
-        {!s && <button type="button" className="study-btn" aria-label="More Minutes" disabled={focus >= max} onClick={() => stepPref("focus", 1)}><Plus aria-hidden /></button>}
-      </div>
-      <div className="study-low">
-        {children}
-        <Rounds />
-        <div className="study-controls">
-          {s && <Tooltip content="Stop Session"><button type="button" className="study-btn" aria-label="Stop Session" onClick={stopSession}><Square aria-hidden className="fill-current" /></button></Tooltip>}
-          {s
-            ? <RoundPlay data-keys-first="" playing={!!s.endsAt} aria-label={s.endsAt ? "Pause Session" : "Resume Session"} onClick={toggleTimer} />
-            : <RoundPlay aria-label="Start Session" onClick={begin} />}
-          {s && <Tooltip content={next}><button type="button" className="study-btn" aria-label={next} disabled={last} onClick={skipPhase}>{s.phase === "break" ? <BookOpen aria-hidden /> : <Coffee aria-hidden />}</button></Tooltip>}
+    <PlayerFrame
+      picture
+      close={full ? { label: "Minimize Study", run: () => setFull(false) } : undefined}
+      onTop={full ? undefined : () => setFull(true)}
+      top={<span role="timer" aria-label={pause ? "Break time left" : "Focus time left"} className="player-time">{clock(s ? leftOf(s, now) : focus * 60_000)}</span>}
+      info={
+        <div className="flex min-w-0 flex-col gap-0.5" data-study-song="">
+          <TitleMarquee className={`font-bold ${full ? "text-xl" : "text-lg"}`}>{title}</TitleMarquee>
+          <TitleMarquee className="text-sm text-muted">{sub}</TitleMarquee>
         </div>
-      </div>
-    </div>
+      }
+      line={<Rounds />}
+      row={
+        <>
+          <PlayerButton label="Stop Session" disabled={!s} onClick={stopSession}><Square aria-hidden className="fill-current" /></PlayerButton>
+          <PlayerButton label="Previous" disabled={!s || none} onClick={() => stepSound(-1)}><SkipBack aria-hidden /></PlayerButton>
+          <RoundPlay data-keys-first="" playing={!!s?.endsAt} aria-label={!s ? "Start Session" : s.endsAt ? "Pause Session" : "Resume Session"} onClick={s ? toggleTimer : begin} />
+          <PlayerButton label="Next" disabled={!s || none} onClick={() => stepSound(1)}><SkipForward aria-hidden /></PlayerButton>
+          <PlayerButton label={pause ? "Start Next Round" : "Go to Break"} disabled={!s || last} onClick={skipPhase}>{pause ? <BookOpen aria-hidden /> : <Coffee aria-hidden />}</PlayerButton>
+        </>
+      }
+      left={<><Lengths /><PicturePanel /></>}
+      right={<PlayerButton label={size} onClick={() => setFull(!full)}>{full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}</PlayerButton>}
+    />
   );
 }

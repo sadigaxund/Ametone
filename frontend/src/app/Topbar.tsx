@@ -10,7 +10,6 @@ import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
 import { layoutBar } from "./topbarGlide";
 import { startHash, useStartView } from "@/features/library/startView";
 import { pageToTop } from "./pageScroll";
-import { AccountButton } from "./AccountButton";
 import { useEditTrack } from "@/stores/editTrack";
 import { paths } from "@/features/library/route";
 
@@ -82,25 +81,23 @@ export function Topbar({ view }: Props) {
           {/* 36 px, the drop alone: at 24 px in its tile the bars blurred together. Its bars show what
               plays; a tap pauses and resumes everything. */}
           <NowPlayingLogo home={home} className="size-9" />
-          <a href={home} className="font-display text-lg font-extrabold text-fg no-underline group-data-[fit=icons]/bar:sr-only group-data-[fit=tight]/bar:sr-only">Ametone</a>
+          <a href={home} className="font-display text-lg font-extrabold text-fg no-underline group-data-[fit=icons]/bar:sr-only group-data-[fit=bare]/bar:sr-only">Ametone</a>
         </div>
-        {/* Compact: at the right end. */}
         <NavList orientation="horizontal" indicator="slide" indicatorRounded aria-label="Main" className="ml-auto min-w-0">
           {tabs.map((t) => {
             const on = view === t.id;
             return (
-              // Equal widths when every label fits; otherwise inactive tabs are icon-only and the active one keeps its
-              // label (that goes too only when even this does not fit).
+              // Equal widths. With the names under the icons: `[data-fit="under"]` and "bare" in styles/app.css.
               <NavListItem
                 key={t.id} onClick={on ? pageToTop : undefined} href={`#/${t.id === "import" && editing ? paths.edit(editing) : t.id}`} current={on} icon={t.icon} aria-label={t.label} title={t.label}
-                className={`flex-none overflow-hidden justify-start px-3.5 group-data-[fit=full]/bar:w-32 group-data-[fit=full]/bar:justify-center ${on ? "" : "w-11"}`}
+                className="w-11 flex-none justify-center overflow-hidden px-3.5 group-data-[fit=full]/bar:w-32"
               >
-                <span data-label="" className={`whitespace-nowrap ${on ? "group-data-[fit=icons]/bar:sr-only" : "sr-only group-data-[fit=full]/bar:not-sr-only"}`}>{t.label}</span>
+                <span data-label="" className="whitespace-nowrap group-data-[fit=icons]/bar:sr-only">{t.label}</span>
               </NavListItem>
             );
           })}
         </NavList>
-        <div className="contents group-data-[fit=full]/bar:flex group-data-[fit=full]/bar:flex-1 group-data-[fit=full]/bar:justify-end"><AccountButton /></div>
+        <div aria-hidden className="hidden flex-1 group-data-[fit=full]/bar:block" />
         </>}
       </div>
     </header>

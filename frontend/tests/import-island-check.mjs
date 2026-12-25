@@ -59,7 +59,7 @@ async function run(phone) {
     check(steps.every((y, i) => Math.abs(y - y0 - [10, 25, 45][i]) < 1.5), `phone: it moves out exactly as far as the page (${steps.map((y) => Math.round(y - y0)).join(", ")} for 10, 25, 45)`);
     await sleep(900);
     check((await box(isl)).y >= 843, "phone: left more than half way it goes out");
-    await p.evaluate(() => SC().scrollTo(0, 5)); await sleep(80);
+    await p.evaluate(() => SC().scrollTo(0, 5)); await sleep(250);
     check((await box(isl)).y < y0 + 30, "phone: scrolling up brings it back as far as the page moved");
     await p.evaluate(() => SC().scrollTo(0, 300)); await sleep(500);
     await shot("away");

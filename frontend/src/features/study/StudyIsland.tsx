@@ -5,17 +5,18 @@ import { OpenArea } from "@/features/player/MiniBar";
 import { PlayerCover } from "@/features/player/PlayerCover";
 import { PlayIcon } from "@/features/player/PlayIcon";
 import { TitleMarquee } from "@/features/player/TitleMarquee";
-import type { SoundKind } from "./prefs";
+import { useStudyPrefs, type SoundKind } from "./prefs";
 import { setFull, stopSession } from "./session";
 import { stepSound, toggleSound, useStudySound } from "./sound";
+import { useSoundText } from "./useSoundText";
 
 export const KIND_ICON: Record<SoundKind, LucideIcon> = { radio: Radio, playlist: ListMusic, ambience: CloudRain, none: VolumeX };
 
 /** The island during a session: Study's sound with back, pause and next, and on a computer Stop, which ends the session. */
 export function StudyIsland({ mobile }: { mobile: boolean }) {
   const s = useStudySound();
-  const none = s.kind === "none" || s.title === "No Playlist";
-  const Icon = KIND_ICON[s.kind], on = s.playing || s.loading;
+  const { title, sub, none } = useSoundText();
+  const Icon = KIND_ICON[useStudyPrefs((p) => p.sound)], on = s.playing || s.loading;
   const size = mobile ? "icon" : "icon-sm";
   return (
     <Island aria-label="Study" data-study-island="">
@@ -24,8 +25,8 @@ export function StudyIsland({ mobile }: { mobile: boolean }) {
           ? <PlayerCover track={s.track} radius="lg" className="island-cover" />
           : <span aria-hidden className="island-cover grid place-items-center rounded-ui-lg bg-primary-soft text-primary"><Icon className="size-5" /></span>}
         <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col">
-          <TitleMarquee className="text-sm font-semibold">{s.title || "No Sound"}</TitleMarquee>
-          <TitleMarquee className="text-xs text-fg/80">{s.sub || "Study"}</TitleMarquee>
+          <TitleMarquee className="text-sm font-semibold">{title}</TitleMarquee>
+          <TitleMarquee className="text-xs text-fg/80">{sub}</TitleMarquee>
         </div>
         <OpenArea label="Open Study" onClick={() => setFull(true)} />
       </div>

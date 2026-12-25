@@ -20,12 +20,13 @@ const browser = await chromium.launch({ args: ["--mute-audio", "--autoplay-polic
 const stations = [["a", "North LoFi FM", 0], ["b", "Quiet Harbour Radio", 0], ["c", "SomaFM Groove Salad", 0], ["d", "Old HLS One", 1]].map(([id, name, hls]) => ({ stationuuid: id, name, url_resolved: `https://radio.example/${id}`, hls, country: "Norway", bitrate: 128, votes: 5 }));
 
 async function run(name, size) {
-  const say = (ok, what, more) => check(ok, `${name}: ${what}`, more);
+  const say = (ok, what, more) => check(ok, `${name}: ${what}${ok || !more ? "" : ` (${more})`}`);
   const ctx = await newContext(browser, { viewport: size, serviceWorkers: "block", hasTouch: name === "phone", isMobile: name === "phone" });
   await ctx.addInitScript(() => {
     localStorage.setItem("ametone.shared", "off");
     window.ALL = []; const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () { if (!ALL.includes(this)) ALL.push(this); return play.call(this); };
+    window.SEEN = new Set(); const look = () => { SEEN.add(document.querySelectorAll(".island").length); requestAnimationFrame(look); }; requestAnimationFrame(look); // islands in every frame
     const now = Date.now; window.AHEAD = 0; Date.now = () => now() + window.AHEAD;
   });
   await ctx.route("https://*.api.radio-browser.info/**", (r) => r.fulfill({ json: stations, headers: { "access-control-allow-origin": "*" } }));
@@ -58,19 +59,24 @@ async function run(name, size) {
   }
   await sleep(400); await shot("1-tab");
 
+  await p.locator(".study-scene .player-top").click(); await sleep(700);
+  say(await p.locator("[data-study-full]").count() === 1 && await btn("Start Session").isVisible() && (await Promise.all(["Stop Session", "Previous", "Next", "Go to Break"].map((n) => btn(n).isDisabled()))).every(Boolean) && (await sounding()).length === 1, "a press on the time opens the big view without a session too, and changes nothing");
+  await btn("Leave Full Screen").click(); await gone();
   await btn("Full Screen").click(); await sleep(700);
-  say(await p.locator("[data-study-full]").count() === 1 && await btn("Start Session").isVisible() && await btn("Next").isDisabled() && (await sounding()).length === 1, "the big view opens without a session too, and changes nothing");
-  await btn("Leave Full Screen").click(); await sleep(600);
+  await btn("Minimize Study").click(); await gone();
 
   // Lengths.
-  await btn("More Minutes").click();
+  await btn("Change Lengths").click();
+  await btn("More Focus").click();
   const more = await time();
-  await btn("Fewer Minutes").click();
-  await p.locator(".study-rounds").click();
-  await btn("Less Rounds").click(); await btn("Less Rounds").click();
+  await btn("Less Focus").click();
+  for (let i = 0; i < 4; i++) await btn("More Rounds").click();
+  const fits = await p.locator(".study-scene .study-rounds").evaluate((e) => [e.querySelectorAll(".study-round").length, e.scrollWidth - e.clientWidth]);
+  say(await btn("More Rounds").isDisabled() && fits[0] === 8 && fits[1] <= 0, "at most 8 rounds, and they fit", String(fits));
+  for (let i = 0; i < 6; i++) await btn("Less Rounds").click();
   await shot("2-lengths");
   await p.keyboard.press("Escape");
-  say(more === "30:00" && await time() === "25:00" && await p.locator(".study-round").count() === 2, "minus, plus and the rounds panel");
+  say(more === "30:00" && await time() === "25:00" && await p.locator(".study-scene .study-round").count() === 2, "the pencil sets the lengths and the rounds");
 
   // Pictures.
   await btn("Choose Picture").click();
@@ -95,12 +101,13 @@ async function run(name, size) {
   say(await only1("/library/"), "the list closes: the try ends and the music goes on");
 
   // Start.
+  await p.evaluate(() => SEEN.clear());
   await btn("Start Session").click();
   await p.locator("[data-study-full]").first().waitFor();
-  const line = p.locator(".study-song");
+  const line = p.locator("[data-study-full] [data-study-song]");
   say(await only1("radio.example/a") && /North LoFi FM/.test(await line.innerText()), "Start: full screen, the station plays, the line says so");
   await sleep(600);
-  const g = await p.evaluate(() => { const at = (x, y) => !!document.elementFromPoint(x, y)?.closest("[data-study-full]"), t = document.querySelector("[data-study-full] [role=timer]").getBoundingClientRect(), low = document.querySelector("[data-study-full] .study-song").getBoundingClientRect(); return { top: at(innerWidth / 2, 20), bottom: at(innerWidth / 2, innerHeight - 20), middle: Math.abs((t.top + t.bottom) / 2 / innerHeight - 0.45) < 0.08, under: low.top > t.bottom }; });
+  const g = await p.evaluate(() => { const at = (x, y) => !!document.elementFromPoint(x, y)?.closest("[data-study-full]"), t = document.querySelector("[data-study-full] [role=timer]").getBoundingClientRect(), low = document.querySelector("[data-study-full] [data-study-song]").getBoundingClientRect(); return { top: at(innerWidth / 2, 20), bottom: at(innerWidth / 2, innerHeight - 20), middle: Math.abs((t.top + t.bottom) / 2 / innerHeight - 0.45) < 0.08, under: low.top > t.bottom }; });
   say(Object.values(g).every(Boolean), "it covers the top bar and the island; the time in the middle, the rest along the bottom", JSON.stringify(g));
   await sleep(1200); await shot("5-full");
   say(/^24:5\d$/.test(await time()), "the time runs", await time());
@@ -132,10 +139,36 @@ async function run(name, size) {
   await p.mouse.move(size.width / 2, 120); await p.mouse.down(); await p.mouse.move(size.width / 2, 300, { steps: 6 }); await p.mouse.move(size.width / 2, size.height - 60, { steps: 6 }); await p.mouse.up();
   say(await gone() && /library/.test(p.url()), "and so does a drag down");
 
-  // One is heard at a time.
-  await p.locator("[data-pick-index] [data-row-main]:visible").nth(1).click();
-  say(await only1("/library/"), "a song pressed in the Library quiets Study's sound");
+  // Other music asks first.
+  const ask = p.getByRole("alertdialog").or(p.getByRole("dialog", { name: "End the session?" })).first();
+  const pressSong = (n) => p.locator("[data-pick-index] [data-row-main]:visible").nth(n).click();
+  say([...await p.evaluate(() => [...SEEN])].join() === "1", "one island in every frame, from the song's to Study's", String(await p.evaluate(() => [...SEEN])));
+  const was = await p.evaluate(() => document.title);
+  await pressSong(1); await ask.waitFor();
+  say(await only1("radio.example/a") && /2[34]:\d\d is left in this round/.test(await ask.innerText()), "a song pressed in the Library asks, the station plays on", await ask.innerText());
+  await shot("7b-ask");
+  await btn("Keep Studying").click(); await ask.waitFor({ state: "detached" });
+  say(await only1("radio.example/a") && await island.isVisible() && await p.evaluate(() => document.title) === was, "Keep Studying changes nothing");
+  if (name === "computer") {
+    await p.locator("[data-np-panel]").getByRole("button", { name: "Play", exact: true }).click(); await ask.waitFor();
+    await btn("Keep Studying").click(); await ask.waitFor({ state: "detached" });
+    say(await only1("radio.example/a"), "and so does Play in the player panel");
+    await p.evaluate((id) => { location.hash = `#/library/edit/${id}`; }, items[0].id);
+    const play = p.getByRole("button", { name: /^(Play|Play preview|Play Preview)$/ }).first();
+    await play.waitFor(); await until(() => !document.querySelector("[data-study-island]")); await sleep(1500);
+    say(await only1("radio.example/a") && await island.count() === 0, "a song open in Import has the island, the session goes on");
+    await play.click(); await ask.waitFor(); await btn("Keep Studying").click(); await ask.waitFor({ state: "detached" });
+    await btn("Cancel").click();
+    say(await island.waitFor().then(() => true, () => false) && await only1("radio.example/a"), "its Play asks too; closed, the island is Study's again");
+    await p.evaluate(() => { location.hash = "#/library/all"; }); await sleep(600);
+  }
+  await pressSong(1); await ask.waitFor();
+  await btn("End Session").click();
+  say(await only1("/library/") && await island.count() === 0, "End Session ends it and plays the song pressed");
   await p.evaluate(() => { location.hash = "#/study"; });
+  await btn("Start Session").click(); await p.locator("[data-study-full]").first().waitFor();
+  say(await only1("radio.example/a"), "Start pauses the song without asking");
+  await btn("Minimize Study").click(); await gone();
   await p.getByRole("radio", { name: "Playlist" }).click();
   await btn("Change Choose a Playlist").click();
   await btn("Quiet Piano").click();
@@ -149,15 +182,19 @@ async function run(name, size) {
   say(await until(() => /Rainy Night/.test(document.querySelector("[data-study-island]").innerText) && ALL.every((a) => a.paused)), "a mix");
   await btn("Change Rainy Night").click(); await sleep(400); await shot("8-mixes");
   await btn("Play Shore").click(); await p.keyboard.press("Escape");
+  const mixes = () => p.evaluate(() => document.querySelector("[data-study-island]").innerText);
   say(await until(() => /Shore/.test(document.querySelector("[data-study-island]").innerText)) && await p.evaluate(() => !JSON.parse(localStorage.getItem("ametone.ambient") || "{}").on), "another mix; Background Sound stays off");
 
   // The rounds go by.
   await ahead(24.9 * 60e3); await sleep(1200); await ahead(20e3);
   say(await until(() => /^0[45]:/.test(document.querySelector("[role=timer]").innerText)), "after the round, the break", await time());
   say(await p.evaluate(() => { const d = Object.values(JSON.parse(localStorage.getItem("ametone.study.log")))[0]; return d.r === 1 && d.s > 1400 && d.s < 1600; }), "the round and its time are kept");
+  await until(() => /Paused for the break/.test(document.querySelector("[data-study-island]").innerText));
+  say(/Shore/.test(await mixes()) && await island.getByRole("button", { name: "Play Sound" }).count() === 1, "the break pauses the sound", await mixes());
   await shot("9-break");
   await btn("Start Next Round").click();
   say(await until(() => /^2[45]:/.test(document.querySelector("[role=timer]").innerText)) && await btn("Go to Break").isDisabled(), "on into the last round, which has no break");
+  say(await until(() => /Ambience/.test(document.querySelector("[data-study-island]").innerText)) && await island.getByRole("button", { name: "Pause Sound" }).count() === 1, "the next round brings the sound back");
   await p.reload(); await btn("Resume Session").waitFor();
   say(/^2[45]:/.test(await time()), "a reload keeps the session, paused");
   await btn("Resume Session").click(); await sleep(700);
@@ -167,18 +204,17 @@ async function run(name, size) {
   say(await island.count() === 0 && (await sounding()).length === 0 && await p.locator("[data-player-bar]").getByText("Song", { exact: false }).count() > 0, "at the end the sound is over and the song is back, paused");
   await shot("10-end");
 
-  // None leaves the music alone.
+  // None is silence.
   await p.getByRole("radio", { name: "None" }).click();
-  await p.locator("[data-player-bar]").getByRole("button", { name: "Play", exact: true }).click(); await sleep(500);
-  await btn("Start Session").click(); await sleep(700);
-  say((await sounding()).length === 1 && await island.count() === 0, "None: the music plays on, the island is its own");
+  await p.locator(".island").getByRole("button", { name: "Play", exact: true }).click(); await sleep(500);
+  say((await sounding()).length === 1, "before Start the song plays from its island in the Study tab");
+  await btn("Start Session").click(); await sleep(900);
+  say((await sounding()).length === 0 && await island.count() === 1 && /No Sound/.test(await island.innerText()), "None: Start pauses the song and nothing sounds");
   await shot("11-none");
-  await btn("Pause Session").click(); await sleep(900);
-  const quiet = (await sounding()).length === 0;
-  await btn("Resume Session").click(); await sleep(900);
-  say(quiet && (await sounding()).length === 1, "the one Pause holds your own song too, and brings it back");
-  await btn("Stop Session").click(); await sleep(500);
-  say((await sounding()).length === 1 && await btn("Start Session").isVisible(), "Stop ends the session, not the music");
+  await p.evaluate(() => SEEN.clear());
+  await btn("Stop Session").click(); await sleep(900);
+  say((await sounding()).length === 0 && await btn("Start Session").isVisible() && await ask.count() === 0, "Stop ends the session at once, the song stays paused");
+  say((await p.evaluate(() => [...SEEN])).join() === "1", "and the island goes back to the song without a gap");
   // The time studied is on the server, for another device of the same account.
   const there = await (await fetch(`${srv.base}/stats/study`, { method: "POST", headers: { "content-type": "application/json", referer: `${srv.base}/` }, body: JSON.stringify({ device: "other-device" }) })).json();
   const mine = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem("ametone.study.log"))).reduce((a, d) => a + d.s, 0));

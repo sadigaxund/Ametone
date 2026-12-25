@@ -27,7 +27,7 @@ export interface StudyPrefs {
   picture: string;
 }
 
-export const LIMITS = { focus: [5, 120, 5], rest: [1, 60, 1], rounds: [1, 12, 1], goal: [15, 720, 15] } as const;
+export const LIMITS = { focus: [5, 120, 5], rest: [1, 60, 1], rounds: [1, 8, 1], goal: [15, 720, 15] } as const;
 const KEY = "ametone.study";
 const DEFAULTS: StudyPrefs = {
   focus: 25, rest: 5, rounds: 4, goal: 120, bell: true, sound: "ambience", station: PRESETS[0]!, stations: [], playlist: null,

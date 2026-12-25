@@ -1,14 +1,14 @@
 import { useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { AmbientBackdrop, Button, Drawer, DrawerContent, DrawerTitle, Tooltip } from "my-you-eye";
+import { AmbientBackdrop, Drawer, DrawerContent, DrawerTitle } from "my-you-eye";
 import { selectBar } from "@/app/keys/start";
 import { usePlayer } from "@/stores/playerStore";
 import { useBackToClose } from "@/util/useBackToClose";
 import { NowPlayingCover, NowPlayingInfo } from "./NowPlayingBody";
+import { PlayerFrame } from "./PlayerFrame";
 import { smallCover } from "./PlayerCover";
 import { QueuePanel } from "./QueuePanel";
 import { SeekBar } from "./SeekBar";
-import { Transport } from "./Transport";
+import { TransportLeft, TransportRight, TransportRow } from "./Transport";
 
 /** Desktop Now Playing over the whole window, the phone's sheet with a sharp cover: it slides up over a backdrop of the
  *  cover and back down (⌄, Esc, Back, a drag down). Up Next opens over the right side; Esc or Back closes it first. */
@@ -57,35 +57,26 @@ export function FullPlayer() {
         {track && (
           <AmbientBackdrop src={smallCover(track)} className="relative min-h-0 flex-1 overflow-hidden">
             <DrawerTitle className="sr-only">Now Playing</DrawerTitle>
-            <div className="pt-safe-top absolute left-3 top-3 z-[1]">
-              <Tooltip content="Minimize Player">
-                <Button type="button" variant="ghost-soft" shape="round" size="icon" aria-label="Minimize Player" onClick={close}>
-                  <ChevronDown aria-hidden />
-                </Button>
-              </Tooltip>
-            </div>
-            <div className="flex h-full select-none overflow-y-auto">
-              <div className="m-auto flex w-full max-w-xl flex-col gap-6 px-6 py-12">
-                {/* pointer-events-none: a drag lands on the sheet, not on the img, whose native drag eats it. */}
-                <div className="pointer-events-none mx-auto w-[min(24rem,42vh,100%)] drop-shadow-2xl">
-                  <NowPlayingCover track={track} fade={false} />
+            <PlayerFrame
+              close={{ label: "Minimize Player", run: close }}
+              top={<div className="player-cover"><NowPlayingCover track={track} fade={false} /></div>}
+              over={
+                <div
+                  ref={panel}
+                  data-open={queueOpen ? "" : undefined}
+                  inert={!queueOpen}
+                  data-no-drag=""
+                  className="full-player-queue absolute inset-y-0 right-0 flex w-[min(24rem,90%)] flex-col rounded-bl-ui-lg border-b border-l border-border bg-surface-opaque p-4"
+                >
+                  <QueuePanel fill onClose={() => setQueueOpen(false)} />
                 </div>
-                <NowPlayingInfo track={track} large onLeave={close} />
-                <div className="flex min-w-0 flex-col gap-4">
-                  <SeekBar />
-                  <Transport onLeave={close} queue={{ open: queueOpen, toggle: () => setQueueOpen((v) => !v) }} />
-                </div>
-              </div>
-            </div>
-            <div
-              ref={panel}
-              data-open={queueOpen ? "" : undefined}
-              inert={!queueOpen}
-              data-no-drag=""
-              className="full-player-queue absolute inset-y-0 right-0 flex w-[min(24rem,90%)] flex-col border-l border-border bg-surface-opaque p-4"
-            >
-              <QueuePanel fill onClose={() => setQueueOpen(false)} />
-            </div>
+              }
+              info={<NowPlayingInfo track={track} large onLeave={close} />}
+              line={<SeekBar />}
+              row={<TransportRow />}
+              left={<TransportLeft onLeave={close} />}
+              right={<TransportRight queue={{ open: queueOpen, toggle: () => setQueueOpen((v) => !v) }} />}
+            />
           </AmbientBackdrop>
         )}
       </DrawerContent>

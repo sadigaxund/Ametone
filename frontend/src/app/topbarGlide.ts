@@ -1,14 +1,14 @@
 import { publishTopbarFit } from "./topbarFit";
 
-/** How much the bar shows, widest first: every label; only the active label; that without the wordmark; icons only. */
-const FITS = ["full", "active", "tight", "icons"] as const;
+/** How the bar is laid out, widest first: names beside the icons; names under them; that without the wordmark; icons only. */
+const FITS = ["full", "under", "bare", "icons"] as const;
 
 /** Try each fit, widest first, and keep the first under which nothing overflows (each try is one layout read). */
 function fitBar(el: HTMLElement) {
-  const nav = el.querySelector("nav");
+  const box = el.querySelector("nav ul") ?? el; // the tabs alone: the underline moves later and may still stick out
   for (const f of FITS) {
     el.setAttribute("data-fit", f);
-    if (el.scrollWidth <= el.clientWidth + 1 && (!nav || nav.scrollWidth <= nav.clientWidth + 1)) return publishTopbarFit(f);
+    if (box.scrollWidth <= box.clientWidth + 1) return publishTopbarFit(f);
   }
   publishTopbarFit("icons");
 }

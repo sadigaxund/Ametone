@@ -1,6 +1,6 @@
 /* The Study tab (features/study/). What lies on its pictures is white on a dark veil in every theme. */
 .study-page { display: flex; flex-direction: column; gap: 1rem; }
-.study-picture { position: relative; display: grid; place-items: center; background: oklch(0.2 0.02 240) center / cover no-repeat; color: oklch(1 0 0); isolation: isolate; }
+.study-picture { position: relative; background: oklch(0.2 0.02 240) center / cover no-repeat; color: oklch(1 0 0); isolation: isolate; }
 .study-picture::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(38rem 20rem at 50% 46%, oklch(0 0 0 / 0.5), transparent 75%), oklch(0 0 0 / 0.16); }
 .study-scene { min-height: clamp(19rem, 52dvh, 28rem); overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-ui-lg); }
 /* On a computer the picture takes the height the cards leave. The island's room is always free, so nothing moves when it comes. */
@@ -8,19 +8,10 @@
   .study-page { min-height: calc(100dvh - var(--topbar-h) - var(--spacing-safe-top) - 1.5rem - 2 * var(--island-gap) - var(--island-h) - var(--spacing-safe-bottom)); }
   .study-scene { flex: 1; min-height: 22rem; }
 }
-/* The time stands in the middle of the picture (--lift: a little above the middle of what the lower part leaves), what is pressed along the bottom. */
-.study-timer { --lift: 2.25rem; position: absolute; inset: 0; display: flex; flex-direction: column; padding-bottom: 1rem; }
-.study-low { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
-@media (min-width: 40rem) { .study-scene .study-timer { padding-bottom: 1.5rem; } }
-.study-time { flex: 1; min-height: 0; padding-top: var(--lift); display: flex; align-items: center; justify-content: center; gap: 1.25rem; font-size: clamp(4rem, 18vw, 6rem); font-weight: 600; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 24px oklch(0 0 0 / 0.55); }
-.study-controls { display: flex; align-items: center; gap: 1.5rem; }
-.study-btn { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; border: 1px solid oklch(1 0 0 / 0.14); border-radius: 999px; background: oklch(0 0 0 / 0.5); color: oklch(1 0 0); cursor: pointer; }
-.study-btn svg { width: 1.125rem; height: 1.125rem; }
-.study-btn:hover:not(:disabled) { background: oklch(0 0 0 / 0.68); }
-.study-btn:disabled { opacity: 0.45; cursor: default; }
-:is(.study-btn, .study-rounds, .study-leave, .study-tile, .study-song button):focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
-.study-rounds { display: flex; align-items: center; justify-content: center; gap: 0.625rem; width: min(24rem, calc(100vw - 6rem)); min-height: 2.75rem; border-radius: var(--radius-ui); cursor: pointer; }
-.study-rounds svg { flex-shrink: 0; width: 1rem; height: 1rem; opacity: 0.6; }
+.study-picture::after { content: ""; position: absolute; inset: auto 0 0; height: 18rem; max-height: 75%; z-index: -1; background: linear-gradient(transparent, oklch(0 0 0 / 0.62)); }
+.study-tile:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+.study-rounds { display: flex; align-items: center; gap: 0.625rem; min-height: 1.5rem; }
+.study-rounds svg { flex-shrink: 0; width: 0.875rem; height: 1rem; opacity: 0.6; }
 .study-rounds svg[data-on] { opacity: 1; }
 .study-round { flex: 1; min-width: 0.25rem; height: 0.3125rem; border-radius: 999px; overflow: hidden; background: oklch(1 0 0 / 0.35); }
 .study-round > span { display: block; height: 100%; background: oklch(1 0 0); }
@@ -30,18 +21,5 @@
 /* The big view, a sheet over the whole window. */
 [role="dialog"][data-study-full] { border-width: 0; border-radius: 0; max-width: none; outline: none; }
 .study-full { flex: 1; min-height: 0; user-select: none; }
-.study-full .study-timer { --lift: clamp(0rem, 13dvh, 7.5rem); padding-bottom: calc(var(--spacing-safe-bottom) + 2.5rem); }
-.study-full .study-low { gap: 1.25rem; }
-.study-full .study-time { font-size: clamp(4rem, min(22vw, 24dvh), 10rem); }
-@media (max-width: 40rem) { .study-full .study-timer { --lift: 3rem; padding-bottom: calc(var(--spacing-safe-bottom) + 3rem); } }
-@media (max-height: 30rem) { .study-full .study-timer { --lift: 0rem; padding-bottom: calc(var(--spacing-safe-bottom) + 0.75rem); } .study-full .study-low { gap: 0.25rem; } }
-.study-song { display: flex; align-items: center; justify-content: center; gap: 0.75rem; max-width: min(24rem, calc(100vw - 3rem)); min-height: 2.75rem; text-shadow: 0 1px 8px oklch(0 0 0 / 0.65); }
-.study-song-name { min-width: 0; font-size: 0.875rem; }
-.study-song button { display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 999px; cursor: pointer; }
-.study-song button svg { width: 1rem; height: 1rem; }
-.study-song button:hover:not(:disabled) { background: oklch(0 0 0 / 0.35); }
-.study-song button:disabled { opacity: 0.45; cursor: default; }
-.study-leave { position: absolute; z-index: 1; top: calc(var(--spacing-safe-top) + 0.75rem); left: 0.75rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; cursor: pointer; filter: drop-shadow(0 1px 4px oklch(0 0 0 / 0.6)); }
-.study-leave:hover { background: oklch(0 0 0 / 0.35); }
 /* The library's player panel ends above the island. */
 html[data-player-panel][data-player-bar] [data-np-panel] { max-height: calc(100dvh - var(--topbar-h) - var(--spacing-safe-top) - 1.5rem - var(--page-end)); }

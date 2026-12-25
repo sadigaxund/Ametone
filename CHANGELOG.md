@@ -9,6 +9,18 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Changed
+- Study has the player's layout: the sound's name, the rounds, a row with Stop, Previous, Play, Next and Break, and under it a pencil for the lengths, the picture and full screen. A tap on the time opens the big view.
+- Computer: the full player has a larger cover, the seek bar runs over the whole width, and the buttons are along the bottom edge.
+- Study and other music no longer mix. You can use every tab during a session; when you play something else, Ametone asks whether to end it. None is silence.
+- A break in Study pauses the sound, and the next round brings it back.
+- Study: at most 8 rounds, so they fit on a phone.
+- The header shows the name of every tab on a phone too, under its icon. Your account's picture is no longer in the header, only in Settings › Account.
+
+### Fixed
+- The header no longer shows icons alone for a moment while the page loads.
+- A page opened on Study, Stats or Settings shows what another device plays, and can take it over.
+
 ## [2026.12.27] - 2026-12-26
 
 ### Upgrading

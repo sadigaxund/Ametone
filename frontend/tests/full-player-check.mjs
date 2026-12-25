@@ -65,6 +65,18 @@ const top = () => p.locator(".full-player").evaluate((e) => Math.round(e.getBoun
 check(await until(async () => (await top()) === 0, 3000), "the full player slides up to the top");
 check(await p.locator(".full-player").evaluate((e) => { const r = e.getBoundingClientRect(); return r.width === innerWidth && r.height === innerHeight; }), "and covers the whole window");
 if (SHOTS) { await sleep(700); await p.screenshot({ path: path.join(SHOTS, "full.png") }); }
+// PLY-66: the layout at window sizes from a TV's to a large screen's
+const was = p.viewportSize();
+for (const [width, height] of [[960, 540], [1024, 600], [1440, 900], [2560, 1300]]) {
+  await p.setViewportSize({ width, height });
+  await sleep(300);
+  const g = await p.evaluate(() => {
+    const f = document.querySelector(".full-player .player-frame"), r = (q) => f.querySelector(q).getBoundingClientRect(), c = r(".player-cover > *"), low = r(".player-low"), sides = [...f.querySelectorAll(".player-side")].map((e) => e.getBoundingClientRect()), row = r(".player-row"), line = r(".player-line"), q = r(".full-player-queue");
+    return { above: c.bottom <= low.top, square: Math.abs(c.width - c.height) < 1.5, middle: Math.abs((c.x + c.right) / 2 - innerWidth / 2) < 1, corners: sides[0].x < 40 && innerWidth - sides[1].right < 40, oneRow: Math.abs((sides[0].y + sides[0].bottom) / 2 - (row.y + row.bottom) / 2) < 1.5, line: line.width > innerWidth - 90, inside: low.bottom <= innerHeight + 0.5, queue: q.bottom <= low.top + 0.5 };
+  });
+  check(Object.values(g).every(Boolean), `${width} x ${height}: the cover whole above the controls, the footer in the corners${Object.values(g).every(Boolean) ? "" : ` ${JSON.stringify(g)}`}`);
+}
+await p.setViewportSize(was);
 await p.locator("[data-queue-toggle]").last().click();
 await sleep(500);
 await p.keyboard.press("Escape");

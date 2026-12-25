@@ -1,0 +1,31 @@
+/* The players' shared layout (features/player/PlayerFrame.tsx): the full player, Study's tab and its big view. */
+.player-row, .player-side { display: flex; align-items: center; }
+.player-row { justify-content: space-between; }
+.player-side { gap: 0.25rem; }
+.player-frame { position: absolute; inset: 0; container-type: size; display: flex; flex-direction: column; align-items: center; user-select: none; }
+.player-top { position: relative; flex: 1; min-height: 0; align-self: stretch; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 1.5rem 1.5rem 0.75rem; }
+.player-top[data-press] { cursor: pointer; }
+.player-low { box-sizing: border-box; width: min(24.5rem, 100%); padding: 0 1.25rem 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.player-frame[data-big] .player-low { padding-bottom: calc(var(--spacing-safe-bottom) + 1.5rem); }
+/* Clicks and drags go through to the sheet; a picture's own drag would eat them. */
+.player-cover { height: 100%; max-height: 100cqw; max-width: 100%; aspect-ratio: 1; pointer-events: none; filter: drop-shadow(0 12px 28px oklch(0 0 0 / 0.45)); }
+.player-time { font-size: clamp(4rem, 18vw, 6rem); font-weight: 600; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 24px oklch(0 0 0 / 0.55); }
+.player-frame[data-big] .player-time { font-size: clamp(4rem, min(22vw, 30cqh), 15rem); }
+.player-frame[data-picture] .player-low { --color-fg: oklch(1 0 0); --color-muted: oklch(1 0 0 / 0.8); }
+.player-frame[data-picture] .player-info { text-shadow: 0 1px 8px oklch(0 0 0 / 0.65); }
+.player-frame[data-picture] [data-player-button] { color: oklch(1 0 0); }
+.player-frame[data-picture] [data-player-button] svg { filter: drop-shadow(0 1px 3px oklch(0 0 0 / 0.6)); }
+.player-frame[data-picture] [data-player-button]:hover:not(:disabled) { background: oklch(1 0 0 / 0.16); }
+@container (min-width: 36rem) {
+  .player-low { width: 100%; padding-inline: 1.5rem; display: grid; grid-template: "info info info" auto "line line line" auto "left row right" auto / 1fr 22rem 1fr; gap: 0.625rem 1rem; }
+  .player-info { grid-area: info; min-width: 0; }
+  .player-line { grid-area: line; min-width: 0; }
+  .player-low > .player-row { grid-area: row; }
+  .player-low > .player-foot { display: contents; }
+  .player-foot > :first-child { grid-area: left; }
+  .player-foot > :last-child { grid-area: right; justify-self: end; }
+}
+@container (min-width: 36rem) and (max-height: 26rem) {
+  .player-top { padding-block: 0.75rem 0.25rem; }
+  .player-frame[data-big] .player-low { padding-bottom: calc(var(--spacing-safe-bottom) + 0.75rem); row-gap: 0.25rem; }
+}

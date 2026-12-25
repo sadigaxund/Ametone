@@ -74,14 +74,18 @@ html[data-stretch], html[data-stretch] body, html[data-stretch] #app-main { over
 
 /* Header tabs whose widths glide (app/topbarGlide.ts). */
 [data-topbar] [data-nav-list-item] { transition: width var(--duration-slow) var(--ease-standard), color var(--duration-slow) var(--ease-standard); }
-[data-topbar][data-fit="active"] [data-current] > [data-label], [data-topbar][data-fit="tight"] [data-current] > [data-label] {
-  animation: topbar-label-in var(--duration-slow) var(--ease-standard) var(--duration-fast) backwards;
+/* Names under the icons (a phone): equal tabs over the room beside the logo, never narrower than their name. */
+[data-topbar]:is([data-fit="under"], [data-fit="bare"]) {
+  & nav { flex: 1; max-width: 34rem; }
+  & nav ul { width: 100%; gap: 0; }
+  & nav li { flex: 1 0 0; min-width: max-content; }
+  & [data-nav-list-item] { width: auto !important; min-width: max-content; height: 3rem; flex-direction: column; justify-content: center; gap: 0.1875rem; padding-inline: 0.125rem; }
+  & [data-label] { font-size: 0.6875rem; line-height: 0.8125rem; }
 }
-@keyframes topbar-label-in { from { opacity: 0; } }
+[data-topbar][data-fit="under"] nav li { min-width: 4.5rem; }
 [data-topbar][data-measure] [data-nav-list-item] { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   [data-topbar] [data-nav-list-item] { transition: none; }
-  [data-topbar] [data-label] { animation: none !important; }
 }
 
 /* The full-window player (features/player/FullPlayer.tsx): the page steps aside, so only the fog stays behind it.

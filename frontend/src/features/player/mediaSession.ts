@@ -1,6 +1,7 @@
 // The browser's media controls for library playback. `mediaOwner` decides between it and Import's preview: whoever plays
 // last sets its own details and handlers.
 import { trackCoverUrl, artistText, trackTitle, type LibraryItem } from "@/api";
+import { sessionHolds } from "@/app/sessionGate";
 import { getMediaOwner, setMediaOwner } from "@/util/mediaOwner";
 import { usePlayer } from "@/stores/playerStore";
 import { getAudio, seekAudio } from "./engine";
@@ -51,7 +52,7 @@ export function updatePosition() {
 export function bindHandlers() {
   const el = () => getAudio(); // asked at each press: a crossfade swaps the element
   // The headset and the lock screen too press where the music is, also on a device controlled from here.
-  const play = () => { if (controlling()) return togglePlay(); notePress(); softPlay(el()); };
+  const play = () => { if (controlling()) return togglePlay(); if (sessionHolds(play)) return; notePress(); softPlay(el()); };
   const pause = () => (controlling() ? togglePlay() : softPause(el()));
   const goTo = (t: number) => (controlling() ? seek(t) : seekAudio(t));
   bindNative({

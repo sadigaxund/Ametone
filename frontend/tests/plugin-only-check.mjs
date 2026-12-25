@@ -10,7 +10,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT ?? "/home/sakhund/Perso
 const dir = mkdtempSync(join(tmpdir(), "ametone-plugin-only-"));
 const env = { ...process.env, CACHE_DIRECTORY: join(dir, "cache"), AMETONE_SETUP_CODE: "TEST2345", AMETONE_NO_DEFAULT_PLUGINS: "1" };
 for (const k of ["SAVE_DIRECTORY", "REMOTE_URLS", "AMETONE_AUTH", "AMETONE_PLUGINS"]) delete env[k];
-const server = spawn("python3", [fileURLToPath(new URL("../../backend/main.py", import.meta.url)), "--host", "127.0.0.1", "--port", "8747"], { env, stdio: "ignore" });
+const server = spawn(process.env.AMETONE_PYTHON || "python3", [fileURLToPath(new URL("../../backend/main.py", import.meta.url)), "--host", "127.0.0.1", "--port", "8747"], { env, stdio: "ignore" });
 const BASE = "http://127.0.0.1:8747";
 let failed = 0;
 const check = (ok, what, detail) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}${ok ? "" : `  (${JSON.stringify(detail)})`}`); if (!ok) failed++; };

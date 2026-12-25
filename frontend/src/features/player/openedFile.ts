@@ -7,6 +7,7 @@ import { titleOf } from "@/api/local/moved";
 import { phonePlugin, type ScannedFile } from "@/api/local/native";
 import { isPhoneLibrary } from "@/api/server";
 import { desktop } from "@/app/desktop";
+import { sessionHolds } from "@/app/sessionGate";
 import { navigate } from "@/app/router";
 import { toastFail } from "@/app/toastFail";
 import { openPhoneFile } from "@/features/download/phone/phoneImport";
@@ -59,6 +60,7 @@ async function phoneTrack(uri: string): Promise<LibraryItem> {
 
 /** Play it over the page that is open; Settings and Stats make place for the Library. */
 export async function playOpenedFile(uri: string) {
+  if (sessionHolds(() => void playOpenedFile(uri))) return;
   try {
     const track = desktop ? await readDesktopFile((at, name) => asTrack({ uri: at, name } as ScannedFile)) : await phoneTrack(uri);
     if (/^#\/(settings|stats)/.test(window.location.hash)) navigate("library");

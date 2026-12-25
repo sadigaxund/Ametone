@@ -9,8 +9,9 @@ Scripts marked "own backend" start a backend on a free port with a throwaway lib
 - `import-island-check.mjs [folder for screenshots]`: IMP-10, IMP-13, IMP-14, IMP-61, IMP-85 to IMP-88: Import's island on a phone and a computer. Own backend, Chromium.
 - `page-end-check.mjs [folder for screenshots]`: VIS-44, PLY-64, the gap above the island at every page's end, at 100 to 200 % (`ONLY=phone` or `computer`). Own backend, Chromium.
 - `idle-stop-check.mjs [folder for screenshots]`: PLY-65, Stop When Idle For with the page's clock moved on. Own backend, Chromium.
-- `header-account-check.mjs [folder for screenshots]`: SET-22, the account's picture in an app on another server's library. Own backends, Chromium.
+- `header-account-check.mjs [folder for screenshots]`: SET-22, the account in Settings and not in the header. Own backends, Chromium.
 - `study-check.mjs [folder for screenshots]`: docs/spec/study.md, the Study tab with made-up stations and the clock moved on. `ONLY=phone` or `ONLY=computer` for half. Own backend, Chromium.
+- `study-devices-check.mjs`: STY-33 with two devices of one account, music moved to the one with a session. Own backend, Chromium.
 - `large-text-check.mjs`: PHN-40, LIB-03, STA-05: phones of 360 to 412 px at a Font Size of 100, 115 and 130 %: 3 covers beside each other in Browse, no text past its card, no word or number of Stats' cards cut. Own backend.
 - `ply-16-swipe-away.mjs`: PLY-16, on a phone (390x844, touch) swiping the island from its left side to the right closes the player and clears the queue; a right-side start or a short swipe does not. Own backend.
 - `ply-15-close-at-end.mjs`: PLY-15, the player closes when the list runs out (last 2 s track played to its end). Own backend.
