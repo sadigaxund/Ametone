@@ -304,7 +304,9 @@ Agreed, to build:
 - [ ] Stats: the sections in the order Listening, Study, Shared, Library, Storage.
 - [ ] Stats: More is as large as one part of Week · Month · Year · All, on the same right edge.
 
-To confirm: the header's picture opens Settings › Account without a menu; the heatmaps with the same room left and right; Share for a Stats section as a picture (Save Image, Copy Image, on a phone Share). Later perhaps: a link to the Stats page, without Storage.
+- [ ] The header's picture opens Settings › Account (in an app on another server's library the sign-in row in Library) at once; its menu goes. Sign Out is there.
+
+To pick: the heatmaps' room left and right.
 
 Left out, not decided: a line "What are you working on?" with subjects, and rounds as long as a playlist.
 
@@ -312,6 +314,7 @@ Left out, not decided: a line "What are you working on?" with subjects, and roun
 
 Ideas kept for later. Not started until the owner says so.
 
+- **Sharing Stats:** a section (Listening, Study) as one picture for its range, with Save Image, Copy Image and on a phone Share (the Android app's own share sends only a title and a link today); and a link to the Stats page, without Storage. The drawn picture was turned down for its look: new mockups first.
 - **History of a track's edits:** its last 10 edits (details, cut, effects) in the sidecar with Restore; the audio is made again from the archived original.
 - **Recovery after a cut-off start on every device:** today only low-memory devices start without effects after a start that was cut off within 20 seconds (`app/lowMemory.ts`). Wanted only if Clear or another heavy look comes to phones.
 - **Edge Light**, a fourth glass style: dark smoked glass with a thin light along its rim in the accent colour. Open: what is lit and what is not (player, selected rows, search, menus); the header only along its lower edge, because the top of a screen may cut it off.
