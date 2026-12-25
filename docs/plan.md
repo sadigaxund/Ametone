@@ -261,6 +261,10 @@ The Android app on Google Play, without ads. Start on the owner's word.
   - The empty rows that fill the Metadata card look the same. Guard: row heights with one, several and long values, and an empty row.
 - [ ] **The phone's player fills the window at every Interface Size.** The library's bottom sheet stops at 42rem (`max-w-2xl`), so a computer at 200 % shows gaps at its sides. Guard: the open sheet as wide as the window at 100 to 200 %.
 - [ ] **Tinted reaches the parts that are still grey:** a row under the pointer (tracks, sidebar and every list built the same way), the chosen entry in the Settings menu, empty covers, the empty part of storage bars, the round play buttons of the Ambience mixes. Set once, through the theme's colours (`--color-surface-hover`, `--color-surface-active`, `--color-secondary`, the sidebar's two), next to the page's ground. Guard: no grey ground left on Library, Import, Stats and Settings with Tinted on.
+- [ ] **The knobs of sliders follow the finger.** Settings' sliders with coarse steps (Reaction, Glass Darkness, Position, Spread, Height, Blur, Dim, Darkness, Fade, Corners) jump up to 14 px at a time: fine steps in place of them, the shown number rounded as today. Sliders that count things (lines, curtains, beams, bars) keep their whole steps.
+  - The effect changes live while dragging. The Custom colour slider restyles the whole page at each step (38 ms on a fast computer, 176 ms at a quarter of its speed): the knob moves at once, the page's colour follows at most about 10 times a second and always ends on the last value.
+  - Look at the other sliders of the app (Import's effects, Zoom, volume) for the same jumps.
+  - Guard: the knob within 2 px of the pointer over a whole drag, no frame over 50 ms on the colour slider.
 
 ## Later
 
