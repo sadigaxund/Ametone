@@ -250,6 +250,8 @@ The Android app on Google Play, without ads. Start on the owner's word.
 
 - [x] **No outline on the phone's full-screen player.** The sheet draws a 1 px line in the border colour along its top and sides (`rounded-t-ui-lg border border-b-0` of the library's drawer, `PlayerSheet.tsx`). It goes on this sheet only, in every surface: the rounded corners stay, other sheets and the fields keep their borders. The computer's full player has no line. Guard: no border on the open sheet, a field's border unchanged.
 - [x] **Tinted colours the page's ground too, faintly** (`oklch(0.177 0.02 <hue>)`). The page's grey (`--color-bg`) and the moving background, which paints the same grey itself (`bg` in `useBackdropLoop.ts`), take a touch of the hue of Display › Colour, as dark as today, in every view. Your own background picture stays as it is.
+- [ ] **Rain is off by default** (`START` in `app/rain.ts`), and Ripples with it, since they need Steady rain. A stored choice stays; who never chose loses it. BDP-02, the guide and the README's pictures change with it.
+- [ ] **Lines in Settings › Display only between groups:** Background with the chosen look's options, Colour with its slider, Surfaces with Glass Darkness, Rain with Ripples. No line inside a group, phone and computer.
 
 ## Later
 
