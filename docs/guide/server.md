@@ -144,6 +144,9 @@ when the list ends, and after an hour without playing.
 
 Press the tab of the page you are on to go back to its top.
 
+Fall asleep to music? Settings › Playback › **Stop When Idle For** fades the music out and turns the page black after 1 to 4
+hours without a touch. The first touch only wakes the page.
+
 ## One Device as the Remote
 
 A phone or a browser can control a device that has Settings › Playback › **Standalone** on, for example a TV. Both are

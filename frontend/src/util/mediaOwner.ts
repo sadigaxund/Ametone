@@ -1,5 +1,5 @@
-/** Which player (download preview vs library) last claimed the OS media session. */
-export type MediaOwner = "preview" | "library" | null;
+/** Which player (Import's preview, the library's, Study's sound) last claimed the OS media session. */
+export type MediaOwner = "preview" | "library" | "study" | null;
 
 let owner: MediaOwner = null;
 

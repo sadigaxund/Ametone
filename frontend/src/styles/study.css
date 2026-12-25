@@ -1,0 +1,41 @@
+/* The Study tab (features/study/). What lies on its pictures is white on a dark veil in every theme. */
+.study-page { display: flex; flex-direction: column; gap: 1rem; }
+.study-picture { position: relative; display: grid; place-items: center; background: oklch(0.2 0.02 240) center / cover no-repeat; color: oklch(1 0 0); isolation: isolate; }
+.study-picture::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(38rem 20rem at 50% 46%, oklch(0 0 0 / 0.5), transparent 75%), oklch(0 0 0 / 0.16); }
+.study-scene { min-height: clamp(19rem, 52dvh, 28rem); overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-ui-lg); }
+/* On a computer the picture takes the height the cards leave, so they end where every page ends. */
+@media (min-width: 64rem) {
+  .study-page { min-height: calc(100dvh - var(--topbar-h) - var(--spacing-safe-top) - 3.5rem); }
+  .study-scene { flex: 1; min-height: 22rem; }
+}
+.study-timer { display: flex; flex-direction: column; align-items: center; gap: 1.25rem; padding: 1rem; }
+.study-time { display: flex; align-items: center; gap: 1.25rem; font-size: clamp(4rem, 18vw, 6rem); font-weight: 600; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 24px oklch(0 0 0 / 0.55); }
+.study-controls { display: flex; align-items: center; gap: 1.5rem; }
+.study-btn { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; border: 1px solid oklch(1 0 0 / 0.14); border-radius: 999px; background: oklch(0 0 0 / 0.5); color: oklch(1 0 0); cursor: pointer; }
+.study-btn svg { width: 1.125rem; height: 1.125rem; }
+.study-btn:hover:not(:disabled) { background: oklch(0 0 0 / 0.68); }
+.study-btn:disabled { opacity: 0.45; cursor: default; }
+.study-main { width: 4.25rem; height: 4.25rem; border: 0; background: oklch(1 0 0); color: oklch(0.2 0.02 240); }
+.study-main svg { width: 1.625rem; height: 1.625rem; }
+.study-main:hover:not(:disabled) { background: oklch(0.93 0 0); }
+:is(.study-btn, .study-rounds, .study-leave, .study-tile):focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+.study-rounds { display: flex; align-items: center; justify-content: center; gap: 0.625rem; width: min(24rem, calc(100vw - 6rem)); min-height: 2.75rem; border-radius: var(--radius-ui); cursor: pointer; }
+.study-rounds svg { flex-shrink: 0; width: 1rem; height: 1rem; opacity: 0.6; }
+.study-rounds svg[data-on] { opacity: 1; }
+.study-round { flex: 1; min-width: 0.25rem; height: 0.3125rem; border-radius: 999px; overflow: hidden; background: oklch(1 0 0 / 0.35); }
+.study-round > span { display: block; height: 100%; background: oklch(1 0 0); }
+.study-tile { border: 1px solid var(--color-border); border-radius: var(--radius-ui); cursor: pointer; }
+.study-tile:hover { background: color-mix(in oklab, var(--color-fg) 8%, transparent); }
+.study-tile[data-on] { border-color: var(--color-primary); background: var(--color-primary-soft); }
+/* Full screen, over the top bar; the island is drawn inside it, without its last button. */
+.study-full { position: fixed; inset: 0; z-index: var(--z-dropdown); padding-bottom: calc(var(--island-h) + var(--island-gap)); outline: none; }
+.study-full .study-time { font-size: clamp(5rem, 22vw, 10rem); }
+.study-full .study-timer { gap: 1.75rem; }
+@media (max-width: 40rem) and (min-height: 36rem) { .study-full { place-items: start center; padding-top: 15dvh; } }
+.study-full .island { color: var(--color-fg); }
+.study-full [data-island-end] { display: none; }
+.study-leave { position: absolute; top: calc(var(--spacing-safe-top) + 0.75rem); left: 0.75rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; cursor: pointer; filter: drop-shadow(0 1px 4px oklch(0 0 0 / 0.6)); }
+.study-leave:hover { background: oklch(0 0 0 / 0.35); }
+html[data-study-full] body { overflow: hidden; }
+/* The library's player panel ends above the island. */
+html[data-player-panel][data-player-bar] [data-np-panel] { max-height: calc(100dvh - var(--topbar-h) - var(--spacing-safe-top) - 1.5rem - var(--page-end)); }

@@ -2,9 +2,9 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } fr
 import { pageScroller } from "./pageScroll";
 import { PageScope, pageScope, type PageScopeValue, type ViewId } from "./router";
 
-/** Pages kept alive once visited: Library, Stats and Settings. Import is made fresh each time (its preview must not
+/** Pages kept alive once visited: Library, Study, Stats and Settings. Import is made fresh each time (its preview must not
  *  keep playing out of sight); the kit is a development page. */
-const KEPT: ViewId[] = ["library", "stats", "settings"];
+const KEPT: ViewId[] = ["library", "study", "stats", "settings"];
 
 /** One kept page: it re-renders only from its own state, not when the shell does. */
 const Page = memo(
@@ -14,7 +14,7 @@ const Page = memo(
   (a, b) => a.scope === b.scope,
 );
 
-/** Library, Stats and Settings stay built once visited and are hidden meanwhile, since building one takes 50-100 ms on a
+/** Library, Study, Stats and Settings stay built once visited and are hidden meanwhile, since building one takes 50-100 ms on a
  *  phone. Each keeps its last address (PageScope) and scroll position. */
 export function KeptPages({ view, pages }: { view: ViewId; pages: Partial<Record<ViewId, () => ReactNode>> }) {
   const [seen, setSeen] = useState<ViewId[]>([]);

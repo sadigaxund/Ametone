@@ -37,6 +37,7 @@ export const useAmbient = create<AmbientState>(() => ({
 
 let voice: Voice | null = null;
 let music = false;
+let study = false;
 let backTimer: ReturnType<typeof setTimeout> | undefined;
 let nextTimer: ReturnType<typeof setTimeout> | undefined;
 let idleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -173,13 +174,20 @@ if (import.meta.hot)
     voice?.stop(0.2);
   });
 
+const isMusic = () => study || usePlayer.getState().playing || usePreview.getState().playing;
+/** Study's sound has the ears: Background Sound waits as it does for music. */
+export function holdForStudy(on: boolean) {
+  if (study === on) return;
+  study = on;
+  if (started) setMusic(isMusic());
+}
+
 let started = false;
 /** Start following the music, the settings and the input. Called once from the app shell. */
 export function startAmbient() {
   if (started) return;
   started = true;
   startIdle();
-  const isMusic = () => usePlayer.getState().playing || usePreview.getState().playing;
   music = isMusic();
   usePlayer.subscribe((s, p) => s.playing !== p.playing && setMusic(isMusic()));
   usePreview.subscribe((s, p) => s.playing !== p.playing && setMusic(isMusic()));

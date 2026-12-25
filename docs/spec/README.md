@@ -24,6 +24,7 @@ How the work is done (mockups, guards, commits, releases, docs) is in `AGENTS.md
 | [import.md](import.md) | IMP | Import tab, sources, effects card, preview playback, preview card, metadata card, saving, editing, tag separator |
 | [sharing.md](sharing.md) | SHR | Shared lists, share dialog, guest page, hearts, expiry, share display |
 | [stats.md](stats.md) | STA | Stats tab, stories, number cards |
+| [study.md](study.md) | STY | Study tab: timer, rounds, pictures, its sound, the island during a session, Today and This Week |
 | [settings.md](settings.md) | SET | Settings page rules, Library, Storage, Account, Users, Plugins, server addresses |
 | [backdrop.md](backdrop.md) | BDP | Looks, rain, colour and image, Background Sound, Completion Sound |
 | [phone.md](phone.md) | PHN | Android app, phone library, upload, away mode, offline |

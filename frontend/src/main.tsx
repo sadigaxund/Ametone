@@ -8,6 +8,7 @@ import "./styles/theme.css";
 import "./styles/app.css";
 import "./styles/glass.css";
 import "./styles/glass-parts.css";
+import "./styles/study.css";
 import "./styles/keys.css";
 import "./styles/performance.css";
 import { App } from "./app/App";

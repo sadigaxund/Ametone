@@ -15,6 +15,8 @@ import { KitView } from "@/views/KitView";
 import { ImportPage } from "@/features/download";
 import { LibraryView } from "@/features/library";
 import { PlayerChrome } from "@/features/player";
+import { StudyView } from "@/features/study";
+import { startStudy } from "@/features/study/study";
 import { SettingsView } from "@/features/settings";
 import { DailyStories, StatsView } from "@/features/stats";
 import { SetupDialog } from "@/features/settings/SetupPrompt";
@@ -64,6 +66,7 @@ function Shell() {
   useEffect(closeListsOnScroll, []); // an open list closes when the page behind it scrolls
   useEffect(startStretch, []); // the Android app: only the content gives way at a page's end (app/stretch.ts)
   useEffect(startAmbient, []); // Background Sound follows the music from here on (it stays silent while off)
+  useEffect(startStudy, []); // Study's sound, and who gives way to whom
   useAccent(); // Settings › Display › Accent: Rain Blue, the image's hue or a hue you pick
   useSurfaceLook();
   useLogoIcons(); // the tab and window icons in the same colour
@@ -130,7 +133,7 @@ function Shell() {
         <FolderQuestion />
         <KeptPages
           view={view}
-          pages={{ import: () => <ImportPage />, library: () => <LibraryView />, stats: () => <StatsView />, settings: () => <SettingsView />, kit: () => <KitView /> }}
+          pages={{ import: () => <ImportPage />, library: () => <LibraryView />, study: () => <StudyView />, stats: () => <StatsView />, settings: () => <SettingsView />, kit: () => <KitView /> }}
         />
       </main>
       <PlayerChrome />

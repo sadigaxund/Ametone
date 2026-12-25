@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
 import { overlayMark } from "@/util/useBackToClose";
 
-export type ViewId = "import" | "library" | "stats" | "settings" | "kit";
+export type ViewId = "import" | "library" | "study" | "stats" | "settings" | "kit";
 
 export interface Route {
   view: ViewId;
@@ -9,7 +9,7 @@ export interface Route {
   rest: string[];
 }
 
-const KNOWN: ViewId[] = ["import", "library", "stats", "settings", ...(import.meta.env.DEV || import.meta.env.VITE_KIT ? (["kit"] as const) : [])];
+const KNOWN: ViewId[] = ["import", "library", "study", "stats", "settings", ...(import.meta.env.DEV || import.meta.env.VITE_KIT ? (["kit"] as const) : [])];
 
 function parse(hash: string): Route {
   const [given = "", ...rest] = hash.replace(/^#\/?/, "").split("/").filter(Boolean);

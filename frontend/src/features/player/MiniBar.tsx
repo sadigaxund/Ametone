@@ -54,12 +54,14 @@ export function MiniBar({ variant, onOpen }: { variant: "sheet" | "dock"; onOpen
           <div className="relative flex shrink-0 items-center gap-2">
             <StepButtons><PlayPauseButton size="icon-sm" /></StepButtons>
             {/* Close: set apart by a divider so it is not hit for Next. */}
+            <span data-island-end="" className="flex items-center gap-2">
             <span aria-hidden className="mx-1 h-6 w-px bg-border" />
             <Tooltip content="Close Player">
               <Button type="button" variant="ghost-soft" shape="round" size="icon-sm" aria-label="Close Player" onClick={closePlayer}>
                 <X aria-hidden />
               </Button>
             </Tooltip>
+            </span>
           </div>
         </>
       )}

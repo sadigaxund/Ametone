@@ -18,6 +18,9 @@ import { NowPlayingPanel } from "./NowPlayingPanel";
 import { PlayerSheet } from "./PlayerSheet";
 import { FullPlayer } from "./FullPlayer";
 import { IdleCover } from "./IdleCover";
+import { StudyFull } from "@/features/study/StudyFull";
+import { StudyIsland } from "@/features/study/StudyIsland";
+import { useStudyIsland } from "@/features/study/study";
 import { useImportOpen } from "@/features/download/island/importOpen";
 import { ImportIsland } from "@/features/download/island/ImportIsland";
 
@@ -60,7 +63,8 @@ export function PlayerChrome() {
   const roomForPanel = useMinWidthRem(PANEL_MIN_REM);
   const showPanel = !mobile && roomForPanel && view === "library";
   const open = useImportOpen(); // a song open in Import: the island is that song's
-  const showBar = open ? open !== "wait" : hasTrack && !showPanel;
+  const study = useStudyIsland(); // a session runs: the island is Study's, in the library beside the panel too
+  const showBar = open ? open !== "wait" : study || (hasTrack && !showPanel);
   // Layout hooks for the shell: bottom inset under the bar, right inset beside the panel.
   useEffect(() => {
     set("data-player-bar", showBar ? "" : null);
@@ -77,6 +81,7 @@ export function PlayerChrome() {
   }, [expanded, hasTrack, patch]);
 
   const importing = showBar && open ? <ImportIsland phone={open === "phone"} mobile={mobile} /> : null;
+  const studying = study ? <StudyIsland mobile={mobile} /> : null;
   if (!mobile) {
     return (
       <>
@@ -85,17 +90,17 @@ export function PlayerChrome() {
             <NowPlayingPanel onOpen={() => patch({ expanded: true })} />
           </div>
         )}
-        {importing ?? (showBar && <MiniBar variant="dock" onOpen={() => patch({ expanded: true })} />)}
+        <StudyFull>{importing ?? studying ?? (showBar && <MiniBar variant="dock" onOpen={() => patch({ expanded: true })} />)}</StudyFull>
         <FullPlayer />
         <IdleCover />
       </>
     );
   }
-  if (importing || !showBar) return <>{importing}<IdleCover /></>;
+  if (importing || studying || !showBar) return <><StudyFull>{importing ?? studying}</StudyFull><IdleCover /></>;
   return (
     <>
       <IdleCover />
-      <MiniBar variant="sheet" onOpen={() => patch({ expanded: true })} />
+      <StudyFull><MiniBar variant="sheet" onOpen={() => patch({ expanded: true })} /></StudyFull>
       <PlayerSheet />
     </>
   );

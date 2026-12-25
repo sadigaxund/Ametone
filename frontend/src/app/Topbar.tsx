@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useSelecting } from "@/stores/selection";
 import { SelectionBar } from "@/features/library/select/SelectionBar";
-import { ChartColumn, Import, Library, Settings as SettingsIcon } from "lucide-react";
+import { BookOpen, ChartColumn, Import, Library, Settings as SettingsIcon } from "lucide-react";
 import { NavList, NavListItem } from "my-you-eye";
 import { NowPlayingLogo } from "./NowPlayingLogo";
 import { useCanEdit, useServerSaveMode, useSettingsAvailable } from "./configStore";
@@ -60,12 +60,9 @@ export function Topbar({ view }: Props) {
   const tabs: Tab[] = [
     // In the Android app too. A listener has none (SET-45).
     ...(canEdit ? [{ id: "import" as const, label: "Import", icon: <Import aria-hidden className="size-4" /> }] : []),
-    ...(serverSave
-      ? [
-          { id: "library" as const, label: "Library", icon: <Library aria-hidden className="size-4" /> },
-          { id: "stats" as const, label: "Stats", icon: <ChartColumn aria-hidden className="size-4" /> },
-        ]
-      : []),
+    ...(serverSave ? [{ id: "library" as const, label: "Library", icon: <Library aria-hidden className="size-4" /> }] : []),
+    { id: "study" as const, label: "Study", icon: <BookOpen aria-hidden className="size-4" /> },
+    ...(serverSave ? [{ id: "stats" as const, label: "Stats", icon: <ChartColumn aria-hidden className="size-4" /> }] : []),
     ...(settings ? [{ id: "settings" as const, label: "Settings", icon: <SettingsIcon aria-hidden className="size-4" /> }] : []),
   ];
   // With a track open in the editor, Import is that track's page (it stays open until Save or Cancel).

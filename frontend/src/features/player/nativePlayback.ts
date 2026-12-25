@@ -94,8 +94,10 @@ export function nativeStop() {
 }
 
 /** The buttons on the lock screen, the notification and headphones. */
-export function bindNative(on: Record<Action["action"], (position?: number) => void>) {
+let on: Record<Action["action"], (position?: number) => void>;
+export function bindNative(handlers: typeof on) {
   const p = plugin();
+  on = handlers; // the player's, or Study's while its sound plays
   if (!p || bound) return;
   bound = true;
   void p.addListener("action", (a) => {

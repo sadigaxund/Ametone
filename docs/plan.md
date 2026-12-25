@@ -287,26 +287,9 @@ Everything new here and in Study follows the theme: Surfaces (Solid, Frosted, Cl
 
 ## Study
 
-A new tab between Library and Stats.
+Built with the simplest answer where nothing was drawn (docs/spec/study.md); to be confirmed or changed: the look of the station search, the goal set by a tap on it, the late bell on a locked phone, an opened song in Import, how a phone stops a session, the Library's panel, no server and a TV.
 
-- [ ] **The timer** over a picture: the time, the rounds as lines with a cup for each break between them, Play. Minus and plus beside the time set the minutes. Starts as 25 minutes, 5 minutes break, 4 rounds; a tap on the lines and cups opens a panel for focus, break and rounds, remembered; changed while it runs, nothing is reset and the new lengths count from the next round. On a computer the picture takes the free height, so the cards end at the bottom of the window, and stays the same size with or without the island, which lies over it. Running: full screen, the time in the middle, the rounds, and three round buttons (stop, pause, on to the break); the full player's down arrow, top left, leaves the big view and the timer runs on; the tab shows the same three buttons.
-- [ ] **Pictures:** Rain on Glass (first), By the Fire, Old Books, Misty Hills, Harbour, and your own; chosen with the small button in the picture's corner. The five are CC0 from Wikimedia Commons (Gabriele Diwald, Pavan Trikutam, Jez Timms, Tobias Tullius, Joel Desrochers), credited in a file beside them.
-- [ ] **Sound:** Radio, Playlist, Ambience or None; one plays at a time, no mixing and no volume slider of its own. The card has the same two rows for all four: what plays (greyed with None) and Bell After Each Round, on at first. Ambience is Study's own choice of the ten mixes and does not switch on Background Sound; the arrow opens One Mix / All in Turn / Shuffle, Change Every and the mixes. Radio: stations are searched in the Radio Browser list inside Study, tried with one tap, the pick remembered, none chosen at first. SomaFM is left out: its terms do not allow other apps.
-- [ ] **Controls while studying:** from Start on, the usual island, in full screen too (there without the ×), and on every other tab, shows Study's sound with back, pause and next: the saved stations, the playlist's songs, or the mixes; with None it is the music's own. Its pause stops only the sound, the big one the timer and the sound. Where the × was on a computer it has the square Stop, which ends the session. A tap on the island opens Study's full screen. Before Start it is the normal player. A tap on a station or mix in the Sound card's list plays it as a try until the list closes.
-- [ ] **Your music and Study:** opening the tab changes nothing. Start pauses the music and Background Sound and begins Study's sound; with None the music is left alone. At the end or on Stop Study's sound ends and the song is back in the player at the same second, paused; Background Sound returns by its own rule.
-- [ ] **Today and This Week:** the day's time against a goal, rounds, days in a row, the best hours, and the week as bars.
-
-**Not decided yet.** Never drawn or agreed; ask before building the part concerned:
-
-- What the station search looks like.
-- Where the daily goal is set.
-- The bell when the phone is locked.
-- Stop When Idle For during a session (suggested: off while one runs).
-- Opening a song in Import during a session.
-- Swiping the phone's island away during a session (suggested: it does not end the session), and how a phone stops one from another tab.
-- What the Library's player panel shows during a session.
-- Study without a server, and on a TV.
-- Two ideas that were left out: a line "What are you working on?" with subjects, and rounds as long as a playlist.
+Left out, not decided: a line "What are you working on?" with subjects, and rounds as long as a playlist.
 
 ## Later
 

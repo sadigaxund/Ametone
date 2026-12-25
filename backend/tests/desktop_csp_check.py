@@ -1,5 +1,5 @@
 """The page's Content Security Policy (SHR-25): the desktop app's window may reach other servers, a server's page for
-browsers only itself, and scripts are the page's own files in both.
+browsers only itself and Study's radio, and scripts are the page's own files in both.
 
 Usage (own throwaway server): python backend/tests/desktop_csp_check.py"""
 import os
@@ -45,8 +45,8 @@ def directive(csp: str, name: str) -> str:
 
 def main() -> int:
     plain = page_csp({}, {})
-    check("a server's page reaches only itself", directive(plain, "connect-src") == "connect-src 'self'", plain)
-    check("a server's page plays only its own audio", directive(plain, "media-src") == "media-src 'self' data: blob:", plain)
+    check("a server's page reaches only itself and the radio list", directive(plain, "connect-src") == "connect-src 'self' https://*.api.radio-browser.info", plain)
+    check("a server's page plays its own audio and https streams (Study's radio)", directive(plain, "media-src") == "media-src 'self' data: blob: https:", plain)
     desk = page_csp({"AMETONE_LAUNCH_TOKEN": "t0ken-for-the-check"}, {"Cookie": "ametone_launch=t0ken-for-the-check"})
     check("the desktop app's page may fetch from other servers", "https:" in directive(desk, "connect-src") and "http:" in directive(desk, "connect-src"), desk)
     check("the desktop app's page may play from other servers", "https:" in directive(desk, "media-src"), desk)

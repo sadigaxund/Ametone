@@ -24,6 +24,7 @@ wiki at each release.
 - [Set Up From Files](setup-from-files.md): the admin account and extra headers from files, no setup card.
 - [Configuration](configuration.md): every setting and environment variable.
 - [Backup and Restore](backup-and-restore.md): what to keep, and how to bring it back.
+- [Study](study.md): the timer with rounds, breaks and radio.
 - [Plugins](plugins.md): links and search from source plugins, and [Writing a Plugin](writing-a-plugin.md).
 
 ## Words Used Here

@@ -8,14 +8,14 @@ import { previousOrRestart, seek, step, togglePlay } from "./playback";
 import { controlling } from "./controlState";
 import { softPause, softPlay } from "./fade";
 import { notePress } from "./press";
-import { bindNative, nativeUpdate } from "./nativePlayback";
+import { bindNative, nativeStop, nativeUpdate } from "./nativePlayback";
 import { noteUse } from "./idleStop";
 
 const SEEK_DEFAULT = 10;
 const supported = () => "mediaSession" in navigator;
 
 export function updateMetadata(track: LibraryItem | null = usePlayer.getState().track) {
-  if (!track) return;
+  if (!track || getMediaOwner() === "study") return;
   const src = new URL(trackCoverUrl(track, 600), window.location.href).href; // absolute; the app's page is elsewhere
   nativeUpdate({ title: trackTitle(track), artist: artistText(track), album: track.album || "", artwork: src });
   if (!supported()) return;
@@ -34,7 +34,7 @@ export function updateMetadata(track: LibraryItem | null = usePlayer.getState().
 
 export function updatePosition() {
   const el = getAudio();
-  if (!el.duration || !Number.isFinite(el.duration)) return;
+  if (!el.duration || !Number.isFinite(el.duration) || getMediaOwner() === "study") return;
   nativeUpdate({ position: el.currentTime, duration: el.duration });
   if (!supported() || !navigator.mediaSession.setPositionState) return;
   try {
@@ -90,19 +90,35 @@ export function bindHandlers() {
 
 /** Library `play`: take the session (Firefox/Zen only pick metadata + handlers up after a play). */
 export function claimSession() {
+  setMediaOwner("library");
   nativeUpdate({ playing: true });
   if (!supported()) {
     updateMetadata();
     bindHandlers();
     return;
   }
-  setMediaOwner("library");
   navigator.mediaSession.playbackState = "playing";
   updateMetadata();
   bindHandlers();
 }
 
+/** Study's sound ended: the controls are this player's again, with its track paused; without one they go. */
+export function giveBackSession() {
+  setMediaOwner("library");
+  const { track } = usePlayer.getState();
+  if (supported()) {
+    navigator.mediaSession.playbackState = track ? "paused" : "none";
+    if (!track) navigator.mediaSession.metadata = null;
+  }
+  if (!track) return nativeStop();
+  updateMetadata(track);
+  bindHandlers();
+  updatePosition();
+  markPaused();
+}
+
 export function markPaused() {
+  if (getMediaOwner() === "study") return;
   nativeUpdate({ playing: false, position: getAudio().currentTime });
   if (supported() && getMediaOwner() === "library") navigator.mediaSession.playbackState = "paused";
 }

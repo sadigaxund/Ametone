@@ -165,12 +165,13 @@ if SERVE_UI and os.path.isdir(os.path.join(DIST_DIR, "ambient")):
 
 # The page runs only its own scripts and is never framed, so user text slipped into the page as markup could
 # not run code. Pictures may come from anywhere (search results show the source's thumbnails).
+# Study plays radio stations by their own addresses and searches the open Radio Browser list.
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src * data: blob:; "
-       "media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; font-src 'self' data:; "
+       "media-src 'self' data: blob: https:; connect-src 'self' https://*.api.radio-browser.info; worker-src 'self' blob:; font-src 'self' data:; "
        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
 # The desktop app's own server: its window also opens other people's share links (SHR-25), so it may fetch and
 # play from other servers. Scripts stay its own files only.
-CSP_DESKTOP = CSP.replace("media-src 'self'", "media-src 'self' https: http:").replace("connect-src 'self'", "connect-src 'self' blob: https: http:")
+CSP_DESKTOP = CSP.replace("media-src 'self'", "media-src 'self' http:").replace("connect-src 'self'", "connect-src 'self' blob: https: http:")
 
 
 @app.middleware("http")

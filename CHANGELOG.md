@@ -10,6 +10,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [Unreleased]
 
 ### Added
+- Study, a new tab: a timer with rounds and breaks over a picture, with internet radio, a playlist or Ambience as its sound. Start pauses your music, and your song is back at the same second when you are done. Today and This Week show how long you studied.
 - Settings › Playback › Stop When Idle For: for when you fall asleep without a sleep timer. After 1 to 4 hours without a touch the music fades out and the page goes black. Off until you pick a time.
 - The desktop app shows your account's picture in the header, at the far right.
 

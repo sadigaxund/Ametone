@@ -2,6 +2,9 @@
 // the arrows seek, Shift with the arrows changes track, Ctrl+S (Cmd+S) presses Import's Save.
 import { seekTo, togglePreview } from "@/features/download/preview/controller";
 import { previousOrRestart, seek, step, togglePlay } from "@/features/player/playback";
+import { useStudy } from "@/features/study/session";
+import { toggleSound } from "@/features/study/sound";
+import { studyIslandNow, toggleTimer } from "@/features/study/study";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
 import { usePreview } from "@/stores/previewStore";
 import { useSource } from "@/stores/downloadSource";
@@ -9,9 +12,12 @@ import { useSource } from "@/stores/downloadSource";
 const CONTROL = "input, textarea, select, button, a[href], [contenteditable], [role=button], [role=slider], [role=tab], [role=menuitem], [role=option], [role=switch], [role=checkbox], [role=radio], [role=combobox], [role=textbox]";
 const SEEK_S = 5;
 
+/** Space during a session: its timer in Study, its sound elsewhere. */
+const toggleSpace = () => (useStudy.getState().full || /^#\/study/.test(location.hash) ? toggleTimer() : toggleSound());
+
 const inImport = () => /^#\/(import|download|library\/edit\/\d)/.test(location.hash);
 // The players are dialogs too, but their keys are these.
-const overlayOpen = () => !!document.querySelector('[role="dialog"]:not([data-player]), [role="alertdialog"], [role="menu"], [role="listbox"]');
+const overlayOpen = () => !!document.querySelector('[role="dialog"]:not([data-player], [data-study-full]), [role="alertdialog"], [role="menu"], [role="listbox"]');
 
 function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented || e.isComposing) return;
@@ -29,11 +35,13 @@ function onKey(e: KeyboardEvent) {
   if (at?.closest(CONTROL) || overlayOpen()) return;
   const playerOpen = !!document.querySelector("[data-player]");
   const preview = !playerOpen && inImport() && useSource.getState().loaded && useSource.getState().canPreview;
-  const track = !!usePlayer.getState().track;
+  const study = !preview && studyIslandNow(); // a session runs: the keys are Study's, not the paused track's
+  const track = !study && !!usePlayer.getState().track;
   if (e.key === " ") {
-    if (!preview && !track) return;
+    if (!preview && !track && !study) return;
     e.preventDefault();
     if (preview) togglePreview();
+    else if (study) toggleSpace();
     else togglePlay();
   } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
     const dir = e.key === "ArrowRight" ? 1 : -1;

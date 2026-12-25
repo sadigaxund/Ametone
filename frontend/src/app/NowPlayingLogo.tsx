@@ -5,13 +5,14 @@ import { create } from "zustand";
 import { useAmbient, holdAmbient } from "@/features/ambient/engine";
 import { band3, music, stepMusic } from "@/features/backdrop/music";
 import { hasLive, pauseLive, resumeLive, useLive } from "@/features/backdrop/live";
+import { pauseSound, resumeSound, useStudySound } from "@/features/study/sound";
 import { togglePlay } from "@/features/player";
 import { usePlayer } from "@/stores/playerStore";
 import { Logo } from "./Logo";
 import { calm } from "./performance";
 
 /** What the logo's tap paused, until the next tap (or until something plays again by other means). */
-const usePaused = create<{ paused: { music: boolean; preview: boolean } | null }>(() => ({ paused: null }));
+const usePaused = create<{ paused: { music: boolean; preview: boolean; study: boolean } | null }>(() => ({ paused: null }));
 
 type Mode = "music" | "ambient" | "dots" | "still";
 const X = [21.25, 29.25, 37.25];
@@ -31,7 +32,9 @@ export function NowPlayingLogo({ home, homeLabel = "Ametone, go to the Library",
   const preview = useLive((s) => s.playing);
   const playing = track || preview;
   const loaded = usePlayer((s) => !!s.track);
-  const ambient = useAmbient((s) => s.playing);
+  const study = useStudySound((s) => s.playing);
+  const heard = useAmbient((s) => s.playing);
+  const ambient = study || !!heard;
   const paused = usePaused((s) => s.paused);
   const mode: Mode = playing ? "music" : ambient ? "ambient" : paused || loaded ? "dots" : "still";
   const bars = useRef<(SVGRectElement | null)[]>([]);
@@ -72,7 +75,8 @@ export function NowPlayingLogo({ home, homeLabel = "Ametone, go to the Library",
 
   const onClick = () => {
     if (mode === "music" || mode === "ambient") {
-      usePaused.setState({ paused: { music: track, preview } });
+      usePaused.setState({ paused: { music: track, preview, study } });
+      if (study) pauseSound();
       holdAmbient(true); // also keeps it from coming back when the music stops
       if (track) togglePlay();
       if (preview) pauseLive();
@@ -83,6 +87,7 @@ export function NowPlayingLogo({ home, homeLabel = "Ametone, go to the Library",
       // What the logo paused comes back; a track paused any other way resumes.
       // The preview comes back if Import still has it; gone (the view closed), the tap resumes the track instead.
       if (was?.preview && hasLive()) resumeLive();
+      if (was?.study) return resumeSound();
       if (was ? was.music || (was.preview && !hasLive() && loaded) : loaded) togglePlay();
     } else location.hash = home;
   };
