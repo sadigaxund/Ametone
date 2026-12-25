@@ -252,6 +252,12 @@ The Android app on Google Play, without ads. Start on the owner's word.
 - [x] **Tinted colours the page's ground too, faintly** (`oklch(0.177 0.02 <hue>)`). The page's grey (`--color-bg`) and the moving background, which paints the same grey itself (`bg` in `useBackdropLoop.ts`), take a touch of the hue of Display › Colour, as dark as today, in every view. Your own background picture stays as it is.
 - [ ] **Rain is off by default** (`START` in `app/rain.ts`), and Ripples with it, since they need Steady rain. A stored choice stays; who never chose loses it. BDP-02, the guide and the README's pictures change with it.
 - [ ] **Lines in Settings › Display only between groups:** Background with the chosen look's options, Colour with its slider, Surfaces with Glass Darkness, Rain with Ripples. No line inside a group, phone and computer.
+- [ ] **Custom tags: one box per tag** (`CustomTagRows.tsx`), phone and computer the same: the name on the left, a thin line, the values, the × at the right end, all in one outlined box.
+  - No empty second line: the field for the next value reserves 96 px (`min-w-24` in the library's TagInput) and wraps when they do not fit. While it has no focus and there are values it takes no room.
+  - The name is as tall as its values and sits in the middle. The × is always there, 32 px wide, quiet grey, brighter under the pointer; its touch area stays large.
+  - The empty rows that fill the Metadata card look the same. Guard: row heights with one, several and long values, and an empty row.
+- [ ] **The phone's player fills the window at every Interface Size.** The library's bottom sheet stops at 42rem (`max-w-2xl`), so a computer at 200 % shows gaps at its sides. Guard: the open sheet as wide as the window at 100 to 200 %.
+- [ ] **Tinted reaches the parts that are still grey:** a row under the pointer (tracks, sidebar and every list built the same way), the chosen entry in the Settings menu, empty covers, the empty part of storage bars, the round play buttons of the Ambience mixes. Set once, through the theme's colours (`--color-surface-hover`, `--color-surface-active`, `--color-secondary`, the sidebar's two), next to the page's ground. Guard: no grey ground left on Library, Import, Stats and Settings with Tinted on.
 
 ## Later
 
