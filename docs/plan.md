@@ -283,10 +283,16 @@ The app follows the phone's Font Size (`app/fontScale.ts`) and stays that way; w
 
 - [ ] **Save moves into the left button group** of a list someone shared with you (`features/guest/LinkView.tsx`, today a button with a word beside Play). An icon only, beside the heart: the bookmark, filled once the list is saved, its name in the tooltip. LIB-58 says Save stands beside Play: change it in the same commit.
 
+## Import and idle stop
+
+- [ ] **Metadata before Effects in Import:** first on a phone, on the left on a computer, with the file name still under the left card. The two cards stay equally high (IMP-10); IMP-13 changes with it (today the name lines up with the effects). The phone's editor keeps its own order.
+- [ ] **Stop When Idle For, for music** (Settings › Playback, this device, Off at first), beside the sleep timer: set once, for whoever falls asleep without one. After the chosen time without a tap, key or headset press the music fades out and pauses, with no question; Play goes on from there. Background Sound has the same setting already (BDP-17).
+
 ## Later
 
 Ideas kept for later. Not started until the owner says so.
 
+- **History of a track's edits:** its last 10 edits (details, cut, effects) in the sidecar with Restore; the audio is made again from the archived original.
 - **Recovery after a cut-off start on every device:** today only low-memory devices start without effects after a start that was cut off within 20 seconds (`app/lowMemory.ts`). Wanted only if Clear or another heavy look comes to phones.
 - **Edge Light**, a fourth glass style: dark smoked glass with a thin light along its rim in the accent colour. Open: what is lit and what is not (player, selected rows, search, menus); the header only along its lower edge, because the top of a screen may cut it off.
 - **More source plugins:** a link resolver through song.link (Spotify, Apple Music, Deezer, Tidal, YouTube Music), Bandcamp, SoundCloud. Not podcasts.
