@@ -9,6 +9,8 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.27] - 2026-12-26
+
 ### Upgrading
 - Update the server and restart it: the time studied is kept there.
 

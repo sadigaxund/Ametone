@@ -80,7 +80,7 @@ for (const viewport of [{ width: 1280, height: 860 }, { width: 390, height: 844 
     await sleep(500);
     const edits = role !== "listener";
     const t = await tabs(page);
-    check(same(t, [...(edits ? ["Import"] : []), "Library", "Stats", "Settings"]), is(`tabs ${t}`));
+    check(same(t, [...(edits ? ["Import"] : []), "Library", "Study", "Stats", "Settings"]), is(`tabs ${t}`));
     check((await nav.getByText("Trash").count()) === (edits ? 1 : 0), is(`Trash ${edits ? "is there" : "is not shown"}`));
     check((await nav.getByText("Unresolved").count()) === (edits ? 1 : 0), is(`Unresolved ${edits ? "is there" : "is not shown"}`));
     for (const place of ["trash", "unresolved"]) {
@@ -102,14 +102,14 @@ for (const viewport of [{ width: 1280, height: 860 }, { width: 390, height: 844 
 // Without a library.
 {
   const { page, close } = await signedIn(bare, "lisa", { width: 1280, height: 860 });
-  check(same(await tabs(page), ["Settings"]), `no library, listener: only Settings (${await tabs(page)})`);
+  check(same(await tabs(page), ["Study", "Settings"]), `no library, listener: only Study and Settings (${await tabs(page)})`);
   await page.evaluate(() => { location.hash = "#/import"; });
   check(await page.getByText("This server has no music library to listen to.").isVisible(), "no library, listener: one sentence instead of an empty page");
   const got = await sections(page);
   check(!got.includes("plugins"), `no library, listener: no Plugins (${got})`);
   await close();
   const e = await signedIn(bare, "eddie", { width: 1280, height: 860 });
-  check(same(await tabs(e.page), ["Import", "Settings"]), "no library, editor: Import");
+  check(same(await tabs(e.page), ["Import", "Study", "Settings"]), "no library, editor: Import");
   await e.close();
 }
 

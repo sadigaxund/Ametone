@@ -42,7 +42,7 @@ try {
   await fetch(`${BASE}/auth/setup`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "owner", password: "owner-pass-1", code: "TEST-2345" }) });
   const admin = await open(false);
   await signIn(admin, "owner", "owner-pass-1");
-  check((await tabs(admin)).join() === "Import,Settings", "the admin has Import and Settings", await tabs(admin));
+  check((await tabs(admin)).join() === "Import,Study,Settings", "the admin has Import, Study and Settings", await tabs(admin));
   await settings(admin);
   check((await sections(admin)).join() === "display,ambience,plugins,account", "Settings has only what applies without a library", await sections(admin));
   await admin.getByLabel("Username", { exact: true }).fill("friend");
