@@ -292,6 +292,8 @@ Everything new here and in Study follows the theme: Surfaces (Solid, Frosted, Cl
 
 Built with the simplest answer where nothing was drawn (docs/spec/study.md); to be confirmed or changed: the look of the station search, the goal set by a tap on it, the late bell on a locked phone, an opened song in Import, how a phone stops a session, the Library's panel, no server and a TV.
 
+- [ ] **Fewer rounds at most.** 12 rounds are wider than their row on a phone. The limit goes down to what fits (6 or 8, to be picked); a higher saved number becomes the limit.
+
 Left out, not decided: a line "What are you working on?" with subjects, and rounds as long as a playlist.
 
 ## Later
