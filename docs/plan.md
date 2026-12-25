@@ -292,7 +292,18 @@ Everything new here and in Study follows the theme: Surfaces (Solid, Frosted, Cl
 
 Built with the simplest answer where nothing was drawn (docs/spec/study.md); to be confirmed or changed: the look of the station search, the goal set by a tap on it, the late bell on a locked phone, an opened song in Import, how a phone stops a session, the Library's panel, no server and a TV.
 
-- [ ] **Fewer rounds at most.** 12 rounds are wider than their row on a phone. The limit goes down to what fits (6 or 8, to be picked); a higher saved number becomes the limit.
+- [ ] **At most 8 rounds.** 12 are wider than their row on a phone. A higher saved number becomes 8.
+- [ ] **One player layout, shared by Study and the library's full player** (one component; its own width decides the shape). From the top: the cover or the time, the name, the line, a row of five, the footer.
+  - Narrow: a column. Wide (the full player, Study on a computer, a phone held sideways): the line over the full width, the footer's buttons in the corners beside the row, all at the bottom edge; the cover takes the freed room. Up Next ends above that bar, so its button stays free.
+  - The library's small player on a computer and the player on a phone look as they do today; Study's picture in its tab stays as large as it is.
+  - Study's row: Stop, Previous, Play, Next, Break. Footer: the pencil (Focus, Break, Rounds) and the picture at the left, full screen at the right, all the size of the player's buttons. The rounds line only shows progress. A press above the controls opens the big view. Pencil and picture stay during a session; what needs a session is greyed out without one.
+- [ ] **Study and the library do not mix.** Replaces STY-31 to STY-34 where they differ.
+  - Start pauses whatever plays (library, Import, Background Sound) without asking. None is silence: no music and no Background Sound.
+  - The library's island never shows in the Study tab. During a session the island is Study's on every tab.
+  - Every tab can be used during a session; leaving the Study tab asks nothing. When something else is about to play, "End the session?" asks (Keep Studying, End Session): End Session ends it and plays what was pressed, Keep Studying changes nothing.
+  - Stop ends the session at once.
+- [ ] **A break pauses Study's sound.** It fades out as the break begins and comes back with the next round. To be proven on a locked Android phone, where a silent app may be put to sleep.
+- [ ] **Header without the account's picture, on phones the tab names under their icons.** All names show on every phone width, at today's header height; no line after the logo. The account stays in Settings. Changes SET-22 and VIS-43.
 
 Left out, not decided: a line "What are you working on?" with subjects, and rounds as long as a playlist.
 
