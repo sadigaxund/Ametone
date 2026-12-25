@@ -309,6 +309,12 @@ Built with the simplest answer where nothing was drawn (docs/spec/study.md); to 
   - Every tab can be used during a session; leaving the Study tab asks nothing. When something else is about to play, "End the session?" asks (Keep Studying, End Session): End Session ends it and plays what was pressed, Keep Studying changes nothing.
   - Stop ends the session at once.
 - [ ] **A break pauses Study's sound.** Built. It fades out as the break begins and comes back with the next round. To be proven on a locked Android phone, where a silent app may be put to sleep.
+- [ ] **A shorter question.** "End the session?" and "14:12 is left in this round." (in a break "in this break"), nothing else.
+- [ ] **The session in the notification.** One entry, the one the music has, changed for Study; on a computer the same in the system's media entry (GNOME: picture, two lines, three buttons).
+  - In a round "Focus · Round 2 of 4" and "Until 15:20 · Rainy Night", in a break "Break" and "Until 15:25 · Next: round 3", paused "Paused · Round 2 of 4" and "14:12 left"; Study's picture; on Android a bar through the round. Also with None.
+  - Android: the session counts as playing in rounds and breaks, so the app is held for all of it, also with None and in breaks of 5 minutes and more. Proven on a locked Samsung on battery before a release.
+  - Computer: only if the entry stays through a silent break and with None; tried first.
+  - Not decided: which buttons it has, and whether Pause also pauses the timer.
 - [x] **Header without the account's picture, on phones the tab names under their icons.** All names show on every phone width, at today's header height; no line after the logo. The account stays in Settings. Changes SET-22 and VIS-43.
 
 Left out, not decided: a line "What are you working on?" with subjects, and rounds as long as a playlist.
