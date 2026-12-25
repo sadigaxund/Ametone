@@ -1,42 +1,44 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef } from "react";
 import { ChevronDown } from "lucide-react";
+import { Drawer, DrawerContent, DrawerTitle } from "my-you-eye";
+import { selectBar } from "@/app/keys/start";
 import { useBackToClose } from "@/util/useBackToClose";
 import { usePicture } from "./PicturePanel";
 import { setFull, useStudy } from "./session";
+import { SongLine } from "./SongLine";
 import { Timer } from "./Timer";
 
-const LAYER = "[data-radix-popper-content-wrapper], [role=dialog]:not([data-study-full]), [role=alertdialog]";
-
-/** The big view while a session runs: the picture over the whole window, the timer and the island (`children`). The arrow,
- *  Esc and Back leave it; the timer runs on. */
-export function StudyFull({ children }: { children: ReactNode }) {
-  const open = useStudy((s) => s.full && !!s.s);
-  const box = useRef<HTMLDivElement>(null);
+/** The big view: the picture over the whole window with the timer and the sound's line. It slides up and back down like
+ *  the full player (the arrow, Esc, Back, a drag down); the timer runs on. */
+export function StudyFull() {
+  const open = useStudy((s) => s.full);
+  const from = useRef<HTMLElement | null>(null);
   const url = usePicture();
   const close = () => setFull(false);
   useBackToClose(open, close);
-  useEffect(() => {
-    if (!open) return;
-    const from = document.activeElement as HTMLElement | null, root = document.documentElement;
-    const behind = [document.getElementById("app-main"), document.querySelector<HTMLElement>("header[data-pane=bar]"), document.querySelector<HTMLElement>("[data-np-panel]")];
-    behind.forEach((e) => e && (e.inert = true));
-    root.setAttribute("data-study-full", "");
-    box.current?.focus();
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector(LAYER)) close(); };
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("keydown", key);
-      root.removeAttribute("data-study-full");
-      behind.forEach((e) => e && (e.inert = false));
-      if (from?.isConnected) from.focus();
-    };
-  }, [open]);
-  if (!open) return children;
   return (
-    <div ref={box} role="dialog" aria-modal="true" aria-label="Study" data-study-full tabIndex={-1} className="study-full study-picture" style={{ backgroundImage: `url("${url}")` }}>
-      <button type="button" aria-label="Leave Full Screen" title="Leave Full Screen" className="study-leave" onClick={close}><ChevronDown aria-hidden /></button>
-      <Timer />
-      {children}
-    </div>
+    <Drawer open={open} onOpenChange={(o) => { if (!o) close(); }}>
+      <DrawerContent
+        data-study-full=""
+        side="bottom" dragArea="content" size="screen" showClose={false} grabber={false} aria-describedby={undefined}
+        onOpenAutoFocus={(e) => {
+          from.current = document.activeElement as HTMLElement | null;
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).focus();
+        }}
+        onCloseAutoFocus={(e) => {
+          if (selectBar()) return e.preventDefault();
+          if (!from.current?.isConnected) return;
+          e.preventDefault();
+          from.current.focus();
+        }}
+      >
+        <DrawerTitle className="sr-only">Study</DrawerTitle>
+        <div className="study-picture study-full" style={{ backgroundImage: `url("${url}")` }}>
+          <button type="button" aria-label="Leave Full Screen" title="Leave Full Screen" className="study-leave" onClick={close}><ChevronDown aria-hidden /></button>
+          <Timer><SongLine /></Timer>
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 }

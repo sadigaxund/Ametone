@@ -9,12 +9,20 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Upgrading
+- Update the server and restart it: the time studied is kept there.
+
 ### Added
-- Study, a new tab: a timer with rounds and breaks over a picture, with internet radio, a playlist or Ambience as its sound. Start pauses your music, and your song is back at the same second when you are done. Today and This Week show how long you studied.
+- Study, a new tab: a timer with rounds and breaks over a picture, with internet radio, a playlist or Ambience as its sound. Start pauses your music, and your song is back at the same second when you are done. Five radio stations come with it, and a search finds more. Today and This Week show how long you studied.
+- Stats: a Study section with the time studied, rounds, days in a row, your longest day, every day of the year and the hours. The time is kept on the server per account, so it adds up over your devices.
 - Settings › Playback › Stop When Idle For: for when you fall asleep without a sleep timer. After 1 to 4 hours without a touch the music fades out and the page goes black. Off until you pick a time.
 - The desktop app shows your account's picture in the header, at the far right.
 
 ### Changed
+- A press on your picture in the header opens Settings › Account at once, with no menu between. Sign Out is there.
+- Settings: only the switch itself reacts to a press, not the text beside it.
+- Settings › Storage & Offline: the four numbers take the whole width of the card.
+- Stats: the sections are Listening, Study, Shared, Library, Storage. More under the stories is as large as one part of the range selector.
 - A list someone shared with you: Save is an icon beside the heart.
 - Computer: the player is a floating island as wide as the page, in place of the strip along the bottom. It lies over the page and moves nothing.
 - Every page ends with the same small gap above the player, on phone and computer.
@@ -29,6 +37,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Import: Save showed "50%" on a phone before it was pressed.
 - Computer: opening a menu or a dialog moved the header, the island and the player panel a little to the right.
 - Selectors such as Week, Month, Year, All: the chosen part had a shadow that made it look lower than it is.
+- Problems with writing tags and covers are in the server's log now, and so in the desktop app's log file.
 
 ## [2026.12.26] - 2026-12-25
 

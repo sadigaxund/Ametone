@@ -1,5 +1,5 @@
 """Listening stats as running totals in .ametone/stats/stats.json, held in memory and written back after changes:
-per day, weekday-hour and track, plus counters. An unreadable file is put aside; stats/copies/ keeps daily copies."""
+per day, weekday-hour and track, the time studied, plus counters. An unreadable file is put aside; stats/copies/ keeps daily copies."""
 import json
 import logging
 import math
@@ -129,7 +129,7 @@ def _backup(path: str, text: str, d: dict) -> None:
     """The day's copy, made with the day's first write (the disk is written then anyway)."""
     from . import writeback
     today = datetime.now().strftime("%Y-%m-%d")
-    if _copied.get(path) == today or not (d.get("tracks") or d.get("days")):
+    if _copied.get(path) == today or not (d.get("tracks") or d.get("days") or d.get("study")):
         return
     _copied[path] = today
     folder, stem = os.path.join(os.path.dirname(path), "copies"), os.path.basename(path)[:-5]
@@ -159,7 +159,7 @@ def _mine() -> dict:
     if d is None:
         d, changed = _open(os.path.join(os.path.dirname(_path), f"stats-{who}.json"), accounts.played)
         _others[who] = d
-        if changed and (d["tracks"] or d.get("notice")):
+        if changed and (d["tracks"] or d.get("study") or d.get("notice")):
             _others_dirty.add(who)
     return d
 
@@ -323,6 +323,56 @@ def record_ambience(seconds: float, mix: str) -> None:
         mixes = day.setdefault("am", {})
         mixes[mix] = mixes.get(mix, 0.0) + seconds
     _mark()
+
+
+STUDY_DAYS_MAX = 4000      # days one device may send at once
+STUDY_DEVICES_MAX = 100
+_DAY = re.compile(r"\d{4}-\d\d-\d\d")
+
+
+def _study_day(v) -> Optional[dict]:
+    """A day of study as a device sent it, or None: seconds, finished rounds, seconds per hour."""
+    def num(x, top: float) -> float:
+        return max(0.0, min(float(x), top)) if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) else 0.0
+    if not isinstance(v, dict):
+        return None
+    hours = v.get("h") if isinstance(v.get("h"), dict) else {}
+    return {"s": round(num(v.get("s"), 86400), 1), "r": int(num(v.get("r"), 500)),
+            "h": {str(int(k)): round(num(x, 3600), 1) for k, x in hours.items() if str(k).isdecimal() and int(k) < 24}}
+
+
+def record_study(device: str, days: dict) -> dict:
+    """The time studied on one device: its own totals per day, so the same day sent twice counts once and a lower number
+    never takes any away. Answers with the days of this account's other devices added up."""
+    device = re.sub(r"[^\w-]", "", str(device or ""))[:64]
+    latest = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")   # a device further east is a day ahead
+    changed, others = False, {}
+    with _lock:
+        d = _mine()
+        study = d.setdefault("study", {})
+        if device and (device in study or len(study) < STUDY_DEVICES_MAX):
+            for day, sent in list((days if isinstance(days, dict) else {}).items())[:STUDY_DAYS_MAX]:
+                new = _study_day(sent)
+                if not new or not _DAY.fullmatch(str(day)) or day > latest:
+                    continue
+                mine = study.setdefault(device, {})
+                was = mine.get(day) or {"s": 0, "r": 0, "h": {}}
+                kept = {"s": max(was["s"], new["s"]), "r": max(was["r"], new["r"]),
+                        "h": {h: max(was["h"].get(h, 0), new["h"].get(h, 0)) for h in {*was["h"], *new["h"]}}}
+                if kept != was:
+                    mine[day], changed = kept, True
+        for name, theirs in study.items():
+            if name == device:
+                continue
+            for day, v in theirs.items():
+                o = others.setdefault(day, {"s": 0.0, "r": 0, "h": {}})
+                o["s"] = round(o["s"] + v["s"], 1)
+                o["r"] += v["r"]
+                for h, s in v["h"].items():
+                    o["h"][h] = round(o["h"].get(h, 0) + s, 1)
+    if changed:
+        _mark()
+    return others
 
 
 def note_served(track_id: str, source: str, nbytes: int, saved: int = 0) -> None:

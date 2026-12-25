@@ -1,5 +1,5 @@
 // Radio stations from the open Radio Browser list, asked by the page itself. Nothing but the typed words is sent.
-import type { Station } from "./prefs";
+import type { Station } from "./stations";
 
 const HOSTS = ["de1", "de2", "fi1", "all"];
 const LIMIT = 40;

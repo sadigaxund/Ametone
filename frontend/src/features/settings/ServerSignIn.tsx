@@ -33,7 +33,7 @@ export function ServerSignIn() {
   if (ownerAuth.user)
     return (
       <SettingsRow label="Signed In to the Server" controlWidth="auto" description={<Desc>{`As ${ownerAuth.user.name}.`}</Desc>}>
-        <Button variant="secondary" size="sm" loading={busy} onClick={() => void run(() => apiPost("/remote/signout"), "Signed out of the server")}>Sign Out</Button>
+        <Button id="server-sign-out" variant="secondary" size="sm" loading={busy} onClick={() => void run(() => apiPost("/remote/signout"), "Signed out of the server")}>Sign Out</Button>
       </SettingsRow>
     );
   return (

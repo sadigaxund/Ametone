@@ -1,6 +1,6 @@
 import { SharedSummary } from "@/features/share/SharedSummary";
 import { useQuery } from "@tanstack/react-query";
-import { SegmentedControl, Skeleton, type StatCardDelta } from "my-you-eye";
+import { Skeleton } from "my-you-eye";
 import { useRemembered } from "./remember";
 import { keepReport, lastReport } from "./lastReport";
 import { getStats, statsKey, type StatsRange } from "@/api";
@@ -9,27 +9,14 @@ import { CalendarHeatmap, WeekHours } from "./Heatmaps";
 import { LibraryStats } from "./LibraryStats";
 import { Clock, Flame, Music, Play } from "lucide-react";
 import { fmtListen, SectionHead, Tiles, TileBar } from "./parts";
+import { change, RangeControl } from "./RangeControl";
 import { StatsNotice } from "./StatsNotice";
 import { StorageStats } from "./StorageStats";
+import { StudyStats } from "./StudyStats";
 import { StoryGallery } from "./stories/StoryGallery";
 import { ListsCard, TopCard } from "./TopAndLists";
 
-const RANGES = [
-  { value: "week" as const, label: "Week" },
-  { value: "month" as const, label: "Month" },
-  { value: "year" as const, label: "Year" },
-  { value: "all" as const, label: "All" },
-];
-
-/** Against the same number of days before: the arrow says more or less. */
-function change(now: number, before: number | null, fmt: (n: number) => string, range: StatsRange): StatCardDelta | undefined {
-  if (before == null || range === "all") return undefined;
-  const d = now - before;
-  const direction = d > 0 ? "up" : d < 0 ? "down" : "flat";
-  return { value: fmt(Math.abs(d)), direction };
-}
-
-/** `#/stats`: today's stories, then Listening (by range), Library and Storage and speed. */
+/** `#/stats`: today's stories, then Listening and Study (by range), Shared, Library, Storage and speed. */
 export function StatsView() {
   const [range, setRange] = useRemembered<StatsRange>("range", "month", ["week", "month", "year", "all"]);
   // The last report on this device shows at once; marked old (updated at 0), so the server's replaces it at once.
@@ -50,9 +37,7 @@ export function StatsView() {
       <StatsNotice notice={data.notice} />
       <StoryGallery stories={data.stories} />
       <SectionHead title="Listening">
-        <div className="w-72 max-sm:w-full">
-          <SegmentedControl<StatsRange> size="sm" fullWidth aria-label="Range" options={RANGES} value={range} onValueChange={setRange} />
-        </div>
+        <RangeControl value={range} onChange={setRange} />
       </SectionHead>
       {/* Without a change to show (All, or nothing before), each still has a third line so the row lines up. */}
       <Tiles items={[
@@ -73,10 +58,12 @@ export function StatsView() {
         <ListsCard lists={data.lists} ambience={data.ambience} />
       </div>
       <div className="mt-2" />
+      <StudyStats range={range} onRange={setRange} />
+      <SharedSummary range={range} items={playable} />
+      <div className="mt-2" />
       <LibraryStats lib={data.library} items={playable} />
       <div className="mt-2" />
       <StorageStats st={data.storage} />
-      <SharedSummary range={range} items={playable} />
     </div>
   );
 }

@@ -589,7 +589,6 @@ def silence_info(
 ):
     """Leading and trailing silence of the cached audio; (0, 0) when it cannot be measured."""
     from ..render import get_silence_offsets
-    import traceback
     try:
         video_id, source_path = resolve_source(url, source_id)
         ckey = f"{video_id}|{silence_thresh}"
@@ -603,6 +602,5 @@ def silence_info(
         return result
     except Exception as e:
         # Log the error but return defaults so playback can continue
-        log.warning("silence-info failed for %s: %s", url, e)
-        traceback.print_exc()
+        log.warning("silence-info failed for %s: %s", url, e, exc_info=True)
         return {"leading_silence": 0, "trailing_silence": 0, "error": friendly_download_error(e, "fetch")}

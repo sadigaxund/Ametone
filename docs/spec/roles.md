@@ -24,7 +24,7 @@ Who may see and do what. The server enforces it (`need()` in `backend/ametone/ap
 |---|---|---|---|
 | Library, Browse, search, filter, sort, play, queue | Yes | Yes | Yes |
 | Your playlists, Favorites, pins, stats, stories | Yes | Yes | Yes |
-| Study (kept on the device) | Yes | Yes | Yes |
+| Study, with the time studied per account | Yes | Yes | Yes |
 | Your Looks and EQ profiles | Yes | Yes | Yes |
 | Share links: make (from a list or the + on Shared), edit, Keep Up to Date, end | Yes | Yes | Yes |
 | Keep Offline | Yes | Yes | Yes |

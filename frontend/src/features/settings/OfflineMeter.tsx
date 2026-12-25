@@ -34,7 +34,8 @@ export function OfflineMeter({ kept, auto, waiting, budget, phoneFree }: Props) 
         label="Offline Storage Used" max={Math.max(budget, used)} valueFormat={fmtBytes} remainderLabel="Budget Left" segmentShape="round"
         items={[{ label: "Kept", value: kept, tone: "primary" }, { label: "Automatic", value: auto, tone: "muted" }, { label: "Waiting", value: full ? left : 0, tone: "chart-1" }]}
       />
-      <dl className="m-0 grid max-w-md grid-cols-2 gap-x-6 gap-y-1.5 pt-1 text-xs text-muted">
+      <dl className="relative m-0 grid grid-cols-2 gap-x-6 gap-y-1.5 pt-1 text-xs text-muted sm:gap-x-10">
+        <i aria-hidden className="absolute bottom-0 left-1/2 top-1 w-px bg-border" />
         {numbers.map((n) => (
           <div key={n.label} className={`flex min-w-0 items-center gap-1.5 ${n.tone ?? ""}`}>
             <i aria-hidden className={`block size-2 shrink-0 rounded-full ${n.dot}`} />

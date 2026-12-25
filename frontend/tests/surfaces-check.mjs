@@ -118,7 +118,7 @@ async function run(phone) {
     check(card.tint === tint && /blur\([1-9]/.test(card.blur) && card.own === "none" && card.wide <= 0, `${tag}: a card has the list header's tint and blur ${JSON.stringify(card)}`);
     const on = [["a description", p.getByText("How bars, menus and buttons look.")], ["a choice", row.getByText("Solid")], ["the chosen one", row.getByText(label)]], read = [];
     for (const [w, l] of on) read.push([w, await contrast(p, l.first())]);
-    const sound = p.locator("#ambient-on");
+    const sound = p.getByRole("switch", { name: "Background Sound" });
     if ((await sound.getAttribute("data-state")) !== "checked") await sound.evaluate((e) => e.click());
     await sleep(400);
     const chosen = p.locator(".bg-surface:has(> [data-choice][data-state=checked]) .text-muted").last();

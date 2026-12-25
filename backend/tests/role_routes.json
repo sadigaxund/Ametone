@@ -141,6 +141,7 @@
  "POST /shares": "listener",
  "POST /stats/ambience": "listener",
  "POST /stats/listen": "listener",
+ "POST /stats/study": "listener",
  "POST /upload": "editor",
  "POST /uploads": "editor",
  "PUT /auth/picture": "open",

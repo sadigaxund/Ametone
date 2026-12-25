@@ -18,7 +18,6 @@ import { NowPlayingPanel } from "./NowPlayingPanel";
 import { PlayerSheet } from "./PlayerSheet";
 import { FullPlayer } from "./FullPlayer";
 import { IdleCover } from "./IdleCover";
-import { StudyFull } from "@/features/study/StudyFull";
 import { StudyIsland } from "@/features/study/StudyIsland";
 import { useStudyIsland } from "@/features/study/study";
 import { useImportOpen } from "@/features/download/island/importOpen";
@@ -90,17 +89,17 @@ export function PlayerChrome() {
             <NowPlayingPanel onOpen={() => patch({ expanded: true })} />
           </div>
         )}
-        <StudyFull>{importing ?? studying ?? (showBar && <MiniBar variant="dock" onOpen={() => patch({ expanded: true })} />)}</StudyFull>
+        {importing ?? studying ?? (showBar && <MiniBar variant="dock" onOpen={() => patch({ expanded: true })} />)}
         <FullPlayer />
         <IdleCover />
       </>
     );
   }
-  if (importing || studying || !showBar) return <><StudyFull>{importing ?? studying}</StudyFull><IdleCover /></>;
+  if (importing || studying || !showBar) return <>{importing ?? studying}<IdleCover /></>;
   return (
     <>
       <IdleCover />
-      <StudyFull><MiniBar variant="sheet" onOpen={() => patch({ expanded: true })} /></StudyFull>
+      <MiniBar variant="sheet" onOpen={() => patch({ expanded: true })} />
       <PlayerSheet />
     </>
   );

@@ -16,6 +16,7 @@ import { ImportPage } from "@/features/download";
 import { LibraryView } from "@/features/library";
 import { PlayerChrome } from "@/features/player";
 import { StudyView } from "@/features/study";
+import { StudyFull } from "@/features/study/StudyFull";
 import { startStudy } from "@/features/study/study";
 import { SettingsView } from "@/features/settings";
 import { DailyStories, StatsView } from "@/features/stats";
@@ -137,6 +138,7 @@ function Shell() {
         />
       </main>
       <PlayerChrome />
+      <StudyFull />
       <SetupDialog />
       <ShareDialog />
       <AddToSheet />

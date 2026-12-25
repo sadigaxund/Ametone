@@ -10,6 +10,7 @@ import { usePlayer } from "@/stores/playerStore";
 import { usePreview } from "@/stores/previewStore";
 import { setStudyPrefs, useStudyPrefs, type SoundKind } from "./prefs";
 import { onSessionEnd, pauseSession, resumeSession, startSession, useStudy } from "./session";
+import { startStudySync } from "./syncLog";
 import { endSound, hush, onStudySounds, pauseSound, resumeSound, startSound, useStudySound } from "./sound";
 
 /** Whose sound the island shows during a session: Study's, or the player's once its music was started. */
@@ -34,16 +35,25 @@ export function begin() {
   startSound();
 }
 
-/** The big button: the timer and the sound together. */
+let musicToo = false; // your own song, paused with the timer
+
+/** The big button: the timer and whatever sounds, together. */
 export function toggleTimer() {
   const { s } = useStudy.getState();
   if (!s) return begin();
   if (s.endsAt) {
     pauseSession();
     hush();
+    musicToo = soundsHere();
+    if (musicToo) softPause(getAudio());
     return;
   }
   resumeSession();
+  if (musicToo && !studyIslandNow()) {
+    musicToo = false;
+    if (!soundsHere()) softPlay(getAudio());
+    return;
+  }
   const snd = useStudySound.getState();
   if (snd.wanted || snd.kind === "none") {
     useOwner.setState({ music: false });
@@ -79,6 +89,7 @@ let started = false;
 export function startStudy() {
   if (started) return;
   started = true;
+  startStudySync();
   holdIdleStop(() => !!useStudy.getState().s);
   onStudySounds(() => {
     useOwner.setState({ music: false });

@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, FormField, Input, SettingsRow, SettingsSection } from "my-you-eye";
 import { changePassword, roleOf, setServerLink, setupAuth } from "@/api";
 import { ROLE_NAME, roleDoes } from "@/app/roles";
-import { signOutHere } from "@/app/AccountMenu";
+import { signOutHere } from "@/app/AccountButton";
 import { PictureButton } from "./PictureButton";
 import { useConfig } from "@/app/configStore";
 import { desktop } from "@/app/desktop";

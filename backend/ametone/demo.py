@@ -231,6 +231,21 @@ def _cover(album: str) -> bytes:
     return out.getvalue()
 
 
+def _study(today, r: random.Random) -> dict:
+    """A year of study: rounds of 25 minutes on most weekdays, the last five days in a row."""
+    days = {}
+    for back in range(364, -1, -1):
+        d = today - timedelta(days=back)
+        if back > 4 and r.random() < (0.3 if d.weekday() < 5 else 0.75):
+            continue
+        hours, rounds = {}, r.randint(2, 7)
+        for _ in range(rounds):
+            h = str(r.choice([8, 9, 9, 10, 10, 11]) if d.weekday() < 5 and r.random() < 0.7 else r.choice([19, 20, 20, 21]))
+            hours[h] = min(3600.0, hours.get(h, 0.0) + 1500.0)
+        days[d.isoformat()] = {"s": sum(hours.values()), "r": rounds, "h": hours}
+    return days
+
+
 def _stats(tracks: list, now: datetime, r: random.Random) -> dict:
     """A year of listening in the stats store's format (stats.py), ending today."""
     from .stats import SOURCES, TTFS_BUCKETS, _bucket
@@ -293,6 +308,7 @@ def _stats(tracks: list, now: datetime, r: random.Random) -> dict:
         m = (today.replace(day=1) - timedelta(days=back * 30)).strftime("%Y-%m")
         streamed[m] = int(r.uniform(9, 31) * 1e9)
     return {"version": 1, "days": days, "hours": [[round(x, 1) for x in row] for row in hours], "tracks": per,
+            "study": {"demo": _study(today, random.Random(SEED + 3))},
             "counters": {"sources": {s: int(plays * share[s]) for s in SOURCES}, "wakeups": 11, "ttfs": ttfs,
                          "streamed": streamed, "compact_saved": int(17.9e9),
                          "preview": {"reused": 640, "rendered": 360}}}

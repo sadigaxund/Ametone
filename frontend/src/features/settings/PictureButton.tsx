@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { ImageUp, Pencil, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "my-you-eye";
 import { putPicture } from "@/api";
-import { AccountAvatar } from "@/app/AccountMenu";
+import { AccountAvatar } from "@/app/AccountButton";
 import { useConfig } from "@/app/configStore";
 import { toastFail } from "@/app/toastFail";
 import { resizeImageFile } from "@/util/image";

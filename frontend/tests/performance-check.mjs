@@ -27,7 +27,7 @@ await Promise.all([[1280, 800], [390, 844]].map(async ([width, height]) => {
     canvases: document.querySelectorAll(".backdrop canvas").length, glass: document.documentElement.dataset.glass ?? "",
     blur: [...document.querySelectorAll("*")].filter((e) => ["", "::before"].some((x) => /blur/.test(getComputedStyle(e, x || null).backdropFilter) && !/blur\(0px\)/.test(getComputedStyle(e, x || null).backdropFilter))).length,
     grey: document.querySelectorAll("[data-overridden][inert]").length,
-    picked: [...document.querySelectorAll("#settings-display [data-state=checked], #settings-display [aria-checked=true], #settings-display input:checked")].filter((e) => !e.closest("#performance-mode")).map((e) => e.textContent || e.value).join(),
+    picked: [...document.querySelectorAll("#settings-display [data-state=checked], #settings-display [aria-checked=true], #settings-display input:checked")].filter((e) => e.getAttribute("aria-label") !== "Performance Mode").map((e) => e.textContent || e.value).join(),
   }));
   const m0 = await moving();
   check(m0.logo && m0.endless > 0, `${name}: off, the bars move`);

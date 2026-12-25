@@ -16,8 +16,8 @@ export function DailyStoriesRow() {
   if (!library) return null;
   return (
     <>
-      <SettingsRow label={<InfoLabel info="Full screen, on the first open of the day. They are always in Stats too.">Daily Stories</InfoLabel>} controlWidth="auto" htmlFor="daily-stories" description={<Desc>On the first open of the day.</Desc>}>
-        <Switch id="daily-stories" size="sm" checked={stories} onCheckedChange={setDailyStories} />
+      <SettingsRow label={<InfoLabel info="Full screen, on the first open of the day. They are always in Stats too.">Daily Stories</InfoLabel>} controlWidth="auto" description={<Desc>On the first open of the day.</Desc>}>
+        <Switch aria-label="Daily Stories" size="sm" checked={stories} onCheckedChange={setDailyStories} />
       </SettingsRow>
       <SettingsRow label="Library Opens On" description={<Desc>Also where the logo takes you.</Desc>}>
         <StartViewPicker value={start} />
@@ -37,10 +37,10 @@ export function LibraryPrefRows() {
     <>
       {can && <SettingsRow
         label={<InfoLabel info="When a field has several values, for example two artists, they are saved in the file with this sign between them. When you change it, Ametone asks whether to write your tracks again.">Tag Separator</InfoLabel>}
-        htmlFor="tag-separator" controlWidth="auto" description={<Desc>For the whole library.</Desc>}
+        controlWidth="auto" description={<Desc>For the whole library.</Desc>}
       >
         {/* Up to 5 characters: a small box beside the label at every width. */}
-        <div className="w-20" data-short><SeparatorField id="tag-separator" /></div>
+        <div className="w-20" data-short><SeparatorField /></div>
       </SettingsRow>}
       {!nameInAccount && <DeviceNameRow />}
     </>

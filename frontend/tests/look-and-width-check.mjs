@@ -104,7 +104,7 @@ async function display() {
   await p.goto(`${srv.base}/#/settings`);
   const rain = p.getByRole("radiogroup", { name: "Rain" });
   await rain.waitFor();
-  check(await rain.getByRole("radio", { name: "Off" }).isChecked() && !(await p.locator("#rain-ripples").isChecked()), "a new device: Rain and Ripples are off");
+  check(await rain.getByRole("radio", { name: "Off" }).isChecked() && !(await p.getByRole("switch", { name: "Ripples" }).isChecked()), "a new device: Rain and Ripples are off");
   const lines = await p.evaluate(() => {
     const s = document.querySelector("#settings-display section"), n = {};
     for (const e of s.querySelectorAll("div")) if (parseFloat(getComputedStyle(e).borderBottomWidth) && !e.closest("[role=radiogroup], button, label") && e.parentElement.classList.contains("divide-y")) {

@@ -149,7 +149,7 @@ await shot(m, "sheet");
 await m.goBack();
 check(await m.getByRole("dialog").waitFor({ state: "detached", timeout: 5000 }).then(() => true, () => false), "Back closes the sheet");
 await post("/import-queue/stop");
-const hit = await m.locator("#daily-stories").evaluate((el) => {
+const hit = await m.getByRole("switch", { name: "Daily Stories" }).evaluate((el) => {
   el.scrollIntoView({ block: "center" });
   const r = el.getBoundingClientRect();
   return [r.height, document.elementFromPoint(r.left + r.width / 2, r.top - 10) === el, document.documentElement.scrollWidth <= innerWidth];

@@ -27,11 +27,11 @@ export function LookRows({ look }: { look: MusicLook }) {
       )}
       {look === "waves" && p.waves === "ridgeline" && (
         <>
-          <SettingsRow label={<InfoLabel info="Shows how loud each part of the sound really is, from bass on the left to treble on the right. Off moves more, also in quiet parts.">True Shape</InfoLabel>} controlWidth="auto" htmlFor="ridge-true" description={<Desc>As loud as it really is.</Desc>}>
-            <Switch id="ridge-true" size="sm" checked={p.ridgeTrue} onCheckedChange={(ridgeTrue) => setBackdrop({ ridgeTrue })} />
+          <SettingsRow label={<InfoLabel info="Shows how loud each part of the sound really is, from bass on the left to treble on the right. Off moves more, also in quiet parts.">True Shape</InfoLabel>} controlWidth="auto" description={<Desc>As loud as it really is.</Desc>}>
+            <Switch aria-label="True Shape" size="sm" checked={p.ridgeTrue} onCheckedChange={(ridgeTrue) => setBackdrop({ ridgeTrue })} />
           </SettingsRow>
-          <SettingsRow label={<InfoLabel info="Bass at both sides and treble in the middle.">Mirrored</InfoLabel>} controlWidth="auto" htmlFor="ridge-mirror" description={<Desc>Two halves.</Desc>}>
-            <Switch id="ridge-mirror" size="sm" checked={p.ridgeMirror} onCheckedChange={(ridgeMirror) => setBackdrop({ ridgeMirror })} />
+          <SettingsRow label={<InfoLabel info="Bass at both sides and treble in the middle.">Mirrored</InfoLabel>} controlWidth="auto" description={<Desc>Two halves.</Desc>}>
+            <Switch aria-label="Mirrored" size="sm" checked={p.ridgeMirror} onCheckedChange={(ridgeMirror) => setBackdrop({ ridgeMirror })} />
           </SettingsRow>
         </>
       )}
@@ -62,8 +62,8 @@ export function LookRows({ look }: { look: MusicLook }) {
           <SettingsRow label="Height" description={<Desc>How high the tallest bar reaches.</Desc>}>
             <Slider size="sm" snap="release" aria-label="Height" min={0.1} max={0.6} step={0.05} value={p.barsHeight} formatValue={pct} onValueChange={(barsHeight) => setBackdrop({ barsHeight })} />
           </SettingsRow>
-          <SettingsRow label={<InfoLabel info="Bass at both sides and treble in the middle.">Mirrored</InfoLabel>} controlWidth="auto" htmlFor="bars-mirrored" description={<Desc>Two halves.</Desc>}>
-            <Switch id="bars-mirrored" size="sm" checked={p.barsMirrored} onCheckedChange={(barsMirrored) => setBackdrop({ barsMirrored })} />
+          <SettingsRow label={<InfoLabel info="Bass at both sides and treble in the middle.">Mirrored</InfoLabel>} controlWidth="auto" description={<Desc>Two halves.</Desc>}>
+            <Switch aria-label="Mirrored" size="sm" checked={p.barsMirrored} onCheckedChange={(barsMirrored) => setBackdrop({ barsMirrored })} />
           </SettingsRow>
         </>
       )}

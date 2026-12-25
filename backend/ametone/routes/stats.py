@@ -35,6 +35,14 @@ def stats_ambience(payload: dict = Body(...)):
     return {"ok": True}
 
 
+@router.post("/stats/study")
+def stats_study(payload: dict = Body(...)):
+    """The time studied on a device (`device`, its own totals in `days`: date -> {s, r, h}). Answers with what the
+    account's other devices have, per day; no `days` only asks."""
+    _require_library()
+    return {"others": stats.record_study(str(payload.get("device") or ""), payload.get("days") or {})}
+
+
 @router.get("/stats")
 def stats_get(request: Request, range: str = Query("month")):
     """The Stats tab for a range, with today's stories. An ETag on the report, so an unchanged one is a 304."""

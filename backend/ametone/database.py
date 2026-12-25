@@ -5,10 +5,12 @@ import os
 import re
 import json
 import glob
+import logging
 import sqlite3
 from contextlib import contextmanager
 from typing import Optional, Dict, Any, List
 
+log = logging.getLogger("ametone.database")
 SCHEMA_VERSION = 5
 
 
@@ -539,7 +541,7 @@ class AudioMetadataDB:
                 missing[tid] = 1 if rel and not os.path.exists(os.path.join(save_dir, rel)) else 0
                 count += 1
             except Exception as e:
-                print(f"Warning: failed to index sidecar {path}: {e}")
+                log.warning("Not indexed, the sidecar %s: %s", path, e)
         with self.get_connection() as conn:  # only rows that were there at the start: a track saved meanwhile stays
             conn.executemany("DELETE FROM audio_files WHERE track_id=?", [(t,) for t in before - seen])
             conn.executemany("UPDATE audio_files SET missing=? WHERE track_id=?", [(m, t) for t, m in missing.items()])
@@ -626,7 +628,7 @@ class AudioMetadataDB:
                 seen.add(pl["id"])
                 count += 1
             except Exception as e:
-                print(f"Warning: failed to index playlist {path}: {e}")
+                log.warning("Not indexed, the playlist %s: %s", path, e)
         with self.get_connection() as conn:
             conn.executemany("DELETE FROM playlists WHERE id=?", [(p,) for p in before - seen])
         return count

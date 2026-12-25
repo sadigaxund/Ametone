@@ -24,6 +24,7 @@ FEATURES = [
     "play-separately",  # `alone` on /playback/events: a device with its own player, in no device list (PLY-46)
     "control-device",   # `controls` on /playback/events, POST /playback/control and /playback/controlled: the phone as a remote (PLY-59)
     "changes-all",      # kind "request" on POST /changes: pins, playlists, Looks, Shared lists, Trash; `id` on POST /playlists
+    "study",            # POST /stats/study: the time studied, per account over all its devices
 ]
 
 # The owner servers a relay (remote-library mode) works with.

@@ -10,6 +10,7 @@ import { fadeTo } from "@/features/player/fade";
 import { playlistTracks, trackAddress } from "./list";
 import { claimMedia, releaseMedia } from "./media";
 import { setStudyPrefs, useStudyPrefs, type SoundKind } from "./prefs";
+import { allStations } from "./stations";
 
 export interface StudySound {
   kind: SoundKind;
@@ -110,7 +111,6 @@ async function play() {
   };
   if (kind !== "radio" && kind !== "playlist") el?.pause();
   if (kind === "radio") {
-    if (!p.station) return set({ ...SILENT, kind, title: "No Station", sub: "Radio" });
     set({ kind, title: p.station.name, sub: "Radio", track: null, wanted: true, loading: true, playing: was.playing && was.kind === kind });
     return start(p.station.url);
   }
@@ -183,7 +183,10 @@ export const toggleSound = () => (useStudySound.getState().playing || useStudySo
 export function stepSound(d: 1 | -1) {
   const p = useStudyPrefs.getState(), at = (i: number, n: number) => (((i + d) % n) + n) % n;
   if (p.sound === "radio") {
-    if (p.stations.length > 1) setStudyPrefs({ station: p.stations[at(p.stations.findIndex((s) => s.id === p.station?.id), p.stations.length)]! });
+    const all = allStations(p.stations), now = all.findIndex((s) => s.id === p.station.id);
+    const { id, name, url } = all[now < 0 && d < 0 ? all.length - 1 : at(now, all.length)]!;
+    setStudyPrefs({ station: { id, name, url } });
+    tries = 0;
   } else if (p.sound === "playlist") {
     if (list) list.at = at(list.at, list.tracks.length);
     if (list && list.tracks.length === 1 && el) el.removeAttribute("src"); // the only song starts over

@@ -10,7 +10,7 @@ import { UI_SCALE_EVENT } from "@/util/useMediaQuery";
 import { layoutBar } from "./topbarGlide";
 import { startHash, useStartView } from "@/features/library/startView";
 import { pageToTop } from "./pageScroll";
-import { AccountMenu } from "./AccountMenu";
+import { AccountButton } from "./AccountButton";
 import { useEditTrack } from "@/stores/editTrack";
 import { paths } from "@/features/library/route";
 
@@ -100,7 +100,7 @@ export function Topbar({ view }: Props) {
             );
           })}
         </NavList>
-        <div className="contents group-data-[fit=full]/bar:flex group-data-[fit=full]/bar:flex-1 group-data-[fit=full]/bar:justify-end"><AccountMenu /></div>
+        <div className="contents group-data-[fit=full]/bar:flex group-data-[fit=full]/bar:flex-1 group-data-[fit=full]/bar:justify-end"><AccountButton /></div>
         </>}
       </div>
     </header>

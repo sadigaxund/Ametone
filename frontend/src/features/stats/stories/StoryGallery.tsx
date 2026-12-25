@@ -62,7 +62,7 @@ export function StoryGallery({ stories }: { stories: Story[] }) {
         )}
         <span className="flex flex-1 justify-end">
           {stories.length > PER_DAY && (
-            <Button variant="secondary" size="sm" onClick={more}><RefreshCw aria-hidden /> More</Button>
+            <Button variant="secondary" size="sm" className="stats-more" onClick={more}><RefreshCw aria-hidden /> More</Button>
           )}
         </span>
       </div>

@@ -14,7 +14,7 @@ export const KIND_ICON: Record<SoundKind, LucideIcon> = { radio: Radio, playlist
 /** The island during a session: Study's sound with back, pause and next, and on a computer Stop, which ends the session. */
 export function StudyIsland({ mobile }: { mobile: boolean }) {
   const s = useStudySound();
-  const none = s.kind === "none" || s.title === "No Station" || s.title === "No Playlist";
+  const none = s.kind === "none" || s.title === "No Playlist";
   const Icon = KIND_ICON[s.kind], on = s.playing || s.loading;
   const size = mobile ? "icon" : "icon-sm";
   return (

@@ -40,8 +40,8 @@ export function PlaybackSection() {
         <SegmentedControl size="sm" aria-label="Stop when idle for" options={IDLE} value={String(hours)} onValueChange={(v) => setIdleStop(Number(v))} />
       </SettingsRow>
       {canSeparate && (
-        <SettingsRow label={<InfoLabel info={SEPARATE}>Standalone</InfoLabel>} controlWidth="auto" htmlFor="play-separately">
-          <Switch id="play-separately" size="sm" checked={separate} onCheckedChange={setSeparate} />
+        <SettingsRow label={<InfoLabel info={SEPARATE}>Standalone</InfoLabel>} controlWidth="auto">
+          <Switch aria-label="Standalone" size="sm" checked={separate} onCheckedChange={setSeparate} />
         </SettingsRow>
       )}
     </SettingsSection>

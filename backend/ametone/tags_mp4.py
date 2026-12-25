@@ -1,7 +1,10 @@
 """M4A tags: the same details as the ID3 and Vorbis writers, in the atoms iTunes, Picard and Jellyfin read; the rest
 in freeform `----:com.apple.iTunes:<NAME>` atoms."""
 import base64
+import logging
 from typing import Optional
+
+log = logging.getLogger("ametone.render")
 
 FREE = "----:com.apple.iTunes:"
 
@@ -98,6 +101,6 @@ def embed_mp4_metadata(audio_path: str, source_url: str, eq_preset: Optional[str
         elif carried is not None:
             tags["covr"] = [carried]
         audio.save()
-        print(f"MP4 metadata embedded successfully into {audio_path}")
+        log.debug("Tags written: %s", audio_path)
     except Exception as e:
-        print(f"Error embedding MP4 metadata: {e}")
+        log.error("Tags not written to %s: %s", audio_path, e)

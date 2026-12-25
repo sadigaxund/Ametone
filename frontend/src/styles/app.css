@@ -157,7 +157,7 @@ html[data-waydroid] .island { background-color: var(--color-surface-opaque); }
 
 /* An open menu or dialog stops the page's scrolling by its wheel and keys alone: the scrollbar stays, so nothing moves (VIS-45). */
 @media (pointer: fine) {
-  html:not([data-stretch], [data-study-full]) body[data-scroll-locked] { overflow: visible !important; margin-right: 0 !important; }
+  html:not([data-stretch]) body[data-scroll-locked] { overflow: visible !important; margin-right: 0 !important; }
 }
 
 /* Touch screens: small controls answer a 44 px tap around their centre, with no change in look. */
@@ -203,6 +203,13 @@ button.h-10 .text-trim-cap { --text-trim-lift: 0.015em; }
 }
 
 /* Number cards (Stats): the number is only as large as its card allows. */
+/* Stats: the range selector, and More as large as one of its four parts. */
+.stats-range { width: 18rem; }
+button.stats-more { width: 4.5rem; height: 1.75rem; min-height: 0; padding: 0; }
+@media (max-width: 39.99rem) {
+  .stats-range { width: 100%; }
+  button.stats-more { width: calc((100vw - 1.5rem) / 4); }
+}
 [data-tiles] .p-panel > div { container-type: inline-size; }
 [data-tiles] p.text-2xl { font-size: min(1.5rem, 17.5cqw); line-height: 2rem; }
 [data-tiles] p.text-muted b { font-weight: 600; }

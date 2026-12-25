@@ -26,7 +26,12 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
   if (out) await p.screenshot({ path: path.join(out, `account-${width}.png`) });
   if (width < 500) {
     await me.click();
-    await p.getByRole("menuitem", { name: "Sign Out" }).click();
+    const out1 = p.getByRole("button", { name: "Sign Out" }).first();
+    check(await out1.waitFor({ timeout: 9000 }).then(() => true, () => false) && /#\/settings/.test(p.url()) && await p.getByRole("menu").count() === 0, "a press opens Settings, with no menu between");
+    await sleep(900);
+    const at = await out1.evaluate((e) => [Math.round(e.getBoundingClientRect().top), innerHeight, scrollY]);
+    check(at[0] >= 0 && at[0] < at[1] - 40, `  at the sign-in row of that server (${at})`);
+    await out1.click();
     check(await me.waitFor({ state: "detached", timeout: 9000 }).then(() => true, () => false), "Sign Out ends the sign-in at that server");
   }
 }

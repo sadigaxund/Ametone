@@ -1,10 +1,11 @@
 // Study's settings, on this device: lengths, sound, picture and the daily goal.
 import { create } from "zustand";
-import { MIXES } from "@/features/ambient/mixes";
+import { mixById, MIXES } from "@/features/ambient/mixes";
 import type { PlayOrder } from "@/features/ambient/prefs";
+import { isPreset, PRESETS, type Station } from "./stations";
 
 export type SoundKind = "radio" | "playlist" | "ambience" | "none";
-export interface Station { id: string; name: string; url: string }
+export type { Station };
 
 export interface StudyPrefs {
   /** Minutes. */
@@ -15,8 +16,8 @@ export interface StudyPrefs {
   goal: number;
   bell: boolean;
   sound: SoundKind;
-  station: Station | null;
-  /** Your stations: what Previous and Next go through. */
+  station: Station;
+  /** Your own stations, beside the five that come with the app. */
   stations: Station[];
   playlist: { id: string; name: string } | null;
   mix: string;
@@ -29,7 +30,7 @@ export interface StudyPrefs {
 export const LIMITS = { focus: [5, 120, 5], rest: [1, 60, 1], rounds: [1, 12, 1], goal: [15, 720, 15] } as const;
 const KEY = "ametone.study";
 const DEFAULTS: StudyPrefs = {
-  focus: 25, rest: 5, rounds: 4, goal: 120, bell: true, sound: "ambience", station: null, stations: [], playlist: null,
+  focus: 25, rest: 5, rounds: 4, goal: 120, bell: true, sound: "ambience", station: PRESETS[0]!, stations: [], playlist: null,
   mix: "night", order: "one", every: 600, picture: "rain",
 };
 
@@ -46,8 +47,8 @@ function read(): StudyPrefs {
       focus: num("focus"), rest: num("rest"), rounds: num("rounds"), goal: num("goal"),
       bell: v.bell !== false,
       sound: v.sound && ["radio", "playlist", "ambience", "none"].includes(v.sound) ? v.sound : DEFAULTS.sound,
-      station: station(v.station) ? v.station : null,
-      stations: Array.isArray(v.stations) ? v.stations.filter(station) : [],
+      station: station(v.station) ? v.station : DEFAULTS.station,
+      stations: Array.isArray(v.stations) ? v.stations.filter((s) => station(s) && !isPreset(s)) : [],
       playlist: v.playlist && typeof v.playlist.id === "string" ? v.playlist : null,
       mix: MIXES.some((m) => m.id === v.mix) ? v.mix! : DEFAULTS.mix,
       order: v.order === "turn" || v.order === "shuffle" ? v.order : "one",
@@ -74,4 +75,12 @@ export function setStudyPrefs(patch: Partial<StudyPrefs>) {
 export function stepPref(k: keyof typeof LIMITS, dir: 1 | -1) {
   const [min, max, by] = LIMITS[k];
   setStudyPrefs({ [k]: Math.min(max, Math.max(min, useStudyPrefs.getState()[k] + dir * by)) });
+}
+
+/** The chosen sound's name: the station, the playlist, the mix or its order. */
+export function soundName(p: StudyPrefs): string {
+  if (p.sound === "radio") return p.station.name;
+  if (p.sound === "playlist") return p.playlist?.name ?? "Choose a Playlist";
+  if (p.sound === "none") return "No Sound";
+  return p.order === "one" ? mixById(p.mix)?.name ?? "" : p.order === "turn" ? "All in Turn" : "Shuffle";
 }

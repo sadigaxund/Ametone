@@ -15,15 +15,15 @@ function Legend({ steps }: { steps: { key: string; className?: string; style?: R
   );
 }
 
-/** Minutes listened on every day of the last year (26 weeks on a phone). Every week has 7 cells; days after today are
+/** Minutes on every day of the last year (26 weeks on a phone), listened or studied. Every week has 7 cells; days after today are
  *  empty and have no tooltip. */
-export function CalendarHeatmap({ calendar }: { calendar: [string, number][] }) {
+export function CalendarHeatmap({ calendar, word = "listened" }: { calendar: [string, number][]; word?: "listened" | "studied" }) {
   const weeks = useIsMobile() ? 26 : 53;
   return (
-    <Box title="Every Day This Year" note="Minutes listened">
+    <Box title="Every Day This Year" note={`Minutes ${word}`}>
       <Calendar
-        label="Minutes Listened Every Day" locale="en" values={calendar} weeks={weeks} max={Math.max(1, ...calendar.map(([, m]) => m))}
-        valueFormat={(m) => (m ? `${m} min` : "No listening")}
+        label={word === "studied" ? "Minutes Studied Every Day" : "Minutes Listened Every Day"} locale="en" values={calendar} weeks={weeks} max={Math.max(1, ...calendar.map(([, m]) => m))}
+        valueFormat={(m) => (m ? `${m} min` : word === "studied" ? "No study" : "No listening")}
         fluid minCell={0.25} maxCell={Infinity} minRow={0.6875} gap={0.25} cellBorder={false} labelSize="2xs" levels={[0, 0.25, 0.5, 0.75, 1]}
         weekdays="all" monthLabels="below" startLabel endLabel trailing="empty" legend
       />
@@ -33,17 +33,17 @@ export function CalendarHeatmap({ calendar }: { calendar: [string, number][] }) 
 
 const PART = (h: number) => (h >= 5 && h < 12 ? "mornings" : h >= 12 && h < 17 ? "afternoons" : h >= 17 && h < 22 ? "evenings" : "nights");
 
-/** Weekday x hour of day, all time: when you listen. */
 const mix = (k: number) => `color-mix(in srgb, var(--color-primary) ${Math.round(k * 100)}%, var(--color-secondary))`;
 
-export function WeekHours({ hours }: { hours: number[][] }) {
+/** Weekday x hour of day, all time: when you listen, or study. */
+export function WeekHours({ hours, title = "When You Listen" }: { hours: number[][]; title?: string }) {
   const cols = { gridTemplateColumns: `${DAY_COL} repeat(24, minmax(0, 1fr))` };
   const max = Math.max(1, ...hours.flat());
   let best = [0, 0, -1];
   hours.forEach((row, d) => row.forEach((v, h) => v > best[2]! && (best = [d, h, v])));
   const note = best[2]! > 0 ? `${new Date(2024, 0, 1 + best[0]!).toLocaleString("en", { weekday: "long" })} ${PART(best[1]!)} lead` : "Nothing yet";
   return (
-    <Box title="When You Listen" note={note}>
+    <Box title={title} note={note}>
       <div className="grid min-w-0 items-center gap-1" style={cols}>
         {hours.map((row, d) => [
           <span key={`l${d}`} className="text-[0.6875rem] leading-none text-muted">{DAYS[d]}</span>,

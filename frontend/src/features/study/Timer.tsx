@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { BookOpen, Coffee, Minus, Plus, Square } from "lucide-react";
 import { Tooltip } from "my-you-eye";
 import { RoundPlay } from "@/features/player/RoundPlay";
@@ -11,8 +12,8 @@ const clock = (ms: number) => {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
-/** The time, the rounds and the round buttons, the same in the tab and full screen. */
-export function Timer() {
+/** The time in the middle of the picture; along the bottom `children` (the big view's sound), the rounds and the buttons. */
+export function Timer({ children }: { children?: ReactNode }) {
   const { s, now } = useStudy();
   const focus = useStudyPrefs((p) => p.focus), rounds = roundsOf(s, useStudyPrefs((p) => p.rounds));
   const [min, max] = LIMITS.focus;
@@ -25,13 +26,16 @@ export function Timer() {
         <span role="timer" aria-label={s?.phase === "break" ? "Break time left" : "Focus time left"}>{clock(s ? leftOf(s, now) : focus * 60_000)}</span>
         {!s && <button type="button" className="study-btn" aria-label="More Minutes" disabled={focus >= max} onClick={() => stepPref("focus", 1)}><Plus aria-hidden /></button>}
       </div>
-      <Rounds />
-      <div className="study-controls">
-        {s && <Tooltip content="Stop Session"><button type="button" className="study-btn" aria-label="Stop Session" onClick={stopSession}><Square aria-hidden className="fill-current" /></button></Tooltip>}
-        {s
-          ? <RoundPlay data-keys-first="" playing={!!s.endsAt} aria-label={s.endsAt ? "Pause Session" : "Resume Session"} onClick={toggleTimer} />
-          : <RoundPlay aria-label="Start Session" onClick={begin} />}
-        {s && <Tooltip content={next}><button type="button" className="study-btn" aria-label={next} disabled={last} onClick={skipPhase}>{s.phase === "break" ? <BookOpen aria-hidden /> : <Coffee aria-hidden />}</button></Tooltip>}
+      <div className="study-low">
+        {children}
+        <Rounds />
+        <div className="study-controls">
+          {s && <Tooltip content="Stop Session"><button type="button" className="study-btn" aria-label="Stop Session" onClick={stopSession}><Square aria-hidden className="fill-current" /></button></Tooltip>}
+          {s
+            ? <RoundPlay data-keys-first="" playing={!!s.endsAt} aria-label={s.endsAt ? "Pause Session" : "Resume Session"} onClick={toggleTimer} />
+            : <RoundPlay aria-label="Start Session" onClick={begin} />}
+          {s && <Tooltip content={next}><button type="button" className="study-btn" aria-label={next} disabled={last} onClick={skipPhase}>{s.phase === "break" ? <BookOpen aria-hidden /> : <Coffee aria-hidden />}</button></Tooltip>}
+        </div>
       </div>
     </div>
   );

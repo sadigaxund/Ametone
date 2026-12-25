@@ -383,6 +383,7 @@
   "POST /shares": {},
   "POST /stats/ambience": {},
   "POST /stats/listen": {},
+  "POST /stats/study": {},
   "POST /upload": {
    "body:file": false,
    "body:staged": false

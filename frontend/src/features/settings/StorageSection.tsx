@@ -95,8 +95,8 @@ export function StorageSection() {
       <SettingsRow label="Download On" controlWidth="auto" description={<Desc>Phones only.</Desc>}>
         <Choice value={prefs.downloadOn} options={NETWORK} label="Download on" onChange={(downloadOn) => prefs.set({ downloadOn })} />
       </SettingsRow>
-      <SettingsRow label="Automatic Copies" controlWidth="auto" htmlFor="auto-copies" description={<Desc>Favorites, then most played, then recent.</Desc>}>
-        <Switch id="auto-copies" size="sm" checked={prefs.autoCopies} onCheckedChange={(autoCopies) => prefs.set({ autoCopies, autoCopiesChosen: true })} />
+      <SettingsRow label="Automatic Copies" controlWidth="auto" description={<Desc>Favorites, then most played, then recent.</Desc>}>
+        <Switch aria-label="Automatic Copies" size="sm" checked={prefs.autoCopies} onCheckedChange={(autoCopies) => prefs.set({ autoCopies, autoCopiesChosen: true })} />
       </SettingsRow>
       <KeptList />
     </SettingsSection>

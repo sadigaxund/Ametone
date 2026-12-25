@@ -14,10 +14,6 @@ const browser = await chromium.launch({ channel: "chromium", args: ["--mute-audi
 const p = await (await newContext(browser, { viewport: { width: 1440, height: 700 }, serviceWorkers: "block" })).newPage();
 p.setDefaultTimeout(8000);
 await p.addInitScript(() => localStorage.setItem("ametone.shared", "off"));
-await p.route("**/config", async (r) => {
-  const j = await (await r.fetch()).json();
-  await r.fulfill({ json: { ...j, auth: { ...j.auth, enabled: true, user: { id: "x", name: "Tester", role: "admin", admin: true } } } });
-});
 const places = () => p.evaluate(() => JSON.stringify(["header", "header a", "#app-main", "[data-np-panel]", ".island"].map((s) => {
   const r = document.querySelector(s)?.getBoundingClientRect();
   return r && [s, r.left, r.right, r.top].map((n) => (typeof n === "number" ? Math.round(n * 10) / 10 : n));
@@ -40,9 +36,6 @@ async function opens(name, button, view) {
 }
 await p.goto(`${srv.base}/#/library/all`);
 await p.locator("[data-pick-index] [data-row-main]:visible").first().click();
-const account = p.getByRole("button", { name: "Account: Tester" });
-await opens("the account menu in the Library", account, "library/all");
-await opens("the account menu in Settings", account, "settings");
 await opens("a song's menu", p.locator("[data-pick-index] button[aria-haspopup=menu]:visible").first(), "library/all");
 await opens("New Playlist", p.getByRole("button", { name: "New Playlist" }).first(), "library/all");
 await browser.close();

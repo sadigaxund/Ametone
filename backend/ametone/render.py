@@ -5,6 +5,7 @@ import re
 import os
 import glob
 import json
+import logging
 import shutil
 from io import BytesIO
 from typing import Optional
@@ -15,6 +16,8 @@ try:
     PIL_AVAILABLE = True
 except ImportError:
     PIL_AVAILABLE = False
+
+log = logging.getLogger("ametone.render")
 
 
 # One lock per source item, so two saves of the same item never download it twice at once.
@@ -497,7 +500,7 @@ def render_track(
                 user_metadata=user_metadata,
             )
         except Exception as e:
-            print(f"Warning: Metadata embedding failed: {str(e)}")
+            log.warning("Metadata embedding failed: %s", e)
 
     return output_path
 
@@ -531,7 +534,7 @@ def get_silence_offsets(audio_path: str, silence_thresh: float = -40.0):
             return 0.0, 0.0
         return round(lead, 3), round(max(0.0, trail), 3)
     except Exception as e:
-        print(f"Error getting silence offsets for {audio_path}: {e}")
+        log.warning("Silence not measured for %s: %s", audio_path, e)
         # If file is corrupted, try to remove it — but only from the working
         # cache, never from the permanent originals archive.
         try:
@@ -541,7 +544,7 @@ def get_silence_offsets(audio_path: str, silence_thresh: float = -40.0):
                         and f"{os.sep}originals{os.sep}" not in audio_path)
             if in_cache and os.path.exists(audio_path):
                 os.remove(audio_path)
-                print(f"Removed corrupted cache file: {audio_path}")
+                log.warning("Removed a damaged cache file: %s", audio_path)
         except Exception:
             pass
         return 0.0, 0.0
@@ -582,10 +585,10 @@ def normalize_cover(raw: bytes, max_side: int = 1000):
         img.save(buf, format='JPEG', quality=88, optimize=True)
         return buf.getvalue(), 'image/jpeg'
     except (Image.DecompressionBombError, Image.DecompressionBombWarning) as e:
-        print(f"Warning: cover refused, too many pixels: {e}")
+        log.warning("Cover refused, too many pixels: %s", e)
         return None, None  # never kept as it is: everything that shows it would decode it
     except Exception as e:
-        print(f"Warning: cover normalization failed, embedding raw: {e}")
+        log.warning("Cover not resized, kept as it is: %s", e)
         return raw, _sniff_mime(raw)
 
 
@@ -782,7 +785,7 @@ def embed_custom_metadata(
             try:
                 raw_cover = base64.b64decode(user_metadata['thumbnail_base64'])
             except Exception as e:
-                print(f"Warning: Custom thumbnail decode failed: {e}")
+                log.warning("The chosen cover could not be read: %s", e)
                 raw_cover = None
         if not raw_cover and user_metadata.get('source_cover'):
             raw_cover = user_metadata['source_cover']
@@ -801,10 +804,10 @@ def embed_custom_metadata(
             tags.add(carried_cover)
 
         audio.save()
-        print(f"Metadata embedded successfully into {audio_path}")
+        log.debug("Tags written: %s", audio_path)
 
     except Exception as e:
-        print(f"Error embedding metadata with mutagen: {e}")
+        log.error("Tags not written to %s: %s", audio_path, e)
 
 
 def embed_flac_metadata(
@@ -939,9 +942,9 @@ def embed_flac_metadata(
             add_picture(carried)
 
         audio.save()
-        print(f"Vorbis metadata embedded successfully into {audio_path}")
+        log.debug("Tags written: %s", audio_path)
     except Exception as e:
-        print(f"Error embedding FLAC metadata: {e}")
+        log.error("Tags not written to %s: %s", audio_path, e)
 
 
 _PARTIAL_SUFFIXES = (".part", ".ytdl", ".tmp", ".temp")
@@ -1129,7 +1132,7 @@ def reprocess_from_original(original_path: str, output_path: str, *, source_url:
             if cover:
                 user_metadata['kept_cover'] = cover
         except Exception as e:
-            print(f"Warning: could not read existing cover for reprocess: {e}")
+            log.warning("The cover of %s could not be read: %s", output_path, e)
 
     start_time = eff.get('start_time')
     end_time = eff.get('end_time')

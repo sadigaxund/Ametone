@@ -289,24 +289,6 @@ Everything new here and in Study follows the theme: Surfaces (Solid, Frosted, Cl
 
 Built with the simplest answer where nothing was drawn (docs/spec/study.md); to be confirmed or changed: the look of the station search, the goal set by a tap on it, the late bell on a locked phone, an opened song in Import, how a phone stops a session, the Library's panel, no server and a TV.
 
-Agreed, to build:
-
-- [ ] The big view slides like the full player and can be dragged down to close.
-- [ ] No island in the big view. One line with the song, back and next takes its place (a long name glides, like the player's); the one Pause stops the timer and the sound.
-- [ ] A full screen button at the picture's top right, always there, on phone and computer; it opens the big view also without a session.
-- [ ] Five stations to start with: LoFi Cafe Chilling, LOFI BEATS, FluxFM Chillhop, Hunter.FM Lo-Fi, Nightwave Plaza. Listen to each in the app first.
-- [ ] Back and next for Radio go through the five stations and your saved ones, everywhere Study's sound has them.
-- [ ] Settings › Storage & Offline: the four numbers in two equal columns with a line between, inside the card's margins on both sides.
-- [ ] Settings: a tap on a row's text does nothing, only the switch itself reacts; every row with a switch, with its name kept for screen readers.
-
-- [ ] Placement: the time in the middle of the picture; the song, the rounds and the buttons centred along the bottom, on phone and computer; the same in the tab's picture without the song.
-- [ ] Stats: a Study section (time studied with its change, rounds finished, streak, longest day, every day of the year, the hours). The time studied is kept on the server per account; what a device already has joins it once; without a server it stays on the device.
-- [ ] Stats: the sections in the order Listening, Study, Shared, Library, Storage.
-- [ ] Stats: More is as large as one part of Week · Month · Year · All, on the same right edge.
-
-- [ ] The header's picture opens Settings › Account (in an app on another server's library the sign-in row in Library) at once; its menu goes. Sign Out is there.
-- [ ] The server's messages all go through its log: 15 `print` lines and one `traceback.print_exc` in `render.py`, `tags_mp4.py`, `database.py` and `routes/download.py` skip it, so they have no level and are missing from the desktop app's `backend.log`. Failures as warnings or errors, the three "embedded successfully" lines only with `LOG_LEVEL=DEBUG`. The start banner and the demo's line stay.
-
 Left out, not decided: a line "What are you working on?" with subjects, and rounds as long as a playlist.
 
 ## Later

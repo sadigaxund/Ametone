@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Bell, ChevronDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger, Switch } from "my-you-eye";
-import { mixById } from "@/features/ambient/mixes";
 import { usePlaylists } from "@/features/library/data";
 import { Box } from "@/features/stats/parts";
 import { ListRow } from "./ListRow";
 import { MixList } from "./MixList";
-import { setStudyPrefs, useStudyPrefs, type SoundKind } from "./prefs";
+import { setStudyPrefs, soundName, useStudyPrefs, type SoundKind } from "./prefs";
 import { RadioList } from "./RadioList";
 import { pickSound } from "./sound";
+import { allStations } from "./stations";
 import { chooseKind, closeList, openList } from "./study";
 import { KIND_ICON } from "./StudyIsland";
 
@@ -30,13 +30,13 @@ export function SoundCard() {
   const p = useStudyPrefs();
   const [open, setOpen] = useState(false);
   const Icon = KIND_ICON[p.sound], none = p.sound === "none";
-  const name = { radio: p.station?.name ?? "Choose a Station", playlist: p.playlist?.name ?? "Choose a Playlist", ambience: p.order === "one" ? mixById(p.mix)?.name : p.order === "turn" ? "All in Turn" : "Shuffle", none: "No Sound" }[p.sound];
+  const name = soundName(p);
   const change = (o: boolean) => {
     setOpen(o);
     if (o) return openList();
     // The station heard as the list closes joins your stations.
     const { station, stations, sound } = useStudyPrefs.getState();
-    if (sound === "radio" && station && !stations.some((s) => s.id === station.id)) setStudyPrefs({ stations: [...stations, station] });
+    if (sound === "radio" && !allStations(stations).some((s) => s.id === station.id || s.url === station.url)) setStudyPrefs({ stations: [...stations, station] });
     closeList();
   };
   return (
