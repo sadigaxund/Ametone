@@ -38,6 +38,7 @@ async function run(name, size) {
   const shot = (n) => out && p.screenshot({ path: path.join(out, `${name}-${n}.png`) });
   const sounding = () => p.evaluate(() => ALL.filter((a) => !a.paused).map((a) => new URL(a.src).pathname));
   const btn = (n) => p.getByRole("button", { name: n, exact: true }).last(); // the big view lies over the tab
+  const gone = () => p.locator("[data-study-full]").waitFor({ state: "detached" }).then(() => true, () => false);
   const time = () => p.getByRole("timer").first().innerText();
   const island = p.locator("[data-study-island]");
   const until = (fn, arg) => p.waitForFunction(fn, arg).then(() => true, () => false);
@@ -113,7 +114,7 @@ async function run(name, size) {
   await btn("Resume Session").click();
   say(await only1("radio.example/a"), "and brings both back");
   await btn("Leave Full Screen").click();
-  say(await p.locator("[data-study-full]").waitFor({ state: "detached" }).then(() => true, () => false) && await btn("Pause Session").isVisible(), "the arrow leaves it, the timer runs on in the tab");
+  say(await gone() && await btn("Pause Session").isVisible(), "the arrow leaves it, the timer runs on in the tab");
   await shot("6-tab-running");
   await btn("Pause Sound").click(); await sleep(900);
   const t1 = await time(); await sleep(1300);
@@ -125,11 +126,11 @@ async function run(name, size) {
   await shot("7-library");
   await island.getByRole("button", { name: "Open Study" }).click();
   await p.locator("[data-study-full]").first().waitFor();
-  await p.goBack(); await sleep(800);
-  say(await p.locator("[data-study-full]").count() === 0 && /library/.test(p.url()), "a tap on the island opens the big view, Back leaves it");
+  await p.goBack();
+  say(await gone() && /library/.test(p.url()), "a tap on the island opens the big view, Back leaves it");
   await island.getByRole("button", { name: "Open Study" }).click(); await sleep(700);
-  await p.mouse.move(size.width / 2, 120); await p.mouse.down(); await p.mouse.move(size.width / 2, 300, { steps: 6 }); await p.mouse.move(size.width / 2, size.height - 60, { steps: 6 }); await p.mouse.up(); await sleep(700);
-  say(await p.locator("[data-study-full]").count() === 0 && /library/.test(p.url()), "and so does a drag down");
+  await p.mouse.move(size.width / 2, 120); await p.mouse.down(); await p.mouse.move(size.width / 2, 300, { steps: 6 }); await p.mouse.move(size.width / 2, size.height - 60, { steps: 6 }); await p.mouse.up();
+  say(await gone() && /library/.test(p.url()), "and so does a drag down");
 
   // One is heard at a time.
   await p.locator("[data-pick-index] [data-row-main]:visible").nth(1).click();
