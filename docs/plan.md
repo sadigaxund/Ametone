@@ -270,6 +270,15 @@ The Android app on Google Play, without ads. Start on the owner's word.
 
 - [ ] **A simpler Backup row** (Settings › Library on the phone, `settings/PhoneLibrarySection.tsx`). Three sentences stand under its label. Wanted: at most one short line in view, the rest behind an (i) badge (what the file holds, that the music stays in its folders, that Android keeps its own backup). On a device without file pickers the buttons stay greyed in place and the reason stays in view (PHN-39). Mocks first.
 
+## Larger text on a phone
+
+The app follows the phone's Font Size (`app/fontScale.ts`) and stays that way; what breaks at a larger size is fixed.
+
+- [ ] **Browse's open grid keeps at least 3 columns on a phone.** The covers are a fixed 6rem (`browse/BrowseGrid.tsx`): on a 366 px wide phone at 115 % three need 359 px and get 339, so 2 are shown with a wide gap. The covers shrink a little to fit, the text keeps its size.
+- [ ] **A muted text beside a title never leaves its card.** Seen in Stats: Added per Month and Time to First Sound. Cause: `glass.css` gives every `.truncate` `overflow: clip`, and such a text in a flex row no longer shrinks. Fix it in that rule (`min-width: 0`), so for every row built this way. In Stats' cards the note goes under the title when both do not fit side by side.
+- [ ] **Stats' own words are not cut.** At 115 % on 366 px: Time Listened, its value and change, Different Tracks and "of 32 in the library". They wrap or get shorter; only names (tracks, artists, albums) may end in "…". Mocks first.
+- [ ] **Guard:** Browse, Stats, Library, Import and Settings at 360 to 412 px and 100, 115 and 130 %: nothing past its card, no label of ours cut, 3 columns in Browse.
+
 ## Later
 
 Ideas kept for later. Not started until the owner says so.
