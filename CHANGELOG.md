@@ -9,6 +9,8 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.25] - 2026-12-25
+
 ### Changed
 - The page is wider on a computer: the Library's list takes the new room. The tabs stand in the middle of the window.
 - Custom tags: one box per tag, with no empty line under the values. The × is inside the box and takes less room.
