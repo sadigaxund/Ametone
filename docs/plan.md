@@ -299,7 +299,13 @@ Built with the simplest answer where nothing was drawn (docs/spec/study.md); to 
   - Study's row: Stop, Previous, Play, Next, Break. Footer: the pencil (Focus, Break, Rounds) and the picture at the left, full screen at the right, all the size of the player's buttons. The rounds line only shows progress. A press above the controls opens the big view. Pencil and picture stay during a session; what needs a session is greyed out without one.
 - [ ] **Study and the library do not mix.** Replaces STY-31 to STY-34 where they differ.
   - Start pauses whatever plays (library, Import, Background Sound) without asking. None is silence: no music and no Background Sound.
-  - The library's island never shows in the Study tab. During a session the island is Study's on every tab.
+  - One island, and it always belongs to one side. It changes its content in place, without going away and coming back:
+    - No session: the library's, in the Study tab too, playing or paused.
+    - Start: the song pauses and the island becomes Study's, on every tab, also in breaks and while paused.
+    - Stop, or the last round's end: the library's again, with the song paused at the same second. Without a song there is no island.
+    - End Session in the question: the library's, with the pressed song playing.
+    - A sound tried in Study's lists without a session: the island stays the library's, paused meanwhile; the song goes on as the list closes.
+    - A song open in Import: Import's (it holds Cancel and Save), then back to whose it was. Opening it does not end or pause the session; playing it asks.
   - Every tab can be used during a session; leaving the Study tab asks nothing. When something else is about to play, "End the session?" asks (Keep Studying, End Session): End Session ends it and plays what was pressed, Keep Studying changes nothing.
   - Stop ends the session at once.
 - [ ] **A break pauses Study's sound.** It fades out as the break begins and comes back with the next round. To be proven on a locked Android phone, where a silent app may be put to sleep.
