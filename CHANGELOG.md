@@ -9,6 +9,16 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.26] - 2026-12-25
+
+### Changed
+- Stats: shorter words on the number cards (Listened, Tracks), the same on phone and computer.
+- Phone: Settings › Library › Backup is one line, with the rest behind an (i).
+
+### Fixed
+- With a larger Font Size on the phone, Browse's grid fell to two columns. It keeps three.
+- With a larger Font Size on the phone, words and numbers in Stats were cut or ran out of their card.
+
 ## [2026.12.25] - 2026-12-25
 
 ### Changed
