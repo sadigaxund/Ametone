@@ -266,6 +266,10 @@ The Android app on Google Play, without ads. Start on the owner's word.
   - Look at the other sliders of the app (Import's effects, Zoom, volume) for the same jumps.
   - Guard: the knob within 2 px of the pointer over a whole drag, no frame over 50 ms on the colour slider.
 
+## Settings
+
+- [ ] **A simpler Backup row** (Settings › Library on the phone, `settings/PhoneLibrarySection.tsx`). Its four sentences under the label make it the wordiest row there. Wanted: at most one short line in view, the rest behind an (i) badge (what the file holds, that the music stays in its folders, that Android keeps its own backup). On a device without file pickers the buttons stay greyed in place and the reason stays in view (PHN-39). Mocks first.
+
 ## Later
 
 Ideas kept for later. Not started until the owner says so.
