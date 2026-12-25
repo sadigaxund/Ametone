@@ -292,14 +292,19 @@ Built with the simplest answer where nothing was drawn (docs/spec/study.md); to 
 Agreed, to build:
 
 - [ ] The big view slides like the full player and can be dragged down to close.
-- [ ] No island in the big view. One line with the song, back and next takes its place; the one Pause stops the timer and the sound.
+- [ ] No island in the big view. One line with the song, back and next takes its place (a long name glides, like the player's); the one Pause stops the timer and the sound.
 - [ ] A full screen button at the picture's top right, always there, on phone and computer; it opens the big view also without a session.
 - [ ] Five stations to start with: LoFi Cafe Chilling, LOFI BEATS, FluxFM Chillhop, Hunter.FM Lo-Fi, Nightwave Plaza. Listen to each in the app first.
-- [ ] Back and next greyed out for Radio, on the island, the big view, the lock screen and headsets.
+- [ ] Back and next for Radio go through the five stations and your saved ones, everywhere Study's sound has them.
 - [ ] Settings › Storage & Offline: the four numbers in two equal columns with a line between, inside the card's margins on both sides.
 - [ ] Settings: a tap on a row's text does nothing, only the switch itself reacts; every row with a switch, with its name kept for screen readers.
 
-To pick: where the time, the rounds and the buttons stand in the picture and the big view. To decide: a Study section in Stats, and with it the time studied kept on the server, per account.
+- [ ] Placement: the time in the middle of the picture; the song, the rounds and the buttons centred along the bottom, on phone and computer; the same in the tab's picture without the song.
+- [ ] Stats: a Study section (time studied with its change, rounds finished, streak, longest day, every day of the year, the hours). The time studied is kept on the server per account; what a device already has joins it once; without a server it stays on the device.
+- [ ] Stats: the sections in the order Listening, Study, Shared, Library, Storage.
+- [ ] Stats: More is as large as one part of Week · Month · Year · All, on the same right edge.
+
+To confirm: the header's picture opens Settings › Account without a menu; the heatmaps with the same room left and right; Share for a Stats section as a picture (Save Image, Copy Image, on a phone Share). Later perhaps: a link to the Stats page, without Storage.
 
 Left out, not decided: a line "What are you working on?" with subjects, and rounds as long as a playlist.
 
