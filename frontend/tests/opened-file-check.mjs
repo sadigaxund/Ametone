@@ -75,7 +75,8 @@ try {
   await play.click();
   check(await until(async () => await p.evaluate(() => window.__els.length >= 3 && !window.__els.at(-1).paused && window.__els.at(-1).currentTime > 1)), "Import's player plays");
   check((await sound()).length === 1 && await p.evaluate(() => window.__els.slice(0, 2).every((e) => e.paused)), "and the library's player pauses");
-  await p.locator(".island").getByRole("button", { name: "Play", exact: true }).click();
+  // The island is the open song's, so the library's player is started as a headset would.
+  await p.evaluate(() => window.__els.slice(0, 2).find((e) => e.getAttribute("src")).play());
   await sleep(1000);
   check((await sound()).length === 1 && await p.evaluate(() => window.__els.at(-1).paused), "the other way round too: one player at a time");
   await play.click();

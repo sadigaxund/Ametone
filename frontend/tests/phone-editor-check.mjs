@@ -59,7 +59,7 @@ try {
   check(await until(async () => (await title.inputValue()) === "First"), "Edit opens the editor with the track's details");
   check(/^#\/library\/edit\/\d+$/.test(await p.evaluate(() => location.hash)), "at the track's own address");
   check(await until(async () => !(await p.getByRole("dialog").count())), "and the track's menu closes");
-  check(await p.getByRole("button", { name: "Play", exact: true }).isVisible() && await p.getByText("Effects need an Ametone server.").isVisible(), "Import's phone editor: a play button and no effects");
+  check(await p.locator(".island").getByRole("button", { name: "Play", exact: true }).isVisible() && await p.getByText("Effects need an Ametone server.").isVisible(), "Import's phone editor: a play button and no effects");
   check(!(await p.getByRole("tablist", { name: "Editor sections" }).count()) && !(await p.getByRole("button", { name: "Back", exact: true }).count()), "the old editor is gone (no tabs, no back arrow)");
   check(await p.getByRole("button", { name: "Cancel" }).isVisible() && await p.getByRole("button", { name: "Save", exact: true }).isVisible(), "the bar has Cancel and Save");
 
