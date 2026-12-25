@@ -77,3 +77,4 @@ html[data-glass] [data-pane] .\[--color-slider-track\:var\(--color-secondary\)\]
 #app-main :is(.bg-surface, .bg-surface-opaque, .bg-surface-elevated, .bg-bg, .bg-secondary, .bg-primary, .story-field, input, textarea, [data-pane]) { --color-muted: var(--ground-muted, oklch(0.711 0.035 257)); text-shadow: none; }
 /* Shortened text hides what leaves its box: room for the shadow, without moving the text. */
 @supports (overflow-clip-margin: 8px) { #app-main .truncate { overflow: clip; overflow-clip-margin: 8px; } }
+@layer base { #app-main .truncate { min-width: 0; } } /* clipped text does not shrink in a row by itself, as hidden text does */

@@ -12,9 +12,12 @@ import { confirm } from "@/app/confirm";
 import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { Desc } from "./Desc";
+import { InfoLabel } from "./InfoLabel";
 import { PublicAddressRow } from "./PublicAddressRow";
 import { ServerRow } from "./ServerRow";
 import { fmtSize } from "@/util/format";
+
+const BACKUP_INFO = "Saves a file you can restore here or on another phone. Your music is not in it: it stays in its folder. Android also keeps its own copy with your phone's backup.";
 
 /** Refresh every list after the phone library changed. */
 function useRefresh() {
@@ -84,7 +87,7 @@ export function PhoneLibrarySection() {
           <Button variant="secondary" size="sm" loading={busy === "scan"} disabled={!!busy} onClick={() => void run("scan", rescanAll)}><RefreshCw aria-hidden /> Rescan</Button>
         </SettingsRow>
       )}
-      <SettingsRow label="Backup" controlWidth="auto" description={<Desc>{has.save && has.get ? "Android keeps a backup with your phone's. A file holds playlists, Favorites, plays and tag edits. The music stays in its folders." : "This device has no file picker for backups. Android keeps its own."}</Desc>}>
+      <SettingsRow label={<InfoLabel info={BACKUP_INFO}>Backup</InfoLabel>} controlWidth="auto" description={<Desc>{has.save && has.get ? "Playlists, Favorites, plays and tag edits." : "This device has no file picker for backups."}</Desc>}>
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" loading={busy === "export"} disabled={!!busy || !has.save}
             onClick={() => void run("export", async () => { if (await exportBackup()) toastInfo("Backup saved"); })}>

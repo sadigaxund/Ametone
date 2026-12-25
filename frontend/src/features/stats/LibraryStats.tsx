@@ -1,8 +1,8 @@
 import { ChevronRight, FileAudio, HardDrive, ListMusic, Timer, TriangleAlert } from "lucide-react";
-import { Card, CardContent, StatGrid } from "my-you-eye";
+import { Card, CardContent } from "my-you-eye";
 import type { LibraryItem, Stats } from "@/api";
 import { openStatsList } from "./statsList";
-import { BarRow, Box, fmtGb, MonthBars, monthLetter, monthName, SectionHead, TILES, TileBar } from "./parts";
+import { BarRow, Box, fmtGb, MonthBars, monthLetter, monthName, SectionHead, Tiles, TileBar } from "./parts";
 
 const FORMAT_TONE = ["primary", "chart-7", "muted"] as const;
 
@@ -24,7 +24,7 @@ export function LibraryStats({ lib, items }: { lib: Stats["library"]; items: Lib
   return (
     <section aria-label="Library" className="flex min-w-0 flex-col gap-3.5">
       <SectionHead title="Library" />
-      <StatGrid {...TILES} items={[
+      <Tiles items={[
         { label: "Tracks", value: String(lib.tracks), icon: <ListMusic />, detail: <><b>+{thisMonth}</b> this month</> },
         { label: "Total Length", value: lib.seconds >= 3600 ? `${Math.round(lib.seconds / 3600)} h` : `${Math.round(lib.seconds / 60)} min`,
           icon: <Timer />, detail: <>Average <b>{avg} min</b></> },

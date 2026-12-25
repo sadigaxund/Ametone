@@ -59,7 +59,7 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
     </Tooltip>
   );
   return (
-    <section aria-label="Browse" className="flex min-w-0 flex-col gap-3">
+    <section aria-label="Browse" className="@container flex min-w-0 flex-col gap-3">
       {/* data-readable: the tabs and the chevron are backed as one full-width row (Auto readability). */}
       <div data-readable className="flex min-w-0 items-center gap-3">
         <div className="min-w-0 flex-1">
@@ -75,7 +75,7 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
         // both edges only with more cards than one row holds. pb-3 is the row's scrollbar lane.
         <ScrollArea
           ref={rowRef} orientation="horizontal" fade
-          className={`-mx-1 scroll-px-1 gap-x-3 px-1 pb-3 ${open ? `grid grid-cols-[repeat(auto-fill,6rem)] sm:grid-cols-[repeat(auto-fill,9rem)] ${shown.length > fit ? "justify-between" : "justify-start"}` : "flex snap-x"}`}
+          className={`${CARD} -mx-1 scroll-px-1 gap-x-3 px-1 pb-3 ${open ? `grid grid-cols-[repeat(auto-fill,var(--card))] ${shown.length > fit ? "justify-between" : "justify-start"}` : "flex snap-x"}`}
         >
           {cards}
         </ScrollArea>
@@ -105,8 +105,10 @@ function useColumns(ref: RefObject<HTMLDivElement | null>, any: boolean) {
   return n;
 }
 
-/** Card width, the same in the row and the open grid: about 3½ cards on a phone, so the cut-off one says "swipe". */
-const CARD_W = "w-24 shrink-0 snap-start sm:w-36";
+/** Card width, the same in the row and the open grid. On a phone 6rem, or less where a large Font Size leaves no room
+ *  for three beside each other (two gaps of 0.75rem; 1px against rounding). */
+const CARD = "[--card:min(6rem,(100cqw-1.5rem-1px)/3)] sm:[--card:9rem]";
+const CARD_W = "w-(--card) shrink-0 snap-start";
 
 /** Where the count sits on the cover: centred on the bottom edge, the same on square and round covers (user pick). */
 const BADGE_PLACEMENT = "tab";

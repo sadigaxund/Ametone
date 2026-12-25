@@ -4,7 +4,7 @@ Sidebar, Browse, lists and their header, filters and sort, playlists (manual and
 
 - **LIB-01** Browse merges "All Tracks" and the old Browse into one view named Browse, the first sidebar entry. It has the cover row of groups and the track list below. Old `#/library/browse` links still land there.
 - **LIB-02** Browse groups are a single-row horizontal scroller with faded edges (never wrapped), with a chevron that expands to the full grid in place; the chevron is always visible and disabled where it does not apply (never appears and disappears). It is available for every group kind, with no lower limit.
-- **LIB-03** Covers keep the same size in the row and in the open grid. Row and grid are one container that only changes layout, so covers never blink; cards glide (0.22 s) to their places; off under Reduce Motion.
+- **LIB-03** Covers keep the same size in the row and in the open grid. On a phone at least three stand beside each other in the grid, at any Font Size: they get a little smaller where they must. Row and grid are one container that only changes layout, so covers never blink; cards glide (0.22 s) to their places; off under Reduce Motion.
 - **LIB-04** Group titles are centred under their cover in both row and grid. The "Tracks N" line is not shown in Browse.
 - **LIB-05** The tag selector is a scroller where "+" (custom tag choice) is an actual item inside it, not appended. The arrow/chevron never swaps places with "+".
 - **LIB-06** The tag selector's scrollbar is hidden like the rows' scrollbar (no always-on bar). On touch screens no row that scrolls sideways shows a bar; its faded edge says there is more.

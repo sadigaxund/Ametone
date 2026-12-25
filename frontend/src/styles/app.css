@@ -174,3 +174,9 @@ button.h-10 .text-trim-cap { --text-trim-lift: 0.015em; }
   background: var(--color-primary);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 17v5'/%3E%3Cpath d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+
+/* Number cards (Stats): the number is only as large as its card allows. */
+[data-tiles] .p-panel > div { container-type: inline-size; }
+[data-tiles] p.text-2xl { font-size: min(1.5rem, 17.5cqw); line-height: 2rem; }
+[data-tiles] p.text-muted b { font-weight: 600; }
+[data-tiles] p > .max-w-3\/4 { max-width: 100%; font-size: min(0.75rem, 12.5cqw); } /* the change stands alone: no word beside it to leave room for */

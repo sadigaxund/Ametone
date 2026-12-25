@@ -1,7 +1,7 @@
 import type { Stats } from "@/api";
 import { Feather, Layers, Zap } from "lucide-react";
-import { Meter, RangePlot, StatGrid } from "my-you-eye";
-import { Box, fmtGb, MonthBars, monthLetter, monthName, pct, SectionHead, TILES, TileBar } from "./parts";
+import { Meter, RangePlot } from "my-you-eye";
+import { Box, fmtGb, MonthBars, monthLetter, monthName, pct, SectionHead, Tiles, TileBar } from "./parts";
 
 const SOURCES = [
   { id: "device", label: "This Device", tone: "primary", dot: "bg-primary" },
@@ -53,7 +53,7 @@ export function StorageStats({ st }: { st: Stats["storage"] }) {
       <Box title="Data Streamed" note="Per month">
         <MonthBars values={st.streamed.map((s) => s.bytes)} labels={st.streamed.map((s) => monthLetter(s.month))} titles={st.streamed.map((s) => `${monthName(s.month)}: ${fmtGb(s.bytes)}`)} />
       </Box>
-      <StatGrid {...TILES} columns={{ base: 1, md: 3 }} items={[
+      <Tiles columns={{ base: 1, md: 3 }} items={[
         { label: "Device Cache Hit Rate", value: pct(st.device_hit_rate), icon: <Zap />,
           detail: <><b>{st.sources.device.toLocaleString()}</b> of {plays.toLocaleString()} plays from this device</>,
           footer: <TileBar label="Device Cache Hit Rate" parts={[{ label: "From This Device", value: st.device_hit_rate ?? 0 }]} /> },
