@@ -54,6 +54,7 @@ Scripts marked "own backend" start a backend on a free port with a throwaway lib
 - `desktop-connect-check.mjs [folder for screenshots]`: DSK-20 to DSK-22 in the desktop app (under `xvfb-run -a`): the connect dialog's steps and errors, Add Proxy, Sign In Again, from a folder to a server, a listener's view.
 - `display-colour-check.mjs [folder for screenshots]`: BDP-03 and VIS-27, the four Colour options with a picture behind the page, and an (i) text's options each on their own line, at computer and phone width. Own backend.
 - `phone-editor-check.mjs <app build>`: IMP-40, NAV-4, NAV-6 in the Android app's own library: Edit opens Import's editor, Save writes the file, Cancel, Back, another track asks. Stand-in for the Android plugin, no server.
+- `menu-shift-check.mjs`: VIS-45, opening a menu or a dialog moves nothing and the page behind does not scroll. Own backend.
 - `roles-page-check.mjs`: SET-45, what a listener, an editor and an admin see, at computer and phone width. Own backends.
 - `nav-history-check.mjs`: NAV-1 to NAV-6, Back, Forward and reload around the editor, a review, old addresses and phone sheets, at computer and phone width. Own backend. Chromium, `BROWSER=firefox`.
 - `desktop-unsaved-check.mjs`: NAV-6 in the desktop app, closing the window with unsaved changes asks. `xvfb-run -a node ...`, needs Electron in `desktop/node_modules`.

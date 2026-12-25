@@ -27,6 +27,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ### Fixed
 - Import: Save showed "50%" on a phone before it was pressed.
+- Computer: opening a menu or a dialog moved the header, the island and the player panel a little to the right.
 
 ## [2026.12.26] - 2026-12-25
 

@@ -155,6 +155,11 @@ html[data-waydroid] .island { background-color: var(--color-surface-opaque); }
   .island { background-color: var(--color-surface-opaque); }
 }
 
+/* An open menu or dialog stops the page's scrolling by its wheel and keys alone: the scrollbar stays, so nothing moves (VIS-45). */
+@media (pointer: fine) {
+  html:not([data-stretch], [data-study-full]) body[data-scroll-locked] { overflow: visible !important; margin-right: 0 !important; }
+}
+
 /* Touch screens: small controls answer a 44 px tap around their centre, with no change in look. */
 @media (pointer: coarse) {
   :is([data-hit], button.button-icons:is([aria-label^="Remove "], [aria-label^="Reset "]))::after {
