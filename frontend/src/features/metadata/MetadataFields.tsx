@@ -50,7 +50,7 @@ export function MetadataFields({ value: v, onChange, history = false, cover }: P
         <AutocompleteInput label="Year" inputMode="numeric" placeholder="e.g. 1801" value={v.year} onValueChange={(year) => onChange({ year })} suggest={yearSuggest} suggestOnEmpty={false} />
         <TagInput
           className="col-span-2 row-start-3" separators={seps}
-          label="Genre" tone="primary" placeholder="e.g. Classical" value={v.genres}
+          label="Genre" tone="neutral" placeholder="e.g. Classical" value={v.genres}
           suggest={history ? genreSuggest : genreLib} suggestOnEmpty={false} normalize={history ? toTitleCase : undefined}
           onChange={(next) => {
             if (history) rememberAdded(GENRES_KEY, v.genres, next);

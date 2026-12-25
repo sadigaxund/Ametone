@@ -223,7 +223,7 @@ async function tinted() {
   for (const phone of [true, false]) {
     const q = await open(phone);
     await go(q.p);
-    await q.p.getByRole("button", { name: "Open player" }).first().click();
+    await q.p.getByRole("button", { name: "Open Player" }).first().click();
     const sheet = q.p.locator("[role=dialog][data-player]");
     await sheet.waitFor();
     check((await sheet.evaluate((e) => getComputedStyle(e).borderWidth)) === "0px", `${phone ? "phone" : "computer"}: no line around the full-screen player`);

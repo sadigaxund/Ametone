@@ -24,6 +24,8 @@ export function Row({ row, onUpdate, onRemove }: RowProps) {
           size="sm" aria-label="Tag key" placeholder="Name" value={row.key}
           onValueChange={(v) => onUpdate(row.id, { key: v })} suggest={tagKeySuggest} suggestOnEmpty={false}
         />
+        {/* The name as it reads: a long one wraps, and the row grows with it. The field's own text shows while it is typed in. */}
+        <span aria-hidden data-tag-text="">{row.key}</span>
       </div>
       <div className="min-w-0 flex-1">
         <TagInput

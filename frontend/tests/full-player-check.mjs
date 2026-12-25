@@ -57,7 +57,7 @@ check(await p.getByRole("button", { name: "Sort by Last Changed" }).waitFor({ ti
 await p.goto(`${srv.base}/#/library`);
 await p.getByText("Bravo", { exact: true }).first().click();
 const openIt = async () => {
-  await p.getByRole("button", { name: "Open player" }).first().click({ force: true });
+  await p.getByRole("button", { name: "Open Player" }).first().click({ force: true });
   await p.locator(".full-player").waitFor();
 };
 await openIt();

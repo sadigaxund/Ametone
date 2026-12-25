@@ -170,7 +170,7 @@ const cases = {
       net.fault = (u) => { if (/cover/.test(u.pathname) && !u.searchParams.has("s")) { asked++; return Date.now() < end ? "cut" : 0; } return 0; };
       await row(p, title).locator("[data-row-main]").click();
       await sleep(900);
-      await p.evaluate(() => document.querySelector("button[aria-label='Open player']").click());
+      await p.evaluate(() => document.querySelector("button[aria-label='Open Player']").click());
       await sleep(Math.max(0, end - Date.now()));
       check((await width()) <= 100, `${title}: only the small picture while the full one fails`);
       const t0 = Date.now();
@@ -182,7 +182,7 @@ const cases = {
     net.fault = (u) => (/cover/.test(u.pathname) && !u.searchParams.has("s") ? "cut" : 0);
     await row(p, "Charlie").locator("[data-row-main]").click();
     await sleep(900);
-    await p.evaluate(() => document.querySelector("button[aria-label='Open player']").click());
+    await p.evaluate(() => document.querySelector("button[aria-label='Open Player']").click());
     await sleep(900);
     await p.locator('[data-player][role=dialog] button[aria-label="More for this track"]').click();
     await sleep(600);

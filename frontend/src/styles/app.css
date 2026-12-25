@@ -14,24 +14,24 @@
   --shell-max-w: 96rem;
   --np-panel-w: 20rem;
   --np-panel-right: max(1.5rem, calc((100% - var(--shell-max-w)) / 2 + 1.5rem));
-  --player-bar-h: 0px;
   --icon-xs: 0.75rem;
   --icon-md: 1rem;
   --icon-lg: 1.25rem;
 }
-/* A fixed bottom bar (mobile mini-bar / desktop dock) reserves room and lifts the toasts and the action bar above it. */
+/* The island (app/Island.tsx) floats at the bottom: as wide as the page's content on a computer, near the sides on a phone.
+   A page ends one island gap above it, the same gap as below it; no page adds its own. */
+:root { --page-end: 2rem; --island-h: 4.25rem; --island-gap: 1rem; --island-x: var(--np-panel-right); }
+html[data-player-island] { --island-h: 3.5rem; --island-gap: 0.5rem; --island-x: 0.5rem; }
 html[data-player-bar] {
-  --player-bar-h: calc(4rem + var(--spacing-safe-bottom));
-  --action-bar-offset: 4rem; /* the library ActionBar adds the safe-area inset itself */
-  --toast-offset-bottom: 4rem; /* the Toaster adds its panel gap and the inset */
+  --page-end: calc(2 * var(--island-gap) + var(--island-h) + var(--spacing-safe-bottom));
+  --action-bar-offset: calc(var(--island-h) + var(--island-gap)); /* the library ActionBar adds the safe-area inset itself */
+  --toast-offset-bottom: calc(var(--island-h) + var(--island-gap)); /* the Toaster adds its panel gap and the inset */
 }
-/* Phones: the player floats as an island 0.5rem above the gesture bar (MiniBar "sheet"): the room it needs is its
-   3.5rem, that gap and the inset; lists already end 2rem past it, so the last row clears it. */
-html[data-player-bar][data-player-island] {
-  --player-bar-h: calc(3.5rem + 0.5rem + var(--spacing-safe-bottom));
-  --action-bar-offset: 4rem;
-  --toast-offset-bottom: 4rem;
-}
+.island { inset-inline: var(--island-x); bottom: calc(var(--spacing-safe-bottom) + var(--island-gap)); height: var(--island-h); gap: 0.75rem; padding-inline: calc(0.5rem - 1px) 0.75rem; }
+html[data-player-island] .island { padding-inline: calc(0.375rem - 1px) 0.375rem; }
+.island-lead { position: relative; display: flex; min-width: 0; flex: 1; align-self: stretch; align-items: center; gap: 0.75rem; }
+.island-cover { flex-shrink: 0; width: calc(var(--island-h) - 1rem); height: calc(var(--island-h) - 1rem); }
+html[data-player-island] .island-cover { width: 2.75rem; height: 2.75rem; }
 /* The desktop now-playing panel is fixed on the right; keep the view's content clear of it (the attribute is only set
    while the panel shows, which follows Interface Size: PlayerChrome). */
 html[data-player-panel] #app-main { padding-right: calc(var(--np-panel-w) + 3rem); }
@@ -90,12 +90,34 @@ html[data-stretch], html[data-stretch] body, html[data-stretch] #app-main { over
 [role="dialog"][data-player] { border-width: 0; max-width: none; }
 @media (min-width: 40rem) { [role="dialog"][data-player] { border-radius: 0; } }
 
+/* Every tag looks the same: a little lighter than its field, with a thin outline, on every surface. */
+:is(#app-main, [role="dialog"]) span:has(> [data-chip-text]) {
+  background: color-mix(in oklab, var(--color-fg) 10%, transparent); color: var(--color-fg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-fg) 20%, transparent);
+}
+
+/* The part of Import's Save that is still to do: the button's colour, darker. */
+.save-rest { position: absolute; inset-block: 0; right: 0; background: color-mix(in oklab, var(--color-bg) 45%, transparent); transition: left var(--duration-normal) linear; }
+
+/* A field whose text glides (app/GlideText.tsx): the drawn text lies where the field's own is, which shows while it is typed in. */
+.glide-field { --glide-end: 5.25rem; }
+.glide-field > [data-glide] { position: absolute; z-index: 1; left: calc(0.75rem + 1px); right: var(--glide-end); top: 0; bottom: 0; display: flex; align-items: center; overflow: hidden; white-space: pre; font-size: var(--text-xs); pointer-events: none; }
+.glide-field[data-labelled] > [data-glide] { font-size: var(--text-sm); top: auto; bottom: 0.4375rem; height: 1.25rem; }
+.glide-field > [data-glide] > span { flex: none; }
+.glide-field > [data-glide][data-long] { mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent); }
+.glide-field:focus-within:has(input:focus) > [data-glide] { visibility: hidden; }
+.glide-field:not(:has(input:focus)) input { color: transparent !important; }
+
 /* A custom tag is one box: its two fields have no box of their own. */
 [data-tag-row] > [data-tag-name] { border-inline-end: 1px solid var(--color-border-subtle); }
 [data-tag-row] [data-tag-name] :is(div:has(> input), input) { height: 100%; }
 [data-tag-row] input, [data-tag-row] .flex-wrap:has(> input) { border-color: transparent !important; background: transparent !important; }
-[data-tag-row] [data-tag-name] input { color: var(--color-muted); }
-[data-tag-row] [data-tag-name] input:focus { color: var(--color-fg); }
+/* Its name is drawn over the field, on as many lines as it needs; while it is typed in, the field shows its own text. */
+[data-tag-row] > [data-tag-name] { display: grid; }
+[data-tag-row] > [data-tag-name] + div { align-self: center; }
+[data-tag-row] > [data-tag-name] > * { grid-area: 1 / 1; min-width: 0; }
+[data-tag-row] [data-tag-text] { align-self: center; padding: 0.375rem 0.5rem 0.375rem calc(0.75rem + 1px); font-size: var(--text-xs); line-height: 1rem; overflow-wrap: anywhere; color: var(--color-muted); pointer-events: none; z-index: 1; }
+[data-tag-row] [data-tag-name] input:not(:focus) { color: transparent !important; }
+[data-tag-row] [data-tag-name]:has(input:focus) [data-tag-text] { visibility: hidden; }
 /* The tag field's own input takes no room until it is used (sadigaxund/my-you-eye#226). */
 [data-tag-row] .flex-wrap > input:not(:focus):not(:only-child) { min-width: 0; width: 0; flex: 0 0 0; margin-inline-start: -0.25rem; }
 [data-tag-row] > button { color: var(--color-muted); }
@@ -128,9 +150,9 @@ html[data-adjusting] .backdrop ~ * { visibility: hidden; }
 /* Waydroid only (main.tsx sets data-waydroid): text in a backdrop-blurred layer is drawn at about half size there. */
 html[data-waydroid] .backdrop-blur-ui { -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* The floating player is see-through only with the blur behind it; without it list text would read through. */
-html[data-waydroid] [data-player-island-bar] { background-color: var(--color-surface-opaque); }
+html[data-waydroid] .island { background-color: var(--color-surface-opaque); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  [data-player-island-bar] { background-color: var(--color-surface-opaque); }
+  .island { background-color: var(--color-surface-opaque); }
 }
 
 /* Touch screens: small controls answer a 44 px tap around their centre, with no change in look. */

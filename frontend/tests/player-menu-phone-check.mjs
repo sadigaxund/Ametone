@@ -37,7 +37,7 @@ for (const phone of [true, false]) {
     await p.reload();
     await p.locator("[data-pick-index] [data-row-main]").filter({ hasText: "Only On My Phone" }).first().click();
     await sleep(900);
-    if (phone) { await p.evaluate(() => document.querySelector("button[aria-label='Open player']").click()); await sleep(900); }
+    if (phone) { await p.evaluate(() => document.querySelector("button[aria-label='Open Player']").click()); await sleep(900); }
     await p.locator('button[aria-label="More for this track"]').last().click();
     await sleep(600);
     return p.evaluate(() => { const e = [...document.querySelectorAll("[role=menuitem],[role=dialog] button")].filter((x) => x.textContent.trim() === "Go to Album").pop(); return !e ? "none" : e.disabled || e.getAttribute("aria-disabled") === "true" ? "grey" : "on"; });

@@ -7,7 +7,6 @@ import { PhoneEditor } from "./phone/PhoneEditor";
 import { PhoneSourcePanel } from "./phone/PhoneSourcePanel";
 import { MetadataPanel } from "./metadata/MetadataPanel";
 import { EffectsPanel } from "./effects/EffectsPanel";
-import { ActionBar } from "./pipeline/ActionBar";
 import { PreviewPanel } from "./preview/PreviewPanel";
 import { usePreviewEngine } from "./preview/usePreviewEngine";
 import { SourcePanel } from "./source/SourcePanel";
@@ -38,10 +37,9 @@ export function DownloadView() {
       {/* LAYOUT RULE (locked): the two cards are always equal height — see AGENTS.md "Layout rules" and
           frontend/tests/layout-equal-height.mjs. Do not use items-start here. */}
       <div className="grid min-w-0 grid-cols-1 items-stretch gap-4 md:grid-cols-2">
+        <MetadataPanel fileName />
         {noFx ? <div inert className="flex min-w-0 flex-col opacity-50 [&>*]:flex-1"><EffectsPanel /></div> : <EffectsPanel />}
-        <MetadataPanel />
       </div>
-      <ActionBar />
     </div>
   );
 }

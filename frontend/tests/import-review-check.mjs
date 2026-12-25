@@ -84,15 +84,14 @@ await p.keyboard.press("Space");
 check(await p.getByRole("button", { name: /Pause preview|Stop loading/ }).waitFor({ timeout: 8000 }).then(() => true, () => false), "Space plays the preview");
 await p.keyboard.press("Space");
 await p.keyboard.press("Control+s");
-check(await p.getByText("Saved ✓").waitFor({ timeout: 30000 }).then(() => true, () => false), "Ctrl+S saves");
-check(await p.getByTestId("save-status").evaluate((el) => el.className.includes("text-success")), "\"Saved ✓\" in the success colour");
+check(await p.waitForFunction(() => document.querySelector("[data-save]")?.dataset.state === "saved", null, { timeout: 30000 }).then(() => true, () => false), "Ctrl+S saves");
 
 // Saving the same again: the question comes before any progress
 await sleep(4500);
 await p.keyboard.press("Control+s");
 const dialog = p.getByRole("alertdialog").or(p.getByRole("dialog"));
 await dialog.waitFor({ timeout: 8000 });
-check((await p.getByTestId("save-status").innerText()).trim() === "", "the overwrite question comes before any progress");
+check((await p.locator("[data-save]").innerText()).includes("0%"), "the overwrite question comes before any progress");
 await dialog.getByRole("button", { name: "Cancel" }).click();
 
 await browser.close();

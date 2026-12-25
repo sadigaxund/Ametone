@@ -17,6 +17,8 @@ import { MiniBar } from "./MiniBar";
 import { NowPlayingPanel } from "./NowPlayingPanel";
 import { PlayerSheet } from "./PlayerSheet";
 import { FullPlayer } from "./FullPlayer";
+import { useImportOpen } from "@/features/download/island/importOpen";
+import { ImportIsland } from "@/features/download/island/ImportIsland";
 
 const set = (name: string, value: string | null) => {
   const root = document.documentElement;
@@ -24,7 +26,7 @@ const set = (name: string, value: string | null) => {
   else root.setAttribute(name, value);
 };
 
-/** The player's UI, mounted once in the shell. Phone: island and sheet. Desktop: the panel in the library, a docked bar
+/** The player's UI, mounted once in the shell. Phone: island and sheet. Desktop: the panel in the library, the island
  *  elsewhere; both open the full player. */
 export function PlayerChrome() {
   const { view } = useRoute();
@@ -56,7 +58,8 @@ export function PlayerChrome() {
   // The panel needs room for a usable list beside it (sidebar 14rem + list 30rem + panel); else the bottom bar.
   const roomForPanel = useMinWidthRem(PANEL_MIN_REM);
   const showPanel = !mobile && roomForPanel && view === "library";
-  const showBar = hasTrack && !showPanel;
+  const open = useImportOpen(); // a song open in Import: the island is that song's
+  const showBar = open ? open !== "wait" : hasTrack && !showPanel;
   // Layout hooks for the shell: bottom inset under the bar, right inset beside the panel.
   useEffect(() => {
     set("data-player-bar", showBar ? "" : null);
@@ -72,6 +75,7 @@ export function PlayerChrome() {
     if (expanded && !hasTrack) patch({ expanded: false });
   }, [expanded, hasTrack, patch]);
 
+  const importing = showBar && open ? <ImportIsland phone={open === "phone"} mobile={mobile} /> : null;
   if (!mobile) {
     return (
       <>
@@ -80,12 +84,12 @@ export function PlayerChrome() {
             <NowPlayingPanel onOpen={() => patch({ expanded: true })} />
           </div>
         )}
-        {showBar && <MiniBar variant="dock" onOpen={() => patch({ expanded: true })} />}
+        {importing ?? (showBar && <MiniBar variant="dock" onOpen={() => patch({ expanded: true })} />)}
         <FullPlayer />
       </>
     );
   }
-  if (!showBar) return null;
+  if (importing || !showBar) return importing;
   return (
     <>
       <MiniBar variant="sheet" onOpen={() => patch({ expanded: true })} />

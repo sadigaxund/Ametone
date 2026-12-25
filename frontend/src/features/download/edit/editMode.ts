@@ -23,6 +23,7 @@ import { applyRange, initRange, invalidateSilence, loadBars, openRange, resetPre
 import { onSourceReady } from "../source/hydrate";
 import { isPhoneLibrary } from "@/api/server";
 import { usePhoneImport } from "@/stores/phoneImport";
+import { quiet } from "../quiet";
 
 type Plain<T> = { [K in keyof T as T[K] extends (...a: never[]) => unknown ? never : K]: T[K] };
 const plain = <T extends object>(s: T) => Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v !== "function")) as Plain<T>;
@@ -118,6 +119,7 @@ function fill(detail: LibraryItemDetail, src: Awaited<ReturnType<typeof editSour
  *  (Save waits); a failure goes back. False when it could not open at all. */
 export async function openInImport(id: number, back: string): Promise<boolean> {
   const seq = ++openSeq;
+  quiet();
   if (onPhone(id)) return openPhoneTrack(id, back);
   const row = queryClient.getQueryData<{ items: LibraryItem[] }>(["library"])?.items.find((t) => t.id === id);
   if (!row) {

@@ -75,7 +75,7 @@ const open = async (phone) => {
   check((await playing()) !== before, "Space plays or pauses");
 
   // The full player: its ⌄ only shrinks it
-  await p.getByRole("button", { name: "Open player" }).first().click();
+  await p.getByRole("button", { name: "Open Player" }).first().click();
   check(await p.getByRole("button", { name: "Minimize Player" }).isVisible(), "the full player's ⌄ is Minimize Player");
   await p.getByRole("button", { name: "Minimize Player" }).click();
   await p.locator(".full-player").waitFor({ state: "detached" }); // it slides out

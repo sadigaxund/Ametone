@@ -41,7 +41,7 @@ for (const phone of [false, true]) {
   check(await p.evaluate(() => window.__els.some((e) => !e.paused && e.currentTime > 0) && location.hash === "#/library/unresolved"), `${at}: a tap plays the track`);
   // The player: its panel on a computer, its sheet on a phone.
   const heart = async () => {
-    if (phone) { await p.getByRole("button", { name: "Open player" }).first().click(); await sleep(900); }
+    if (phone) { await p.getByRole("button", { name: "Open Player" }).first().click(); await sleep(900); }
     const n = await p.getByRole("button", { name: /^(Unf|F)avorite$/ }).count();
     if (phone) { await p.goBack(); await sleep(900); }
     return n;

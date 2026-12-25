@@ -132,7 +132,7 @@ async function size([label, width, height, k]) {
 
   // The island's cover, and the seek bar in the player that shows.
   if (phone) {
-    const g = await p.evaluate(() => { const r = document.querySelector("[data-player-island-bar]").getBoundingClientRect(), c = document.querySelector("[data-player-island-bar] > .size-11").getBoundingClientRect(); return [c.left - r.left, c.top - r.top, r.bottom - c.bottom]; });
+    const g = await p.evaluate(() => { const r = document.querySelector(".island").getBoundingClientRect(), c = document.querySelector(".island .island-cover").getBoundingClientRect(); return [c.left - r.left, c.top - r.top, r.bottom - c.bottom]; });
     check(Math.max(...g) - Math.min(...g) <= 0.5, `${label}: the island's cover has the same gap on three sides (${g.map((x) => x.toFixed(1))})`);
   }
   await p.getByRole("button", { name: "Pause", exact: true }).first().click(); // the end of a playing track starts the next

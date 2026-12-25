@@ -4,6 +4,7 @@ import {
 } from "my-you-eye";
 import { useMeta, type MetaState } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
+import { GlideText } from "@/app/GlideText";
 import { autoFilenameBase, resolvedExt } from "../metadata/filename";
 
 type Format = MetaState["format"];
@@ -18,9 +19,9 @@ const FORMATS: { value: Format; label: string }[] = [
   { value: "wav", label: "WAV" },
 ];
 
-/** One joined control: file name | extension. The extension sits in the Input's trailing slot, so a long name is cut
- *  before it. */
-export function ExportFields() {
+/** One joined control: file name | extension. `label`: as a field of the Metadata card. A long name fades out before the
+ *  extension and glides once to its end and back (GlideText). */
+export function ExportFields({ label = false }: { label?: boolean }) {
   const m = useMeta();
   const lossless = useSource((s) => s.lossless);
   const ext = resolvedExt(m.format, lossless);
@@ -28,12 +29,12 @@ export function ExportFields() {
   const name = m.fnameCustomOn ? m.fnameCustom : autoFilenameBase(m);
   return (
     <>
-      <div className="min-w-0 flex-1">
+      <div className="glide-field relative min-w-0 flex-1" data-labelled={label || undefined}>
         <Input
-          size="sm"
+          size={label ? "md" : "sm"}
+          label={label ? "File Name" : undefined}
           aria-label="File name"
           autoComplete="off"
-          title={`${name}.${ext}`}
           value={name}
           onChange={(e) => m.patch({ fnameCustomOn: true, fnameCustom: e.target.value })}
           trailing={
@@ -61,6 +62,7 @@ export function ExportFields() {
             </DropdownMenu>
           }
         />
+        <GlideText>{name}</GlideText>
       </div>
       {m.fnameCustomOn && (
         <Tooltip content="Use the auto name">

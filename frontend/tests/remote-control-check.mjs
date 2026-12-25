@@ -41,7 +41,7 @@ async function open(width, alone) {
 }
 const sounds = (p) => p.evaluate(() => window.__els.some((x) => !x.paused && x.currentTime > 0));
 const place = (p) => p.evaluate(() => (window.__els.find((x) => !x.paused) ?? window.__els.find((x) => x.currentTime))?.currentTime ?? 0);
-const bar = (p) => p.locator("[data-player-island-bar], [data-np-panel] [data-pane=player], [data-pane=dock]").first();
+const bar = (p) => p.locator("[data-np-panel] [data-pane=player], .island").first();
 const shows = async (p, t) => (await bar(p).innerText().catch(() => "")).includes(t);
 const tap = (p, t) => p.locator("[data-row-main]").filter({ hasText: t }).first().click();
 /** Wait until it is so, at most `ms`. */
@@ -49,7 +49,7 @@ async function until(fn, ms = 5000) {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(80)) if (await fn()) return true;
   return false;
 }
-const full = async (p) => { await p.getByRole("button", { name: "Open player" }).first().click(); await sleep(700); };
+const full = async (p) => { await p.getByRole("button", { name: "Open Player" }).first().click(); await sleep(700); };
 const small = async (p) => { await p.keyboard.press("Escape"); await sleep(700); };
 const sheet = (p) => p.locator("[data-player][role=dialog]");
 async function pick(p, name) {

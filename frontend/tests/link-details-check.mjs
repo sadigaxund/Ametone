@@ -141,7 +141,7 @@ check((await library()).length === before, "and the library keeps its count");
   await p.goto("about:blank");
   await p.goto(`${srv.base}/#/library`);
   await p.getByText("Song 9", { exact: true }).click();
-  await p.getByRole("button", { name: "Open player" }).first().click();
+  await p.getByRole("button", { name: "Open Player" }).first().click();
   const artist = p.getByRole("button", { name: "Open Some Channel, Ltd" });
   await artist.waitFor({ timeout: 5000 });
   await artist.click();
@@ -154,7 +154,7 @@ check((await library()).length === before, "and the library keeps its count");
 }
 {
   await p.getByText("Song 2", { exact: true }).click();
-  await p.getByRole("button", { name: "Open player" }).first().click();
+  await p.getByRole("button", { name: "Open Player" }).first().click();
   await p.getByRole("button", { name: "Artists: Earth, Wind & Fire, Guest" }).click();
   await p.getByRole("menuitem", { name: "Guest" }).click();
   await sleep(500);

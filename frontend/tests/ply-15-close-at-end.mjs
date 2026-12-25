@@ -20,7 +20,7 @@ try {
   await page.goto(`${be.base}/#/library`);
   await page.getByText("First", { exact: true }).first().waitFor();
   // The default sort puts the newest first: Second, then First. Start the list at its second row: First is the last.
-  const bar = page.locator("[data-player-island-bar]");
+  const bar = page.locator(".island");
   const rows = await page.getByText(/^(First|Second)$/).allTextContents();
   const last = rows[rows.length - 1];
   const first = rows[0];
@@ -32,7 +32,7 @@ try {
   // The 2 s track ends: the next one starts, and the island follows it (poll: it is only there for about 2 s).
   let next = false;
   for (let t0 = Date.now(); Date.now() - t0 < 10000 && !next; await sleep(100)) {
-    next = await page.evaluate((n) => (document.querySelector("[data-player-island-bar]")?.textContent ?? "").includes(n), last);
+    next = await page.evaluate((n) => (document.querySelector(".island")?.textContent ?? "").includes(n), last);
   }
   check(next, `after "${first}" ended, the island follows to the next track "${last}"`);
 

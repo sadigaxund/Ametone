@@ -124,7 +124,7 @@ function Shell() {
       <Backdrop />
       <Topbar view={view} />
       <DailyStories />
-      <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[calc(2rem+var(--player-bar-h))] pt-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] sm:px-6">
+      <main id="app-main" className="mx-auto max-w-[var(--shell-max-w)] px-3 pb-[var(--page-end)] pt-[calc(var(--topbar-h)+var(--spacing-safe-top)+1.5rem)] sm:px-6">
         <CompatBanner />
         <FolderAccessBanner />
         <FolderQuestion />

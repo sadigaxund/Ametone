@@ -32,9 +32,9 @@ html[data-glass] button[role="switch"] > span { background: oklch(0.96 0.005 257
 
 /* Fields, choosers and covers without a picture: a film in place of black. */
 html[data-glass] #app-main span.overflow-hidden.bg-secondary:has(> svg) { background-color: rgb(255 255 255 / 0.065); }
-html[data-glass] :is(#app-main, [role="dialog"]) :is(input, textarea, select, button).bg-bg:not([type="search"]),
+html[data-glass] :is(#app-main, [role="dialog"], .island) :is(input, textarea, select, button).bg-bg:not([type="search"]),
 html[data-glass] :is(#app-main, [role="dialog"]) .border.bg-bg:has(input, textarea):not([role="radiogroup"]) { background-color: rgb(255 255 255 / 0.065); border-color: rgb(255 255 255 / 0.2); --color-muted: var(--glass-muted); }
-html[data-glass] :is(#app-main, [role="dialog"]) :is(input, textarea, select, button, .border).bg-bg:is([data-invalid], .border-danger) { border-color: var(--color-danger); }
+html[data-glass] :is(#app-main, [role="dialog"], .island) :is(input, textarea, select, button, .border).bg-bg:is([data-invalid], .border-danger) { border-color: var(--color-danger); }
 
 /* Stats: the empty part of a chart or a bar is a film too. */
 html[data-glass] [data-page="stats"] .bg-surface { --color-secondary: rgb(255 255 255 / 0.1); }

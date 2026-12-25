@@ -89,7 +89,7 @@ async function player() {
     const p = await page(1440, 860, { ls: { "ametone.uiScale": scale } });
     await p.goto(`${srv.base}/#/library/all`);
     await p.locator("[data-pick-index] [data-row-main]:visible").first().click();
-    await p.getByRole("button", { name: "Open player" }).first().click();
+    await p.getByRole("button", { name: "Open Player" }).first().click();
     const d = p.locator("[role=dialog][data-player]");
     await d.waitFor();
     await sleep(700);

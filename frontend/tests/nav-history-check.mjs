@@ -118,10 +118,10 @@ async function run(name, opts) {
   await sleep(300);
   await page.getByRole("button", { name: "Actions", exact: true }).click();
   await page.getByRole("menuitem", { name: "Review", exact: true }).click();
-  say(await until(() => page.getByText("Reviewing 1 of 2").isVisible()), "a review starts");
+  say(await until(() => page.getByLabel("Reviewing 1 of 2").isVisible()), "a review starts");
   const first = await at();
   await page.getByRole("button", { name: "Skip", exact: true }).click();
-  say(await until(async () => (await page.getByText("Reviewing 2 of 2").isVisible()) && (await at()) !== first), "Skip shows the next track at its own address");
+  say(await until(async () => (await page.getByLabel("Reviewing 2 of 2").isVisible()) && (await at()) !== first), "Skip shows the next track at its own address");
   say((await steps()) <= r0 + 1, `the review is one step (${(await steps()) - r0})`);
   await page.getByRole("button", { name: "Skip", exact: true }).click();
   say(await onUnresolved(), "the end of the review shows the list");

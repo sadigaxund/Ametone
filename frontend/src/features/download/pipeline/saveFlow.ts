@@ -52,7 +52,7 @@ export async function startSave() {
   stopPlayback();
   const sessionId = randomSession();
   const pl = usePipeline.getState();
-  pl.patch({ saving: true, success: false, failed: false });
+  pl.patch({ saving: true, success: false, failed: false, savePct: 0, saveFrom: src.isCached ? 50 : Math.min(50, pl.pct) });
 
   const params = buildSaveParams(sessionId);
   const body = buildSaveBody();

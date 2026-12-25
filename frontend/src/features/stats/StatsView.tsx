@@ -46,7 +46,7 @@ export function StatsView() {
   const l = data.listening;
   const playable = items.filter((it) => !it.unresolved);
   return (
-    <div className="mx-auto flex min-w-0 max-w-5xl flex-col gap-3.5 pb-8">
+    <div className="mx-auto flex min-w-0 max-w-5xl flex-col gap-3.5">
       <StatsNotice notice={data.notice} />
       <StoryGallery stories={data.stories} />
       <SectionHead title="Listening">

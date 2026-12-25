@@ -7,9 +7,9 @@ import { endReview, nextInReview, useReviewQueue } from "@/stores/reviewQueue";
 import { closeEdit, leaveEdit } from "../edit/editMode";
 import { saveEdit } from "../edit/saveEdit";
 
-/** The bar's buttons while a library track is open in the editor (IMP-40), in Import's bar and the phone editor's.
- *  In Review, Skip and Save move to the next picked track. */
-export function EditButtons({ className = "" }: { className?: string }) {
+/** The island's buttons while a library track is open in the editor (IMP-40), also a phone file's. `compact` (a phone): in a
+ *  review Cancel is its icon. In Review, Skip and Save move to the next picked track. */
+export function EditButtons({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   const editSaving = useEditTrack((s) => s.saving);
   const editLoading = useEditTrack((s) => !!s.editing?.loading); // opened at once, the original still loading
   const reviewAt = useReviewQueue((s) => s.at);
@@ -25,9 +25,9 @@ export function EditButtons({ className = "" }: { className?: string }) {
   };
   return (
     <>
-      {review && <span className="shrink-0 text-sm text-muted" aria-live="polite">Reviewing {review.at} of {review.n}</span>}
-      <Button type="button" variant="secondary" size="sm" className={className} disabled={editSaving} onClick={() => { endReview(); void closeEdit(); }}>
-        <X aria-hidden /> Cancel
+      {review && <span className="shrink-0 text-xs text-muted" aria-live="polite" aria-label={`Reviewing ${review.at} of ${review.n}`}>{compact ? "" : "Reviewing "}{review.at} of {review.n}</span>}
+      <Button type="button" variant="secondary" size="sm" aria-label="Cancel" className={review && compact ? "shrink-0" : className} disabled={editSaving} onClick={() => { endReview(); void closeEdit(); }}>
+        <X aria-hidden />{review && compact ? null : " Cancel"}
       </Button>
       {review && (
         <Button type="button" variant="secondary" size="sm" className={className} disabled={editSaving} onClick={next}>

@@ -7,6 +7,8 @@ import { useMeta } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
 import { CopyMetaDialog } from "@/features/metadata/CopyMetaDialog";
 import { CustomTagRows } from "@/features/metadata/CustomTagRows";
+import { useIsMobile } from "@/util/useMediaQuery";
+import { ExportFields } from "../pipeline/ExportFields";
 import { FillerRows } from "./FillerRows";
 import { MetadataFields } from "@/features/metadata/MetadataFields";
 import { rowsFromFields } from "@/features/metadata/tags";
@@ -22,7 +24,9 @@ function applyCopied(d: LibraryItemDetail) {
   });
 }
 
-export function MetadataPanel() {
+/** `fileName`: on a phone the file's name is a field here (on a computer it is in the island). */
+export function MetadataPanel({ fileName = false }: { fileName?: boolean }) {
+  const mobile = useIsMobile();
   const m = useMeta();
   const originalThumb = useSource((s) => s.originalThumb);
   const serverSave = useServerSaveMode();
@@ -44,6 +48,7 @@ export function MetadataPanel() {
             onReset: () => m.patch({ thumbSrc: originalThumb, thumbBase64: null }),
           }}
         />
+        {fileName && mobile && <div className="-mt-1 flex min-w-0 items-center gap-2"><ExportFields label /></div>}
         <div className="flex min-w-0 flex-1 flex-col">
           <CustomTagRows
             rows={m.tags} onAdd={m.addTag} onUpdate={m.updateTag} onRemove={m.removeTag}

@@ -19,7 +19,7 @@ try {
   const page = await ctx.newPage();
   await page.goto(`${be.base}/#/library`);
   await page.getByText("Two", { exact: true }).first().click();
-  const island = page.locator("[data-player-island-bar]");
+  const island = page.locator(".island");
   await island.waitFor({ timeout: 15000 });
   check(true, "the island shows once a track plays");
 
@@ -27,7 +27,7 @@ try {
   const swipe = async (fromShare, toShare, onButton = false) => {
     const b = await island.boundingBox(), y = b.y + b.height / 2;
     await page.evaluate(async ({ x0, x1, y, onButton }) => {
-      const bar = document.querySelector("[data-player-island-bar]"), el = onButton ? bar.querySelector("[data-no-swipe] button") : bar;
+      const bar = document.querySelector(".island"), el = onButton ? bar.querySelector("[data-no-swipe] button") : bar;
       const fire = (type, x) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: x, clientY: y, button: 0, buttons: type === "pointerup" ? 0 : 1 }));
       fire("pointerdown", x0);
       for (let k = 1; k <= 10; k++) { fire("pointermove", x0 + ((x1 - x0) * k) / 10); await new Promise((r) => setTimeout(r, 16)); }
@@ -53,7 +53,7 @@ try {
   // The queue is gone: reopening the app's player state shows no island on a reload.
   await page.reload();
   await sleep(1500);
-  check(await page.locator("[data-player-island-bar]").count() === 0, "after a reload the island does not come back (queue cleared)");
+  check(await page.locator(".island").count() === 0, "after a reload the island does not come back (queue cleared)");
 } catch (e) {
   check(false, `error: ${String(e.stack ?? e).split("\n").slice(0, 3).join(" | ")}`);
 } finally {

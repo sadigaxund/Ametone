@@ -9,6 +9,19 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Changed
+- Computer: the player is a floating island as wide as the page, in place of the strip along the bottom. It lies over the page and moves nothing.
+- Every page ends with the same small gap above the player, on phone and computer.
+- Import: Metadata comes before Audio Effects. While a song is open, the island is that song's: its cover plays the preview, beside Advanced, New and Save. On a phone it slides away as you scroll down and is always there at the end of the page.
+- Import: Save says Save until you press it, then counts from 0, then says Saved, or Try Again.
+- Import: opening a song, or the pencil on a library track, pauses the music.
+- Import: on a phone the file name is a field of the Metadata card. A long one fades out and glides once to its end.
+- Import: Delete After Import is in Advanced.
+- All tags look the same, and a long tag name wraps to a second line in place of being cut.
+
+### Fixed
+- Import: Save showed "50%" on a phone before it was pressed.
+
 ## [2026.12.26] - 2026-12-25
 
 ### Changed
