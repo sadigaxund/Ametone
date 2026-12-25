@@ -9,7 +9,12 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Added
+- Settings › Playback › Stop When Idle For: for when you fall asleep without a sleep timer. After 1 to 4 hours without a touch the music fades out and the page goes black. Off until you pick a time.
+- The desktop app shows your account's picture in the header, at the far right.
+
 ### Changed
+- A list someone shared with you: Save is an icon beside the heart.
 - Computer: the player is a floating island as wide as the page, in place of the strip along the bottom. It lies over the page and moves nothing.
 - Every page ends with the same small gap above the player, on phone and computer.
 - Import: Metadata comes before Audio Effects. While a song is open, the island is that song's: its cover plays the preview, beside Advanced, New and Save. On a phone it slides away as you scroll down and is always there at the end of the page.

@@ -279,20 +279,11 @@ The app follows the phone's Font Size (`app/fontScale.ts`) and stays that way; w
 - [x] **Stats' own words are not cut.** At 115 % on 366 px: Time Listened, its value and change, Different Tracks and "of 32 in the library". Shorter words, the same on phone and computer: Listened, Tracks, "of 32", no "more" or "less" beside the arrow; on a phone the number is a little smaller. Only names (tracks, artists, albums) may end in "…".
 - [x] **Guard:** Browse, Stats, Library, Import and Settings at 360 to 412 px and 100, 115 and 130 %: nothing past its card, no label of ours cut, 3 columns in Browse.
 
-## Shared links
-
-- [ ] **Save moves into the left button group** of a list someone shared with you (`features/guest/LinkView.tsx`, today a button with a word beside Play). An icon only, beside the heart: the bookmark, filled once the list is saved, its name in the tooltip. LIB-58 says Save stands beside Play: change it in the same commit.
-
-## Header
-
-- [ ] **Your picture in the desktop app's header,** at the far right as in the browser, with the same menu. Missing today because `AccountMenu.tsx` reads only this server's own sign-in (`config.auth`); in the desktop app the account is the library server's (`config.owner_auth`). The photo has to come from there too (`owner_auth.user` has no picture yet, and `/users/{id}/picture` must reach that server), and Sign Out must be the one of Settings › Library (`POST /remote/signout`). SET-22 changes with it.
-
 ## Import and idle stop
 
 Everything new here and in Study follows the theme: Surfaces (Solid, Frosted, Clear, Tinted), Colour (Native, Cover, RGB, Custom), your own background, Performance Mode and Font Size. Tokens only, no colours of its own; the surface guards cover the island and Study.
 
 
-- [ ] **Stop When Idle For, for music** (Settings › Playback, this device, Off at first; 1, 2, 3 or 4 hours, 2 offered when switched on), beside the sleep timer: set once, for whoever falls asleep without one. Any tap, key, mouse move, headset press or press from another device counts as being there; a track changing by itself does not. After the chosen time the music fades out over 30 seconds and the page darkens with it; a touch in that time brings both back and presses nothing. Then: paused, the position kept, the page black, backdrop and animations stopped, nothing that keeps the device awake. The first touch only wakes the page; Play goes on from there. No question at any point. On a phone whose screen is already off only the sound fades (the app never keeps the screen on, and Android locks it by itself), so the time must also count while the page sleeps. Background Sound has the same setting already (BDP-17).
 
 ## Study
 

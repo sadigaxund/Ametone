@@ -9,6 +9,7 @@ import { controlling } from "./controlState";
 import { softPause, softPlay } from "./fade";
 import { notePress } from "./press";
 import { bindNative, nativeUpdate } from "./nativePlayback";
+import { noteUse } from "./idleStop";
 
 const SEEK_DEFAULT = 10;
 const supported = () => "mediaSession" in navigator;
@@ -68,7 +69,7 @@ export function bindHandlers() {
   const ms = navigator.mediaSession;
   const set = (a: MediaSessionAction, fn: MediaSessionActionHandler | null) => {
     try {
-      ms.setActionHandler(a, fn);
+      ms.setActionHandler(a, fn && ((d) => { if (!noteUse()) fn(d); })); // a headset press counts as being there
     } catch {
       /* unsupported action */
     }

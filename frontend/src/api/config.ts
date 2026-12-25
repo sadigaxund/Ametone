@@ -30,7 +30,7 @@ export interface AppConfig {
   /** setup: a fresh server, nothing set up yet (the first-start card). */
   auth?: { enabled: boolean; setup?: boolean; user: { id: string; name: string; role: "admin" | "editor" | "listener" | "member"; picture?: string } | null };
   /** Remote library mode: the library server's sign-in, as this app sees it (remote.py). */
-  owner_auth?: { enabled: boolean; user: { id: string; name: string; role: "admin" | "editor" | "listener" | "member" } | null } | null;
+  owner_auth?: { enabled: boolean; user: { id: string; name: string; role: "admin" | "editor" | "listener" | "member"; picture?: string } | null } | null;
   /** Remote library mode: who this app was signed in as there, also once that server signed it out. */
   owner_name?: string | null;
   /** This server only uses another one's library: it serves its own page and nothing else (SRV-41). */

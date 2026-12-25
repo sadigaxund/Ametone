@@ -1,5 +1,6 @@
 // This device has its own player (Standalone) and others may control it (PLY-59): their presses are done here as if made
 // here, and they hear what plays. The other side: controlling.ts.
+import { noteUse } from "./idleStop";
 import { tellControllers, type Press } from "@/api";
 import { usePlayer } from "@/stores/playerStore";
 import { audioPosition, getAudio, onAudio } from "./engine";
@@ -19,6 +20,7 @@ type Message = Press & { from?: string; seq?: number; now?: number };
 
 /** A press from a device that controls this one. */
 export function onControl(m: Message) {
+  noteUse();
   doing = doing.then(() => obey(m)).catch((e: unknown) => console.warn("Press from another device failed", e));
 }
 let doing: Promise<void> = Promise.resolve(); // in the order they came

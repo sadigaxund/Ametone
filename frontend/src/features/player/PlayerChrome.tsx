@@ -17,6 +17,7 @@ import { MiniBar } from "./MiniBar";
 import { NowPlayingPanel } from "./NowPlayingPanel";
 import { PlayerSheet } from "./PlayerSheet";
 import { FullPlayer } from "./FullPlayer";
+import { IdleCover } from "./IdleCover";
 import { useImportOpen } from "@/features/download/island/importOpen";
 import { ImportIsland } from "@/features/download/island/ImportIsland";
 
@@ -86,12 +87,14 @@ export function PlayerChrome() {
         )}
         {importing ?? (showBar && <MiniBar variant="dock" onOpen={() => patch({ expanded: true })} />)}
         <FullPlayer />
+        <IdleCover />
       </>
     );
   }
-  if (importing || !showBar) return importing;
+  if (importing || !showBar) return <>{importing}<IdleCover /></>;
   return (
     <>
+      <IdleCover />
       <MiniBar variant="sheet" onOpen={() => patch({ expanded: true })} />
       <PlayerSheet />
     </>

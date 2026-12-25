@@ -553,6 +553,9 @@ def proxied(path: str) -> bool:
     parts = path.split("/")[1:]
     if any(p in ("", ".", "..") or "\\" in p for p in parts[:-1]) or (parts and parts[-1] in (".", "..")) or "\\" in path:
         return False
+    me = signed_in_user()
+    if me and path == f"/users/{me.get('id')}/picture":  # the account this app is signed in with there
+        return True
     return any(path == p.rstrip("/") or path.startswith(p.rstrip("/") + "/") for p in PROXIED)
 
 

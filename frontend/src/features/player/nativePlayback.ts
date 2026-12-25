@@ -1,6 +1,8 @@
 // The Android app's media controls (lock screen, notification, headphones) through the native AmetonePlayback plugin,
 // since a WebView has no navigator.mediaSession. Outside the app every call does nothing.
 
+import { noteUse } from "./idleStop";
+
 export interface NativeState {
   title: string;
   artist: string;
@@ -98,6 +100,7 @@ export function bindNative(on: Record<Action["action"], (position?: number) => v
   bound = true;
   void p.addListener("action", (a) => {
     if (a.action === "stop") closed = true; // the service is closing itself: the pause that follows sends nothing
+    if (noteUse()) return; // it only brought the fading sound back (Stop When Idle For)
     on[a.action]?.(a.position);
   });
 }

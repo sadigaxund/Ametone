@@ -59,8 +59,6 @@ interface Props {
   pin?: { pinned: boolean; onToggle: () => void };
   /** Extra segments at the end of the bar (a Shared list's Copy Link, Add Tracks, Extend...). */
   extra?: ReactNode;
-  /** One action of its own beside Play, apart from the bar (someone's link: Save). */
-  end?: ReactNode;
   /** No Shuffle segment (a Shared list's bar is its own actions). */
   noShuffle?: boolean;
   /** A list that does not play (the Trash): no Play button. */
@@ -86,7 +84,7 @@ export function BarButton({ label, tip, onClick, children, pressed, wide, badge,
 
 /** Header of every list (LIB-58): image, breadcrumb and name, the stat cards, then the actions with a round Play at the
  *  right end. Under 32rem of its own width the image shrinks and the cards scroll sideways. */
-export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, end, noShuffle, noPlay }: Props) {
+export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, noShuffle, noPlay }: Props) {
   const n = tracks.length;
   const edge = useRef<HTMLElement>(null);
   useHeaderEdge(edge);
@@ -157,7 +155,6 @@ export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover,
             )}
           </ButtonGroup>
           <div className="ml-auto flex items-center gap-2">
-            {end}
             {!noPlay && (
               <Tooltip content="Play">
                 <Button variant="secondary" shape="round" size="icon-lg" aria-label={`Play ${title}`} disabled={n === 0} onClick={() => playList(tracks, 0, title, { shuffle: false })}>

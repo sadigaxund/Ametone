@@ -3,6 +3,7 @@
 import { sendReport } from "@/api/server";
 import { create } from "zustand";
 import { useConfig } from "@/app/configStore";
+import { useIdleStop } from "@/features/player/idleStop";
 import { usePlayer } from "@/stores/playerStore";
 import { usePreview } from "@/stores/previewStore";
 import { onInput, startIdle } from "@/util/idle";
@@ -132,7 +133,7 @@ function setMusic(on: boolean) {
   } else if (music) {
     backTimer = setTimeout(() => {
       music = false;
-      useAmbient.setState({ idled: false });
+      useAmbient.setState({ idled: useIdleStop.getState().stopped }); // the music stopped by itself, nobody is there
       void apply(BACK_FADE);
     }, BACK_AFTER_MS);
   }

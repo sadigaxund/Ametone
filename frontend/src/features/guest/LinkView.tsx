@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Bookmark, Clock, Heart, Music } from "lucide-react";
-import { Alert, Button, EmptyState, Spinner, Tooltip } from "my-you-eye";
+import { Alert, Button, EmptyState, Spinner } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { replaceWith, useRoute } from "@/app/router";
 import { fmtTotal } from "@/features/library/listMeta";
@@ -135,26 +135,19 @@ export function LinkView({ link: given }: { link: GuestLink }) {
           { label: "Length", value: fmtTotal(total) },
           { label: "Ends In", value: left(info.ends_at), hl: !ended },
         ]}
-        end={
-          <Tooltip content={saved ? "Saved in Shared with Me. Press to remove" : "Keep it in Shared with Me"}>
-            <Button
-              variant="secondary" aria-label={saved ? "Remove from Shared with Me" : "Save to Shared with Me"} aria-pressed={!!saved} onClick={toggleSave}
-              icon={<Bookmark aria-hidden className={saved ? "fill-current" : undefined} />}
-            >
-              {saved ? "Saved" : "Save"}
-            </Button>
-          </Tooltip>
-        }
-        extra={hearts.list && (
-          <BarButton
+        extra={<>
+          <BarButton label={saved ? "Remove from Shared with Me" : "Save to Shared with Me"} pressed={!!saved} onClick={toggleSave}>
+            <Bookmark aria-hidden className={saved ? "fill-current text-primary" : undefined} />
+          </BarButton>
+          {hearts.list && <BarButton
             label={hearts.list.mine ? `You hearted this list (${hearts.list.count})` : `Heart this list (${hearts.list.count})`} pressed={hearts.list.mine} onClick={() => heartLinkList(link)}
             badge={hearts.list.count > 0 && (
               <span aria-hidden className={`block min-w-4 rounded-full px-1 text-center text-[0.625rem] font-semibold leading-4 tabular-nums ${hearts.list.mine ? "bg-primary text-primary-fg" : "bg-surface-opaque text-muted ring-1 ring-border"}`}>{shortCount(hearts.list.count)}</span>
             )}
           >
             <HeartIcon on={hearts.list.mine} />
-          </BarButton>
-        )}
+          </BarButton>}
+        </>}
       />
       {ended && (
         <Alert variant="note" size="sm" icon={<Clock aria-hidden />} title="This link has ended">

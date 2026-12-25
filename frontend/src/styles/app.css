@@ -202,3 +202,7 @@ button.h-10 .text-trim-cap { --text-trim-lift: 0.015em; }
 [data-tiles] p.text-2xl { font-size: min(1.5rem, 17.5cqw); line-height: 2rem; }
 [data-tiles] p.text-muted b { font-weight: 600; }
 [data-tiles] p > .max-w-3\/4 { max-width: 100%; font-size: min(0.75rem, 12.5cqw); } /* the change stands alone: no word beside it to leave room for */
+
+/* Stop When Idle For (features/player/idleStop.ts): the page darkens with the music, then stays black and still. */
+[data-idle-cover] { position: fixed; inset: 0; z-index: 2147483000; pointer-events: auto; cursor: none; background: oklch(0 0 0); opacity: var(--idle-dark, 1); }
+:root:has([data-idle-cover="black"]) body * { animation-play-state: paused !important; }

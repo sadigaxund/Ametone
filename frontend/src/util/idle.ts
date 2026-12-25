@@ -20,6 +20,13 @@ export function onInput(fn: () => void): () => void {
   return () => inputListeners.delete(fn);
 }
 
+let resting = false;
+/** The visuals rest whatever else (the black page after the idle time). */
+export function restVisuals(on: boolean) {
+  resting = on;
+  useIdle.setState({ awake: !on && !document.hidden });
+}
+
 let started = false;
 /** Start listening once; safe to call from every user. */
 export function startIdle() {
@@ -27,7 +34,7 @@ export function startIdle() {
   started = true;
   const check = () => {
     const quiet = performance.now() - useIdle.getState().lastInput > REST_AFTER_MS;
-    const awake = !document.hidden && (document.hasFocus() || !quiet);
+    const awake = !resting && !document.hidden && (document.hasFocus() || !quiet);
     if (awake !== useIdle.getState().awake) useIdle.setState({ awake });
   };
   let lastNotified = 0;

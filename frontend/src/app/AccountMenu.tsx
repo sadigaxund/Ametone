@@ -1,9 +1,24 @@
 import { LogOut, UserRound } from "lucide-react";
 import { Avatar, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip } from "my-you-eye";
-import { pictureUrl, roleOf, serverLink, setServerLink, signOut } from "@/api";
+import { apiPost, pictureUrl, roleOf, serverLink, setServerLink, signOut, type AppConfig } from "@/api";
 import { ROLE_NAME } from "./roles";
 import { useConfig } from "./configStore";
 import { navigate } from "./router";
+
+type User = { id: string; name: string; role: string; picture?: string };
+
+/** Who is signed in: here, or, in an app that uses another server's library, with that server. */
+function whoIsIn(c: AppConfig | null): User | null {
+  if (c?.auth?.enabled) return c.auth.user;
+  return c?.library?.mode === "remote" && c.owner_auth?.enabled ? c.owner_auth.user : null;
+}
+
+/** Sign out where the account is. */
+async function signOutThere() {
+  if (useConfig.getState().config?.auth?.enabled) return signOutHere();
+  await apiPost("/remote/signout").catch(() => {});
+  await useConfig.getState().load();
+}
 
 /** Sign this device out: the session (cookie or app token) ends, then the page asks the server again. */
 export async function signOutHere() {
@@ -12,22 +27,22 @@ export async function signOutHere() {
   await useConfig.getState().load();
 }
 
-/** Settings › Account, scrolled into view. */
+/** Settings › Account (the sign-in row in Library, where the account is another server's), scrolled into view. */
 export function openAccount() {
   navigate("settings");
-  setTimeout(() => document.getElementById("settings-account")?.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
+  setTimeout(() => (document.getElementById("settings-account") ?? document.getElementById("settings-library"))?.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
 }
 
 /** The signed-in account's picture: its photo, or its initial. */
 export function AccountAvatar({ size = "sm" }: { size?: "sm" | "md" | "lg" }) {
-  const me = useConfig((s) => s.config?.auth?.user);
+  const me = useConfig((s) => whoIsIn(s.config));
   if (!me) return null;
   return <Avatar size={size} src={me.picture ? pictureUrl(me.id, me.picture) : undefined} alt="" fallback={me.name.slice(0, 1).toUpperCase()} />;
 }
 
 /** With sign-in on, the header ends with a divider and your picture; its menu has your name, role, Account and Sign Out. */
 export function AccountMenu() {
-  const me = useConfig((s) => (s.config?.auth?.enabled ? s.config.auth.user : null));
+  const me = useConfig((s) => whoIsIn(s.config));
   if (!me) return null;
   return (
     <>
@@ -47,7 +62,7 @@ export function AccountMenu() {
           </div>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={openAccount}><UserRound aria-hidden /> Account</DropdownMenuItem>
-          <DropdownMenuItem destructive onSelect={() => void signOutHere()}><LogOut aria-hidden /> Sign Out</DropdownMenuItem>
+          <DropdownMenuItem destructive onSelect={() => void signOutThere()}><LogOut aria-hidden /> Sign Out</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </>
