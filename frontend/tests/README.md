@@ -5,6 +5,7 @@ Node ESM scripts that drive a real browser (Playwright). Playwright is not a dep
 Scripts marked "own backend" start a backend on a free port with a throwaway library in a temp folder (needs ffmpeg and a Python with the backend's packages: `AMETONE_PYTHON`, default `python3`) and stop only that process. The others need a server you started yourself. Shared helpers: `guard-lib.mjs` (own backend, uploads) and `preview-probe-lib.mjs` (click-track probe).
 
 - `layout-equal-height.mjs [baseUrl]`: Audio effects and Metadata cards are always equal height (AGENTS.md layout rules). Server you started, default `http://localhost:8765`.
+- `look-and-width-check.mjs`: VIS-43, IMP-84, PLY-63, SET-52, SET-08, BDP-02: tabs in the middle at 1280 to 2560 px, custom tag boxes, the player's width at 100 to 200 %, slider knobs, lines in Display, no rain at first. Own backend.
 - `ply-16-swipe-away.mjs`: PLY-16, on a phone (390x844, touch) swiping the island from its left side to the right closes the player and clears the queue; a right-side start or a short swipe does not. Own backend.
 - `ply-15-close-at-end.mjs`: PLY-15, the player closes when the list runs out (last 2 s track played to its end). Own backend.
 - `handover-late-check.mjs [baseUrl]`: PLY-45, two devices with messages that come late, slow tracks or a lost connection (its own proxy): one tap gives sound and the player, the other device is silent, takeover and close still work. Needs `--demo`, Chromium, muted.

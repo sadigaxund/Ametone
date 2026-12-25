@@ -9,6 +9,17 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Changed
+- The page is wider on a computer: the Library's list takes the new room. The tabs stand in the middle of the window.
+- Custom tags: one box per tag, with no empty line under the values. The × is inside the box and takes less room.
+- Rain and Ripples are off until you turn them on. If you chose one before, it stays.
+- Settings › Display: lines only between subjects, not between a choice and its own options.
+- Sliders in Settings follow the pointer in place of jumping from step to step. Hue no longer lags.
+- Tinted reaches what was still grey: rows and Settings menu entries under the pointer, the play buttons of the Ambience mixes.
+
+### Fixed
+- The full-screen player had gaps at both sides with a large Interface Size on a computer.
+
 ## [2026.12.24] - 2026-12-25
 
 ### Upgrading

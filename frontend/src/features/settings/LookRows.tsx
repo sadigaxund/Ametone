@@ -45,22 +45,22 @@ export function LookRows({ look }: { look: MusicLook }) {
         </SettingsRow>
       )}
       <SettingsRow label={<InfoLabel info="How strongly it moves with the music while a track plays. Off at 0.">Reaction</InfoLabel>} description={<Desc>To the music.</Desc>}>
-        <Slider size="sm" aria-label="Reaction" min={0} max={1} step={0.05} value={p.reaction[look]} formatValue={pct} onValueChange={(v) => setBackdrop({ reaction: { ...p.reaction, [look]: v } })} />
+        <Slider size="sm" snap="release" aria-label="Reaction" min={0} max={1} step={0.05} value={p.reaction[look]} formatValue={pct} onValueChange={(v) => setBackdrop({ reaction: { ...p.reaction, [look]: v } })} />
       </SettingsRow>
       {look === "aurora" && (
         <>
           <SettingsRow label="Position" description={<Desc>Where the curtains sit.</Desc>}>
-            <Slider size="sm" aria-label="Position" min={0} max={1} step={0.05} value={p.auroraPosition} formatValue={pct} onValueChange={(auroraPosition) => setBackdrop({ auroraPosition })} />
+            <Slider size="sm" snap="release" aria-label="Position" min={0} max={1} step={0.05} value={p.auroraPosition} formatValue={pct} onValueChange={(auroraPosition) => setBackdrop({ auroraPosition })} />
           </SettingsRow>
           <SettingsRow label="Spread" description={<Desc>How far apart they stand.</Desc>}>
-            <Slider size="sm" aria-label="Spread" min={0} max={1} step={0.05} value={p.auroraSpread} formatValue={pct} onValueChange={(auroraSpread) => setBackdrop({ auroraSpread })} />
+            <Slider size="sm" snap="release" aria-label="Spread" min={0} max={1} step={0.05} value={p.auroraSpread} formatValue={pct} onValueChange={(auroraSpread) => setBackdrop({ auroraSpread })} />
           </SettingsRow>
         </>
       )}
       {look === "bars" && (
         <>
           <SettingsRow label="Height" description={<Desc>How high the tallest bar reaches.</Desc>}>
-            <Slider size="sm" aria-label="Height" min={0.1} max={0.6} step={0.05} value={p.barsHeight} formatValue={pct} onValueChange={(barsHeight) => setBackdrop({ barsHeight })} />
+            <Slider size="sm" snap="release" aria-label="Height" min={0.1} max={0.6} step={0.05} value={p.barsHeight} formatValue={pct} onValueChange={(barsHeight) => setBackdrop({ barsHeight })} />
           </SettingsRow>
           <SettingsRow label={<InfoLabel info="Bass at both sides and treble in the middle.">Mirrored</InfoLabel>} controlWidth="auto" htmlFor="bars-mirrored" description={<Desc>Two halves.</Desc>}>
             <Switch id="bars-mirrored" size="sm" checked={p.barsMirrored} onCheckedChange={(barsMirrored) => setBackdrop({ barsMirrored })} />

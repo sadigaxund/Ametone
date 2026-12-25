@@ -11,7 +11,7 @@
 
 /* Shell layout tokens shared with the player chrome. */
 :root {
-  --shell-max-w: 72rem;
+  --shell-max-w: 96rem;
   --np-panel-w: 20rem;
   --np-panel-right: max(1.5rem, calc((100% - var(--shell-max-w)) / 2 + 1.5rem));
   --player-bar-h: 0px;
@@ -86,8 +86,20 @@ html[data-stretch], html[data-stretch] body, html[data-stretch] #app-main { over
 
 /* The full-window player (features/player/FullPlayer.tsx): the page steps aside, so only the fog stays behind it.
    Up Next slides in from the right. */
-/* The phone's full-screen player has no line around it (my-you-eye's drawer draws one on every sheet). */
-[role="dialog"][data-player] { border-width: 0; }
+/* The full-screen player: no line around it (sadigaxund/my-you-eye#227) and as wide as the window (#228). */
+[role="dialog"][data-player] { border-width: 0; max-width: none; }
+@media (min-width: 40rem) { [role="dialog"][data-player] { border-radius: 0; } }
+
+/* A custom tag is one box: its two fields have no box of their own. */
+[data-tag-row] > [data-tag-name] { border-inline-end: 1px solid var(--color-border-subtle); }
+[data-tag-row] [data-tag-name] :is(div:has(> input), input) { height: 100%; }
+[data-tag-row] input, [data-tag-row] .flex-wrap:has(> input) { border-color: transparent !important; background: transparent !important; }
+[data-tag-row] [data-tag-name] input { color: var(--color-muted); }
+[data-tag-row] [data-tag-name] input:focus { color: var(--color-fg); }
+/* The tag field's own input takes no room until it is used (sadigaxund/my-you-eye#226). */
+[data-tag-row] .flex-wrap > input:not(:focus):not(:only-child) { min-width: 0; width: 0; flex: 0 0 0; margin-inline-start: -0.25rem; }
+[data-tag-row] > button { color: var(--color-muted); }
+[data-tag-row] > button:is(:hover, :focus-visible) { color: var(--color-fg); }
 .full-player-queue { transform: translateX(100%); transition: transform var(--duration-slow) var(--ease-standard); }
 .full-player-queue[data-open] { transform: none; }
 @media (prefers-reduced-motion: reduce) { .full-player-queue { transition: none; } }

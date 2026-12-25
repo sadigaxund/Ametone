@@ -31,7 +31,7 @@ export function AccountMenu() {
   if (!me) return null;
   return (
     <>
-      <span aria-hidden className="h-6 w-px shrink-0 bg-border" />
+      <span aria-hidden className="h-6 w-px shrink-0 bg-border group-data-[fit=full]/bar:hidden" />
       <DropdownMenu>
         <Tooltip content={me.name}>
           <DropdownMenuTrigger asChild>

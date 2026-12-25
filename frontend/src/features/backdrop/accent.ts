@@ -51,17 +51,28 @@ function apply(hue: number | null, palette: Rgb[] | null) {
 export const RGB_DEG_PER_S = 360 / 600;
 export const rgbHue = (ms = Date.now()) => ((ms / 1000) * RGB_DEG_PER_S) % 360;
 
+/** Dragging the Hue slider recolours the page this often at most: each change restyles all of it. */
+const HUE_EVERY_MS = 100;
+
 /** Applies the chosen colour to the whole page (mounted once, in the app shell and the guest page). */
 export function useAccent() {
   const still = usePerformance((s) => s.on);
   const accent = useBackdrop((s) => (still && s.accent === "rgb" ? "rain" : s.accent)); // RGB restyles the page every second
-  const hue = useBackdrop((s) => s.accentHue);
   const track = usePlayer((s) => s.track);
   const cover = accent === "cover" && track ? `${track.id}@${track.updated_at}` : "";
   useEffect(() => {
     if (accent === "custom") {
-      apply(hue, null);
-      return () => apply(null, null);
+      let last = 0, t = 0;
+      const step = () => { t = 0; last = performance.now(); apply(useBackdrop.getState().accentHue, null); };
+      step();
+      const off = useBackdrop.subscribe((s, was) => {
+        if (s.accentHue !== was.accentHue && !t) t = window.setTimeout(step, Math.max(0, last + HUE_EVERY_MS - performance.now()));
+      });
+      return () => {
+        off();
+        clearTimeout(t);
+        apply(null, null);
+      };
     }
     if (accent === "rgb") {
       const step = () => { if (!document.hidden) apply(rgbHue(), null); };
@@ -82,5 +93,5 @@ export function useAccent() {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `cover` stands for the track
-  }, [accent, hue, cover]);
+  }, [accent, cover]);
 }

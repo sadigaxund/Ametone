@@ -1,6 +1,6 @@
-// Rain behind the page (Settings > Display > Rain; this device). Steady by default (user pick).
+// Rain behind the page (Settings > Display > Rain; this device). Off by default.
 import { useSyncExternalStore } from "react";
-import { CUT_OFF, LOW_MEMORY } from "./lowMemory";
+import { CUT_OFF } from "./lowMemory";
 
 export const RAIN_LEVELS = ["off", "drizzle", "steady"] as const;
 export type RainLevel = (typeof RAIN_LEVELS)[number];
@@ -8,7 +8,7 @@ export type RainLevel = (typeof RAIN_LEVELS)[number];
 const KEY = "ametone.rain";
 const listeners = new Set<() => void>();
 
-const START: RainLevel = LOW_MEMORY ? "off" : "steady";
+const START: RainLevel = "off";
 let visit: RainLevel | null = CUT_OFF ? "off" : null;
 
 /** Rain for this visit only, never stored (a Shared list's Display, for its guests). */
@@ -40,7 +40,7 @@ export function setRain(level: RainLevel) {
   listeners.forEach((l) => l());
 }
 
-export const useRain = () => useSyncExternalStore((cb) => (listeners.add(cb), () => listeners.delete(cb)), read, () => "steady" as RainLevel);
+export const useRain = () => useSyncExternalStore((cb) => (listeners.add(cb), () => listeners.delete(cb)), read, () => START);
 
 /** The Rain chooser: Off, Drizzle, Steady. Ripples has its own switch and works with Steady only. */
 export const RAIN_OPTIONS = [

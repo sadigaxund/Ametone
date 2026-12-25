@@ -77,16 +77,17 @@ export function Topbar({ view }: Props) {
   useFit(box, `${view}:${tabs.length}:${selecting}`);
   return (
     <header data-pane="bar" className="pt-safe-top fixed inset-x-0 top-0 z-[var(--z-dropdown)] border-b border-border bg-surface-opaque">
-      <div ref={box} data-fit="full" data-topbar="" className="group/bar relative mx-auto flex h-[var(--topbar-h)] max-w-6xl items-center gap-3 px-3 sm:gap-6 sm:px-6">
+      <div ref={box} data-fit="full" data-topbar="" className="group/bar relative mx-auto flex h-[var(--topbar-h)] max-w-[var(--shell-max-w)] items-center gap-3 px-3 sm:gap-6 sm:px-6">
         {/* Tracks selected: the bar turns into the selection bar. */}
         {selecting ? <SelectionBar /> : <>
-        <div className="flex shrink-0 items-center gap-2.5">
+        {/* Every label fits: the two sides share the rest equally, so the tabs stand in the middle. */}
+        <div className="flex shrink-0 items-center gap-2.5 group-data-[fit=full]/bar:flex-1">
           {/* 36 px, the drop alone: at 24 px in its tile the bars blurred together. Its bars show what
               plays; a tap pauses and resumes everything. */}
           <NowPlayingLogo home={home} className="size-9" />
           <a href={home} className="font-display text-lg font-extrabold text-fg no-underline group-data-[fit=icons]/bar:sr-only group-data-[fit=tight]/bar:sr-only">Ametone</a>
         </div>
-        {/* Right-aligned in the same centred column as the logo, so both sit the same distance from the edges. */}
+        {/* Compact: at the right end. */}
         <NavList orientation="horizontal" indicator="slide" indicatorRounded aria-label="Main" className="ml-auto min-w-0">
           {tabs.map((t) => {
             const on = view === t.id;
@@ -102,7 +103,7 @@ export function Topbar({ view }: Props) {
             );
           })}
         </NavList>
-        <AccountMenu />
+        <div className="contents group-data-[fit=full]/bar:flex group-data-[fit=full]/bar:flex-1 group-data-[fit=full]/bar:justify-end"><AccountMenu /></div>
         </>}
       </div>
     </header>

@@ -20,7 +20,7 @@ export function SurfaceRows() {
       </SettingsRow>
       {surface !== "solid" && (
         <SettingsRow label="Glass Darkness" description={<Desc>It is always dark enough to read.</Desc>}>
-          <Slider size="sm" aria-label="Glass darkness" min={0} max={1} step={0.05} value={dark} formatValue={(v) => `${Math.round(v * 100)}%`} onValueChange={(d) => setSurface({ dark: d })} />
+          <Slider size="sm" snap="release" aria-label="Glass darkness" min={0} max={1} step={0.05} value={dark} formatValue={(v) => `${Math.round(v * 100)}%`} onValueChange={(d) => setSurface({ dark: d })} />
         </SettingsRow>
       )}
     </>

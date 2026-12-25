@@ -32,13 +32,14 @@ export const bgDraft = (bg?: ShareBg): BgDraft => ({
   look: bg?.look ?? "fog",
   settings: bg
     ? (Object.fromEntries(SETTING_KEYS.filter((k) => bg[k] !== undefined).map((k) => [k, bg[k]])) as ShareDisplay)
-    : ownAccent(),
+    : newLink(),
 });
 
-/** A new link starts with your own custom accent, if you use one, so the dialog opens in the colour you're in. */
-function ownAccent(): ShareDisplay {
-  const d = useBackdrop.getState();
-  return d.accent === "custom" ? { accent: "custom", accentHue: d.accentHue } : {};
+/** A new link starts without rain, and with your own custom accent if you use one. Older links without a rain setting have
+ *  Steady (DEFAULTS), so it is written down here. */
+function newLink(): ShareDisplay {
+  const d = useBackdrop.getState(), dry = { rain: "off", ripples: false } as const;
+  return d.accent === "custom" ? { ...dry, accent: "custom", accentHue: d.accentHue } : dry;
 }
 
 const toBase64 = (f: File) =>
@@ -138,8 +139,8 @@ export function ShareBackground({ value, onChange, pictureUrl }: { value: BgDraf
             <span className="min-w-0">Ripples <span className="text-muted">· with Steady rain</span></span>
             <Switch size="sm" aria-label="Ripples" checked={ripplesOn(s.rain, s.ripples)} disabled={s.rain !== "steady"} onCheckedChange={(ripples) => set({ ripples })} />
           </label>
-          {pic && <Stacked label="Blur"><Slider size="sm" aria-label="Blur" min={0} max={40} step={2} value={s.blur} onValueChange={(blur) => set({ blur })} /></Stacked>}
-          {pic && <Stacked label="Dim"><Slider size="sm" aria-label="Dim" min={0} max={0.9} step={0.05} value={s.dim} formatValue={(v) => `${Math.round(v * 100)}%`} onValueChange={(dim) => set({ dim })} /></Stacked>}
+          {pic && <Stacked label="Blur"><Slider size="sm" snap="release" aria-label="Blur" min={0} max={40} step={2} value={s.blur} onValueChange={(blur) => set({ blur })} /></Stacked>}
+          {pic && <Stacked label="Dim"><Slider size="sm" snap="release" aria-label="Dim" min={0} max={0.9} step={0.05} value={s.dim} formatValue={(v) => `${Math.round(v * 100)}%`} onValueChange={(dim) => set({ dim })} /></Stacked>}
           <Stacked label="Colour">
             <SegmentedControl fullWidth size="sm" aria-label="Colour" value={s.accent} onValueChange={(accent) => set({ accent })}
               options={opts<Colour>(["rain", "Native"], ["cover", "Cover"], ["rgb", "RGB"], ["custom", "Custom"])} />

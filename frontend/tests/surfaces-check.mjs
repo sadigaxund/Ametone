@@ -202,6 +202,21 @@ async function tinted() {
   };
   const [none, bars, frosted, picture] = [await ground("none", "tint"), await ground("bars", "tint"), await ground("bars", "frosted"), await ground("image", "tint")];
   check(none.red > 6 && bars.red > 6 && frosted.red < 0, `Tinted: the page takes a little of the colour, with and without a moving background (${none.red}, ${bars.red}, Frosted ${frosted.red})`);
+  // What was the theme's grey: a row under the pointer, an entry of the Settings menu under it, a mix's play mark.
+  await ground("none", "tint");
+  const row = t.p.locator("main [role=list] [data-pick-index]").nth(6);
+  await row.hover();
+  await sleep(300);
+  const paint = (l) => l.evaluate((e) => { const all = [e, ...e.querySelectorAll("*")].map((x) => getComputedStyle(x)).map((c) => `${c.backgroundColor} ${c.backgroundImage}`); return all.filter((c) => /oklch\([\d.]+ 0\.0[2-9]\d* 20[ )]/.test(c)).length; });
+  const parts = { "a row": await paint(row) };
+  await t.p.goto(`${srv.base}/#/settings`);
+  await t.p.locator("aside [data-current]").waitFor();
+  const entry = t.p.locator("aside nav a, aside nav button").nth(3);
+  await entry.hover();
+  await sleep(300);
+  parts["the menu"] = await paint(entry);
+  parts["a mix"] = await paint(t.p.locator("[data-mix-mark]").first());
+  check(Object.values(parts).every(Boolean), `Tinted: rows, the Settings menu and the mixes have the colour ${JSON.stringify(parts)}`);
   check(!picture.own, "Tinted over your own picture: the page's ground stays");
   await t.ctx.close();
   // No line around the full-screen player; the fields keep theirs.

@@ -78,7 +78,7 @@ const IMAGE_DEFAULTS: ImagePrefs = {
 const each = <T,>(f: (k: MusicLook) => T) => Object.fromEntries(MUSIC_LOOKS.map((k) => [k, f(k)])) as Record<MusicLook, T>;
 const DEFAULTS: BackdropPrefs = {
   look: LOW_MEMORY ? "none" : "fog", amount: each((k) => AMOUNT[k].v), reaction: each(() => 0.7), auroraPosition: 0.5, auroraSpread: 0.5,
-  waves: "eased", ridgeTrue: false, ridgeMirror: false, barsMirrored: false, barsHeight: 0.3, ripples: true, image: IMAGE_DEFAULTS, accent: "rain", accentHue: 300,
+  waves: "eased", ridgeTrue: false, ridgeMirror: false, barsMirrored: false, barsHeight: 0.3, ripples: false, image: IMAGE_DEFAULTS, accent: "rain", accentHue: 300,
 };
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 

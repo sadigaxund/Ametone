@@ -18,8 +18,8 @@ export function Row({ row, onUpdate, onRemove }: RowProps) {
   const key = row.key.trim();
   const suggest = useMemo(() => fieldSuggest(key), [key]);
   return (
-    <li className="flex min-w-0 items-start gap-2">
-      <div className="w-[33%] min-w-0 shrink-0">
+    <li data-tag-row="" className="flex min-w-0 items-stretch rounded-ui border border-border bg-bg">
+      <div data-tag-name="" className="w-[33%] min-w-0 shrink-0">
         <AutocompleteInput
           size="sm" aria-label="Tag key" placeholder="Name" value={row.key}
           onValueChange={(v) => onUpdate(row.id, { key: v })} suggest={tagKeySuggest} suggestOnEmpty={false}
@@ -31,7 +31,7 @@ export function Row({ row, onUpdate, onRemove }: RowProps) {
           onChange={(values) => onUpdate(row.id, { values })} suggest={suggest} suggestOnEmpty={false}
         />
       </div>
-      <Button type="button" variant="ghost" size="sm" aria-label={`Remove tag ${key || "row"}`} onClick={() => onRemove(row.id)}>
+      <Button type="button" variant="ghost" size="sm" className="h-auto w-8 shrink-0 px-0" aria-label={`Remove tag ${key || "row"}`} onClick={() => onRemove(row.id)}>
         <X aria-hidden />
       </Button>
     </li>
@@ -45,7 +45,7 @@ interface Props extends Pick<RowProps, "onUpdate" | "onRemove"> {
   onCopyFrom?: () => void;
 }
 
-/** Divider, "Custom tags" heading with Copy from… / + Add on the same line, then key (33%) | values | remove rows. */
+/** Divider, "Custom tags" heading with Copy from… / + Add on the same line, then one box per tag: key (33%) | values | remove. */
 export function CustomTagRows({ rows, onAdd, onUpdate, onRemove, onCopyFrom }: Props) {
   return (
     <section aria-label="Custom tags" className="flex min-w-0 flex-col gap-3">

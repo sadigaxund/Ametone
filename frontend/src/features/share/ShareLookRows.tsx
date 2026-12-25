@@ -28,7 +28,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 /** A slider under its label, from the look's value or the page's default. */
 function Row({ label, value, min = 0, max = 1, step = 0.05, format = pct, onChange }: { label: string; value: number; min?: number; max?: number; step?: number; format?: (v: number) => string; onChange: (v: number) => void }) {
-  return <Stacked label={label}><Slider size="sm" aria-label={label} min={min} max={max} step={step} value={value} formatValue={format} onValueChange={onChange} /></Stacked>;
+  return <Stacked label={label}><Slider size="sm" snap={step < 1 ? "release" : "step"} aria-label={label} min={min} max={max} step={step} value={value} formatValue={format} onValueChange={onChange} /></Stacked>;
 }
 
 /** The chosen look's settings behind "More" (SHR-14), with the names and ranges of Settings › Display (LookRows.tsx).

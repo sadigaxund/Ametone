@@ -91,7 +91,7 @@ export function AmbienceSection() {
                 onSelectedChange={() => pickMix(m.id)}
                 aria-label={`${on ? "Pause" : "Play"} ${m.name}`}
                 leading={
-                  <span className={`mr-1 grid size-10 shrink-0 place-items-center rounded-full ${on ? "bg-primary text-primary-fg" : "bg-fg/10"}`}>
+                  <span data-mix-mark="" className={`mr-1 grid size-10 shrink-0 place-items-center rounded-full ${on ? "bg-primary text-primary-fg" : "bg-fg/10"}`}>
                     {on ? <Pause aria-hidden className="size-4" /> : <Play aria-hidden className="size-4" />}
                   </span>
                 }
