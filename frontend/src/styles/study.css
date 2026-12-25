@@ -3,9 +3,9 @@
 .study-picture { position: relative; display: grid; place-items: center; background: oklch(0.2 0.02 240) center / cover no-repeat; color: oklch(1 0 0); isolation: isolate; }
 .study-picture::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(38rem 20rem at 50% 46%, oklch(0 0 0 / 0.5), transparent 75%), oklch(0 0 0 / 0.16); }
 .study-scene { min-height: clamp(19rem, 52dvh, 28rem); overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--radius-ui-lg); }
-/* On a computer the picture takes the height the cards leave, so they end where every page ends. */
+/* On a computer the picture takes the height the cards leave. The island's room is always free, so nothing moves when it comes. */
 @media (min-width: 64rem) {
-  .study-page { min-height: calc(100dvh - var(--topbar-h) - var(--spacing-safe-top) - 3.5rem); }
+  .study-page { min-height: calc(100dvh - var(--topbar-h) - var(--spacing-safe-top) - 1.5rem - 2 * var(--island-gap) - var(--island-h) - var(--spacing-safe-bottom)); }
   .study-scene { flex: 1; min-height: 22rem; }
 }
 .study-timer { display: flex; flex-direction: column; align-items: center; gap: 1.25rem; padding: 1rem; }
@@ -15,9 +15,6 @@
 .study-btn svg { width: 1.125rem; height: 1.125rem; }
 .study-btn:hover:not(:disabled) { background: oklch(0 0 0 / 0.68); }
 .study-btn:disabled { opacity: 0.45; cursor: default; }
-.study-main { width: 4.25rem; height: 4.25rem; border: 0; background: oklch(1 0 0); color: oklch(0.2 0.02 240); }
-.study-main svg { width: 1.625rem; height: 1.625rem; }
-.study-main:hover:not(:disabled) { background: oklch(0.93 0 0); }
 :is(.study-btn, .study-rounds, .study-leave, .study-tile):focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 .study-rounds { display: flex; align-items: center; justify-content: center; gap: 0.625rem; width: min(24rem, calc(100vw - 6rem)); min-height: 2.75rem; border-radius: var(--radius-ui); cursor: pointer; }
 .study-rounds svg { flex-shrink: 0; width: 1rem; height: 1rem; opacity: 0.6; }

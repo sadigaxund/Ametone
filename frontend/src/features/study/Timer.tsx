@@ -1,6 +1,6 @@
-import { BookOpen, Coffee, Minus, Pause, Plus, Square } from "lucide-react";
+import { BookOpen, Coffee, Minus, Plus, Square } from "lucide-react";
 import { Tooltip } from "my-you-eye";
-import { PlayIcon } from "@/features/player/PlayIcon";
+import { RoundPlay } from "@/features/player/RoundPlay";
 import { LIMITS, stepPref, useStudyPrefs } from "./prefs";
 import { Rounds } from "./Rounds";
 import { leftOf, roundsOf, skipPhase, stopSession, useStudy } from "./session";
@@ -29,8 +29,8 @@ export function Timer() {
       <div className="study-controls">
         {s && <Tooltip content="Stop Session"><button type="button" className="study-btn" aria-label="Stop Session" onClick={stopSession}><Square aria-hidden className="fill-current" /></button></Tooltip>}
         {s
-          ? <button type="button" className="study-btn study-main" data-keys-first aria-label={s.endsAt ? "Pause Session" : "Resume Session"} onClick={toggleTimer}>{s.endsAt ? <Pause aria-hidden className="fill-current" /> : <PlayIcon />}</button>
-          : <button type="button" className="study-btn study-main" aria-label="Start Session" onClick={begin}><PlayIcon /></button>}
+          ? <RoundPlay data-keys-first="" playing={!!s.endsAt} aria-label={s.endsAt ? "Pause Session" : "Resume Session"} onClick={toggleTimer} />
+          : <RoundPlay aria-label="Start Session" onClick={begin} />}
         {s && <Tooltip content={next}><button type="button" className="study-btn" aria-label={next} disabled={last} onClick={skipPhase}>{s.phase === "break" ? <BookOpen aria-hidden /> : <Coffee aria-hidden />}</button></Tooltip>}
       </div>
     </div>

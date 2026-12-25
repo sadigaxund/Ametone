@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Heart, Import, ListMusic, Pause, SkipBack, SkipForward } from "lucide-react";
-import { PlayIcon } from "@/features/player/PlayIcon";
+import { PlayIcon } from "./PlayIcon";
+import { RoundPlay } from "./RoundPlay";
 import { Button, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { useCanEdit } from "@/app/configStore";
@@ -31,14 +32,14 @@ export function PlayPauseButton({ size = "lg", round, bare }: { size?: "lg" | "i
   const playing = usePlayer((s) => s.playing);
   const loading = useLingering(usePlayer((s) => s.loading && s.playing), 250);
   const label = playing ? "Pause" : "Play";
+  if (round) return <Tooltip content={label}><RoundPlay playing={playing} blur={false} loading={loading} aria-label={label} data-keys-first="" onClick={togglePlay} /></Tooltip>;
   return (
     <Tooltip content={label}>
       <Button
         type="button"
         variant={bare ? "ghost" : "secondary"}
-        size={bare ? "icon" : round ? "icon-lg" : size}
-        shape={round ? "round" : "default"}
-        className={size === "lg" && !round && !bare ? "w-14 px-0" : undefined}
+        size={bare ? "icon" : size}
+        className={size === "lg" && !bare ? "w-14 px-0" : undefined}
         blur={false}
         loading={loading}
         aria-label={label}

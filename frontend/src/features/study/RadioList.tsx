@@ -33,7 +33,7 @@ export function RadioList() {
     : !searching && !rows.length ? "Search by name or kind of music, for example lofi" : "";
   return (
     <>
-      <Input size="sm" aria-label="Search stations" placeholder="Search stations" value={text} onChange={(e) => setText(e.target.value)} />
+      <Input aria-label="Search stations" placeholder="Search stations" value={text} onChange={(e) => setText(e.target.value)} />
       <ul aria-label={searching ? "Stations found" : "Your stations"} className="m-0 mt-2 h-64 list-none overflow-y-auto p-0">
         {note && <li className="px-2.5 py-2 text-sm text-muted" aria-live="polite">{note}</li>}
         {rows.map((s) => <ListRow key={s.id} name={s.name} about={"about" in s ? (s as Found).about : undefined} on={station?.id === s.id} onPick={() => pick(s)} onRemove={searching ? undefined : () => remove(s)} />)}

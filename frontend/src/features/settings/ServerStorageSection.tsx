@@ -41,7 +41,7 @@ export function ServerStorageSection() {
         ))}
       </div>
       {data?.same_drive ? (
-        <SettingsRow label="Hot Copies" controlWidth="auto" description={<Desc>Off: the cache is on the same drive as the library, so copies would not help.</Desc>}><span className="text-sm text-muted">Off</span></SettingsRow>
+        <SettingsRow label={<InfoLabel info="Copies of the tracks you play most, on a faster drive. The cache is on the same drive as the library, so they would not help.">Hot Copies</InfoLabel>} controlWidth="auto" description={<Desc>The cache is on the library&apos;s drive.</Desc>}><span className="text-sm text-muted">Off</span></SettingsRow>
       ) : (
         <SettingRow settingKey="hot_cache_gb" label="Hot Copies" help="Copies in the Cache, so the library drive can sleep." onSaved={refresh} short />
       )}

@@ -289,6 +289,15 @@ Everything new here and in Study follows the theme: Surfaces (Solid, Frosted, Cl
 
 Built with the simplest answer where nothing was drawn (docs/spec/study.md); to be confirmed or changed: the look of the station search, the goal set by a tap on it, the late bell on a locked phone, an opened song in Import, how a phone stops a session, the Library's panel, no server and a TV.
 
+To build once picked:
+
+- [ ] The big view can be dragged down to close, sliding like the full player.
+- [ ] More space between the time and the rounds with their buttons, in the tab and the big view (pick).
+- [ ] The big view without a second Pause: one line with the song, back and next instead of the island, or the island without its Pause (pick).
+- [ ] A way into the big view without starting a session: a button at the picture's top right (pick).
+- [ ] Five stations to start with, and back / next greyed out for Radio (to confirm).
+- [ ] Settings: the numbers under Storage & Offline in two equal columns, with or without a line between (pick); a tap on a row's text no longer flips its switch (to confirm).
+
 Left out, not decided: a line "What are you working on?" with subjects, and rounds as long as a playlist.
 
 ## Later

@@ -9,7 +9,7 @@ The tab between Library and Stats (`#/study`): a timer for focus and breaks over
 - **STY-03** Start opens the big view: the picture over the whole window, the time, the rounds, and stop, pause, on to the break (in a break: on to the next round; greyed out in the last round). The arrow at the top left, Esc and Back leave it and the timer runs on. The tab shows the same three buttons.
 - **STY-04** The time counts by the clock, also while the page is in the background or the phone sleeps. A page loaded again finds its session paused where it was.
 - **STY-05** Bell After Each Round, on at first: a singing bowl after each round and each break. On a locked phone with no sound playing it may come late, when the phone wakes the app.
-- **STY-06** On a computer the picture takes the height the cards leave, so the cards end where every page ends. The island lies over the page and changes no size.
+- **STY-06** On a computer the picture takes the height the cards leave, and the island's room under the cards is always free: with an island they show whole above it, and nothing changes size when it comes or goes.
 
 ## Pictures
 

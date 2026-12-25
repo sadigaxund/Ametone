@@ -36,8 +36,8 @@ export function LibraryPrefRows() {
   return (
     <>
       {can && <SettingsRow
-        label={<InfoLabel info="When a field has several values, for example two artists, they are saved in the file with this sign between them.">Tag Separator</InfoLabel>}
-        htmlFor="tag-separator" controlWidth="auto" description={<Desc>For the whole library. Changing it offers to write the tracks again.</Desc>}
+        label={<InfoLabel info="When a field has several values, for example two artists, they are saved in the file with this sign between them. When you change it, Ametone asks whether to write your tracks again.">Tag Separator</InfoLabel>}
+        htmlFor="tag-separator" controlWidth="auto" description={<Desc>For the whole library.</Desc>}
       >
         {/* Up to 5 characters: a small box beside the label at every width. */}
         <div className="w-20" data-short><SeparatorField id="tag-separator" /></div>

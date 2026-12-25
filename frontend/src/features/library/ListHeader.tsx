@@ -5,10 +5,10 @@ import type { ReactNode } from "react";
 import { NO_FOLDER_PICKER, usePickers } from "@/api/local/pickers";
 import { canSaveToFolder, notInFolder, saveToFolder } from "./saveToFolder";
 import { ArrowDownToLine, ChevronRight, Pencil, Pin, Share2, Shuffle, FolderDown } from "lucide-react";
-import { PlayIcon } from "@/features/player/PlayIcon";
+import { RoundPlay } from "@/features/player/RoundPlay";
 import { FollowMark } from "@/features/share/follow";
 import { openShare, type ShareTarget } from "@/features/share/ShareDialog";
-import { AmbientBackdrop, Button, ButtonGroup, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ScrollArea, Tooltip } from "my-you-eye";
+import { AmbientBackdrop, ButtonGroup, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ScrollArea, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { playList, playShuffled } from "@/features/player";
 import { toggleKeep, useIsKept, useKeepAvailable, useKeptFraction, useKeptProgress, useKeptWhy } from "@/features/offline/keep";
@@ -157,9 +157,7 @@ export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover,
           <div className="ml-auto flex items-center gap-2">
             {!noPlay && (
               <Tooltip content="Play">
-                <Button variant="secondary" shape="round" size="icon-lg" aria-label={`Play ${title}`} disabled={n === 0} onClick={() => playList(tracks, 0, title, { shuffle: false })}>
-                  <PlayIcon />
-                </Button>
+                <RoundPlay aria-label={`Play ${title}`} disabled={n === 0} onClick={() => playList(tracks, 0, title, { shuffle: false })} />
               </Tooltip>
             )}
           </div>

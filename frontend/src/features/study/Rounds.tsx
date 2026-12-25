@@ -27,7 +27,6 @@ export function Rounds() {
         <StepRow k="focus" label="Focus" show={(m) => `${m} min`} />
         <StepRow k="rest" label="Break" show={(m) => `${m} min`} />
         <StepRow k="rounds" label="Rounds" show={String} />
-        {s && <p className="m-0 mt-2 text-xs text-muted">New lengths count from the next round.</p>}
       </PopoverContent>
     </Popover>
   );

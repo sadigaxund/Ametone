@@ -6,6 +6,7 @@ import { useOfflinePrefs, type KeptItem } from "@/features/offline/prefs";
 import { toggleKeep } from "@/features/offline/keep";
 import { useOffline, type TrackStatus } from "@/features/offline/store";
 import { fmtBytes, plural } from "./format";
+import { InfoLabel } from "./InfoLabel";
 import { KeptPicker } from "./KeptPicker";
 
 const ICON: Record<KeptItem["kind"], typeof Music> = { track: Music, playlist: ListMusic, album: Disc3, artist: User, favorites: Heart, group: Tag };
@@ -30,14 +31,14 @@ export function KeptList() {
   return (
     <div className="flex min-w-0 flex-col py-2">
       <div className="flex min-w-0 items-center gap-2 py-1">
-        <span className="text-sm font-semibold">Kept Offline</span>
+        <span className="text-sm font-semibold"><InfoLabel info="Press Add, or choose Keep offline in the menu of a song, playlist, album or artist.">Kept Offline</InfoLabel></span>
         <Button variant="secondary" size="sm" className="ms-auto" onClick={() => setPicking(true)}>
           <Plus aria-hidden /> Add
         </Button>
       </div>
       {/* Always here, so nothing under it moves. */}
       <p className="m-0 flex items-center gap-2 pb-2 text-xs text-muted">
-        <ArrowDownToLine aria-hidden className="size-4 shrink-0" /> {kept.length ? now : 'Nothing kept yet. Add items here, or choose "Keep offline" in a menu.'}
+        <ArrowDownToLine aria-hidden className="size-4 shrink-0" /> {kept.length ? now : "Nothing kept yet."}
       </p>
       {kept.map((k) => {
         const Icon = ICON[k.kind];
