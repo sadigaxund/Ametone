@@ -192,6 +192,27 @@ def kind(url: str) -> str:
     return ""
 
 
+def owner(url: str) -> str:
+    """The id of the source a link belongs to, from its address, or "" when none knows it."""
+    if not url or not isinstance(url, str):
+        return ""
+    for s in active():
+        try:
+            if s.item_id(url.strip()) is not None:
+                return s.id
+        except ValueError:  # its own link, but broken
+            return s.id
+        except Exception:
+            pass
+        try:
+            fn = getattr(s, "is_list", None)
+            if callable(fn) and fn(url.strip()) is not None:
+                return s.id
+        except Exception:
+            pass
+    return ""
+
+
 def fetch_to_cache(url: str, cache_dir: str, progress_cb: Optional[Callable[[float], None]] = None) -> str:
     """The item's audio in cache_dir as <item id>.<ext>, downloaded once (one download per item at a time)."""
     from .render import find_cache_file, get_video_lock, is_partial_download

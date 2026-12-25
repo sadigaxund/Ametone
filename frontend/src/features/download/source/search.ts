@@ -3,11 +3,11 @@ import { useConfig } from "@/app/configStore";
 import { toastError, toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { useSource } from "@/stores/downloadSource";
-import { busy, runSearch } from "./actions";
+import { busy, openLink } from "./actions";
 import { keepSearch } from "./keptSearch";
 
 /** A link (to hand to the source plugins) rather than search terms: a scheme, or a host with a path. */
-const looksLikeLink = (s: string) => /^[a-z][\w+.-]*:\/\//i.test(s) || /^[\w-]+(\.[\w-]+)+\/\S*$/.test(s);
+export const looksLikeLink = (s: string) => /^[a-z][\w+.-]*:\/\//i.test(s) || /^[\w-]+(\.[\w-]+)+\/\S*$/.test(s);
 
 async function keywordSearch(q: string) {
   useSource.getState().patch({ results: [], noResults: "", dropHidden: true });
@@ -43,7 +43,7 @@ export function submitSearch() {
   }
   if (looksLikeLink(q)) {
     keepSearch(null);
-    return void runSearch(q);
+    return openLink(q);
   }
   const sources = useConfig.getState().config?.sources ?? [];
   if (!sources.some((s) => s.search)) {

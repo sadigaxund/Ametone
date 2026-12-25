@@ -1,5 +1,6 @@
 // What the system hands to the app. The desktop: an audio file. Android (`window.ametoneOpenLink`, `ametoneOpenFile`, `AmetoneLinks.pending()`): share links open
-// their guest page, also from Import's link field, and an audio file plays (openedFile.ts).
+// their guest page, also from Import's link field, any other link shared to the app opens in Import (takeLink.ts), and
+// an audio file plays (openedFile.ts).
 import { REMOTE_PAGE } from "./appBuild";
 import { desktop } from "./desktop";
 import { navigate } from "./router";
@@ -21,7 +22,7 @@ export function openShareLink(text: string): boolean {
   return true;
 }
 
-type Links = { pending?: () => Promise<{ url?: string | null; file?: string | null }> };
+type Links = { pending?: () => Promise<{ url?: string | null; text?: string | null; file?: string | null }> };
 const native = () => (globalThis as { Capacitor?: { Plugins?: { AmetoneLinks?: Links } } }).Capacitor?.Plugins?.AmetoneLinks;
 
 export function installOpenLinks() {
@@ -30,8 +31,10 @@ export function installOpenLinks() {
     void desktop.fileWaiting?.().then((yes) => yes && takeFile("desktop"));
     return;
   }
-  const w = window as { ametoneOpenLink?: (url: string) => boolean; ametoneOpenFile?: (uri: string) => boolean };
+  const w = window as { ametoneOpenLink?: (url: string) => boolean; ametoneOpenText?: (text: string) => boolean; ametoneOpenFile?: (uri: string) => boolean };
   w.ametoneOpenLink = openShareLink;
+  const text = (t: string) => void import("./takeLink").then((m) => m.takeSharedText(t));
+  w.ametoneOpenText = (t) => { text(t); return true; };
   w.ametoneOpenFile = (uri) => { takeFile(uri); return true; };
-  void native()?.pending?.().then((r) => { if (r?.url) openShareLink(r.url); if (r?.file) takeFile(r.file); }).catch(() => {});
+  void native()?.pending?.().then((r) => { if (r?.url) openShareLink(r.url); if (r?.text) text(r.text); if (r?.file) takeFile(r.file); }).catch(() => {});
 }

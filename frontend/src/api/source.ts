@@ -66,9 +66,10 @@ export const sourceSearch = (q: string, source?: string) =>
 export const searchSource = (url: string) => apiGet<SourceInfo>("/search", { query: { url } });
 /** The tracks of a link to several, to pick from; `results: null` when it names one track. `total`: how many it holds
  *  when only the first are here. 410: private or gone. */
-/** "list" or "one" from the link's address alone, "" when no plugin tells; quick, so it waits at most 2 s. */
+/** "list" or "one" from the link's address alone, "" when no plugin tells, and the source it belongs to (older servers
+ *  do not say); quick, so it waits at most 2 s. */
 export const sourceKind = (url: string) =>
-  apiGet<{ kind: "list" | "one" | "" }>("/source-kind", { query: { url }, signal: AbortSignal.timeout(2000) });
+  apiGet<{ kind: "list" | "one" | ""; source?: string }>("/source-kind", { query: { url }, signal: AbortSignal.timeout(2000) });
 export const sourceItems = (url: string) =>
   apiGet<{ results: SourceSearchResult[] | null; total?: number }>("/source-items", { query: { url }, patient: true });
 export const getCacheStatus = (url: string) =>

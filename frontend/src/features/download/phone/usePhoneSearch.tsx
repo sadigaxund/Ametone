@@ -7,9 +7,12 @@ import { phonePlugin, type PhoneAudio } from "@/api/local/native";
 import { NO_FOLDER_PICKER, usePickers } from "@/api/local/pickers";
 import { isPhoneLibrary } from "@/api/server";
 import { musicFolderPath } from "@/api/local/library";
+import { useConfig } from "@/app/configStore";
 import { toastFail } from "@/app/toastFail";
 import { PhoneAudioRow } from "./PhoneAudioRow";
 import { openPhoneFile } from "./phoneImport";
+import { openLink } from "../source/actions";
+import { looksLikeLink } from "../source/search";
 
 const ALL_KEY = "ametone.phoneSearch.all";
 
@@ -55,6 +58,12 @@ export function usePhoneSearch(active: boolean): PhoneSearch {
   // Files already in the Music Folder are in the library: left out of the search.
   const exclude = async () => { const f = await musicFolderPath(); return f ? [f] : []; };
   const search = (everything = all) => run(async () => setResults((await p!.listAudio({ query: query.trim(), exclude: await exclude(), all: everything })).files));
+  // A link is no search of the phone: it goes to the source it belongs to.
+  const submit = () => {
+    if (!looksLikeLink(query.trim())) return void search();
+    openLink(query.trim());
+    if (useConfig.getState().config?.sources?.length) setQuery("");
+  };
   const pickKind = (v: "music" | "all") => {
     const everything = v === "all";
     setAll(everything);
@@ -98,10 +107,10 @@ export function usePhoneSearch(active: boolean): PhoneSearch {
         value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search this phone"
         placeholder="Title, artist, album or file name"
         leading={<Smartphone aria-hidden className="size-4 text-muted" />}
-        onKeyDown={(e) => { if (e.key === "Enter") void search(); }}
+        onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
         trailing={
           <span className="flex">
-            <Button type="button" variant="secondary" size="icon-sm" loading={busy} aria-label="Search this phone" onClick={() => void search()}><ArrowRight aria-hidden /></Button>
+            <Button type="button" variant="secondary" size="icon-sm" loading={busy} aria-label="Search this phone" onClick={submit}><ArrowRight aria-hidden /></Button>
           </span>
         }
       />

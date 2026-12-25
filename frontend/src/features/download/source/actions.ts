@@ -21,6 +21,26 @@ export const busy = (b: boolean) => useSource.getState().patch({ busy: b });
 
 let linkSeq = 0;
 
+/** The source picker moves to the source a pasted or shared link belongs to: from This Phone to a server source at once,
+ *  then to the one the server names. A source picked meanwhile stays. */
+async function pickSourceOf(url: string) {
+  const cfg = useConfig.getState().config, sources = cfg?.sources ?? [];
+  const picked = () => useSource.getState().searchSource;
+  if (sources[0] && !sources.some((s) => s.id === picked())) useSource.getState().patch({ searchSource: sources[0].id });
+  if (sources.length < 2 || !hasFeature(cfg, "source-kind")) return;
+  const before = picked();
+  const { source } = await sourceKind(url).catch(() => ({ source: "" }));
+  if (source && picked() === before && sources.some((s) => s.id === source)) useSource.getState().patch({ searchSource: source });
+}
+
+/** A pasted or shared link: opened by the source it belongs to, whichever is picked. */
+export function openLink(url: string) {
+  if (openShareLink(url)) return;
+  if (!useConfig.getState().config?.sources?.length) return void toastError("Links need a server with a source plugin");
+  void pickSourceOf(url);
+  return void runSearch(url);
+}
+
 /** Resolve a link through its source plugin. The editor opens at once and fills in when the plugin answers, keeping what
  *  was typed. A link to several shows its tracks as results; a failure goes back to the search with the link. */
 export async function runSearch(url: string) {

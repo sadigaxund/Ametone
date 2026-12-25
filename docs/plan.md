@@ -285,6 +285,9 @@ Everything new here and in Study follows the theme: Surfaces (Solid, Frosted, Cl
 
 
 
+- [x] **A link in Import finds its source by itself.** Also with This Phone picked: it goes to the server, and the picker moves to its source. Without a source a message says what links need.
+- [x] **Links shared to the Android app open in Import**, as if pasted, with "Import to Ametone" among the share sheet's suggestions. Unsaved work in Import is asked about first ("Discard your changes?"). No "Open in" for other sites' links.
+
 ## Study
 
 Built with the simplest answer where nothing was drawn (docs/spec/study.md); to be confirmed or changed: the look of the station search, the goal set by a tap on it, the late bell on a locked phone, an opened song in Import, how a phone stops a session, the Library's panel, no server and a TV.

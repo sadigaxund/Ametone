@@ -17,6 +17,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Stats: a Study section with the time studied, rounds, days in a row, your longest day, every day of the year and the hours. The time is kept on the server per account, so it adds up over your devices.
 - Settings › Playback › Stop When Idle For: for when you fall asleep without a sleep timer. After 1 to 4 hours without a touch the music fades out and the page goes black. Off until you pick a time.
 - The desktop app shows your account's picture in the header, at the far right.
+- Android: share a link from another app to Ametone and it opens in Import, as if pasted. With a song still open there it asks first. "Import to Ametone" can also show among the share sheet's suggestions, when Android picks it.
 
 ### Changed
 - A press on your picture in the header opens Settings › Account at once, with no menu between. Sign Out is there.
@@ -34,6 +35,8 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - All tags look the same, and a long tag name wraps to a second line in place of being cut.
 
 ### Fixed
+- Import in the Android app: a link typed while This Phone was picked searched the phone and found nothing. It now goes to its source, and the source picker moves there.
+- Import on a phone: the source picker's buttons fill the row again.
 - Import: Save showed "50%" on a phone before it was pressed.
 - Computer: opening a menu or a dialog moved the header, the island and the player panel a little to the right.
 - Selectors such as Week, Month, Year, All: the chosen part had a shadow that made it look lower than it is.

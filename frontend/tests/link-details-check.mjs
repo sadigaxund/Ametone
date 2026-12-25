@@ -153,7 +153,7 @@ check((await library()).length === before, "and the library keeps its count");
   check(!(await p.locator(".full-player").isVisible()) && (await p.evaluate(() => location.hash)) === "#/library", "Back goes to the page before, not the player", await p.evaluate(() => location.hash));
 }
 {
-  await p.getByText("Song 2", { exact: true }).click();
+  await p.getByRole("button", { name: /^Song 2/ }).first().click();
   await p.getByRole("button", { name: "Open Player" }).first().click();
   await p.getByRole("button", { name: "Artists: Earth, Wind & Fire, Guest" }).click();
   await p.getByRole("menuitem", { name: "Guest" }).click();

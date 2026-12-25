@@ -114,8 +114,9 @@ def source_items(url: str = Query(..., description="A link a source plugin handl
 
 @router.get("/source-kind")
 def source_kind(url: str = Query(..., description="A link a source plugin handles")):
-    """Whether a link names a list ("list") or one track ("one"), from the address alone; "" when no plugin tells."""
-    return {"kind": sources.kind(url)}
+    """Whether a link names a list ("list") or one track ("one"), from the address alone; "" when no plugin tells.
+    `source`: the plugin it belongs to, "" when none."""
+    return {"kind": sources.kind(url), "source": sources.owner(url)}
 
 
 @router.get("/progress/{session_id}")

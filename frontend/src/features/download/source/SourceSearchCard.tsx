@@ -67,7 +67,7 @@ export function SourceSearchCard() {
         // The control scrolls itself: inside a ScrollArea it shrank to the card's width and cut the names.
         <SegmentedControl
           size="sm" scrollable fade aria-label="Source" value={onPhone ? PHONE_SOURCE : current!.id} onValueChange={(searchSource) => patch({ searchSource })}
-          options={entries.map((s) => ({ value: s.id, label: s.name }))} className="self-start max-sm:w-full max-sm:[&>button]:grow"
+          options={entries.map((s) => ({ value: s.id, label: s.name }))} className="self-start max-sm:w-full max-sm:[&>label]:grow"
         />
       )}
       {onPhone ? phone.below : <SearchResults />}

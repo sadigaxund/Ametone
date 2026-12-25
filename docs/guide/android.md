@@ -25,6 +25,11 @@ track's menu. They play from there, but are not in the rest of the library. **Re
 **Resolve** puts it into the library as it is, and **Resolve All** does that with all of them. Until then
 it has no Favorite, Share or Add To.
 
+**Links:** with a server that has a source plugin, paste a link into the Search field, whichever source is picked, or
+share it to Ametone from another app's share menu. It opens in Import. With a song still open there, Ametone asks before
+it replaces it. Android may also suggest **Import to Ametone** in the share menu; it chooses these by
+what you use. The same entry in the app icon's long-press menu opens Import.
+
 **Other audio files:** tap one in a file manager or a chat and choose Ametone. It plays at once and is not added to
 anything. The Import button beside the title opens it in Import.
 
