@@ -268,7 +268,7 @@ The Android app on Google Play, without ads. Start on the owner's word.
 
 ## Settings
 
-- [ ] **A simpler Backup row** (Settings › Library on the phone, `settings/PhoneLibrarySection.tsx`). Its four sentences under the label make it the wordiest row there. Wanted: at most one short line in view, the rest behind an (i) badge (what the file holds, that the music stays in its folders, that Android keeps its own backup). On a device without file pickers the buttons stay greyed in place and the reason stays in view (PHN-39). Mocks first.
+- [ ] **A simpler Backup row** (Settings › Library on the phone, `settings/PhoneLibrarySection.tsx`). Three sentences stand under its label. Wanted: at most one short line in view, the rest behind an (i) badge (what the file holds, that the music stays in its folders, that Android keeps its own backup). On a device without file pickers the buttons stay greyed in place and the reason stays in view (PHN-39). Mocks first.
 
 ## Later
 
