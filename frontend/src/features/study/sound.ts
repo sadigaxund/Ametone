@@ -2,6 +2,7 @@
 // player keeps its track and place. `wanted`: the island's Pause clears it, the timer's Pause does not.
 import { create } from "zustand";
 import { artistText, trackTitle, type LibraryItem } from "@/api";
+import { quietFor, soundStarts, soundStops, watchElement } from "@/app/sounds";
 import { toastError } from "@/app/toast";
 import { mixById, MIXES } from "@/features/ambient/mixes";
 import { useAmbientPrefs } from "@/features/ambient/prefs";
@@ -40,10 +41,13 @@ let list: { id: string; tracks: LibraryItem[]; at: number } | null = null;
 let mixNow: string | null = null;
 
 const set = (patch: Partial<StudySound>) => useStudySound.setState(patch);
+useStudySound.subscribe((s, p) => {
+  if (s.playing !== p.playing) (s.playing ? soundStarts : soundStops)("study");
+});
 
 function element(): HTMLAudioElement {
   if (el) return el;
-  const a = (el = new Audio());
+  const a = (el = watchElement(new Audio()));
   a.addEventListener("playing", () => { tries = 0; set({ playing: true, loading: false }); });
   a.addEventListener("waiting", () => set({ loading: true }));
   a.addEventListener("ended", () => (useStudySound.getState().kind === "playlist" ? stepSound(1) : broke()));
@@ -83,17 +87,13 @@ function silence(seconds: number) {
   });
 }
 
-let quietOthers = () => {};
-/** What pauses the player, Import's preview and Background Sound before Study sounds. */
-export const onStudySounds = (fn: () => void) => void (quietOthers = fn);
-
 async function play() {
   const p = useStudyPrefs.getState(), kind = p.sound;
   const was = useStudySound.getState();
   if (kind === "none") return endSound();
   silence(FADE_S);
   const my = gen;
-  quietOthers();
+  quietFor("study");
   const start = async (url: string) => {
     const a = element();
     if (my !== gen) return;

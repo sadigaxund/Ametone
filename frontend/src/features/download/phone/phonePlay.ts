@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { audioUrl } from "@/api";
 import { fileSrc } from "@/api/local/native";
 import { sessionHolds } from "@/app/sessionGate";
-import { pauseAudio } from "@/features/player/engine";
+import { addSound, soundStarts, soundStops, watchElement } from "@/app/sounds";
 import { useMeta } from "@/stores/downloadMeta";
 import { useEditTrack } from "@/stores/editTrack";
 import { usePhoneImport } from "@/stores/phoneImport";
@@ -15,11 +15,14 @@ export const usePhonePlay = create<{ playing: boolean }>(() => ({ playing: false
 let el: HTMLAudioElement | null = null;
 let meter: ReturnType<typeof meterElement> | null = null;
 
+addSound("phone", { giveWay: () => el?.pause() });
+
 /** Stop and let go of the file: the next one plays its own audio. */
 export function stopPhonePlay() {
   el?.pause();
   meter?.close();
   el = meter = null;
+  soundStops("phone");
   usePhonePlay.setState({ playing: false });
 }
 
@@ -29,11 +32,11 @@ export function togglePhonePlay() {
   if (!el) {
     const src = ed?.phone ? audioUrl(ed.detail) : file && fileSrc(file.uri);
     if (!src) return;
-    const mine = (el = new Audio(src));
+    const mine = (el = watchElement(new Audio(src)));
     // The logo and the backdrop follow it; its own play / pause events keep the button true.
     meter = meterElement(mine, () => { if (mine.paused) togglePhonePlay(); });
-    mine.onplay = () => { usePhonePlay.setState({ playing: true }); pauseAudio(); }; // one player audible at a time
-    mine.onpause = mine.onended = () => usePhonePlay.setState({ playing: false });
+    mine.onplay = () => { usePhonePlay.setState({ playing: true }); soundStarts("phone"); };
+    mine.onpause = mine.onended = () => { usePhonePlay.setState({ playing: false }); if (el === mine) soundStops("phone"); };
   }
   if (el.paused) void el.play();
   else el.pause();

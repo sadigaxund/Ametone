@@ -1,6 +1,7 @@
 // Study's timer: rounds of focus with breaks between them. It counts by the clock (`endsAt`), so a page that slept is right
 // again at its next tick. A page loaded again finds its session paused where it was.
 import { create } from "zustand";
+import { soundAway } from "@/app/sounds";
 import { audio, buffer } from "@/features/ambient/voice";
 import { addRound, addTime } from "./log";
 import { useStudyPrefs } from "./prefs";
@@ -82,7 +83,7 @@ function after(s: Session, at: number): Session | null {
 }
 
 async function ring() {
-  if (!useStudyPrefs.getState().bell) return;
+  if (!useStudyPrefs.getState().bell || soundAway()) return;
   const { ctx } = audio();
   if (ctx.state !== "running") await ctx.resume().catch(() => {});
   const b = await buffer("bell").catch(() => null);

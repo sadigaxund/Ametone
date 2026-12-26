@@ -3,9 +3,9 @@
 import { sendReport } from "@/api/server";
 import { create } from "zustand";
 import { useConfig } from "@/app/configStore";
+import { addSound, othersSound, soundAway, soundStarts, soundStops, useSounds } from "@/app/sounds";
 import { useIdleStop } from "@/features/player/idleStop";
 import { usePlayer } from "@/stores/playerStore";
-import { usePreview } from "@/stores/previewStore";
 import { onInput, startIdle } from "@/util/idle";
 import { mixById, MIXES } from "./mixes";
 import { setAmbientPrefs, useAmbientPrefs } from "./prefs";
@@ -37,7 +37,7 @@ export const useAmbient = create<AmbientState>(() => ({
 
 let voice: Voice | null = null;
 let music = false;
-let study = false;
+let call = false; // the system took the sound: silent until it comes back or a mix is picked
 let backTimer: ReturnType<typeof setTimeout> | undefined;
 let nextTimer: ReturnType<typeof setTimeout> | undefined;
 let idleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -67,7 +67,7 @@ let seq = 0;
 /** Make what plays match what should: the current mix, or silence. */
 async function apply(fade: number) {
   const prefs = useAmbientPrefs.getState(), st = useAmbient.getState();
-  const want = prefs.on && !music && !st.idled && !st.held ? st.current : null;
+  const want = prefs.on && !music && !call && !st.idled && !st.held ? st.current : null;
   if ((voice?.mix.id ?? null) === want) return;
   const my = ++seq;
   clearTimeout(nextTimer);
@@ -75,6 +75,7 @@ async function apply(fade: number) {
     // The output stays open while silent: in Firefox, closing and reopening it froze the whole browser for seconds.
     voice?.stop(music ? OUT_FOR_MUSIC : fade);
     voice = null;
+    soundStops("background");
     heardNow(null);
     useAmbient.setState({ playing: null, waiting: "" });
     return;
@@ -95,6 +96,7 @@ async function apply(fade: number) {
   keepOnly([mix, mixById(st.current)]);
   useAmbient.setState({ playing: next ? want : null, waiting: "" });
   heardNow(next ? want : null);
+  (next ? soundStarts : soundStops)("background");
   scheduleNext();
   armIdle();
 }
@@ -134,6 +136,7 @@ function setMusic(on: boolean) {
   } else if (music) {
     backTimer = setTimeout(() => {
       music = false;
+      call = soundAway(); // the music was paused by a call: this does not come in its place
       useAmbient.setState({ idled: useIdleStop.getState().stopped }); // the music stopped by itself, nobody is there
       void apply(BACK_FADE);
     }, BACK_AFTER_MS);
@@ -149,6 +152,7 @@ export function pickMix(id: string) {
     useAmbient.setState({ held: true });
     return void apply(PICK_FADE);
   }
+  call = false;
   setAmbientPrefs({ on: true, mix: id });
   shuffleBag = [];
   useAmbient.setState({ current: id, held: false, idled: false });
@@ -157,11 +161,13 @@ export function pickMix(id: string) {
 
 /** Hold the sound (the logo's pause, app/NowPlayingLogo.tsx) or let it play again where it would. */
 export function holdAmbient(on: boolean) {
+  call = false;
   useAmbient.setState({ held: on });
   void apply(PICK_FADE);
 }
 
 export function setAmbientOn(on: boolean) {
+  call = false;
   setAmbientPrefs({ on });
   useAmbient.setState({ held: false, idled: false, current: useAmbientPrefs.getState().mix });
   void apply(PICK_FADE);
@@ -174,13 +180,8 @@ if (import.meta.hot)
     voice?.stop(0.2);
   });
 
-const isMusic = () => study || usePlayer.getState().playing || usePreview.getState().playing;
-/** Study's sound has the ears: Background Sound waits as it does for music. */
-export function holdForStudy(on: boolean) {
-  if (study === on) return;
-  study = on;
-  if (started) setMusic(isMusic());
-}
+const isMusic = () => usePlayer.getState().playing || othersSound();
+const forCall = (on: boolean) => { call = on; void apply(on ? 0.1 : BACK_FADE); };
 
 let started = false;
 /** Start following the music, the settings and the input. Called once from the app shell. */
@@ -190,7 +191,8 @@ export function startAmbient() {
   startIdle();
   music = isMusic();
   usePlayer.subscribe((s, p) => s.playing !== p.playing && setMusic(isMusic()));
-  usePreview.subscribe((s, p) => s.playing !== p.playing && setMusic(isMusic()));
+  useSounds.subscribe((s, p) => othersSound(s) !== othersSound(p) && setMusic(isMusic()));
+  addSound("background", { giveWay: () => {}, call: { pause: () => forCall(true), resume: () => forCall(false) } });
   useAmbientPrefs.subscribe((s, p) => {
     if (s.volume !== p.volume && voice) setVolume(s.volume);
     if (s.order !== p.order || s.every !== p.every) scheduleNext();

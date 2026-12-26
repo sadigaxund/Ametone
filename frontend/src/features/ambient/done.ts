@@ -1,7 +1,7 @@
 // The download-finished sound, through Background Sound's audio context but not its volume, and only while no track or
 // preview plays. It does not depend on Background Sound being on.
+import { soundAway, useSounds } from "@/app/sounds";
 import { usePlayer } from "@/stores/playerStore";
-import { usePreview } from "@/stores/previewStore";
 import { useAmbientPrefs } from "./prefs";
 import { audio, buffer } from "./voice";
 
@@ -9,7 +9,7 @@ import { audio, buffer } from "./voice";
 export async function playDoneSound(sample = false) {
   const prefs = useAmbientPrefs.getState();
   if (prefs.doneSound === "off" && !sample) return;
-  const busy = () => !sample && (usePlayer.getState().playing || usePreview.getState().playing);
+  const busy = () => soundAway() || (!sample && (usePlayer.getState().playing || useSounds.getState().on.includes("preview")));
   if (busy()) return;
   const { ctx } = audio();
   if (ctx.state !== "running") {

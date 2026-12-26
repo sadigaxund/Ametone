@@ -1,19 +1,16 @@
 // Study as a whole: the timer (session.ts) with its sound (sound.ts), and who gives way to whom.
 import { confirm } from "@/app/confirm";
 import { setSessionGate } from "@/app/sessionGate";
-import { holdForStudy } from "@/features/ambient/engine";
-import { pauseLive } from "@/features/backdrop/live";
-import { stopPlayback as stopPreview } from "@/features/download/preview/controller";
+import { addSound, quietFor, reserveSound } from "@/app/sounds";
 import { getAudio, soundsHere } from "@/features/player/engine";
 import { softPause, softPlay } from "@/features/player/fade";
 import { holdIdleStop } from "@/features/player/idleStop";
-import { usePlayer } from "@/stores/playerStore";
 import { endCard, startCard } from "./card";
 import { clock } from "./clock";
 import { setStudyPrefs, type SoundKind } from "./prefs";
 import { leftOf, onSessionEnd, pauseSession, resumeSession, startSession, stopSession, useStudy } from "./session";
 import { startStudySync } from "./syncLog";
-import { endSound, hush, onStudySounds, pauseSound, resumeSound, startSound, useStudySound } from "./sound";
+import { endSound, hush, pauseSound, resumeSound, startSound, useStudySound } from "./sound";
 
 const inSession = () => !!useStudy.getState().s;
 /** The island is Study's, on every tab, from Start to the end. */
@@ -21,19 +18,12 @@ export const useStudyIsland = () => useStudy((s) => !!s.s);
 export const studyIslandNow = inSession;
 
 let trying = false; // a list is open, and what is tapped in it sounds
-const hold = () => holdForStudy(trying || inSession());
-
-/** The player, Import's preview and Background Sound go quiet. */
-function quietOthers() {
-  if (soundsHere()) softPause(getAudio());
-  pauseLive();
-  stopPreview();
-  hold();
-}
+const hold = () => reserveSound(trying || inSession());
 
 export function begin() {
   startSession();
-  quietOthers();
+  quietFor("study");
+  hold();
   startSound();
 }
 
@@ -104,7 +94,6 @@ export function startStudy() {
   startStudySync();
   holdIdleStop(inSession);
   setSessionGate({ runs: inSession, ask: askToEnd });
-  onStudySounds(quietOthers);
   onSessionEnd(() => { endSound(); endCard(); });
   startCard(toggleTimer);
   useStudy.subscribe((a, b) => {
@@ -114,11 +103,21 @@ export function startStudy() {
       else soundBack();
     }
   });
-  // The player starts here: in a session one still loading at Start, without one the island's Play while a sound is tried.
-  usePlayer.subscribe((a, b) => {
-    if (!a.playing || b.playing || !soundsHere()) return;
-    if (inSession()) softPause(getAudio());
-    else if (useStudySound.getState().wanted) pauseSound();
+  addSound("study", {
+    // The player starts here: in a session one still loading at Start, without one the island's Play while a sound is tried.
+    giveWay: () => {
+      if (inSession()) softPause(getAudio());
+      else if (useStudySound.getState().wanted) pauseSound();
+    },
+    // Radio and playlists are media elements, which the system pauses itself.
+    call: {
+      when: () => useStudySound.getState().kind === "ambience",
+      pause: hush,
+      resume: () => {
+        const { s } = useStudy.getState();
+        if (useStudySound.getState().wanted && (!s || (s.endsAt && s.phase === "focus"))) resumeSound();
+      },
+    },
   });
   hold();
 }

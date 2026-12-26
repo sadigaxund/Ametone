@@ -1,6 +1,7 @@
 // The player's two <audio> elements (a crossfade swaps them; `getAudio()` is the one playing now). Not tied to any
 // component, so the music plays on across view switches.
 import { audioUrl, type LibraryItem } from "@/api";
+import { watchElement } from "@/app/sounds";
 import { setSource } from "./output";
 import { streamCompact } from "@/features/offline/streaming";
 import { storedCopy } from "@/features/offline/appCopy";
@@ -16,7 +17,7 @@ let cur = 0;
 
 const all = () => {
   if (!els.length) {
-    els.push(new Audio(), new Audio());
+    els.push(watchElement(new Audio()), watchElement(new Audio()));
     bindElements(() => els);
   }
   return els;

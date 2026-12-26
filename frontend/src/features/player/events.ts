@@ -2,12 +2,10 @@ import { isLinkId } from "@/features/guest/link";
 // Wires the audio element to the store, media session, resume state and play stats. Run once.
 import { markPlayed } from "@/api";
 import { toastError } from "@/app/toast";
-import { stopPlayback as stopPreview } from "@/features/download/preview/controller";
 import { usePlayer, usePlayerTime } from "@/stores/playerStore";
-import { usePreview } from "@/stores/previewStore";
-import { pauseLive } from "@/features/backdrop/live";
+import { addSound, soundStarts, soundStops } from "@/app/sounds";
 import { getMediaOwner } from "@/util/mediaOwner";
-import { allAudio, disarmStat, getArmedStatId, getAudio, onAudio } from "./engine";
+import { allAudio, disarmStat, getArmedStatId, getAudio, onAudio, soundsHere } from "./engine";
 import { fadeWindow, prepareCrossfade, requestFade, takeFadeRequest } from "./crossfade";
 import { claimSession, markPaused, updateMetadata, updatePosition } from "./mediaSession";
 import { hasNextAuto, setSleep, step, updateEverywhere } from "./playback";
@@ -17,7 +15,7 @@ import { restOutput, routeOutput, wakeOutput, setSource } from "./output";
 import { recover, watchStalls } from "./recover";
 import { retryWhilePlaying } from "@/app/retry";
 import { setFileHold } from "@/api/local/fileHold";
-import { audibleIntent } from "./fade";
+import { audibleIntent, softPause } from "./fade";
 import { cutTail } from "./crossfade";
 import { trackKey } from "@/util/trackKey";
 
@@ -64,14 +62,14 @@ export function initPlayer() {
     listenPlayAsked();
     wakeOutput();
     patch({ playing: true });
-    pauseLive(); // one player audible at a time: the phone editor's, and Import's preview
-    stopPreview();
+    soundStarts("player");
     claimSession();
   });
   onAudio("pause", () => {
     cutTail(); // a pause during a crossfade ends it
     restOutput();
     patch({ playing: false });
+    soundStops("player");
     markPaused();
   });
   onAudio("waiting", () => patch({ loading: true }));
@@ -88,6 +86,7 @@ export function initPlayer() {
   const failed = () => {
     if (failHandler?.()) return; // e.g. an ended Shared list skips what it can no longer load
     patch({ playing: false, loading: false });
+    soundStops("player");
     toastError("Could not play this track");
   };
   onAudio("error", (el) => {
@@ -160,8 +159,10 @@ export function initPlayer() {
   window.addEventListener("pagehide", () => endListen(true));
   window.addEventListener("online", () => void flushListens());
   void flushListens(); // listens made while offline
-  // The download preview starting pauses the library.
-  usePreview.subscribe((s, prev) => {
-    if (s.playing && !prev.playing) getAudio().pause();
+  addSound("player", {
+    giveWay: (to) => {
+      if (to !== "study") getAudio().pause();
+      else if (soundsHere()) softPause(getAudio());
+    },
   });
 }

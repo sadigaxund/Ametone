@@ -2,6 +2,7 @@
 // and silence offsets.
 import { getSilenceInfo } from "@/api";
 import { sessionHolds } from "@/app/sessionGate";
+import { addSound, soundStarts, soundStops } from "@/app/sounds";
 import { toastError } from "@/app/toast";
 import { useEffects } from "@/stores/downloadEffects";
 import { useSource } from "@/stores/downloadSource";
@@ -35,7 +36,10 @@ export function getPlayer(): SegmentPlayer {
       patch({ playing, loading: false, pointer: true });
       // The logo shows it and pauses it, the backdrop moves with it.
       if (player) setLiveSource((live ??= { analyser: player.analyser, pause: () => player?.pause(), resume: () => player?.paused && togglePreview() }), playing);
-      if (playing) activateSession();
+      if (playing) {
+        soundStarts("preview");
+        activateSession();
+      } else soundStops("preview");
     },
     onWaiting: (waiting) => patch({ waiting }),
     // toast-passthrough: the preview player's own fixed sentences
@@ -208,6 +212,11 @@ export function onEffectChange() {
     void pl.switchTo(mixId(src, fx), src, fx);
   }, 120);
 }
+
+addSound("preview", {
+  giveWay: (to) => (to === "phone" ? pausePreview() : stopPlayback()), // the phone editor has just put itself on the logo
+  call: { pause: pausePreview, resume: () => { if (player?.paused && !starting) startPreview(); } },
+});
 
 /** Drop the loaded mix (new source / New). */
 export function resetPreviewSession() {
