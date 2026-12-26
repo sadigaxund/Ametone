@@ -9,6 +9,19 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.30] - 2026-12-27
+
+### Changed
+- Phone: in a song's menu, a song kept with a list shows the list's name small under Kept with. A long name no longer stretches the row.
+
+### Fixed
+- After the server is updated, an open app or page shows the new features by itself. Until now they stayed hidden until the app was closed and opened again.
+- Phone: Add To no longer closes by itself right after it opens.
+- Phone: with many playlists, Add To scrolls instead of squeezing its rows together.
+
+### Upgrading
+- Nothing to do beyond updating. An app that was open while the server moved to 2026.12.29 shows Search Details, History and New Genre after it is closed and opened once.
+
 ## [2026.12.29] - 2026-12-27
 
 ### Added

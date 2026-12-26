@@ -27,6 +27,8 @@ export interface MenuAction {
   destructive?: boolean;
   /** Its words on a phone's sheet, where they must be shorter. */
   short?: string;
+  /** On a phone's sheet, small under its words: one line each, so a long name never stretches the box. */
+  under?: string;
   /** Among the sheet's big buttons. */
   big?: boolean;
   /** Its place on the sheet: the lower, the rarer and the higher up. */
@@ -109,6 +111,7 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
   if (phoneRow && canEdit) rest.push({ label: uploaded ? "On the Server" : "Upload to Server", icon: <CloudUpload aria-hidden />, disabled: uploaded, onSelect: () => void uploadPhone([-item.id]) });
   const keep: MenuAction | null = canKeep && !phoneRow && !item.unresolved ? {
     label: kept ? "Don't Keep" : keptWith ? `Kept with ${short(keptWith)}` : "Keep Offline", disabled: !kept && !!keptWith,
+    ...(!kept && keptWith ? { short: "Kept with", under: keptWith } : {}),
     rank: 40, more: true, icon: <ArrowDownToLine aria-hidden />, onSelect: () => void toggleKeep({ kind: "track", key, name }),
   } : null;
   if (keep) rest.push(keep);

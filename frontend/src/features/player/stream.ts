@@ -11,6 +11,7 @@ import { onControl, startControlled } from "./controlled";
 import { onControlled, startControlling } from "./controlling";
 import { receiveMusic } from "./send";
 import { beginAge, isOver, noteTime } from "./age";
+import { useConfig } from "@/app/configStore";
 import { AWAY_AFTER, retrying, serverAnswers } from "@/app/retry";
 import { beginStream, freeze, me, onLibrary, onState, stopHere, useShared } from "./shared";
 
@@ -31,6 +32,8 @@ let heard = 0;
 /** This server sends pings the page can hear, so silence means something. */
 let pings = false;
 let watching = false;
+/** Connected before: at every later connection the server may be a newer one, so what it can do is asked again. */
+let known = false;
 /** Opens the connection again by the shared schedule; a short gap is not told to anyone. */
 let broke = false;
 const retry = retrying(() => { if (!useAway.getState().away) open(); }, true);
@@ -85,10 +88,16 @@ function open() {
   heard = Date.now();
   pings = false;
   beginAge();
+  let greeted = false;
   const on = (type: string, fn: (text: string) => void) => (handlers[type] = fn, mine.addEventListener(type, (e) => {
     if (mine !== es) return;
     heard = Date.now();
     if (broke) { broke = false; retry.ok(); serverAnswers(); }
+    if (!greeted) {
+      greeted = true;
+      if (known) void useConfig.getState().load();
+      known = true;
+    }
     fn((e as MessageEvent<string>).data);
   }));
   on("state", (text) => {

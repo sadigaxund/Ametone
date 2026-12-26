@@ -54,6 +54,7 @@ export const useConfig = create<ConfigState>((set, get) => ({
       if (config.library?.mode === "remote" && !config.owner_version) setTimeout(() => void get().load(), 5000);
     } catch (e) {
       const waiting = e instanceof ApiError && e.folderAway;
+      if (reloading && !waiting) return; // asked again without an answer: what is known stays
       set({ config: null, status: "failed", waiting });
       if (waiting) setTimeout(() => void get().load(), 5000);
     } finally {

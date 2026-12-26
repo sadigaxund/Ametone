@@ -81,7 +81,13 @@ export function MenuSheet() {
                   {s.rest.map((a, i) => (
                     <div key={a.label} className={`min-w-0 rounded-ui border border-border ${i === 0 && s.rest.length % 2 ? "col-span-2" : ""}`}>
                       <Button type="button" variant="ghost" aria-label={a.short ? a.label : undefined} className="h-auto min-h-12 w-full justify-start gap-2.5 whitespace-normal px-3 text-left" disabled={a.disabled} onClick={act(a)}>
-                        {a.icon} <span className="min-w-0 break-words">{a.short ?? a.label}</span>
+                        {a.icon}
+                        {a.under ? (
+                          <span className="min-w-0 leading-tight">
+                            <span className="block truncate">{a.short ?? a.label}</span>
+                            <span className="block truncate text-xs text-muted">{a.under}</span>
+                          </span>
+                        ) : <span className="min-w-0 break-words">{a.short ?? a.label}</span>}
                       </Button>
                     </div>
                   ))}

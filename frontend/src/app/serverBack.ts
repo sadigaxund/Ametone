@@ -15,6 +15,7 @@ export function useServerBack() {
   useEffect(() => {
     const back = (e: Event) => {
       dropRev();
+      void useConfig.getState().load(); // it may be a newer version now
       // full-refetch: the server is back after being away: the changes that waited went to it and its own lists replace the remembered ones.
       void queryClient.invalidateQueries();
       const refused = (e as CustomEvent<number>).detail;
