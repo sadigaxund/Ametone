@@ -547,7 +547,7 @@ def record_saved_track(*, video_id: str, url: Optional[str], start_time, end_tim
             last_played=stats.get("last_played"),
             favorite=favorite,
             created_at=created_at.replace("T", " ")[:19],
-            unresolved=True if later else None,
+            unresolved=True if later else None, delimiter=delimiter,
         )
         db.set_missing([track_id], False)
     except Exception as e:
@@ -566,6 +566,15 @@ def _abs(rel_path: str) -> str:
     return os.path.join(DOWNLOAD_DIR, rel_path)
 
 
+def in_order(detail: dict, meta: dict) -> dict:
+    """A track from the index with its artists, genres and albums in the record's order: the index keeps them sorted."""
+    out = dict(detail)
+    for k in ("artists", "genres", "albums"):
+        at = {str(v).strip().lower(): n for n, v in reversed(list(enumerate(meta.get(k) or [])))}
+        out[k] = sorted(detail.get(k) or [], key=lambda v: at.get(str(v).strip().lower(), len(at)))
+    return out
+
+
 def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, notes: Optional[dict] = None) -> dict:
     """One track's details edit, for PATCH and batch edits. `keep_time`: not the user's own edit, so Last Changed stays.
     `notes`: when each detail changed and which values lost, for an edit made while the server was away."""
@@ -574,9 +583,7 @@ def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, no
     track_id = detail.get("track_id") or video_id
     sidecar = read_sidecar(track_id) or {}
     delimiter = payload.get("delimiter") or sidecar.get("metadata", {}).get("delimiter", "|")
-    # What this edit leaves alone comes from the record, in its own order: the index keeps lists sorted.
-    kept = sidecar.get("metadata") or {}
-    detail = {**detail, **{k: kept[k] for k in ("artists", "genres", "albums") if isinstance(kept.get(k), list) and set(kept[k]) == set(detail.get(k) or [])}}
+    detail = in_order(detail, sidecar.get("metadata") or {})  # what this edit leaves alone keeps its order
 
     title = payload.get("title", detail.get("title"))
     subtitle = (payload.get("subtitle", detail.get("subtitle")) or "").strip() or None
@@ -652,7 +659,7 @@ def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, no
         rel_path=new_rel, filename=new_filename, sidecar_path=f"{track_id}.json",
         effects=eff, artists=artists, genres=genres, albums=albums,
         custom_fields={t["key"]: t.get("value") for t in custom_tags if t.get("key")},
-        unresolved=False,
+        unresolved=False, delimiter=delimiter,
     )
     if later and here:
         writeback.defer_job(track_id)

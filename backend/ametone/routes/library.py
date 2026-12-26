@@ -2,7 +2,6 @@
 import datetime
 import json
 import os
-import re
 import shutil
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -10,9 +9,10 @@ from typing import Optional
 from .. import accounts, changes, compact, covers, dupes, envelope, folder, library_files, merge, stats, trash, writeback
 from ..render import clean_effects, find_original, merge_effects, get_audio_duration, read_cover, reprocess_from_original
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
+from ..database import split_values
 from ..jobs import ALLOWED_UPLOAD_EXTS
 from .facets import fetch_artist_pfp_task
-from ..store import SIDECAR_LOCK, _abs, _note_served, _require_library, adopt_file, apply_metadata_edit, cleanup_stale_sidecars, discover_unindexed, get_unique_path, not_set_aside, read_sidecar, record_saved_track, resolve_tracks, sanitize, sidecar_path_for, split_multi, sync_pending_file, write_sidecar
+from ..store import SIDECAR_LOCK, _abs, _note_served, _require_library, adopt_file, apply_metadata_edit, cleanup_stale_sidecars, discover_unindexed, get_unique_path, in_order, not_set_aside, read_sidecar, record_saved_track, resolve_tracks, sanitize, sidecar_path_for, split_multi, sync_pending_file, write_sidecar
 
 router = APIRouter()
 
@@ -185,7 +185,7 @@ def library_detail(audio_id: int):
         raise HTTPException(status_code=404, detail="Track not found")
     # The separator the track was saved with: its custom tags' values are joined with it.
     meta = (read_sidecar(detail.get("track_id") or "") or {}).get("metadata") or {}
-    return {**accounts.overlay([detail])[0], "delimiter": meta.get("delimiter") or "|"}
+    return {**accounts.overlay([detail])[0], "delimiter": meta.get("delimiter")}
 
 
 @router.post("/library/rebuild")
@@ -429,8 +429,8 @@ def library_batch_edit(payload: dict = Body(...)):
                 if norm(str(it.get(field) or "")) == m:
                     patch = {field: replace or None}
             elif field in list_fields:
-                src = it.get(list_fields[field]) or []
-                if any(norm(v) == m for v in src):
+                if any(norm(v) == m for v in it.get(list_fields[field]) or []):
+                    src = in_order(it, (read_sidecar(it["track_id"]) or {}).get("metadata") or {})[list_fields[field]]
                     new_list = []
                     for v in src:
                         v2 = replace if norm(v) == m else v
@@ -438,19 +438,18 @@ def library_batch_edit(payload: dict = Body(...)):
                             new_list.append(v2)
                     patch = {list_fields[field]: new_list}
             else:
-                # Composer / custom keys store delimiter-joined tokens
-                # (e.g. "Sad|Angry") — replace at token level.
+                # Composer and custom keys hold values joined with the track's own separator.
                 cf = it.get("custom_fields") or {}
                 hit = key_of(cf, "Composer" if field.lower() == "composer" else field)
                 if hit is not None:
-                    toks = [t.strip() for t in re.split(r"[|,;]", str(cf[hit] or "")) if t.strip()]
+                    toks = split_values(cf[hit], it.get("delimiter"))
                     if any(norm(t) == m for t in toks):
                         new_toks = []
                         for t in toks:
                             t2 = replace if norm(t) == m else t
                             if t2 and norm(t2) not in {norm(x) for x in new_toks}:
                                 new_toks.append(t2)
-                        tags = [{"key": k, "value": ("|".join(new_toks) if k == hit else v)}
+                        tags = [{"key": k, "value": ((it.get("delimiter") or "|").join(new_toks) if k == hit else v)}
                                 for k, v in cf.items()
                                 if not (k == hit and not new_toks)]
                         patch = {"custom_tags": tags}

@@ -1,5 +1,6 @@
 // Browse-by grouping: the values of a field and the tracks of a value.
 import type { LibraryItem } from "@/api";
+import { tokensOf } from "@/features/metadata/tags";
 
 export const BROWSE_FIELDS: { field: string; label: string }[] = [
   { field: "album", label: "Albums" },
@@ -28,14 +29,11 @@ export interface Facet {
   updated: string;
 }
 
-/** Tokens of a custom key (case-insensitive key match), split on `|`, `,` or `;`. */
+/** Values of a custom key (case-insensitive key match), split at the track's own separator. */
 export function customTokens(it: LibraryItem, field: string): string[] {
   const cf = it.custom_fields ?? {};
   const hit = Object.keys(cf).find((k) => k.toLowerCase() === field.toLowerCase());
-  if (hit === undefined) return [];
-  const raw = cf[hit];
-  const text = Array.isArray(raw) ? raw.join("|") : String(raw ?? "");
-  return text.split(/[|,;]/).map((t) => t.trim()).filter(Boolean);
+  return hit === undefined ? [] : tokensOf(cf[hit], it.delimiter);
 }
 
 /** The values a track belongs to under one grouping. */

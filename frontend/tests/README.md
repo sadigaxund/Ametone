@@ -51,6 +51,7 @@ Scripts marked "own backend" start a backend on a free port with a throwaway lib
 - `change-server-check.mjs <app build>`: PHN-33, Change Server in the Android app's page: the same server at another address keeps everything, another one says what goes and clears it, waiting changes stay for the old one. Own backends. Build the app's page first: `VITE_APP=1 npx vite build --outDir <dir> --emptyOutDir`.
 - `missing-files-check.mjs`: LIB-62 and LIB-63, a track without its file (mark, menu, filter, Stats, playing past it) and the folder away, at computer and phone width. Own backend.
 - `desktop-folder-away-check.mjs`: LIB-63 in the desktop app, started without its folder's drive (`xvfb-run -a`).
+- `group-values-check.mjs [folder for screenshots]`: LIB-48, IMP-48, the groups without a tag show their icon, a custom value with a comma is one group. Own backend.
 - `phone-moved-check.mjs <app build>`: LIB-59 and LIB-60 on the phone, with a stand-in for the Android file plugin. Build as for `change-server-check.mjs`.
 - `shared-lists-check.mjs [folder for screenshots]`: SHR-14, SHR-16, SHR-25 to SHR-29 at 1280, 390 and 320 px: New Shared List, Keep Up to Date and its mark, Edit, the display preview and More, your own link, the guest's page. Own backend.
 - Desktop guards run under `xvfb-run -a` and refuse the real display; `desktopEnv()` (guard-lib.mjs) keeps their windows off the real screen.

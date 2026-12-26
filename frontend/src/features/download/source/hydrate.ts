@@ -1,12 +1,11 @@
 import type { SourceInfo, UploadInfo } from "@/api";
 import { useConfig } from "@/app/configStore";
+import { tokensOf } from "@/features/metadata/tags";
 import { useMeta, newTagRow } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
 import { usePreview } from "@/stores/previewStore";
 import { startCachePoll } from "../pipeline/cachePoll";
 import { invalidateSilence, initRange, loadBars, resetPreviewSession, updateSilenceVisualization } from "../preview/controller";
-
-const GENRE_SPLIT = /[|,;]/;
 
 /** The artists a link's plugin names as a list; null when it names none (then `author` is one artist). */
 export const linkArtists = (info: SourceInfo | null) => {
@@ -50,7 +49,7 @@ export function onSourceReady(data: SourceInfo | UploadInfo, opts: { url?: strin
   let year = "";
   if (upload) year = upload.year || "";
   else if ("upload_date" in data && data.upload_date && data.upload_date.length >= 4) year = data.upload_date.substring(0, 4);
-  const genre = upload?.genre ? String(upload.genre).split(GENRE_SPLIT).map((g) => g.trim()).filter(Boolean) : [];
+  const genre = tokensOf(upload?.genre);
 
   useMeta.getState().patch({
     thumbSrc: thumb,

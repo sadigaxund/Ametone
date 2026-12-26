@@ -27,8 +27,8 @@ export function changeRows(ids: Iterable<number>, fn: (t: LibraryItem) => Librar
 /** The server's answer for one track put into its row, keeping what only /library sends (listening, the picture's
  *  address). `newPicture` drops that address, so the track's own cover shows until the next list. */
 export function mergeRow(detail: LibraryItemDetail, newPicture = false) {
-  const { effects: _e, delimiter: _d, ...fields } = detail;
-  void _e; void _d;
+  const { effects: _e, ...fields } = detail;
+  void _e;
   queryClient.setQueryData<Lib>(libraryKey, (d) => d && {
     ...d,
     items: d.items.map((t) => {

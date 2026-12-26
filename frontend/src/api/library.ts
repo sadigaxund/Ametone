@@ -52,6 +52,8 @@ export interface LibraryItem {
   /** The cover picture's own address on the server, once it was seen. */
   cover_hash?: string;
   custom_fields: Record<string, string | string[]>;
+  /** The tag separator the track was saved with (its custom tags' values are joined with it); older servers send none. */
+  delimiter?: string | null;
   /** A track of someone else's share link, opened in the app: where it lives. Its `id` is made up on
    *  this device (`features/guest/link.ts`), so it never matches a track of your own library. */
   share?: ShareRef;
@@ -80,8 +82,6 @@ export interface TrackEffects {
 
 export interface LibraryItemDetail extends LibraryItem {
   effects: TrackEffects;
-  /** The tag separator the track was saved with (its custom tags' values are joined with it). */
-  delimiter?: string;
 }
 
 export interface LibraryPatch {

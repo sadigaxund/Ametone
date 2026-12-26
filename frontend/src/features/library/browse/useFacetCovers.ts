@@ -16,10 +16,11 @@ export function useFacetCovers() {
     [query.data],
   );
   const has = useCallback((field: string, value: string) => sets.get(field)?.has(value) === true, [sets]);
-  /** Custom cover when one is listed, else a drawn year for Years, else the cover of the group's first track. */
+  /** Custom cover when one is listed, else a drawn year for Years, else the cover of the group's first track. None for the
+   *  tracks without a value: their icon shows. */
   const cover = useCallback(
     (field: string, f: Pick<Facet, "value" | "coverId" | "updated">) =>
-      has(field, f.value) ? facetCoverUrl(field, f.value, ver, 300) : field === "year" && !isNone(f.value) ? yearCover(f.value) || coverUrl(f.coverId, f.updated, 300) : coverUrl(f.coverId, f.updated, 300),
+      isNone(f.value) ? "" : has(field, f.value) ? facetCoverUrl(field, f.value, ver, 300) : (field === "year" && yearCover(f.value)) || coverUrl(f.coverId, f.updated, 300),
     [has, ver],
   );
   return { has, cover };

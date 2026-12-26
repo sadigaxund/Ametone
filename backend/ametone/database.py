@@ -2,16 +2,22 @@
 thrown away. Tables: audio_files, tags and audio_tags (suggestions), metadata_fields (custom tags)."""
 
 import os
-import re
 import json
 import glob
 import logging
+import re
 import sqlite3
 from contextlib import contextmanager
 from typing import Optional, Dict, Any, List
 
 log = logging.getLogger("ametone.database")
 SCHEMA_VERSION = 5
+
+
+def split_values(value, sep: Optional[str]) -> List[str]:
+    """A stored value split at its track's own separator; a record that names none: at | and ; (never a comma)."""
+    parts = str(value or "").split(sep) if sep else re.split(r"[|;]", str(value or ""))
+    return [p.strip() for p in parts if p.strip()]
 
 
 def _norm_list(values, titlecase=False) -> List[str]:
@@ -140,6 +146,10 @@ class AudioMetadataDB:
                 conn.execute("ALTER TABLE audio_files ADD COLUMN missing INTEGER DEFAULT 0")
             except sqlite3.OperationalError:
                 pass
+            try:  # additive: the separator the track's custom values are joined with
+                conn.execute("ALTER TABLE audio_files ADD COLUMN delimiter TEXT")
+            except sqlite3.OperationalError:
+                pass
             try:  # accounts with their own data (accounts.py): '' = the first admin's
                 conn.execute("ALTER TABLE playlists ADD COLUMN owner TEXT DEFAULT ''")
             except sqlite3.OperationalError:
@@ -158,7 +168,8 @@ class AudioMetadataDB:
                      play_count: Optional[int] = None, last_played: Optional[str] = None,
                      favorite: Optional[bool] = None, created_at: Optional[str] = None,
                      unresolved: Optional[bool] = None, updated_at: Optional[str] = None,
-                     audio_at: Optional[str] = None, subtitle: Optional[str] = None) -> int:
+                     audio_at: Optional[str] = None, subtitle: Optional[str] = None,
+                     delimiter: Optional[str] = None) -> int:
         """Insert or update a track by track_id, keeping its numeric id. Tags and custom fields are replaced. Plays, Favorite
         and dates are the sidecar's; None keeps what the row has. updated_at should be the sidecar's (None: now)."""
         updated_at = (updated_at or "").replace("T", " ")[:19] or None
@@ -187,9 +198,9 @@ class AudioMetadataDB:
                 INSERT INTO audio_files
                     (track_id, youtube_id, title, album, year, duration, rel_path, filename,
                      sidecar_path, effects_json, play_count, last_played, favorite,
-                     unresolved, created_at, updated_at, audio_at, subtitle)
+                     unresolved, created_at, updated_at, audio_at, subtitle, delimiter)
                 VALUES (?,?,?,?,?,?,?,?,?,?, COALESCE(?, 0), ?, COALESCE(?, 0),
-                        COALESCE(?, 0), COALESCE(?, CURRENT_TIMESTAMP), COALESCE(?, CURRENT_TIMESTAMP), ?, ?)
+                        COALESCE(?, 0), COALESCE(?, CURRENT_TIMESTAMP), COALESCE(?, CURRENT_TIMESTAMP), ?, ?, ?)
                 ON CONFLICT(track_id) DO UPDATE SET
                     youtube_id=excluded.youtube_id,
                     title=excluded.title, album=excluded.album, year=excluded.year,
@@ -202,10 +213,10 @@ class AudioMetadataDB:
                     unresolved=COALESCE(?, audio_files.unresolved),
                     created_at=COALESCE(?, audio_files.created_at),
                     updated_at=COALESCE(?, CURRENT_TIMESTAMP),
-                    audio_at=excluded.audio_at, subtitle=excluded.subtitle
+                    audio_at=excluded.audio_at, subtitle=excluded.subtitle, delimiter=excluded.delimiter
             ''', (track_id, youtube_id, title, album, year_val, dur_val, rel_path, filename,
                   sidecar_path, effects_json, play_count, last_played, fav_val, unres_val,
-                  created_at, updated_at, audio_at, subtitle,
+                  created_at, updated_at, audio_at, subtitle, delimiter,
                   play_count, last_played, fav_val, unres_val, created_at, updated_at))
 
             # lastrowid is unreliable on the DO UPDATE branch — re-select.
@@ -455,14 +466,14 @@ class AudioMetadataDB:
             # Custom values are joined with the separator per track: split, so suggestions are single values.
             key = "Composer" if field == "composer" else field
             rows = conn.execute(
-                "SELECT DISTINCT field_value AS v FROM metadata_fields "
+                "SELECT DISTINCT field_value AS v, a.delimiter AS sep FROM metadata_fields m "
+                "JOIN audio_files a ON a.id = m.audio_file_id "
                 "WHERE field_name=? AND field_value <> '' ORDER BY field_value",
                 (key,)).fetchall()
             tokens, seen = [], set()
             for r in rows:
-                for tok in re.split(r"[|,;]", str(r["v"])):
-                    tok = tok.strip()
-                    if tok and tok.lower() not in seen:
+                for tok in split_values(r["v"], r["sep"]):
+                    if tok.lower() not in seen:
                         seen.add(tok.lower()); tokens.append(tok)
             ql = q.lower()
             if ql:
@@ -519,6 +530,7 @@ class AudioMetadataDB:
             updated_at=sc.get("updated_at") or sc.get("created_at"),
             audio_at=sc.get("audio_at"),
             subtitle=meta.get("subtitle"),
+            delimiter=meta.get("delimiter"),
         )
 
     def rebuild_from_sidecars(self, meta_dir: str, save_dir: str) -> int:

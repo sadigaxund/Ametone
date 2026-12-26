@@ -9,6 +9,7 @@ from typing import Optional
 
 from . import accounts, shares, writeback
 from .config import db, log
+from .database import split_values
 
 FOLLOWS = ("playlist", "favorites", "group")
 TTL = 5.0  # guests' requests come in bursts: a list is looked up again after this many seconds
@@ -62,8 +63,7 @@ def _values(it: dict, field: str) -> list:
     if key is None:
         return []
     raw = fields[key]
-    text = "|".join(str(x) for x in raw) if isinstance(raw, list) else str(raw or "")
-    return text.replace(",", "|").replace(";", "|").split("|")
+    return raw if isinstance(raw, list) else split_values(raw, it.get("delimiter"))
 
 
 def group_tracks(items: list, ref: str) -> list:

@@ -76,7 +76,7 @@ def main() -> int:
         a.post("/auth/users", json={"name": "ben", "password": "password-ben", "role": "editor"}).raise_for_status()
         b.post("/auth/login", json={"name": "ben", "password": "password-ben"}).raise_for_status()
         for n, (title, artist, mood, sub) in enumerate((("One", "Élan", "Calm", ""), ("Two", "Zed", "Calm;Night", "b"), ("Three", "eagle", "", "a"), ("Four", "Zed", "Night", ""))):
-            meta = {"video_id": f"tone{n}", "filename_base": f"{title} - {artist}", "meta": {"title": title, "artist": artist, "subtitle": sub, "custom_tags": [{"key": "Nr", "value": str(12 - n) if mood else "2"}] + ([{"key": "Mood", "value": mood}] if mood else [])}}
+            meta = {"video_id": f"tone{n}", "filename_base": f"{title} - {artist}", "meta": {"title": title, "artist": artist, "subtitle": sub, "delimiter": ";", "custom_tags": [{"key": "Nr", "value": str(12 - n) if mood else "2"}] + ([{"key": "Mood", "value": mood}] if mood else [])}}
             a.post("/library/upload", data={"meta": json.dumps(meta)}, files={"audio": ("a.mp3", open(mp3, "rb"))}).raise_for_status()
         lib_ = {it["title"]: it for it in a.get("/library").json()["items"]}
         T = {k: it["track_id"] for k, it in lib_.items()}

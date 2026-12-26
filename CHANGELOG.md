@@ -15,6 +15,9 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - An edit no longer sorts the artists, albums and genres you did not touch.
 - When the tags cannot be written into a file with new effects, the old file stays as it was.
 - A track without a picture no longer blinks in the player, and its picture is no longer asked for again and again.
+- Browse: No Album, No Artist, No Genre and No Year show their icon instead of the picture of some track.
+- A custom tag's value with a comma in it stays one value in Browse, the suggestions, Batch Edit and Shared lists.
+- Batch Edit keeps the order of artists, albums and genres, and the separator of custom tags.
 
 ## [2026.12.28] - 2026-12-26
 
