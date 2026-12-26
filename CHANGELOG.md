@@ -9,6 +9,8 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.29] - 2026-12-27
+
 ### Added
 - Search Details: finds a song's cover, album, year, genres, composer and more in MusicBrainz, Cover Art Archive and Wikidata. On the Metadata card, in a song's menu, and for many songs at once; nothing is saved before you say so.
 - History: a track's last 10 saves with old and new values, and an arrow to bring a value back.
@@ -24,6 +26,8 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Removing your photo, or a link from Shared with Me, asks first.
 
 ### Fixed
+- Desktop app with a library on another server: the preview plays again while you edit a library track, with its loudness bars and Trim.
+- Desktop app with a library on another server: files over 90 MB can be added to the library.
 - Pictures no longer stay empty now and then when a page opens many at once.
 - Changing the effects or the cut of an MP3 no longer removes its cover, title and other tags from the file when the track has a year.
 - Edits of MP3 and WAV tracks with a year reach the file again. Files that missed them get their details at the next start; the library itself had them all along.
@@ -39,6 +43,9 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Ticked boxes are in the accent colour on every surface, not only on Solid.
 - Phone: an audio file opened with Ametone shows its player also while a song is open in Import or a Study session runs.
 - The faded edge of rows that scroll sideways grows with the scrolling instead of appearing at once.
+
+### Upgrading
+- Update the server first: Search Details, History and groups without tracks need it. The Android and desktop apps follow in any order.
 
 ## [2026.12.28] - 2026-12-26
 
