@@ -144,6 +144,8 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
   - The player reports every 15 s while playing (and at once on play, pause, seek and a new track); a device silent for 45 s counts as gone (`REPORT_MS` in `handover.ts`, `GONE_S` in `playback.py`).
   - A check: a server that closes idle connections at the client's interval, nothing goes away; the guide and spec where they name 20 s.
 
+- [ ] **Batch Edit keeps the order.** Renaming or deleting a tag, or replacing a value, saves a track's artists, albums and genres in alphabetical order, since `apply_metadata_edit` (`backend/ametone/store.py`) falls back to the index's sorted lists; the main artist and the file name can change. Take the order from the sidecar. The same for every other edit that leaves the lists out. Found by reading, to be reproduced first.
+- [ ] **Batch Edit keeps the separator.** Replacing a value inside a custom tag joins the values with `|` whatever the track's own separator is (`library_batch_edit` in `backend/ametone/routes/library.py`), so the editor reads them as one value. Join with the track's `delimiter`. Found by reading, to be reproduced first.
 - [ ] **The phone's wait on opening, on mobile data.** The app counts the server as away when `/config` does not answer within 3 s on opening (`START_WAIT` in `api/away/index.ts`). Through Cloudflare on home Wi-Fi it answers well within that; to measure on the owner's phone on mobile data before changing it.
 
 The Android app on Google Play, without ads. Start on the owner's word.
