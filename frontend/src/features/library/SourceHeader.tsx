@@ -1,20 +1,18 @@
-import { useState } from "react";
 import { ArrowDownToLine, ArrowUpDown, Heart, ListMusic, ListPlus, Pencil, Settings2, Trash2 } from "lucide-react";
 import { DropdownMenuItem } from "my-you-eye";
 import { playlistCoverUrl, type LibraryItem, type PlaylistDetail } from "@/api";
-import { addKeysToPlaylist } from "./trackActions";
-import { AddTracksDialog } from "./AddTracksDialog";
-import { replaceWith, useRoute } from "@/app/router";
+import { useRoute } from "@/app/router";
 import { useOffline } from "@/features/offline/store";
 import { useLibraryUi } from "@/stores/libraryUi";
-import { BarButton, ListHeader } from "./ListHeader";
+import { BarButton, ListHeader, type Stat } from "./ListHeader";
 import { StatsHeader } from "./StatsHeader";
 import { FolderHeader } from "./FolderHeader";
 import { useCrumbs } from "./crumbs";
 import { useShareAvailable } from "@/features/share/available";
 import { useListStats } from "./listMeta";
-import { removePlaylist } from "./playlistActions";
-import { paths, type ListSource } from "./route";
+import { deletePlaylistHere } from "./playlistActions";
+import { usePlaylistMenu } from "./playlistMenu";
+import type { ListSource } from "./route";
 import { fmtSize } from "@/util/format";
 
 interface Props {
@@ -33,9 +31,7 @@ export function SourceHeader({ source, tracks, all, playlist, onReorder }: Props
   const { go } = useRoute();
   const stats = useListStats(all);
   const usage = useOffline((s) => s.usage);
-  const editPlaylist = useLibraryUi((s) => s.patch);
   const canShare = useShareAvailable();
-  const [adding, setAdding] = useState(false);
   const { library } = useCrumbs();
   if (source.type === "favorites") {
     return (
@@ -58,14 +54,15 @@ export function SourceHeader({ source, tracks, all, playlist, onReorder }: Props
     );
   }
   if (source.type !== "playlist" || !playlist) return null;
+  return <PlaylistHeader playlist={playlist} tracks={tracks} all={all} stats={stats} onReorder={onReorder} />;
+}
+
+function PlaylistHeader({ playlist, tracks, all, stats, onReorder }: Pick<Props, "tracks" | "all" | "onReorder"> & { playlist: PlaylistDetail; stats: Stat[] }) {
+  const canShare = useShareAvailable();
+  const patch = useLibraryUi((s) => s.patch);
+  const { library } = useCrumbs();
+  const { sheet } = usePlaylistMenu(playlist, all.length);
   return (
-    <>
-    {adding && (
-      <AddTracksDialog
-        title={playlist.name} has={playlist.track_ids} already="Already in this playlist" onClose={() => setAdding(false)}
-        onAdd={(ids) => addKeysToPlaylist(playlist.id, ids)}
-      />
-    )}
     <ListHeader
       crumbs={[library, { label: "Playlists" }]}
       kind={playlist.kind === "dynamic" ? "Dynamic" : undefined}
@@ -76,18 +73,18 @@ export function SourceHeader({ source, tracks, all, playlist, onReorder }: Props
       tracks={tracks}
       keep={{ kind: "playlist", key: playlist.id, name: playlist.name }}
       share={canShare ? { kind: "playlist", ref: playlist.id, title: playlist.name } : undefined}
+      sheet={sheet}
       menu={
         <>
-          <DropdownMenuItem onSelect={() => editPlaylist({ editPlaylistId: playlist.id })}><Pencil aria-hidden /> Edit Playlist</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => patch({ editPlaylistId: playlist.id })}><Pencil aria-hidden /> Edit Playlist</DropdownMenuItem>
           {/* A manual playlist takes tracks picked from the whole library; a dynamic one fills itself. */}
-          {playlist.kind !== "dynamic" && <DropdownMenuItem onSelect={() => setAdding(true)}><ListPlus aria-hidden /> Add Tracks</DropdownMenuItem>}
+          {playlist.kind !== "dynamic" && <DropdownMenuItem onSelect={() => patch({ addToPlaylistId: playlist.id })}><ListPlus aria-hidden /> Add Tracks</DropdownMenuItem>}
           {playlist.kind !== "dynamic" && <DropdownMenuItem disabled={!onReorder} onSelect={onReorder}><ArrowUpDown aria-hidden /> Reorder</DropdownMenuItem>}
-          <DropdownMenuItem destructive onSelect={() => void removePlaylist(playlist).then((gone) => gone && replaceWith(paths.all))}>
-            <Trash2 aria-hidden /> Delete playlist
+          <DropdownMenuItem destructive onSelect={() => void deletePlaylistHere(playlist)}>
+            <Trash2 aria-hidden /> Delete Playlist
           </DropdownMenuItem>
         </>
       }
     />
-    </>
   );
 }

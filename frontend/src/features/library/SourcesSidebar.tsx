@@ -1,5 +1,5 @@
 import { APP_BUILD } from "@/app/appBuild";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowDownToLine, Heart, LayoutGrid, ListMusic, Plus, Smartphone, Trash2, TriangleAlert } from "lucide-react";
 import { usePhoneFolders } from "./phoneFolders";
 import { SharedGroup } from "@/features/share/SharedGroup";
@@ -14,7 +14,7 @@ import { movePin, usePins } from "./pins";
 import { useQuery } from "@tanstack/react-query";
 import { listTrash, type LibraryItem, type PlaylistDetail, type PlaylistSummary } from "@/api";
 import { queryClient } from "@/app/queryClient";
-import { replaceWith, useRoute } from "@/app/router";
+import { useRoute } from "@/app/router";
 import { useKeepAvailable } from "@/features/offline/keep";
 import { useStoredIds } from "@/features/offline/useStoredIds";
 import { useLibraryUi } from "@/stores/libraryUi";
@@ -23,7 +23,7 @@ import { playlistKey, playlistsKey } from "./data";
 import { dynamicTracks } from "./filter";
 import { PlaylistEntry } from "./PlaylistEntry";
 import { PlaylistForm } from "./PlaylistForm";
-import { moveEntry, removePlaylist } from "./playlistActions";
+import { moveEntry } from "./playlistActions";
 import { isListSource, paths, type Screen } from "./route";
 import { useCanEdit, useFeature } from "@/app/configStore";
 
@@ -64,6 +64,8 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
   const { go } = useRoute();
   const mobile = useIsMobile();
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Reorder in a playlist's menu opens its page: the picker folds as for any other pick.
+  useEffect(() => useLibraryUi.subscribe((s, was) => { if (s.reorderPlaylistId && s.reorderPlaylistId !== was.reorderPlaylistId) setPickerOpen(false); }), []);
   const [form, setForm] = useState<FormState>({ open: false });
   // A list header's "Edit playlist" opens the same form the sidebar uses.
   const editId = useLibraryUi((s) => s.editPlaylistId);
@@ -101,7 +103,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         size="sm" title="Browse" actions={ACTION_SLOT} fallbackIcon={<LayoutGrid aria-hidden />} meta={items.length}
         active={isListSource(screen, "all") || (screen.kind === "browse" && !pinnedOpen)} onSelect={() => open(paths.all)}
       />
-      <BuiltinEntry title="Favorites" tracks={items.filter((it) => it.favorite)} keep={{ kind: "favorites", key: "favorites", name: "Favorites" }}>
+      <BuiltinEntry title="Favorites" icon={<Heart aria-hidden />} tracks={items.filter((it) => it.favorite)} keep={{ kind: "favorites", key: "favorites", name: "Favorites" }}>
         {(slot) => (
           <MediaRow
             size="sm" title="Favorites" actions={slot} fallbackIcon={<Heart aria-hidden />} meta={favCount}
@@ -110,7 +112,7 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
         )}
       </BuiltinEntry>
       {canKeep && (
-        <BuiltinEntry title="Kept Offline" tracks={items.filter((it) => stored.has(it.id))}>
+        <BuiltinEntry title="Kept Offline" icon={<ArrowDownToLine aria-hidden />} tracks={items.filter((it) => stored.has(it.id))}>
           {(slot) => (
             <MediaRow
               size="sm" title="Kept Offline" actions={slot} fallbackIcon={<ArrowDownToLine aria-hidden />} meta={storedCount}
@@ -169,12 +171,6 @@ export function SourcesSidebar({ screen, items, unresolvedCount, playlists, play
             active={activePlaylist === p.id}
             handleProps={handleProps}
             onOpen={() => open(paths.playlist(p.id))}
-            onEdit={() => setForm({ open: true, playlist: p })}
-            onDelete={() => {
-              void removePlaylist(p).then((gone) => {
-                if (gone && activePlaylist === p.id) replaceWith(paths.all);
-              });
-            }}
           />
         )}
       />

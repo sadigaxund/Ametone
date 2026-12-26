@@ -1,15 +1,15 @@
 import { HeldMark } from "./HeldMark";
 import { SquareCheck, Link2, EllipsisVertical, ListEnd, ListPlus, ListStart, Heart, Plus } from "lucide-react";
-import { Fragment, useEffect, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
-  DropdownSubmenu, DropdownSubmenuContent, DropdownSubmenuTrigger, Tooltip,
+  DropdownSubmenu, DropdownSubmenuContent, DropdownSubmenuTrigger,
 } from "my-you-eye";
 import type { LibraryItem, PlaylistSummary } from "@/api";
 import { enqueue, playNext } from "@/features/player";
-import { useMediaQuery } from "@/util/useMediaQuery";
 import { MissingNote } from "./Missing";
-import { openTrackSheet } from "./TrackSheet";
+import { MenuButton, useSheetMenus } from "./MenuSheet";
+import { trackSheet } from "./trackSheet";
 import { toggleFav } from "./trackActions";
 import { useTrackMenu, type AddToModel } from "./trackMenuModel";
 import type { AddToEntry } from "./AddToSheet";
@@ -31,26 +31,12 @@ interface Props {
   onPick?: () => void;
 }
 
-/** A track's ⋮ menu: a dropdown on a computer, a sheet on a phone (TrackSheet, LIB-52), also from a long press or a
+/** A track's ⋮ menu: a dropdown on a computer, a sheet on a phone (LIB-56), also from a long press or a
  *  right-click. */
 export function RowMenu({ item, manualPlaylists, inPlaylistId, open, at, onOpenChange, onPick }: Props) {
-  const { name, addTo, rest, danger, missing } = useTrackMenu(item, manualPlaylists, inPlaylistId);
-  const phone = useMediaQuery("(max-width: 40rem)");
-  const sheet = () => openTrackSheet({ item, name, onPick, addTo, rest, danger, missing });
-  // A long press or right-click sets `open`; on a phone that opens the sheet instead of the dropdown.
-  useEffect(() => {
-    if (phone && open) {
-      sheet();
-      onOpenChange?.(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phone, open]);
-  const trigger = (
-    <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${name}`} onClick={phone ? sheet : undefined}>
-      <EllipsisVertical aria-hidden />
-    </Button>
-  );
-  if (phone) return <Tooltip content="More">{trigger}</Tooltip>;
+  const model = useTrackMenu(item, manualPlaylists, inPlaylistId);
+  const { name, addTo, rest, danger, missing } = model;
+  const phone = useSheetMenus();
   const items = (
     <>
       {missing && <div className="w-72 max-w-full px-2 pb-2 pt-1"><MissingNote item={item} /></div>}
@@ -82,11 +68,13 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, at, onOpenC
   );
   return (
     <>
-      <DropdownMenu open={open === undefined ? undefined : open && !at} onOpenChange={onOpenChange}>
-        <Tooltip content="More"><DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger></Tooltip>
-        <DropdownMenuContent align="end">{items}</DropdownMenuContent>
-      </DropdownMenu>
-      {open && at && (
+      <MenuButton
+        open={open === undefined ? undefined : open && (phone || !at)} onOpenChange={onOpenChange} sheet={() => trackSheet(item, model, onPick)} tip="More"
+        trigger={<Button variant="ghost" size="icon-sm" aria-label={`More actions for ${name}`}><EllipsisVertical aria-hidden /></Button>}
+      >
+        {items}
+      </MenuButton>
+      {open && at && !phone && (
         <DropdownMenu open onOpenChange={onOpenChange}>
           <DropdownMenuTrigger asChild>
             <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: at.x, top: at.y }} />

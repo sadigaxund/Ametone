@@ -424,6 +424,30 @@ def save_facet_cover(field: str, value: str, jpeg_bytes: bytes):
     _facet_index_write(field, idx)
 
 
+_kept_lock = threading.Lock()
+
+
+def _kept_path() -> str:
+    return os.path.join(FACETS_DIR, "kept.json")
+
+
+def kept_facets() -> list:
+    """[{field, value}] of the Browse groups that stay without songs, in the order they were made."""
+    from . import pins
+    return pins.clean(writeback.read_json(_kept_path(), lambda d: isinstance(d, list)) or [], 2000)
+
+
+def keep_facet(field: str, value: str, keep: bool) -> list:
+    if folder.away():
+        raise folder.FolderAway()
+    with _kept_lock:
+        items = [k for k in kept_facets() if (k["field"], k["value"]) != (field, value)]
+        if keep:
+            items.append({"field": field, "value": value})
+        writeback.write_json(_kept_path(), items, indent=1)
+    return items
+
+
 def facet_cover_path(field: str, value: str) -> str:
     return os.path.join(_facet_dir(field), f"{_facet_slug(value)}.jpg")
 

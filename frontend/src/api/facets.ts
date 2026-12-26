@@ -13,3 +13,11 @@ export const putFacetCover = (field: string, value: string, coverBase64: string)
   });
 export const deleteFacetCover = (field: string, value: string) =>
   apiDelete<{ status: string }>(`/facets/${enc(field)}/${enc(value)}/cover`);
+
+export interface GroupRef {
+  field: string;
+  value: string;
+}
+/** Browse groups that stay without songs (servers with the feature "kept-groups"). */
+export const getKeptGroups = () => apiGet<{ items: GroupRef[] }>("/facets/kept");
+export const putKeptGroup = (g: GroupRef, keep: boolean) => apiPut<{ items: GroupRef[] }>("/facets/kept", { ...g, keep });

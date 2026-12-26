@@ -22,7 +22,7 @@ def load() -> list:
     return clean(writeback.read_json(_path, lambda d: isinstance(d, list)) or [])
 
 
-def clean(items) -> list:
+def clean(items, most: int = MAX) -> list:
     out, seen = [], set()
     for it in items if isinstance(items, list) else []:
         if not isinstance(it, dict):
@@ -32,7 +32,7 @@ def clean(items) -> list:
             continue
         seen.add((field, value))
         out.append({"field": field, "value": value})
-    return out[:MAX]
+    return out[:most]
 
 
 def save(items) -> list:

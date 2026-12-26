@@ -41,6 +41,7 @@ Who may see and do what. The server enforces it (`need()` in `backend/ametone/ap
 | Edit details and cover, effects of a saved track | – | Yes | Yes |
 | Batch edit | – | Yes | Yes |
 | Set or remove a Browse picture | – | Yes | Yes |
+| Make a Browse group, or remove an empty one | – | Yes | Yes |
 | Upload a phone's music to the server | – | Yes | Yes |
 | Unresolved, Move to Unresolved (`POST /library/set-aside`) | – | Yes | Yes |
 | Delete (moves to the Trash) | – | Yes | Yes |

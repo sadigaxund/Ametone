@@ -58,7 +58,7 @@ for (const phone of [false, true]) {
   await p.getByRole("button", { name: "More actions for Fourth" }).click();
   await sleep(500);
   if (process.argv[2]) await p.screenshot({ path: path.join(process.argv[2], `unresolved-menu-${at}.png`) });
-  const entries = (await p.getByRole("menuitem").or(p.getByRole("dialog").getByRole("button")).allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+  const entries = (await p.getByRole("menuitem").or(p.getByRole("dialog").getByRole("button")).evaluateAll((all) => all.map((e) => e.getAttribute("aria-label") || e.innerText.trim()))).filter(Boolean);
   check(entries.includes("Resolve") && entries.includes("Review") && entries.includes("Save File") && entries.includes("Delete")
     && !entries.some((t) => /Favorite|Share|Add To$|^Add$|Keep/.test(t)), `${at}: its menu has only what makes sense (${entries.join(", ")})`);
   await menuItem("Resolve").click();
@@ -78,7 +78,7 @@ for (const phone of [false, true]) {
   await sleep(800);
   await p.getByRole("button", { name: "Actions", exact: true }).click();
   await sleep(300);
-  await p.getByRole("menuitem", { name: "Move to Unresolved", exact: true }).click();
+  await p.getByRole("menuitem", { name: "Move to Unresolved", exact: true }).or(p.getByRole("dialog").getByRole("button", { name: "Move to Unresolved", exact: true })).click();
   await sleep(1200);
   check((await srv.items()).find((t) => t.title === "Third").unresolved, `${at}: and in the selection's Actions`);
   await go("#/library/unresolved");

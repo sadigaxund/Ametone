@@ -30,6 +30,9 @@ interface LibraryUiState {
   facetVer: number;
   /** A list header asked to edit this playlist (the sidebar owns the form). */
   editPlaylistId: string | null;
+  /** A playlist's menu asked to add tracks to it, or to open it with its drag handles. */
+  addToPlaylistId: string | null;
+  reorderPlaylistId: string | null;
   /** Batch Edit Metadata dialog open (opened from the Filter popover). */
   batchOpen: boolean;
   /** Library route the editor and batch edit return to (the last list, browse or unresolved screen). */
@@ -47,6 +50,8 @@ export const useLibraryUi = create<LibraryUiState>((set) => ({
   returnPath: "library",
   batchOpen: false,
   editPlaylistId: null,
+  addToPlaylistId: null,
+  reorderPlaylistId: null,
   patch: (p) => set(p),
 }));
 

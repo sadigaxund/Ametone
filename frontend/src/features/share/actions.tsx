@@ -7,7 +7,9 @@ import { navigate, replaceWith } from "@/app/router";
 import { paths } from "@/features/library/route";
 import { DURATIONS } from "./ShareDialog";
 import { canShareLink, copyLink, shareLink } from "./sendLink";
-import { deleteShare, editShare, useLinkAction } from "./links";
+import { deleteShare, editShare, timeLeft, useLinkAction } from "./links";
+import { shareImageUrl } from "@/api";
+import { afterSheet, openMenuSheet, type SheetModel } from "@/features/library/MenuSheet";
 
 /** Which Shared list's Edit or Add Tracks dialog is open. */
 export const useSharedDialogs = create<{ edit: string | null; add: string | null }>(() => ({ edit: null, add: null }));
@@ -39,6 +41,27 @@ export function useSharedActions(s: ShareLink | undefined) {
       .then((ok) => { if (ok) void run(() => deleteShare(s.token)).then(() => (window.location.hash === `#/${paths.shared(s.token)}` ? replaceWith : navigate)("library")); }),
   };
 }
+
+type Actions = NonNullable<ReturnType<typeof useSharedActions>>;
+const head = (s: ShareLink, a: Actions) => ({ title: s.title, sub: a.live ? `Shared list · ${timeLeft(s)}` : "Shared list · Ended", cover: shareImageUrl(s, 96), icon: <Link2 aria-hidden /> });
+
+/** The lengths of Extend or Reopen as a sheet of their own. */
+export const extendSheet = (s: ShareLink, a: Actions): SheetModel => ({
+  ...head(s, a), big: [], rest: EXTEND.map((d) => ({ label: d.label, icon: <Clock aria-hidden />, onSelect: () => a.extend(d.value) })),
+});
+
+/** A Shared list's menu as a sheet. */
+export const sharedSheet = (s: ShareLink, a: Actions): SheetModel => ({
+  ...head(s, a),
+  big: [
+    { label: "Copy Link", short: "Copy", icon: <Link2 aria-hidden />, disabled: !a.live, onSelect: a.copy },
+    { label: "Share Link", short: "Share", icon: <Share2 aria-hidden />, disabled: !a.live || !a.share, onSelect: () => a.share?.() },
+    { label: "Add Tracks", short: "Add", icon: <Plus aria-hidden />, disabled: !a.add, onSelect: () => a.add?.() },
+    { label: "Edit", icon: <Pencil aria-hidden />, onSelect: a.edit },
+  ],
+  rest: [{ label: a.live ? "Extend" : "Reopen", icon: <Clock aria-hidden />, onSelect: afterSheet(() => openMenuSheet(extendSheet(s, a))) }],
+  danger: a.live ? { label: "End Now", icon: <CircleX aria-hidden />, onSelect: a.end } : { label: "Remove", icon: <Trash2 aria-hidden />, onSelect: a.remove },
+});
 
 /** The same actions as menu items (sidebar ⋮ and right-click). */
 export function SharedMenuItems({ s }: { s: ShareLink }) {

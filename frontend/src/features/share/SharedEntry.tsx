@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { EllipsisVertical, Heart, Link2 } from "lucide-react";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, MediaRow, Tooltip } from "my-you-eye";
+import { Button, MediaRow } from "my-you-eye";
 import { shareImageUrl, type ShareLink } from "@/api";
 import { stopRow } from "@/features/library/stopRow";
 import { useLongPress } from "@/features/library/useLongPress";
-import { SharedMenuItems } from "./actions";
+import { MenuButton } from "@/features/library/MenuSheet";
+import { SharedMenuItems, sharedSheet, useSharedActions } from "./actions";
 import { FollowMark } from "./follow";
 import { timeLeft } from "./links";
 
 /** A Shared list in the Library sidebar: its image, name, time left, and the Shared actions in ⋮ (also right-click
  *  and long-press). */
 export function SharedEntry({ s, active, onOpen }: { s: ShareLink; active: boolean; onOpen: () => void }) {
+  const a = useSharedActions(s);
   const [menu, setMenu] = useState(false);
   const hold = useLongPress(() => setMenu(true));
   return (
@@ -23,14 +25,14 @@ export function SharedEntry({ s, active, onOpen }: { s: ShareLink; active: boole
         muted={s.state === "ended"}
         actions={
           <span className="flex items-center" onClick={stopRow} onKeyDown={stopRow}>
-            <DropdownMenu open={menu} onOpenChange={setMenu}>
-              <Tooltip content="Shared actions">
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${s.title}`}><EllipsisVertical aria-hidden /></Button>
-                </DropdownMenuTrigger>
-              </Tooltip>
-              <DropdownMenuContent align="end"><SharedMenuItems s={s} /></DropdownMenuContent>
-            </DropdownMenu>
+            {a && (
+              <MenuButton
+                open={menu} onOpenChange={setMenu} sheet={() => sharedSheet(s, a)} tip="Shared actions"
+                trigger={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${s.title}`}><EllipsisVertical aria-hidden /></Button>}
+              >
+                <SharedMenuItems s={s} />
+              </MenuButton>
+            )}
           </span>
         }
       />

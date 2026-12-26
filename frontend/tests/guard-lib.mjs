@@ -79,8 +79,9 @@ export async function startBackend(label, extra = {}) {
   /** Stop the server and keep its folders; `back()` starts it again on the same port. */
   const down = async () => {
     if (child.exitCode !== null || child.signalCode) return;
-    const gone = new Promise((r) => { child.once("exit", r); setTimeout(() => child.kill("SIGKILL"), 8000).unref(); });
-    child.kill("SIGTERM");
+    const old = child; // back() puts the next server in `child`
+    const gone = new Promise((r) => { old.once("exit", r); setTimeout(() => old.kill("SIGKILL"), 8000).unref(); });
+    old.kill("SIGTERM");
     await gone;
   };
   const back = async () => { child = run(); await ready(); };

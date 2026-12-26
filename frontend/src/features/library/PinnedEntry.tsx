@@ -1,10 +1,10 @@
-import { EllipsisVertical, Music, PinOff, User } from "lucide-react";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, MediaRow, SortableHandle, Tooltip, type SortableHandleProps } from "my-you-eye";
+import { EllipsisVertical, Music, User } from "lucide-react";
+import { Button, MediaRow, SortableHandle, type SortableHandleProps } from "my-you-eye";
 import type { LibraryItem, Pin } from "@/api";
 import { itemsForFacet, kindLabel } from "./browse/facets";
 // kindLabel names the group in the row's tooltip; the row itself is one line, like a playlist.
 import { useFacetCovers } from "./browse/useFacetCovers";
-import { togglePin } from "./pins";
+import { FacetMenu } from "./browse/FacetMenu";
 import { useState } from "react";
 import { useLongPress } from "./useLongPress";
 import { stopRow } from "./stopRow";
@@ -17,7 +17,7 @@ interface Props {
   onOpen: () => void;
 }
 
-/** A pinned Browse group in the sidebar: cover (round for an artist), name, count and ⋮ with Unpin. The whole row drags
+/** A pinned Browse group in the sidebar: cover (round for an artist), name, count and ⋮. The whole row drags
  *  to reorder. */
 export function PinnedEntry({ pin, items, active, handleProps, onOpen }: Props) {
   const { cover } = useFacetCovers();
@@ -33,7 +33,7 @@ export function PinnedEntry({ pin, items, active, handleProps, onOpen }: Props) 
       className="min-w-0"
       size="sm"
       title={pin.value}
-      cover={first ? cover(pin.field, { value: pin.value, coverId: first.id, updated: first.updated_at }) : null}
+      cover={cover(pin.field, { value: pin.value, coverId: first?.id ?? 0, updated: first?.updated_at ?? "" }) || null}
       coverShape={artist ? "circle" : "square"}
       fallbackIcon={artist ? <User aria-hidden /> : <Music aria-hidden />}
       meta={tracks.length}
@@ -42,18 +42,10 @@ export function PinnedEntry({ pin, items, active, handleProps, onOpen }: Props) 
       actions={
         <span data-no-row-drag className="flex items-center" onClick={stopRow} onKeyDown={stopRow}>
           <SortableHandle handleProps={handleProps} />
-          <DropdownMenu open={menu} onOpenChange={setMenu}>
-            <Tooltip content="Pinned group actions">
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${pin.value}`}>
-                  <EllipsisVertical aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-            </Tooltip>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => togglePin(pin)}><PinOff aria-hidden /> Unpin</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <FacetMenu
+            field={pin.field} value={pin.value} open={menu} onOpenChange={setMenu} tip="Pinned group actions"
+            trigger={<Button variant="ghost" size="icon-sm" aria-label={`Actions for ${pin.value}`}><EllipsisVertical aria-hidden /></Button>}
+          />
         </span>
       }
     />

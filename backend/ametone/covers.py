@@ -7,6 +7,8 @@ import time
 from io import BytesIO
 from typing import Callable, Optional
 
+from .own_tmp import own_tmp
+
 SIZES = (96, 160, 300, 600)
 KEEP_OLD_S = 7 * 86400
 _dir: Optional[str] = None
@@ -205,9 +207,10 @@ def sized_hash(h: str, size: int) -> Optional[bytes]:
         data = buf.getvalue()
     except Exception:
         return None
-    with open(path + ".tmp", "wb") as fh:
+    tmp = own_tmp(path)
+    with open(tmp, "wb") as fh:
         fh.write(data)
-    os.replace(path + ".tmp", path)
+    os.replace(tmp, path)
     try:
         os.remove(os.path.join(_hdir(), f"{h}_{size}.jpg"))  # the copy from before trimming
     except OSError:

@@ -8,7 +8,7 @@ from .. import writeback, covers
 from .. import sources
 from ..render import normalize_cover
 from ..config import FACETS_DIR, db, log
-from ..store import FACET_FIELDS, _facet_dir, _facet_index_read, _facet_index_write, _facet_slug, _require_library, facet_cover_path, save_facet_cover
+from ..store import FACET_FIELDS, keep_facet, kept_facets, _facet_dir, _facet_index_read, _facet_index_write, _facet_slug, _require_library, facet_cover_path, save_facet_cover
 
 router = APIRouter()
 
@@ -22,6 +22,28 @@ def facets_list():
         fields.update(d for d in os.listdir(FACETS_DIR)
                       if os.path.isdir(os.path.join(FACETS_DIR, d)))
     return {f: sorted(_facet_index_read(f).values()) for f in sorted(fields)}
+
+
+@router.get("/facets/kept")
+def facets_kept():
+    """Browse groups that stay without songs: made there, until someone removes them."""
+    _require_library()
+    return {"items": kept_facets()}
+
+
+@router.put("/facets/kept")
+def facet_keep(payload: dict = Body(...)):
+    """{field, value, keep}: keep a group in Browse, or let it go (its own picture goes with it)."""
+    _require_library()
+    field, value = str(payload.get("field") or "").strip(), str(payload.get("value") or "").strip()
+    if not field or not value or len(value) > 200:
+        raise HTTPException(status_code=422, detail="field and value required")
+    _facet_dir(field)  # refuses a name that cannot be a folder
+    keep = bool(payload.get("keep", True))
+    items = keep_facet(field, value, keep)
+    if not keep:
+        facet_cover_delete(field, value)
+    return {"items": items}
 
 
 @router.get("/facets/{field}/{value}/cover")

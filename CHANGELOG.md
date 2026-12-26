@@ -9,7 +9,18 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Added
+- Browse: New Genre, New Artist, New Album and New <tag> make a group before it has tracks, with a picture if you like. An empty group is dimmed and goes with Remove from Browse.
+- A Browse group's menu has everything its page has: Play, Shuffle, Keep Offline, Pin, Change Image and Share.
+- Phone: Play, Shuffle, Add Tracks, Reorder and Share in a playlist's menu in the sidebar.
+
+### Changed
+- Phone: every menu is one sheet, with the frequent buttons at the bottom under the thumb, the others as boxes and the delete button at the top right.
+- Pinned groups come first in Browse, in the sidebar's order, and glide to their place when pinned or unpinned.
+- Removing your photo, or a link from Shared with Me, asks first.
+
 ### Fixed
+- Pictures no longer stay empty now and then when a page opens many at once.
 - Changing the effects or the cut of an MP3 no longer removes its cover, title and other tags from the file when the track has a year.
 - Edits of MP3 and WAV tracks with a year reach the file again. Files that missed them get their details at the next start; the library itself had them all along.
 - An edit no longer sorts the artists, albums and genres you did not touch.
@@ -20,7 +31,6 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Batch Edit keeps the order of artists, albums and genres, and the separator of custom tags.
 - Android app: a phone call and another music app now also pause Background Sound, Study's Ambience and Import's preview. After a call they go on.
 - A song paused by a call no longer brings in Background Sound.
-- Pinned groups come first in Browse, in the sidebar's order, and glide to their place when pinned or unpinned.
 - Ticked boxes are in the accent colour on every surface, not only on Solid.
 - The faded edge of rows that scroll sideways grows with the scrolling instead of appearing at once.
 

@@ -24,7 +24,7 @@ export const facetName = (field: string, value: string) => (value === NONE ? `No
 export interface Facet {
   value: string;
   count: number;
-  /** First track of the group: its cover is the fallback art. */
+  /** First track of the group: its cover is the fallback art; 0 for a group without tracks. */
   coverId: number;
   updated: string;
 }

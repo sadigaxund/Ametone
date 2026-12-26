@@ -1,7 +1,8 @@
 import { facetName, isNone } from "./facets";
 import { useState, type ReactNode } from "react";
-import { Pin, PinOff } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, MediaCard, Tooltip } from "my-you-eye";
+import { Pin } from "lucide-react";
+import { FacetMenu } from "./FacetMenu";
+import { MediaCard, Tooltip } from "my-you-eye";
 import { togglePin, useIsPinned } from "../pins";
 import { useLongPress } from "../useLongPress";
 
@@ -11,20 +12,22 @@ interface Props {
   className: string;
   cover: string;
   circular: boolean;
+  /** Without tracks: dimmed. */
+  empty?: boolean;
   badge: ReactNode;
   badgePlacement: Parameters<typeof MediaCard>[0]["coverBadgePlacement"];
   fallbackIcon: ReactNode;
   onOpen: () => void;
 }
 
-/** One Browse tile. Right-click or a long press opens its menu, anchored to a point at the tile's corner. The round pin
+/** One Browse tile. Right-click or a long press opens its menu. The round pin
  *  shows on hover; a pinned tile has a pin before its name (`data-pinned`, app.css). */
-export function FacetCard({ field, value, className, cover, circular, badge, badgePlacement, fallbackIcon, onOpen }: Props) {
+export function FacetCard({ field, value, className, cover, circular, empty, badge, badgePlacement, fallbackIcon, onOpen }: Props) {
   const [menu, setMenu] = useState(false);
   const pinned = useIsPinned(field, value);
   const hold = useLongPress(() => { if (!isNone(value)) setMenu(true); });
   return (
-    <div data-flip={value} data-pinned={pinned || undefined} className={`group @container relative select-none [-webkit-touch-callout:none] ${className}`} onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
+    <div data-flip={value} data-pinned={pinned || undefined} className={`group @container relative select-none [-webkit-touch-callout:none] ${empty ? "[&>:first-child]:opacity-50" : ""} ${className}`} onContextMenu={(e) => { e.preventDefault(); setMenu(true); }} {...hold}>
       <MediaCard
         title={facetName(field, value)} coverBadge={badge} coverBadgePlacement={badgePlacement} cover={cover}
         shape={circular ? "circle" : "square"} align="center" fallbackIcon={fallbackIcon} onSelect={onOpen}
@@ -46,16 +49,9 @@ export function FacetCard({ field, value, className, cover, circular, badge, bad
           <Pin aria-hidden className={pinned ? "fill-current" : undefined} />
         </button>
       </Tooltip>
-      <DropdownMenu open={menu} onOpenChange={setMenu}>
-        <DropdownMenuTrigger asChild>
-          <span aria-hidden tabIndex={-1} className="pointer-events-none absolute left-1/2 top-1/2 size-0" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="center">
-          <DropdownMenuItem onSelect={() => togglePin({ field, value })}>
-            {pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />} {pinned ? "Unpin" : "Pin"}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {menu && (
+        <FacetMenu field={field} value={value} open onOpenChange={setMenu} align="center" trigger={<span aria-hidden tabIndex={-1} className="pointer-events-none absolute left-1/2 top-1/2 size-0" />} />
+      )}
       </>)}
     </div>
   );

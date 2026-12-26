@@ -29,9 +29,9 @@ export function ImportSelectionBar() {
   const results = useSelection((s) => s.ctx?.kind === "results");
   return (
     <ActionsBar what={results ? "results" : "files"} actions={[
-      { label: "Add", icon: <CheckCheck aria-hidden />, onSelect: () => void importPicked(false) },
-      { label: "Review", icon: <ListChecks aria-hidden />, onSelect: reviewPicked },
-      (!results || canSaveLater()) && { label: "Review Later", icon: <Clock aria-hidden />, onSelect: () => void importPicked(true) },
+      { label: "Add", big: true, icon: <CheckCheck aria-hidden />, onSelect: () => void importPicked(false) },
+      { label: "Review", big: true, icon: <ListChecks aria-hidden />, onSelect: reviewPicked },
+      (!results || canSaveLater()) && { label: "Review Later", big: true, icon: <Clock aria-hidden />, onSelect: () => void importPicked(true) },
     ]} />
   );
 }

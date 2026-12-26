@@ -3,16 +3,17 @@ import { LibraryToolbar } from "@/features/library/LibraryToolbar";
 import { useVisible } from "@/features/library/useVisible";
 import { shortCount } from "@/util/count";
 import { CircleX, Clock, Heart, Link2, ListEnd, ListMinus, ListStart, Pencil, Play, Plus, Share2, X } from "lucide-react";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Tooltip } from "my-you-eye";
+import { Button, DropdownMenuItem, EmptyState, MediaRow } from "my-you-eye";
 import { trackCoverUrl, rowTitle, artistText, trackTitle, shareImageUrl, shareUrl, type LibraryItem, type PlaylistSummary, type ShareLink } from "@/api";
 import type { SelectionContext } from "@/stores/selection";
 import { useRowSelect } from "@/features/library/select/useRowSelect";
 import { RowContextMenu, RowMore } from "@/features/library/select/RowContextMenu";
 import { enqueue, playNext, playRow, usePlayer } from "@/features/player";
-import { BarButton, ListHeader, type Stat } from "@/features/library/ListHeader";
+import { BarButton, ListHeader, MENU_SEGMENT, type Stat } from "@/features/library/ListHeader";
 import { fmtTotal } from "@/features/library/listMeta";
 import { fmtListen } from "@/features/stats/parts";
-import { EXTEND, useSharedActions } from "./actions";
+import { EXTEND, extendSheet, useSharedActions } from "./actions";
+import { MenuButton } from "@/features/library/MenuSheet";
 import { useCrumbs } from "@/features/library/crumbs";
 import { followText } from "./follow";
 import { editShare, timeLeft, useLinkAction, useShareLinks } from "./links";
@@ -67,18 +68,16 @@ export function SharedLinkView({ token, items, manualPlaylists }: { token: strin
             {a.live && <BarButton label="Copy Link" tip={shareUrl(s.token).replace(/^https?:\/\//, "").replace(/\/$/, "")} onClick={a.copy}><Link2 aria-hidden /></BarButton>}
             {a.live && a.share && <BarButton label="Share Link" onClick={a.share}><Share2 aria-hidden /></BarButton>}
             {a.add && <BarButton label="Add Tracks" onClick={a.add}><Plus aria-hidden /></BarButton>}
-            <DropdownMenu>
-              <Tooltip content={a.live ? "Extend" : "Reopen"}>
-                <DropdownMenuTrigger asChild>
-                  <button type="button" aria-label={a.live ? "Extend" : "Reopen"} className="grid h-full w-10 cursor-pointer place-items-center hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&_svg]:size-[1.0625rem]">
-                    <Clock aria-hidden />
-                  </button>
-                </DropdownMenuTrigger>
-              </Tooltip>
-              <DropdownMenuContent align="start">
-                {EXTEND.map((d) => <DropdownMenuItem key={d.value} onSelect={() => a.extend(d.value)}>{d.label}</DropdownMenuItem>)}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <MenuButton
+              sheet={() => extendSheet(s, a)} tip={a.live ? "Extend" : "Reopen"} align="start"
+              trigger={
+                <button type="button" aria-label={a.live ? "Extend" : "Reopen"} className={MENU_SEGMENT}>
+                  <Clock aria-hidden />
+                </button>
+              }
+            >
+              {EXTEND.map((d) => <DropdownMenuItem key={d.value} onSelect={() => a.extend(d.value)}>{d.label}</DropdownMenuItem>)}
+            </MenuButton>
             <BarButton label="Edit" onClick={a.edit}><Pencil aria-hidden /></BarButton>
             {a.live
               ? <BarButton label="End Now" onClick={a.end}><CircleX aria-hidden className="text-danger" /></BarButton>

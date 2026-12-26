@@ -26,6 +26,10 @@ function read(): Record<string, ListSort> {
 
 const useSorts = create<{ lists: Record<string, ListSort> }>(() => ({ lists: read() }));
 
+const keyOf = (path: string) => `${useConfig.getState().config?.auth?.user?.id ?? ""}:${path}`;
+/** What another list is sorted by, by its address; null is its own default. */
+export const sortedBy = (path: string) => useSorts.getState().lists[keyOf(path)]?.field ?? null;
+
 /** The sort of the list on screen (its address names it) and how to change it. */
 export function useListSort(): ListSort & { set: (p: Partial<ListSort>) => void } {
   const { view, rest } = useRoute();

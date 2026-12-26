@@ -34,7 +34,7 @@ async function run(name, opts) {
   };
   const edit = async (t) => {
     await menu(t);
-    await page.getByRole("menuitem", { name: "Edit", exact: true }).or(page.getByRole("button", { name: "Edit", exact: true })).first().click();
+    await page.getByRole("menuitem", { name: "Edit", exact: true }).or(page.getByRole("dialog").getByRole("button", { name: "Edit", exact: true })).or(page.getByRole("button", { name: "Edit", exact: true })).first().click();
   };
   const items = Object.fromEntries((await be.items()).map((x) => [x.title, x.id]));
   const two = items["Song Two"], one = items["Song One"];
@@ -112,12 +112,12 @@ async function run(name, opts) {
   say(await onUnresolved(), "Unresolved shows the tracks set aside");
   const r0 = await steps();
   await menu("Wait One");
-  await page.getByRole("menuitem", { name: "Select", exact: true }).or(page.getByRole("button", { name: "Select", exact: true })).first().click();
+  await page.getByRole("menuitem", { name: "Select", exact: true }).or(page.getByRole("dialog").getByRole("button", { name: "Select", exact: true })).or(page.getByRole("button", { name: "Select", exact: true })).first().click();
   await sleep(800);
   await page.getByText("Wait Two", { exact: true }).first().click();
   await sleep(300);
   await page.getByRole("button", { name: "Actions", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Review", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Review", exact: true }).or(page.getByRole("dialog").getByRole("button", { name: "Review", exact: true })).click();
   say(await until(() => page.getByLabel("Reviewing 1 of 2").isVisible()), "a review starts");
   const first = await at();
   await page.getByRole("button", { name: "Skip", exact: true }).click();

@@ -3,6 +3,8 @@ import { setStartView, useStartView } from "./startView";
 import { SharedLinkView } from "@/features/share/SharedLinkView";
 import { LinkView } from "@/features/guest/LinkView";
 import { SharedDialogs } from "@/features/share/SharedDialogs";
+import { GroupDialog } from "./browse/GroupDialog";
+import { PlaylistAddTracks } from "./playlistMenu";
 import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Button, EmptyState } from "my-you-eye";
 import { CircleAlert, ListX } from "lucide-react";
@@ -49,9 +51,14 @@ function SourceList({ source, data, manual }: ListProps) {
   const all = useMemo(() => (source.type !== "folder" ? data.items : isPhoneLibrary() ? [...data.items, ...data.unresolved] : phoneRows), [source.type, data.items, data.unresolved, phoneRows]);
   const v = useVisible(source, all);
   const folders = usePhoneFolders();
-  const [reordering, setReordering] = useState(false); // ends with the list: every list has its own
   const canReorder = v.manualOrder && !v.narrowed && v.visible.length > 1;
   const playlistId = source.type === "playlist" ? source.id : null;
+  // Asked for by this list's menu, or by its row in the sidebar; it ends with the list.
+  const reordering = useLibraryUi((s) => playlistId !== null && s.reorderPlaylistId === playlistId);
+  const setReordering = (on: boolean) => useLibraryUi.setState({ reorderPlaylistId: on ? playlistId : null });
+  useEffect(() => () => {
+    if (playlistId && useLibraryUi.getState().reorderPlaylistId === playlistId) useLibraryUi.setState({ reorderPlaylistId: null });
+  }, [playlistId]);
   const label =
     source.type === "all" ? "Browse" : source.type === "favorites" ? "Favorites" : source.type === "offline" ? "Kept Offline" : source.type === "stats" ? "From Your Stats" : source.type === "folder" ? (folders.find((f) => f.key === source.id)?.name ?? "Folder") : (v.playlist?.name ?? "Playlist");
   const gone = source.type === "playlist" && v.playlistStatus === "error";
@@ -183,6 +190,8 @@ function LibraryScreens() {
       />
       <div className="min-w-0 flex-1"><PageScope.Provider value={scope}><ScreenBody /></PageScope.Provider></div>
       {canEdit && <BatchDialog open={batchOpen} onOpenChange={(o) => patchUi({ batchOpen: o })} />}
+      <PlaylistAddTracks />
+      <GroupDialog />
       <SharedDialogs items={data.items} playlists={playlists} />
     </div>
   );

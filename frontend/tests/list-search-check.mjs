@@ -51,8 +51,8 @@ await Promise.all(Object.entries(size).map(async ([where, opts]) => {
   await go(`#/library/playlist/${one}`);
   check((await field.inputValue()) === "gla", `${where}: back in the first playlist its search is still there`);
 
-  const menu = async () => { await p.getByRole("button", { name: "Edit One" }).click(); return p.getByRole("menuitem", { name: "Reorder" }); };
-  check((await (await menu()).getAttribute("aria-disabled")) === "true", `${where}: Reorder is greyed while searched`);
+  const menu = async () => { await p.getByRole("button", { name: "Edit One" }).click(); return p.getByRole("menuitem", { name: "Reorder" }).or(p.getByRole("dialog").getByRole("button", { name: "Reorder" })); };
+  check(await (await menu()).evaluate((e) => e.disabled || e.getAttribute("aria-disabled") === "true"), `${where}: Reorder is greyed while searched`);
   await p.keyboard.press("Escape");
   await sleep(300);
   await p.mouse.click(box.x + box.width - 18, box.y + box.height / 2); // the ×, where it is without a count

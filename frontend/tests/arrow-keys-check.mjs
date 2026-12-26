@@ -14,7 +14,9 @@ if (!base) {
   for (const k of ["SAVE_DIRECTORY", "REMOTE_URLS", "AMETONE_PLUGINS"]) delete env[k];
   base = "http://127.0.0.1:8797";
   server = spawn(process.env.AMETONE_PYTHON || "python3", [path.join(REPO, "backend/main.py"), "--demo", "--cache-dir", dir, "--host", "127.0.0.1", "--port", "8797"], { env, stdio: "ignore" });
-  for (let i = 0; i < 120; i++) { try { if ((await fetch(`${base}/config`)).ok) break; } catch { /* not yet */ } await sleep(500); }
+  process.on("exit", () => server.kill()); // also when a step throws
+  for (let i = 0; i < 480; i++) // the demo library's audio is made first
+    { try { if ((await fetch(`${base}/config`)).ok) break; } catch { /* not yet */ } await sleep(500); }
 }
 const { chromium } = await loadPlaywright();
 const browser = await chromium.launch({ channel: "chromium", args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required"] });

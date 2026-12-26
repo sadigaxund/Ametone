@@ -1,7 +1,8 @@
-import { ArrowDownToLine, EllipsisVertical, ListMusic, Pencil, Trash2 } from "lucide-react";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Tooltip, MediaRow, SortableHandle, type SortableHandleProps } from "my-you-eye";
+import { EllipsisVertical, ListMusic } from "lucide-react";
+import { Button, MediaRow, SortableHandle, type SortableHandleProps } from "my-you-eye";
 import { playlistCoverUrl, type PlaylistSummary } from "@/api";
-import { toggleKeep, useIsKept, useKeepAvailable } from "@/features/offline/keep";
+import { MenuButton } from "./MenuSheet";
+import { usePlaylistMenu } from "./playlistMenu";
 import { useState } from "react";
 import { useLongPress } from "./useLongPress";
 import { stopRow } from "./stopRow";
@@ -12,15 +13,12 @@ interface Props {
   active: boolean;
   handleProps: SortableHandleProps;
   onOpen: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
 }
 
 /** A playlist in the sidebar: cover, name, count and menu. The whole row drags to reorder; the grip is for the keyboard
  *  and shows only when focused. */
-export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen, onEdit, onDelete }: Props) {
-  const canKeep = useKeepAvailable();
-  const kept = useIsKept("playlist", p.id);
+export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen }: Props) {
+  const { sheet, items } = usePlaylistMenu(p, count);
   const [menu, setMenu] = useState(false);
   const hold = useLongPress(() => setMenu(true));
   return (
@@ -38,24 +36,12 @@ export function PlaylistEntry({ playlist: p, count, active, handleProps, onOpen,
       actions={
         <span data-no-row-drag className="flex items-center" onClick={stopRow} onKeyDown={stopRow}>
           <SortableHandle handleProps={handleProps} />
-          <DropdownMenu open={menu} onOpenChange={setMenu}>
-            <Tooltip content="Playlist actions">
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label={`Actions for playlist ${p.name}`}>
-                  <EllipsisVertical aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-            </Tooltip>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={onEdit}><Pencil aria-hidden /> Edit Playlist</DropdownMenuItem>
-              {canKeep && (
-                <DropdownMenuItem onSelect={() => void toggleKeep({ kind: "playlist", key: p.id, name: p.name })}>
-                  <ArrowDownToLine aria-hidden /> {kept ? "Don't Keep" : "Keep Offline"}
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem destructive onSelect={onDelete}><Trash2 aria-hidden /> Delete Playlist</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <MenuButton
+            open={menu} onOpenChange={setMenu} sheet={sheet} tip="Playlist actions"
+            trigger={<Button variant="ghost" size="icon-sm" aria-label={`Actions for playlist ${p.name}`}><EllipsisVertical aria-hidden /></Button>}
+          >
+            {items}
+          </MenuButton>
         </span>
       }
     />

@@ -12,6 +12,7 @@ from dataclasses import asdict, dataclass, fields
 
 from typing import Optional
 
+from .own_tmp import own_tmp
 from .render import EQ_PRESETS, MBC_PRESETS, build_enhance_filter
 
 SR = 48000
@@ -154,7 +155,7 @@ def ensure_impulses(ir_dir: str) -> dict:
         for i in range(n):
             for ch in chans:
                 frames += int(max(-1, min(1, ch[i] / peak * 0.9)) * 32767).to_bytes(2, "little", signed=True)
-        tmp = path + ".tmp"
+        tmp = own_tmp(path)
         with wave.open(tmp, "wb") as w:
             w.setnchannels(2)
             w.setsampwidth(2)

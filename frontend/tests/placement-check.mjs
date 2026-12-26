@@ -117,7 +117,7 @@ async function size([label, width, height, k]) {
     const mid = (e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; };
     const words = [...nav.querySelectorAll("[data-readable] h2")].map((h) => { const r = document.createRange(); r.selectNodeContents(h); return r.getBoundingClientRect().left; });
     const pics = [...nav.querySelectorAll("[data-row-main] > :first-child")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getBoundingClientRect().left);
-    const dots = [...nav.querySelectorAll("button[aria-haspopup=menu] svg")].filter((e) => e.getBoundingClientRect().width > 0).map(mid);
+    const dots = [...nav.querySelectorAll("button[aria-haspopup=menu] svg, button[aria-haspopup=dialog] svg")].filter((e) => e.getBoundingClientRect().width > 0).map(mid);
     const plus = [...nav.querySelectorAll("[data-readable] button svg")].map(mid);
     return { words, pics, dots, plus };
   });

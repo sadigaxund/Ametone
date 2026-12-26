@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
+from .own_tmp import own_tmp
 from . import changes, settings
 
 log = logging.getLogger("ametone.remote")
@@ -466,12 +467,11 @@ def _store(key: str, body: bytes, media_type: str) -> None:
         return
     path = os.path.join(_root, "answers", key)
     try:
-        with open(path + ".tmp", "wb") as f:
-            f.write(body)
-        with open(path + ".type.tmp", "w") as f:
-            f.write(media_type)
-        os.replace(path + ".tmp", path)
-        os.replace(path + ".type.tmp", path + ".type")
+        for name, data in ((path, body), (path + ".type", media_type.encode())):
+            tmp = own_tmp(name)
+            with open(tmp, "wb") as f:
+                f.write(data)
+            os.replace(tmp, name)
     except OSError as e:
         log.debug("offline store: %s", e)
         return

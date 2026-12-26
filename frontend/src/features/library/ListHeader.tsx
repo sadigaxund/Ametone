@@ -8,12 +8,13 @@ import { ArrowDownToLine, ChevronRight, Pencil, Pin, Share2, Shuffle, FolderDown
 import { RoundPlay } from "@/features/player/RoundPlay";
 import { FollowMark } from "@/features/share/follow";
 import { openShare, type ShareTarget } from "@/features/share/ShareDialog";
-import { AmbientBackdrop, ButtonGroup, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Image, ScrollArea, Tooltip } from "my-you-eye";
+import { AmbientBackdrop, ButtonGroup, Image, ScrollArea, Tooltip } from "my-you-eye";
 import type { LibraryItem } from "@/api";
 import { playList, playShuffled } from "@/features/player";
 import { toggleKeep, useIsKept, useKeepAvailable, useKeptFraction, useKeptProgress, useKeptWhy } from "@/features/offline/keep";
 import { WAITING } from "@/features/offline/useTrackOffline";
 import type { KeptItem } from "@/features/offline/prefs";
+import { MenuButton, type SheetModel } from "./MenuSheet";
 
 /** One step of the header's breadcrumb; with `onClick` it is a link. */
 export interface Crumb {
@@ -53,6 +54,8 @@ interface Props {
   middle?: ReactNode;
   /** Items of the editing menu (behind a pencil); no pencil when absent. */
   menu?: ReactNode;
+  /** The same menu on a phone. */
+  sheet?: () => SheetModel;
   /** What Share shares (third in the bar); no Share when absent. */
   share?: ShareTarget;
   /** A Browse group's pin to the Library sidebar: filled while pinned. */
@@ -64,6 +67,9 @@ interface Props {
   /** A list that does not play (the Trash): no Play button. */
   noPlay?: boolean;
 }
+
+/** A segment that opens a menu. */
+export const MENU_SEGMENT = "grid h-full w-10 cursor-pointer place-items-center hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&_svg]:size-[1.0625rem]";
 
 /** One segment of the action bar. `tip` replaces the tooltip text (the accessible name stays `label`). */
 export function BarButton({ label, tip, onClick, children, pressed, wide, badge, disabled }: { label: string; tip?: string; disabled?: boolean; onClick?: () => void; children: ReactNode; pressed?: boolean; wide?: boolean; badge?: ReactNode }) {
@@ -84,7 +90,7 @@ export function BarButton({ label, tip, onClick, children, pressed, wide, badge,
 
 /** Header of every list (LIB-58): image, breadcrumb and name, the stat cards, then the actions with a round Play at the
  *  right end. Under 32rem of its own width the image shrinks and the cards scroll sideways. */
-export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, share, pin, extra, noShuffle, noPlay }: Props) {
+export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover, round, fallbackIcon, tracks, keep, middle, menu, sheet, share, pin, extra, noShuffle, noPlay }: Props) {
   const n = tracks.length;
   const edge = useRef<HTMLElement>(null);
   useHeaderEdge(edge);
@@ -141,17 +147,17 @@ export function ListHeader({ crumbs, kind, info, live, title, stats, sub, cover,
             )}
             {share && <BarButton label="Share" onClick={() => openShare(share)}><Share2 aria-hidden /></BarButton>}
             {extra}
-            {menu && (
-              <DropdownMenu>
-                <Tooltip content="Edit">
-                  <DropdownMenuTrigger asChild>
-                    <button type="button" aria-label={`Edit ${title}`} className="grid h-full w-10 cursor-pointer place-items-center hover:bg-fg/10 focus-visible:outline-2 focus-visible:outline-ring [&_svg]:size-[1.0625rem]">
-                      <Pencil aria-hidden />
-                    </button>
-                  </DropdownMenuTrigger>
-                </Tooltip>
-                <DropdownMenuContent align="start">{menu}</DropdownMenuContent>
-              </DropdownMenu>
+            {menu && sheet && (
+              <MenuButton
+                sheet={sheet} tip="Edit" align="start"
+                trigger={
+                  <button type="button" aria-label={`Edit ${title}`} className={MENU_SEGMENT}>
+                    <Pencil aria-hidden />
+                  </button>
+                }
+              >
+                {menu}
+              </MenuButton>
             )}
           </ButtonGroup>
           <div className="ml-auto flex items-center gap-2">

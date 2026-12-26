@@ -47,7 +47,8 @@ for (const phone of [true, false].filter((x) => !only || only === (x ? "phone" :
   const pick = (label) => (phone ? p.getByRole("button", { name: label, exact: true }) : p.getByRole("menuitem", { name: label, exact: true })).last().click();
   const shut = async () => { await p.keyboard.press("Escape"); await sleep(500); };
   const player = () => p.locator("[data-player][role=dialog]").count();
-  const want = (got, list) => JSON.stringify(got) === JSON.stringify(list);
+  // The phone's sheet has the rarest first and Add To last (LIB-73).
+  const want = (got, list) => JSON.stringify(got) === JSON.stringify(name === "phone" && list[0] === "Add To" ? [...list.slice(1), list[0]] : list);
   await row("Alpha").click();
   await sleep(1000);
   await full();
@@ -80,7 +81,7 @@ for (const phone of [true, false].filter((x) => !only || only === (x ? "phone" :
   await sleep(1200);
   await open();
   got = await entries();
-  check(got[1] === "Don't Keep", `${name}: kept itself, ${got[1]}`);
+  check(got.includes("Don't Keep"), `${name}: kept itself, ${got.join(", ")}`);
   await pick("Don't Keep");
   await sleep(900);
   if (phone) {

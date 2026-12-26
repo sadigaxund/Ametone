@@ -25,6 +25,7 @@ FEATURES = [
     "control-device",   # `controls` on /playback/events, POST /playback/control and /playback/controlled: the phone as a remote (PLY-59)
     "changes-all",      # kind "request" on POST /changes: pins, playlists, Looks, Shared lists, Trash; `id` on POST /playlists
     "study",            # POST /stats/study: the time studied, per account over all its devices
+    "kept-groups",      # GET and PUT /facets/kept: Browse groups that stay without songs
 ]
 
 # The owner servers a relay (remote-library mode) works with.

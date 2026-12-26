@@ -33,7 +33,7 @@ import { startStretch } from "./stretch";
 import { FirstStart } from "./FirstStart";
 import { AddToSheet } from "@/features/library/AddToSheet";
 import { NewPlaylistName } from "@/features/library/NewPlaylistName";
-import { TrackSheet } from "@/features/library/TrackSheet";
+import { MenuSheet } from "@/features/library/MenuSheet";
 import { FolderAccessBanner } from "@/features/library/FolderAccessBanner";
 import { FolderQuestion } from "@/features/library/FolderQuestion";
 import { useAccent } from "@/features/backdrop/accent";
@@ -143,7 +143,7 @@ function Shell() {
       <ShareDialog />
       <AddToSheet />
       <NewPlaylistName />
-      <TrackSheet />
+      <MenuSheet />
       <ImportReview />
       <StatusPill />
     </div>

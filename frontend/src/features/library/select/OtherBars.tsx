@@ -13,7 +13,7 @@ export function TrashSelectionBar() {
   const phoneOnly = items.every((t) => t.where === "phone");
   return (
     <ActionsBar what="tracks" actions={[
-      (canEdit || phoneOnly) && { label: "Restore", icon: <RotateCcw aria-hidden />, onSelect: () => void selRestore() },
+      (canEdit || phoneOnly) && { label: "Restore", big: true, icon: <RotateCcw aria-hidden />, onSelect: () => void selRestore() },
       "-",
       (admin || phoneOnly) && { label: "Delete for Good", icon: <X aria-hidden />, destructive: true, onSelect: () => void selDeleteForever() },
     ]} />

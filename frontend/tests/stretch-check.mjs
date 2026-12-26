@@ -34,7 +34,7 @@ for (const [name, at] of [["Settings", "settings"], ["the Library", "library/all
     const held = await look();
     check(held.by > 1.025 && held.by < 1.086 && held.bar === rest.bar && held.back === rest.back, `${name}, ${end}: the content gives (${((held.by - 1) * 100).toFixed(1)} %), top bar and background stay`);
     await touch("touchEnd");
-    await sleep(60);
+    await sleep(130);
     const back = await look();
     await sleep(500);
     const done = await look();

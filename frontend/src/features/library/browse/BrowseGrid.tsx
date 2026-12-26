@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { ChevronDown, ChevronUp, LayoutGrid, Music, User } from "lucide-react";
-import { Button, EmptyState, Badge, ScrollArea, Tooltip } from "my-you-eye";
+import { ChevronDown, ChevronUp, LayoutGrid, Music, Plus, User } from "lucide-react";
+import { Button, EmptyState, Badge, MediaCard, ScrollArea, Tooltip } from "my-you-eye";
 import { useDragScroll } from "@/util/useDragScroll";
 import { useFlip } from "@/util/useFlip";
 import type { LibraryItem, Pin } from "@/api";
 import { BrowseTabs } from "./BrowseTabs";
 import { FacetCard } from "./FacetCard";
-import { facetsFor, pinnedFirst, type Facet } from "./facets";
+import { openNewGroup } from "./GroupDialog";
+import { useCanKeepGroups, useKeptGroups, withKept } from "./keptGroups";
+import { facetsFor, kindLabel, pinnedFirst, type Facet } from "./facets";
 import { beforePins, usePins } from "../pins";
 import { useFacetCovers } from "./useFacetCovers";
 
@@ -32,16 +34,19 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
   const { cover } = useFacetCovers();
   const rowRef = useRef<HTMLDivElement>(null);
   const pins = usePins(), order = orderOf(pins, field);
-  const all = pinnedFirst(facetsFor(items, field), field, pins);
+  const kept = useKeptGroups();
+  const canAdd = useCanKeepGroups() && field !== "year";
+  const all = pinnedFirst(withKept(facetsFor(items, field), field, kept), field, pins);
   const shown = open ? all : all.slice(0, ROW_LIMIT);
-  useDragScroll(rowRef, !open && shown.length > 0); // mouse: drag or wheel scrolls the card row sideways
+  useDragScroll(rowRef, !open && all.length > 0); // mouse: drag or wheel scrolls the card row sideways
   const capture = useFlip(rowRef, `${open}\n${order}`);
   useEffect(() => {
     const note = (next: Pin[]) => { if (orderOf(next, field) !== order) capture(); };
     beforePins.add(note);
     return () => void beforePins.delete(note);
   });
-  const fit = useColumns(rowRef, shown.length > 0);
+  const tiles = shown.length + (canAdd ? 1 : 0);
+  const fit = useColumns(rowRef, tiles > 0);
   const circular = field === "artist";
   const cards = shown.map((f) => (
     <FacetCard
@@ -53,6 +58,7 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
       badgePlacement={BADGE_PLACEMENT}
       cover={cover(field, f)}
       circular={circular}
+      empty={!f.count}
       fallbackIcon={circular ? <User aria-hidden /> : <Music aria-hidden />}
       onOpen={() => onOpen(f)}
     />
@@ -78,16 +84,21 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
         {/* Always there and always works: a row or a grid on every tab, whatever the count (the open/closed choice is shared by all tabs, so a tab under the row limit had no way back from a grid). */}
         <div className="ml-auto shrink-0">{toggle}</div>
       </div>
-      {shown.length === 0 ? (
+      {tiles === 0 ? (
         <EmptyState icon={<LayoutGrid aria-hidden />} title="Nothing to group yet" description="No saved track has a value for this tag." />
       ) : (
         // One container for the row and the grid, so the cards stay and glide to their places (useFlip). The grid spreads to
         // both edges only with more cards than one row holds. pb-3 is the row's scrollbar lane.
         <ScrollArea
           ref={rowRef} orientation="horizontal" fade
-          className={`${CARD} -mx-1 scroll-px-1 gap-x-3 [overflow-anchor:none] px-1 pb-3 ${open ? `grid grid-cols-[repeat(auto-fill,var(--card))] ${shown.length > fit ? "justify-between" : "justify-start"}` : "flex snap-x"}`}
+          className={`${CARD} -mx-1 scroll-px-1 gap-x-3 [overflow-anchor:none] px-1 pb-3 ${open ? `grid grid-cols-[repeat(auto-fill,var(--card))] ${tiles > fit ? "justify-between" : "justify-start"}` : "flex snap-x"}`}
         >
           {cards}
+          {canAdd && (
+            <div data-flip="~new" className={CARD_W}>
+              <MediaCard title={`New ${kindLabel(field)}`} align="center" shape={circular ? "circle" : "square"} fallbackIcon={<Plus aria-hidden />} onSelect={() => openNewGroup(field)} />
+            </div>
+          )}
         </ScrollArea>
       )}
     </section>

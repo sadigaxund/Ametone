@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { SearchX } from "lucide-react";
+import { Music, SearchX } from "lucide-react";
 import { Button, EmptyState, Skeleton } from "my-you-eye";
 import { replaceWith, useRoute } from "@/app/router";
 import { useLibraryUi, useListUi } from "@/stores/libraryUi";
@@ -10,7 +10,8 @@ import { paths } from "../route";
 import { TrackList, TrackListSkeleton } from "../TrackList";
 import { useVisible } from "../useVisible";
 import { BrowseGrid } from "./BrowseGrid";
-import { facetName, facetsFor, itemsForFacet } from "./facets";
+import { facetName, facetsFor, itemsForFacet, kindLabel } from "./facets";
+import { isKeptGroup, useKeptGroups } from "./keptGroups";
 import { FacetHero } from "./FacetHero";
 import { useFacetCovers } from "./useFacetCovers";
 
@@ -34,13 +35,14 @@ export function BrowseBand({ items }: { items: ReturnType<typeof useLibrary>["it
 function FacetView({ field, value }: { field: string; value: string }) {
   const { items, status } = useLibrary();
   const { manual } = usePlaylists();
-  const { has, cover } = useFacetCovers();
+  const { cover } = useFacetCovers();
+  const kept = isKeptGroup(useKeptGroups(), field, value);
   const facetItems = itemsForFacet(items, field, value);
   const v = useVisible({ type: "all" }, facetItems);
   const facet = facetsFor(items, field).find((f) => f.value === value);
   const { go } = useRoute();
   // A group this library doesn't have (a start view or link from another library, or its last track was edited away).
-  const missing = status === "success" && items.length > 0 && facetItems.length === 0;
+  const missing = status === "success" && items.length > 0 && facetItems.length === 0 && !kept;
   useEffect(() => {
     if (missing && useStartView.getState().view === `pin:${field}\u0000${value}`) {
       setStartView("all"); // the Library opened on it: open on Browse from now on, and go there now
@@ -61,8 +63,7 @@ function FacetView({ field, value }: { field: string; value: string }) {
         <FacetHero
           field={field}
           value={value}
-          cover={facet ? cover(field, facet) : ""}
-          hasCustomCover={has(field, value)}
+          cover={cover(field, facet ?? { value, coverId: 0, updated: "" })}
           visible={v.visible}
           all={facetItems}
         />
@@ -70,6 +71,8 @@ function FacetView({ field, value }: { field: string; value: string }) {
       <LibraryToolbar items={facetItems} v={v} playlistOrder={false} />
       {status === "pending" ? (
         <TrackListSkeleton />
+      ) : facetItems.length === 0 ? (
+        <EmptyState icon={<Music aria-hidden />} title="No tracks yet" description={`Give a track the ${kindLabel(field).toLowerCase()} “${value}” and it shows up here.`} />
       ) : (
         <TrackList v={v} libraryCount={facetItems.length} contextLabel={facetName(field, value)} manualPlaylists={manual} />
       )}

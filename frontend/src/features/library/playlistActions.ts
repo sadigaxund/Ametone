@@ -2,8 +2,10 @@ import { flushSync } from "react-dom";
 import { deletePlaylist, reorderPlaylists, type PlaylistSummary } from "@/api";
 import { confirm } from "@/app/confirm";
 import { queryClient } from "@/app/queryClient";
+import { replaceWith } from "@/app/router";
 import { toastError } from "@/app/toast";
 import { playlistKey, playlistsKey } from "./data";
+import { paths } from "./route";
 
 /** Confirm then delete; resolves true when the playlist is gone. Tracks themselves are kept. */
 export async function removePlaylist(p: PlaylistSummary): Promise<boolean> {
@@ -24,6 +26,11 @@ export async function removePlaylist(p: PlaylistSummary): Promise<boolean> {
     toastError("Could not delete the playlist");
     return false;
   }
+}
+
+/** Delete from any menu; its open page goes back to Browse. */
+export async function deletePlaylistHere(p: PlaylistSummary) {
+  if ((await removePlaylist(p)) && window.location.hash === `#/${paths.playlist(p.id)}`) replaceWith(paths.all);
 }
 
 /** Optimistic reorder: splice locally, then POST the id order. */

@@ -5,15 +5,14 @@ import type { LibraryItem } from "@/api";
 import { useCanEdit } from "@/app/configStore";
 import { GUEST } from "@/app/guest";
 import { useRoute } from "@/app/router";
-import { openAddTo } from "@/features/library/AddToSheet";
 import { useLibrary, usePlaylists } from "@/features/library/data";
 import { isPhoneLibrary } from "@/api/server";
 import { paths } from "@/features/library/route";
 import { AddToEntries } from "@/features/library/RowMenu";
-import { openTrackSheet } from "@/features/library/TrackSheet";
+import { openMenuSheet, useSheetMenus } from "@/features/library/MenuSheet";
+import { openAdd, rarestFirst, trackHead } from "@/features/library/trackSheet";
 import { useTrackMenu, type MenuAction } from "@/features/library/trackMenuModel";
 import { usePlayer } from "@/stores/playerStore";
-import { useMediaQuery } from "@/util/useMediaQuery";
 
 const Dots = (p: Partial<ComponentProps<typeof Button>>) => (
   <Button size="icon-sm" variant="ghost-soft" shape="round" aria-label="More for this track" {...p}><EllipsisVertical aria-hidden /></Button>
@@ -31,7 +30,7 @@ export function PlayerMenu({ onLeave }: { onLeave?: () => void }) {
 function Menu({ track, onLeave }: { track: LibraryItem; onLeave?: () => void }) {
   const { go } = useRoute();
   const canEdit = useCanEdit();
-  const phone = useMediaQuery("(max-width: 40rem)");
+  const phone = useSheetMenus();
   const { manual } = usePlaylists();
   const { name, addTo, keep } = useTrackMenu(track, manual, null);
   const album = track.albums?.[0] || track.album;
@@ -45,11 +44,12 @@ function Menu({ track, onLeave }: { track: LibraryItem; onLeave?: () => void }) 
   const rest: MenuAction[] = [
     ...(keep ? [keep] : []),
     { label: "Go to Album", icon: <Disc3 aria-hidden />, disabled: !albumThere, onSelect: leaveTo(paths.facet("album", album ?? "")) },
-    ...(canEdit || track.id < 0 ? [{ label: "Edit", icon: <Pencil aria-hidden />, disabled: !!track.missing, onSelect: leaveTo(paths.edit(track.id)) }] : []),
+    ...(canEdit || track.id < 0 ? [{ label: "Edit", rank: 70, icon: <Pencil aria-hidden />, disabled: !!track.missing, onSelect: leaveTo(paths.edit(track.id)) }] : []),
   ];
-  // After the sheet's own Back entry is gone, or its Back would close this one too.
-  const add: MenuAction[] = addTo ? [{ label: addTo.label, icon: <ListPlus aria-hidden />, onSelect: () => void setTimeout(() => openAddTo(addTo), 200) }] : [];
-  if (phone) return <Dots onClick={() => openTrackSheet({ item: track, name, addTo: null, rest: [...add, ...rest], danger: null, missing: false, plain: true })} />;
+  if (phone) {
+    const add: MenuAction[] = addTo ? [{ label: addTo.label, rank: 80, icon: <ListPlus aria-hidden />, onSelect: openAdd(addTo) }] : [];
+    return <Dots onClick={() => openMenuSheet({ ...trackHead(track, name), big: [], rest: [...rest, ...add].sort(rarestFirst) })} />;
+  }
   return (
     <DropdownMenu>
       <Tooltip content="More"><DropdownMenuTrigger asChild><Dots /></DropdownMenuTrigger></Tooltip>

@@ -3,6 +3,7 @@ import { ImageUp, Pencil, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "my-you-eye";
 import { putPicture } from "@/api";
 import { AccountAvatar } from "@/app/AccountAvatar";
+import { confirm } from "@/app/confirm";
 import { useConfig } from "@/app/configStore";
 import { toastFail } from "@/app/toastFail";
 import { resizeImageFile } from "@/util/image";
@@ -32,7 +33,7 @@ export function PictureButton() {
       toastFail("Could not read that image", "Image read failed", e);
     }
   };
-  const remove = () => void set(null);
+  const remove = () => void confirm({ title: "Remove your photo?", description: "Your initial shows in its place.", confirmLabel: "Remove", destructive: true }).then((ok) => { if (ok) void set(null); });
   return (
     <>
       {/* 1C: the picture is the button. A pencil shows over it on hover; where there is no hover

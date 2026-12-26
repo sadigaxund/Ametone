@@ -34,6 +34,8 @@ export async function savePins(next: Pin[]) {
 
 const current = () => queryClient.getQueryData<{ items: Pin[] }>(pinsKey)?.items ?? [];
 
+export const isPinned = (pin: Pin) => current().some((p) => samePin(p, pin));
+
 export function togglePin(pin: Pin) {
   const items = current();
   void savePins(items.some((p) => samePin(p, pin)) ? items.filter((p) => !samePin(p, pin)) : [...items, pin]);

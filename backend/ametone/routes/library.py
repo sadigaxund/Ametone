@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from typing import Optional
 from .. import accounts, changes, compact, covers, dupes, envelope, folder, library_files, merge, stats, trash, writeback
 from ..render import clean_effects, find_original, merge_effects, get_audio_duration, read_cover, reprocess_from_original
+from ..own_tmp import own_tmp
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..database import split_values
 from ..jobs import ALLOWED_UPLOAD_EXTS
@@ -562,8 +563,9 @@ def library_edit_source(audio_id: int):
     cached = find_cache_file(CACHE_DIR, sid)
     if not cached:
         cached = os.path.join(CACHE_DIR, sid + os.path.splitext(source)[1])
-        shutil.copyfile(source, cached + ".part")
-        os.replace(cached + ".part", cached)
+        tmp = own_tmp(cached)
+        shutil.copyfile(source, tmp)
+        os.replace(tmp, cached)
     eff = (read_sidecar(track_id) or {}).get("effects") or detail.get("effects") or {}
     return {
         # Without an original, an untouched file becomes its own original on the first effects save (_keep_as_original).

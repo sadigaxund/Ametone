@@ -62,6 +62,7 @@
    "query:path": true
   },
   "GET /facets": {},
+  "GET /facets/kept": {},
   "GET /facets/{field}/{value}/cover": {
    "path:field": true,
    "path:value": true,
@@ -390,6 +391,7 @@
   },
   "POST /uploads": {},
   "PUT /auth/picture": {},
+  "PUT /facets/kept": {},
   "PUT /facets/{field}/{value}/cover": {
    "path:field": true,
    "path:value": true

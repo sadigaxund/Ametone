@@ -245,6 +245,7 @@ _EDITOR = [(set(m.split()), re.compile(p)) for m, p in (
     ("POST PUT", r"^/uploads(/[^/]+)?$"),
     ("PATCH DELETE", r"^/library/[^/]+$"),
     ("PUT DELETE", r"^/facets/.+/cover$"),
+    ("PUT", r"^/facets/kept$"),
 )]
 
 
