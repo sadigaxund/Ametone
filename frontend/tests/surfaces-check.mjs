@@ -60,6 +60,12 @@ async function run(phone) {
   const knobs = await p.evaluate(() => [...document.querySelectorAll("main button[role=switch]")].map((e) => [e.dataset.state, getComputedStyle(e).backgroundColor, getComputedStyle(e).backgroundImage]));
   const ons = new Set(knobs.filter((k) => k[0] === "checked").map(String)), offs = new Set(knobs.filter((k) => k[0] === "unchecked").map(String));
   check(ons.size === 1 && offs.size === 1 && ![...ons][0].includes("gradient") && [...ons][0].split(",")[1] !== [...offs][0].split(",")[1], `${name}: switches on glass: on is the accent, off a film`);
+  const box = await p.evaluate(() => ["checked", "indeterminate", "unchecked"].map((state) => {
+    const b = document.createElement("button"); b.setAttribute("role", "checkbox"); b.dataset.state = state;
+    b.className = "bg-bg data-[state=checked]:bg-primary data-[state=indeterminate]:bg-primary"; document.querySelector("#app-main").append(b);
+    const c = getComputedStyle(b).backgroundColor; b.remove(); return c;
+  }));
+  check(box[0] === box[1] && box[0] !== box[2] && !/0\.0/.test(box[0]), `${name}: a ticked and a half-ticked box keep the accent (${box[0]})`);
   for (const [label, style] of [["Solid", "solid"], ["Frosted", "frosted"], ["Tinted", "tint"], ...(phone ? [] : [["Clear", "clear"]])]) {
     await p.goto(`${srv.base}/#/settings`);
     await p.getByRole("radiogroup", { name: "Surfaces" }).locator("label", { hasText: label }).click();
