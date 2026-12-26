@@ -4,16 +4,17 @@ import { apiUrl, authHeaders } from "./server";
 /** Files over this go up in pieces first: a tunnel such as Cloudflare's takes at most 100 MB per request. */
 export const PIECES_ABOVE = 90 * 1024 * 1024;
 
-/** Upload `file` in pieces (POST /uploads, then PUT each piece in order); resolves to the staged id. */
-export async function uploadInPieces(file: File, name?: string, onProgress?: (sent: number, total: number) => void, signal?: AbortSignal): Promise<string> {
-  const { id, piece } = await apiPost<{ id: string; piece: number }>("/uploads", { name: name ?? file.name, size: file.size }, { signal });
+/** Upload `file` in pieces (POST /uploads, then PUT each piece in order); resolves to the staged id.
+ *  `library`: for POST /library/import, so the pieces go to the server that has the library. */
+export async function uploadInPieces(file: File, name?: string, onProgress?: (sent: number, total: number) => void, signal?: AbortSignal, library?: 1): Promise<string> {
+  const { id, piece } = await apiPost<{ id: string; piece: number }>("/uploads", { name: name ?? file.name, size: file.size }, { query: { library }, signal });
   let offset = 0;
   while (offset < file.size) {
     const end = Math.min(file.size, offset + piece);
     let tries = 0;
     for (;;) {
       try {
-        await apiPut(`/uploads/${id}`, file.slice(offset, end), { query: { offset }, signal });
+        await apiPut(`/uploads/${id}`, file.slice(offset, end), { query: { offset, library }, signal });
         break;
       } catch (e) {
         const m = e instanceof ApiError && e.status === 409 ? /at (\d+)/.exec(e.message) : null;
@@ -42,7 +43,7 @@ export async function importForm(entries: { file: File; name?: string }[], onPro
   for (const { file, name } of entries) {
     if (file.size > PIECES_ABOVE) {
       const base = done;
-      fd.append("staged", await uploadInPieces(file, name ?? file.name, (s) => onProgress?.(base + s, total)));
+      fd.append("staged", await uploadInPieces(file, name ?? file.name, (s) => onProgress?.(base + s, total), undefined, 1));
       done += file.size;
     } else if (name) fd.append("files", file, name);
     else fd.append("files", file);

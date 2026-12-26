@@ -440,7 +440,7 @@ async def remote_library(request, call_next):
         from . import client_only
         if not client_only.from_own_page(request):
             return JSONResponse(client_only.config()) if path == "/config" else JSONResponse({"detail": client_only.SAYS, "client": True}, status_code=403)
-    if remote.proxied(path):
+    if remote.proxied(path) or remote.owners(path, request.query_params):
         # Runs before the sign-in gate and uses this backend's stored sign-in: only someone this backend would let in
         # gets through (its desktop window, a session, or with sign-in off this machine or network, never through a proxy).
         if not _LAUNCH_TOKEN:

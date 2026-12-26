@@ -24,6 +24,8 @@ log = logging.getLogger("ametone.remote")
 # Routes that belong to the library owner. Everything else (previews, search, downloads, settings) is local.
 # "/shares" is the owner's side of Shared lists; guests open "/share/<token>/" on the owner itself.
 PROXIED = ("/library", "/covers/", "/playlists", "/facets", "/pins", "/suggestions", "/save/peek", "/fx-presets", "/stats", "/cache-plan", "/playback", "/shares", "/changes", "/details")
+# What Import asks about an opened source: answered where its file is (`owners`).
+_SOURCE = ("/preview/info", "/preview/envelope", "/preview/focus", "/preview/segment", "/silence-info")
 REPROBE_S = 60
 PROBE_GAP_S = 10  # a request looks for the owner at most this often while it is away
 STORE_CAP = 256 * 1024 ** 2  # offline answers (JSON, covers) kept on disk
@@ -559,6 +561,19 @@ def proxied(path: str) -> bool:
     return any(path == p.rstrip("/") or path.startswith(p.rstrip("/") + "/") for p in PROXIED)
 
 
+def owners(path: str, query) -> bool:
+    """What goes to the owner by what it is about: the pieces of a file for its library, and Import's questions about a
+    source whose file is not here (a library track opened for editing: its original is with the owner)."""
+    if query.get("library") and re.fullmatch(r"/uploads(/[0-9a-f]{24})?", path):
+        return True
+    source_id = query.get("source_id")
+    if path not in _SOURCE or not source_id:
+        return False
+    from . import config, sources
+    from .render import find_cache_file
+    return bool(sources.valid_id(source_id)) and not find_cache_file(config.CACHE_DIR, source_id)
+
+
 async def _look_again() -> Optional[str]:
     """Look for the owner again from a request, unless a look is running or just ended, so requests do not queue behind
     one another. The background loop and Retry keep looking."""
@@ -660,7 +675,7 @@ async def _send(request: Request, base: str) -> Response:
     if resp.status_code == 401 and ((owner_config() or {}).get("auth") or {}).get("user"):
         await run_in_threadpool(probe)  # signed out there (the password changed, this device was removed): /config says so
     media = resp.headers.get("content-type", "")
-    keep = request.method == "GET" and resp.status_code == 200 and (
+    keep = request.method == "GET" and resp.status_code == 200 and request.url.path not in _SOURCE and (
         media.startswith("application/json") or media.startswith("image/"))
     out_headers = {k: v for k, v in resp.headers.items() if k.lower() not in _DROP_RESP}
     if keep:

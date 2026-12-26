@@ -186,4 +186,4 @@ try {
 } catch (e) {
   check(false, `stopped: ${String(e).slice(0, 500)}`);
 }
-finish(async () => { await browser.close(); srv.stop(); });
+finish(async () => { await browser.close(); await srv.stop(); });
