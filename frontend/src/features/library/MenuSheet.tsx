@@ -32,7 +32,7 @@ export function openMenuSheet(s: SheetModel) {
   useSheet.setState((was) => ({ open: true, n: was.n + 1, s, from: document.activeElement instanceof HTMLElement ? document.activeElement : null }));
 }
 const close = () => useSheet.setState({ open: false });
-/** For an action that opens another sheet: after this one's Back entry is gone, or its Back would close the next too. */
+/** For an action that opens another sheet: once this one has slid away. */
 export const afterSheet = (fn: () => void) => () => void setTimeout(fn, 200);
 
 /** Phones get the sheet, everything wider a list at the button. */

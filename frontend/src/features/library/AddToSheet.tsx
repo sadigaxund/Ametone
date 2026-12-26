@@ -78,7 +78,7 @@ export function AddToSheet() {
           <DrawerTitle>{s.title}</DrawerTitle>
           {s.sub && <p className="m-0 text-sm text-muted">{s.sub}</p>}
         </DrawerHeader>
-        <div className="flex max-h-[60dvh] min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain px-3 pb-4">
+        <div className="flex max-h-[60dvh] min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain px-3 pb-4 [&>*]:shrink-0">
           {s.onCreate && (naming ? (
             <form className="flex items-center gap-2 px-1 py-1" onSubmit={(e) => { e.preventDefault(); void createNamed(); }}>
               <Input autoFocus aria-label="New playlist name" placeholder="Playlist name" value={name} onChange={(e) => setName(e.target.value)} className="flex-1" />

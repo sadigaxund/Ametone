@@ -138,5 +138,48 @@ async function run(phone) {
   check(!errors.length, `${tag}: no page errors ${errors[0] ?? ""}`);
   await ctx.close();
 }
+/** A phone whose step back comes late: a closed sheet's step never closes the sheet opened after it (NAV-5). */
+async function late() {
+  const ctx = await newContext(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block" });
+  await ctx.addInitScript(() => {
+    localStorage.setItem("ametone.shared", "off");
+    localStorage.setItem("ametone.stories.seen", new Date().toLocaleDateString("en-CA"));
+    const back = history.back.bind(history);
+    history.back = () => setTimeout(back, 350);
+  });
+  const p = await ctx.newPage(), sheet = p.getByRole("dialog"), steps = () => p.evaluate(() => history.length);
+  p.setDefaultTimeout(7000);
+  await p.goto(`${srv.base}/#/library/browse/genre`);
+  await p.goto(`${srv.base}/#/library/all`);
+  for (let i = 1; i <= 3; i++) {
+    await p.getByRole("button", { name: "More actions for Song 1" }).click();
+    await sheet.getByRole("button", { name: "Add To", exact: true }).click();
+    await sleep(1100);
+    check(await sheet.filter({ hasText: "Playlists" }).count() === 1, `a late step back: Add To stays open (${i})`);
+    await p.goBack();
+    check(await until(async () => (await sheet.count()) === 0) && (await p.evaluate(() => location.hash)) === "#/library/all", `a late step back: Back closes only the sheet (${i})`);
+    await sleep(500);
+  }
+  for (let i = 0; i < 24; i++) await srv.api("POST", "/playlists", { name: `Many ${i}`, kind: "manual" });
+  await p.reload();
+  await p.getByRole("button", { name: "More actions for Song 1" }).click();
+  await sheet.getByRole("button", { name: "Add To", exact: true }).click();
+  await sheet.getByText("Many 0", { exact: true }).waitFor();
+  await sleep(500);
+  const rows = await sheet.evaluate((d) => [...d.querySelectorAll("button")].filter((b) => b.innerText.includes("Many")).map((b) => b.getBoundingClientRect().height));
+  check(rows.length === 24 && Math.min(...rows) >= 40, `Add To with many playlists scrolls, its rows keep their height (${Math.min(...rows)} px)`);
+  await p.goBack();
+  await until(async () => (await sheet.count()) === 0);
+  await sleep(500);
+  const n = await steps();
+  await p.getByRole("button", { name: "More actions for Song 1" }).click();
+  await sheet.getByRole("button", { name: "Favorite", exact: true }).click();
+  await sleep(700);
+  check((await steps()) === n && (await p.evaluate(() => !history.state?.ametoneOverlay)), "a late step back: no empty step is left");
+  await p.goBack();
+  check(await until(async () => (await p.evaluate(() => location.hash)) === "#/library"), "a late step back: the next Back leaves the page");
+  await ctx.close();
+}
 for (const phone of [true, false]) await run(phone).catch((e) => check(false, `${phone ? "phone" : "computer"}: ${String(e).slice(0, 400)}`));
+await late().catch((e) => check(false, `late: ${String(e).slice(0, 400)}`));
 finish(async () => { await browser.close(); await srv.stop(); });
