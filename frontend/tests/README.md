@@ -8,6 +8,8 @@ Scripts marked "own backend" start a backend on a free port with a throwaway lib
 - `look-and-width-check.mjs`: VIS-43, IMP-84, PLY-63, SET-52, SET-08, BDP-02: tabs in the middle at 1280 to 2560 px, custom tag boxes, the player's width at 100 to 200 %, slider knobs, lines in Display, no rain at first. Own backend.
 - `import-island-check.mjs [folder for screenshots]`: IMP-10, IMP-13, IMP-14, IMP-61, IMP-85 to IMP-88: Import's island on a phone and a computer. Own backend, Chromium.
 - `page-end-check.mjs [folder for screenshots]`: VIS-44, PLY-64, the gap above the island at every page's end, at 100 to 200 % (`ONLY=phone` or `computer`). Own backend, Chromium.
+- `pinned-first-check.mjs`: LIB-72, pinned groups first in Browse, and their glide. Own backend, Chromium.
+- `sounds-check.mjs <app build>`: PLY-67, a call over Background Sound, Ambience and a song. Own backend, Chromium.
 - `idle-stop-check.mjs [folder for screenshots]`: PLY-65, Stop When Idle For with the page's clock moved on. Own backend, Chromium.
 - `header-account-check.mjs [folder for screenshots]`: SET-22, the account in Settings and not in the header. Own backends, Chromium.
 - `study-check.mjs [folder for screenshots]`: docs/spec/study.md, the Study tab with made-up stations and the clock moved on. `ONLY=phone` or `ONLY=computer` for half. Own backend, Chromium.

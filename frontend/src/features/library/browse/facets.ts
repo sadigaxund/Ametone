@@ -71,6 +71,14 @@ export function facetsFor(items: LibraryItem[], field: string): Facet[] {
   return none ? [...groups, none] : groups;
 }
 
+/** The pinned groups first, in the sidebar's order; the rest as they were. */
+export function pinnedFirst(groups: Facet[], field: string, pins: { field: string; value: string }[]): Facet[] {
+  const at = new Map(pins.filter((p) => p.field === field).map((p, i) => [p.value, i]));
+  if (!at.size) return groups;
+  const pinned = groups.filter((g) => at.has(g.value)).sort((a, b) => at.get(a.value)! - at.get(b.value)!);
+  return [...pinned, ...groups.filter((g) => !at.has(g.value))];
+}
+
 export const itemsForFacet = (items: LibraryItem[], field: string, value: string) =>
   value === NONE
     ? items.filter((it) => !valuesOf(it, field).some((v) => String(v).trim()))

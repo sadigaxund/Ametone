@@ -18,6 +18,10 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Browse: No Album, No Artist, No Genre and No Year show their icon instead of the picture of some track.
 - A custom tag's value with a comma in it stays one value in Browse, the suggestions, Batch Edit and Shared lists.
 - Batch Edit keeps the order of artists, albums and genres, and the separator of custom tags.
+- Android app: a phone call and another music app now also pause Background Sound, Study's Ambience and Import's preview. After a call they go on.
+- A song paused by a call no longer brings in Background Sound.
+- Pinned groups come first in Browse, in the sidebar's order, and glide to their place when pinned or unpinned.
+- Ticked boxes are in the accent colour on every surface, not only on Solid.
 - The faded edge of rows that scroll sideways grows with the scrolling instead of appearing at once.
 
 ## [2026.12.28] - 2026-12-26

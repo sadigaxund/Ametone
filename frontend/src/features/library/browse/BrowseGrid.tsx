@@ -1,12 +1,13 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { ChevronDown, ChevronUp, LayoutGrid, Music, User } from "lucide-react";
 import { Button, EmptyState, Badge, ScrollArea, Tooltip } from "my-you-eye";
 import { useDragScroll } from "@/util/useDragScroll";
 import { useFlip } from "@/util/useFlip";
-import type { LibraryItem } from "@/api";
+import type { LibraryItem, Pin } from "@/api";
 import { BrowseTabs } from "./BrowseTabs";
 import { FacetCard } from "./FacetCard";
-import { facetsFor, type Facet } from "./facets";
+import { facetsFor, pinnedFirst, type Facet } from "./facets";
+import { beforePins, usePins } from "../pins";
 import { useFacetCovers } from "./useFacetCovers";
 
 interface Props {
@@ -22,15 +23,24 @@ interface Props {
 /** Cards in the row show this many before "Show All". */
 const ROW_LIMIT = 12;
 
+/** The pins of one field as one text: Browse's order changes only when it does. */
+const orderOf = (pins: Pin[], field: string) => pins.filter((p) => p.field === field).map((p) => p.value).join("\n");
+
 /** Browse's covers: tabs, then one sideways row of artists, albums or genres. "Show All N" opens the grid in place,
  *  "Show Less" folds it back. */
 export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }: Props) {
   const { cover } = useFacetCovers();
   const rowRef = useRef<HTMLDivElement>(null);
-  const all = facetsFor(items, field);
+  const pins = usePins(), order = orderOf(pins, field);
+  const all = pinnedFirst(facetsFor(items, field), field, pins);
   const shown = open ? all : all.slice(0, ROW_LIMIT);
   useDragScroll(rowRef, !open && shown.length > 0); // mouse: drag or wheel scrolls the card row sideways
-  const capture = useFlip(rowRef, open);
+  const capture = useFlip(rowRef, `${open}\n${order}`);
+  useEffect(() => {
+    const note = (next: Pin[]) => { if (orderOf(next, field) !== order) capture(); };
+    beforePins.add(note);
+    return () => void beforePins.delete(note);
+  });
   const fit = useColumns(rowRef, shown.length > 0);
   const circular = field === "artist";
   const cards = shown.map((f) => (
@@ -75,7 +85,7 @@ export function BrowseGrid({ items, field, onField, onOpen, open, onOpenChange }
         // both edges only with more cards than one row holds. pb-3 is the row's scrollbar lane.
         <ScrollArea
           ref={rowRef} orientation="horizontal" fade
-          className={`${CARD} -mx-1 scroll-px-1 gap-x-3 px-1 pb-3 ${open ? `grid grid-cols-[repeat(auto-fill,var(--card))] ${shown.length > fit ? "justify-between" : "justify-start"}` : "flex snap-x"}`}
+          className={`${CARD} -mx-1 scroll-px-1 gap-x-3 [overflow-anchor:none] px-1 pb-3 ${open ? `grid grid-cols-[repeat(auto-fill,var(--card))] ${shown.length > fit ? "justify-between" : "justify-start"}` : "flex snap-x"}`}
         >
           {cards}
         </ScrollArea>

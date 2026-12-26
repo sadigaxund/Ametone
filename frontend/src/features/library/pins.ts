@@ -15,13 +15,18 @@ export function useIsPinned(field: string, value: string): boolean {
   return usePins().some((p) => samePin(p, { field, value }));
 }
 
+/** Called with the new list just before it is shown: Browse notes where its cards stand, to glide them from there. */
+export const beforePins = new Set<(next: Pin[]) => void>();
+
 /** Save a new pin list (shown at once, put back if the server refuses). */
 export async function savePins(next: Pin[]) {
   const before = queryClient.getQueryData<{ items: Pin[] }>(pinsKey);
+  beforePins.forEach((f) => f(next));
   flushSync(() => queryClient.setQueryData(pinsKey, { items: next })); // same task as a drop: no flash of the old order
   try {
     queryClient.setQueryData(pinsKey, await putPins(next));
   } catch (e) {
+    beforePins.forEach((f) => f(before?.items ?? []));
     queryClient.setQueryData(pinsKey, before);
     toastFail("Could not change the pins", "Pins failed", e);
   }
