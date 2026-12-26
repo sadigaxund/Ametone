@@ -153,7 +153,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 - [x] **History of a track's edits (LIB-76).** `backend/ametone/history.py`.
 - [x] **Pictures for instruments.** After groups can stay in Browse without songs; no placeholder tracks.
 - [x] **Pinned groups first in Browse (LIB-72).** `pinnedFirst` in `features/library/browse/facets.ts`.
-- [x] **Groups that stay in Browse (LIB-74).** Left: the library's placeholder track goes once the server has this version.
+- [x] **Groups that stay in Browse (LIB-74).**
 - [x] **One sheet for every menu on a phone (LIB-73).** `features/library/MenuSheet.tsx`.
 - [x] **Dangerous actions that act at once.** Remove Photo and Remove in Shared with Me ask; Remove Image waits for Save in Change Image.
 - [x] **Keep Playing When Closed on the desktop.** Agreed: the setting, off at first. Closing the window then hides it, and a click on Ametone's icon in the system bar opens a small player with a large cover, the seek bar and five buttons; the window icon beside the heart opens the app. The window keeps the system's own title bar and buttons. On Wayland the desktop decides where the small window appears.
