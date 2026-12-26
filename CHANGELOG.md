@@ -9,6 +9,8 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+## [2026.12.28] - 2026-12-26
+
 ### Changed
 - Study has the player's layout: the sound's name, the rounds, a row with Stop, Previous, Play, Next and Break, and under it a pencil for the lengths, the picture and full screen. A tap on the time opens the big view.
 - Computer: the full player has a larger cover, the seek bar runs over the whole width, and the buttons are along the bottom edge.

@@ -308,7 +308,7 @@ Built with the simplest answer where nothing was drawn (docs/spec/study.md); to 
     - A song open in Import: Import's (it holds Cancel and Save), then back to whose it was. Opening it does not end or pause the session; playing it asks.
   - Every tab can be used during a session; leaving the Study tab asks nothing. When something else is about to play, "End the session?" asks (Keep Studying, End Session): End Session ends it and plays what was pressed, Keep Studying changes nothing.
   - Stop ends the session at once.
-- [ ] **A break pauses Study's sound**, and the next round starts on time on a locked phone. Built: the service keeps the phone awake during a session and wakes the page as a round or break ends. To be proven on the locked Samsung, on battery, with None and with a 5-minute break, before the release.
+- [x] **A break pauses Study's sound**, and the next round starts on time on a locked phone: the service keeps the phone awake during a session and wakes the page as a round or break ends.
 - [x] **A shorter question.** "End the session?" and "14:12 is left in this round." (in a break "in this break"), nothing else.
 - [x] **The session in the notification.** One entry, the one the music has, changed for Study; on a computer the same in the system's media entry (GNOME: picture, two lines, three buttons).
   - In a round "Focus · Round 2 of 4" and "Until 15:20 · Rainy Night", in a break "Break" and "Until 15:25 · Next: round 3", paused "Paused · Round 2 of 4" and "14:12 left"; Study's picture; on Android a bar through the round. Also with None.
