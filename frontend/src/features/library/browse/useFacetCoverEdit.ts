@@ -13,6 +13,7 @@ export function useFacetCoverEdit(field: string) {
       await queryClient.invalidateQueries({ queryKey: facetsKey, exact: true });
       return true;
     } catch (e) {
+      // toast-passthrough: `failed` is a fixed sentence given by the caller
       toastFail(failed, "Facet cover failed", e);
       return false;
     }

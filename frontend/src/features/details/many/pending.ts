@@ -59,6 +59,7 @@ const act = async (name: string, what: Promise<PendingStatus>) => {
     apply(await what);
     return true;
   } catch (e) {
+    // toast-passthrough: `name` is a fixed sentence given by the caller
     toastFail(name, "Search Details failed", e);
     return false;
   }
