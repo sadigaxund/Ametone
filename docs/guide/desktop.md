@@ -69,6 +69,20 @@ In your file manager, open an audio file with Ametone (Open With). It plays at o
 library. To keep it, press **Import** beside its title. The AppImage and the tarball are offered there only once they
 have an app menu entry.
 
+## Keep Playing When Closed
+
+Off at first. Turn on Settings › Playback › **Keep Playing When Closed** and closing the window only hides it: the music
+plays on, and Ametone's icon stays in your desktop's bar.
+
+- **Click the icon** for a small player with the cover, the seek bar and the buttons. The window icon beside the heart
+  opens Ametone again. On GNOME a single click opens the icon's menu: choose **Small Player** there, or double-click.
+- **Quit** in the icon's menu ends the app. It asks first when a track in the editor has unsaved changes.
+- Starting Ametone again also brings the window back.
+
+The switch is grey when your desktop shows no app icons. GNOME needs the
+[AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/); KDE Plasma and most others
+show them already.
+
 ## Its Files
 
 The app keeps its settings, cache and offline copies in `~/.config/ametone-desktop` (the Flatpak:

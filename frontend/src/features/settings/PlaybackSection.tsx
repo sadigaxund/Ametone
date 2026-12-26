@@ -5,6 +5,7 @@ import { IDLE_CHOICES, setIdleStop, useIdleStop } from "@/features/player/idleSt
 import { setSeparate, useCanSeparate, useSeparate } from "@/features/player/separate";
 import { Desc } from "./Desc";
 import { InfoLabel } from "./InfoLabel";
+import { KeepPlayingRow } from "./KeepPlayingRow";
 
 const OPTIONS = CROSSFADE_CHOICES.map((s) => ({ value: String(s), label: s ? `${s} s` : "Off" }));
 const IDLE = IDLE_CHOICES.map((h) => ({ value: String(h), label: h ? `${h} h` : "Off" }));
@@ -39,6 +40,7 @@ export function PlaybackSection() {
       >
         <SegmentedControl size="sm" aria-label="Stop when idle for" options={IDLE} value={String(hours)} onValueChange={(v) => setIdleStop(Number(v))} />
       </SettingsRow>
+      <KeepPlayingRow />
       {canSeparate && (
         <SettingsRow label={<InfoLabel info={SEPARATE}>Standalone</InfoLabel>} controlWidth="auto">
           <Switch aria-label="Standalone" size="sm" checked={separate} onCheckedChange={setSeparate} />

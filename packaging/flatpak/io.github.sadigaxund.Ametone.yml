@@ -16,6 +16,8 @@ finish-args:
   - --socket=fallback-x11
   - --device=dri
   - --socket=pulseaudio
+  # The icon in the system bar (Keep Playing When Closed).
+  - --talk-name=org.kde.StatusNotifierWatcher
   # The music folder (the library's usual home) and Downloads (files imported from there; Delete After Import).
   # Any other folder comes through the system's folder picker.
   - --filesystem=xdg-music

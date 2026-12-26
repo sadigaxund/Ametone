@@ -219,3 +219,9 @@ button.stats-more { width: 4.5rem; height: 1.75rem; min-height: 0; padding: 0; }
 /* Stop When Idle For (features/player/idleStop.ts): the page darkens with the music, then stays black and still. */
 [data-idle-cover] { position: fixed; inset: 0; z-index: 2147483000; pointer-events: auto; cursor: none; background: oklch(0 0 0); opacity: var(--idle-dark, 1); }
 :root:has([data-idle-cover="black"]) body * { animation-play-state: paused !important; }
+
+/* The desktop's small player (features/mini): the window is clear, the card is all there is; its ground is the picture. */
+html[data-mini-window], html[data-mini-window] body { background: transparent; overflow: hidden; margin: 0; }
+.mini-back { --mini-shade: 0.62; }
+.mini-back > img { position: absolute; inset: -2.5rem; width: calc(100% + 5rem); height: calc(100% + 5rem); max-width: none; object-fit: cover; filter: blur(40px) saturate(1.5); }
+.mini-back::after { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--color-surface-opaque) calc(var(--mini-shade) * 100%), transparent); }

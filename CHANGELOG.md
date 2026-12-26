@@ -12,6 +12,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ### Added
 - Search Details: finds a song's cover, album, year, genres, composer and more in MusicBrainz, Cover Art Archive and Wikidata. On the Metadata card, in a song's menu, and for many songs at once; nothing is saved before you say so.
 - History: a track's last 10 saves with old and new values, and an arrow to bring a value back.
+- Desktop app: Keep Playing When Closed (Settings › Playback). Closing the window hides it, and Ametone's icon in the system bar opens a small player.
 - Browse: New Genre, New Artist, New Album and New <tag> make a group before it has tracks, with a picture if you like. An empty group is dimmed and goes with Remove from Browse.
 - A Browse group's menu has everything its page has: Play, Shuffle, Keep Offline, Pin, Change Image and Share.
 - Phone: Play, Shuffle, Add Tracks, Reorder and Share in a playlist's menu in the sidebar.
@@ -35,6 +36,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Android app: a phone call and another music app now also pause Background Sound, Study's Ambience and Import's preview. After a call they go on.
 - A song paused by a call no longer brings in Background Sound.
 - Ticked boxes are in the accent colour on every surface, not only on Solid.
+- Phone: an audio file opened with Ametone shows its player also while a song is open in Import or a Study session runs.
 - The faded edge of rows that scroll sideways grows with the scrolling instead of appearing at once.
 
 ## [2026.12.28] - 2026-12-26

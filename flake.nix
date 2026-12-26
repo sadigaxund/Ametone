@@ -50,7 +50,7 @@
           cp -r backend $app/backend
           cp -r ${frontend} $app/frontend/dist
           cp -r frontend/public $app/frontend/public
-          cp desktop/main.js desktop/preload.js desktop/package.json $app/desktop/
+          cp desktop/main.js desktop/preload.js desktop/tray.js desktop/package.json $app/desktop/
 
           # The backend on 127.0.0.1:<port>; Electron passes the port.
           makeWrapper ${python}/bin/python $out/libexec/ametone-backend \

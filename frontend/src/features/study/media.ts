@@ -1,4 +1,5 @@
 // The lock screen, the media keys and headsets while a session runs or one of Study's sounds is tried.
+import { create } from "zustand";
 import { trackCoverUrl, type LibraryItem } from "@/api";
 import { APP_BUILD } from "@/app/appBuild";
 import { giveBackSession } from "@/features/player/mediaSession";
@@ -35,8 +36,12 @@ function forAndroid(url: string): Promise<string> {
   return p;
 }
 
+/** What the entry says now, for the desktop's small player; null while the player has it. */
+export const useStudyEntry = create<{ entry: Entry | null }>(() => ({ entry: null }));
+
 export function claimMedia(e: Entry) {
   setMediaOwner("study");
+  useStudyEntry.setState({ entry: e });
   const step = e.on.step ?? (() => {});
   const src = new URL(e.picture ?? (e.track ? trackCoverUrl(e.track, 600) : "/icon-512.png"), window.location.href).href;
   bindNative({ play: e.on.play, pause: e.on.pause, stop: e.on.pause, previous: () => step(-1), next: () => step(1), seekto: () => {} });
@@ -71,5 +76,6 @@ export function claimMedia(e: Entry) {
 
 /** Study is over: the controls are the player's again, its track paused. */
 export function releaseMedia() {
+  useStudyEntry.setState({ entry: null });
   if (getMediaOwner() === "study") giveBackSession();
 }

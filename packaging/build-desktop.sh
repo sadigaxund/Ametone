@@ -24,7 +24,7 @@ cp -r "$ROOT/backend/ametone" "$OUT/app/backend/ametone"
 find "$OUT/app/backend" -name __pycache__ -prune -exec rm -rf {} +
 cp -r "$ROOT/frontend/dist" "$OUT/app/frontend/dist"
 cp -r "$ROOT/frontend/public" "$OUT/app/frontend/public"
-cp "$ROOT/desktop/main.js" "$ROOT/desktop/preload.js" "$ROOT/desktop/package.json" "$OUT/app/desktop/"
+cp "$ROOT/desktop/main.js" "$ROOT/desktop/preload.js" "$ROOT/desktop/tray.js" "$ROOT/desktop/package.json" "$OUT/app/desktop/"
 cp "$ROOT/LICENSE" "$OUT/"
 install -m755 "$ROOT/packaging/linux/ametone" "$ROOT/packaging/linux/ametone-backend" "$OUT/"
 

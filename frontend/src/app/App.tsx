@@ -40,6 +40,8 @@ import { useAccent } from "@/features/backdrop/accent";
 import { useSurfaceLook } from "@/features/surface/useSurfaceLook";
 import { useLogoIcons } from "@/app/Logo";
 import { serverLink } from "@/api";
+import { desktop } from "./desktop";
+import { MiniWindow } from "@/features/mini/MiniWindow";
 import { DetailsWindow } from "@/features/details/DetailsWindow";
 import { followPending } from "@/features/details/many/pending";
 import { followQueue } from "@/features/download/source/importQueue";
@@ -149,6 +151,7 @@ function Shell() {
       <NewPlaylistName />
       <MenuSheet />
       <DetailsWindow />
+      {desktop?.onMini && <MiniWindow />}
       <ImportReview />
       <StatusPill />
     </div>

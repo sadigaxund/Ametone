@@ -8,6 +8,7 @@ const http = require("node:http");
 const netNode = require("node:net");
 const path = require("node:path");
 const { fileURLToPath } = require("node:url");
+const tray = require("./tray");
 
 const REPO = path.resolve(__dirname, "..");
 
@@ -37,16 +38,18 @@ let restarting = false; // a deliberate restart is running: its stop is not a cr
 // ---------------------------------------------------------------------------------------------- preferences
 
 /** Desktop-only choices the backend cannot hold itself: the local music folder (null = no folder of its own) and
- *  the port of the last start (the page's own storage, offline tracks included, belongs to that address). */
+ *  the port of the last start (the page's own storage, offline tracks included, belongs to that address), and Keep
+ *  Playing When Closed. */
 function prefs() {
   try {
     const p = JSON.parse(fs.readFileSync(prefsFile, "utf8"));
     return {
       libraryDir: typeof p.libraryDir === "string" && p.libraryDir ? p.libraryDir : null,
       port: Number.isInteger(p.port) && p.port > 1024 && p.port < 65536 ? p.port : null,
+      keepPlaying: p.keepPlaying === true,
     };
   } catch {
-    return { libraryDir: null, port: null };
+    return { libraryDir: null, port: null, keepPlaying: false };
   }
 }
 
@@ -262,17 +265,19 @@ async function openWindow() {
   win.setMenuBarVisibility(false);
   win.once("ready-to-show", () => win.show());
   // Links to other sites open in the system browser; the window only ever shows the local backend.
-  win.webContents.setWindowOpenHandler(({ url: u }) => { if (/^https?:/.test(u)) shell.openExternal(u); return { action: "deny" }; });
+  win.webContents.setWindowOpenHandler(({ url: u, frameName }) => { if (tray.isMini(u, frameName)) return tray.MINI_WINDOW; if (/^https?:/.test(u)) shell.openExternal(u); return { action: "deny" }; });
   win.webContents.on("will-navigate", (e, u) => { if (!u.startsWith(url)) { e.preventDefault(); if (/^https?:/.test(u)) shell.openExternal(u); } });
   // The page has unsaved changes and the window is closing or reloading: ask here, since Electron shows no question of its
   // own. Not when the app itself restarts or stops its backend.
   win.webContents.on("will-prevent-unload", (e) => {
+    if (!(quitting || restarting || recovering)) tray.showWindow();
     const leave = quitting || restarting || recovering || dialog.showMessageBoxSync(win, {
       type: "question", buttons: ["Leave", "Stay"], defaultId: 1, cancelId: 1, title: "Ametone",
       message: "Leave without saving?", detail: "The track open in the editor has changes that are not saved.",
     }) === 0;
     if (leave) e.preventDefault(); // lets the page go
   });
+  tray.watch(win);
   win.on("closed", () => { win = null; });
   // A page that cannot reach its backend (connection refused and the like; -3 is a navigation that was replaced).
   win.webContents.on("did-fail-load", (_e, code, _desc, failed, isMainFrame) => {
@@ -344,6 +349,7 @@ handle("window:icon", (_e, dataUrl) => {
   const img = typeof dataUrl === "string" && dataUrl.startsWith("data:image/png") ? nativeImage.createFromDataURL(dataUrl) : null;
   if (img && !img.isEmpty()) win.setIcon(img);
   else if (fs.existsSync(ICON)) win.setIcon(ICON);
+  tray.setImage(img && !img.isEmpty() ? img : nativeImage.createFromPath(ICON));
 });
 handle("library:choose", async () => {
   const r = await dialog.showOpenDialog(win, { title: "Music folder", properties: ["openDirectory", "createDirectory"] });
@@ -424,12 +430,13 @@ function run() {
   fs.rmSync(CLOSING, { force: true });
   openAudio(START.file);
   app.on("second-instance", (_e, _argv, _cwd, handed) => {
-    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+    tray.showWindow();
     openAudio(handed?.file);
   });
   app.whenReady().then(async () => {
     try {
       await startBackend();
+      tray.setup({ window: () => win, on: () => prefs().keepPlaying, save: (v) => savePrefs({ ...prefs(), keepPlaying: v }), icon: ICON, handle });
       await openWindow();
     } catch (e) {
       dialog.showErrorBox("Ametone", String(e.message || e));
@@ -440,7 +447,7 @@ function run() {
   app.on("before-quit", (e) => {
     if (quitting || !backend) return;
     e.preventDefault();
-    quitting = true;
+    quitting = app.ametoneQuitting = true;
     try {
       fs.writeFileSync(CLOSING, String(Date.now()));
     } catch {

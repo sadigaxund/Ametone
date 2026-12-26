@@ -25,6 +25,13 @@ export interface DesktopBridge {
   readFile?(): Promise<HandedFile | null>;
   /** The window icon as a PNG data URL (null: the default). Older shells lack it. */
   setIcon?(dataUrl: string | null): Promise<void>;
+  /** Keep Playing When Closed (DSK-25); `can`: this desktop shows app icons in its bar. Older shells lack these. */
+  getKeepPlaying?(): Promise<{ on: boolean; can: boolean }>;
+  setKeepPlaying?(on: boolean): Promise<void>;
+  onMini?(fn: () => void): void;
+  showMini?(height: number): Promise<void>;
+  hideMini?(): Promise<void>;
+  showApp?(): Promise<void>;
 }
 
 export const desktop: DesktopBridge | undefined = (window as unknown as { ametoneDesktop?: DesktopBridge }).ametoneDesktop;

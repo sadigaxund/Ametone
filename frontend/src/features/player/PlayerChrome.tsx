@@ -95,11 +95,11 @@ export function PlayerChrome() {
       </>
     );
   }
-  if (importing || studying || !showBar) return <>{importing ?? studying}<IdleCover /></>;
+  // The sheet is always there: a file opened with the app shows it over Import and Study too.
   return (
     <>
       <IdleCover />
-      <MiniBar variant="sheet" onOpen={() => patch({ expanded: true })} />
+      {importing ?? studying ?? (showBar && <MiniBar variant="sheet" onOpen={() => patch({ expanded: true })} />)}
       <PlayerSheet />
     </>
   );

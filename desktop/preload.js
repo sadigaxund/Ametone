@@ -22,4 +22,12 @@ contextBridge.exposeInMainWorld("ametoneDesktop", {
   readFile: () => ipcRenderer.invoke("file:read"),
   /** The window and taskbar icon in the chosen Colour: a PNG data URL, or null for the default. */
   setIcon: (dataUrl) => ipcRenderer.invoke("window:icon", dataUrl),
+  /** Keep Playing When Closed: { on, can } (can: the desktop shows app icons in its bar), and the switch. */
+  getKeepPlaying: () => ipcRenderer.invoke("tray:get"),
+  setKeepPlaying: (on) => ipcRenderer.invoke("tray:set", on),
+  /** The small player: `onMini` when the icon was pressed, `showMini` once it is drawn (its height), `hideMini`, `showApp`. */
+  onMini: (fn) => { ipcRenderer.on("mini:open", () => fn()); },
+  showMini: (height) => ipcRenderer.invoke("mini:show", height),
+  hideMini: () => ipcRenderer.invoke("mini:hide"),
+  showApp: () => ipcRenderer.invoke("window:show"),
 });
