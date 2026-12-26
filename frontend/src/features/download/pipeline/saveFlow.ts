@@ -9,6 +9,8 @@ import { toastError, toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { useSource } from "@/stores/downloadSource";
 import { usePipeline } from "@/stores/pipelineStore";
+import { keepWhole } from "@/features/picture/whole";
+import { useMeta } from "@/stores/downloadMeta";
 import { stopPlayback } from "../preview/controller";
 import { buildSaveBody, buildSaveParams } from "./saveParams";
 import { nextReviewItem, reviewing } from "../review";
@@ -55,7 +57,7 @@ export async function startSave() {
   pl.patch({ saving: true, success: false, failed: false, savePct: 0, saveFrom: src.isCached ? 50 : Math.min(50, pl.pct) });
 
   const params = buildSaveParams(sessionId);
-  const body = buildSaveBody();
+  const body = buildSaveBody(), cover = useMeta.getState().thumbBase64;
 
   // Server-save mode: same source + cut + name-deriving metadata UPDATES an existing track.
   const cfg = useConfig.getState().config;
@@ -117,6 +119,7 @@ export async function startSave() {
           p.patch({ saving: false, cache: "done", process: "done", connectorDone: true });
           p.progress(100, "Done");
           void playDoneSound();
+          if (data.track_id) void keepWhole({ kind: "track", id: data.track_id }, cover);
           // Delete After Import: the original on this phone goes; on a processing-only server
           // only once its copy is in the Music Folder.
           if (!(data.browser_download && isProcessing())) deleteOpenOriginal();

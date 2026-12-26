@@ -5,6 +5,7 @@ import type { LibraryItemDetail } from "@/api";
 import { useServerSaveMode } from "@/app/configStore";
 import { useMeta } from "@/stores/downloadMeta";
 import { useSource } from "@/stores/downloadSource";
+import { useEditTrack } from "@/stores/editTrack";
 import { CopyMetaDialog } from "@/features/metadata/CopyMetaDialog";
 import { CustomTagRows } from "@/features/metadata/CustomTagRows";
 import { useIsMobile } from "@/util/useMediaQuery";
@@ -30,6 +31,7 @@ export function MetadataPanel({ fileName = false }: { fileName?: boolean }) {
   const mobile = useIsMobile();
   const m = useMeta();
   const originalThumb = useSource((s) => s.originalThumb);
+  const link = useSource((s) => s.url), editing = useEditTrack((s) => s.editing);
   const serverSave = useServerSaveMode();
   const [copyOpen, setCopyOpen] = useState(false);
   return (
@@ -46,6 +48,7 @@ export function MetadataPanel({ fileName = false }: { fileName?: boolean }) {
           value={m} onChange={m.patch} history
           cover={{
             src: m.thumbSrc,
+            shown: { base64: m.thumbBase64, of: editing ? { kind: "track", id: editing.detail.id } : null, link: editing ? undefined : link },
             onPick: (thumbSrc, thumbBase64) => m.patch({ thumbSrc, thumbBase64 }),
             onReset: () => m.patch({ thumbSrc: originalThumb, thumbBase64: null }),
           }}

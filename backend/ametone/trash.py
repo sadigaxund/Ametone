@@ -264,6 +264,8 @@ def start() -> None:
         while True:
             try:
                 purge_old()
+                from . import adjusted
+                adjusted.sweep()
             except Exception as e:
                 log.warning("Trash clean-up failed: %s", e)
             time.sleep(86400)

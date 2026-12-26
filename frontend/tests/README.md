@@ -10,6 +10,8 @@ Scripts marked "own backend" start a backend on a free port with a throwaway lib
 - `page-end-check.mjs [folder for screenshots]`: VIS-44, PLY-64, the gap above the island at every page's end, at 100 to 200 % (`ONLY=phone` or `computer`). Own backend, Chromium.
 - `pinned-first-check.mjs`: LIB-72, pinned groups first in Browse, and their glide. Own backend, Chromium.
 - `details-check.mjs`: LIB-75 and LIB-76, Search Details for one song and several, History, phone and computer. Own backend and stand-in sources (`backend/tests/details_sources.py`), Chromium.
+- `adjust-check.mjs [phone|computer]`: LIB-77, Adjust on every picture that can be changed: the square saved, opened again. Own backend, Chromium.
+- `sheet-swipe-check.mjs`: PLY-68, a sheet let go in a quick swipe, on a slowed page. Own backend, Chromium; run it alone.
 - `menu-sheet-check.mjs`: LIB-73 and LIB-74, the phone's menu sheet, computers' lists, Browse groups without tracks. Own backend, Chromium.
 - `sounds-check.mjs <app build>`: PLY-67, a call over Background Sound, Ambience and a song. Own backend, Chromium.
 - `idle-stop-check.mjs [folder for screenshots]`: PLY-65, Stop When Idle For with the page's clock moved on. Own backend, Chromium.

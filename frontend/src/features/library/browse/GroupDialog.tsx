@@ -3,7 +3,10 @@ import { create } from "zustand";
 import { ImagePlus, Music, Trash2, User } from "lucide-react";
 import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Image, Input } from "my-you-eye";
 import { toastFail } from "@/app/toastFail";
-import { resizeImageFile } from "@/util/image";
+import { groupPicture } from "@/api";
+import { AdjustButton } from "@/features/picture/AdjustButton";
+import { adjustPicture } from "@/features/picture/AdjustPicture";
+import { choosePicture, keepWhole } from "@/features/picture/whole";
 import { useLibrary } from "../data";
 import { facetsFor, itemsForFacet, kindLabel } from "./facets";
 import { setKept, useKeptGroups, withKept } from "./keptGroups";
@@ -41,16 +44,21 @@ function Body({ field, value }: { field: string; value: string | null }) {
   const pick = async (f: File | undefined) => {
     if (!f) return;
     try {
-      setPicture(await resizeImageFile(f, COVER_MAX));
+      setPicture(await choosePicture(f, COVER_MAX));
     } catch (e) {
       toastFail("Could not read that image", "Image read failed", e);
     }
+  };
+  const adjust = async () => {
+    const r = await adjustPicture({ base64: picture?.base64, of: own && picture === undefined ? groupPicture(field, value) : null, src: today }, COVER_MAX, field === "artist");
+    if (r) setPicture(r);
   };
   const save = async () => {
     setBusy(true);
     const group = value ?? typed;
     const made = value !== null || (await setKept({ field, value: group }, true));
     const done = made && (picture ? await edit.put(group, picture.base64) : picture === null && own ? await edit.remove(group) : true);
+    if (done && picture) await keepWhole(groupPicture(field, group), picture.base64);
     setBusy(false);
     if (done || (made && value === null)) close(); // the group is there, its picture can be tried again
   };
@@ -63,7 +71,10 @@ function Body({ field, value }: { field: string; value: string | null }) {
         </DialogHeader>
         <DialogBody>
           <form id="group-form" className="flex items-center gap-4" onSubmit={(e) => { e.preventDefault(); if (value !== null || (typed && !taken)) void save(); }}>
-            <Image src={picture ? picture.dataUrl : today} alt="" aspect="square" radius={field === "artist" ? "full" : "sm"} fallback={<span className="grid size-full place-items-center bg-primary-soft text-primary [&>svg]:size-1/3">{field === "artist" ? <User aria-hidden /> : <Music aria-hidden />}</span>} className="size-24 shrink-0" />
+            <div className="relative shrink-0">
+            <Image src={picture ? picture.dataUrl : today} alt="" aspect="square" radius={field === "artist" ? "full" : "sm"} fallback={<span className="grid size-full place-items-center bg-primary-soft text-primary [&>svg]:size-1/3">{field === "artist" ? <User aria-hidden /> : <Music aria-hidden />}</span>} className="size-24" />
+            {(picture || today) && <AdjustButton onClick={() => void adjust()} />}
+            </div>
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               {value === null && <Input label="Name" autoFocus value={name} maxLength={200} onChange={(e) => setName(e.target.value)}
                 invalid={!!taken} aria-describedby={taken ? "group-taken" : undefined} />}

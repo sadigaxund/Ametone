@@ -143,14 +143,21 @@ def _put(out: dict, source: str, answers: dict) -> None:
             rows.append({"v": v, "s": [source], "_": as_text})
 
 
-def look_up(song: dict, done, step=lambda n: None, now: bool = False, gone=lambda: False) -> None:
+def look_up(song: dict, done, step=lambda n: None, now: bool = False, gone=lambda: False, so_far=lambda result: None) -> None:
     """Ask every source about `song` {title, subtitle, artists, length, q, match, cover}; `done(result)` when all have
-    answered or given up. `step(n)`: how many are through. `gone()`: nobody wants it any more."""
+    answered or given up. `step(n)`: how many are through. `so_far(result)`: what is known at each step, for a window that
+    shows it. `gone()`: nobody wants it any more."""
     memo: dict = {}
     got = {"rows": [], "best": None, "mb": {}, "wd": {}, "cover": None}
     failed: list = []
-    left = {"n": 3}
+    left = {"n": 3, "asked": False}
     lock = threading.Lock()
+
+    def tell(**more) -> None:
+        with lock:
+            got.update(more)
+            if now and left["n"]:
+                so_far(_result(song, got, failed))
 
     def through(name: str, error) -> None:
         with lock:
@@ -158,36 +165,58 @@ def look_up(song: dict, done, step=lambda n: None, now: bool = False, gone=lambd
             if error is not None:
                 failed.append(name)
             n = left["n"]
+            if n and now:
+                so_far(_result(song, got, failed))
         step(3 - n)
         if n == 0:
             done(None if gone() else _result(song, got, failed))
 
-    def ask_mb():
-        if gone():
-            return None
-        rows = [song["match"]] if song.get("match") else rank(song, sources.mb_search(song, memo))
-        return {"rows": rows, "best": rows[0], "mb": sources.mb_details(rows[0]["id"], song, memo)} if rows else {}
-
-    def have_mb(answer, error):
-        got.update(answer or {})
-        mb = got["mb"]
-        through(MB.name, error)
+    def others(mb: dict) -> None:
+        """The picture and Wikidata, as soon as MusicBrainz has named the song; once per song."""
+        if left["asked"]:
+            return
+        left["asked"] = True
         if mb.get("release") or mb.get("group"):
             CAA.put(lambda: None if gone() else sources.caa_cover(mb.get("release"), mb.get("group")), have_cover, now)
         else:
             through(CAA.name, None)
         who = song if song["title"] or not got["best"] else {**song, "title": got["best"]["title"], "artists": got["best"]["artists"]}
-        WD.put(lambda: {} if gone() else sources.wd_details(who, mb, memo), have_wd, now)
+        WD.put(lambda: {} if gone() else sources.wd_details(who, mb, memo_wd), have_wd, now)
+
+    def early(mb: dict) -> None:
+        tell(mb=mb)
+        others(mb)
+
+    def ask_mb():
+        if gone():
+            return None
+        rows = [song["match"]] if song.get("match") else rank(song, sources.mb_search(song, memo))
+        if not rows:
+            return {}
+        if not got["best"]:
+            c = rows[0]
+            tell(rows=rows, best=c, mb={"answers": [{"Title": c["title"], "Artist": c["artists"], "Album": [c["album"]] if c["album"] else [], "Year": c["year"]}]})
+        return {"rows": rows, "best": rows[0], "mb": sources.mb_details(rows[0]["id"], song, memo, early)}
+
+    def have_mb(answer, error):
+        with lock:
+            got.update(answer or {})
+        through(MB.name, error)
+        others(got["mb"])
 
     def have_cover(raw, error):
         if raw:
-            got["cover"] = _keep_cover(raw, song.get("cover"))
+            pic = _keep_cover(raw, song.get("cover"))
+            with lock:
+                got["cover"] = pic
         through(CAA.name, error)
 
     def have_wd(answer, error):
-        got["wd"] = answer or {}
+        with lock:
+            got["wd"] = answer or {}
         through(WD.name, error)
 
+    memo_wd: dict = {}
     MB.put(ask_mb, have_mb, now)
 
 
@@ -209,6 +238,7 @@ def _result(song: dict, got: dict, failed: list) -> dict:
             r.pop("_")
     if got["cover"]:
         answers["Cover"] = [{**got["cover"], "s": [CAA.name]}]
+    answers = {f: answers[f] for f in (*FIELDS, *TAGS) if f in answers}  # in the same order at every step
     best = got["best"]
     if best:
         why = why_not(song, best)

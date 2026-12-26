@@ -7,7 +7,9 @@ import {
   createPlaylist, playlistCoverUrl, updatePlaylist, type LibraryItem, type PlaylistBody, type PlaylistFilter, type PlaylistSort, type PlaylistSummary,
 } from "@/api";
 import { toastFail } from "@/app/toastFail";
-import { resizeImageFile } from "@/util/image";
+import { AdjustButton } from "@/features/picture/AdjustButton";
+import { adjustPicture } from "@/features/picture/AdjustPicture";
+import { choosePicture, keepWhole } from "@/features/picture/whole";
 import { dynamicTracks } from "./filter";
 import { DynamicRules, PRESETS, type Preset } from "./DynamicRules";
 import { plural } from "./batch";
@@ -64,6 +66,7 @@ export function PlaylistForm({ open, onOpenChange, playlist, items, onSaved }: P
     setBusy(true);
     try {
       const saved = editing ? await updatePlaylist(playlist.id, body) : await createPlaylist(body);
+      if (typeof cover === "string") await keepWhole({ kind: "playlist", id: saved.id }, cover);
       onOpenChange(false);
       onSaved(saved);
     } catch (e) {
@@ -73,10 +76,15 @@ export function PlaylistForm({ open, onOpenChange, playlist, items, onSaved }: P
     }
   };
 
+  const adjust = async () => {
+    const r = await adjustPicture({ base64: cover, of: playlist && { kind: "playlist", id: playlist.id }, src: coverSrc ?? "" }, COVER_MAX);
+    if (r) setCover(r.base64);
+  };
+
   const pickCover = async (f: File | undefined) => {
     if (!f) return;
     try {
-      setCover((await resizeImageFile(f, COVER_MAX)).base64);
+      setCover((await choosePicture(f, COVER_MAX)).base64);
     } catch (e) {
       toastFail("Could not read that image", "Image read failed", e);
     }
@@ -123,6 +131,7 @@ export function PlaylistForm({ open, onOpenChange, playlist, items, onSaved }: P
                   </Button>
                 </Tooltip>
               )}
+              {coverSrc && <AdjustButton onClick={() => void adjust()} />}
             </div>
             <Input
               autoFocus

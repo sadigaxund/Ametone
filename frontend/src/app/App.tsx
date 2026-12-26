@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "my-you-eye";
 import { queryClient } from "./queryClient";
 import { ToastHost } from "./toast";
+import { AdjustHost } from "@/features/picture/AdjustPicture";
 import { ConfirmHost } from "./confirm";
 import { replaceWith, useRoute } from "./router";
 import { KeptPages } from "./KeptPages";
@@ -165,6 +166,7 @@ export function App() {
         <>
           <ToastHost />
           <Shell />
+          <AdjustHost />
           <ConfirmHost />
         </>
       </TooltipProvider>

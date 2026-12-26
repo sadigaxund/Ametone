@@ -1,12 +1,13 @@
 import { useRef, useState } from "react";
-import { ImageUp, Pencil, Trash2 } from "lucide-react";
+import { Crop, ImageUp, Pencil, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "my-you-eye";
-import { putPicture } from "@/api";
+import { putPicture, pictureUrl } from "@/api";
 import { AccountAvatar } from "@/app/AccountAvatar";
 import { confirm } from "@/app/confirm";
 import { useConfig } from "@/app/configStore";
 import { toastFail } from "@/app/toastFail";
-import { resizeImageFile } from "@/util/image";
+import { adjustPicture } from "@/features/picture/AdjustPicture";
+import { choosePicture, keepWhole } from "@/features/picture/whole";
 
 /** Your picture as a button (Settings › Account); without a photo the header shows your initial. */
 export function PictureButton() {
@@ -18,6 +19,7 @@ export function PictureButton() {
     setBusy(true);
     try {
       await putPicture(base64);
+      await keepWhole({ kind: "me", id: "" }, base64);
       await useConfig.getState().load();
     } catch (e) {
       toastFail("Could not save the picture", "Picture failed", e);
@@ -28,10 +30,14 @@ export function PictureButton() {
   const pick = async (f: File | undefined) => {
     if (!f) return;
     try {
-      await set((await resizeImageFile(f, 256)).base64);
+      await set((await choosePicture(f, 256)).base64);
     } catch (e) {
       toastFail("Could not read that image", "Image read failed", e);
     }
+  };
+  const adjust = async () => {
+    const r = await adjustPicture({ of: { kind: "me", id: "" }, src: pictureUrl(me.id, me.picture ?? "") }, 256, true);
+    if (r) await set(r.base64);
   };
   const remove = () => void confirm({ title: "Remove your photo?", description: "Your initial shows in its place.", confirmLabel: "Remove", destructive: true }).then((ok) => { if (ok) void set(null); });
   return (
@@ -53,6 +59,7 @@ export function PictureButton() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => file.current?.click()}><ImageUp aria-hidden /> Choose Photo</DropdownMenuItem>
+          {me.picture && <DropdownMenuItem onSelect={() => void adjust()}><Crop aria-hidden /> Adjust</DropdownMenuItem>}
           {me.picture && <DropdownMenuItem destructive onSelect={remove}><Trash2 aria-hidden /> Remove Photo</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>

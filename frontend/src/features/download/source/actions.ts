@@ -1,4 +1,5 @@
 import { openShareLink } from "@/app/openLinks";
+import { forgetEditorSearch } from "@/features/details/editorSong";
 import { useImportPrefs } from "@/stores/importPrefs";
 import { searchSource, sourceItems, sourceKind, uploadSource, type SourceSearchResult } from "@/api";
 import { ApiError } from "@/api/client";
@@ -208,6 +209,7 @@ export function startNew() {
 
 /** New: reset the form in place (a reload would land on Library in server-save mode). */
 export function resetToSearch() {
+  forgetEditorSearch();
   linkSeq++; // a link still being looked up is dropped
   cancelUpload();
   stopPlayback();

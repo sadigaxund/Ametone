@@ -8,6 +8,7 @@ import { updateTrack } from "@/features/player";
 import { useMeta } from "@/stores/downloadMeta";
 import { useEditTrack } from "@/stores/editTrack";
 import { usePreview } from "@/stores/previewStore";
+import { keepWhole } from "@/features/picture/whole";
 import { currentFx } from "../preview/mixFx";
 import { cutOf } from "./editMode";
 
@@ -19,6 +20,7 @@ export async function saveEdit(): Promise<boolean> {
   try {
     const meta = useMeta.getState();
     let d = await patchTrack(ed.detail.id, toPatch({ ...meta, coverSrc: meta.thumbSrc, coverBase64: meta.thumbBase64 }, meta.delimiter));
+    await keepWhole({ kind: "track", id: d.id }, meta.thumbBase64);
     const fx = currentFx(), [start, end] = cutOf(), dur = usePreview.getState().duration;
     const rebuild = ed.hasOriginal && (JSON.stringify(fx) !== ed.baseFx || start !== ed.baseCut[0] || end !== ed.baseCut[1]);
     if (rebuild) {

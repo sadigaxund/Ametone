@@ -449,7 +449,8 @@ def save_audio(
             "progress": 100,
             "path": output_path,
             "filename": final_filename,
-            "browser_download": browser_download
+            "browser_download": browser_download,
+            "track_id": None if browser_download else resolve_track_id(video_id, start_time, end_time, filename_base)
         }
 
         if browser_download:

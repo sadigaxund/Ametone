@@ -2,7 +2,7 @@
 import type { FocusEvent, PointerEvent, ReactNode } from "react";
 import { AppWindow, Music, SkipBack, SkipForward } from "lucide-react";
 import { Image } from "my-you-eye";
-import { artistText, trackCoverUrl, trackTitle } from "@/api";
+import { artistText, trackPicture, trackTitle } from "@/api";
 import { desktop } from "@/app/desktop";
 import { usePerformance } from "@/app/performance";
 import { NowPlayingCover } from "@/features/player/NowPlayingBody";
@@ -44,16 +44,16 @@ export function MiniPlayer() {
   const track = usePlayer((s) => s.track);
   const study = useStudyEntry((s) => s.entry);
   const calm = usePerformance((s) => s.on);
-  const back = study ? study.picture ?? (study.track ? trackCoverUrl(study.track, 300) : "") : track ? trackCoverUrl(track, 300) : "";
+  const back = study ? study.picture ?? (study.track ? trackPicture(study.track, 300) : "") : track ? trackPicture(track, 300) : "";
   return (
     <div data-mini-player="" onPointerMoveCapture={ownNames} onFocusCapture={ownNames} className="relative isolate w-full select-none overflow-hidden rounded-ui-lg border border-border bg-surface-opaque text-fg">
-      {back && back !== "data:," && !calm && (
-        <div aria-hidden className="mini-back absolute inset-0 -z-10 overflow-hidden"><img src={back} alt="" /></div>
+      {back && !calm && (
+        <div aria-hidden className="mini-back absolute inset-0 -z-10 overflow-hidden"><div style={{ backgroundImage: `url(${JSON.stringify(back)})` }} /></div>
       )}
       <div className="flex flex-col gap-3 p-4">
         {study ? (
           <>
-            {back ? <Image src={back} alt="" aspect="square" radius="md" loading="eager" className="w-full" /> : <Blank />}
+            <Image src={back} alt="" aspect="square" radius="md" loading="eager" fallback={<Music aria-hidden className="size-1/4" />} className="w-full" />
             <Head title={study.title} sub={study.sub} />
             <PlayerRow>
               <span className="size-control" />

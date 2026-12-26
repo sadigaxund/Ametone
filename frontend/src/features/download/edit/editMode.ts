@@ -6,6 +6,7 @@ import { toastInfo } from "@/app/toast";
 import { toastFail } from "@/app/toastFail";
 import { metaFrom, toPatch } from "@/features/library/edit/draft";
 import { stateFromTrack } from "@/features/library/edit/fxSwap";
+import { forgetEditorSearch } from "@/features/details/editorSong";
 import { useEditTrack } from "@/stores/editTrack";
 import { usePipeline } from "@/stores/pipelineStore";
 import { queryClient } from "@/app/queryClient";
@@ -210,6 +211,7 @@ export async function closeEdit(to?: string) {
 
 /** Leave edit mode: Import's own work comes back as it was. */
 export function leaveEdit() {
+  if (useEditTrack.getState().editing) forgetEditorSearch();
   stopPlayback();
   if (useEditTrack.getState().editing?.loading) usePipeline.getState().reset(); // left while the original loaded
   useEditTrack.setState({ editing: null, saving: false });

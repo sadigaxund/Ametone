@@ -8,7 +8,9 @@ import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFoo
 import { shareBackgroundUrl, editShare, putShareImage, shareBase, shareImageUrl, sharesKey, type LibraryItem, type PlaylistSummary, type ShareLink } from "@/api";
 import { toastFail } from "@/app/toastFail";
 import { AddTracksDialog } from "@/features/library/AddTracksDialog";
-import { resizeImageFile } from "@/util/image";
+import { AdjustButton } from "@/features/picture/AdjustButton";
+import { adjustPicture } from "@/features/picture/AdjustPicture";
+import { choosePicture, keepWhole } from "@/features/picture/whole";
 import { useSharedDialogs } from "./actions";
 import { SwitchLine } from "./ShareDialog";
 import { useShareLinks } from "./links";
@@ -51,17 +53,24 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
   const pick = async (f: File | undefined) => {
     if (!f) return;
     try {
-      const r = await resizeImageFile(f, 600);
+      const r = await choosePicture(f, 600);
       setImage({ base64: r.base64, preview: r.dataUrl });
     } catch (e) {
       toastFail("Could not read that image", "Image read failed", e);
     }
   };
+  const adjust = async () => {
+    const r = await adjustPicture({ base64: image?.base64, of: !image && s.image_v ? { kind: "share", id: s.token } : null, src: shown ?? "" }, 600);
+    if (r) setImage({ base64: r.base64, preview: r.dataUrl });
+  };
   const save = async () => {
     setBusy(true);
     try {
       const token = (await editShare(s.token, { ...(follow ? {} : { title: title.trim() }), ...(follow !== !!s.follow ? { follow } : {}), allow_save: allowSave, show_hearts: hearts, ...(moved ? { slug } : {}) })).token;
-      if (image && !follow) await putShareImage(token, image.base64);
+      if (image && !follow) {
+        await putShareImage(token, image.base64);
+        await keepWhole({ kind: "share", id: token }, image.base64);
+      }
       await saveShareBackground(token, bg, s.bg);
       if (token !== s.token && route.rest.join("/") === paths.shared(s.token).replace(/^library\//, "")) replaceWith(paths.shared(token));
       await qc.invalidateQueries({ queryKey: sharesKey });
@@ -82,7 +91,10 @@ function EditShared({ s, onClose }: { s: ShareLink; onClose: () => void }) {
         <DialogBody className="flex flex-col gap-4">
           {/* E1: the name and the image buttons beside the image, close together, centred on it. */}
           <div className="flex items-center gap-4">
-            <Image src={shown ?? ""} alt="" aspect="square" radius="sm" fallback={<span className="grid size-full place-items-center bg-primary-soft text-primary"><Link2 aria-hidden className="size-1/3" /></span>} className="size-24 shrink-0" />
+            <div className="relative shrink-0">
+            <Image src={shown ?? ""} alt="" aspect="square" radius="sm" fallback={<span className="grid size-full place-items-center bg-primary-soft text-primary"><Link2 aria-hidden className="size-1/3" /></span>} className="size-24" />
+            {shown && <AdjustButton disabled={follow} onClick={() => void adjust()} />}
+            </div>
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <Input label="Name" value={follow && s.follow ? s.title : title} disabled={follow} onChange={(e) => setTitle(e.target.value)} />
               <div className="grid grid-cols-2 gap-2">

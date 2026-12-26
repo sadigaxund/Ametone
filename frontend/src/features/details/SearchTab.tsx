@@ -8,7 +8,8 @@ import { ModeList, OptionList, Two } from "./Choices";
 import { Cover, DetailRows, RowsLoading } from "./DetailRows";
 import { rememberName, useTagNames } from "./names";
 import { choose, rowsOf, withMode, type DetailRow, type Mine } from "./plan";
-import { useSearch } from "./useSearch";
+import { TAB_BOX } from "./tall";
+import { useSearch, wordsOf } from "./useSearch";
 
 interface Props {
   song: SongAsked;
@@ -19,19 +20,18 @@ interface Props {
   mode?: FillMode;
   picks?: SongChoices;
   had?: DetailsFound;
+  /** The editor's song: its search stays when the window closes. */
+  keep?: string;
   onTake: (rows: DetailRow[], mine: Mine, picks: SongChoices, found: DetailsFound) => Promise<unknown> | void;
   onCancel: () => void;
 }
 
-const words = (s: SongAsked) => [s.title, s.subtitle, ...s.artists].map((x) => x.trim()).filter(Boolean).join(" ");
 const under = (m: FoundSong) => [m.artists.join(", "), m.album, m.length ? fmtDuration(m.length) : ""].filter(Boolean).join(" · ");
-/** As tall in every state, so nothing moves while it searches. */
-const TALL = "h-[min(31.5rem,58dvh)]";
 
 function Match({ found, busy, onPick }: { found: DetailsFound | null; busy: boolean; onPick: (m: FoundSong) => void }) {
   const m = found?.match;
   const look = "flex min-w-0 items-center gap-3 rounded-ui bg-secondary px-3 py-2.5 text-fg";
-  if (busy) {
+  if (busy && !m) {
     return (
       <div className={look} aria-hidden>
         <Skeleton shape="rect" className="size-11 shrink-0 rounded-ui-sm" />
@@ -53,29 +53,28 @@ function Match({ found, busy, onPick }: { found: DetailsFound | null; busy: bool
   );
 }
 
-export function SearchTab({ song, mine, verb, mode = "fill", picks: first = {}, had, onTake, onCancel }: Props) {
-  const { phase, done, found, mineCover, run } = useSearch(song, had);
-  const [text, setText] = useState(() => words(song));
-  const [picks, setPicks] = useState<SongChoices>(first);
+export function SearchTab({ song, mine, verb, mode = "fill", picks: first = {}, had, keep, onTake, onCancel }: Props) {
+  const { phase, done, found, mineCover, text, picks, run, set } = useSearch(song, had, first, keep);
+  const setPicks = (to: (p: SongChoices) => SongChoices) => set((s) => ({ picks: to(s.picks) }));
   const [saving, setSaving] = useState(false);
   const { names, keys } = useTagNames();
   const busy = phase === "busy", nothing = phase === "done" && !Object.keys(found?.answers ?? {}).length;
-  const own = mineCover ? { ...mine, cover: mineCover } : mine;
+  const own = mineCover && song.track ? { ...mine, cover: mineCover } : mine;
   const rows = rowsOf(found, own, mode, picks, names, keys);
-  const n = phase === "done" ? rows.filter((r) => r.on).length : 0;
-  const search = (more: Partial<SongAsked> = {}) => { setPicks((p) => ({ mode: p.mode })); void run(more); };
-  const go = () => { if (text.trim()) search(text.trim() === words(song) && song.title.trim() ? {} : { q: text.trim() }); };
+  const n = rows.filter((r) => r.on).length;
+  const search = (more: Partial<SongAsked> = {}) => { setPicks((p) => ({ mode: p.mode })); void run(song, more); };
+  const go = () => { if (text.trim()) search(text.trim() === wordsOf(song) && song.title.trim() ? {} : { q: text.trim() }); };
   const take = async () => {
     setSaving(true);
     try { await onTake(rows, own, picks, found!); } finally { setSaving(false); }
   };
   const failed = found?.failed.length ?? 0;
   return (
-    <>
-      <div className={`flex min-w-0 flex-col gap-3 ${TALL}`}>
+    <div className={TAB_BOX}>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         <form onSubmit={(e) => { e.preventDefault(); go(); }}>
           <Input
-            size="md" value={text} placeholder="Title and artist" aria-label="Search for" autoFocus={phase === "blank"} enterKeyHint="search" onChange={(e) => setText(e.target.value)}
+            size="md" value={text} placeholder="Title and artist" aria-label="Search for" autoFocus={phase === "blank"} enterKeyHint="search" onChange={(e) => set({ text: e.target.value })}
             trailing={<Button type="submit" variant="ghost" size="icon-sm" aria-label="Search" disabled={!text.trim()}><Glass aria-hidden /></Button>}
           />
         </form>
@@ -96,9 +95,9 @@ export function SearchTab({ song, mine, verb, mode = "fill", picks: first = {}, 
               <ModeList mode={picks.mode ?? mode} disabled={busy} onChange={(m) => setPicks((p) => withMode(p, m))} />
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" style={{ maskImage: "linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent)" }}>
-              {busy ? <RowsLoading /> : (
+              {busy && !found ? <RowsLoading /> : (
                 <DetailRows
-                  rows={rows} keys={keys} onChoose={(f, c) => setPicks((p) => choose(p, f, c))}
+                  rows={rows} busy={busy} keys={keys} onChoose={(f, c) => setPicks((p) => choose(p, f, c))}
                   onName={(f, name) => { rememberName(f, name); setPicks((p) => choose(p, f, { name })); }}
                 />
               )}
@@ -106,10 +105,10 @@ export function SearchTab({ song, mine, verb, mode = "fill", picks: first = {}, 
           </>
         )}
       </div>
-      <DialogFooter className="mt-4 flex-row items-center justify-end">
+      <DialogFooter className="mt-4 shrink-0 flex-row items-center justify-end">
         <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
         <Button type="button" variant="primary" disabled={!n} loading={saving} onClick={() => void take()}>{verb}{n ? ` ${n}` : ""}</Button>
       </DialogFooter>
-    </>
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import { Button, DialogFooter, EmptyState, Image, Skeleton, Tooltip } from "my-y
 import { mediaUrl, trackHistory, type HistoryEntry } from "@/api";
 import { useFxPresets } from "@/stores/fxPresets";
 import { FIELD_NAMES, fieldName, textOf, whenText, type HistoryChange } from "./historyText";
+import { TAB_BOX } from "./tall";
 
 interface Props {
   /** The library track; none for a song that is not in the library yet. */
@@ -44,8 +45,8 @@ export function HistoryTab({ id, isNow, can, onBack, save }: Props) {
     return able.length ? button : <Tooltip content="Only in the editor"><span className="shrink-0">{button}</span></Tooltip>;
   };
   return (
-    <>
-      <div className={`min-w-0 overflow-y-auto overscroll-contain ${save ? "h-[min(31.5rem,58dvh)]" : "h-[min(35rem,64dvh)]"}`}>
+    <div className={TAB_BOX}>
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
         {id !== undefined && isPending ? (
           <div className="flex flex-col gap-4 pt-2">{[1, 2, 3].map((k) => <Skeleton key={k} shape="rect" className="h-4 w-48 rounded-ui-sm" />)}</div>
         ) : !data?.length ? (
@@ -73,11 +74,11 @@ export function HistoryTab({ id, isNow, can, onBack, save }: Props) {
         ))}
       </div>
       {save && (
-        <DialogFooter className="mt-4 flex-row items-center justify-end">
+        <DialogFooter className="mt-4 shrink-0 flex-row items-center justify-end">
           <Button type="button" variant="ghost" onClick={save.cancel}>Cancel</Button>
           <Button type="button" variant="primary" disabled={!save.n} loading={saving} onClick={() => { setSaving(true); void save.run().finally(() => setSaving(false)); }}>Save{save.n ? ` ${save.n}` : ""}</Button>
         </DialogFooter>
       )}
-    </>
+    </div>
   );
 }

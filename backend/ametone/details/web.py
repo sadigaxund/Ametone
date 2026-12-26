@@ -19,6 +19,7 @@ TRIES = 3
 RETRY_S = (10, 60)          # before the 2nd and 3rd try of several songs
 RETRY_NOW_S = (1.5, 3)      # the same while someone waits in the window
 BUSY_TRIES = 6              # "busy, come back in a second" is no failure until it was said this often in a row
+BUSY_TRIES_NOW = 15         # the same while someone waits: asked again as soon as the source allows, not later each time
 FAILS_TO_REST, REST_S, RESTS = 5, 120, 3
 AGENT = f"Ametone/{__version__} (https://github.com/sadigaxund/Ametone)"  # the app's own page, never the user's
 if os.environ.get("LOG_LEVEL", "").upper() != "DEBUG":
@@ -51,6 +52,7 @@ class Source:
         self._fails = self._rests = 0
         self._rest_until = 0.0
         self._client = None
+        self._now = False  # the work under way is for someone who waits
 
     # ---- asking ----
 
@@ -66,7 +68,8 @@ class Source:
         return out
 
     def _ask(self, url: str, raw: bool):
-        for n in range(BUSY_TRIES):
+        tries = BUSY_TRIES_NOW if self._now else BUSY_TRIES
+        for n in range(tries):
             wait = self._last + self.gap * _speed() - time.monotonic()
             if wait > 0:
                 time.sleep(wait)
@@ -83,9 +86,9 @@ class Source:
                     raise Failed(f"{self.name}: unreadable answer") from e
             if status in (400, 404):
                 return None
-            if status not in (429, 503) or n == BUSY_TRIES - 1:
+            if status not in (429, 503) or n == tries - 1:
                 raise Failed(f"{self.name}: answered {status}")
-            time.sleep(min(20.0, max(after, 1.0) + n) * _speed())
+            time.sleep(min(20.0, max(after, 1.0) + (0 if self._now else n)) * _speed())
         return None
 
     def _fetch(self, url: str, raw: bool) -> tuple:
@@ -145,6 +148,7 @@ class Source:
             if prio and self._rests >= RESTS:
                 done(None, LeftOut(f"{self.name} is left out of this run"))
                 continue
+            self._now = prio == 0
             try:
                 got = work()
             except Failed as e:

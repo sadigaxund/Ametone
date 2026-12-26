@@ -1,5 +1,6 @@
 // Import in the Android app, from the system picker or This Phone search. With a server files are uploaded; in the
 // phone's own library they are copied into the Music Folder. One file opens the editor, several go in at once.
+import { keepWhole } from "@/features/picture/whole";
 import { confirm } from "@/app/confirm";
 import { startReview } from "../review";
 import { importFiles } from "@/api";
@@ -63,10 +64,11 @@ export async function savePhoneFile(): Promise<boolean> {
   try {
     const m = useMeta.getState();
     const custom = Object.fromEntries(rowsToTags(m.tags, m.delimiter).map((t) => [t.key, t.value]));
-    await addToMusicFolder(f, {
+    const added = await addToMusicFolder(f, {
       title: m.title.trim(), subtitle: m.subtitle.trim(), album: m.albums[0] ?? "", year: m.year.trim(), artists: m.artists, genres: m.genres,
       custom, removed: [], ...(m.thumbBase64 ? { cover: m.thumbBase64 } : {}),
     });
+    await keepWhole({ kind: "track", id: -Math.abs(added.id) }, m.thumbBase64);
     // full-refetch: the phone's own lists (read on the device, no download) take the new file.
     await queryClient.invalidateQueries();
     toastInfo("Saved to your Music Folder");

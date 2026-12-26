@@ -68,6 +68,11 @@ with TestClient(app, base_url="http://localhost") as c:
     f = s["result"]
     a = f["answers"]
     check(f["state"] == "good" and s["done"] == 3 and not f["failed"], f"fits: {f['state']} {f['why']}")
+    from ametone.details import find
+    early, end = [], []
+    find.look_up({"title": "Early Song", "artists": ["Me"], "length": 3}, end.append, now=True, so_far=lambda r: early.append(list(r["answers"])))
+    until(lambda: end)
+    check(s["so_far"] is None and early[0] == ["Title", "Artist", "Album", "Year"] and "Cover" in end[0]["answers"], f"the first answer comes before the rest: {early[0]}")
     check(a["Album"][0]["v"] == ["Found Album"] and a["Year"][0]["v"] == "2001" and a["Genre"][0]["v"] == ["Electronic", "House"], "album, year, genres")
     check(a["Composer"][0]["s"] == ["MusicBrainz", "Wikidata"] and a["Instrument"][0]["v"] == ["Piano"] and a["Label"][0]["v"] == ["Found Label"], "the same answer of two sources is one")
     check(a["Cover"][0]["w"] == 900 and not a["Cover"][0]["same"] and c.get("/details/cover/" + a["Cover"][0]["v"]).json()["thumbnail_base64"], "the picture, in full too")

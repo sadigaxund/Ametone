@@ -11,10 +11,18 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [2026.12.30] - 2026-12-27
 
+### Added
+- Adjust: choose which part of a picture shows, by dragging and zooming. For covers, playlists, Browse groups, Shared lists and your photo; the whole picture is kept, so it can be adjusted again.
+
 ### Changed
+- Search Details is much faster, shows results as each source answers, and keeps them and your choices while the song is open in Import or the editor.
+- Import looks at what a file really is. WebM audio named .mp3, which could hold no cover, comes in as its own kind of file with the same sound.
 - Phone: in a song's menu, a song kept with a list shows the list's name small under Kept with. A long name no longer stretches the row.
 
 ### Fixed
+- Phone: the player, Study and every menu follow a quick swipe down without a short stop.
+- A track without a picture no longer flashes the browser's broken-picture mark in the player.
+- Search and History are the same height, so the window no longer moves when you switch between them.
 - After the server is updated, an open app or page shows the new features by itself. Until now they stayed hidden until the app was closed and opened again.
 - Phone: Add To no longer closes by itself right after it opens.
 - Phone: with many playlists, Add To scrolls instead of squeezing its rows together.

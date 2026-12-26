@@ -50,7 +50,7 @@ export interface SongAsked {
 export type CoverSize = [number, number] | null;
 
 export const startDetails = (song: SongAsked) => apiPost<{ id: string; of: number }>("/details/search", song);
-export const detailsStatus = (id: string) => apiGet<{ done: number; of: number; result: DetailsFound | null; mine_cover: CoverSize }>(`/details/search/${enc(id)}`);
+export const detailsStatus = (id: string) => apiGet<{ done: number; of: number; result: DetailsFound | null; so_far?: DetailsFound | null; mine_cover: CoverSize }>(`/details/search/${enc(id)}`);
 export const stopDetails = (id: string) => apiDelete(`/details/search/${enc(id)}`);
 export const foundCover = async (cid: string) => (await apiGet<{ thumbnail_base64: string }>(`/details/cover/${enc(cid)}`)).thumbnail_base64;
 

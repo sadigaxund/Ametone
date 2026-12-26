@@ -20,3 +20,4 @@ export * from "./pins";
 export * from "./uploads";
 export * from "./details";
 export * from "./noPicture";
+export * from "./pictures";

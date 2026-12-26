@@ -70,6 +70,32 @@ def main() -> int:
             f.save()
             c.post(srv.base + "/library/look")
             check(f"{ext}: a change made by another program comes back", until(lambda: f"Outside {ext}" in rows()), list(rows()))
+        # WebM audio that a downloader named .mp3 (IMP-92): Import names it for what it is, its sound untouched.
+        web = os.path.join(tmp, "Wrong Name.mp3")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=900:duration=4", "-c:a", "libopus",
+                        "-metadata", "title=Wrong Name", "-metadata", "artist=Tester", "-f", "webm", web], check=True)
+        sound = lambda p: subprocess.run(["ffmpeg", "-v", "error", "-i", p, "-map", "0:a:0", "-c", "copy", "-f", "md5", "-"], capture_output=True, text=True).stdout  # noqa: E731
+        with open(web, "rb") as fh:
+            got = c.post(srv.base + "/library/import", files={"files": ("Wrong Name.mp3", fh, "audio/mpeg")}).json()
+        it = rows()["Wrong Name"]
+        check("a wrongly named file comes in as what it is", it["rel_path"].endswith(".opus") and it["artists"] == ["Tester"], got)
+        check("its sound is the same", sound(web) == sound(os.path.join(lib, it["rel_path"])) != "")
+        c.patch(f"{srv.base}/library/{it['id']}", json={"thumbnail_base64": base64.b64encode(pic.getvalue()).decode()}).raise_for_status()
+        c.post(srv.base + "/library/write-now")
+        check("and takes a cover", c.get(f"{srv.base}/library/{it['id']}/cover").status_code == 200)
+        # One already in the folder: made anew from itself it is a real MP3, and the file as it was stays the original.
+        shutil.copyfile(web, os.path.join(lib, "Old Wrong.mp3"))
+        c.post(srv.base + "/library/discover?recursive=true").raise_for_status()
+        it = max(rows().values(), key=lambda t: t["id"])
+        c.post(f"{srv.base}/library/{it['id']}/reprocess", json={"fx": {"original": True}}).raise_for_status()
+        path = os.path.join(lib, it["rel_path"])
+        with open(path, "rb") as fh:
+            head = fh.read(3)
+        c.patch(f"{srv.base}/library/{it['id']}", json={"thumbnail_base64": base64.b64encode(pic.getvalue()).decode()}).raise_for_status()
+        c.post(srv.base + "/library/write-now")
+        now = c.get(f"{srv.base}/library/{it['id']}").json()
+        check("made anew it is an MP3 with a cover", head == b"ID3" and c.get(f"{srv.base}/library/{it['id']}/cover").status_code == 200, head)
+        check("as long as before, its original kept", abs(now["duration"] - 4) < 0.2 and c.get(f"{srv.base}/library/originals/{now['youtube_id']}").json()["exists"], now["duration"])
     finally:
         srv.stop()
         shutil.rmtree(tmp, ignore_errors=True)

@@ -23,7 +23,7 @@ log = logging.getLogger("ametone.remote")
 
 # Routes that belong to the library owner. Everything else (previews, search, downloads, settings) is local.
 # "/shares" is the owner's side of Shared lists; guests open "/share/<token>/" on the owner itself.
-PROXIED = ("/library", "/covers/", "/playlists", "/facets", "/pins", "/suggestions", "/save/peek", "/fx-presets", "/stats", "/cache-plan", "/playback", "/shares", "/changes", "/details")
+PROXIED = ("/library", "/covers/", "/playlists", "/facets", "/pins", "/suggestions", "/save/peek", "/fx-presets", "/stats", "/cache-plan", "/playback", "/shares", "/changes", "/details", "/pictures/full")
 # What Import asks about an opened source: answered where its file is (`owners`).
 _SOURCE = ("/preview/info", "/preview/envelope", "/preview/focus", "/preview/segment", "/silence-info")
 REPROBE_S = 60

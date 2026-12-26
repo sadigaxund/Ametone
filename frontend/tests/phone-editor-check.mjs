@@ -1,5 +1,5 @@
 // IMP-40 in the phone's own library: Edit opens Import's editor, Save writes the file, Cancel and Back leave, typed
-// changes stay (NAV-4) and another track asks first (NAV-6). A stand-in replaces the Android plugin.
+// changes stay (NAV-4), another track asks first (NAV-6), and Adjust keeps the whole picture on the phone (LIB-77). A stand-in replaces the Android plugin.
 // Usage: VITE_APP=1 npx vite build --outDir <dir> --emptyOutDir; node frontend/tests/phone-editor-check.mjs <dir>
 import fs from "node:fs";
 import http from "node:http";
@@ -28,11 +28,14 @@ try {
     globalThis.Capacitor = { convertFileSrc: (u) => u, isNativePlatform: () => true, Plugins: { AmetoneLibrary: {
       pickFolder: async () => ({ uri: "content://f", name: "Music", kept: true }),
       access: async () => ({ read: true, write: true }),
-      scan: async () => ({ files }),
+      scan: async () => { // as the app reads them again: the size, date and picture of the last write
+        const w = JSON.parse(localStorage.getItem("test.writes") || "[]");
+        return { files: files.map((f) => { const cover = w.findLast((x) => x.name === f.name && x.cover)?.cover; return w.some((x) => x.name === f.name) ? { ...f, title: w.findLast((x) => x.name === f.name).title, size: 1234, modified: f.modified + w.length, cover: cover && `data:image/jpeg;base64,${cover}` } : f; }) };
+      },
       forget: async () => {},
       writeTags: async ({ name, tags }) => {
         const w = JSON.parse(localStorage.getItem("test.writes") || "[]");
-        w.push({ name, title: tags.title });
+        w.push({ name, title: tags.title, cover: tags.cover });
         localStorage.setItem("test.writes", JSON.stringify(w));
         return { size: 1234 };
       },
@@ -92,6 +95,39 @@ try {
   await p.getByRole("button", { name: "Import", exact: true }).first().click().catch(() => {});
   await sleep(600);
   check(!(await title.count()) || (await title.inputValue()) !== "Never Saved", "Import's own page is not the editor afterwards");
+
+  // Adjust: the file gets the square, and opened again it is the whole picture where it was left.
+  const picture = await p.evaluate(() => {
+    const c = Object.assign(document.createElement("canvas"), { width: 900, height: 300 }), x = c.getContext("2d");
+    ["#f00", "#0f0", "#00f"].forEach((f, i) => { x.fillStyle = f; x.fillRect(i * 300, 0, 300, 300); });
+    return c.toDataURL("image/png").split(",")[1];
+  });
+  const stage = p.locator("[data-adjust-stage] img");
+  const adjust = async () => { await p.getByRole("button", { name: "Change cover" }).click(); await p.getByRole("menuitem", { name: "Adjust" }).click(); await stage.waitFor(); await sleep(300); };
+  await p.goto(`${base}/#/library`);
+  await edit("First Edited");
+  await until(async () => (await title.inputValue()) === "First Edited");
+  await p.locator('input[aria-label="Cover image file"]').setInputFiles({ name: "p.png", mimeType: "image/png", buffer: Buffer.from(picture, "base64") });
+  await sleep(400);
+  await adjust();
+  const b = await p.locator("[data-adjust-stage]").boundingBox();
+  await p.mouse.move(b.x + 100, b.y + 100);
+  await p.mouse.down();
+  await p.mouse.move(b.x + 100 + b.width * 1.5, b.y + 100, { steps: 5 });
+  await p.mouse.up();
+  await p.getByRole("button", { name: "Done", exact: true }).click();
+  await p.getByRole("button", { name: "Save", exact: true }).click();
+  await until(async () => (await writes()).at(-1).cover);
+  await sleep(600);
+  const square = await p.evaluate(async (b64) => { const i = new Image(); i.src = `data:image/jpeg;base64,${b64}`; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, (await writes()).at(-1).cover);
+  check(square[0] === 300 && square[1] === 300, "Adjust writes the chosen square into the file", square);
+  await p.goto(`${base}/#/library`);
+  await p.reload();
+  await edit("First Edited");
+  await until(async () => (await title.inputValue()) === "First Edited");
+  await adjust();
+  const again = await stage.evaluate((e) => [e.naturalWidth, Math.round(new DOMMatrix(getComputedStyle(e).transform).e)]);
+  check(again[0] === 900 && again[1] === 0, "and opened again, also after a restart, it is the whole picture where it was left", again);
   check(!errors.length, "no page errors", errors.join(" | "));
 } finally {
   await browser.close();

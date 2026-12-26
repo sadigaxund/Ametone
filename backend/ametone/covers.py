@@ -123,6 +123,12 @@ def known_hash(track_id: str, version: str) -> Optional[str]:
     return e[1] if e and e[0] == (version or "") else None
 
 
+def newest_hash(track_id: str) -> Optional[str]:
+    """The cover hash of the newest version seen of a track, whichever that is."""
+    e = _load_index().get(track_id)
+    return e[1] if e else None
+
+
 def hash_for(track_id: str, version: str, load: Callable[[], Optional[bytes]]) -> Optional[str]:
     """The track's cover hash, reading the original (`load`) only when this version was not seen yet. None: no cover."""
     if not _dir or not track_id:

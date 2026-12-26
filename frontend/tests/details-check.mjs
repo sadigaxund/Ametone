@@ -95,8 +95,17 @@ async function run(phone) {
   const [s, h] = [await S.boundingBox(), await H.boundingBox()];
   check(Math.abs(s.y - h.y) < 0.6 && Math.abs(s.height - h.height) < 0.6 && Math.abs(h.width - h.height) < 0.6, `${tag}: Search and History are equally high (${s.height}, ${h.height})`);
   await S.click();
+  const early = await until(() => win.evaluate((d) => (/\d of 3 sources/.test(d.innerText) && /Found Album/.test(d.querySelector('[data-detail="Album"]')?.innerText ?? "") ? "yes" : "")));
+  check(early, `${tag}: what the first source knows shows while the others are asked`);
   await found();
   await row("Year").getByRole("button", { name: "Use Year" }).click();
+  const chosen = await button(/^Use \d+$/).innerText();
+  await shut();
+  await S.click();
+  await win.waitFor();
+  await sleep(100);
+  check(await win.getByText("3 sources", { exact: true }).count() === 1 && await button(/^Use \d+$/).innerText() === chosen, `${tag}: closed and opened again: the answers and the choices are still there`);
+  for (const t of ["History", "Search"]) { await win.getByRole("tab", { name: t }).click(); await sleep(300); check(before === await box(), `${tag}: ${t} is as tall`); }
   await button(/^Use \d+$/).click();
   await until(async () => (await win.count()) === 0);
   const year = card.getByLabel("Year", { exact: true });
@@ -106,6 +115,11 @@ async function run(phone) {
 
   await until(async () => !p.url().includes("/edit/"));
   await sleep(300);
+
+  await p.goto(`${srv.base}/#/library/edit/${idOf(a)}`);
+  await S.click();
+  check(await until(async () => (await win.getByText(/\d of 3 sources/).count()) === 1, 3000), `${tag}: after Save the next edit searches anew`);
+  await shut();
 
   // ---- History
   await p.goto(`${srv.base}/#/library/edit/${idOf(a)}`);

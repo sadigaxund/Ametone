@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, Tabs, TabsList, TabsTrigger } from "my-you-eye";
 import { mediaUrl, type CoverSize, type LibraryItem } from "@/api";
 import { toastFail } from "@/app/toastFail";
-import { useMeta } from "@/stores/downloadMeta";
+import { savedDelimiter, useMeta } from "@/stores/downloadMeta";
 import { useEditTrack } from "@/stores/editTrack";
 import { usePreview } from "@/stores/previewStore";
 import { useBackToClose } from "@/util/useBackToClose";
@@ -15,7 +15,7 @@ import { ManyDialog } from "./many/ManyDialog";
 import { mineOfTrack, patchOf, type Mine } from "./plan";
 import { SearchTab } from "./SearchTab";
 import { mineOfEditor, saveFound, saveTrack, takeIntoEditor } from "./take";
-import { savedDelimiter } from "@/stores/downloadMeta";
+import { editorSong } from "./editorSong";
 import { closeDetails, useDetailsWindow, type DetailsTab } from "./window";
 
 export function DetailsWindow() {
@@ -60,7 +60,7 @@ function Editor({ tab }: { tab: DetailsTab }) {
       tab={tab}
       search={
         <SearchTab
-          verb="Use" mine={mine} song={{ title: m.title, subtitle: m.subtitle, artists: m.artists, length, track: m.thumbBase64 ? undefined : id }}
+          keep={editorSong()} verb="Use" mine={mine} song={{ title: m.title, subtitle: m.subtitle, artists: m.artists, length, track: m.thumbBase64 ? undefined : id }}
           onCancel={closeDetails} onTake={async (rows) => { if (await takeIntoEditor(rows)) closeDetails(); }}
         />
       }

@@ -144,7 +144,8 @@ def set_picture(uid: str, data: Optional[bytes]) -> None:
     p = picture_path(uid)
     if not p:
         raise AuthError("No place to keep it.")
-    from . import writeback  # batched with the other library files (spec SRV-06)
+    from . import adjusted, writeback  # batched with the other library files (spec SRV-06)
+    adjusted.drop("me:" + uid)
     if data is None:
         writeback.remove(p)
         return

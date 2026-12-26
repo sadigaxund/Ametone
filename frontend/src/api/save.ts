@@ -53,6 +53,8 @@ export interface ProgressInfo {
   filename?: string;
   browser_download?: boolean;
   message?: string;
+  /** The saved track in the library (older servers do not say). */
+  track_id?: string | null;
 }
 
 export const save = (p: SaveParams, body: SaveBody) =>

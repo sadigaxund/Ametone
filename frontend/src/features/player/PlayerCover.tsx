@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Music } from "lucide-react";
 import { Image } from "my-you-eye";
-import { noPicture, pictureGone, trackCoverUrl, type LibraryItem } from "@/api";
+import { noPicture, pictureGone, seenPicture, trackCoverUrl, type LibraryItem } from "@/api";
 import { SERVER_BACK_EVENT } from "@/api/away";
 import { retrying } from "@/app/retry";
 import { listCover, storedPicture, useLargeHere } from "@/features/offline/pictureStore";
@@ -45,7 +45,7 @@ export function PlayerCover({ track, radius, icon = "size-1/3", className }: { t
   const nothing = noPicture(url) && !mine;
   return (
     <Image
-      key={tries} src={nothing ? undefined : missing === url && mine ? mine : url} previewSrc={nothing ? undefined : mine || smallCover(track)} onLoad={() => retry.ok()} onError={failed} alt="" loading="eager" aspect="auto" fit="cover"
+      key={tries} src={nothing ? undefined : missing === url && mine ? mine : url} previewSrc={nothing ? undefined : mine || seenPicture(smallCover(track))} onLoad={() => retry.ok()} onError={failed} alt="" loading="eager" aspect="auto" fit="cover"
       radius={radius} fallback={<Music aria-hidden className={icon} />} className={className} data-whole-cover=""
     />
   );

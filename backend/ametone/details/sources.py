@@ -53,8 +53,8 @@ def mb_search(song: dict, memo: dict) -> list:
     else:
         title, sub, artists = song["title"], song.get("subtitle") or "", song.get("artists") or []
         who = " AND (" + " OR ".join(f"artist:{_quote(a)}" for a in artists[:4]) + ")" if artists else ""
-        tries = [{"query": f"recording:{_quote(title + ' ' + sub)}{who}"}] if sub else []
-        tries.append({"query": f"recording:{_quote(title)}{who}"})
+        names = [title + " " + sub, title] if sub else [title]  # with the subtitle first, in one question
+        tries = [{"query": f"{'recording:' + _quote(names[0]) if not sub else '(' + ' OR '.join('recording:' + _quote(n) for n in names) + ')'}{who}"}]
         tries.append({"dismax": "true", "query": " ".join([title, *artists[:1]])})
     for t in tries:
         got = MB.get("recording", {"fmt": "json", "limit": "100", **t}, memo=memo)
@@ -106,22 +106,19 @@ def _note(s: str) -> str:
     return "" if len(s) > 30 or _NOTE_SKIP.search(s) else title_case(plain(s))
 
 
-def mb_details(rid: str, song: dict, memo: dict) -> dict:
-    """Everything MusicBrainz knows about one recording: {"answers": [..], "release", "group", "work"}."""
+def mb_details(rid: str, song: dict, memo: dict, early=lambda found: None) -> dict:
+    """Everything MusicBrainz knows about one recording: {"answers": [..], "release", "group", "work"}. `early`: the same
+    before the album was asked for (no label, perhaps no genre yet)."""
     r = MB.get(f"recording/{rid}", {"fmt": "json", "inc": "artist-credits releases release-groups genres work-rels work-level-rels artist-rels"}, memo=memo)
     if not r:
         return {"answers": []}
     rels = sorted(r.get("releases") or [], key=_album_rank)
     best = rels[0] if rels else {}
     group = best.get("release-group") or {}
-    rel = MB.get(f"release/{best['id']}", {"fmt": "json", "inc": "labels release-groups genres artist-credits"}, memo=memo) if best else None
     title, sub = split_title(plain(r.get("title") or ""), song.get("title") or "")
     credit = [a.get("artist") or {} for a in r.get("artist-credit") or [] if isinstance(a, dict)]
     main = {"Title": title, "Subtitle": sub or _note(r.get("disambiguation") or ""), "Artist": _credit(r.get("artist-credit")),
             "Album": [plain(best["title"])] if best.get("title") else [], "Year": _year(r.get("first-release-date"))}
-    main["Genre"] = _genres([r, (rel or {}).get("release-group"), rel], credit)
-    label = [plain(x["label"]["name"]) for x in (rel or {}).get("label-info") or [] if (x.get("label") or {}).get("name")]
-    main["Label"] = [v for v in dict.fromkeys(label) if v != "[no label]"][:1]
     work = next((x["work"] for x in r.get("relations") or [] if x.get("type") == "performance" and x.get("work")), {})
     main["Composer"] = list(dict.fromkeys(plain(x["artist"]["name"]) for x in work.get("relations") or []
                                           if x.get("type") in ("composer", "writer") and x.get("artist")))
@@ -132,8 +129,13 @@ def mb_details(rid: str, song: dict, memo: dict) -> dict:
         if o["Album"][0] not in seen and len(others) < 4:
             seen.add(o["Album"][0])
             others.append(o)
-    return {"answers": [main, *others], "release": best.get("id"), "group": group.get("id"), "work": work.get("id"),
-            "artists": main["Artist"], "composers": main["Composer"]}
+    out = {"release": best.get("id"), "group": group.get("id"), "work": work.get("id"), "artists": main["Artist"], "composers": main["Composer"]}
+    early({**out, "answers": [{**main, "Genre": _genres([r], [])}, *others]})
+    rel = MB.get(f"release/{best['id']}", {"fmt": "json", "inc": "labels release-groups genres artist-credits"}, memo=memo) if best else None
+    main["Genre"] = _genres([r, (rel or {}).get("release-group"), rel], credit)
+    label = [plain(x["label"]["name"]) for x in (rel or {}).get("label-info") or [] if (x.get("label") or {}).get("name")]
+    main["Label"] = [v for v in dict.fromkeys(label) if v != "[no label]"][:1]
+    return {**out, "answers": [main, *others]}
 
 
 # ---- Cover Art Archive ----

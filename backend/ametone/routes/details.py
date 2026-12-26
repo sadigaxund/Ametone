@@ -42,22 +42,23 @@ def details_search(body: dict = Body(...)):
         song["cover"] = pending._cover_of(detail) if detail else None
         mine = pending.cover_size(song["cover"])
     jid = uuid.uuid4().hex
-    job = {"at": time.monotonic(), "owner": _me(), "done": 0, "result": None, "mine_cover": mine}
+    job = {"at": time.monotonic(), "owner": _me(), "done": 0, "result": None, "so_far": None, "mine_cover": mine}
     with _lock:
         for k in [k for k, j in _jobs.items() if time.monotonic() - j["at"] > 600]:
             del _jobs[k]
         _jobs[jid] = job
-    find.look_up(song, lambda r: job.update(result=r), lambda n: job.update(done=n), now=True, gone=lambda: jid not in _jobs)
+    find.look_up(song, lambda r: job.update(result=r), lambda n: job.update(done=n), now=True, gone=lambda: jid not in _jobs,
+                 so_far=lambda r: job.update(so_far=r))
     return {"id": jid, "of": 3}
 
 
 @router.get("/details/search/{jid}")
 def details_search_status(jid: str):
-    """How many sources have answered, and the result once all have."""
+    """How many sources have answered, the result once all have, and until then what is known (`so_far`)."""
     job = _jobs.get(jid)
     if not job or job["owner"] != _me():
         raise HTTPException(status_code=404, detail="This search is over. Search again.")
-    return {"done": job["done"], "of": 3, "result": job["result"], "mine_cover": job["mine_cover"]}
+    return {"done": job["done"], "of": 3, "result": job["result"], "so_far": None if job["result"] else job["so_far"], "mine_cover": job["mine_cover"]}
 
 
 @router.delete("/details/search/{jid}")

@@ -217,6 +217,12 @@ until it is back. To start over on purpose with an empty folder at the same plac
 The server imports audio files on its own. Links and search come from source plugins: see [Plugins](plugins.md).
 The Internet Archive's openly licensed music comes with it.
 
+## Pictures
+
+Covers, playlists, Browse groups, Shared lists and your photo can have a picture of your choice. **Adjust** (in the pencil's
+menu, or the small button on the picture's corner) chooses which part shows: drag it, and pinch, scroll or use the slider to
+zoom. The whole picture is kept, so you can adjust it again later.
+
 ## Search Details and History
 
 Search Details looks up a song's cover, album, year, genres, composer and more in three open databases: MusicBrainz,

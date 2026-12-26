@@ -27,6 +27,7 @@ FEATURES = [
     "study",            # POST /stats/study: the time studied, per account over all its devices
     "kept-groups",      # GET and PUT /facets/kept: Browse groups that stay without songs
     "details",          # /details: Search Details, one song or several, and GET /library/{id}/history (LIB-75, LIB-76)
+    "adjust",           # GET and PUT /pictures/full, GET /pictures/source: the whole picture behind a cut one (LIB-77)
 ]
 
 # The owner servers a relay (remote-library mode) works with.

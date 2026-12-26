@@ -7,7 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException,
 from fastapi.responses import FileResponse
 from typing import Optional
 from .. import accounts, changes, compact, covers, dupes, envelope, folder, history, library_files, merge, stats, trash, writeback
-from ..render import clean_effects, find_original, merge_effects, get_audio_duration, read_cover, reprocess_from_original
+from ..render import clean_effects, find_original, merge_effects, get_audio_duration, read_cover, reprocess_from_original, true_format
 from ..own_tmp import own_tmp
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
 from ..database import split_values
@@ -323,6 +323,7 @@ async def library_import(files: list[UploadFile] = File(None), staged: list[str]
             os.remove(tmp)
             errors.append({"filename": name, "error": "not readable as audio"})
             continue
+        tmp, ext = true_format(tmp, ext)
         base = sanitize(os.path.splitext(name)[0]) or "import"
         folder = _import_folder(raw)
         os.makedirs(folder, exist_ok=True)

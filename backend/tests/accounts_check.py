@@ -110,6 +110,35 @@ def main() -> int:
         check("Ann cannot remove Ben's Shared list", any(s["token"] == sh["token"] for s in b.get("/shares").json()["shares"]))
         check("a guest can open it", httpx.get(f"{base}/share/{sh['token']}/").status_code == 200)
 
+        # Adjust (LIB-77): the whole picture behind a cut one is only for who may change it, and goes with a removed photo.
+        import base64
+        import io
+        from PIL import Image
+        def pic(colour, size):
+            out = io.BytesIO()
+            Image.new("RGB", size, colour).save(out, "JPEG")
+            return base64.b64encode(out.getvalue()).decode()
+        cut, full, fit = pic("red", (64, 64)), pic("red", (192, 64)), {"zoom": 1, "x": 16, "y": 50}
+        whole = lambda c, kind, ident="": c.get("/pictures/full", params={"kind": kind, "id": ident})  # noqa: E731
+        keep = lambda c, kind, ident="": c.put("/pictures/full", json={"kind": kind, "id": ident, "full_base64": full, "fit": fit})  # noqa: E731
+        ben_id = b.get("/auth/status").json()["user"]["id"]
+        for c, kind, ident, put in ((b, "playlist", ben_pl, lambda: b.patch(f"/playlists/{ben_pl}", json={"cover_base64": cut})),
+                                    (b, "share", sh["token"], lambda: b.put(f"/shares/{sh['token']}/image", json={"cover_base64": cut})),
+                                    (b, "me", "", lambda: b.put("/auth/picture", json={"cover_base64": cut}))):
+            put().raise_for_status()
+            check(f"{kind}: the whole picture is kept", keep(c, kind, ident).json() == {"kept": True} and whole(c, kind, ident).json()["fit"] == fit, whole(c, kind, ident).text[:100])
+            got = whole(a, kind, ident)
+            check(f"{kind}: not for another account", got.status_code == 404 or got.json()["full_base64"] is None, got.status_code)
+            check(f"{kind}: nor changed by one", kind == "me" or keep(a, kind, ident).status_code == 404)
+        b.put("/facets/album/Any/cover", json={"cover_base64": cut}).raise_for_status()
+        check("a group's too", keep(b, "group", "album\nAny").json() == {"kept": True})
+        a.patch(f"/auth/users/{ben_id}", json={"role": "listener"}).raise_for_status()
+        check("a listener does not get or change a group's", whole(b, "group", "album\nAny").status_code == 404 and keep(b, "group", "album\nAny").status_code == 404)
+        held = os.path.join(lib, ".ametone", "adjusted")
+        n = len(os.listdir(held))
+        b.put("/auth/picture", json={"cover_base64": None}).raise_for_status()
+        check("a removed photo takes its whole picture along", len(os.listdir(held)) == n - 1 and whole(b, "me").json()["full_base64"] is None, os.listdir(held))
+
         # Signed out: nothing.
         c = httpx.Client(base_url=base, timeout=10)
         check("signed out gets no library", c.get("/library").status_code == 401)

@@ -4,6 +4,7 @@ import type { LibraryPatch } from "../library";
 import { saveSoon, type PhoneTrack } from "./db";
 import { holdFile } from "./fileHold";
 import { phonePlugin, type FileTags } from "./native";
+import { dropWhole } from "./whole";
 
 const now = () => new Date().toISOString().slice(0, 19);
 
@@ -22,6 +23,7 @@ export async function editTrack(t: PhoneTrack, body: LibraryPatch) {
   t.edit = e;
   t.resolved = true;
   delete t.aside;
+  if (body.thumbnail_base64) void dropWhole(t.id).catch(() => undefined);
   if (body.thumbnail_base64) t.cover_edit = `data:image/jpeg;base64,${body.thumbnail_base64}`;
   t.updated_at = now();
   saveSoon();

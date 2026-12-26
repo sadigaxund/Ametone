@@ -239,6 +239,46 @@ def get_audio_duration(path: str) -> Optional[float]:
         return None
 
 
+# What a file really is, by its container, for the names it may carry; the first is the one it gets.
+_CONTAINERS = {"mp3": ("mp3",), "flac": ("flac",), "wav": ("wav",), "aiff": ("aiff", "aif"), "asf": ("wma",), "aac": ("aac",),
+               "ogg": ("ogg", "oga", "opus"), "mov,mp4,m4a,3gp,3g2,mj2": ("m4a", "mp4", "alac", "aac")}
+_UNPACK = {"opus": "opus", "vorbis": "ogg", "flac": "flac", "mp3": "mp3", "aac": "m4a", "alac": "m4a"}  # codecs in WebM / Matroska
+
+
+def true_format(path: str, ext: str) -> tuple:
+    """(path, ext) of an audio file named for what it is. Downloaders often call WebM audio ".mp3": it can hold no tags or
+    cover, so its sound is put into its own kind of file, not encoded again. The file at `path` is replaced."""
+    import subprocess
+    try:
+        out = json.loads(subprocess.run(["ffprobe", "-v", "quiet", "-select_streams", "a:0", "-show_entries", "format=format_name:stream=codec_name",
+                                         "-of", "json", path], capture_output=True, text=True, timeout=15).stdout)
+        kind, codec = out["format"]["format_name"], out["streams"][0]["codec_name"]
+    except Exception:
+        return path, ext
+    if kind != "matroska,webm":
+        names = _CONTAINERS.get(kind)
+        if not names or ext in names:
+            return path, ext
+        right = {"opus": "opus"}.get(codec, names[0]) if kind == "ogg" else names[0]
+        dest = f"{os.path.splitext(path)[0]}.{right}"
+        os.replace(path, dest)
+        return dest, right
+    right = _UNPACK.get(codec)
+    if not right:
+        return path, ext
+    dest = f"{os.path.splitext(path)[0]}.true.{right}"
+    done = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-map", "0:a:0", "-c", "copy", dest], capture_output=True, timeout=300)
+    if done.returncode or not get_audio_duration(dest):
+        log.warning("A file named .%s that holds WebM audio could not be put into .%s", ext, right)
+        try:
+            os.remove(dest)
+        except OSError:
+            pass
+        return path, ext
+    os.remove(path)
+    return dest, right
+
+
 # Codecs that carry full (lossless) detail. Used to decide the "auto" export
 # format and whether an uploaded source is worth keeping lossless.
 LOSSLESS_CODECS = {"flac", "alac", "wavpack", "tta", "tak", "ape", "mlp", "truehd"}

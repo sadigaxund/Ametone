@@ -113,6 +113,13 @@
   "GET /library/{audio_id}/history": {
    "path:audio_id": true
   },
+  "GET /pictures/full": {
+   "query:id": false,
+   "query:kind": true
+  },
+  "GET /pictures/source": {
+   "query:url": true
+  },
   "GET /pins": {},
   "GET /playback/events": {
    "query:alone": false,
@@ -419,6 +426,7 @@
    "path:value": true
   },
   "PUT /fx-presets": {},
+  "PUT /pictures/full": {},
   "PUT /pins": {},
   "PUT /remote/servers": {},
   "PUT /shares/{token}/background": {

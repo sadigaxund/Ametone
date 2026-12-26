@@ -249,6 +249,7 @@ _EDITOR = [(set(m.split()), re.compile(p)) for m, p in (
     ("PUT DELETE", r"^/facets/.+/cover$"),
     ("PUT", r"^/facets/kept$"),
     ("GET HEAD POST PUT DELETE", r"^/details/"),
+    ("GET HEAD", r"^/pictures/source$"),
 )]
 
 
@@ -498,6 +499,7 @@ from .routes import uploads as upload_routes  # noqa: E402
 from .routes import waiting as waiting_routes  # noqa: E402
 from .routes import import_queue as queue_routes  # noqa: E402
 from .routes import details as details_routes  # noqa: E402
+from .routes import pictures as picture_routes  # noqa: E402
 
-for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes, auth_routes, share_routes, upload_routes, waiting_routes, queue_routes, details_routes):
+for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes, auth_routes, share_routes, upload_routes, waiting_routes, queue_routes, details_routes, picture_routes):
     app.include_router(_r.router)
