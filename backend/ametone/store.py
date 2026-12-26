@@ -574,6 +574,9 @@ def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, no
     track_id = detail.get("track_id") or video_id
     sidecar = read_sidecar(track_id) or {}
     delimiter = payload.get("delimiter") or sidecar.get("metadata", {}).get("delimiter", "|")
+    # What this edit leaves alone comes from the record, in its own order: the index keeps lists sorted.
+    kept = sidecar.get("metadata") or {}
+    detail = {**detail, **{k: kept[k] for k in ("artists", "genres", "albums") if isinstance(kept.get(k), list) and set(kept[k]) == set(detail.get(k) or [])}}
 
     title = payload.get("title", detail.get("title"))
     subtitle = (payload.get("subtitle", detail.get("subtitle")) or "").strip() or None
@@ -585,6 +588,7 @@ def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, no
     albums = [a for a in (albums or []) if str(a).strip()]
     album = albums[0] if albums else None
     year = payload.get("year", detail.get("year"))
+    year = None if year is None else str(year)  # the index holds a number, the record text
     artists = payload.get("artists", detail.get("artists", []))
     genres = payload.get("genres", detail.get("genres", []))
     custom_tags = payload.get("custom_tags")
@@ -614,8 +618,10 @@ def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, no
             if was:
                 sidecar["wrote"] = {k: v for k, v in was.items() if v}
     else:
-        new_rel, new_filename = _sync_file(old_rel, meta, eff, sidecar.get("source_url", ""), payload.get("thumbnail_base64"))
+        new_rel, new_filename, tagged = _sync_file(old_rel, meta, eff, sidecar.get("source_url", ""), payload.get("thumbnail_base64"))
         sidecar.pop("file_pending", None)
+        if here and not tagged:
+            sidecar["file_pending"] = True  # the next batch of library writes tries again
 
     # Persist sidecar + DB.
     sidecar.setdefault("youtube_id", video_id)
@@ -682,7 +688,7 @@ def separator_rewrites(new: str, apply: bool) -> int:
 
 def _sync_file(old_rel: Optional[str], meta: dict, eff: dict, source_url: str, thumbnail: Optional[str] = None) -> tuple:
     """Make the audio file match its metadata: rename it if the name-deriving fields changed (keeping its real
-    extension), then rewrite its tags (the cover only when one is given). Returns (rel_path, filename)."""
+    extension), then rewrite its tags (the cover only when one is given). Returns (rel_path, filename, were the tags written)."""
     delimiter = meta.get("delimiter") or "|"
     artists, genres, albums = meta.get("artists") or [], meta.get("genres") or [], meta.get("albums") or []
     artist_str = delimiter.join(artists) if artists else None
@@ -709,6 +715,7 @@ def _sync_file(old_rel: Optional[str], meta: dict, eff: dict, source_url: str, t
     if meta.get("composer"): um["composer"] = meta["composer"]
     if meta.get("custom_tags"): um["custom_tags"] = meta["custom_tags"]
     if thumbnail: um["thumbnail_base64"] = thumbnail
+    tagged = False
     if new_abs and os.path.exists(new_abs):
         try:
             retag_mp3_in_place(
@@ -718,9 +725,32 @@ def _sync_file(old_rel: Optional[str], meta: dict, eff: dict, source_url: str, t
                 enhance_mode=eff.get("enhance_mode"), trim_silence=eff.get("trim_silence", False),
                 original=eff.get("original", False),
             )
+            tagged = True
         except Exception as e:
             log.warning("re-tag failed: %s", e)
-    return new_rel, new_filename
+    return new_rel, new_filename, tagged
+
+
+def write_missed_details() -> int:
+    """MP3 and WAV files whose details never reached them: their record has the year as a number, which the tag writer
+    refused. The record gets it as text and the file follows in the next batch of library writes."""
+    n = 0
+    for path in glob.glob(os.path.join(META_DIR, "*.json")):
+        track_id = os.path.basename(path)[:-len(".json")]
+        with SIDECAR_LOCK:
+            sc = read_sidecar(track_id)
+            meta = (sc or {}).get("metadata") or {}
+            if not isinstance(meta.get("year"), int):
+                continue
+            meta["year"] = str(meta["year"])
+            wanted = os.path.splitext(sc.get("rel_path") or "")[1].lower() in (".mp3", ".wav")
+            if wanted:
+                sc["file_pending"] = True
+            write_sidecar(track_id, sc)
+        if wanted:
+            n += 1
+            writeback.defer_job(track_id)
+    return n
 
 
 def sync_pending_file(track_id: str) -> None:
@@ -731,9 +761,10 @@ def sync_pending_file(track_id: str) -> None:
             return  # in the Trash: its file waits there as it is; Restore brings it in line (trash.restore)
         if not sc.get("file_pending") or not library_files.there(sc):
             return  # its file is not there: the edit follows when it is back (library_files._take)
-        sc.pop("file_pending")
-        new_rel, new_filename = _sync_file(sc.get("rel_path"), sc.get("metadata") or {}, sc.get("effects") or {},
-                                           sc.get("source_url", ""))
+        new_rel, new_filename, tagged = _sync_file(sc.get("rel_path"), sc.get("metadata") or {}, sc.get("effects") or {},
+                                                   sc.get("source_url", ""))
+        if tagged:
+            sc.pop("file_pending")
         sc["rel_path"], sc["filename"] = new_rel, new_filename
         library_files.note(sc)
         write_sidecar(track_id, sc)

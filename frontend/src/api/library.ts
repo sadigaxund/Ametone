@@ -218,10 +218,11 @@ export const reprocessTrack = (id: number, body: ReprocessBody | { fx: Fx; start
 export const coverUrl = (id: number, updatedAt: string, size?: number) =>
   mediaUrl(`${GUEST ? guestPath("/api") : "/library"}/${GUEST ? "cover/" : ""}${id}${GUEST ? "" : "/cover"}?v=${enc(updatedAt || "")}${size ? `&s=${size}&f=1` : ""}`);
 /** A track's cover: the picture's shared address when the server gave one (tracks with one picture share a copy in
- *  browsers and offline), else the track's own. Editors use `coverUrl`: they show exactly that file's picture. */
+ *  browsers and offline), else the track's own; "data:," (nothing is asked for) when it has none. Editors use `coverUrl`: they show exactly that file's picture. */
 export const trackCoverUrl = (it: Pick<LibraryItem, "id" | "updated_at" | "cover_hash" | "share" | "file">, size?: number) =>
   it.file ? (it.file.cover ? fileSrc(it.file.cover) : "data:,")
   : it.share ? linkCoverUrl(it.share, it.updated_at || "", size)
+  : it.cover_hash === "" ? "data:,"
   : it.cover_hash && !GUEST && it.id > 0 && !isPhoneLibrary()
     ? mediaUrl(`/covers/${it.cover_hash}?f=1${size ? `&s=${size}` : ""}`)
     : coverUrl(it.id, it.updated_at || "", size);

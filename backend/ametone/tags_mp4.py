@@ -103,4 +103,6 @@ def embed_mp4_metadata(audio_path: str, source_url: str, eq_preset: Optional[str
         audio.save()
         log.debug("Tags written: %s", audio_path)
     except Exception as e:
+        from .render import TagsNotWritten
         log.error("Tags not written to %s: %s", audio_path, e)
+        raise TagsNotWritten(str(e)) from e

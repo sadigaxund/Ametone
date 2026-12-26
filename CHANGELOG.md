@@ -9,6 +9,13 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 
 ## [Unreleased]
 
+### Fixed
+- Changing the effects or the cut of an MP3 no longer removes its cover, title and other tags from the file when the track has a year.
+- Edits of MP3 and WAV tracks with a year reach the file again. Files that missed them get their details at the next start; the library itself had them all along.
+- An edit no longer sorts the artists, albums and genres you did not touch.
+- When the tags cannot be written into a file with new effects, the old file stays as it was.
+- A track without a picture no longer blinks in the player, and its picture is no longer asked for again and again.
+
 ## [2026.12.28] - 2026-12-26
 
 ### Changed

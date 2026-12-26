@@ -20,7 +20,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FORMATS = {"mp3": ["-c:a", "libmp3lame", "-b:a", "192k"], "flac": ["-c:a", "flac"], "wav": [], "m4a": ["-c:a", "aac"],
            "opus": ["-c:a", "libopus"]}
-CASES = ("effects", "title and effects", "title written during the rebuild")
+CASES = ("effects", "title and effects", "title written during the rebuild", "saved as the page does, the year untouched")
 FAILED = []
 
 
@@ -44,6 +44,19 @@ def tags(path: str) -> tuple:
     f = File(path)
     skip = ("APIC", "covr", "metadata_block_picture", "TIT2", "title", "\xa9nam")
     return {str(k): str(getattr(v, "text", v)) for k, v in f.tags.items() if not str(k).startswith(skip)}, round(f.info.length)
+
+
+def details_only(c: httpx.Client, lib: str) -> None:
+    """An edit without effects, sent as the page sends it, reaches the file with its year and cover."""
+    for x in [x for x in c.get("/library").json()["items"] if x["title"].startswith("case0")]:
+        base = {k: x[k] for k in ("title", "artists", "albums", "genres", "year")}
+        c.patch(f"/library/{x['id']}", json={**base, "year": str(x["year"]), "genres": ["Blues"], "base": base}).raise_for_status()
+        c.post("/library/write-now")
+        f = File(os.path.join(lib, c.get(f"/library/{x['id']}").json()["rel_path"]))
+        text = " ".join(str(v)[:200] for v in f.tags.values()) if hasattr(f.tags, "values") else str(f.tags)
+        what = f"{x['rel_path'].rsplit('.', 1)[-1]}, details only: "
+        check("Blues" in text and "1999" in text, what + "the new genre and the year in the file")
+        check(c.get(f"/library/{x['id']}/cover").status_code == 200, what + "its cover stays")
 
 
 def main() -> None:
@@ -83,7 +96,9 @@ def main() -> None:
                 address = next(x for x in c.get("/library").json()["items"] if x["id"] == i).get("cover_hash")
                 before, _ = tags(where())
                 if n:
-                    c.patch(f"/library/{i}", json={**meta, "title": name + " new"}).raise_for_status()
+                    # The page sends the values the edit started from; what did not change comes from the index then.
+                    base = {**meta, "year": 1999} if n == 3 else None
+                    c.patch(f"/library/{i}", json={**meta, "title": name + " new", **({"base": base} if base else {})}).raise_for_status()
                 writes = threading.Timer(0.12, lambda: httpx.post(f"http://127.0.0.1:{port}/library/write-now", timeout=60))
                 if n == 2:
                     writes.start()
@@ -94,11 +109,12 @@ def main() -> None:
                 what = f"{ext}, {case}: "
                 check(r.status_code == 200, what + "rebuilt")
                 after, length = tags(where())
-                check(after == before, what + "every tag kept")
+                check(after == before, what + "every tag kept" + ("" if after == before else f" {set(before.items()) ^ set(after.items())}"))
                 check(c.get(f"/library/{i}/cover").content == cover, what + "the same cover")
                 check(bool(address) and c.get(f"/covers/{address}?s=96").status_code == 200, what + "the cover's address still answers")
                 check(length == 20 == round(c.get(f"/library/{i}").json()["duration"]), what + "the new length, in the list too")
                 check(len([f for f in os.listdir(lib) if name in f]) == 1, what + "one file")
+        details_only(c, lib)
     finally:
         srv.terminate()
         srv.wait()

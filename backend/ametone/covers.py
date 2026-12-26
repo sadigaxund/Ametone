@@ -114,11 +114,11 @@ def _original_path(h: str) -> Optional[str]:
 
 
 def known_hash(track_id: str, version: str) -> Optional[str]:
-    """The track's cover hash, when it was seen at this version (no disk read)."""
+    """The track's cover hash, when it was seen at this version (no disk read); "" when it has no cover, None when unknown."""
     if not _dir or not track_id:
         return None
     e = _load_index().get(track_id)
-    return e[1] or None if e and e[0] == (version or "") else None
+    return e[1] if e and e[0] == (version or "") else None
 
 
 def hash_for(track_id: str, version: str, load: Callable[[], Optional[bytes]]) -> Optional[str]:

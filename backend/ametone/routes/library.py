@@ -97,9 +97,9 @@ def _listing(it: dict, heard: dict) -> dict:
     it["listened"] = round(h.get("s", 0))
     it["skips"] = h.get("k", 0)
     it["recent_plays"] = h.get("r", 0)
-    # The picture's own address once it was seen: tracks sharing a picture share one copy.
+    # The picture's own address once it was seen: tracks sharing a picture share one copy. "": it has none.
     ch = covers.known_hash(it.get("track_id") or "", it.get("updated_at") or "")
-    if ch:
+    if ch is not None:
         it["cover_hash"] = ch
     return it
 
@@ -702,6 +702,8 @@ def library_cover(audio_id: int, s: Optional[int] = Query(None)):
     detail = db.get_audio_detail(audio_id)
     if not detail or not detail.get("rel_path"):
         raise HTTPException(status_code=404, detail="Track not found")
+    if not os.path.exists(_abs(detail["rel_path"])) and covers.known_hash(detail.get("track_id") or "", detail.get("updated_at") or "") is None:
+        raise HTTPException(status_code=404, detail="The track's file is missing.")  # not "it has none": it may come back
     # Each picture is kept once (covers.py): the music disk is read once per picture version, not per track.
     h = covers.hash_for(detail.get("track_id") or str(audio_id), detail.get("updated_at") or "",
                         lambda: (read_cover(_abs(detail["rel_path"])) or (None,))[0])

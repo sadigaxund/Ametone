@@ -18,7 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import plain_paths
 from .config import BROWSER_DOWNLOAD_MODE, CACHE_ROOT, DIST_DIR, SERVE_UI, DOWNLOAD_DIR, META_DIR, PLAYLISTS_DIR, _ROOT_UI_FILES, db, log, remote_mode
 from .hotcache import _hot_cache_loop, refresh_hot_cache
-from .store import _abs, cleanup_stale_sidecars, heal_db_if_needed, remember_db_ident
+from .store import _abs, cleanup_stale_sidecars, heal_db_if_needed, remember_db_ident, write_missed_details
 
 
 @asynccontextmanager
@@ -46,6 +46,9 @@ async def lifespan(app: FastAPI):
             p = db.rebuild_playlists_from_sidecars(PLAYLISTS_DIR)
             log.info("Library index: %d track(s), %d playlist(s) loaded from sidecars.", n, p)
             remember_db_ident()
+            missed = write_missed_details()
+            if missed:
+                log.info("%d file(s) get the details they missed.", missed)
             _follow_files()
         except Exception as e:
             log.warning("Startup library rebuild failed: %s", e)

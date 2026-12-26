@@ -608,10 +608,24 @@ def _processing_summary(eq_preset, mbc_preset, normalize, normalize_i,
     return ", ".join(parts) if parts else "No processing"
 
 
+class TagsNotWritten(Exception):
+    """The details and the cover did not get into the file."""
+
+
+def _as_text(md: dict) -> dict:
+    """The details with every value as text (a year or a custom value can be a number); pictures stay bytes."""
+    text = lambda v: "" if v is None else str(v)  # noqa: E731
+    out = {k: str(v) if isinstance(v, (int, float)) else v for k, v in md.items()}
+    if md.get("custom_tags"):
+        out["custom_tags"] = [{**t, "key": text(t.get("key")), "value": text(t.get("value"))} for t in md["custom_tags"]]
+    return out
+
+
 def embed_metadata(audio_path, output_format=None, **kwargs):
     """Tags by container: MP3 and WAV get ID3, FLAC, Ogg and Opus Vorbis comments, M4A MP4 atoms.
-    Without `output_format` the extension decides."""
+    Without `output_format` the extension decides. Raises TagsNotWritten when the file did not get them."""
     fmt = (output_format or os.path.splitext(audio_path)[1].lstrip('.')).lower()
+    kwargs["user_metadata"] = _as_text(kwargs.get("user_metadata") or {})
     if fmt in VORBIS_EXTS:
         return embed_flac_metadata(audio_path, **kwargs)
     if fmt in MP4_EXTS:
@@ -808,6 +822,7 @@ def embed_custom_metadata(
 
     except Exception as e:
         log.error("Tags not written to %s: %s", audio_path, e)
+        raise TagsNotWritten(str(e)) from e
 
 
 def embed_flac_metadata(
@@ -945,6 +960,7 @@ def embed_flac_metadata(
         log.debug("Tags written: %s", audio_path)
     except Exception as e:
         log.error("Tags not written to %s: %s", audio_path, e)
+        raise TagsNotWritten(str(e)) from e
 
 
 _PARTIAL_SUFFIXES = (".part", ".ytdl", ".tmp", ".temp")

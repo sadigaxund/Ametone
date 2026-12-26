@@ -11,7 +11,12 @@ import { listCover, storedPicture, useLargeHere } from "@/features/offline/pictu
 /** The address of the lists' picture, also for the blurred backdrops. */
 export const smallCover = listCover;
 
-/** Fills the size `className` gives it. */
+/** Pictures the server said do not exist, by address (a changed track has a new address). */
+const none = new Set<string>(["data:,"]);
+/** Does the picture at `url` not exist? False when there is no answer, or only a stored one. */
+const doesNotExist = (url: string) => fetch(url, { cache: "no-store" }).then((r) => r.status === 404 && !r.headers.has("X-Ametone-Offline"), () => false);
+
+/** Fills the size `className` gives it. A track without a picture shows the icon at once and is not asked for again. */
 export function PlayerCover({ track, radius, icon = "size-1/3", className }: { track: LibraryItem; radius: "none" | "sm" | "md" | "lg"; icon?: string; className: string }) {
   const url = trackCoverUrl(track);
   const [own, setOwn] = useState({ url: "", src: "" }); // this device's copy of the picture at `url`, 600 px
@@ -34,9 +39,19 @@ export function PlayerCover({ track, radius, icon = "size-1/3", className }: { t
   }, [url, retry]);
   useEffect(() => () => { if (own.src) URL.revokeObjectURL(own.src); }, [own]);
   const mine = own.url === url ? own.src : "";
+  const failed = () => {
+    setMissing(url);
+    if (none.has(url)) return;
+    void doesNotExist(url).then((gone) => {
+      if (!gone) return void retry.miss();
+      none.add(url);
+      setTries((n) => n + 1);
+    });
+  };
+  const nothing = none.has(url) && !mine;
   return (
     <Image
-      key={tries} src={missing === url && mine ? mine : url} previewSrc={mine || smallCover(track)} onLoad={() => retry.ok()} onError={() => { setMissing(url); retry.miss(); }} alt="" loading="eager" aspect="auto" fit="cover"
+      key={tries} src={nothing ? undefined : missing === url && mine ? mine : url} previewSrc={nothing ? undefined : mine || smallCover(track)} onLoad={() => retry.ok()} onError={failed} alt="" loading="eager" aspect="auto" fit="cover"
       radius={radius} fallback={<Music aria-hidden className={icon} />} className={className} data-whole-cover=""
     />
   );
