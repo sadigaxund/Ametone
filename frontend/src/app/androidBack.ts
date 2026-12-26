@@ -3,7 +3,7 @@
 import { startHash, useStartView } from "@/features/library/startView";
 import { overlayMark } from "@/util/useBackToClose";
 import { keysBack } from "./keys/start";
-import { replaceWith } from "./router";
+import { navigate, replaceWith } from "./router";
 
 function atStart(): boolean {
   const h = window.location.hash;
@@ -30,4 +30,6 @@ function back(): boolean {
 
 export function installAndroidBack() {
   (window as unknown as { ametoneBack?: () => boolean }).ametoneBack = back;
+  // A tap on the notification of a study session.
+  (window as unknown as { ametoneStudy?: () => void }).ametoneStudy = () => navigate("study");
 }

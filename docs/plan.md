@@ -308,14 +308,11 @@ Built with the simplest answer where nothing was drawn (docs/spec/study.md); to 
     - A song open in Import: Import's (it holds Cancel and Save), then back to whose it was. Opening it does not end or pause the session; playing it asks.
   - Every tab can be used during a session; leaving the Study tab asks nothing. When something else is about to play, "End the session?" asks (Keep Studying, End Session): End Session ends it and plays what was pressed, Keep Studying changes nothing.
   - Stop ends the session at once.
-- [ ] **A break pauses Study's sound.** Built, but on a locked Samsung the next round does not start on time after a 5-minute break. The silence the app plays through a break (`awake.ts`) is not enough:
-  - The web view ends its silent audio after about 1.5 minutes, then the phone sleeps. A wake lock held by the service for the session cures this.
-  - With the wake lock, the web view still stops the page's timers after about 5 minutes hidden without sound. The same goes for a round with None.
-  - To try first, in a test copy: the service keeps the session's clock and wakes the page at the end of each round and break; else the web view counts as visible during a session. Release only when a round, a 5-minute break and None pass on the locked Samsung.
-- [ ] **A shorter question.** "End the session?" and "14:12 is left in this round." (in a break "in this break"), nothing else.
-- [ ] **The session in the notification.** One entry, the one the music has, changed for Study; on a computer the same in the system's media entry (GNOME: picture, two lines, three buttons).
+- [ ] **A break pauses Study's sound**, and the next round starts on time on a locked phone. Built: the service keeps the phone awake during a session and wakes the page as a round or break ends. To be proven on the locked Samsung, on battery, with None and with a 5-minute break, before the release.
+- [x] **A shorter question.** "End the session?" and "14:12 is left in this round." (in a break "in this break"), nothing else.
+- [x] **The session in the notification.** One entry, the one the music has, changed for Study; on a computer the same in the system's media entry (GNOME: picture, two lines, three buttons).
   - In a round "Focus · Round 2 of 4" and "Until 15:20 · Rainy Night", in a break "Break" and "Until 15:25 · Next: round 3", paused "Paused · Round 2 of 4" and "14:12 left"; Study's picture; on Android a bar through the round. Also with None.
-  - Android: the session counts as playing in rounds and breaks, so the app is held for all of it, also with None (nothing holds it there today). Proven on a locked Samsung on battery before a release.
+  - Android: the session counts as playing in rounds and breaks, so the app is held for all of it, also with None (nothing holds it there today).
   - Computer: the entry stays through silence and while paused, as long as the silent sound is longer than 5 s (tried with 10 s).
   - Buttons: Previous, Pause, Next; Pause pauses the timer and the sound, a headset's too. A tap opens Study.
 - [x] **Header without the account's picture, on phones the tab names under their icons.** All names show on every phone width, at today's header height; no line after the logo. The account stays in Settings. Changes SET-22 and VIS-43.

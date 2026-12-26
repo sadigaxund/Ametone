@@ -11,6 +11,10 @@ export interface NativeState {
   playing: boolean;
   position: number;
   duration: number;
+  /** A study session: held through silence, and the page is woken when `duration` is reached. Every new title without it ends it. */
+  session?: boolean;
+  /** Previous and Next do something. */
+  skip?: boolean;
 }
 
 type Action = { action: "play" | "pause" | "next" | "previous" | "seekto" | "stop"; position?: number };
@@ -50,7 +54,7 @@ function changed(next: NativeState): boolean {
 export function nativeUpdate(patch: Partial<NativeState>) {
   const p = plugin();
   if (!p) return;
-  state = { ...state, ...patch };
+  state = { ...state, ...("title" in patch ? { session: false, skip: true } : {}), ...patch };
   if (state.playing) closed = false;
   if (closed) return;
   // Play and pause go at once: the system's buttons choose Play or Pause by what they were last told. Other changes are

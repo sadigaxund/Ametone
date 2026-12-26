@@ -8,7 +8,6 @@ import { useAmbientPrefs } from "@/features/ambient/prefs";
 import { audio, setVolume, startVoice, type Voice } from "@/features/ambient/voice";
 import { fadeTo } from "@/features/player/fade";
 import { playlistTracks, trackAddress } from "./list";
-import { claimMedia, releaseMedia } from "./media";
 import { setStudyPrefs, useStudyPrefs, type SoundKind } from "./prefs";
 import { allStations } from "./stations";
 
@@ -40,11 +39,7 @@ let tries = 0;
 let list: { id: string; tracks: LibraryItem[]; at: number } | null = null;
 let mixNow: string | null = null;
 
-const set = (patch: Partial<StudySound>) => {
-  useStudySound.setState(patch);
-  const s = useStudySound.getState();
-  if (s.kind !== "none" && s.title && (s.wanted || s.playing)) claimMedia(s.title, s.sub, s.track, s.playing, { play: () => resumeSound(), pause: pauseSound, step: stepSound });
-};
+const set = (patch: Partial<StudySound>) => useStudySound.setState(patch);
 
 function element(): HTMLAudioElement {
   if (el) return el;
@@ -161,7 +156,7 @@ function nextMixLater() {
 
 export const startSound = () => { mixNow = null; tries = 0; void play(); };
 
-/** The island's Pause and a headset's: the sound alone. */
+/** The island's Pause: the sound alone. */
 export function pauseSound() {
   hush();
   set({ wanted: false });
@@ -214,5 +209,4 @@ export function endSound() {
   silence(FADE_S * 2);
   list = null;
   useStudySound.setState(SILENT);
-  releaseMedia();
 }

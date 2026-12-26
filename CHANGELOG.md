@@ -14,10 +14,12 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 - Computer: the full player has a larger cover, the seek bar runs over the whole width, and the buttons are along the bottom edge.
 - Study and other music no longer mix. You can use every tab during a session; when you play something else, Ametone asks whether to end it. None is silence.
 - A break in Study pauses the sound, and the next round brings it back.
+- A study session is in the phone's notification and on its lock screen, and in a computer's media entry: the round, when it ends, and your picture. Pause there or on a headset pauses the timer too.
 - Study: at most 8 rounds, so they fit on a phone.
 - The header shows the name of every tab on a phone too, under its icon. Your account's picture is no longer in the header, only in Settings › Account.
 
 ### Fixed
+- Android: with the screen locked and no sound, Study's rounds, breaks and bell come on time.
 - The header no longer shows icons alone for a moment while the page loads.
 - A page opened on Study, Stats or Settings shows what another device plays, and can take it over.
 

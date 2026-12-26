@@ -25,7 +25,7 @@ async function run(name, size) {
   await ctx.addInitScript(() => {
     localStorage.setItem("ametone.shared", "off");
     window.ALL = []; const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function () { if (!ALL.includes(this)) ALL.push(this); return play.call(this); };
+    HTMLMediaElement.prototype.play = function () { if (!ALL.includes(this) && !(this.loop && this.src.startsWith("blob:"))) ALL.push(this); return play.call(this); };
     window.SEEN = new Set(); const look = () => { SEEN.add(document.querySelectorAll(".island").length); requestAnimationFrame(look); }; requestAnimationFrame(look); // islands in every frame
     const now = Date.now; window.AHEAD = 0; Date.now = () => now() + window.AHEAD;
   });

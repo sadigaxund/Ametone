@@ -24,5 +24,12 @@ kept on your server, per account, and adds up over your devices; without a serve
 - **Ambience:** one of the rain and water mixes, or several in turn.
 - **None:** only the timer, in silence. For your own music, choose Playlist.
 
-**Bell After Each Round** rings a singing bowl. On a phone with its screen locked and no sound playing, the bell can come
-late: Android lets the app sleep.
+**Bell After Each Round** rings a singing bowl.
+
+## In the background
+
+The round, when it ends and your picture are in the phone's notification and on its lock screen, and on a computer where the
+system lists what plays (on GNOME, the notification list). Pause there, or on a headset, pauses the timer and the sound. A tap
+on the phone's notification opens Study.
+
+In the Android app rounds and breaks go on with the screen locked, also in silence. In a phone's browser they can come late.

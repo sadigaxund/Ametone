@@ -14,7 +14,7 @@ const browser = await chromium.launch({ args: ["--mute-audio", "--autoplay-polic
 async function device(hash) {
   const p = await (await newContext(browser, { viewport: { width: 1280, height: 860 }, serviceWorkers: "block" })).newPage();
   p.setDefaultTimeout(9000);
-  await p.addInitScript(() => { window.ALL = []; const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (!ALL.includes(this)) ALL.push(this); return play.call(this); }; });
+  await p.addInitScript(() => { window.ALL = []; const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (!ALL.includes(this) && !(this.loop && this.src.startsWith("blob:"))) ALL.push(this); return play.call(this); }; });
   await p.goto(`${srv.base}/#/${hash}`);
   await sleep(1500);
   return p;

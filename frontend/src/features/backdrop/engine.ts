@@ -196,7 +196,7 @@ export class BackdropEngine {
       else if (calmFor > 10000) share = 1;
       const fps = this.focused ? 30 : 10;
       if (now - last < 1000 / fps - 4) return;
-      const dt = Math.min(0.1, (now - last) / 1000);
+      const dt = Math.min(0.1, Math.max(0, now - last) / 1000);
       last = now;
       col.now.forEach((cc, i) => cc.forEach((v, k) => {
         const to = col.target[i]![k]!;

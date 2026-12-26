@@ -8,9 +8,9 @@ import { getAudio, soundsHere } from "@/features/player/engine";
 import { softPause, softPlay } from "@/features/player/fade";
 import { holdIdleStop } from "@/features/player/idleStop";
 import { usePlayer } from "@/stores/playerStore";
-import { stayAwake } from "./awake";
+import { endCard, startCard } from "./card";
 import { clock } from "./clock";
-import { setStudyPrefs, useStudyPrefs, type SoundKind } from "./prefs";
+import { setStudyPrefs, type SoundKind } from "./prefs";
 import { leftOf, onSessionEnd, pauseSession, resumeSession, startSession, stopSession, useStudy } from "./session";
 import { startStudySync } from "./syncLog";
 import { endSound, hush, onStudySounds, pauseSound, resumeSound, startSound, useStudySound } from "./sound";
@@ -61,7 +61,7 @@ function askToEnd(go: () => void) {
   if (!s) return go();
   void confirm({
     title: "End the session?",
-    description: `Your music and a study session cannot run together. ${clock(leftOf(s, Date.now()))} is left in this ${s.phase === "break" ? "break" : "round"}.`,
+    description: `${clock(leftOf(s, Date.now()))} is left in this ${s.phase === "break" ? "break" : "round"}.`,
     confirmLabel: "End Session",
     cancelLabel: "Keep Studying",
   }).then((ok) => {
@@ -92,6 +92,7 @@ export function closeList() {
   const heard = useStudySound.getState().wanted;
   if (inSession()) return;
   endSound();
+  endCard();
   if (heard && musicWas && !soundsHere()) softPlay(getAudio());
 }
 
@@ -104,7 +105,8 @@ export function startStudy() {
   holdIdleStop(inSession);
   setSessionGate({ runs: inSession, ask: askToEnd });
   onStudySounds(quietOthers);
-  onSessionEnd(endSound);
+  onSessionEnd(() => { endSound(); endCard(); });
+  startCard(toggleTimer);
   useStudy.subscribe((a, b) => {
     if (!a.s !== !b.s) hold();
     if (a.s && b.s && a.s.phase !== b.s.phase) {
@@ -112,12 +114,6 @@ export function startStudy() {
       else soundBack();
     }
   });
-  const awake = () => {
-    const { s } = useStudy.getState();
-    stayAwake(s?.phase === "break" && !!s.endsAt && useStudyPrefs.getState().sound !== "none" && !useStudySound.getState().playing);
-  };
-  useStudy.subscribe((a, b) => { if (a.s !== b.s) awake(); });
-  useStudySound.subscribe((a, b) => { if (a.playing !== b.playing) awake(); });
   // The player starts here: in a session one still loading at Start, without one the island's Play while a sound is tried.
   usePlayer.subscribe((a, b) => {
     if (!a.playing || b.playing || !soundsHere()) return;

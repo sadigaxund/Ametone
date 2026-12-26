@@ -1,6 +1,6 @@
 # Study
 
-The tab between Library and Stats (`#/study`): a timer for focus and breaks over a picture, with a sound of its own. Its settings are kept on the device, per account using it; the time studied is on the server (STA-27). Guards: `frontend/tests/study-check.mjs`, `study-devices-check.mjs`.
+The tab between Library and Stats (`#/study`): a timer for focus and breaks over a picture, with a sound of its own. Its settings are kept on the device, per account using it; the time studied is on the server (STA-27). Guards: `frontend/tests/study-check.mjs`, `study-devices-check.mjs`, `study-entry-check.mjs`.
 
 ## The timer
 
@@ -9,8 +9,8 @@ The tab between Library and Stats (`#/study`): a timer for focus and breaks over
 - **STY-02** A line per round and a cup for each break between them; no break after the last round. The line of the round now fills as it passes. The lines only show, they are not pressed.
 - **STY-03** Start opens the big view: the same layout over the whole window. It slides up and down like the full player: the arrow at the top left, the footer's button, Esc, Back and a drag down leave it and the timer runs on. No island in it. Pause stops the timer and its sound. Break goes on to the break, in a break to the next round (greyed out in the last round).
 - **STY-04** The time counts by the clock, also while the page is in the background or the phone sleeps. A page loaded again finds its session paused where it was.
-- **STY-05** Bell After Each Round, on at first: a singing bowl after each round and each break. On a locked phone with no sound playing it may come late, when the phone wakes the app.
-- **STY-08** A break pauses Study's sound: it fades out as the break begins and comes back with the next round, unless it was paused by hand. Previous, Next and the island's Play start it in the break. The second line says "Paused for the break". The Android app plays silence meanwhile (`awake.ts`); on a locked phone the next round can still start late, when the phone wakes the app.
+- **STY-05** Bell After Each Round, on at first: a singing bowl after each round and each break, also in the Android app with the screen locked (STY-37).
+- **STY-08** A break pauses Study's sound: it fades out as the break begins and comes back with the next round, unless it was paused by hand. Previous, Next and the island's Play start it in the break. The second line says "Paused for the break".
 - **STY-06** On a computer the picture takes the height the cards leave, and the island's room under the cards is always free: with an island they show whole above it, and nothing changes size when it comes or goes.
 
 ## Pictures
@@ -27,13 +27,17 @@ The tab between Library and Stats (`#/study`): a timer for focus and breaks over
 
 ## The island and your music
 
-- **STY-30** There is one island and it always belongs to one side; its content changes in place, it never goes away between two owners. Without a session it is the library's, in the Study tab too. From Start to the end it is Study's on every tab, also in a break and while paused: previous, pause and next for the five stations and yours, the playlist's songs or the mixes. Its Pause, a headset's and the lock screen's stop the sound alone; the big Pause stops the timer and the sound. A tap on it opens the big view.
+- **STY-30** There is one island and it always belongs to one side; its content changes in place, it never goes away between two owners. Without a session it is the library's, in the Study tab too. From Start to the end it is Study's on every tab, also in a break and while paused: previous, pause and next for the five stations and yours, the playlist's songs or the mixes. Its Pause stops the sound alone; the big Pause, a headset's and the lock screen's stop the timer and the sound. A tap on it opens the big view.
 - **STY-31** On a computer the island has Stop where the player has its ×; it ends the session. On a phone Stop is in Study, and the island is not swiped away. In the Library on a computer the player panel stays, with your own song.
 - **STY-32** Study and other music do not mix. Opening the tab changes nothing. Start pauses the library, Import and Background Sound without asking, whatever Study's sound is. At the end or on Stop Study's sound ends and the island is the library's again, your song paused at the same second (without a song there is no island); Background Sound returns by its own rule. Stop asks nothing.
 - **STY-33** Every tab can be used during a session, and leaving the Study tab asks nothing. Whatever is about to sound asks "End the session?" first (`app/sessionGate.ts`): a song, Play in the player, a song in Import, an opened file, playback moved here from another device. End Session ends it and plays what was pressed, Keep Studying changes nothing. Music sent to this device by another one (PLY-46) is refused during a session.
 - **STY-34** A song open in Import has the island meanwhile (it holds Cancel and Save), then it is Study's again. Opening it neither ends nor pauses the session. A sound tried without a session (STY-24) leaves the island with the library, paused.
 - **STY-35** Stop When Idle For waits while a session runs (PLY-65).
 - **STY-36** Space pauses the timer in Study, elsewhere Study's sound. The logo's tap pauses and resumes Study's sound during a session.
+- **STY-37** The session is in the phone's notification and lock screen and in the computer's media entry (GNOME's notification list, the media keys), from Start to the end, also in a silent break, while paused and with None (`card.ts`). One entry, the one music has:
+  - A round: "Focus · Round 2 of 4", "Until 15:20 · Rainy Night" (without the sound's name with None). A break: "Break", "Until 15:25 · Next: round 3". Paused: "Paused · Round 2 of 4", "14:12 left".
+  - Study's picture; on Android a bar through the round or break, which is not dragged. Previous, Pause and Next; with None only Pause. A tap on Android opens Study.
+  - The Android app stays awake for the whole session: its service holds the phone awake and wakes the page as a round or break ends (`PlaybackService.java` in ametone-android). A computer keeps the entry through silence with a silent sound (`silence.ts`).
 
 ## Today and This Week
 
