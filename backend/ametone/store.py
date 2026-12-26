@@ -9,7 +9,7 @@ import threading
 from fastapi import HTTPException, Request
 from typing import Optional
 from . import file_tags, folder, library_files, writeback
-from . import accounts, compact, merge, stats
+from . import accounts, compact, covers, history, merge, stats
 from . import sources
 from .render import get_audio_duration, read_cover, retag_mp3_in_place
 from .config import BROWSER_DOWNLOAD_MODE, DB_PATH, DOWNLOAD_DIR, FACETS_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, ensure_cache_dirs, log
@@ -599,9 +599,10 @@ def in_order(detail: dict, meta: dict) -> dict:
     return out
 
 
-def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, notes: Optional[dict] = None) -> dict:
+def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, notes: Optional[dict] = None, how: str = "") -> dict:
     """One track's details edit, for PATCH and batch edits. `keep_time`: not the user's own edit, so Last Changed stays.
-    `notes`: when each detail changed and which values lost, for an edit made while the server was away."""
+    `notes`: when each detail changed and which values lost, for an edit made while the server was away. `how`: named in
+    the track's history in place of the person ("Batch Edit")."""
     audio_id = detail["id"]
     video_id = detail["youtube_id"]
     track_id = detail.get("track_id") or video_id
@@ -640,6 +641,7 @@ def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, no
     here = bool(old_rel) and os.path.exists(_abs(old_rel))
     if not here and payload.get("thumbnail_base64"):
         raise HTTPException(status_code=409, detail="This track's file is not found, so its cover cannot be changed.")
+    old_cover = covers.known_hash(track_id, detail.get("updated_at") or "") if payload.get("thumbnail_base64") else None
     later = bool(old_rel) and (not here or (not payload.get("thumbnail_base64") and writeback.delay_s() > 0))
     if later:
         new_rel, new_filename = old_rel, os.path.basename(old_rel)
@@ -664,6 +666,10 @@ def apply_metadata_edit(detail: dict, payload: dict, keep_time: bool = False, no
             **{k: detail.get(k) for k in ("title", "subtitle", "artists", "albums", "genres", "year")},
             "custom_tags": [{"key": k, "value": v} for k, v in (detail.get("custom_fields") or {}).items()]}
         merge.stamp(sidecar, old, meta, accounts.me(), notes)
+        what = history.changes(old, meta)
+        if payload.get("thumbnail_base64"):
+            what.insert(0, {"field": "cover", "old": old_cover or "", "new": ""})
+        history.note(sidecar, what, accounts.me(), how, ((notes or {}).get("times") or {}).get("*"))
     sidecar["metadata"] = meta
     # The audio is unchanged: copies made from it (Compact, envelope, hot tier) keep their version (audio_at).
     sidecar.setdefault("audio_at", sidecar.get("updated_at") or detail.get("updated_at"))

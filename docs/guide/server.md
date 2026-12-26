@@ -217,6 +217,20 @@ until it is back. To start over on purpose with an empty folder at the same plac
 The server imports audio files on its own. Links and search come from source plugins: see [Plugins](plugins.md).
 The Internet Archive's openly licensed music comes with it.
 
+## Search Details and History
+
+Search Details looks up a song's cover, album, year, genres, composer and more in three open databases: MusicBrainz,
+Cover Art Archive and Wikidata. No account or key is needed; the server needs internet for it.
+
+- **One song**: Search on the Metadata card while you import or edit, or Search Details in a song's menu. Pick what you
+  want with +, or change Fill Empty to Fill and Add or Replace to take more at once. Nothing changes before Save.
+- **Many songs**: pick them in the library, then Actions › Search Details. The search goes on with the app closed. Good
+  matches are ticked, doubtful ones wait under Check, and all of it waits until you press Save or Discard.
+- **What is sent**: the title, subtitle and artist of the songs you search for, or the words you type, and the name and
+  version of Ametone. Nothing is asked unless you search.
+
+The clock beside Search is the track's History: its last 10 saves, with an arrow to bring an old value back.
+
 ## HTTPS
 
 Ametone serves plain HTTP; put HTTPS in front of it with a Cloudflare Tunnel, Tailscale or your own domain and Caddy.

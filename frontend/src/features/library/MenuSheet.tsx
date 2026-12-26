@@ -23,9 +23,14 @@ export interface SheetModel {
   note?: ReactNode;
 }
 
-const useSheet = create<{ open: boolean; s: SheetModel | null; from: HTMLElement | null }>(() => ({ open: false, s: null, from: null }));
-export const openMenuSheet = (s: SheetModel) =>
-  useSheet.setState({ open: true, s, from: document.activeElement instanceof HTMLElement ? document.activeElement : null });
+const useSheet = create<{ open: boolean; n: number; s: SheetModel | null; from: HTMLElement | null }>(() => ({ open: false, n: 0, s: null, from: null }));
+/** The press that opens a sheet counts as one beside the last sheet, while that still slides away: it closes nothing. */
+let opening = false;
+export function openMenuSheet(s: SheetModel) {
+  opening = true;
+  setTimeout(() => { opening = false; });
+  useSheet.setState((was) => ({ open: true, n: was.n + 1, s, from: document.activeElement instanceof HTMLElement ? document.activeElement : null }));
+}
 const close = () => useSheet.setState({ open: false });
 /** For an action that opens another sheet: after this one's Back entry is gone, or its Back would close the next too. */
 export const afterSheet = (fn: () => void) => () => void setTimeout(fn, 200);
@@ -36,11 +41,12 @@ export const useSheetMenus = () => useMediaQuery("(max-width: 40rem)");
 /** Every menu on a phone (LIB-73): name and red button on top, the rare actions as boxes, the frequent ones at the thumb. An
  *  action, Back or a drag down closes it. */
 export function MenuSheet() {
-  const { open, s } = useSheet();
+  const { open, n, s } = useSheet();
   useBackToClose(open, close);
   const act = (a: MenuAction) => () => { close(); a.onSelect(); };
   return (
-    <Drawer open={open} onOpenChange={(o) => { if (!o) close(); }}>
+    // A new one each time: opened again while it slides away, its dark layer would lie over it.
+    <Drawer key={n} open={open} onOpenChange={(o) => { if (!o && !opening) close(); }}>
       <DrawerContent
         side="bottom" dragArea="content" size="auto" showClose={false} aria-describedby={undefined}
         // Back to the button it was opened from (it has no trigger of its own).

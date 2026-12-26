@@ -10,6 +10,8 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ## [Unreleased]
 
 ### Added
+- Search Details: finds a song's cover, album, year, genres, composer and more in MusicBrainz, Cover Art Archive and Wikidata. On the Metadata card, in a song's menu, and for many songs at once; nothing is saved before you say so.
+- History: a track's last 10 saves with old and new values, and an arrow to bring a value back.
 - Browse: New Genre, New Artist, New Album and New <tag> make a group before it has tracks, with a picture if you like. An empty group is dimmed and goes with Remove from Browse.
 - A Browse group's menu has everything its page has: Play, Shuffle, Keep Offline, Pin, Change Image and Share.
 - Phone: Play, Shuffle, Add Tracks, Reorder and Share in a playlist's menu in the sidebar.
@@ -17,6 +19,7 @@ Docker image (`sakhund/ametone:<version>` + `:latest`).
 ### Changed
 - Phone: every menu is one sheet, with the frequent buttons at the bottom under the thumb, the others as boxes and the delete button at the top right.
 - Pinned groups come first in Browse, in the sidebar's order, and glide to their place when pinned or unpinned.
+- Computer: Keep Offline, Save File and Move to Unresolved are under More in a song's menu.
 - Removing your photo, or a link from Shared with Me, asks first.
 
 ### Fixed

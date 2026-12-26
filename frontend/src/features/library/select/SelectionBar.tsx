@@ -1,8 +1,9 @@
-import { ArrowDownToLine, CheckCheck, Heart, ListChecks, ListEnd, ListMinus, ListPlus, ListStart, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowDownToLine, CheckCheck, Heart, ListChecks, ListEnd, ListMinus, ListPlus, ListStart, Search, Trash2, TriangleAlert } from "lucide-react";
 import type { LibraryItem } from "@/api";
-import { useCanEdit } from "@/app/configStore";
+import { useCanEdit, useFeature } from "@/app/configStore";
 import { useKeepAvailable } from "@/features/offline/keep";
-import { useSelection } from "@/stores/selection";
+import { searchMany } from "@/features/details/many/pending";
+import { clearSelection, useSelection } from "@/stores/selection";
 import { openAddTo } from "../AddToSheet";
 import { editShare } from "@/api";
 import { useLinkAction, useShareLinks } from "@/features/share/links";
@@ -28,6 +29,8 @@ function TracksBar() {
   const canEdit = useCanEdit();
   const canKeep = useKeepAvailable();
   const canSetAside = useCanSetAside() && canEdit && items.every((t) => t.id > 0 && !t.unresolved);
+  const canSearch = useFeature("details") && canEdit;
+  const onServer = items.filter((t) => t.id > 0 && !t.missing).map((t) => t.id);
   const aside = items.some((t) => t.unresolved); // no Favorite, Add To or Keep Offline for these
   const playlists = ctx?.manualPlaylists ?? [];
   const allFav = items.length > 0 && items.every((t) => t.favorite);
@@ -58,6 +61,7 @@ function TracksBar() {
       { label: "Play Next", short: "Next", big: true, icon: <ListStart aria-hidden />, onSelect: selPlayNext },
       { label: "Add to Queue", short: "Queue", big: true, icon: <ListEnd aria-hidden />, onSelect: selEnqueue },
       { label: allFav ? "Unfavorite" : "Favorite", big: true, disabled: aside, icon: <Heart aria-hidden className={allFav ? "fill-current" : undefined} />, onSelect: () => void selFavorite() },
+      canSearch && { label: "Search Details", rank: 50, disabled: aside || !onServer.length, icon: <Search aria-hidden />, onSelect: () => { void searchMany(onServer); clearSelection(); } },
       canKeep && { label: "Keep Offline", rank: 40, disabled: aside, icon: <ArrowDownToLine aria-hidden />, onSelect: selKeepOffline },
       canSetAside && !ctx?.shareToken && { label: "Move to Unresolved", short: "To Unresolved", rank: 10, icon: <TriangleAlert aria-hidden />, onSelect: () => void selSetAside() },
       ctx?.shareFollows ? false : "-",

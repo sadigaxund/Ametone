@@ -307,7 +307,8 @@ try {
   await p.getByRole("button", { name: "Save" }).click();
   await sleep(500);
   await home();
-  await menu("More actions for Song 2", "Move to Unresolved");
+  await menu("More actions for Song 2", "More");
+  await p.getByRole("menuitem", { name: "Move to Unresolved" }).click();
   await menu("More actions for Song 0", "Delete");
   await p.getByRole("button", { name: "Move to Trash" }).click();
   await sleep(500);

@@ -75,6 +75,8 @@ async def lifespan(app: FastAPI):
     preview_chunks.init(CACHE_ROOT)
     from . import import_queue
     import_queue.init(CACHE_ROOT)  # links sent for import before a restart go on
+    from .details import pending
+    pending.init(CACHE_ROOT)  # so does a search for details
     yield
     from . import writeback
     stats.flush()  # the listens of the last seconds too
@@ -241,11 +243,12 @@ _EDITOR = [(set(m.split()), re.compile(p)) for m, p in (
     ("POST", r"^/library/(upload|import|import/check|batch-edit|resolve|set-aside|look)$"),
     ("POST", r"^/library/[^/]+/(edit-source|reprocess)$"),
     ("POST", r"^/library/trash/[^/]+/restore$"),
-    ("GET HEAD", r"^/library/trash$"),
+    ("GET HEAD", r"^/library/(trash|[^/]+/history)$"),
     ("POST PUT", r"^/uploads(/[^/]+)?$"),
     ("PATCH DELETE", r"^/library/[^/]+$"),
     ("PUT DELETE", r"^/facets/.+/cover$"),
     ("PUT", r"^/facets/kept$"),
+    ("GET HEAD POST PUT DELETE", r"^/details/"),
 )]
 
 
@@ -494,6 +497,7 @@ from .routes import stats as stats_routes  # noqa: E402
 from .routes import uploads as upload_routes  # noqa: E402
 from .routes import waiting as waiting_routes  # noqa: E402
 from .routes import import_queue as queue_routes  # noqa: E402
+from .routes import details as details_routes  # noqa: E402
 
-for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes, auth_routes, share_routes, upload_routes, waiting_routes, queue_routes):
+for _r in (ui, download, library, preview, shared, stats_routes, system, playlists, facets, plugin_routes, auth_routes, share_routes, upload_routes, waiting_routes, queue_routes, details_routes):
     app.include_router(_r.router)

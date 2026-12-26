@@ -1,6 +1,6 @@
 import { HeldMark } from "./HeldMark";
-import { SquareCheck, Link2, EllipsisVertical, ListEnd, ListPlus, ListStart, Heart, Plus } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { SquareCheck, Link2, Ellipsis, EllipsisVertical, ListEnd, ListPlus, ListStart, Heart, Plus } from "lucide-react";
+import type { ReactNode } from "react";
 import {
   Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
   DropdownSubmenu, DropdownSubmenuContent, DropdownSubmenuTrigger,
@@ -11,7 +11,7 @@ import { MissingNote } from "./Missing";
 import { MenuButton, useSheetMenus } from "./MenuSheet";
 import { trackSheet } from "./trackSheet";
 import { toggleFav } from "./trackActions";
-import { useTrackMenu, type AddToModel } from "./trackMenuModel";
+import { useTrackMenu, type AddToModel, type MenuAction } from "./trackMenuModel";
 import type { AddToEntry } from "./AddToSheet";
 import { marked, useHolding } from "./holding";
 import { askNewPlaylist } from "./NewPlaylistName";
@@ -37,6 +37,8 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, at, onOpenC
   const model = useTrackMenu(item, manualPlaylists, inPlaylistId);
   const { name, addTo, rest, danger, missing } = model;
   const phone = useSheetMenus();
+  const rare = rest.filter((a) => a.more), more = rare.length > 1 ? rare : [];
+  const entry = (a: MenuAction) => <DropdownMenuItem key={a.label} disabled={a.disabled} onSelect={a.onSelect}>{a.icon} {a.label}</DropdownMenuItem>;
   const items = (
     <>
       {missing && <div className="w-72 max-w-full px-2 pb-2 pt-1"><MissingNote item={item} /></div>}
@@ -57,12 +59,13 @@ export function RowMenu({ item, manualPlaylists, inPlaylistId, open, at, onOpenC
         </DropdownSubmenu>
       )}
       {!missing && (addTo || !item.unresolved) && rest.length > 0 && <DropdownMenuSeparator />}
-      {rest.map((a, i) => (
-        <Fragment key={a.label}>
-          <DropdownMenuItem disabled={a.disabled} onSelect={a.onSelect}>{a.icon} {a.label}</DropdownMenuItem>
-          {a.endsGroup && i < rest.length - 1 && <DropdownMenuSeparator />}
-        </Fragment>
-      ))}
+      {rest.filter((a) => !more.includes(a)).map(entry)}
+      {more.length > 0 && (
+        <DropdownSubmenu>
+          <DropdownSubmenuTrigger><Ellipsis aria-hidden /> More</DropdownSubmenuTrigger>
+          <DropdownSubmenuContent>{more.map(entry)}</DropdownSubmenuContent>
+        </DropdownSubmenu>
+      )}
       {danger && <>{!missing && <DropdownMenuSeparator />}<DropdownMenuItem destructive onSelect={danger.onSelect}>{danger.icon} {danger.label}</DropdownMenuItem></>}
     </>
   );

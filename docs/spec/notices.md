@@ -10,7 +10,8 @@ Code: `app/toast.tsx`, `app/TopPill.tsx` (the pill's look), `app/StatusPill.tsx`
   |---|---|---|---|---|
   | 1 | Library Away | the server does not answer (PHN-12), or it answers and its music folder is away (LIB-63) | Retry | which of the two it is, what is shown meanwhile, how many changes wait |
   | 2 | Importing 4 of 10, then "2 tracks not imported" | the import queue works, or tracks could not be imported (IMP-81) | a ring | the list, Stop or Clear, Try Again |
-  | 3 | 3 Changes Waiting | the server is there and has not taken changes for 3 minutes (SRV-40) | nothing to press | that they are safe and go by themselves |
+  | 3 | Searching 3 of 6, then "6 Songs Searched" | songs are looked up, or their details wait for Save or Discard (LIB-75) | a ring, then a magnifier | the list; a press opens it |
+  | 4 | 3 Changes Waiting | the server is there and has not taken changes for 3 minutes (SRV-40) | nothing to press | that they are safe and go by themselves |
 
 - **NTC-03** Together:
 
@@ -25,7 +26,7 @@ Code: `app/toast.tsx`, `app/TopPill.tsx` (the pill's look), `app/StatusPill.tsx`
   | A pill comes or goes | Nothing on the page moves; toasts on screen move to their place. |
 
 - **NTC-04** Library Away shows whole for 5 seconds, then only its icon, so it does not cover the page. A press opens the details with Retry. It goes by itself when the library answers: the app asks the server again and again by itself, and Retry asks at once.
-- **NTC-05** A press on a pill opens its details: a sheet on a phone (Back closes it), a panel under the pill on a computer.
+- **NTC-05** The pill of Search Details also shows whole for 5 seconds each time it says something new, then only its icon. A press on a pill opens its details: a sheet on a phone (Back closes it), a panel under the pill on a computer.
 - **NTC-06** An import whose server does not answer shows no count, and the app keeps asking: the pill never stands still on an old number.
 - **NTC-07** The desktop app started without its music folder has an empty page with a card: Try Again and Choose Another Folder (DSK, LIB-63). No pill beside it.
 

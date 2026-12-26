@@ -8,6 +8,7 @@ import { useSource } from "@/stores/downloadSource";
 import { CopyMetaDialog } from "@/features/metadata/CopyMetaDialog";
 import { CustomTagRows } from "@/features/metadata/CustomTagRows";
 import { useIsMobile } from "@/util/useMediaQuery";
+import { CardButtons } from "@/features/details/CardButtons";
 import { ExportFields } from "../pipeline/ExportFields";
 import { FillerRows } from "./FillerRows";
 import { MetadataFields } from "@/features/metadata/MetadataFields";
@@ -33,11 +34,12 @@ export function MetadataPanel({ fileName = false }: { fileName?: boolean }) {
   const [copyOpen, setCopyOpen] = useState(false);
   return (
     <Card data-card="metadata" className="flex min-w-0 flex-col">
-      <CardHeader size="lg">
+      <CardHeader size="lg" className="flex-row items-center">
         <CardTitle className="flex items-center gap-2">
           <Tags aria-hidden className="size-4" />
           Metadata
         </CardTitle>
+        <CardButtons />
       </CardHeader>
       <CardContent size="lg" className="flex min-w-0 flex-1 flex-col gap-4">
         <MetadataFields

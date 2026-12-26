@@ -23,7 +23,7 @@ log = logging.getLogger("ametone.remote")
 
 # Routes that belong to the library owner. Everything else (previews, search, downloads, settings) is local.
 # "/shares" is the owner's side of Shared lists; guests open "/share/<token>/" on the owner itself.
-PROXIED = ("/library", "/covers/", "/playlists", "/facets", "/pins", "/suggestions", "/save/peek", "/fx-presets", "/stats", "/cache-plan", "/playback", "/shares", "/changes")
+PROXIED = ("/library", "/covers/", "/playlists", "/facets", "/pins", "/suggestions", "/save/peek", "/fx-presets", "/stats", "/cache-plan", "/playback", "/shares", "/changes", "/details")
 REPROBE_S = 60
 PROBE_GAP_S = 10  # a request looks for the owner at most this often while it is away
 STORE_CAP = 256 * 1024 ** 2  # offline answers (JSON, covers) kept on disk

@@ -21,6 +21,9 @@
   "DELETE /auth/users/{uid}": {
    "path:uid": true
   },
+  "DELETE /details/search/{jid}": {
+   "path:jid": true
+  },
   "DELETE /facets/{field}/{value}/cover": {
    "path:field": true,
    "path:value": true
@@ -56,6 +59,16 @@
   "GET /covers/{h}": {
    "path:h": true,
    "query:s": false
+  },
+  "GET /details/cover/{cid}": {
+   "path:cid": true
+  },
+  "GET /details/names": {},
+  "GET /details/pending": {
+   "query:since": false
+  },
+  "GET /details/search/{jid}": {
+   "path:jid": true
   },
   "GET /download-file": {
    "query:filename": true,
@@ -96,6 +109,9 @@
   "GET /library/{audio_id}/envelope": {
    "path:audio_id": true,
    "query:spectrum": false
+  },
+  "GET /library/{audio_id}/history": {
+   "path:audio_id": true
   },
   "GET /pins": {},
   "GET /playback/events": {
@@ -253,6 +269,11 @@
   "POST /auth/users": {},
   "POST /cache/refresh": {},
   "POST /changes": {},
+  "POST /details/pending": {},
+  "POST /details/pending/{action}": {
+   "path:action": true
+  },
+  "POST /details/search": {},
   "POST /import-queue": {},
   "POST /import-queue/dismiss": {},
   "POST /import-queue/retry": {},
@@ -391,6 +412,7 @@
   },
   "POST /uploads": {},
   "PUT /auth/picture": {},
+  "PUT /details/names": {},
   "PUT /facets/kept": {},
   "PUT /facets/{field}/{value}/cover": {
    "path:field": true,

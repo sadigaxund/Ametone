@@ -39,7 +39,7 @@ const open = async (phone) => {
   await menu.waitFor();
   const order = await menu.evaluate((m) => [...m.children].map((c) => (c.getAttribute("role") === "separator" ? "—" : c.textContent.trim())));
   const at = (t) => order.findIndex((x) => x.startsWith(t));
-  check(order[at("Select") + 1] === "—" && order[at("Add to Queue") + 1] === "—" && order[at("Add To") + 1] === "—" && order[at("Save File") + 1] === "—", "the track menu is in groups", order.join(" | "));
+  check(order[at("Select") + 1] === "—" && order[at("Add to Queue") + 1] === "—" && order[at("Add To") + 1] === "—" && order[at("More") + 1] === "—", "the track menu is in groups", order.join(" | "));
   await p.getByRole("menuitem", { name: /Add To/ }).hover();
   await p.getByRole("menuitem", { name: "New Playlist" }).click();
   await p.getByRole("textbox", { name: "New playlist name" }).fill("Fresh");

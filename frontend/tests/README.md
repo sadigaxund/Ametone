@@ -9,6 +9,7 @@ Scripts marked "own backend" start a backend on a free port with a throwaway lib
 - `import-island-check.mjs [folder for screenshots]`: IMP-10, IMP-13, IMP-14, IMP-61, IMP-85 to IMP-88: Import's island on a phone and a computer. Own backend, Chromium.
 - `page-end-check.mjs [folder for screenshots]`: VIS-44, PLY-64, the gap above the island at every page's end, at 100 to 200 % (`ONLY=phone` or `computer`). Own backend, Chromium.
 - `pinned-first-check.mjs`: LIB-72, pinned groups first in Browse, and their glide. Own backend, Chromium.
+- `details-check.mjs`: LIB-75 and LIB-76, Search Details for one song and several, History, phone and computer. Own backend and stand-in sources (`backend/tests/details_sources.py`), Chromium.
 - `menu-sheet-check.mjs`: LIB-73 and LIB-74, the phone's menu sheet, computers' lists, Browse groups without tracks. Own backend, Chromium.
 - `sounds-check.mjs <app build>`: PLY-67, a call over Background Sound, Ambience and a song. Own backend, Chromium.
 - `idle-stop-check.mjs [folder for screenshots]`: PLY-65, Stop When Idle For with the page's clock moved on. Own backend, Chromium.

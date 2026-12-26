@@ -26,6 +26,7 @@ FEATURES = [
     "changes-all",      # kind "request" on POST /changes: pins, playlists, Looks, Shared lists, Trash; `id` on POST /playlists
     "study",            # POST /stats/study: the time studied, per account over all its devices
     "kept-groups",      # GET and PUT /facets/kept: Browse groups that stay without songs
+    "details",          # /details: Search Details, one song or several, and GET /library/{id}/history (LIB-75, LIB-76)
 ]
 
 # The owner servers a relay (remote-library mode) works with.

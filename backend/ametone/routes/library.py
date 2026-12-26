@@ -6,7 +6,7 @@ import shutil
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from typing import Optional
-from .. import accounts, changes, compact, covers, dupes, envelope, folder, library_files, merge, stats, trash, writeback
+from .. import accounts, changes, compact, covers, dupes, envelope, folder, history, library_files, merge, stats, trash, writeback
 from ..render import clean_effects, find_original, merge_effects, get_audio_duration, read_cover, reprocess_from_original
 from ..own_tmp import own_tmp
 from ..config import DOWNLOAD_DIR, HOT_DIR, META_DIR, ORIGINALS_DIR, PLAYLISTS_DIR, db, log
@@ -371,6 +371,16 @@ def library_patch(audio_id: int, payload: dict = Body(...)):
     return out
 
 
+@router.get("/library/{audio_id}/history")
+def library_history(audio_id: int):
+    """The track's last 10 saves, newest first: when, who, and each changed value before and after (history.py)."""
+    _require_library()
+    detail = db.get_audio_detail(audio_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="Track not found")
+    return {"items": history.shown(read_sidecar(detail.get("track_id") or detail["youtube_id"]) or {})}
+
+
 @router.post("/library/batch-edit")
 def library_batch_edit(payload: dict = Body(...)):
     """One change across the library: rename_key / delete_key a custom tag, or replace_value of a field (exact,
@@ -407,7 +417,7 @@ def library_batch_edit(payload: dict = Body(...)):
                     continue
                 seen.add(norm(k))
                 tags.append({"key": k, "value": v})
-            apply_metadata_edit(db.get_audio_detail(it["id"]), {"custom_tags": tags})
+            apply_metadata_edit(db.get_audio_detail(it["id"]), {"custom_tags": tags}, how="Batch Edit")
             affected.append(it["id"])
 
     elif op == "replace_value":
@@ -455,7 +465,7 @@ def library_batch_edit(payload: dict = Body(...)):
                                 if not (k == hit and not new_toks)]
                         patch = {"custom_tags": tags}
             if patch is not None:
-                apply_metadata_edit(db.get_audio_detail(it["id"]), patch)
+                apply_metadata_edit(db.get_audio_detail(it["id"]), patch, how="Batch Edit")
                 affected.append(it["id"])
 
     else:
@@ -655,6 +665,7 @@ def library_reprocess(audio_id: int, payload: dict = Body(...)):
                                         "albums": albums, "year": detail.get("year"), "artists": artists, "genres": genres,
                                         "delimiter": delimiter, "custom_tags": custom_tags})
             now["effects"] = effects
+            history.note(now, history.sound_changes(prev_eff, effects), accounts.me(), same_save=True)
             now["duration"] = get_audio_duration(_abs(rel)) or now.get("duration")
             if edited:
                 now["file_pending"] = True  # the file has the details from before that edit

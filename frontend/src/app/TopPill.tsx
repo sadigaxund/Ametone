@@ -7,7 +7,7 @@ import { useBackToClose } from "@/util/useBackToClose";
 import { useMediaQuery } from "@/util/useMediaQuery";
 
 interface Props {
-  /** What it is about: "library", "import" or "changes". */
+  /** What it is about: "library", "import", "details" or "changes". */
   kind: string;
   icon: ReactNode;
   /** On the pill, and above its details. */
@@ -18,12 +18,14 @@ interface Props {
   button?: { label: string; busy?: boolean; onClick: () => void };
   /** Only the icon is left. */
   small?: boolean;
-  children: ReactNode;
+  /** A press opens this instead of the details here. */
+  onOpen?: () => void;
+  children?: ReactNode;
 }
 
 const PILL = "animate-pill-in pointer-events-auto relative flex h-10 select-none items-center whitespace-nowrap rounded-full border border-border bg-surface-opaque text-sm font-medium tabular-nums text-fg shadow-elevated";
 
-export function TopPill({ kind, icon, title, action, button, small = false, children }: Props) {
+export function TopPill({ kind, icon, title, action, button, small = false, onOpen, children }: Props) {
   const [open, setOpen] = useState(false);
   const phone = useMediaQuery("(max-width: 40rem)");
   const sheet = open && phone;
@@ -31,7 +33,7 @@ export function TopPill({ kind, icon, title, action, button, small = false, chil
   const main = (
     <button
       type="button" data-hit {...(kind === "import" ? { "data-import-pill": "" } : {})} aria-label={small ? `${title}. Show details` : undefined}
-      onClick={phone ? () => setOpen(true) : undefined}
+      onClick={onOpen ?? (phone ? () => setOpen(true) : undefined)}
       className={`relative flex h-full cursor-pointer items-center rounded-full outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring ${small ? "w-[2.375rem] justify-center" : button ? "gap-2.5 pl-3 pr-2" : "gap-2.5 pl-3 pr-4"}`}
     >
       {icon}
@@ -42,7 +44,7 @@ export function TopPill({ kind, icon, title, action, button, small = false, chil
   return (
     <div data-top-pill={kind} className="pointer-events-none fixed inset-x-0 z-[var(--z-sticky)] flex justify-center" style={{ top: "calc(var(--topbar-h) + var(--spacing-safe-top) + 0.5rem)" }}>
       <div key={small ? "small" : "whole"} className={PILL}>
-        {phone ? main : (
+        {phone || onOpen ? main : (
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>{main}</PopoverTrigger>
             <PopoverContent align="center" className="flex w-[26rem] max-w-[calc(100vw-2rem)] flex-col gap-1" aria-label={title}>
@@ -57,7 +59,7 @@ export function TopPill({ kind, icon, title, action, button, small = false, chil
           <Button type="button" variant="secondary" size="compact" className="mr-1 [--radius-ui:var(--radius-island)]" loading={button.busy} onClick={button.onClick}>{button.label}</Button>
         )}
       </div>
-      {phone && (
+      {phone && !onOpen && (
         <Drawer open={sheet} onOpenChange={setOpen}>
           <DrawerContent side="bottom" dragArea="content" size="auto" showClose={false} aria-describedby={undefined}>
             <DrawerHeader>

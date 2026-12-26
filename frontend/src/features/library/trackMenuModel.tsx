@@ -7,7 +7,8 @@ import { useShareAvailable } from "@/features/share/available";
 import { trackTitle, createPlaylist, editShare, type LibraryItem, type PlaylistSummary } from "@/api";
 import { onServer, serverCopy, uploadPhone } from "./uploadPhone";
 import { useRoute } from "@/app/router";
-import { useCanEdit } from "@/app/configStore";
+import { useCanEdit, useFeature } from "@/app/configStore";
+import { openTrackDetails } from "@/features/details/window";
 import { toggleKeep, useIsKept, useKeepAvailable, useKeptWith } from "@/features/offline/keep";
 import { moveToUnresolved, resolve, review, useCanSetAside } from "./unresolvedActions";
 import { lookAgain, removeMissing } from "./missingActions";
@@ -30,8 +31,8 @@ export interface MenuAction {
   big?: boolean;
   /** Its place on the sheet: the lower, the rarer and the higher up. */
   rank?: number;
-  /** A line follows it (the menu's groups). */
-  endsGroup?: boolean;
+  /** On a computer it is under More, when there are several. */
+  more?: boolean;
 }
 
 export interface AddToModel {
@@ -53,6 +54,7 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
   const { go } = useRoute();
   const canEdit = useCanEdit();
   const name = trackTitle(item);
+  const canSearch = useFeature("details") && canEdit;
   const canSetAside = useCanSetAside() && canEdit;
   const canKeep = useKeepAvailable();
   const kept = useIsKept("track", trackKey(item));
@@ -103,15 +105,16 @@ export function useTrackMenu(item: LibraryItem, manualPlaylists: PlaylistSummary
     { label: "Review", big: true, icon: <ListChecks aria-hidden />, onSelect: () => review([item]) },
   );
   else if (canEdit || phoneRow) rest.push({ label: "Edit", icon: <Pencil aria-hidden />, rank: 70, onSelect: () => go(paths.edit(item.id)) });
+  if (canSearch && !phoneRow && !item.unresolved) rest.push({ label: "Search Details", rank: 50, icon: <Search aria-hidden />, onSelect: () => openTrackDetails(item) });
   if (phoneRow && canEdit) rest.push({ label: uploaded ? "On the Server" : "Upload to Server", icon: <CloudUpload aria-hidden />, disabled: uploaded, onSelect: () => void uploadPhone([-item.id]) });
   const keep: MenuAction | null = canKeep && !phoneRow && !item.unresolved ? {
     label: kept ? "Don't Keep" : keptWith ? `Kept with ${short(keptWith)}` : "Keep Offline", disabled: !kept && !!keptWith,
-    rank: 40, icon: <ArrowDownToLine aria-hidden />, onSelect: () => void toggleKeep({ kind: "track", key, name }),
+    rank: 40, more: true, icon: <ArrowDownToLine aria-hidden />, onSelect: () => void toggleKeep({ kind: "track", key, name }),
   } : null;
   if (keep) rest.push(keep);
-  if (!phoneRow) rest.push({ label: "Save File", rank: 30, icon: <FileDown aria-hidden />, onSelect: () => downloadItem(item), endsGroup: true });
-  if (!phoneRow && canSaveToFolder()) rest.push({ label: inFolder ? "In Music Folder" : "Save to Music Folder", short: inFolder ? undefined : "To Music Folder", rank: 20, icon: <FolderDown aria-hidden />, disabled: inFolder || noFolder, onSelect: () => void saveToFolder([item], `"${name}"`) });
-  if (canSetAside && !phoneRow && !item.unresolved) rest.push({ label: "Move to Unresolved", short: "To Unresolved", rank: 10, icon: <TriangleAlert aria-hidden />, onSelect: () => void moveToUnresolved([item]) });
+  if (!phoneRow) rest.push({ label: "Save File", rank: 30, more: true, icon: <FileDown aria-hidden />, onSelect: () => downloadItem(item) });
+  if (!phoneRow && canSaveToFolder()) rest.push({ label: inFolder ? "In Music Folder" : "Save to Music Folder", short: inFolder ? undefined : "To Music Folder", rank: 20, more: true, icon: <FolderDown aria-hidden />, disabled: inFolder || noFolder, onSelect: () => void saveToFolder([item], `"${name}"`) });
+  if (canSetAside && !phoneRow && !item.unresolved) rest.push({ label: "Move to Unresolved", short: "To Unresolved", rank: 10, more: true, icon: <TriangleAlert aria-hidden />, onSelect: () => void moveToUnresolved([item]) });
   let danger: MenuAction | null = null;
   if (phoneRow) danger = { label: "Delete from Phone", icon: <Trash2 aria-hidden />, destructive: true, onSelect: () => void deleteItem(item) };
   else if (inPlaylistId) danger = { label: "Remove", icon: <ListMinus aria-hidden />, destructive: true, onSelect: () => void removeItemFromPlaylist(inPlaylistId, item) };

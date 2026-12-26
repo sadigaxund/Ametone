@@ -62,7 +62,7 @@ async function run(phone) {
     await p.getByRole("button", { name: "Clear Selection" }).click();
   } else {
     const l = await list();
-    check((await sheet.count()) === 0 && l[0] === "Select" && l.includes("Move to Unresolved") && l.at(-1) === "Delete", `${tag}: a song keeps its list`);
+    check((await sheet.count()) === 0 && l[0] === "Select" && same(l.slice(-5), ["Share", "Edit", "Search Details", "More", "Delete"]), `${tag}: a song keeps its list`);
     await shut();
   }
 
@@ -117,7 +117,7 @@ async function run(phone) {
   await remove.click();
   await ask.getByRole("button", { name: "Remove" }).click();
   check(await until(async () => !(await tiles()).includes(name)), `${tag}: it goes after a question`);
-  check(!(await (await fetch(`${srv.base}/facets`)).json()).genre.includes(name), `${tag}: and its picture with it`);
+  check(await until(async () => !(await (await fetch(`${srv.base}/facets`)).json()).genre.includes(name)), `${tag}: and its picture with it`);
 
   // Change Image: a removal waits for Save.
   await sleep(600);

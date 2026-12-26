@@ -40,6 +40,8 @@ import { useAccent } from "@/features/backdrop/accent";
 import { useSurfaceLook } from "@/features/surface/useSurfaceLook";
 import { useLogoIcons } from "@/app/Logo";
 import { serverLink } from "@/api";
+import { DetailsWindow } from "@/features/details/DetailsWindow";
+import { followPending } from "@/features/details/many/pending";
 import { followQueue } from "@/features/download/source/importQueue";
 import { startShortcuts } from "./shortcuts";
 import { startKeys } from "./keys/start";
@@ -77,7 +79,9 @@ function Shell() {
   const canEdit = useCanEdit();
   // Links sent for import before a reload: follow them on (features/download/source/importQueue.ts).
   useEffect(() => {
-    if (status === "ready" && canEdit) followQueue();
+    if (status !== "ready" || !canEdit) return;
+    followQueue();
+    followPending();
   }, [status, canEdit]);
   // Someone's share link opens without a library too: its guest page alone (LibraryView).
   const linkOnly = view === "library" && rest[0] === "link";
@@ -144,6 +148,7 @@ function Shell() {
       <AddToSheet />
       <NewPlaylistName />
       <MenuSheet />
+      <DetailsWindow />
       <ImportReview />
       <StatusPill />
     </div>

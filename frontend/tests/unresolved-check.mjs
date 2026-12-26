@@ -69,6 +69,7 @@ for (const phone of [false, true]) {
   await p.getByRole("button", { name: "More actions for Fourth" }).click();
   await sleep(500);
   if (process.argv[2]) await p.screenshot({ path: path.join(process.argv[2], `library-menu-${at}.png`) });
+  if (at === "computer") await menuItem("More").click();
   await menuItem("Move to Unresolved").click();
   await sleep(1200);
   check(await row("Fourth").count() === 0 && (await srv.items()).find((t) => t.title === "Fourth").unresolved, `${at}: Move to Unresolved in the row's menu`);

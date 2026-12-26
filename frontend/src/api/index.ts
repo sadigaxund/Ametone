@@ -18,3 +18,4 @@ export * from "./auth";
 export * from "./shares";
 export * from "./pins";
 export * from "./uploads";
+export * from "./details";
