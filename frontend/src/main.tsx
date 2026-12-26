@@ -14,6 +14,7 @@ import "./styles/keys.css";
 import "./styles/performance.css";
 import { App } from "./app/App";
 import { GUEST } from "./app/guest";
+import { startFadeEdges } from "./app/fadeEdges";
 import { GuestApp } from "./features/guest/GuestApp";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 import { registerServiceWorker } from "./app/registerSw";
@@ -53,6 +54,7 @@ createRoot(root).render(
   </StrictMode>,
 );
 
+startFadeEdges(); // a scroller's faded edge grows with what is hidden past it
 if (!GUEST) pauseOffScreen();
 if (!GUEST) startPlayerLive(); // a track with no analysis is measured as it plays
 if (!APP_BUILD && !GUEST) registerServiceWorker();

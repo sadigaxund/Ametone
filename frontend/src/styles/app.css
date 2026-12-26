@@ -49,9 +49,6 @@ html[data-lib-locked] #app-main {
 /* The Android app stretches only the content at a page's end (app/stretch.ts), so Android's own is off. */
 html[data-stretch], html[data-stretch] body, html[data-stretch] #app-main { overscroll-behavior-y: none; }
 
-/* Fade the bottom edge of a scroller that has more below (set via data-fade; see useScrollFade). */
-[data-fade] { mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent); }
-
 
 @keyframes offline-pulse { 50% { opacity: 0.35; } }
 
