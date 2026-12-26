@@ -63,7 +63,7 @@ function FacetView({ field, value }: { field: string; value: string }) {
         <FacetHero
           field={field}
           value={value}
-          cover={cover(field, facet ?? { value, coverId: 0, updated: "" })}
+          cover={cover(field, facet ?? { value })}
           visible={v.visible}
           all={facetItems}
         />

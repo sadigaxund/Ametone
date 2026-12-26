@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, Check, Search } from "lucide-react";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, MediaRow } from "my-you-eye";
-import { trackCoverUrl, artistText, trackTitle, type LibraryItem } from "@/api";
+import { trackPicture, artistText, trackTitle, type LibraryItem } from "@/api";
 import { toastFail } from "@/app/toastFail";
 import { useLibrary } from "./data";
 import { trackKey } from "@/util/trackKey";
@@ -78,7 +78,7 @@ export function AddTracksDialog({ title, heading = `Add Tracks to “${title}”
             const on = there || picked.includes(id);
             return (
               <MediaRow
-                key={it.id} size="sm" title={trackTitle(it)} titleSuffix={it.subtitle || undefined} subtitle={artistText(it)} cover={trackCoverUrl(it, 96)}
+                key={it.id} size="sm" title={trackTitle(it)} titleSuffix={it.subtitle || undefined} subtitle={artistText(it)} cover={trackPicture(it, 96)}
                 active={on} onSelect={there ? undefined : () => toggle(id)}
                 hint={there ? already : undefined}
                 meta={on ? <Check aria-hidden className="size-4 text-primary" /> : undefined}

@@ -24,9 +24,8 @@ export const facetName = (field: string, value: string) => (value === NONE ? `No
 export interface Facet {
   value: string;
   count: number;
-  /** First track of the group: its cover is the fallback art; 0 for a group without tracks. */
-  coverId: number;
-  updated: string;
+  /** The group's first track: its picture is the group's; none for a group without tracks. */
+  first?: LibraryItem;
 }
 
 /** Values of a custom key (case-insensitive key match), split at the track's own separator. */
@@ -54,7 +53,7 @@ export function facetsFor(items: LibraryItem[], field: string): Facet[] {
   for (const it of items) {
     if (!valuesOf(it, field).some((v) => String(v).trim())) {
       if (KIND_LABELS[field]) {
-        none ??= { value: NONE, count: 0, coverId: it.id, updated: it.updated_at };
+        none ??= { value: NONE, count: 0, first: it };
         none.count++;
       }
       continue;
@@ -62,7 +61,7 @@ export function facetsFor(items: LibraryItem[], field: string): Facet[] {
     for (const raw of valuesOf(it, field)) {
       const value = String(raw).trim();
       if (!value) continue;
-      const e = map.get(value) ?? { value, count: 0, coverId: it.id, updated: it.updated_at };
+      const e = map.get(value) ?? { value, count: 0, first: it };
       e.count++;
       map.set(value, e);
     }

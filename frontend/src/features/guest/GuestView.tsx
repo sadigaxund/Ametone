@@ -2,7 +2,7 @@ import { useLinkEnd, watchLinkEnd } from "./ending";
 import { useEffect, useMemo, useState } from "react";
 import { Clock, Heart, MoreVertical, Music } from "lucide-react";
 import { Alert, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, MediaRow, Spinner } from "my-you-eye";
-import { coverUrl, artistText, trackTitle, type LibraryItem, type ShareBg } from "@/api";
+import { trackPicture, artistText, trackTitle, type LibraryItem, type ShareBg } from "@/api";
 import { serverFetch } from "@/api/server";
 import { guestPath } from "@/app/guest";
 import { HeartIcon } from "@/features/player/Transport";
@@ -82,7 +82,7 @@ export function GuestView() {
   const total = items.reduce((a, t) => a + (t.duration || 0), 0);
   const cover = info.has_cover
     ? guestPath(`/api/playlist-cover?v=${encodeURIComponent(info.cover_version)}&s=300`)
-    : info.kind === "favorites" ? null : items[0] ? coverUrl(items[0].id, items[0].updated_at, 300) : null;
+    : info.kind === "favorites" ? null : items[0] ? trackPicture(items[0], 300) || null : null;
   const left = endsIn(info.expires).replace(/^ends in /, "");
 
   return (
@@ -128,7 +128,7 @@ function GuestRow({ t, list, index, info }: { t: LibraryItem; list: LibraryItem[
   return (
     <li className="min-w-0">
       <MediaRow
-        title={trackTitle(t)} titleSuffix={t.subtitle || undefined} subtitle={artistText(t)} cover={coverUrl(t.id, t.updated_at, 96)}
+        title={trackTitle(t)} titleSuffix={t.subtitle || undefined} subtitle={artistText(t)} cover={trackPicture(t, 96)}
         active={active} hint="Play" meta={fmtDuration(t.duration)} onSelect={() => playList(list, index, info.title)}
         actions={
           <>

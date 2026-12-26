@@ -44,6 +44,46 @@ try {
     await sleep(1200);
     check(asked === before, `${width} px: 12 quick tab switches ask for no picture (${asked - before} requests)`);
   }
+  // Browse (LIB-53): a group without a picture shows its icon in the first frame on the way back, and asks for nothing.
+  await p.goto(`${srv.base}/#/library/browse/artist`);
+  const tile = p.locator("[data-flip='Tester']").first();
+  await tile.waitFor();
+  await sleep(1500);
+  for (const where of ["#/library/all", "#/study"]) {
+    await p.evaluate((h) => { location.hash = h; }, where);
+    await sleep(500);
+    const was = asked;
+    const empty = await p.evaluate(async () => {
+      history.back();
+      let bare = 0, seen = 0;
+      const end = performance.now() + 1200;
+      while (performance.now() < end) {
+        await new Promise(requestAnimationFrame);
+        const t = document.querySelector("[data-flip='Tester'] > :first-child");
+        if (!t) continue;
+        seen++;
+        if (!t.querySelector("svg") || t.querySelector("img")) bare++;
+      }
+      return [bare, seen];
+    });
+    check(empty[1] > 10 && empty[0] === 0 && asked === was, `back from ${where}: ${empty[0]} of ${empty[1]} frames without the icon, ${asked - was} requests`);
+  }
+  // A shared page: its row and header ask at most once.
+  const shared = await p.evaluate(async () => {
+    const key = (await (await fetch("/library")).json()).items[0].track_id;
+    const r = await fetch("/shares", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "track", ref: key, title: "Bare Link", duration: "7d" }) });
+    return r.json();
+  });
+  const g = await ctx.newPage();
+  let guest = 0;
+  g.on("request", (r) => { if (/api\/cover/.test(r.url())) guest++; });
+  await g.goto(`${srv.base}/share/${shared.token}/`);
+  await g.getByRole("list", { name: "Tracks" }).getByText("Bare").first().waitFor();
+  await sleep(1500);
+  const once = guest;
+  await g.getByRole("list", { name: "Tracks" }).getByText("Bare").first().click();
+  await sleep(1500);
+  check(await g.getByRole("list", { name: "Tracks" }).locator("svg").first().isVisible() && once <= 4, `a shared page shows the icon (${once} requests, ${guest - once} more while it plays)`);
 } finally {
   await browser?.close();
   await srv.stop();

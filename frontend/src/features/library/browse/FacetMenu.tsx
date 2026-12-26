@@ -53,7 +53,7 @@ export function FacetMenu({ field, value, trigger, tip, align, open, onOpenChang
   const danger: MenuAction = { label: "Remove from Browse", icon: <Trash2 aria-hidden />, disabled: !none, onSelect: () => void removeGroup({ field, value }) };
   const sheet = (): SheetModel => ({
     title: value, sub: `${kindLabel(field)} · ${tracks.length} track${tracks.length === 1 ? "" : "s"}`, round: field === "artist",
-    cover: cover(field, { value, coverId: first?.id ?? 0, updated: first?.updated_at ?? "" }), icon: field === "artist" ? <User aria-hidden /> : <Music aria-hidden />,
+    cover: cover(field, { value, first }), icon: field === "artist" ? <User aria-hidden /> : <Music aria-hidden />,
     big: [...play, ...own], rest, danger: removable ? danger : null,
   });
   const item = (a: MenuAction) => <DropdownMenuItem key={a.label} disabled={a.disabled} onSelect={a.onSelect}>{a.icon} {a.label}</DropdownMenuItem>;

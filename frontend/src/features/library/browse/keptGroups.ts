@@ -33,7 +33,7 @@ export const isKeptGroup = (kept: GroupRef[], field: string, value: string) => k
 /** A field's groups with the kept ones that have no songs, last. */
 export function withKept(groups: Facet[], field: string, kept: GroupRef[]): Facet[] {
   const there = new Set(groups.map((g) => g.value));
-  const empty = kept.filter((k) => sameField(k.field, field) && !there.has(k.value)).map((k) => ({ value: k.value, count: 0, coverId: 0, updated: "" }));
+  const empty = kept.filter((k) => sameField(k.field, field) && !there.has(k.value)).map((k) => ({ value: k.value, count: 0 }));
   return empty.length ? [...groups, ...empty.sort((a, b) => a.value.localeCompare(b.value))] : groups;
 }
 

@@ -3,18 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Music } from "lucide-react";
 import { Image } from "my-you-eye";
-import { trackCoverUrl, type LibraryItem } from "@/api";
+import { noPicture, pictureGone, trackCoverUrl, type LibraryItem } from "@/api";
 import { SERVER_BACK_EVENT } from "@/api/away";
 import { retrying } from "@/app/retry";
 import { listCover, storedPicture, useLargeHere } from "@/features/offline/pictureStore";
 
 /** The address of the lists' picture, also for the blurred backdrops. */
 export const smallCover = listCover;
-
-/** Pictures the server said do not exist, by address (a changed track has a new address). */
-const none = new Set<string>(["data:,"]);
-/** Does the picture at `url` not exist? False when there is no answer, or only a stored one. */
-const doesNotExist = (url: string) => fetch(url, { cache: "no-store" }).then((r) => r.status === 404 && !r.headers.has("X-Ametone-Offline"), () => false);
 
 /** Fills the size `className` gives it. A track without a picture shows the icon at once and is not asked for again. */
 export function PlayerCover({ track, radius, icon = "size-1/3", className }: { track: LibraryItem; radius: "none" | "sm" | "md" | "lg"; icon?: string; className: string }) {
@@ -41,14 +36,13 @@ export function PlayerCover({ track, radius, icon = "size-1/3", className }: { t
   const mine = own.url === url ? own.src : "";
   const failed = () => {
     setMissing(url);
-    if (none.has(url)) return;
-    void doesNotExist(url).then((gone) => {
+    if (noPicture(url)) return;
+    void pictureGone(url).then((gone) => {
       if (!gone) return void retry.miss();
-      none.add(url);
       setTries((n) => n + 1);
     });
   };
-  const nothing = none.has(url) && !mine;
+  const nothing = noPicture(url) && !mine;
   return (
     <Image
       key={tries} src={nothing ? undefined : missing === url && mine ? mine : url} previewSrc={nothing ? undefined : mine || smallCover(track)} onLoad={() => retry.ok()} onError={failed} alt="" loading="eager" aspect="auto" fit="cover"

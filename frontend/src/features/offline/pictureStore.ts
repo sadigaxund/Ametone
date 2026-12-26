@@ -1,7 +1,7 @@
 // The pictures of the tracks kept offline, in IndexedDB, once per picture: a large one for the player and the lists' small
 // one, so both show without the server. They go when no kept track uses them.
 import { create } from "zustand";
-import { trackCoverUrl, type LibraryItem } from "@/api";
+import { trackCoverUrl, trackPicture, type LibraryItem } from "@/api";
 import { idbStore } from "@/util/idb";
 import { trackKey } from "@/util/trackKey";
 
@@ -27,8 +27,8 @@ const usePictures = create<{ urls: Record<string, string>; large: Record<string,
 /** What each stored picture takes, by its name in the store ("" = a track without one: 0). */
 const bytes = new Map<string, number>();
 /** A list's picture of a track: this device's own copy, else the server's. */
-export const useListCover = (t: LibraryItem) => usePictures((s) => s.urls[pictureKey(t)]) ?? trackCoverUrl(t, LIST_SIZE);
-export const listCover = (t: LibraryItem) => usePictures.getState().urls[pictureKey(t)] ?? trackCoverUrl(t, LIST_SIZE);
+export const useListCover = (t: LibraryItem) => usePictures((s) => s.urls[pictureKey(t)]) ?? trackPicture(t, LIST_SIZE);
+export const listCover = (t: LibraryItem) => usePictures.getState().urls[pictureKey(t)] ?? trackPicture(t, LIST_SIZE);
 /** Is the player's picture of this track on this device? Turns true when it arrives. */
 export const useLargeHere = (t: LibraryItem) => usePictures((s) => !!s.large[pictureKey(t)]);
 

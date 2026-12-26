@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Heart, Link2 } from "lucide-react";
 import { MediaRow } from "my-you-eye";
-import { trackCoverUrl, getShareSummary, artistText, trackTitle, shareImageUrl, sharesKey, type LibraryItem, type StatsRange } from "@/api";
+import { trackPicture, getShareSummary, artistText, trackTitle, shareImageUrl, sharesKey, type LibraryItem, type StatsRange } from "@/api";
 import { navigate } from "@/app/router";
 import { paths } from "@/features/library/route";
 import { playList } from "@/features/player";
@@ -67,7 +67,7 @@ export function SharedSummary({ range, items }: { range: StatsRange; items: Libr
           <div className="flex min-w-0 flex-col">
             <b className="mb-1 text-sm text-muted">Guests' Top Tracks</b>
             {tracks.length ? tracks.map((t, i) => (
-              <MediaRow key={t.key} index={i + 1} title={trackTitle(t.it)} titleSuffix={t.it.subtitle || undefined} cover={trackCoverUrl(t.it, 96)}
+              <MediaRow key={t.key} index={i + 1} title={trackTitle(t.it)} titleSuffix={t.it.subtitle || undefined} cover={trackPicture(t.it, 96)}
                 subtitle={`${artistText(t.it)}${t.hearts ? ` · ${shortCount(t.hearts)} ♥` : ""}`}
                 meta={`${t.plays} play${t.plays === 1 ? "" : "s"}`} onSelect={() => playList(tracks.map((x) => x.it), i, "Guests' Top Tracks")} />
             )) : <span className="py-2 text-sm text-muted">No plays by guests yet.</span>}

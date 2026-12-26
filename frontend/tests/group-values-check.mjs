@@ -48,7 +48,7 @@ try {
     }
     await p.goto(`${srv.base}/#/library/browse/Label`);
     await p.locator("[data-flip]").first().waitFor();
-    const groups = await p.locator("[data-flip]").evaluateAll((els) => els.map((e) => e.dataset.flip).sort());
+    const groups = await p.locator("[data-flip]").evaluateAll((els) => els.map((e) => e.dataset.flip).filter((v) => v !== "~new").sort());
     check(groups.join("|") === "Second|Smith, Jones & Co", `${width}: a value with a comma is one group (${groups.join("|")})`);
     await ctx.close();
   }

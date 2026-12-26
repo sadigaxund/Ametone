@@ -4,7 +4,7 @@ import { useVisible } from "@/features/library/useVisible";
 import { shortCount } from "@/util/count";
 import { CircleX, Clock, Heart, Link2, ListEnd, ListMinus, ListStart, Pencil, Play, Plus, Share2, X } from "lucide-react";
 import { Button, DropdownMenuItem, EmptyState, MediaRow } from "my-you-eye";
-import { trackCoverUrl, rowTitle, artistText, trackTitle, shareImageUrl, shareUrl, type LibraryItem, type PlaylistSummary, type ShareLink } from "@/api";
+import { trackPicture, rowTitle, artistText, trackTitle, shareImageUrl, shareUrl, type LibraryItem, type PlaylistSummary, type ShareLink } from "@/api";
 import type { SelectionContext } from "@/stores/selection";
 import { useRowSelect } from "@/features/library/select/useRowSelect";
 import { RowContextMenu, RowMore } from "@/features/library/select/RowContextMenu";
@@ -121,7 +121,7 @@ function SharedRow({ it, list, index, s, manualPlaylists, onRemove }: RowProps) 
     <MediaRow
       {...pickProps}
       className="min-w-0 flex-1"
-      title={trackTitle(it)} titleSuffix={it.subtitle || undefined} subtitle={artistText(it)} cover={trackCoverUrl(it, 96)}
+      title={trackTitle(it)} titleSuffix={it.subtitle || undefined} subtitle={artistText(it)} cover={trackPicture(it, 96)}
       active={!selecting && current} playing={playing ? true : current ? "paused" : false}
       onSelect={() => playRow(list, index, s.title)}
       meta={

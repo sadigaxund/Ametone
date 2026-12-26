@@ -33,7 +33,7 @@ export function PinnedEntry({ pin, items, active, handleProps, onOpen }: Props) 
       className="min-w-0"
       size="sm"
       title={pin.value}
-      cover={cover(pin.field, { value: pin.value, coverId: first?.id ?? 0, updated: first?.updated_at ?? "" }) || null}
+      cover={cover(pin.field, { value: pin.value, first }) || null}
       coverShape={artist ? "circle" : "square"}
       fallbackIcon={artist ? <User aria-hidden /> : <Music aria-hidden />}
       meta={tracks.length}

@@ -1,7 +1,7 @@
 import { useRemembered } from "./remember";
 import { AudioLines, ChevronRight, Music } from "lucide-react";
 import { Image } from "my-you-eye";
-import { trackCoverUrl, type IdList, type LibraryItem, type Stats, type StatsRange, type TopRow } from "@/api";
+import { trackPicture, type IdList, type LibraryItem, type Stats, type StatsRange, type TopRow } from "@/api";
 import { useFacetCovers } from "@/features/library/browse/useFacetCovers";
 import { useIsMobile } from "@/util/useMediaQuery";
 import { StoryIcon } from "./stories/look";
@@ -32,10 +32,10 @@ export function TopCard({ top, items, range }: { top: Stats["top"]; items: Libra
   let art: string | null = null;
   if (first && kind === "tracks") {
     const it = items.find((x) => x.id === first.id);
-    art = it ? trackCoverUrl(it, 96) : null;
+    art = it ? trackPicture(it, 96) : null;
   } else if (first) {
     const it = items.find((x) => valuesOf(x, FIELD[kind]).includes(first.name));
-    art = it ? cover(FIELD[kind], { value: first.name, coverId: it.id, updated: it.updated_at }) : null;
+    art = it ? cover(FIELD[kind], { value: first.name, first: it }) : null;
   }
   const round = kind === "artists";
   return (

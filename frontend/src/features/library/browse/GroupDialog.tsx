@@ -37,7 +37,7 @@ function Body({ field, value }: { field: string; value: string | null }) {
   const own = value !== null && has(field, value);
   const taken = value === null && typed ? withKept(facetsFor(items, field), field, kept).find((g) => g.value.toLowerCase() === typed.toLowerCase()) : undefined;
   const first = value === null ? undefined : itemsForFacet(items, field, value)[0];
-  const today = value === null ? "" : cover(field, { value, coverId: first?.id ?? 0, updated: first?.updated_at ?? "" }, picture === null);
+  const today = value === null ? "" : cover(field, { value, first }, picture === null);
   const pick = async (f: File | undefined) => {
     if (!f) return;
     try {

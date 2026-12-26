@@ -26,6 +26,7 @@ import { applyUiScale } from "./app/uiScale";
 import { PHONE, serverLink, setServerLink } from "./api/server";
 import { phoneDoc } from "./api/local/db";
 import { loadPickers } from "./api/local/pickers";
+import { noteMissingPictures } from "./api/noPicture";
 import { watchAddresses } from "./api/addresses";
 import { pushExtraHeaders } from "./api/extraHeaders";
 import "./features/player/addressMove";
@@ -33,6 +34,7 @@ import { installAndroidBack } from "./app/androidBack";
 import { pauseOffScreen } from "./features/download/preview/background";
 import { installOpenLinks } from "./app/openLinks";
 
+noteMissingPictures();
 applyUiScale(); // before the first paint, so the UI never jumps size
 // The Android app opens on the phone's own library until a server is connected.
 if (APP_BUILD && !serverLink().base) setServerLink({ base: PHONE });
