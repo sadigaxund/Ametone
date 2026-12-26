@@ -78,7 +78,7 @@ with TestClient(app, base_url="http://localhost") as c:
     check(search(title="Unknown Song", artists=["Me"])["result"]["state"] == "none", "nothing found")
     check(search(title="", q="any words")["result"]["match"]["title"] == "any words", "typed words")
     check(c.post("/details/search", json={"title": " "}).status_code == 422, "no title is refused")
-    check({x[3] for x in stand.ASKED} == {f"Ametone/{__version__}"}, "the sources hear only the app's name and version")
+    check({x[3] for x in stand.ASKED} == {f"Ametone/{__version__} (https://github.com/sadigaxund/Ametone)"}, "the sources hear only the app's name, version and page")
     check(c.get("/details/cover/..%2f..%2fx").status_code == 404 and c.get("/details/search/none").status_code == 404, "unknown ids")
 
     print("-- a source that fails, one that is busy")

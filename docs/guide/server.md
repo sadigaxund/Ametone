@@ -226,8 +226,8 @@ Cover Art Archive and Wikidata. No account or key is needed; the server needs in
   want with +, or change Fill Empty to Fill and Add or Replace to take more at once. Nothing changes before Save.
 - **Many songs**: pick them in the library, then Actions › Search Details. The search goes on with the app closed. Good
   matches are ticked, doubtful ones wait under Check, and all of it waits until you press Save or Discard.
-- **What is sent**: the title, subtitle and artist of the songs you search for, or the words you type, and the name and
-  version of Ametone. Nothing is asked unless you search.
+- **What is sent**: the title, subtitle and artist of the songs you search for, or the words you type, and the name,
+  version and project page of Ametone, the same from every server. Nothing is asked unless you search.
 
 The clock beside Search is the track's History: its last 10 saves, with an arrow to bring an old value back.
 
