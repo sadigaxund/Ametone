@@ -151,7 +151,7 @@ What is agreed and not built yet. Build from the top, tick an item in the commit
 - [x] **Ticked checkboxes keep their colour on glass.** `styles/glass-parts.css`; guard `surfaces-check.mjs`.
 - [x] **Search Details (LIB-75).** `backend/ametone/details/`, `frontend/src/features/details/`. Left: Discogs, as a metadata plugin that asks for its key in Settings › Plugins.
 - [x] **History of a track's edits (LIB-76).** `backend/ametone/history.py`.
-- [ ] **Pictures for instruments.** After groups can stay in Browse without songs; no placeholder tracks.
+- [x] **Pictures for instruments.** After groups can stay in Browse without songs; no placeholder tracks.
 - [x] **Pinned groups first in Browse (LIB-72).** `pinnedFirst` in `features/library/browse/facets.ts`.
 - [x] **Groups that stay in Browse (LIB-74).** Left: the library's placeholder track goes once the server has this version.
 - [x] **One sheet for every menu on a phone (LIB-73).** `features/library/MenuSheet.tsx`.
